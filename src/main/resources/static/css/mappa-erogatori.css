@@ -115,11 +115,11 @@
 }
 
 .mappa-svg.mappa-con-selezione .comune-forma:not(.comune-selezionato) {
-    opacity: 0.58;
+    opacity: 0.65;
 }
 
 .comune-forma.comune-selezionato {
-    fill-opacity: 0.35;
+    fill-opacity: 0.76;
 }
 
 .comune-forma.comune-interattivo {
@@ -170,6 +170,10 @@
     stroke-dasharray: none;
 }
 
+.comune-forma:focus {
+    outline: none;
+}
+
 .comune-forma.comune-interattivo:hover,
 .comune-forma.comune-interattivo:focus-visible {
     stroke: var(--color-focus);
@@ -177,10 +181,22 @@
     outline: none;
 }
 
-.trama-limitrofo-fondo { fill: #cbe3ec; }
-.trama-limitrofo-linea { stroke: #1f5c73; stroke-width: 2; }
-.trama-confermato-fondo { fill: #cfe9d7; }
-.trama-confermato-punto { fill: #175c43; }
+.trama-limitrofo-fondo {
+    fill: #cbe3ec;
+}
+
+.trama-limitrofo-linea {
+    stroke: #1f5c73;
+    stroke-width: 2;
+}
+
+.trama-confermato-fondo {
+    fill: #cfe9d7;
+}
+
+.trama-confermato-punto {
+    fill: #175c43;
+}
 
 .mappa-strato-strade,
 .mappa-strato-strade *,
@@ -196,42 +212,53 @@
     stroke-linecap: round;
     stroke-linejoin: round;
     vector-effect: non-scaling-stroke;
+    transition: stroke-opacity .12s ease;
+}
+
+.mappa-strada[hidden],
+.mappa-svg [hidden] {
+    display: none;
 }
 
 .mappa-strada.strada-locale {
-    stroke: #8c9aa0;
-    stroke-width: 0.9;
+    stroke: #7f8d94;
+    stroke-width: 0.55;
+    stroke-opacity: 0.22;
+    stroke-dasharray: 2.5 1.5;
 }
 
 .mappa-strada.strada-urbana {
-    stroke: #5f717a;
-    stroke-width: 1.55;
+    stroke: #6e7d85;
+    stroke-width: 0.65;
+    stroke-opacity: 0.26;
 }
 
 .mappa-strada.strada-principale-bordo {
     stroke: #ffffff;
-    stroke-width: 4.2;
+    stroke-width: 2.1;
+    stroke-opacity: 0.34;
 }
 
 .mappa-strada.strada-principale {
-    stroke: #1b5e7a;
-    stroke-width: 2.35;
+    stroke: #5b6b73;
+    stroke-width: 0.95;
+    stroke-opacity: 0.30;
 }
 
 .mappa-confine-evidenziato {
     fill: none;
-    stroke: var(--color-deep);
-    stroke-width: 2.8;
+    stroke: #243742;
+    stroke-width: 1.9;
     vector-effect: non-scaling-stroke;
 }
 
 .mappa-etichetta-strada {
     font-family: var(--font-sans, system-ui, sans-serif);
-    font-size: 10.5px;
-    font-weight: 600;
-    fill: #1b2a32;
-    stroke: rgba(255, 255, 255, 0.92);
-    stroke-width: 3px;
+    font-size: 9.75px;
+    font-weight: 500;
+    fill: #526068;
+    stroke: rgba(255, 255, 255, 0.8);
+    stroke-width: 2.2px;
     paint-order: stroke fill;
     text-anchor: middle;
     dominant-baseline: central;
@@ -415,7 +442,7 @@
         grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
     }
 
-    .mappa-elenco-comuni > .mappa-comune-btn:first-child {
+    .mappa-elenco-comuni>.mappa-comune-btn:first-child {
         grid-column: 1 / -1;
     }
 }
