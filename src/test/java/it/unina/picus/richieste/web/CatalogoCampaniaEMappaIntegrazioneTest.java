@@ -170,6 +170,12 @@ class CatalogoCampaniaEMappaIntegrazioneTest {
         mvc.perform(get("/dati/comuni-campania-istat-2026.json").with(user(banco.toString()).roles("BANCO")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.features.length()").value(550));
+        mvc.perform(get("/dati/strade/063049.json").with(user(banco.toString()).roles("BANCO")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.type").value("FeatureCollection"))
+                .andExpect(jsonPath("$.metadata.codiceIstat").value("063049"));
+        mvc.perform(get("/dati/strade/063049.json"))
+                .andExpect(status().is3xxRedirection());
         mvc.perform(get("/js/vendor/d3-geo.js").with(user(banco.toString()).roles("BANCO")))
                 .andExpect(status().isOk());
     }

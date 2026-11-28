@@ -42,3 +42,16 @@ Lo script Python (solo libreria standard Python 3) scarica le fonti ufficiali IS
 ```bash
 python scripts/genera_catalogo_campania.py --cache-dir ../work/istat-cache
 ```
+
+## Rete stradale comunale su richiesta (`dati/strade/{codiceIstat}.json`)
+
+Al momento della selezione di un comune nella mappa erogatori del Banco, l'interfaccia carica su richiesta il solo file statico della rete stradale di quel comune:
+
+- **Fonte dati**: OpenStreetMap tramite estratto regionale di Geofabrik (`https://download.geofabrik.de/europe/italy/sud-latest-free.shp.zip`, layer `gis_osm_roads_free_1`).
+- **Licenza e attribuzione**: [Open Database License (ODbL 1.0)](https://opendatacommons.org/licenses/odbl/) — attribuzione obbligatoria visibile in mappa `© OpenStreetMap contributors`.
+- **Separazione dai confini ISTAT**: le geometrie comunali (`comuni-campania-istat-2026.json`, ISTAT CC BY 4.0) restano separate dalle geometrie stradali (`src/main/resources/static/dati/strade/{codiceIstat}.json`, ODbL 1.0) e non vengono importati edifici, civici, punti di interesse, cantieri o layer di connettività.
+- **Ritaglio e rigenerazione**: ogni tratto stradale viene ritagliato geometricamente sui poligoni e multipoligoni ISTAT (inclusi eventuali buchi interni) così da escludere i segmenti nei comuni confinanti. Lo script salva i sorgenti scaricati fuori dal clone nella cartella passata con `--cache-dir` e genera tutti i 550 estratti comunali:
+
+```bash
+python scripts/genera_strade_campania.py --cache-dir ../work/osm-cache
+```
