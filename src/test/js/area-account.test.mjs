@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { renderList, listRow } from '../../main/resources/static/js/list-view.js';
 
 class FakeNode {
     children = [];
@@ -47,8 +48,7 @@ class FakeNode {
         if (sel === 'button[data-reinvia-invito]') return this.tagName === 'BUTTON' && this.attributes.has('data-reinvia-invito');
         if (sel === 'button[data-revoca-opt]') return this.tagName === 'BUTTON' && this.attributes.has('data-revoca-opt');
         if (sel === 'button[data-revoca-operatore]') return this.tagName === 'BUTTON' && this.attributes.has('data-revoca-operatore');
-        if (sel === '.status-label') return this.classList.contains('status-label');
-        if (sel === '.account-row') return this.classList.contains('account-row');
+        if (sel.startsWith('.')) return this.classList.contains(sel.slice(1));
         return this.tagName.toLowerCase() === sel.toLowerCase();
     }
     matchesSelector(sel) {
@@ -180,6 +180,64 @@ test('refresh sostituisce la riga prima della conferma della revoca: pulsante re
     assert.equal(rigaFinale.querySelector('button[data-reinvia-invito]'), null);
     assert.equal(rigaFinale.querySelector('button[data-revoca-opt]').textContent, 'Revocato');
     assert.equal(rigaFinale.querySelector('button[data-revoca-opt]').disabled, true);
+});
+
+test('una lista priva di dati mostra il suo stato vuoto, una ricerca senza corrispondenze conserva i filtri', async t => {
+    await setupBancoAccount(t, async () => { throw new Error('Nessuna richiesta attesa'); });
+    const lista = new FakeNode('div');
+    const opzioni = { empty: 'Non sono ancora arrivate richieste.', columns: ['Misura', 'Stato'] };
+    renderList(lista, [], opzioni);
+    assert.equal(lista.querySelector('.list-tools').hidden, true);
+    assert.equal(lista.querySelector('.list-state').hidden, true);
+    assert.equal(lista.querySelector('.list-columns').hidden, true);
+    assert.equal(lista.querySelector('.picus-empty').textContent, opzioni.empty);
+
+    const riga = new FakeNode('article');
+    riga.textContent = 'Ascolto';
+    const vista = renderList(lista, [riga], opzioni);
+    vista.search.value = 'inesistente';
+    await vista.search.dispatch('input', {});
+    assert.equal(lista.querySelector('.list-tools').hidden, false);
+    assert.equal(lista.querySelector('.list-state').hidden, false);
+    assert.equal(lista.querySelector('.picus-empty').textContent, 'Nessun risultato con questi filtri.');
+    assert.equal(vista.reset.hidden, false);
+});
+
+test('la lista delle richieste ripristina ricerca, filtro, ordinamento e pagina dopo aver riaperto la vista', async t => {
+    await setupBancoAccount(t, async () => { throw new Error('Nessuna richiesta attesa'); });
+    const memoria = new Map();
+    const precedente = Object.getOwnPropertyDescriptor(globalThis, 'sessionStorage');
+    Object.defineProperty(globalThis, 'sessionStorage', {
+        configurable: true,
+        value: { getItem: chiave => memoria.get(chiave) ?? null, setItem: (chiave, stato) => memoria.set(chiave, stato) }
+    });
+    t.after(() => {
+        if (precedente) Object.defineProperty(globalThis, 'sessionStorage', precedente);
+        else delete globalThis.sessionStorage;
+    });
+    const righe = Array.from({ length: 18 }, (_, i) =>
+        listRow(new FakeNode('article'), { text: 'Ascolto ' + i, filters: { stato: 'CREATA' }, data: i }));
+    const opzioni = {
+        stateKey: 'test-coda', filters: [{ key: 'stato', label: 'Stato' }],
+        sort: { initial: 'meno-recenti', options: [{ value: 'meno-recenti' }, { value: 'recenti' }],
+            compare: (a, b, ordine) => (a - b) * (ordine === 'recenti' ? -1 : 1) }
+    };
+
+    const vista = renderList(new FakeNode('div'), righe, opzioni);
+    vista.search.value = 'Ascolto';
+    await vista.search.dispatch('input', {});
+    const filtro = vista.filterControls.get('stato');
+    filtro.value = 'CREATA';
+    await filtro.dispatch('change', {});
+    vista.sort.value = 'recenti';
+    await vista.sort.dispatch('change', {});
+    await vista.next.dispatch('click', {});
+
+    const ripristinata = renderList(new FakeNode('div'), righe, opzioni);
+    assert.equal(ripristinata.search.value, 'Ascolto');
+    assert.equal(ripristinata.filters.stato, 'CREATA');
+    assert.equal(ripristinata.sort.value, 'recenti');
+    assert.equal(ripristinata.pageLabel.textContent, 'Pagina 2 di 2');
 });
 
 test('refresh tardivo con snapshot precedente arriva dopo il successo della revoca: account resta Revocato e senza Reinvia invito', async t => {

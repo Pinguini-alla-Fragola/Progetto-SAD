@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="/css/picus.css">
     <link rel="stylesheet" href="/css/integrazione-ui.css">
     <link rel="stylesheet" href="/css/mappa-erogatori.css">
+    <link rel="stylesheet" th:href="@{/css/anteprime-ui.css}" href="/css/anteprime-ui.css">
     <script src="/js/dettaglio-richiesta.js" type="module"></script>
 </head>
 <body class="flow-page request-page">
@@ -21,18 +22,24 @@
 <main id="contenuto" class="request-detail" tabindex="-1"
       th:attr="data-richiesta-id=${richiestaId},data-stato=${richiesta.stato.name()},data-banco=${banco},data-misura=${richiesta.nomeMisura},data-opt=${nomeOptRichiedente}">
     <header class="request-heading">
-        <div><h1 th:text="${richiesta.nomeMisura}">Dettaglio della richiesta</h1><p>Richiesta di misura di accompagnamento</p></div>
+        <h1 th:text="${richiesta.nomeMisura}">Dettaglio della richiesta</h1>
         <span class="badge-stato" th:classappend="${'badge-' + #strings.toLowerCase(richiesta.stato.name())}"
               th:text="${#strings.capitalize(#strings.toLowerCase(#strings.replace(richiesta.stato.name(), '_', ' ')))}">Creata</span>
     </header>
 
-    <div class="request-state-message" th:switch="${richiesta.stato.name()}">
-        <p th:case="'CREATA'">La richiesta è stata inviata. Il prossimo passaggio è la presa in carico da parte del Banco.</p>
-        <p th:case="'PRESA_IN_CARICO'">Il Banco sta cercando un erogatore disponibile. La richiesta è in lavorazione.</p>
-        <p th:case="'IN_PROGRAMMAZIONE'">L’erogatore è stato assegnato. Sono da concordare i dettagli dell’accordo.</p>
-        <p th:case="'CONFERMATA'">L’accordo è confermato. Di seguito trovi i dettagli dell’appuntamento.</p>
-        <p th:case="'RIFIUTATA'">Nessun erogatore disponibile. La ricerca si è conclusa senza una soluzione disponibile.</p>
-        <p th:case="'ANNULLATA'">La richiesta è annullata. I dati già registrati sono conservati nella pratica.</p>
+    <div class="request-state-message">
+        <p id="coordinamento-esito" class="picus-esito" role="status" th:if="${banco and (richiesta.stato.name() == 'CREATA' or richiesta.stato.name() == 'PRESA_IN_CARICO' or richiesta.stato.name() == 'IN_PROGRAMMAZIONE')}"></p>
+        <div id="coordinamento-azioni" class="picus-actions request-quick-actions" th:if="${banco}">
+            <a href="#registra-accordo" class="btn btn-primary btn-sm" th:if="${richiesta.stato.name() == 'IN_PROGRAMMAZIONE'}">Registra l’accordo</a>
+        </div>
+        <th:block th:switch="${richiesta.stato.name()}">
+            <p th:case="'CREATA'" th:unless="${banco}">In attesa della presa in carico del Banco.</p>
+            <p th:case="'PRESA_IN_CARICO'" th:unless="${banco}">Il Banco sta cercando un erogatore.</p>
+            <p th:case="'IN_PROGRAMMAZIONE'" th:unless="${banco}">Erogatore assegnato. Il Banco sta concordando l’appuntamento.</p>
+            <p th:case="'CONFERMATA'">L’appuntamento è confermato.</p>
+            <p th:case="'RIFIUTATA'">Nessun erogatore disponibile.</p>
+            <p th:case="'ANNULLATA'">La pratica è chiusa. Lo storico resta consultabile.</p>
+        </th:block>
     </div>
 
     <div class="request-layout">
@@ -65,15 +72,21 @@
                     <a th:href="${accordoRemoto.link}" th:text="${accordoRemoto.link}" target="_blank" rel="noopener noreferrer"></a>
                 </th:block>
             </section>
+            <div th:if="${!banco and richiesta.stato.name() == 'IN_PROGRAMMAZIONE'}">
+                <details th:replace="~{fragments/anteprime :: proposteAppuntamento(false)}"></details>
+            </div>
         </div>
 
         <aside class="request-coordination" th:if="${banco}" aria-labelledby="titolo-coordinamento">
             <h2 id="titolo-coordinamento">Coordinamento del Banco</h2>
-            <p id="coordinamento-esito" class="picus-esito" role="status"></p>
-            <div id="coordinamento-azioni" class="picus-actions"></div>
-            <section class="agreement-editor" th:if="${richiesta.stato.name() == 'IN_PROGRAMMAZIONE'}" aria-labelledby="titolo-accordo">
+            <div id="anteprima-ritiro-contatto" hidden th:if="${richiesta.stato.name() == 'PRESA_IN_CARICO'}">
+                <details th:replace="~{fragments/anteprime :: ritiroRichiesta}"></details>
+            </div>
+            <section id="registra-accordo" class="agreement-editor" th:if="${richiesta.stato.name() == 'IN_PROGRAMMAZIONE'}" aria-labelledby="titolo-accordo" tabindex="-1">
                 <h3 id="titolo-accordo">Registra l’accordo</h3>
-                <p class="picus-meta">Compila i dettagli concordati con la OPT e l’erogatore. La conferma chiude la programmazione.</p>
+                <div th:if="${erogatoreOpt}">
+                    <details th:replace="~{fragments/anteprime :: calendarioBanco}"></details>
+                </div>
                 <form id="form-accordo" class="picus-form">
                     <fieldset>
                         <legend class="sr-only">Dettagli dell’appuntamento</legend>
@@ -119,11 +132,12 @@
                     </fieldset>
                     <p id="esito-accordo" class="picus-esito" role="status" tabindex="-1"></p>
                 </form>
+                <details th:replace="~{fragments/anteprime :: proposteAppuntamento(true)}"></details>
             </section>
             <section id="sezione-mappa-erogatori" class="request-map-section"
                      th:if="${richiesta.stato.name() == 'PRESA_IN_CARICO'}"
                      th:attr="data-comune-codice=${dettaglio.comuneCodice},data-comune-istat=${comuneIstat},data-comune-nome=${comune},data-comune-territorio=${comuneTerritorio}"
-                     aria-labelledby="titolo-mappa-erogatori" hidden>
+                     aria-labelledby="titolo-mappa-erogatori" tabindex="-1" hidden>
                 <div class="mappa-intestazione">
                     <div>
                         <h3 id="titolo-mappa-erogatori">Copertura territoriale in Campania</h3>
@@ -134,6 +148,10 @@
                         <button type="button" class="btn btn-secondary btn-sm" data-mappa-azione="regione">Tutta la Campania</button>
                         <button type="button" class="btn btn-secondary btn-sm" data-mappa-azione="zoom-in" aria-label="Ingrandisci mappa">+</button>
                         <button type="button" class="btn btn-secondary btn-sm" data-mappa-azione="zoom-out" aria-label="Riduci mappa">−</button>
+                        <button type="button" class="btn btn-secondary btn-sm" id="mappa-toggle-schermo-intero" hidden>
+                            <svg class="icon" aria-hidden="true"><use href="/img/icons.svg#fullscreen"></use></svg>
+                            <span>Schermo intero</span>
+                        </button>
                     </div>
                 </div>
                 <div id="mappa-quadro" class="mappa-quadro">
@@ -166,23 +184,25 @@
                 <div id="filtro-comune-attivo" class="mappa-filtro-attivo" role="status" aria-live="polite" hidden></div>
                 <p class="mappa-attribuzione picus-meta">Confini amministrativi: fonte ISTAT, 1° gennaio 2026 (licenza CC BY 4.0) · Proiezione locale d3-geo (ISC).</p>
             </section>
-            <h3 id="titolo-candidati" hidden>Erogatori compatibili</h3>
+            <dialog id="mappa-dialogo" class="mappa-schermo-intero" aria-labelledby="titolo-mappa-erogatori"
+                    th:if="${richiesta.stato.name() == 'PRESA_IN_CARICO'}"></dialog>
+            <h3 id="titolo-candidati" tabindex="-1" hidden>Erogatori compatibili</h3>
             <div id="candidati" class="picus-list"></div>
-            <a class="btn btn-secondary btn-sm" th:href="@{/banco/richieste/{id}/contatti(id=${richiestaId})}">Storico dei contatti</a>
+            <a class="btn btn-secondary btn-sm" th:href="@{/banco/richieste/{id}/contatti(id=${richiestaId},da=${ritornoVista})}">Storico dei contatti</a>
             <section class="request-refusal" th:if="${richiesta.stato.name() == 'PRESA_IN_CARICO' || richiesta.stato.name() == 'IN_PROGRAMMAZIONE'}" aria-labelledby="titolo-rifiuto">
                 <h3 id="titolo-rifiuto">Nessuna soluzione disponibile?</h3>
                 <p id="rifiuto-motivo" class="picus-meta" th:text="${richiesta.stato.name() == 'PRESA_IN_CARICO' ? 'Verifica delle alternative in corso…' : 'Usa il rifiuto definitivo solo quando le trattative e le alternative sono esaurite.'}"></p>
                 <button id="rifiuta-richiesta" type="button" class="btn btn-danger btn-sm" aria-describedby="rifiuto-motivo" th:disabled="${richiesta.stato.name() == 'PRESA_IN_CARICO'}">Rifiuta richiesta</button>
             </section>
-            <a id="esito-recupero" class="btn btn-secondary btn-sm" th:href="@{/richieste/{id}(id=${richiestaId})}" hidden>Verifica l’esito e aggiorna la pratica</a>
+            <a id="esito-recupero" class="btn btn-secondary btn-sm" th:href="@{/richieste/{id}(id=${richiestaId},da=${ritornoVista})}" hidden>Verifica l’esito e aggiorna la pratica</a>
         </aside>
 
         <section class="request-reference" aria-labelledby="titolo-riferimenti">
             <h2 id="titolo-riferimenti">Riferimenti della pratica</h2>
             <p><span>Identificativo</span><code id="dettaglio-id" th:text="${richiesta.id}"></code></p>
-            <p class="picus-meta" id="annullamento-stato-finale" th:if="${richiesta.stato.name() == 'ANNULLATA'}">La pratica è già annullata.</p>
-            <details class="request-future" id="sezione-annullamento" th:if="${annullamentoDisponibile}">
-                <summary>Altre operazioni</summary>
+        </section>
+        <details class="request-future" id="sezione-annullamento" th:if="${annullamentoDisponibile}">
+                <summary>Annulla richiesta</summary>
                 <form id="form-annullamento" class="picus-form" method="post" novalidate
                       th:attr="data-motivo-obbligatorio=${motivoAnnullamentoObbligatorio}">
                     <fieldset id="campi-annullamento" class="campi-form" disabled>
@@ -201,12 +221,11 @@
                         </div>
                     </fieldset>
                     <div class="picus-actions">
-                        <a id="annullamento-rileggi" class="btn btn-secondary btn-sm" th:href="@{/richieste/{id}(id=${richiestaId})}" hidden>Rileggi lo stato corrente</a>
+                        <a id="annullamento-rileggi" class="btn btn-secondary btn-sm" th:href="@{/richieste/{id}(id=${richiestaId},da=${ritornoVista})}" hidden>Rileggi lo stato corrente</a>
                     </div>
                     <p id="esito-annullamento" class="picus-esito" role="status" tabindex="-1"></p>
                 </form>
-            </details>
-        </section>
+        </details>
     </div>
     <a th:href="${dashboard}" class="btn btn-secondary request-back">Torna all’area di lavoro</a>
 </main>

@@ -1,5 +1,6 @@
 import { api } from './area-client.js';
 import { segnalaFunzioniInattive } from './funzioni-inattive.js';
+import { caricaNomiComuni, contattoRispondibile, nomeComune } from './avvisi-operativi.js';
 
 segnalaFunzioniInattive();
 
@@ -37,10 +38,13 @@ function mostraEsito(elemento, esito) {
     elemento.hidden = false;
 }
 
-function mostraRisposta(contatto, spostaFocus = false) {
+function mostraRisposta(contatto, { spostaFocus = false, rispondibile = contatto.esito === 'IN_ATTESA' } = {}) {
     mostraEsito(perId('esito-contatto'), contatto.esito);
     const risposto = contatto.esito !== 'IN_ATTESA';
-    perId('sezione-azioni').hidden = risposto;
+    const chiuso = !risposto && !rispondibile;
+    if (chiuso) perId('esito-contatto').textContent = 'Risposta non disponibile';
+    perId('avviso-contatto-chiuso').hidden = !chiuso;
+    perId('sezione-azioni').hidden = !rispondibile;
     const conferma = perId('messaggio-conferma');
     conferma.hidden = !risposto;
     if (!risposto) return;
@@ -59,7 +63,7 @@ async function mostraAssegnazione(contatto) {
     try {
         const dettaglio = await api('/api/richieste/' + encodeURIComponent(contatto.richiestaId));
         if (dettaglio.erogatoreAssegnatoId !== contatto.erogatoreId) return;
-        perId('link-pratica-assegnata').href = '/richieste/' + encodeURIComponent(contatto.richiestaId);
+        perId('link-pratica-assegnata').href = '/richieste/' + encodeURIComponent(contatto.richiestaId) + '?da=assegnazioni';
         perId('assegnazione-contatto').hidden = false;
         perId('attesa-assegnazione').hidden = true;
     } catch (causa) {
@@ -78,14 +82,16 @@ async function collegaRisposta(contattoId) {
     const pulsanti = [...azioni.querySelectorAll('button')];
     try {
         const dettaglio = await api(percorso);
-        perId('misura-titolo').textContent = dettaglio.nomeMisura;
-        perId('comune-intervento').textContent = dettaglio.comuneCodice;
-        perId('tipo-destinatario').textContent = etichetteDestinatario[dettaglio.tipoDestinatario];
+        perId('misura-titolo').textContent = dettaglio.nomeMisura || 'Nome della misura non disponibile';
+        perId('comune-intervento').textContent = nomeComune(dettaglio.comuneCodice, await caricaNomiComuni());
+        perId('tipo-destinatario').textContent = etichetteDestinatario[dettaglio.tipoDestinatario] || 'Non disponibile';
         perId('richiesta-id').textContent = dettaglio.contatto.richiestaId;
         perId('contatto-remoto').hidden = dettaglio.contatto.ambito !== 'CENTRO_PICUS_A_DISTANZA';
         perId('dati-contatto').hidden = false;
-        mostraRisposta(dettaglio.contatto);
+        const rispondibile = contattoRispondibile(dettaglio);
+        mostraRisposta(dettaglio.contatto, { rispondibile });
         await mostraAssegnazione(dettaglio.contatto);
+        if (!rispondibile) return;
     } catch (causa) {
         mostraErrore(causa, 'Il contatto non è disponibile.');
         return;
@@ -106,7 +112,7 @@ async function collegaRisposta(contattoId) {
                 const contatto = await api(percorso + '/risposta', {
                     method: 'POST', body: { disponibile }
                 });
-                mostraRisposta(contatto, true);
+                mostraRisposta(contatto, { spostaFocus: true });
                 await mostraAssegnazione(contatto);
             } catch (causa) {
                 mostraErrore(causa, 'Il contatto non è disponibile.');

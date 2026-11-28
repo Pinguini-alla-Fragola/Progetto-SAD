@@ -146,6 +146,8 @@ export function communicationCards(messages, { banco, formatDate, onConfirm, con
             });
             footer.append(toggle);
             card.append(footer, panel);
+            const anteprimaEmail = document.getElementById?.('anteprima-esito-email');
+            if (anteprimaEmail?.content) card.append(anteprimaEmail.content.cloneNode(true));
         } else if (!banco && conConferma && !message.confermataIl) {
             const confirm = button('Confermo la ricezione');
             confirm.classList.replace('btn-secondary', 'btn-primary');

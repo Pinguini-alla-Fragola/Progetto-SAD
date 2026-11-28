@@ -1,4 +1,5 @@
 import { geoMercator, geoPath } from './vendor/d3-geo.js';
+import { collegaSchermoIntero } from './mappa-schermo-intero.js';
 
 export const SVG_NS = 'http://www.w3.org/2000/svg';
 export const URL_CONFINI_CAMPANIA = '/dati/comuni-campania-istat-2026.json';
@@ -690,6 +691,8 @@ export async function avviaMappaErogatori({
         applicaViewBox(boundsEvidenza.length ? viewBoxZona : VIEWBOX_COMPLETO, boundsEvidenza.length ? 'zona' : 'regione');
         if (quadro) quadro.hidden = false;
         if (controlli) controlli.hidden = false;
+        collegaSchermoIntero(sezione, document.getElementById('mappa-toggle-schermo-intero'),
+            document.getElementById('mappa-dialogo'), signal);
         if (erroreEl) {
             erroreEl.hidden = true;
             erroreEl.textContent = '';

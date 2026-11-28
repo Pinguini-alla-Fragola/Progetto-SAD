@@ -1,5 +1,6 @@
 import { api, ErroreHttp } from './area-client.js';
 import { renderList, listRow } from './list-view.js';
+import { ultimoTrimestreConcluso } from './periodo-monitoraggio.js';
 
 let prossimoDettaglio = 0;
 
@@ -28,28 +29,6 @@ function formattaIstante(istante) {
         timeStyle: 'short',
         timeZone: 'Europe/Rome'
     });
-}
-
-function ultimoTrimestreConcluso() {
-    try {
-        const parti = new Intl.DateTimeFormat('en-CA', {
-            timeZone: 'Europe/Rome',
-            year: 'numeric',
-            month: 'numeric'
-        }).formatToParts(new Date());
-        const anno = Number(parti.find(p => p.type === 'year')?.value);
-        const mese = Number(parti.find(p => p.type === 'month')?.value);
-        const trimestreCorrente = Math.floor((mese - 1) / 3) + 1;
-        return trimestreCorrente === 1
-            ? { anno: anno - 1, trimestre: 4 }
-            : { anno, trimestre: trimestreCorrente - 1 };
-    } catch {
-        const oggi = new Date();
-        const trimestreCorrente = Math.floor(oggi.getMonth() / 3) + 1;
-        return trimestreCorrente === 1
-            ? { anno: oggi.getFullYear() - 1, trimestre: 4 }
-            : { anno: oggi.getFullYear(), trimestre: trimestreCorrente - 1 };
-    }
 }
 
 function tabellaConteggi(intestazioni, righe) {
@@ -219,7 +198,7 @@ export function initSchedeOperatore() {
         if (!Array.isArray(categorie) || categorie.length === 0) {
             vociContenitore.append(el(
                 'p',
-                'Nessuna categoria predefinita per il tracciato provvisorio v0.1: l’invio registrerà conteggi vuoti.',
+                'Per questo trimestre puoi inviare la scheda senza conteggi.',
                 'picus-meta'
             ));
             return;
@@ -274,7 +253,7 @@ export function initSchedeOperatore() {
         }
 
         if (campiInvioFieldset) campiInvioFieldset.disabled = true;
-        if (infoConfigEl) infoConfigEl.textContent = `Verifica tracciato e categorie per ${annoRaw} · ${trimestreRaw}º trimestre…`;
+        if (infoConfigEl) infoConfigEl.textContent = 'Caricamento del modulo…';
 
         try {
             const params = new URLSearchParams({ anno: annoRaw, trimestre: trimestreRaw });
@@ -286,11 +265,7 @@ export function initSchedeOperatore() {
             sincronizzaCampiDaModulo(modulo.campi);
 
             const conf = modulo.configurazioneCategorie || {};
-            if (infoConfigEl) {
-                infoConfigEl.textContent = conf.stato === 'PUBBLICATA'
-                    ? `Periodo ${annoRaw} · ${trimestreRaw}º trimestre — Configurazione categorie pubblicata: ${conf.codiceVersione}.`
-                    : `Periodo ${annoRaw} · ${trimestreRaw}º trimestre — Tracciato provvisorio ${conf.codiceVersione || modulo.versione}.`;
-            }
+            if (infoConfigEl) infoConfigEl.textContent = '';
             renderVociCategorie(conf.categorie || []);
             if (campiInvioFieldset) campiInvioFieldset.disabled = false;
             return true;

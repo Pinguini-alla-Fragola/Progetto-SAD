@@ -10,6 +10,7 @@
     <script src="/js/notifiche-comunicazioni.js" type="module"></script>
     <script src="/js/comunicazioni.js" type="module"></script>
     <link rel="stylesheet" href="/css/integrazione-ui.css">
+    <link rel="stylesheet" th:href="@{/css/anteprime-ui.css}" href="/css/anteprime-ui.css">
 </head>
 <body data-area="opt" th:attr="data-utente=${utente.id},data-skeleton=${skeleton ? 'true' : null}">
 <a th:replace="~{fragments/layout :: skip}" href="#contenuto">Vai al contenuto</a>
@@ -26,24 +27,39 @@
 <button class="sidebar-backdrop" type="button" aria-label="Chiudi menu di navigazione" tabindex="-1" hidden></button>
 <main id="contenuto" class="picus-container area" tabindex="-1">
     <nav class="area-nav" id="workspace-sidebar" aria-label="Sezioni dell’area di lavoro">
+        <p class="workspace-mobile-role">Area organizzazione partner</p>
         <a href="#richieste"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#requests"></use></svg><span>Richieste</span></a>
         <a href="#offerta"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#book"></use></svg><span>Offerta</span></a>
         <a href="#comunicazioni"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#mail"></use></svg><span>Comunicazioni</span></a>
         <a href="#monitoraggio"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#chart"></use></svg><span>Monitoraggio</span></a>
+        <a href="#profilo"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#profile"></use></svg><span>Profilo</span></a>
     </nav>
     <div class="area-content">
         <header class="area-intro"><h1 id="workspace-title">Richieste</h1></header>
         <p id="area-esito" class="picus-esito" role="status"></p>
         <section class="area-panel" id="richieste" tabindex="-1" aria-label="Richieste">
             <div class="workspace-tabs" data-tabs><div class="tab-list" role="tablist" aria-label="Richieste organizzazione">
-                <button type="button" role="tab" id="richieste-tab-mie" aria-controls="richieste-view-mie" aria-selected="true" tabindex="0">Richieste inviate</button>
-                <button type="button" role="tab" id="richieste-tab-assegnazioni" aria-controls="richieste-view-assegnazioni" aria-selected="false" tabindex="-1">Richieste di disponibilità</button>
+                <button type="button" role="tab" id="richieste-tab-mie" aria-controls="richieste-view-mie" aria-selected="true" tabindex="0" data-vista="mie">Richieste inviate</button>
+                <button type="button" role="tab" id="richieste-tab-assegnazioni" aria-controls="richieste-view-assegnazioni" aria-describedby="attesa-disponibilita" aria-selected="false" tabindex="-1" data-vista="assegnazioni">
+                    Richieste di disponibilità <span class="contatore-notifiche" id="contatore-disponibilita" aria-hidden="true" hidden></span>
+                </button>
+                <button type="button" role="tab" id="richieste-tab-avvisi" aria-controls="richieste-view-avvisi" aria-selected="false" tabindex="-1" data-vista="avvisi">Avvisi</button>
             </div>
+                <span class="sr-only" id="attesa-disponibilita" role="status"></span>
                 <div role="tabpanel" id="richieste-view-mie" aria-labelledby="richieste-tab-mie" tabindex="0">
                     <div class="panel-heading"><h2 class="picus-card-title">Richieste dell’organizzazione</h2><div class="picus-actions"><button class="btn btn-secondary btn-sm" type="button" data-aggiorna="richieste">Aggiorna elenco</button><a class="btn btn-primary" href="/richieste/nuova">Nuova richiesta</a></div></div><div class="picus-list" id="richieste-mie" aria-live="polite"></div>
                 </div>
                 <div role="tabpanel" id="richieste-view-assegnazioni" aria-labelledby="richieste-tab-assegnazioni" tabindex="0" hidden>
-                    <div class="panel-heading"><h2 class="sr-only">Richieste di disponibilità</h2><button class="btn btn-secondary btn-sm" type="button" data-aggiorna="avvisi">Aggiorna contatti</button></div><div class="picus-list" id="assegnazioni" aria-live="polite"></div>
+                    <div class="panel-heading"><h2 class="sr-only">Richieste di disponibilità</h2><button class="btn btn-secondary btn-sm" type="button" data-aggiorna="avvisi">Aggiorna contatti</button></div>
+                    <p id="stato-disponibilita" class="picus-meta" role="status"></p>
+                    <div class="picus-list" id="assegnazioni"></div>
+                </div>
+                <div role="tabpanel" id="richieste-view-avvisi" aria-labelledby="richieste-tab-avvisi" tabindex="0" hidden>
+                    <div class="panel-heading">
+                        <h2 class="picus-card-title">Avvisi di annullamento</h2>
+                        <button class="btn btn-secondary btn-sm" type="button" data-aggiorna="annullamenti">Aggiorna avvisi</button>
+                    </div>
+                    <div class="picus-list" id="avvisi-annullamento" aria-live="polite"></div>
                 </div>
             </div>
         </section>
@@ -56,6 +72,9 @@
                     <div class="panel-heading"><h2 class="picus-card-title">Misure dichiarate</h2><button class="btn btn-secondary btn-sm" type="button" id="offerta-opt-aggiorna">Aggiorna offerta</button></div>
                     <p class="picus-esito" id="offerta-opt-esito" role="status"></p>
                     <div class="picus-list" id="offerta-opt" aria-live="polite"></div>
+                    <template id="anteprima-calendario-offerta">
+                        <details th:replace="~{fragments/anteprime :: calendarioOpt}"></details>
+                    </template>
                 </div>
                 <div role="tabpanel" id="offerta-view-modifica" aria-labelledby="offerta-tab-modifica" tabindex="0" hidden>
                     <h2 class="sr-only">Dichiara le misure erogate</h2><form id="dichiara-offerta" class="picus-form form-layout" novalidate><fieldset class="campi-form" disabled>
@@ -99,8 +118,14 @@
                 <button class="btn btn-secondary btn-sm" id="conteggi-riprova" type="button" aria-controls="conteggi-lista" hidden>Riprova la consultazione</button>
                 <p class="picus-meta conteggi-avvertenza" id="conteggi-avvertenza" role="status" hidden></p>
                 <div class="picus-list" id="conteggi-lista" aria-live="polite"></div>
+                <details th:replace="~{fragments/anteprime :: rettificaTrimestrale}"></details>
                 </div>
             </div>
+        </section>
+        <section class="area-panel" id="profilo" tabindex="-1" aria-label="Profilo" hidden>
+            <div th:replace="~{fragments/anteprime :: profiloOpt(${utente}, ${profiloOpt}, ${comuneProfiloOpt})}"></div>
+            <h2 class="picus-card-title workspace-subheading">Sicurezza account</h2>
+            <details th:replace="~{fragments/anteprime :: sicurezzaAccount}"></details>
         </section>
     </div>
 </main>

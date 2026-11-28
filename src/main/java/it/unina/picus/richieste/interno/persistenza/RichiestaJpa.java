@@ -87,6 +87,10 @@ public class RichiestaJpa {
         return tipoDestinatario;
     }
 
+    StatoRichiesta getStato() {
+        return stato;
+    }
+
     void aggiorna(RichiestaDiMisura richiesta) {
         stato = richiesta.stato();
         erogatoreId = richiesta.erogatoreId();

@@ -18,6 +18,12 @@ function button(text, action) {
     return node;
 }
 
+function readState(key) {
+    if (!key) return null;
+    try { return JSON.parse(sessionStorage.getItem(key)); }
+    catch { return null; }
+}
+
 class ListView {
     constructor(container) {
         this.container = container;
@@ -52,8 +58,8 @@ class ListView {
         this.summary.setAttribute('aria-live', 'polite');
         this.reset = button('Cancella filtri', () => this.clearFilters());
         this.reset.classList.add('btn-quiet');
-        const state = el('div', null, 'list-state');
-        state.append(this.summary, this.reset);
+        this.state = el('div', null, 'list-state');
+        this.state.append(this.summary, this.reset);
         this.selection = el('div', null, 'selection-tools');
         this.selectedCount = el('strong');
         this.selectedCount.setAttribute('role', 'status');
@@ -91,7 +97,7 @@ class ListView {
         this.pager.append(pageSizeLabel, this.pageButtons);
         container.removeAttribute('aria-live');
         container.classList.add('list-view');
-        container.replaceChildren(this.tools, this.selection, state, this.columns, this.items, this.empty, this.pager);
+        container.replaceChildren(this.tools, this.selection, this.state, this.columns, this.items, this.empty, this.pager);
         container.closest('form')?.addEventListener('reset', () => queueMicrotask(() => {
             this.pageSize = Number(this.size.value) || 10;
             this.page = 1;
@@ -102,6 +108,15 @@ class ListView {
     checkbox(row) { return row.querySelector('input[type=checkbox]'); }
 
     update(rows, options) {
+        const saved = this.options ? null : readState(options.stateKey);
+        if (saved) {
+            this.search.value = typeof saved.query === 'string' ? saved.query : '';
+            this.page = Number(saved.page) || 1;
+            if ([10, 25, 50].includes(saved.pageSize)) {
+                this.pageSize = saved.pageSize;
+                this.size.value = String(this.pageSize);
+            }
+        }
         this.options = options;
         this.entries = rows.map(row => ({ row, text: row.listText ?? row.textContent, data: row.listData,
             filters: row.listFilters || { ...row.dataset } }));
@@ -109,9 +124,12 @@ class ListView {
         this.items.replaceChildren(...rows);
         this.searchText.textContent = options.searchLabel || 'Cerca nell’elenco';
         this.search.placeholder = options.placeholder || 'Nome o parola chiave';
-        this.selection.hidden = !options.selectable;
+        this.tools.hidden = !rows.length;
+        this.selection.hidden = !rows.length || !options.selectable;
+        this.state.hidden = !rows.length;
+        this.items.hidden = !rows.length;
         this.columns.replaceChildren(...(options.columns || []).map(text => el('span', text)));
-        this.columns.hidden = !options.columns?.length;
+        this.columns.hidden = !rows.length || !options.columns?.length;
         const activeKeys = new Set();
         for (const definition of options.filters || []) {
             activeKeys.add(definition.key);
@@ -125,7 +143,7 @@ class ListView {
                 this.filterControls.set(definition.key, control);
                 control.addEventListener('change', () => { this.page = 1; this.render(); });
             }
-            const selected = control.value;
+            const selected = saved?.filters?.[definition.key] ?? control.value;
             const values = [...new Set(this.entries.flatMap(entry => {
                 const value = entry.filters[definition.key];
                 return Array.isArray(value) ? value : [value];
@@ -138,7 +156,7 @@ class ListView {
         for (const [key, control] of this.filterControls) {
             if (!activeKeys.has(key)) { control.parentElement.remove(); this.filterControls.delete(key); }
         }
-        const selectedOrder = this.sort.value;
+        const selectedOrder = saved?.order ?? this.sort.value;
         this.sort.replaceChildren(...(options.sort?.options || []).map(option => new Option(option.label, option.value)));
         if (options.sort) {
             this.sort.value = options.sort.options.some(option => option.value === selectedOrder) ? selectedOrder : options.sort.initial;
@@ -196,6 +214,14 @@ class ListView {
             this.clearSelection.disabled = selected === 0;
         }
         this.options.onFilter?.(matching.map(entry => entry.row), this.filters);
+        if (this.options.stateKey && this.entries.length) {
+            try {
+                sessionStorage.setItem(this.options.stateKey, JSON.stringify({
+                    query: this.search.value, page: this.page, pageSize: this.pageSize,
+                    order: this.sort.value, filters: this.filters
+                }));
+            } catch { /* Optional session state. */ }
+        }
         if (focusedRow?.row.hidden) {
             this.search.focus({ preventScroll: true });
         }

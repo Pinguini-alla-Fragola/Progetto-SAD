@@ -454,6 +454,10 @@ class RispostaDisponibilitaIntegrazioneTest {
         // operazioni disponibili: lo stato viene forzato nel database per provare la difesa del server.
         forzaStato(richiestaId, stato);
 
+        come(destinatario).get("/api/contatti-disponibilita/{id}", contattoId)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.contatto.esito").value("IN_ATTESA"))
+                .andExpect(jsonPath("$.rispondibile").value(false));
         assertConflittoSenzaDatiDellaPratica(rispondi(come(destinatario), contattoId, true));
 
         assertAll("dati su PostgreSQL",
@@ -484,13 +488,21 @@ class RispostaDisponibilitaIntegrazioneTest {
         assertNotificaRicevuta(opt, contattoId, richiestaId);
         opt.get("/api/contatti-disponibilita/{id}", contattoId)
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.contatto.esito").value("IN_ATTESA"));
+                .andExpect(jsonPath("$.contatto.esito").value("IN_ATTESA"))
+                .andExpect(jsonPath("$.rispondibile").value(true));
 
-        opt.get("/richieste/contatti/{id}", contattoId)
+        opt.get("/richieste/contatti/{id}?da=assegnazioni", contattoId)
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_HTML))
                 .andExpect(content().string(containsString("data-contatto-id=\"" + contattoId + "\"")))
-                .andExpect(content().string(containsString("data-contatti-disponibili=\"true\"")));
+                .andExpect(content().string(containsString("data-contatti-disponibili=\"true\"")))
+                .andExpect(content().string(containsString("href=\"/opt/dashboard?vista=assegnazioni#richieste\"")));
+        come(banco).get("/richieste/{id}?da=avvisi", richiestaId)
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("href=\"/banco/dashboard?vista=avvisi#richieste\"")));
+        come(banco).get("/richieste/{id}?da=https://example.test", richiestaId)
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("href=\"/dashboard\"")));
         rispondi(opt, contattoId, false).andExpect(status().isOk());
 
         come(banco).get("/banco/richieste/{id}/contatti", richiestaId)

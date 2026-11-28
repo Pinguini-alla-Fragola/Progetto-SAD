@@ -10,6 +10,7 @@
     <script src="/js/schede-banco.js" type="module"></script>
     <script src="/js/operatori.js" type="module"></script>
     <link rel="stylesheet" href="/css/integrazione-ui.css">
+    <link rel="stylesheet" th:href="@{/css/anteprime-ui.css}" href="/css/anteprime-ui.css">
     <script src="/js/comunicazioni.js" type="module"></script>
 </head>
 <body data-area="banco" th:attr="data-utente=${utente.id},data-skeleton=${skeleton ? 'true' : null}">
@@ -27,25 +28,36 @@
 <button class="sidebar-backdrop" type="button" aria-label="Chiudi menu di navigazione" tabindex="-1" hidden></button>
 <main id="contenuto" class="picus-container area" tabindex="-1">
     <nav class="area-nav" id="workspace-sidebar" aria-label="Sezioni dell’area di lavoro">
+        <p class="workspace-mobile-role">Area Banco</p>
         <a href="#richieste"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#requests"></use></svg><span>Richieste</span></a>
         <a href="#utenze"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#people"></use></svg><span>Utenze</span></a>
         <a href="#catalogo"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#book"></use></svg><span>Catalogo</span></a>
         <a href="#comunicazioni"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#mail"></use></svg><span>Comunicazioni</span></a>
         <a href="#rendicontazione"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#chart"></use></svg><span>Monitoraggio</span></a>
+        <a href="#impostazioni"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#settings"></use></svg><span>Impostazioni</span></a>
     </nav>
     <div class="area-content">
         <header class="area-intro"><h1 id="workspace-title">Richieste</h1></header>
         <p id="area-esito" class="picus-esito" role="status"></p>
         <section class="area-panel" id="richieste" tabindex="-1" aria-label="Richieste">
             <div class="workspace-tabs" data-tabs><div class="tab-list" role="tablist" aria-label="Richieste">
-                <button type="button" role="tab" id="richieste-tab-coda" aria-controls="richieste-view-coda" aria-selected="true" tabindex="0">Coda</button>
-                <button type="button" role="tab" id="richieste-tab-archivio" aria-controls="richieste-view-archivio" aria-selected="false" tabindex="-1">Archivio</button>
+                <button type="button" role="tab" id="richieste-tab-coda" aria-controls="richieste-view-coda" aria-selected="true" tabindex="0" data-vista="coda">Coda</button>
+                <button type="button" role="tab" id="richieste-tab-archivio" aria-controls="richieste-view-archivio" aria-selected="false" tabindex="-1" data-vista="archivio">Archivio</button>
+                <button type="button" role="tab" id="richieste-tab-avvisi" aria-controls="richieste-view-avvisi" aria-selected="false" tabindex="-1" data-vista="avvisi">Avvisi</button>
             </div>
                 <div role="tabpanel" id="richieste-view-coda" aria-labelledby="richieste-tab-coda" tabindex="0">
                     <div class="panel-heading"><h2 class="picus-card-title">Coda delle richieste</h2><button class="btn btn-secondary btn-sm" type="button" data-aggiorna="richieste">Aggiorna coda</button></div><div class="picus-list" id="coda" aria-live="polite"></div>
                 </div>
                 <div role="tabpanel" id="richieste-view-archivio" aria-labelledby="richieste-tab-archivio" tabindex="0" hidden>
-                    <h2 class="picus-card-title">Archivio degli esiti</h2><div class="picus-list" id="archivio" aria-live="polite" data-funzione-inattiva></div>
+                    <h2 class="picus-card-title">Archivio degli esiti</h2>
+                    <div th:replace="~{fragments/anteprime :: archivioEsiti}"></div>
+                </div>
+                <div role="tabpanel" id="richieste-view-avvisi" aria-labelledby="richieste-tab-avvisi" tabindex="0" hidden>
+                    <div class="panel-heading">
+                        <h2 class="picus-card-title">Avvisi di annullamento</h2>
+                        <button class="btn btn-secondary btn-sm" type="button" data-aggiorna="annullamenti">Aggiorna avvisi</button>
+                    </div>
+                    <div class="picus-list" id="avvisi-annullamento" aria-live="polite"></div>
                 </div>
             </div>
         </section>
@@ -63,7 +75,7 @@
                         <div class="account-identity"><strong th:text="${account.nomeVisualizzato}"></strong>
                             <p class="picus-meta" th:text="${account.riferimento != null ? 'OPT · ' + account.riferimento : 'OPT'}">OPT</p></div>
                         <div class="account-cell"><span class="cell-label">Email</span><span th:text="${account.email ?: '—'}">—</span></div>
-                        <div class="account-cell"><span class="cell-label">Comune</span><span th:text="${account.comuneCodice ?: '—'}">—</span></div>
+                        <div class="account-cell"><span class="cell-label">Comune</span><span th:text="${account.comuneCodice == null ? '—' : (nomiComuni[account.comuneCodice] ?: account.comuneCodice)}">—</span></div>
                         <div class="account-cell"><span class="cell-label">Stato</span>
                             <span class="status-label"
                                   th:text="${account.stato.name() == 'ATTIVO' ? 'Attivo' : (account.stato.name() == 'IN_ATTESA_DI_ATTIVAZIONE' ? 'In attesa di attivazione' : 'Revocato')}">Attivo</span>
@@ -83,7 +95,7 @@
                         <div class="account-identity"><strong th:text="${account.nomeVisualizzato}"></strong>
                             <p class="picus-meta" th:text="${account.riferimento != null ? 'Operatore · ' + account.riferimento : 'Operatore'}">Operatore</p></div>
                         <div class="account-cell"><span class="cell-label">Email</span><span th:text="${account.email ?: '—'}">—</span></div>
-                        <div class="account-cell"><span class="cell-label">Comune</span><span th:text="${account.comuneCodice ?: '—'}">—</span></div>
+                        <div class="account-cell"><span class="cell-label">Comune</span><span th:text="${account.comuneCodice == null ? '—' : (nomiComuni[account.comuneCodice] ?: account.comuneCodice)}">—</span></div>
                         <div class="account-cell"><span class="cell-label">Stato</span>
                             <span class="status-label"
                                   th:text="${account.stato.name() == 'ATTIVO' ? 'Attivo' : (account.stato.name() == 'IN_ATTESA_DI_ATTIVAZIONE' ? 'In attesa di attivazione' : 'Revocato')}">Attivo</span>
@@ -99,6 +111,7 @@
                         </div>
                     </article>
                 </div>
+                    <details th:replace="~{fragments/anteprime :: gestioneUtenza}"></details>
                 </div>
                 <div role="tabpanel" id="utenze-view-opt" aria-labelledby="utenze-tab-opt" tabindex="0" hidden>
                     <h2 class="picus-card-title">Nuova organizzazione partner</h2>
@@ -106,12 +119,27 @@
                         <fieldset class="form-section"><legend>Organizzazione</legend><div class="form-section-content"><div class="picus-fields fields-two">
                             <label class="campo ">Denominazione OPT<input class="form-control" name="nome" type="text" maxlength="200" required ></label>
                             <label class="campo ">Codice struttura<input class="form-control" name="codiceStruttura" type="text" maxlength="32" required ></label>
-                            <label class="campo ">Comune<input class="form-control" name="comune" type="text" maxlength="64" required ></label>
+                            <div class="campo">
+                                <label for="nuova-opt-cerca-comune">Cerca comune per nome</label>
+                                <input id="nuova-opt-cerca-comune" class="form-control" type="search" placeholder="Es. Aversa"
+                                       autocomplete="off" aria-controls="nuova-opt-comune">
+                                <span id="nuova-opt-aiuto-comune" class="form-text" role="status"></span>
+                            </div>
+                            <div class="campo">
+                                <label for="nuova-opt-comune">Comune</label>
+                                <select id="nuova-opt-comune" class="form-control" name="comune" required aria-describedby="nuova-opt-errore-comune">
+                                    <option value="">Seleziona un comune</option>
+                                    <option th:each="c : ${comuni}" th:value="${c.codice}"
+                                            th:attr="data-nome=${c.nome},data-territorio=${c.descrizioneTerritoriale()}"
+                                            th:text="${c.etichettaCompleta()}"></option>
+                                </select>
+                                <span id="nuova-opt-errore-comune" class="form-text picus-errore" role="status"></span>
+                            </div>
                             <label class="campo ">Codice fiscale<input class="form-control" name="codiceFiscale" type="text" maxlength="16" required ></label>
                         </div></div></fieldset><fieldset class="form-section"><legend>Contatto</legend><div class="form-section-content"><div class="picus-fields fields-one">
                         <label class="campo ">Email istituzionale<input class="form-control" name="email" type="email" maxlength="254" required ></label>
                     </div></div></fieldset>
-                        <div class="form-submit"><button class="btn btn-primary" type="submit">Crea utenza OPT</button><p class="picus-esito" role="status"></p></div>
+                        <div class="form-submit"><button class="btn btn-primary" type="submit" disabled>Crea utenza OPT</button><p class="picus-esito" role="status"></p></div>
                     </form>
                 </div>
                 <div role="tabpanel" id="utenze-view-operatore" aria-labelledby="utenze-tab-operatore" tabindex="0" hidden>
@@ -131,12 +159,19 @@
                 </fieldset></form>
                 </div>
                 <div role="tabpanel" id="utenze-view-csv" aria-labelledby="utenze-tab-csv" tabindex="0" hidden>
-                    <h2 class="picus-card-title">Importa organizzazioni da CSV</h2><form id="csv" class="picus-form form-layout" method="post" enctype="multipart/form-data" novalidate><fieldset class="campi-form" disabled>
-                    <div class="picus-fields fields-one">
-                        <label class="campo ">File CSV UTF-8<input class="form-control" name="file" type="file" required accept=".csv,text/csv"></label>
+                    <div class="panel-heading">
+                        <h2 class="picus-card-title">Importa organizzazioni da CSV</h2>
+                        <a class="btn btn-secondary btn-sm" href="/dati/modello-opt.csv" download>Scarica il modello CSV</a>
                     </div>
-                    <p class="form-text">Intestazione attesa: <code>codice_struttura,nome_opt,comune,codice_fiscale,email</code> (UTF-8, massimo 1 MiB).</p>
-                    <div class="form-submit"><button class="btn btn-primary" type="submit">Importa OPT</button><p class="picus-esito" role="status"></p></div>
+                    <p id="csv-istruzioni" class="form-text">Usa il modello per preparare il file in formato UTF-8, fino a 1 MiB.
+                        Sostituisci la riga di esempio e indica il codice di catalogo del comune, ad esempio <code>061005</code> per Aversa.</p>
+                    <form id="csv" class="picus-form form-layout" method="post" enctype="multipart/form-data" novalidate><fieldset class="campi-form" disabled>
+                    <div class="picus-fields fields-one">
+                        <label class="campo">File CSV UTF-8<input class="form-control" name="file" type="file"
+                               required accept=".csv,text/csv" aria-describedby="csv-istruzioni"></label>
+                    </div>
+                    <p id="csv-file-pronto" class="form-text" role="status"></p>
+                    <div class="form-submit"><button class="btn btn-primary" type="submit" disabled>Importa OPT</button><p class="picus-esito" role="status"></p></div>
                 </fieldset></form><div class="picus-list" id="rapporto-csv" aria-live="polite" hidden></div>
                 </div>
             </div>
@@ -186,6 +221,10 @@
             </div>
                 <div role="tabpanel" id="comunicazioni-view-inviate" aria-labelledby="comunicazioni-tab-inviate" tabindex="0">
                     <h2 class="sr-only">Comunicazioni inviate</h2><div class="picus-list" id="messaggi" aria-live="polite"></div>
+                    <template id="anteprima-esito-email">
+                        <details th:replace="~{fragments/anteprime :: esitoComunicazioni}"></details>
+                    </template>
+                    <details th:replace="~{fragments/anteprime :: metricheComunicazioni}"></details>
                 </div>
                 <div role="tabpanel" id="comunicazioni-view-scrivi" aria-labelledby="comunicazioni-tab-scrivi" tabindex="0" hidden>
                     <h2 class="sr-only">Nuova comunicazione</h2><form id="comunicazione" class="picus-form form-layout" method="post" novalidate><fieldset class="campi-form" disabled>
@@ -237,6 +276,12 @@
                 <div class="picus-list" id="riepilogo-opt-lista" aria-live="polite"></div>
                 </div>
             </div>
+        </section>
+        <section class="area-panel" id="impostazioni" tabindex="-1" aria-label="Impostazioni" hidden>
+            <h2 class="picus-card-title">Rendicontazione</h2>
+            <div th:replace="~{fragments/anteprime :: impostazioniBanco}"></div>
+            <h2 class="picus-card-title workspace-subheading">Sicurezza account</h2>
+            <details th:replace="~{fragments/anteprime :: sicurezzaAccount}"></details>
         </section>
     </div>
 </main>

@@ -233,6 +233,21 @@ class UtenzeService implements UtenzeApi, NomiAccountApi {
 
     @Override
     @Transactional(readOnly = true)
+    public Optional<ProfiloOrganizzazione> consultaPropriaOpt(IdentitaAutenticata identita) {
+        if (identita.ruolo() != RuoloUtente.OPT) {
+            return Optional.empty();
+        }
+        UUID id = identita.accountId();
+        return accounts.findById(id)
+                .filter(UtenzeService::attivo)
+                .filter(account -> RuoloUtente.OPT.name().equals(account.getRuolo()))
+                .flatMap(account -> profiliOpt.findById(id).map(profilo ->
+                        new ProfiloOrganizzazione(account.getEmail(), profilo.getCodiceStruttura(),
+                                profilo.getComuneCodice(), profilo.getCodiceFiscale())));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<AccountSintetico> elencoAccountAttivi(RuoloUtente ruolo) {
         return accounts.findByRuoloAndStato(ruolo.name(), StatoUtenza.ATTIVO.name()).stream()
                 .map(UtenzeService::sintetico).toList();

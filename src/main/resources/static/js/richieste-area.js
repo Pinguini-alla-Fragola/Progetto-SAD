@@ -3,17 +3,27 @@ import { renderList, listRow } from './list-view.js';
 import { confermaPresaInCarico } from './conferma.js';
 import { aggiornaRifiuto } from './accordo.js';
 import { avviaMappaErogatori, normalizzaChiaveComune } from './mappa-erogatori.js';
+import {
+    avviaPollingDisponibilita, caricaNomiComuni, contattoRispondibile, creaLetturaAvvisi, mostraContatoreDisponibilita, nomeComune
+} from './avvisi-operativi.js';
 
 const etichette = {
     CREATA: 'Creata', PRESA_IN_CARICO: 'Presa in carico', IN_PROGRAMMAZIONE: 'In programmazione',
     CONFERMATA: 'Confermata', RIFIUTATA: 'Rifiutata', ANNULLATA: 'Annullata',
     IN_ATTESA: 'In attesa di risposta', DISPONIBILE: 'Disponibile', NON_DISPONIBILE: 'Non disponibile',
+    CONTATTO_CHIUSO: 'Risposta non disponibile',
     STESSO_COMUNE: 'Stesso comune', COMUNE_LIMITROFO: 'Comune limitrofo',
     CENTRO_PICUS_A_DISTANZA: 'Centro PICUS a distanza',
     OPT: 'OPT', INTERNO_BANCO: 'Operatore interno del Banco', ESTERNO_PAGATO_BANCO: 'Operatore esterno del Banco'
 };
 export const etichetta = valore => etichette[valore] || valore;
-const data = valore => new Date(valore).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' });
+const data = valore => new Date(valore).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Rome' });
+const letturaAvvisi = creaLetturaAvvisi();
+
+function linkRichiesta(id, vista) {
+    return '/richieste/' + encodeURIComponent(id) + '?da=' + vista;
+}
+
 export function elemento(tag, testo, classe) {
     const nodo = document.createElement(tag);
     if (testo != null) nodo.textContent = testo;
@@ -63,30 +73,43 @@ async function caricaLista(id, carica, vuoto, filtri = [], opzioni = {}) {
     caricamento.setAttribute('role', 'status');
     box.prepend(caricamento);
     try {
-        renderList(box, await carica(), {
-            empty: vuoto, searchLabel: 'Cerca nell’elenco',
-            filters: filtri.map(key => ({ key, label: key === 'stato' ? 'Stato' : 'Ambito', labels: etichette })), ...opzioni
-        });
+        renderList(box, await carica(), opzioniLista(id, vuoto, filtri, opzioni));
     } catch (causa) {
-        const messaggio = elemento('p', causa.stato ? causa.message : 'Connessione interrotta. Riprova a caricare l’elenco.', 'picus-errore');
-        messaggio.setAttribute('role', 'alert');
-        const retry = elemento('button', 'Riprova', 'btn btn-secondary btn-sm');
-        retry.type = 'button';
-        retry.addEventListener('click', () => caricaLista(id, carica, vuoto, filtri, opzioni));
-        box.replaceChildren(messaggio, retry);
-        if (causa.stato === 401) box.append(link('Accedi di nuovo', '/login'));
+        mostraErroreLista(box, causa, () => caricaLista(id, carica, vuoto, filtri, opzioni));
     } finally {
         caricamento.remove();
         box.setAttribute('aria-busy', 'false');
     }
 }
+
+function opzioniLista(id, vuoto, filtri = [], opzioni = {}) {
+    const utente = document.body?.dataset?.utente;
+    return {
+        empty: vuoto, searchLabel: 'Cerca nell’elenco',
+        stateKey: utente && ['coda', 'richieste-mie', 'assegnazioni', 'avvisi-annullamento'].includes(id)
+            ? 'picus.lista.' + utente + '.' + id : null,
+        filters: filtri.map(key => ({ key, label: key === 'stato' ? 'Stato' : 'Area di erogazione', labels: etichette })),
+        ...opzioni
+    };
+}
+
+function mostraErroreLista(box, causa, riprova) {
+    const messaggio = elemento('p', causa.stato ? causa.message : 'Connessione interrotta. Riprova a caricare l’elenco.', 'picus-errore');
+    messaggio.setAttribute('role', 'alert');
+    const retry = elemento('button', 'Riprova', 'btn btn-secondary btn-sm');
+    retry.type = 'button';
+    retry.addEventListener('click', riprova);
+    box.replaceChildren(messaggio, retry);
+    if (causa.stato === 401) box.append(link('Accedi di nuovo', '/login'));
+}
+
 export async function caricaRichieste(area) {
     const id = area === 'banco' ? 'coda' : 'richieste-mie';
     return caricaLista(id, async () => {
         const dati = await api(area === 'banco' ? '/banco/richieste/coda' : '/api/richieste/mie');
         const richieste = area === 'banco' ? dati.map(r => ({ ...r.richiesta, optRichiedente: r.optRichiedente, comune: r.comune })) : dati;
         return richieste.map(r => {
-            const azioni = [link('Dettaglio', '/richieste/' + r.id)];
+            const azioni = [link('Dettaglio', linkRichiesta(r.id, area === 'banco' ? 'coda' : 'mie'))];
             if (area === 'banco') {
                 if (r.stato === 'CREATA') azioni.push(pulsante('Prendi in carico', async () => {
                     await api('/api/richieste/' + r.id + '/presa-in-carico', { method: 'POST' });
@@ -118,7 +141,7 @@ function rigaRichiesta(r, azioni, banco) {
         return box;
     };
     const misura = elemento('div');
-    misura.append(elemento('strong', r.nomeMisura));
+    misura.append(elemento('strong', r.nomeMisura || 'Nome della misura non disponibile'));
     if (r.comune) misura.append(elemento('span', r.comune, 'picus-meta'));
     if (banco) {
         const riferimento = elemento('details', null, 'picus-meta');
@@ -126,7 +149,7 @@ function rigaRichiesta(r, azioni, banco) {
         misura.append(riferimento);
     }
     nodo.append(campo('Misura', misura, 'request-measure'));
-    if (banco) nodo.append(campo('OPT richiedente', elemento('strong', r.optRichiedente), 'request-organization'));
+    if (banco) nodo.append(campo('OPT richiedente', elemento('strong', r.optRichiedente || 'OPT non disponibile'), 'request-organization'));
     const stato = elemento('span', etichetta(r.stato), 'badge-stato badge-' + r.stato.toLowerCase());
     nodo.append(campo('Stato', stato, 'request-status'));
     const orario = elemento('time');
@@ -139,35 +162,109 @@ function rigaRichiesta(r, azioni, banco) {
     nodo.append(controlli);
     return listRow(nodo, { filters: { stato: r.stato }, data: r });
 }
-export async function caricaAvvisi() {
-    return caricaLista('assegnazioni', async () => {
-        const avvisi = (await api('/api/avvisi')).filter(avviso => avviso.tipo === 'RICHIESTA_DISPONIBILITA');
-        const risultati = await Promise.allSettled(avvisi.map(a => api('/api/contatti-disponibilita/' + a.contattoId)));
-        return avvisi.map((avviso, index) => {
-            const risultato = risultati[index];
-            if (risultato.status === 'rejected') {
-                return riga('Contatto non disponibile', risultato.reason.message,
-                    [link('Apri contatto', '/richieste/contatti/' + avviso.contattoId)]);
-            }
-            const dettaglio = risultato.value;
-            const contatto = dettaglio.contatto;
+let aggiornamentoDisponibilita;
+let firmaDisponibilita;
+
+export function caricaAvvisi() {
+    const box = document.getElementById('assegnazioni');
+    if (!box) return;
+    aggiornamentoDisponibilita ??= aggiornaDisponibilita(box)
+        .finally(() => { aggiornamentoDisponibilita = null; });
+    return aggiornamentoDisponibilita;
+}
+
+export function avviaAggiornamentoDisponibilita() {
+    avviaPollingDisponibilita(caricaAvvisi);
+}
+
+function oraAvviso(avviso) {
+    const orario = elemento('time', data(avviso.registratoIl), 'picus-meta');
+    orario.dateTime = avviso.registratoIl;
+    return orario;
+}
+
+function rigaDisponibilita({ avviso, dettaglio, errore }, comuni) {
+    if (!dettaglio) {
+        return riga('Contatto non disponibile',
+            errore === 'temporaneo' ? 'Aggiorna i contatti per riprovare.' : 'Il dettaglio di questo contatto non è consultabile.', []);
+    }
+    const contatto = dettaglio.contatto;
+    const rispondibile = contattoRispondibile(dettaglio);
+    const esito = contatto.esito === 'IN_ATTESA' && !rispondibile ? 'CONTATTO_CHIUSO' : contatto.esito;
+    const titolo = dettaglio.nomeMisura || 'Nome della misura non disponibile';
+    const comune = nomeComune(dettaglio.comuneCodice, comuni);
+    const nodo = elemento('article', null, 'picus-list-row availability-row');
+    const riepilogo = elemento('div');
+    const intestazione = elemento('div', null, 'availability-heading');
+    const stato = elemento('span', etichetta(esito), 'badge-stato');
+    stato.dataset.esito = esito;
+    intestazione.append(elemento('strong', titolo), stato);
+    riepilogo.append(intestazione, elemento('p', [comune, etichetta(contatto.ambito)].filter(Boolean).join(' · '), 'picus-meta'),
+        oraAvviso(avviso));
+    nodo.append(riepilogo, link(rispondibile ? 'Rispondi' : 'Apri contatto',
+        '/richieste/contatti/' + encodeURIComponent(contatto.id) + '?da=assegnazioni'));
+    return listRow(nodo, {
+        text: [titolo, comune, dettaglio.comuneCodice, etichetta(esito), etichetta(contatto.ambito), data(avviso.registratoIl), contatto.richiestaId].join(' '),
+        filters: { stato: esito, ambito: contatto.ambito }
+    });
+}
+
+async function aggiornaDisponibilita(box) {
+    const stato = document.getElementById('stato-disponibilita');
+    const primaLettura = firmaDisponibilita == null;
+    if (primaLettura) {
+        box.setAttribute('aria-busy', 'true');
+        stato.textContent = 'Caricamento dei contatti…';
+    }
+    try {
+        const { contatti, comuni, inAttesa, incompleta } = await letturaAvvisi.disponibilita();
+        const badge = document.getElementById('contatore-disponibilita');
+        if (badge) mostraContatoreDisponibilita(badge, document.getElementById('attesa-disponibilita'), inAttesa);
+        const avvertimento = incompleta ? 'Alcuni contatti non sono aggiornati. Puoi riprovare con «Aggiorna contatti».' : '';
+        if (stato.textContent !== avvertimento) stato.textContent = avvertimento;
+        const firma = JSON.stringify(contatti.map(dato => [dato, comuni.get(dato.dettaglio?.comuneCodice)]));
+        if (firmaDisponibilita === firma) return;
+        const collegamento = document.activeElement?.closest('.availability-row a');
+        const lista = renderList(box, contatti.map(dato => rigaDisponibilita(dato, comuni)),
+            opzioniLista('assegnazioni', 'Nessuna richiesta di disponibilità ricevuta.', ['stato', 'ambito']));
+        if (collegamento && !collegamento.isConnected) {
+            const sostituto = [...box.querySelectorAll('.availability-row:not([hidden]) a')]
+                .find(azione => azione.href === collegamento.href);
+            (sostituto ?? lista.search).focus({ preventScroll: true });
+        }
+        firmaDisponibilita = firma;
+    } catch (causa) {
+        const errore = primaLettura ? '' : 'Impossibile aggiornare i contatti. Puoi riprovare con «Aggiorna contatti».';
+        if (stato.textContent !== errore) stato.textContent = errore;
+        if (primaLettura) mostraErroreLista(box, causa, caricaAvvisi);
+    } finally {
+        if (primaLettura) box.setAttribute('aria-busy', 'false');
+    }
+}
+
+export async function caricaAvvisiAnnullamento() {
+    return caricaLista('avvisi-annullamento', async () => {
+        const { avvisi, comuni } = await letturaAvvisi.annullamenti();
+        return avvisi.map(({ avviso, dettaglio, errore }) => {
             const nodo = elemento('article', null, 'picus-list-row availability-row');
             const riepilogo = elemento('div');
-            const intestazione = elemento('div', null, 'availability-heading');
-            const stato = elemento('span', etichetta(contatto.esito), 'badge-stato');
-            stato.dataset.esito = contatto.esito;
-            intestazione.append(elemento('strong', dettaglio.nomeMisura), stato);
-            const orario = elemento('time', data(avviso.registratoIl), 'picus-meta');
-            orario.dateTime = avviso.registratoIl;
-            riepilogo.append(intestazione,
-                elemento('p', ['Comune: ' + dettaglio.comuneCodice, etichetta(contatto.ambito)].join(' · '), 'picus-meta'), orario);
-            nodo.append(riepilogo, link(contatto.esito === 'IN_ATTESA' ? 'Rispondi' : 'Apri contatto', '/richieste/contatti/' + contatto.id));
-            return listRow(nodo, {
-                text: [dettaglio.nomeMisura, dettaglio.comuneCodice, etichetta(contatto.esito), etichetta(contatto.ambito), data(avviso.registratoIl), contatto.richiestaId].join(' '),
-                filters: { stato: contatto.esito, ambito: contatto.ambito }
-            });
+            const titolo = dettaglio?.richiesta.nomeMisura || 'Richiesta annullata';
+            riepilogo.append(elemento('strong', titolo));
+            if (dettaglio) {
+                const comune = nomeComune(dettaglio.comuneCodice, comuni);
+                const testo = dettaglio.richiesta.nomeMisura ? ['Richiesta annullata', comune].join(' · ') : comune;
+                riepilogo.append(elemento('p', testo, 'picus-meta'));
+            } else {
+                riepilogo.append(elemento('p', errore === 'temporaneo'
+                    ? 'Dettaglio temporaneamente non disponibile. Aggiorna gli avvisi per riprovare.'
+                    : 'Il dettaglio di questa richiesta non è consultabile.', 'picus-meta'));
+            }
+            riepilogo.append(oraAvviso(avviso));
+            nodo.append(riepilogo);
+            if (dettaglio) nodo.append(link('Apri richiesta', linkRichiesta(avviso.richiestaId, 'avvisi')));
+            return listRow(nodo);
         });
-    }, 'Nessuna richiesta di disponibilità ricevuta.', ['stato', 'ambito']);
+    }, 'Non hai ricevuto avvisi di annullamento.', [], { searchLabel: 'Cerca negli avvisi' });
 }
 export async function avviaCoordinamento(pagina) {
     if (pagina.dataset.banco !== 'true') return;
@@ -189,25 +286,39 @@ export async function avviaCoordinamento(pagina) {
     if (stato !== 'PRESA_IN_CARICO') return;
     esito.textContent = 'Caricamento dei contatti…';
     try {
-        const contatti = await api('/api/richieste/' + id + '/contatti');
-        const candidati = await api('/api/richieste/' + id + '/candidati');
+        const [contatti, candidati, comuni] = await Promise.all([
+            api('/api/richieste/' + id + '/contatti'),
+            api('/api/richieste/' + id + '/candidati'),
+            caricaNomiComuni()
+        ]);
         aggiornaRifiuto(contatti, candidati);
         const ultimi = new Map(contatti.map(c => [c.erogatoreId + '|' + c.ambito, c]));
         const attesa = contatti.find(c => c.esito === 'IN_ATTESA');
+        const anteprimaRitiro = document.getElementById('anteprima-ritiro-contatto');
+        if (anteprimaRitiro) anteprimaRitiro.hidden = !attesa;
         const opzioniListaCandidati = {
             empty: 'Nessun erogatore compatibile al momento.',
             searchLabel: 'Cerca nell’elenco',
-            filters: [{ key: 'ambito', label: 'Ambito', labels: etichette }]
+            filters: [{ key: 'ambito', label: 'Area di erogazione', labels: etichette }]
         };
         const righeCandidati = [];
         const boxCandidati = document.getElementById('candidati');
         const mappaSezione = document.getElementById('sezione-mappa-erogatori');
 
         if (attesa) {
-            esito.textContent = 'Richiesta di disponibilità inviata. Attendi il riscontro dell’erogatore prima di contattarne un altro.';
+            const erogatore = candidati.find(({ erogatore: e }) => e.accountId === attesa.erogatoreId
+                && e.ambito === attesa.ambito)?.erogatore.nomeVisualizzato;
+            esito.textContent = erogatore
+                ? 'Richiesta di disponibilità inviata a ' + erogatore + '. Attendi il riscontro prima di contattare un altro erogatore.'
+                : 'Richiesta di disponibilità inviata. Attendi il riscontro dell’erogatore prima di contattarne un altro.';
         } else {
             esito.textContent = 'Scegli un erogatore compatibile oppure assegna uno dei candidati disponibili.';
-            document.getElementById('titolo-candidati').hidden = false;
+            const titoloCandidati = document.getElementById('titolo-candidati');
+            titoloCandidati.hidden = false;
+            titoloCandidati.tabIndex = -1;
+            const vedi = link('Vedi erogatori', '#titolo-candidati');
+            vedi.className = 'btn btn-primary btn-sm';
+            azioni.append(vedi);
             await caricaLista('candidati', async () => {
                 const localiDaValutare = candidati.some(({ erogatore: e }) => e.ambito !== 'CENTRO_PICUS_A_DISTANZA'
                     && ultimi.get(e.accountId + '|' + e.ambito)?.esito !== 'NON_DISPONIBILE');
@@ -232,7 +343,7 @@ export async function avviaCoordinamento(pagina) {
                             : 'Ultima risposta: ' + etichetta(ultimo.esito))
                         : 'Compatibilità territoriale (disponibilità da verificare)';
                     const row = riga(e.nomeVisualizzato,
-                        [etichetta(e.tipo), e.comuneCodice, etichetta(e.ambito), 'Appuntamenti confermati: ' + c.caricoAppuntamenti,
+                        [etichetta(e.tipo), nomeComune(e.comuneCodice, comuni), etichetta(e.ambito), 'Appuntamenti confermati: ' + c.caricoAppuntamenti,
                             statoDisponibilita,
                             remotoBloccato ? 'Valuta prima le disponibilità locali.' : ''].filter(Boolean).join(' · '),
                         azione, { ambito: e.ambito });
@@ -264,11 +375,12 @@ export async function avviaCoordinamento(pagina) {
                     });
                 }
             }).catch(() => {});
+            if (!mappaSezione.hidden) azioni.append(link('Mappa', '#sezione-mappa-erogatori'));
         }
-        azioni.append(link('Aggiorna stato', location.pathname));
+        azioni.append(link('Aggiorna stato', location.pathname + location.search));
     } catch (causa) {
         esito.textContent = causa.stato ? causa.message : 'Connessione interrotta. Ricarica per aggiornare i contatti.';
         esito.classList.add('picus-errore');
-        azioni.append(link('Riprova', location.pathname));
+        azioni.append(link('Riprova', location.pathname + location.search));
     }
 }

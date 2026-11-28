@@ -63,6 +63,43 @@
     cursor: grabbing;
 }
 
+.mappa-schermo-intero {
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: var(--color-paper);
+}
+
+:is(.request-map-section:fullscreen, .mappa-schermo-intero > .request-map-section) {
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0 var(--gutter) 1.25rem;
+    overflow-y: auto;
+    border: 0;
+    border-radius: 0;
+}
+
+:is(.request-map-section:fullscreen, .mappa-schermo-intero) .mappa-intestazione {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding-block: .75rem;
+    background: var(--color-paper);
+}
+
+:is(.request-map-section:fullscreen, .mappa-schermo-intero) .mappa-svg {
+    height: max(13rem, 64vh);
+    height: max(13rem, 64dvh);
+    aspect-ratio: auto;
+}
+
 .mappa-istruzioni {
     margin: .5rem 0 0;
     font-size: .8125rem;

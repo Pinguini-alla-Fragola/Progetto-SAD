@@ -1,12 +1,14 @@
 import { esci, api } from './area-client.js';
 import { setupWorkspace } from './workspace.js';
 import { renderList } from './list-view.js';
-import { caricaRichieste, caricaAvvisi } from './richieste-area.js';
+import { ultimoTrimestreConcluso } from './periodo-monitoraggio.js';
+import { caricaRichieste, caricaAvvisi, caricaAvvisiAnnullamento, avviaAggiornamentoDisponibilita } from './richieste-area.js';
 import { segnalaFunzioniInattive } from './funzioni-inattive.js';
 import { initConteggiOpt } from './conteggi-opt.js';
 import { initImportazioneOpt } from './importazione-opt.js';
 import { initOfferteOpt, aggiornaOptOfferteBanco } from './offerte-opt.js';
 import { initSchedeOperatore } from './schede-operatore.js';
+import { collegaRicercaComune } from './nuova-richiesta.js';
 
 const OPZIONI_ACCOUNT = {
     searchLabel: 'Cerca account',
@@ -162,6 +164,70 @@ export function collegaElencoAccountBanco(
     return aggiornaAccountBanco;
 }
 
+export function collegaModuloNuovaOpt(form, aggiornaAccountBanco) {
+    const button = form.querySelector('button[type="submit"]');
+    const esito = form.querySelector('.picus-esito');
+    const input = form.querySelector('#nuova-opt-cerca-comune');
+    const stato = form.querySelector('#nuova-opt-aiuto-comune');
+    const errore = form.querySelector('#nuova-opt-errore-comune');
+    const select = form.elements.comune;
+    const codici = new Set(Array.from(select.options, voce => voce.value).filter(Boolean));
+    const selezioneRichiesta = 'Seleziona un comune dall’elenco.';
+    const mostraErrore = testo => {
+        errore.textContent = testo;
+        if (testo) select.setAttribute('aria-invalid', 'true');
+        else select.removeAttribute('aria-invalid');
+    };
+
+    collegaRicercaComune({ input, select, stato, form });
+    input.addEventListener('input', () => {
+        select.value = '';
+        mostraErrore('');
+    });
+    select.addEventListener('change', () => mostraErrore(''));
+    select.addEventListener('invalid', () => mostraErrore(selezioneRichiesta));
+    form.addEventListener('reset', () => mostraErrore(''));
+
+    button.disabled = codici.size === 0;
+    if (button.disabled) esito.textContent = 'Il catalogo dei comuni non è disponibile. Ricarica la pagina e riprova.';
+    form.addEventListener('submit', async event => {
+        event.preventDefault();
+        if (button.disabled) return;
+        if (!codici.has(select.value)) {
+            mostraErrore(selezioneRichiesta);
+            select.focus();
+            return;
+        }
+
+        mostraErrore('');
+        for (const controllo of form.querySelectorAll('.form-control')) controllo.removeAttribute('aria-invalid');
+        const dati = Object.fromEntries(new FormData(form));
+        button.disabled = true;
+        esito.textContent = 'Creazione in corso…';
+        try {
+            const risultato = await api('/api/opt', { method: 'POST', body: dati });
+            esito.textContent = risultato.messaggio || 'Organizzazione partner registrata.';
+            if (!risultato.erroreInvio) form.reset();
+            await aggiornaAccountBanco().catch(() => {});
+        } catch (causa) {
+            const erroreComune = causa?.campi?.comune;
+            if (erroreComune) {
+                esito.textContent = '';
+                mostraErrore(erroreComune);
+                select.focus();
+                return;
+            }
+            esito.textContent = causa?.stato ? causa.message : 'Connessione non disponibile. Riprova.';
+            const campo = Object.keys(causa?.campi ?? {})[0];
+            const inputErrato = campo ? form.elements.namedItem(campo) : null;
+            inputErrato?.setAttribute('aria-invalid', 'true');
+            inputErrato?.focus();
+        } finally {
+            button.disabled = false;
+        }
+    });
+}
+
 if (typeof document !== 'undefined' && document.getElementById('logout')) {
     const byId = id => document.getElementById(id);
     const area = document.body.dataset.area;
@@ -170,7 +236,12 @@ if (typeof document !== 'undefined' && document.getElementById('logout')) {
         try { await esci(); }
         catch (causa) { byId('area-esito').textContent = causa.message; }
     });
-    for (const input of document.querySelectorAll('[data-anno]')) input.value = new Date().getFullYear();
+    const periodo = ultimoTrimestreConcluso();
+    for (const input of document.querySelectorAll('[data-anno]')) {
+        input.value = periodo.anno;
+        const trimestre = input.form?.elements.namedItem('trimestre');
+        if (trimestre) trimestre.value = String(periodo.trimestre);
+    }
 
     const sezioni = Array.from(document.querySelectorAll('.area-nav a'), link => ({
         link, pannello: byId(link.hash.slice(1))
@@ -208,7 +279,7 @@ if (typeof document !== 'undefined' && document.getElementById('logout')) {
         for (const controllo of lista.querySelectorAll('input, select, button')) controllo.disabled = true;
     }
 
-    const utenti = byId('account');
+    const utenti = area === 'banco' ? byId('account') : null;
     const aggiornaAccountBanco = utenti
         ? collegaElencoAccountBanco(utenti, { esitoEl: byId('area-esito') })
         : async () => {};
@@ -219,41 +290,9 @@ if (typeof document !== 'undefined' && document.getElementById('logout')) {
     segnalaFunzioniInattive();
 
     const formNuovaOpt = byId('nuova-opt');
-    if (formNuovaOpt) {
-        formNuovaOpt.addEventListener('submit', async (event) => {
-            event.preventDefault();
-            const button = formNuovaOpt.querySelector('button[type="submit"]');
-            const esito = formNuovaOpt.querySelector('.picus-esito');
-            for (const input of formNuovaOpt.querySelectorAll('.form-control')) {
-                input.removeAttribute('aria-invalid');
-            }
-            const dati = Object.fromEntries(new FormData(formNuovaOpt));
-            button.disabled = true;
-            esito.textContent = '';
-            try {
-                const risultato = await api('/api/opt', { method: 'POST', body: dati });
-                esito.textContent = risultato.messaggio || 'Organizzazione partner registrata.';
-                if (!risultato.erroreInvio) {
-                    formNuovaOpt.reset();
-                }
-                await aggiornaAccountBanco().catch(() => {});
-            } catch (causa) {
-                esito.textContent = causa?.message || 'Connessione non disponibile. Riprova.';
-                const campiErrati = causa?.campi ? Object.keys(causa.campi) : [];
-                if (campiErrati.length > 0) {
-                    const inputErrato = formNuovaOpt.querySelector(`[name="${campiErrati[0]}"]`);
-                    if (inputErrato) {
-                        inputErrato.setAttribute('aria-invalid', 'true');
-                        inputErrato.focus();
-                    }
-                }
-            } finally {
-                button.disabled = false;
-            }
-        });
-    }
+    if (formNuovaOpt) collegaModuloNuovaOpt(formNuovaOpt, aggiornaAccountBanco);
 
-    const lavori = [];
+    const lavori = [caricaAvvisiAnnullamento()];
     if (area === 'banco') {
         lavori.push(
             initConteggiOpt(area),
@@ -265,7 +304,10 @@ if (typeof document !== 'undefined' && document.getElementById('logout')) {
     }
     else {
         lavori.push(caricaAvvisi());
-        if (area === 'opt') lavori.push(initConteggiOpt(area), caricaRichieste(area), initOfferteOpt('opt'));
+        if (area === 'opt') {
+            lavori.push(initConteggiOpt(area), caricaRichieste(area), initOfferteOpt('opt'));
+            avviaAggiornamentoDisponibilita();
+        }
         if (area === 'operatore') lavori.push(initSchedeOperatore());
     }
     Promise.allSettled(lavori);
@@ -274,6 +316,7 @@ if (typeof document !== 'undefined' && document.getElementById('logout')) {
             button.disabled = true;
             try {
                 if (button.dataset.aggiorna === 'avvisi') await caricaAvvisi();
+                else if (button.dataset.aggiorna === 'annullamenti') await caricaAvvisiAnnullamento();
                 else await caricaRichieste(area);
             } finally { button.disabled = false; }
         });

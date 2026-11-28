@@ -104,6 +104,7 @@ function initOfferteLatoOpt() {
     const esitoLista = document.getElementById('offerta-opt-esito');
     const btnAggiorna = document.getElementById('offerta-opt-aggiorna');
     const form = document.getElementById('dichiara-offerta');
+    const anteprimaCalendario = document.getElementById('anteprima-calendario-offerta');
     if (!listaEl || !form || !optId) return;
     if (form.dataset?.offertaOptAttiva === 'true') return;
     if (form.dataset) form.dataset.offertaOptAttiva = 'true';
@@ -262,6 +263,11 @@ function initOfferteLatoOpt() {
 
         heading.append(identita, azioni);
         nodo.append(heading, esitoRiga);
+        if (info.attiva && anteprimaCalendario?.content) {
+            const calendario = anteprimaCalendario.content.cloneNode(true);
+            calendario.querySelector('summary')?.setAttribute('aria-label', `Calendario della misura ${info.titolo}, anteprima`);
+            nodo.append(calendario);
+        }
         return listRow(nodo, {
             text: `${info.titolo} ${descModalita} ${info.attiva ? 'Attiva' : 'Disattivata'}`,
             filters: { modalita: offerta.tramiteProfessionista ? 'PROFESSIONISTA' : 'DIRETTA' },

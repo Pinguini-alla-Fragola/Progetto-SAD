@@ -117,6 +117,7 @@ export function initImportazioneOpt({ onMutazioneConfermata } = {}) {
     const fileInput = form.querySelector('input[type="file"][name="file"]') || form.querySelector('input[type="file"]');
     const submitBtn = form.querySelector('button[type="submit"]');
     const esitoEl = form.querySelector('.picus-esito');
+    const prontoEl = form.querySelector('#csv-file-pronto');
 
     const skeleton = typeof document !== 'undefined' && document.body?.dataset?.skeleton === 'true';
     if (skeleton) {
@@ -128,9 +129,18 @@ export function initImportazioneOpt({ onMutazioneConfermata } = {}) {
 
     let invioInCorso = false;
 
+    const aggiornaStatoFile = () => {
+        const file = fileInput?.files?.[0];
+        if (submitBtn) submitBtn.disabled = invioInCorso || !file;
+        if (prontoEl) prontoEl.textContent = file && file.size <= DIMENSIONE_MASSIMA_CSV && !invioInCorso
+            ? 'File pronto per l’importazione.' : '';
+    };
+    aggiornaStatoFile();
+
     fileInput?.addEventListener('change', () => {
         pulisciErroriForm(form);
         mostraEsito(esitoEl, '');
+        aggiornaStatoFile();
     });
 
     form.addEventListener('submit', async event => {
@@ -158,7 +168,7 @@ export function initImportazioneOpt({ onMutazioneConfermata } = {}) {
         corpo.append('file', file, file.name);
 
         invioInCorso = true;
-        if (submitBtn) submitBtn.disabled = true;
+        aggiornaStatoFile();
         if (fileInput) fileInput.disabled = true;
         mostraEsito(esitoEl, 'Importazione in corso…');
 
@@ -198,14 +208,15 @@ export function initImportazioneOpt({ onMutazioneConfermata } = {}) {
             return;
         } finally {
             invioInCorso = false;
-            if (submitBtn) submitBtn.disabled = false;
             if (fileInput) fileInput.disabled = false;
+            if (submitBtn) submitBtn.disabled = !fileInput?.files?.[0];
         }
 
         const righe = Array.isArray(risultato?.righe) ? risultato.righe : [];
         mostraEsito(esitoEl, riepilogoConteggi(righe));
         renderReport(rapportoEl, righe);
         form.reset();
+        aggiornaStatoFile();
 
         const haMutazioni = righe.some(voce => voce?.esito === 'CREATA' || voce?.esito === 'AGGIORNATA');
         if (haMutazioni) {

@@ -189,6 +189,15 @@ const errore = document.getElementById('errore-invio');
 const incerto = document.getElementById('invio-incerto');
 const nuovo = document.getElementById('nuovo-invio');
 const precedenti = document.getElementById('invii-precedenti');
+const anteprimaNucleo = document.getElementById('anteprima-nucleo');
+if (anteprimaNucleo) {
+    const mostraNucleo = () => { anteprimaNucleo.hidden = form.elements.tipoDestinatario.value !== 'NUCLEO'; };
+    form.addEventListener('change', event => {
+        if (event.target.name === 'tipoDestinatario') mostraNucleo();
+    });
+    form.addEventListener('reset', () => queueMicrotask(mostraNucleo));
+    mostraNucleo();
+}
 const ricercaComune = collegaRicercaComune({
     input: document.getElementById('ricerca-comune'),
     select: document.getElementById('comune'),
