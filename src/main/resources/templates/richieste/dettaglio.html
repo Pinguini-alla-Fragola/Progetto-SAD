@@ -166,12 +166,19 @@
                                 <rect width="8" height="8" class="trama-confermato-fondo"></rect>
                                 <circle cx="4" cy="4" r="1.6" class="trama-confermato-punto"></circle>
                             </pattern>
+                            <clipPath id="ritaglio-comune-selezionato">
+                                <path id="mappa-percorso-ritaglio" clip-rule="evenodd"></path>
+                            </clipPath>
                         </defs>
                         <g id="mappa-strato-comuni"></g>
                         <g id="mappa-strato-evidenza"></g>
+                        <g id="mappa-strato-strade" class="mappa-strato-strade" clip-path="url(#ritaglio-comune-selezionato)" aria-hidden="true"></g>
+                        <g id="mappa-strato-confine-attivo" class="mappa-strato-confine-attivo" aria-hidden="true"></g>
+                        <g id="mappa-strato-etichette" class="mappa-strato-etichette" aria-hidden="true"></g>
                     </svg>
                     <p id="mappa-tooltip" class="mappa-tooltip" role="status" aria-live="polite" hidden></p>
                 </div>
+                <p id="mappa-stato-strade" class="mappa-stato-strade picus-meta" role="status" aria-live="polite" hidden></p>
                 <p class="mappa-istruzioni picus-meta">Trascina la mappa per spostarti; usa la rotellina, il pizzico a due dita o i pulsanti per ingrandire e ridurre.</p>
                 <p id="mappa-descrizione-sr" class="sr-only"></p>
                 <p id="mappa-errore" class="mappa-avviso-fallback" role="status" hidden></p>
@@ -182,7 +189,7 @@
                     <div id="elenco-territoriale-comuni" class="mappa-elenco-comuni" role="group" aria-labelledby="titolo-elenco-territoriale"></div>
                 </div>
                 <div id="filtro-comune-attivo" class="mappa-filtro-attivo" role="status" aria-live="polite" hidden></div>
-                <p class="mappa-attribuzione picus-meta">Confini amministrativi: fonte ISTAT, 1° gennaio 2026 (licenza CC BY 4.0) · Proiezione locale d3-geo (ISC).</p>
+                <p class="mappa-attribuzione picus-meta">Confini amministrativi: fonte ISTAT, 1° gennaio 2026 (licenza CC BY 4.0) · Rete stradale: © OpenStreetMap contributors (licenza ODbL) · Proiezione locale d3-geo (ISC).</p>
             </section>
             <dialog id="mappa-dialogo" class="mappa-schermo-intero" aria-labelledby="titolo-mappa-erogatori"
                     th:if="${richiesta.stato.name() == 'PRESA_IN_CARICO'}"></dialog>

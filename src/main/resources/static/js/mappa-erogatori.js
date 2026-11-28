@@ -3,11 +3,14 @@ import { collegaSchermoIntero } from './mappa-schermo-intero.js';
 
 export const SVG_NS = 'http://www.w3.org/2000/svg';
 export const URL_CONFINI_CAMPANIA = '/dati/comuni-campania-istat-2026.json';
+export const URL_BASE_STRADE_COMUNE = '/dati/strade';
 export const VIEWBOX_COMPLETO = { x: 0, y: 0, width: 960, height: 540 };
 
 const RAPPORTO_ASPETTO = VIEWBOX_COMPLETO.height / VIEWBOX_COMPLETO.width;
-const LARGHEZZA_MIN_VIEWBOX = 24;
+const LARGHEZZA_MIN_VIEWBOX = 1.5;
 const SOGLIA_TRASCINAMENTO_PX = 5;
+const SOGLIA_ETICHETTE = { p: 10, u: 18, l: 34 };
+const MAX_ETICHETTE_VISIBILI = 35;
 
 const ALIAS_STORICI_A_CATALOGO = new Map([
     ['063049', 'napoli'],
@@ -247,8 +250,45 @@ function calcolaViewBoxZona(boundsList) {
     return vincolaViewBox({ x: cx - spanW / 2, y: cy - spanH / 2, width: spanW, height: spanH });
 }
 
+function calcolaViewBoxComune(bounds) {
+    if (!bounds) return { ...VIEWBOX_COMPLETO };
+    const [[x0, y0], [x1, y1]] = bounds;
+    if (!Number.isFinite(x0) || !Number.isFinite(y0) || !Number.isFinite(x1) || !Number.isFinite(y1)) {
+        return { ...VIEWBOX_COMPLETO };
+    }
+    const cx = (x0 + x1) / 2;
+    const cy = (y0 + y1) / 2;
+    const wRaw = Math.max((x1 - x0) * 1.18, 4);
+    const hRaw = Math.max((y1 - y0) * 1.18, wRaw * RAPPORTO_ASPETTO);
+    const spanW = Math.max(wRaw, hRaw / RAPPORTO_ASPETTO);
+    const spanH = spanW * RAPPORTO_ASPETTO;
+    if (spanW >= VIEWBOX_COMPLETO.width) return { ...VIEWBOX_COMPLETO };
+    return vincolaViewBox({ x: cx - spanW / 2, y: cy - spanH / 2, width: spanW, height: spanH });
+}
+
+function estraiSegmentoEtichetta(coords, proiezione) {
+    const pts = coords.map(c => proiezione(c)).filter(p => p && Number.isFinite(p[0]) && Number.isFinite(p[1]));
+    if (pts.length < 2) return null;
+    let best = null;
+    for (let i = 0; i < pts.length - 1; i++) {
+        const dx = pts[i + 1][0] - pts[i][0];
+        const dy = pts[i + 1][1] - pts[i][1];
+        const len = Math.hypot(dx, dy);
+        if (!best || len > best.lenSvg) {
+            best = {
+                x: (pts[i][0] + pts[i + 1][0]) / 2,
+                y: (pts[i][1] + pts[i + 1][1]) / 2,
+                dx,
+                dy,
+                lenSvg: len
+            };
+        }
+    }
+    return best;
+}
+
 function formatViewBox(vb) {
-    return `${vb.x.toFixed(1)} ${vb.y.toFixed(1)} ${vb.width.toFixed(1)} ${vb.height.toFixed(1)}`;
+    return `${vb.x.toFixed(4)} ${vb.y.toFixed(4)} ${vb.width.toFixed(4)} ${vb.height.toFixed(4)}`;
 }
 
 function elementoHtml(tag, testo, classe) {
@@ -287,6 +327,11 @@ export async function avviaMappaErogatori({
     const svg = document.getElementById('mappa-campania-svg');
     const stratoComuni = document.getElementById('mappa-strato-comuni');
     const stratoEvidenza = document.getElementById('mappa-strato-evidenza');
+    const stratoStrade = document.getElementById('mappa-strato-strade');
+    const stratoConfineAttivo = document.getElementById('mappa-strato-confine-attivo');
+    const stratoEtichette = document.getElementById('mappa-strato-etichette');
+    const percorsoRitaglio = document.getElementById('mappa-percorso-ritaglio');
+    const statoStradeEl = document.getElementById('mappa-stato-strade');
     const tooltip = document.getElementById('mappa-tooltip');
     const descrizioneSr = document.getElementById('mappa-descrizione-sr');
     const erroreEl = document.getElementById('mappa-errore');
@@ -332,10 +377,200 @@ export async function avviaMappaErogatori({
 
     let comuneSelezionato = null;
     const poligoniPerChiave = new Map();
+    const metaPerChiave = new Map();
     const bottoniElenco = new Map();
+    const cacheStrade = new Map();
+    let proiezioneAttiva = null;
+    let generatorePathAttivo = null;
+    let richiestaStradeId = 0;
+    let stradeAbortController = null;
+    let etichetteCandidate = [];
     let viewBoxZona = { ...VIEWBOX_COMPLETO };
     let viewBoxCorrente = { ...VIEWBOX_COMPLETO };
     let ignoraClickDopoTrascinamento = false;
+
+    signal.addEventListener('abort', () => stradeAbortController?.abort?.(), { once: true });
+
+    const impostaStatoStrade = (testo, errore = false) => {
+        if (!statoStradeEl) return;
+        statoStradeEl.classList?.toggle?.('mappa-stato-strade-errore', Boolean(errore));
+        if (!testo) {
+            statoStradeEl.hidden = true;
+            statoStradeEl.textContent = '';
+        } else {
+            statoStradeEl.textContent = testo;
+            statoStradeEl.hidden = false;
+        }
+    };
+
+    const aggiornaEtichetteStrade = () => {
+        if (!stratoEtichette) return;
+        if (!comuneSelezionato || !etichetteCandidate.length || !svg) {
+            stratoEtichette.replaceChildren();
+            return;
+        }
+        const { scale: pxPerUnita } = metricaViewportSvg(svg, viewBoxCorrente);
+        const minX = viewBoxCorrente.x;
+        const minY = viewBoxCorrente.y;
+        const maxX = minX + viewBoxCorrente.width;
+        const maxY = minY + viewBoxCorrente.height;
+        const invScale = pxPerUnita > 0 ? 1 / pxPerUnita : 1;
+
+        const piazzati = [];
+        const nomiUsati = new Set();
+        const nodi = [];
+        const priorita = { p: 0, u: 1, l: 2 };
+        const ordinate = [...etichetteCandidate].sort((a, b) =>
+            (priorita[a.classe] ?? 9) - (priorita[b.classe] ?? 9) || b.lenSvg - a.lenSvg
+        );
+
+        for (const cand of ordinate) {
+            if (nodi.length >= MAX_ETICHETTE_VISIBILI) break;
+            if (pxPerUnita < (SOGLIA_ETICHETTE[cand.classe] ?? Infinity)) continue;
+            if (cand.x < minX || cand.x > maxX || cand.y < minY || cand.y > maxY) continue;
+            if (nomiUsati.has(cand.nome)) continue;
+            if (cand.lenSvg * pxPerUnita < cand.nome.length * 5.2) continue;
+
+            let angolo = Math.atan2(cand.dy, cand.dx) * (180 / Math.PI);
+            if (angolo > 90) angolo -= 180;
+            if (angolo < -90) angolo += 180;
+
+            const wPx = cand.nome.length * 6.5 + 8;
+            const hPx = 14;
+            const rad = angolo * (Math.PI / 180);
+            const bw = Math.abs(Math.cos(rad)) * wPx + Math.abs(Math.sin(rad)) * hPx;
+            const bh = Math.abs(Math.sin(rad)) * wPx + Math.abs(Math.cos(rad)) * hPx;
+            const cxPx = (cand.x - minX) * pxPerUnita;
+            const cyPx = (cand.y - minY) * pxPerUnita;
+            const box = { x0: cxPx - bw / 2, x1: cxPx + bw / 2, y0: cyPx - bh / 2, y1: cyPx + bh / 2 };
+
+            if (piazzati.some(b => !(box.x1 < b.x0 || box.x0 > b.x1 || box.y1 < b.y0 || box.y0 > b.y1))) {
+                continue;
+            }
+            piazzati.push(box);
+            nomiUsati.add(cand.nome);
+
+            const txt = document.createElementNS(SVG_NS, 'text');
+            txt.setAttribute('class', 'mappa-etichetta-strada');
+            txt.setAttribute('x', '0');
+            txt.setAttribute('y', '0');
+            txt.setAttribute(
+                'transform',
+                `translate(${cand.x.toFixed(3)} ${cand.y.toFixed(3)}) rotate(${angolo.toFixed(1)}) scale(${invScale.toFixed(5)})`
+            );
+            txt.textContent = cand.nome;
+            nodi.push(txt);
+        }
+        stratoEtichette.replaceChildren(...nodi);
+    };
+
+    const pulisciDettaglioStradale = () => {
+        richiestaStradeId++;
+        stradeAbortController?.abort?.();
+        stradeAbortController = null;
+        etichetteCandidate = [];
+        stratoStrade?.replaceChildren?.();
+        stratoEtichette?.replaceChildren?.();
+        stratoConfineAttivo?.replaceChildren?.();
+        percorsoRitaglio?.setAttribute?.('d', '');
+        svg?.classList?.remove?.('mappa-con-selezione');
+        impostaStatoStrade(null);
+    };
+
+    const renderStradeComune = (meta, fc) => {
+        if (!stratoStrade || !generatorePathAttivo || !proiezioneAttiva) return;
+        const trattiNodi = [];
+        const nuoveEtichette = [];
+
+        for (const feature of fc.features) {
+            const d = generatorePathAttivo(feature);
+            if (!d) continue;
+            const classe = feature?.properties?.c || 'u';
+            const nome = feature?.properties?.n || '';
+
+            if (classe === 'p') {
+                const bordo = document.createElementNS(SVG_NS, 'path');
+                bordo.setAttribute('class', 'mappa-strada strada-principale-bordo');
+                bordo.setAttribute('d', d);
+                trattiNodi.push(bordo);
+            }
+            const via = document.createElementNS(SVG_NS, 'path');
+            const classeCss = classe === 'p' ? 'strada-principale' : classe === 'l' ? 'strada-locale' : 'strada-urbana';
+            via.setAttribute('class', `mappa-strada ${classeCss}`);
+            via.setAttribute('d', d);
+            trattiNodi.push(via);
+
+            if (nome && feature.geometry) {
+                const listeCoords = feature.geometry.type === 'LineString'
+                    ? [feature.geometry.coordinates]
+                    : feature.geometry.type === 'MultiLineString'
+                        ? feature.geometry.coordinates
+                        : [];
+                let migliorSeg = null;
+                for (const coords of listeCoords) {
+                    const seg = estraiSegmentoEtichetta(coords, proiezioneAttiva);
+                    if (seg && (!migliorSeg || seg.lenSvg > migliorSeg.lenSvg)) {
+                        migliorSeg = seg;
+                    }
+                }
+                if (migliorSeg) {
+                    nuoveEtichette.push({ nome, classe, ...migliorSeg });
+                }
+            }
+        }
+
+        stratoStrade.replaceChildren(...trattiNodi);
+        etichetteCandidate = nuoveEtichette;
+        aggiornaEtichetteStrade();
+        impostaStatoStrade(
+            trattiNodi.length
+                ? `Rete stradale di ${meta.nome}: zoom e trascinamento attivi per esplorare le vie.`
+                : `Nessun tratto stradale censito nel territorio di ${meta.nome}.`
+        );
+    };
+
+    const caricaStradeComune = async meta => {
+        if (!stratoStrade || !meta?.codiceIstat) return;
+        const mioToken = ++richiestaStradeId;
+        stradeAbortController?.abort?.();
+        stradeAbortController = typeof AbortController === 'function' ? new AbortController() : null;
+        etichetteCandidate = [];
+        stratoStrade.replaceChildren();
+        stratoEtichette?.replaceChildren?.();
+
+        if (cacheStrade.has(meta.codiceIstat)) {
+            renderStradeComune(meta, cacheStrade.get(meta.codiceIstat));
+            return;
+        }
+        if (!fetchFn) {
+            impostaStatoStrade(`Rete stradale di ${meta.nome} non disponibile; confini ed erogatori restano attivi.`, true);
+            return;
+        }
+
+        impostaStatoStrade(`Caricamento rete stradale di ${meta.nome}…`);
+        const url = `${URL_BASE_STRADE_COMUNE}/${encodeURIComponent(meta.codiceIstat)}.json`;
+        const opzioni = stradeAbortController?.signal
+            ? { headers: { Accept: 'application/json' }, signal: stradeAbortController.signal }
+            : { headers: { Accept: 'application/json' } };
+
+        try {
+            const risp = await fetchFn(url, opzioni);
+            if (mioToken !== richiestaStradeId || comuneSelezionato !== meta.chiave) return;
+            if (!risp?.ok) throw new Error('HTTP ' + (risp?.status ?? 'errore'));
+            const fc = await risp.json();
+            if (mioToken !== richiestaStradeId || comuneSelezionato !== meta.chiave) return;
+            if (!fc || fc.type !== 'FeatureCollection' || !Array.isArray(fc.features)) {
+                throw new Error('GeoJSON stradale non valido');
+            }
+            cacheStrade.set(meta.codiceIstat, fc);
+            renderStradeComune(meta, fc);
+        } catch (err) {
+            if (err?.name === 'AbortError' || mioToken !== richiestaStradeId || comuneSelezionato !== meta.chiave) {
+                return;
+            }
+            impostaStatoStrade(`Rete stradale di ${meta.nome} non disponibile al momento; confini ed erogatori restano attivi.`, true);
+        }
+    };
 
     const aggiornaStatoVisualeSelezione = () => {
         for (const [chiave, pathEl] of poligoniPerChiave) {
@@ -352,9 +587,13 @@ export async function avviaMappaErogatori({
                 filtroAttivoEl.replaceChildren();
             } else {
                 const voce = riepilogo.mappaPerChiave.get(comuneSelezionato);
-                const label = voce ? `${voce.nome}${voce.territorio ? ' · ' + voce.territorio : ''}` : comuneSelezionato;
-                const ruolo = voce?.isRichiesta ? 'Stesso comune' : 'Comune limitrofo';
-                const testi = elementoHtml('span', `Filtro attivo su ${label} (${ruolo} · ${descriviConteggiVoce(voce)}).`);
+                const meta = metaPerChiave.get(comuneSelezionato);
+                const infoComune = voce || meta;
+                const label = infoComune ? `${infoComune.nome}${infoComune.territorio ? ' · ' + infoComune.territorio : ''}` : comuneSelezionato;
+                const dettaglio = voce
+                    ? `${voce.isRichiesta ? 'Stesso comune' : 'Comune limitrofo'} · ${descriviConteggiVoce(voce)}`
+                    : '0 erogatori locali compatibili';
+                const testi = elementoHtml('span', `Filtro attivo su ${label} (${dettaglio}).`);
                 const resetBtn = elementoHtml('button', 'Mostra tutti i candidati', 'btn btn-secondary btn-sm');
                 resetBtn.type = 'button';
                 resetBtn.addEventListener('click', () => selezionaComune(null));
@@ -364,17 +603,51 @@ export async function avviaMappaErogatori({
         }
     };
 
-    const selezionaComune = (chiave, notifica = true) => {
+    const selezionaComune = (chiave, opzioni = true) => {
+        const opts = typeof opzioni === 'boolean' ? { notifica: opzioni } : (opzioni || {});
+        const notifica = opts.notifica !== false;
+        const ripristinaVista = opts.ripristinaVista !== false;
         const normalizzata = chiave ? normalizzaChiaveComune(chiave) : null;
         comuneSelezionato = normalizzata && comuneSelezionato === normalizzata ? null : normalizzata;
         aggiornaStatoVisualeSelezione();
+
+        if (!comuneSelezionato) {
+            pulisciDettaglioStradale();
+            if (ripristinaVista && poligoniPerChiave.size) {
+                applicaViewBox(riepilogo.localiTotali > 0 || viewBoxZona.width < VIEWBOX_COMPLETO.width ? viewBoxZona : VIEWBOX_COMPLETO, 'zona');
+            }
+        } else {
+            const meta = metaPerChiave.get(comuneSelezionato);
+            if (meta?.pathD) {
+                percorsoRitaglio?.setAttribute?.('d', meta.pathD);
+                if (stratoConfineAttivo) {
+                    const bordo = document.createElementNS(SVG_NS, 'path');
+                    bordo.setAttribute('class', 'mappa-confine-evidenziato');
+                    bordo.setAttribute('d', meta.pathD);
+                    stratoConfineAttivo.replaceChildren(bordo);
+                }
+                svg?.classList?.add?.('mappa-con-selezione');
+            }
+            if (meta?.bounds) {
+                applicaViewBox(calcolaViewBoxComune(meta.bounds), '');
+            }
+            if (meta?.codiceIstat) {
+                void caricaStradeComune(meta);
+            }
+        }
+
         if (notifica) onSelezionaComune(comuneSelezionato);
     };
 
-    const mostraTooltip = voce => {
-        if (!tooltip || !voce) return;
-        const info = classificaComuneSuMappa(voce);
-        tooltip.textContent = `${voce.nome}${voce.territorio ? ' (' + voce.territorio + ')' : ''} — ${info.statoTesto} · ${descriviConteggiVoce(voce)}`;
+    const mostraTooltip = voceOmeta => {
+        if (!tooltip || !voceOmeta) return;
+        const isVoce = Array.isArray(voceOmeta.locali);
+        if (!isVoce) {
+            tooltip.textContent = `${voceOmeta.nome}${voceOmeta.territorio ? ' (' + voceOmeta.territorio + ')' : ''} — Comune senza erogatori compatibili per la richiesta`;
+        } else {
+            const info = classificaComuneSuMappa(voceOmeta);
+            tooltip.textContent = `${voceOmeta.nome}${voceOmeta.territorio ? ' (' + voceOmeta.territorio + ')' : ''} — ${info.statoTesto} · ${descriviConteggiVoce(voceOmeta)}`;
+        }
         tooltip.hidden = false;
     };
 
@@ -446,6 +719,7 @@ export async function avviaMappaErogatori({
                 b.setAttribute('aria-pressed', b.dataset.mappaAzione === attivaAzione ? 'true' : 'false');
             }
         }
+        aggiornaEtichetteStrade();
     };
 
     const scalaViewBox = (fattore, clientX, clientY) => {
@@ -587,7 +861,11 @@ export async function avviaMappaErogatori({
             btn.addEventListener('click', () => {
                 const azione = btn.dataset.mappaAzione;
                 if (azione === 'zona') applicaViewBox(viewBoxZona, 'zona');
-                else if (azione === 'regione') applicaViewBox(VIEWBOX_COMPLETO, 'regione');
+                else if (azione === 'regione') {
+                    if (comuneSelezionato) selezionaComune(null, { ripristinaVista: false });
+                    else pulisciDettaglioStradale();
+                    applicaViewBox(VIEWBOX_COMPLETO, 'regione');
+                }
                 else if (azione === 'zoom-in') scalaViewBox(0.72);
                 else if (azione === 'zoom-out') scalaViewBox(1.38);
             }, { signal });
@@ -620,23 +898,38 @@ export async function avviaMappaErogatori({
             geojson
         );
         const generatorePath = geoPath(proiezione);
+        proiezioneAttiva = proiezione;
+        generatorePathAttivo = generatorePath;
 
         const basePaths = [];
         const evidenzaPaths = [];
         const boundsEvidenza = [];
         poligoniPerChiave.clear();
+        metaPerChiave.clear();
 
         for (const feature of geojson.features) {
             const props = feature?.properties || {};
             const chiave = normalizzaChiaveComune(props.codiceCatalogo || props.codiceIstat);
+            const territorio = formattaTerritorio(props);
+            const nomeComune = props.nome || chiave;
             const voce = riepilogo.mappaPerChiave.get(chiave);
             if (voce) {
-                voce.nome = props.nome || voce.nome;
+                voce.nome = nomeComune || voce.nome;
                 voce.codiceIstat = props.codiceIstat || voce.codiceIstat;
-                voce.territorio = formattaTerritorio(props) || voce.territorio;
+                voce.territorio = territorio || voce.territorio;
             }
             const d = generatorePath(feature);
             if (!d) continue;
+            const bounds = generatorePath.bounds(feature);
+            const meta = {
+                chiave,
+                codiceIstat: props.codiceIstat || chiave,
+                nome: nomeComune,
+                territorio,
+                bounds,
+                pathD: d
+            };
+            metaPerChiave.set(chiave, meta);
 
             const pathEl = document.createElementNS(SVG_NS, 'path');
             pathEl.setAttribute('d', d);
@@ -646,6 +939,16 @@ export async function avviaMappaErogatori({
             if (!voce) {
                 pathEl.setAttribute('class', 'comune-forma');
                 pathEl.setAttribute('aria-hidden', 'true');
+                pathEl.addEventListener('click', () => {
+                    if (ignoraClickDopoTrascinamento) {
+                        ignoraClickDopoTrascinamento = false;
+                        return;
+                    }
+                    mostraTooltip(meta);
+                    selezionaComune(chiave);
+                });
+                pathEl.addEventListener('mouseenter', () => mostraTooltip(meta));
+                poligoniPerChiave.set(chiave, pathEl);
                 basePaths.push(pathEl);
             } else {
                 const info = classificaComuneSuMappa(voce);
@@ -679,7 +982,7 @@ export async function avviaMappaErogatori({
                 pathEl.addEventListener('focus', () => mostraTooltip(voce));
                 poligoniPerChiave.set(voce.chiave, pathEl);
                 evidenzaPaths.push(pathEl);
-                boundsEvidenza.push(generatorePath.bounds(feature));
+                boundsEvidenza.push(bounds);
             }
         }
 

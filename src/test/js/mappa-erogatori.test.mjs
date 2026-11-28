@@ -171,9 +171,14 @@ function creaDomDettaglio(t, { comuneCodice = '061005', comuneIstat = '061005', 
     svg.setAttribute('viewBox', '0 0 960 540');
     svg.getBoundingClientRect = () => ({ left: 0, top: 0, width: 960, height: 540 });
     svg.setPointerCapture = () => {};
+    reg('mappa-percorso-ritaglio', 'path');
     reg('mappa-strato-comuni', 'g');
     reg('mappa-strato-evidenza', 'g');
+    reg('mappa-strato-strade', 'g');
+    reg('mappa-strato-confine-attivo', 'g');
+    reg('mappa-strato-etichette', 'g');
     reg('mappa-tooltip', 'p', { hidden: true });
+    reg('mappa-stato-strade', 'p', { hidden: true });
     reg('mappa-descrizione-sr', 'p');
     reg('mappa-errore', 'p', { hidden: true });
     reg('mappa-stato-vuoto', 'p', { hidden: true });
@@ -255,6 +260,7 @@ test('evidenzia comune richiesta, limitrofi, disponibilità confermata e filtra 
         if (url.endsWith('/contatti')) return Response.json(contatti);
         if (url.endsWith('/candidati')) return Response.json(candidati);
         if (url.endsWith('/dati/comuni-campania-istat-2026.json')) return Response.json(GEOJSON_REALE);
+        if (url.includes('/dati/strade/')) return Response.json({ type: 'FeatureCollection', features: [] });
         throw new Error('URL imprevisto: ' + url);
     };
 
@@ -303,6 +309,7 @@ test('nessun candidato locale: mostra stato vuoto, nessun punto remoto fittizio,
         if (url.endsWith('/contatti')) return Response.json([]);
         if (url.endsWith('/candidati')) return Response.json(candidati);
         if (url.endsWith('/dati/comuni-campania-istat-2026.json')) return Response.json(GEOJSON_REALE);
+        if (url.includes('/dati/strade/')) return Response.json({ type: 'FeatureCollection', features: [] });
         throw new Error('URL imprevisto: ' + url);
     };
 
@@ -368,6 +375,7 @@ test('pan col puntatore: sposta la vista, sopprime il click residuo e mantiene a
         if (url.endsWith('/contatti')) return Response.json([]);
         if (url.endsWith('/candidati')) return Response.json(candidati);
         if (url.endsWith('/dati/comuni-campania-istat-2026.json')) return Response.json(GEOJSON_REALE);
+        if (url.includes('/dati/strade/')) return Response.json({ type: 'FeatureCollection', features: [] });
         throw new Error('URL imprevisto: ' + url);
     };
 
@@ -475,4 +483,153 @@ test('gesto touch a due dita (pinch) e rilascio a un dito: ingrandisce e sposta 
     assert.equal(vbPanResiduo.width, vbPinch.width);
     assert.ok(vbPanResiduo.x < vbPinch.x);
     svg.dispatchEvent({ type: 'pointerup', pointerId: 10, pointerType: 'touch', clientX: 420, clientY: 270 });
+});
+
+function leggiStradeReali(codiceIstat) {
+    const percorso = new URL(`../../main/resources/static/dati/strade/${codiceIstat}.json`, import.meta.url);
+    return JSON.parse(fs.readFileSync(percorso, 'utf8'));
+}
+
+test('estratti stradali reali presenti e non vuoti su comuni urbani, multipoligono e piccoli/insulari', () => {
+    for (const codice of ['063049', '061005', '063014', '063061', '065011']) {
+        const fc = leggiStradeReali(codice);
+        assert.equal(fc.type, 'FeatureCollection');
+        assert.equal(fc.metadata.codiceIstat, codice);
+        assert.ok(fc.features.length > 0, `attese strade per ${codice}`);
+        for (const f of fc.features) {
+            assert.ok(['p', 'u', 'l'].includes(f.properties.c));
+        }
+    }
+});
+
+test('selezione comune mostra confine, carica le strade, mostra nomi a zoom adeguato e ripulisce su Tutta la Campania', async t => {
+    const { pagina, idMap } = creaDomDettaglio(t, {
+        comuneCodice: 'napoli',
+        comuneIstat: '063049',
+        comuneNome: 'Napoli',
+        comuneTerritorio: 'Città metropolitana di Napoli (NA)'
+    });
+    const stradeNapoli = leggiStradeReali('063049');
+    const candidati = [
+        { erogatore: { accountId: 'e-na', nomeVisualizzato: 'Operatore Napoli', tipo: 'INTERNO_BANCO', comuneCodice: 'napoli', ambito: 'STESSO_COMUNE' }, caricoAppuntamenti: 0 }
+    ];
+    let fetchStradeCount = 0;
+    globalThis.fetch = async url => {
+        if (url.endsWith('/contatti')) return Response.json([]);
+        if (url.endsWith('/candidati')) return Response.json(candidati);
+        if (url.endsWith('/dati/comuni-campania-istat-2026.json')) return Response.json(GEOJSON_REALE);
+        if (url.endsWith('/dati/strade/063049.json')) {
+            fetchStradeCount++;
+            return Response.json(stradeNapoli);
+        }
+        throw new Error('URL imprevisto: ' + url);
+    };
+
+    await avviaCoordinamento(pagina);
+    const svg = idMap.get('mappa-campania-svg');
+    const btnNapoli = idMap.get('elenco-territoriale-comuni').children[1];
+    btnNapoli.dispatchEvent({ type: 'click' });
+    await new Promise(r => setTimeout(r, 0));
+
+    assert.equal(fetchStradeCount, 1);
+    assert.ok(svg.classList.contains('mappa-con-selezione'));
+    assert.ok(idMap.get('mappa-percorso-ritaglio').getAttribute('d')?.length > 10);
+    assert.equal(idMap.get('mappa-strato-confine-attivo').children.length, 1);
+    assert.ok(idMap.get('mappa-strato-strade').children.length > 100);
+
+    // Zoom ravvicinato: compaiono le etichette stradali senza errore e in numero limitato.
+    const zoomInBtn = idMap.get('mappa-controlli').querySelector('[data-mappa-azione="zoom-in"]');
+    for (let i = 0; i < 4; i++) zoomInBtn.dispatchEvent({ type: 'click' });
+    const etichette = idMap.get('mappa-strato-etichette').children;
+    assert.ok(etichette.length > 0, 'attese etichette stradali visibili a zoom ravvicinato');
+    assert.ok(etichette.length <= 35);
+
+    // Tornando a Tutta la Campania il dettaglio stradale scompare.
+    idMap.get('mappa-controlli').querySelector('[data-mappa-azione="regione"]').dispatchEvent({ type: 'click' });
+    assert.equal(svg.classList.contains('mappa-con-selezione'), false);
+    assert.equal(idMap.get('mappa-strato-strade').children.length, 0);
+    assert.equal(idMap.get('mappa-strato-etichette').children.length, 0);
+    assert.equal(idMap.get('mappa-strato-confine-attivo').children.length, 0);
+    assert.equal(idMap.get('mappa-percorso-ritaglio').getAttribute('d'), '');
+    assert.equal(idMap.get('mappa-stato-strade').hidden, true);
+});
+
+test('cambio rapido tra comuni ignora una risposta stradale tardiva fuori ordine', async t => {
+    const { pagina, idMap } = creaDomDettaglio(t);
+    const candidati = [
+        { erogatore: { accountId: 'e-1', nomeVisualizzato: 'Operatore Aversa', tipo: 'INTERNO_BANCO', comuneCodice: '061005', ambito: 'STESSO_COMUNE' }, caricoAppuntamenti: 0 },
+        { erogatore: { accountId: 'e-2', nomeVisualizzato: 'OPT Trentola', tipo: 'OPT', comuneCodice: '061094', ambito: 'COMUNE_LIMITROFO' }, caricoAppuntamenti: 0 }
+    ];
+    let risolviAversaLenta;
+    const attesaAversa = new Promise(resolve => { risolviAversaLenta = resolve; });
+
+    globalThis.fetch = async url => {
+        if (url.endsWith('/contatti')) return Response.json([]);
+        if (url.endsWith('/candidati')) return Response.json(candidati);
+        if (url.endsWith('/dati/comuni-campania-istat-2026.json')) return Response.json(GEOJSON_REALE);
+        if (url.endsWith('/dati/strade/061005.json')) return attesaAversa;
+        if (url.endsWith('/dati/strade/061094.json')) {
+            return Response.json({
+                type: 'FeatureCollection',
+                features: [
+                    { type: 'Feature', properties: { c: 'p', n: 'Corso Trentola Corrente' }, geometry: { type: 'LineString', coordinates: [[14.17, 40.97], [14.18, 40.98]] } }
+                ]
+            });
+        }
+        throw new Error('URL imprevisto: ' + url);
+    };
+
+    await avviaCoordinamento(pagina);
+    const polyAversa = idMap.get('mappa-strato-evidenza').children.find(p => p.getAttribute('data-codice-istat') === '061005');
+    const polyTrentola = idMap.get('mappa-strato-evidenza').children.find(p => p.getAttribute('data-codice-istat') === '061094');
+
+    polyAversa.dispatchEvent({ type: 'click' });
+    assert.equal(idMap.get('mappa-stato-strade').hidden, false);
+    assert.match(idMap.get('mappa-stato-strade').textContent, /Caricamento rete stradale di Aversa/);
+
+    polyTrentola.dispatchEvent({ type: 'click' });
+    await new Promise(r => setTimeout(r, 0));
+
+    // Ora risolvi la risposta tardiva di Aversa con 3 tratti distinti: non deve sovrascrivere Trentola.
+    risolviAversaLenta(Response.json({
+        type: 'FeatureCollection',
+        features: [
+            { type: 'Feature', properties: { c: 'u', n: 'Via Aversa Tardiva 1' }, geometry: { type: 'LineString', coordinates: [[14.20, 40.97], [14.21, 40.975]] } },
+            { type: 'Feature', properties: { c: 'u', n: 'Via Aversa Tardiva 2' }, geometry: { type: 'LineString', coordinates: [[14.20, 40.972], [14.21, 40.977]] } }
+        ]
+    }));
+    await new Promise(r => setTimeout(r, 0));
+
+    // Trentola ha 1 feature 'p' (2 path: bordo + principale), mentre Aversa avrebbe avuto 2 path 'u' e stato 'Rete stradale di Aversa'.
+    assert.equal(idMap.get('mappa-strato-strade').children.length, 2);
+    assert.match(idMap.get('mappa-stato-strade').textContent, /Trentola Ducenta/);
+    assert.equal(idMap.get('filtro-comune-attivo').hidden, false);
+});
+
+test('errore caricamento dati stradali lascia intatti confine comunale, filtro ed elenco candidati', async t => {
+    const { pagina, idMap } = creaDomDettaglio(t);
+    const candidati = [
+        { erogatore: { accountId: 'e-1', nomeVisualizzato: 'Operatore Aversa', tipo: 'INTERNO_BANCO', comuneCodice: '061005', ambito: 'STESSO_COMUNE' }, caricoAppuntamenti: 0 },
+        { erogatore: { accountId: 'e-2', nomeVisualizzato: 'OPT Trentola', tipo: 'OPT', comuneCodice: '061094', ambito: 'COMUNE_LIMITROFO' }, caricoAppuntamenti: 0 }
+    ];
+    globalThis.fetch = async url => {
+        if (url.endsWith('/contatti')) return Response.json([]);
+        if (url.endsWith('/candidati')) return Response.json(candidati);
+        if (url.endsWith('/dati/comuni-campania-istat-2026.json')) return Response.json(GEOJSON_REALE);
+        if (url.endsWith('/dati/strade/061094.json')) return new Response(null, { status: 404 });
+        throw new Error('URL imprevisto: ' + url);
+    };
+
+    await avviaCoordinamento(pagina);
+    const polyTrentola = idMap.get('mappa-strato-evidenza').children.find(p => p.getAttribute('data-codice-istat') === '061094');
+    polyTrentola.dispatchEvent({ type: 'click' });
+    await new Promise(r => setTimeout(r, 0));
+
+    assert.equal(idMap.get('mappa-strato-strade').children.length, 0);
+    assert.equal(idMap.get('mappa-strato-confine-attivo').children.length, 1);
+    assert.equal(idMap.get('mappa-stato-strade').hidden, false);
+    assert.ok(idMap.get('mappa-stato-strade').classList.contains('mappa-stato-strade-errore'));
+    const visibili = idMap.get('candidati').querySelectorAll('.picus-list-row').filter(r => !r.hidden);
+    assert.equal(visibili.length, 1);
+    assert.equal(idMap.get('filtro-comune-attivo').hidden, false);
 });
