@@ -20,7 +20,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-/** Versione delle categorie di un tracciato di monitoraggio (#41, #181). */
+/** Versione delle categorie di un tracciato di monitoraggio (#41, #181, #172). */
 @Entity
 @Table(name = "monitoraggio_versioni_categorie")
 public class VersioneCategorieJpa {
@@ -58,18 +58,75 @@ public class VersioneCategorieJpa {
     /** Costruttore riservato a JPA. */
     protected VersioneCategorieJpa() {}
 
+    static VersioneCategorieJpa nuovaBozza(
+        UUID id,
+        TracciatoMonitoraggio tracciato,
+        String codiceVersione,
+        String descrizione,
+        Instant creataIl,
+        List<VoceCategoriaVersione> vociDominio) {
+        VersioneCategorieJpa entity = new VersioneCategorieJpa();
+        entity.id = id;
+        entity.tracciato = tracciato.codice();
+        entity.codiceVersione = codiceVersione.trim();
+        entity.stato = StatoVersioneCategorie.BOZZA;
+        entity.descrizione = descrizione.trim();
+        entity.creataIl = creataIl;
+        entity.pubblicataIl = null;
+        entity.sostituisciVoci(vociDominio);
+        return entity;
+    }
+
+    void aggiornaBozza(String nuovaDescrizione, List<VoceCategoriaVersione> nuoveVoci) {
+        if (stato != StatoVersioneCategorie.BOZZA) {
+            throw new IllegalStateException("Solo una versione in BOZZA può essere modificata.");
+        }
+        this.descrizione = nuovaDescrizione.trim();
+        sostituisciVoci(nuoveVoci);
+    }
+
+    void pubblica(Instant pubblicataIl) {
+        if (stato != StatoVersioneCategorie.BOZZA) {
+            throw new IllegalStateException("Solo una versione in BOZZA può essere pubblicata.");
+        }
+        if (voci.isEmpty()) {
+            throw new IllegalStateException("Impossibile pubblicare una versione priva di categorie.");
+        }
+        this.stato = StatoVersioneCategorie.PUBBLICATA;
+        this.pubblicataIl = pubblicataIl;
+    }
+
+    private void sostituisciVoci(List<VoceCategoriaVersione> vociDominio) {
+        this.voci.clear();
+        for (VoceCategoriaVersione v : vociDominio) {
+            this.voci.add(new VoceVersioneCategorieJpa(this, v));
+        }
+    }
+
+    UUID id() {
+        return id;
+    }
+
+    String tracciato() {
+        return tracciato;
+    }
+
+    StatoVersioneCategorie stato() {
+        return stato;
+    }
+
     VersioneCategorie aDominio() {
         List<VoceCategoriaVersione> vociDominio = voci.stream()
-                .map(VoceVersioneCategorieJpa::aDominio)
-                .toList();
+            .map(VoceVersioneCategorieJpa::aDominio)
+            .toList();
         return new VersioneCategorie(
-                id,
-                TracciatoMonitoraggio.daCodice(tracciato),
-                codiceVersione,
-                stato,
-                descrizione,
-                creataIl,
-                pubblicataIl,
-                vociDominio);
+            id,
+            TracciatoMonitoraggio.daCodice(tracciato),
+            codiceVersione,
+            stato,
+            descrizione,
+            creataIl,
+            pubblicataIl,
+            vociDominio);
     }
 }

@@ -3,10 +3,12 @@ package it.unina.picus.monitoraggio.interno.dominio;
 import java.util.Arrays;
 import java.util.Objects;
 
-/** Tracciato di monitoraggio gestito con versioni immutabili per trimestre (#181, #41). */
+/** Tracciato di monitoraggio gestito con versioni immutabili per trimestre (#181, #41, #172). */
 public enum TracciatoMonitoraggio {
     /** Tracciato della scheda personale degli operatori del Banco. */
-    TM_OP_01("TM-OP-01");
+    TM_OP_01("TM-OP-01"),
+    /** Tracciato dei conteggi trimestrali delle Organizzazioni Partner Territoriali. */
+    TM_OPT_01("TM-OPT-01");
 
     private final String codice;
 
@@ -20,7 +22,7 @@ public enum TracciatoMonitoraggio {
     }
 
     /**
-     * Risolve il tracciato dal codice ufficiale {@code TM-OP-01}.
+     * Risolve il tracciato dal codice ufficiale ({@code TM-OP-01} o {@code TM-OPT-01}).
      *
      * @param codice codice testuale del tracciato
      * @return tracciato corrispondente
@@ -32,8 +34,8 @@ public enum TracciatoMonitoraggio {
         }
         String normalizzato = codice.trim();
         return Arrays.stream(values())
-                .filter(v -> Objects.equals(v.codice, normalizzato))
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Tracciato non valido: " + normalizzato));
+            .filter(v -> Objects.equals(v.codice, normalizzato))
+            .findFirst()
+            .orElseThrow(() -> new IllegalArgumentException("Tracciato non valido: " + normalizzato));
     }
 }

@@ -141,6 +141,8 @@ class SecurityConfig {
                         .requestMatchers("/api/monitoraggio/schede-operatore",
                                 "/api/monitoraggio/schede-operatore/modulo",
                                 "/api/monitoraggio/schede-operatore/mie").hasRole("OPERATORE")
+                           .requestMatchers("/api/monitoraggio/configurazione-opt").hasRole("BANCO")
+                           .requestMatchers("/api/monitoraggio/tracciati/**").hasRole("BANCO")
                         .requestMatchers("/api/monitoraggio/schede-operatore/ricevute",
                                 "/api/monitoraggio/schede-operatore/ricevute/riepilogo").hasRole("BANCO")
                         .requestMatchers("/api/monitoraggio/schede-operatore/*").hasAnyRole("BANCO", "OPERATORE")

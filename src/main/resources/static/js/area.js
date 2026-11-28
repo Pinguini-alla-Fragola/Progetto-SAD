@@ -130,24 +130,6 @@ if (utenti) {
     renderList(utenti, righeUtenti, opzioniUtenti);
 }
 
-for (const contenitore of document.querySelectorAll('#voci-scheda')) {
-    const riga = document.createElement('div');
-    riga.className = 'count-row';
-    for (const [label, type] of [['Voce', 'text'], ['Conteggio', 'number']]) {
-        const campo = document.createElement('label');
-        campo.className = 'campo';
-        const etichetta = document.createElement('span');
-        etichetta.textContent = label;
-        campo.append(etichetta);
-        const input = document.createElement('input');
-        input.className = 'form-control';
-        input.type = type;
-        input.disabled = true;
-        campo.append(input);
-        riga.append(campo);
-    }
-    contenitore.append(riga);
-}
 for (const form of document.querySelectorAll('[data-form-anteprima]')) {
     form.addEventListener('submit', event => event.preventDefault());
 }
@@ -187,7 +169,8 @@ if (formNuovaOpt) {
     });
 }
 
-const lavori = [initConteggiOpt(area)];
+// L'area Operatore gestisce la scheda trimestrale in schede-operatore.js: i conteggi OPT non la riguardano.
+const lavori = area === 'operatore' ? [] : [initConteggiOpt(area)];
 if (area === 'banco') {
     lavori.push(
         caricaRichieste(area),

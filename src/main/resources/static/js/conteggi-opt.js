@@ -42,10 +42,19 @@ function descriviPeriodo(periodo) {
     return `Periodo consultato: ${anno} · ${trimestre}º trimestre`;
 }
 
+function daIsoALocaleInput(isoString) {
+    if (!isoString) return '';
+    const d = new Date(isoString);
+    if (Number.isNaN(d.getTime())) return '';
+    const pad = n => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
 export async function initConteggiOpt(area) {
     const utenteId = document.body.dataset.utente;
     let optRubrica = area === 'banco' ? leggiRubricaAccount('OPT') : new Map();
     let categorie = [];
+    const categorieDescrizioneMap = new Map();
     const misureMap = new Map();
     const misureAttive = new Map();
     const misureNonTrovate = new Set();
@@ -63,6 +72,14 @@ export async function initConteggiOpt(area) {
     let erroreRefreshCatalogo = false;
     let versioneCatalogo = 0;
     const MASSIMA_CONCORRENZA_MISURE = 4;
+
+    const registraDescrizioniCategorie = elenco => {
+        for (const cat of elenco || []) {
+            if (cat?.codice && cat?.descrizione) {
+                categorieDescrizioneMap.set(cat.codice, cat.descrizione);
+            }
+        }
+    };
 
     const formattaEtichettaMisura = (m, fallbackId) => {
         const nome = m.dati?.nome || m.nome || `Misura #${fallbackId ?? m.id}`;
@@ -281,11 +298,18 @@ export async function initConteggiOpt(area) {
 
     let misureIniziali = null;
     try {
+        const formIniziale = area === 'opt' ? document.getElementById('conteggi') : null;
+        const annoInit = formIniziale?.elements?.anno?.value;
+        const trimInit = formIniziale?.elements?.trimestre?.value;
+        const urlCat = (annoInit && trimInit)
+            ? `/api/monitoraggio/categorie?anno=${encodeURIComponent(annoInit)}&trimestre=${encodeURIComponent(trimInit)}`
+            : '/api/monitoraggio/categorie';
         const [catRes, misRes] = await Promise.all([
-            api('/api/monitoraggio/categorie'),
+            api(urlCat),
             fetchCatalogoArea().catch(() => null)
         ]);
         categorie = Array.isArray(catRes) ? catRes : [];
+        registraDescrizioniCategorie(categorie);
         if (aggiornaMappaCatalogo(misRes)) {
             misureIniziali = misRes;
         }
@@ -379,7 +403,9 @@ export async function initConteggiOpt(area) {
             const art = document.createElement('article');
             art.className = 'account-row';
             const c = item.conteggio;
-            const labelVoce = categorie.find(cat => cat.codice === c.voce)?.descrizione || c.voce;
+            const labelVoce = categorieDescrizioneMap.get(c.voce)
+                || categorie.find(cat => cat.codice === c.voce)?.descrizione
+                || c.voce;
 
             if (mostraOpt) {
                 const optInfo = formattaOpt(item.optId);
@@ -523,6 +549,45 @@ export async function initConteggiOpt(area) {
             }
         }
 
+        const popolaSelectCategorie = select => {
+            const corrente = select.value;
+            select.replaceChildren();
+            for (const cat of categorie) {
+                const opt = document.createElement('option');
+                opt.value = cat.codice;
+                opt.textContent = cat.descrizione;
+                select.append(opt);
+            }
+            if (corrente && categorie.some(c => c.codice === corrente)) {
+                select.value = corrente;
+            }
+        };
+
+        const aggiornaCategoriePerPeriodo = async () => {
+            const annoVal = form?.elements?.anno?.value;
+            const trimVal = form?.elements?.trimestre?.value;
+            if (!annoVal || !trimVal) return;
+            try {
+                const nuove = await api(
+                    `/api/monitoraggio/categorie?anno=${encodeURIComponent(annoVal)}&trimestre=${encodeURIComponent(trimVal)}`
+                );
+                if (Array.isArray(nuove)) {
+                    categorie = nuove;
+                    registraDescrizioniCategorie(categorie);
+                    if (contenitoreVoci?.querySelectorAll) {
+                        for (const sel of contenitoreVoci.querySelectorAll('select[name="voce"]')) {
+                            popolaSelectCategorie(sel);
+                        }
+                    }
+                }
+            } catch {
+                // Mantiene le categorie correnti in caso di errore temporaneo
+            }
+        };
+
+        form?.elements?.anno?.addEventListener?.('change', aggiornaCategoriePerPeriodo);
+        form?.elements?.trimestre?.addEventListener?.('change', aggiornaCategoriePerPeriodo);
+
         const rimuoviOpzioneVuotaSeValida = valore => {
             if (!selectMisura || !valore) return;
             const attive = Array.from(selectMisura.options || [])
@@ -596,8 +661,14 @@ export async function initConteggiOpt(area) {
             selectMisura?.focus?.();
         });
 
-        document.getElementById('conteggi-tab-compila')?.addEventListener?.('click', () => ricaricaCatalogoOpt());
-        document.querySelector?.('#workspace-sidebar a[href="#monitoraggio"]')?.addEventListener?.('click', () => ricaricaCatalogoOpt());
+        document.getElementById('conteggi-tab-compila')?.addEventListener?.('click', () => {
+            ricaricaCatalogoOpt();
+            aggiornaCategoriePerPeriodo();
+        });
+        document.querySelector?.('#workspace-sidebar a[href="#monitoraggio"]')?.addEventListener?.('click', () => {
+            ricaricaCatalogoOpt();
+            aggiornaCategoriePerPeriodo();
+        });
         globalThis.window?.addEventListener?.('hashchange', () => {
             if (globalThis.location?.hash === '#monitoraggio') {
                 return ricaricaCatalogoOpt();
@@ -629,12 +700,7 @@ export async function initConteggiOpt(area) {
             select.className = 'form-control';
             select.name = 'voce';
             select.required = true;
-            for (const cat of categorie) {
-                const opt = document.createElement('option');
-                opt.value = cat.codice;
-                opt.textContent = cat.descrizione;
-                select.append(opt);
-            }
+            popolaSelectCategorie(select);
             labelVoce.append(titoloVoce, select);
 
             const labelVal = document.createElement('label');
@@ -749,5 +815,289 @@ export async function initConteggiOpt(area) {
             document.getElementById('riepilogo-opt-riprova'),
             true
         );
+
+        await initConfigurazioneTmOptBanco(registraDescrizioniCategorie);
     }
+}
+
+async function initConfigurazioneTmOptBanco(registraDescrizioniCategorie) {
+    const formCorrezioni = document.getElementById('config-correzioni-opt');
+    const esitoCorrezioni = document.getElementById('config-correzioni-esito');
+    const formBozza = document.getElementById('bozza-tm-opt');
+    const esitoBozza = document.getElementById('bozza-tm-opt-esito');
+    const vociBozzaBox = document.getElementById('voci-bozza-tm-opt');
+    const btnAggiungiVoce = document.getElementById('aggiungi-voce-bozza-opt');
+    const btnAnnullaModifica = document.getElementById('annulla-modifica-bozza-opt');
+    const btnSalvaBozza = document.getElementById('salva-bozza-opt-btn');
+    const formPubblica = document.getElementById('pubblica-tm-opt');
+    const esitoPubblica = document.getElementById('pubblica-tm-opt-esito');
+    const listaVersioniEl = document.getElementById('versioni-tm-opt-lista');
+    const btnAggiornaVersioni = document.getElementById('aggiorna-versioni-tm-opt');
+
+    if (!formCorrezioni || !formBozza || !formPubblica || !listaVersioniEl) return;
+
+    let versioniCaricate = [];
+
+    const caricaCorrezioni = async () => {
+        try {
+            const stato = await api('/api/monitoraggio/configurazione-opt');
+            formCorrezioni.elements.correzioniAbilitate.checked = Boolean(stato?.correzioniAbilitate);
+            formCorrezioni.elements.scadenzaCorrezioni.value = daIsoALocaleInput(stato?.scadenzaCorrezioni);
+        } catch (err) {
+            if (esitoCorrezioni) esitoCorrezioni.textContent = err.message;
+        }
+    };
+
+    formCorrezioni.addEventListener('submit', async event => {
+        event.preventDefault();
+        const btn = formCorrezioni.querySelector('button[type="submit"]');
+        esitoCorrezioni.textContent = '';
+        btn.disabled = true;
+        try {
+            const scadenzaLocale = formCorrezioni.elements.scadenzaCorrezioni.value;
+            const scadenzaIso = scadenzaLocale ? new Date(scadenzaLocale).toISOString() : null;
+            const salvato = await api('/api/monitoraggio/configurazione-opt', {
+                method: 'PUT',
+                body: {
+                    correzioniAbilitate: Boolean(formCorrezioni.elements.correzioniAbilitate.checked),
+                    scadenzaCorrezioni: scadenzaIso
+                }
+            });
+            formCorrezioni.elements.correzioniAbilitate.checked = Boolean(salvato?.correzioniAbilitate);
+            formCorrezioni.elements.scadenzaCorrezioni.value = daIsoALocaleInput(salvato?.scadenzaCorrezioni);
+            esitoCorrezioni.textContent = 'Regole sulle correzioni OPT aggiornate.';
+        } catch (err) {
+            esitoCorrezioni.textContent = err.message;
+        } finally {
+            btn.disabled = false;
+        }
+    });
+
+    const aggiornaRimozioneVociBozza = () => {
+        const unica = vociBozzaBox.childElementCount <= 1;
+        for (const btn of vociBozzaBox.querySelectorAll('.rimuovi-voce-bozza')) {
+            btn.hidden = unica;
+        }
+    };
+
+    const aggiungiRigaVoceBozza = (voce = {}) => {
+        const riga = document.createElement('div');
+        riga.className = 'count-row';
+
+        const creaInputCampo = (titolo, name, val, placeholder = '') => {
+            const label = document.createElement('label');
+            label.className = 'campo';
+            const span = document.createElement('span');
+            span.textContent = titolo;
+            const input = document.createElement('input');
+            input.className = 'form-control';
+            input.type = 'text';
+            input.name = name;
+            input.required = true;
+            input.value = val || '';
+            if (placeholder) input.placeholder = placeholder;
+            label.append(span, input);
+            return label;
+        };
+
+        const rimuovi = document.createElement('button');
+        rimuovi.type = 'button';
+        rimuovi.className = 'btn btn-secondary btn-sm rimuovi-voce-bozza';
+        rimuovi.textContent = 'Rimuovi';
+        rimuovi.addEventListener('click', () => {
+            if (vociBozzaBox.childElementCount <= 1) return;
+            riga.remove();
+            aggiornaRimozioneVociBozza();
+        });
+
+        riga.append(
+            creaInputCampo('Codice categoria', 'codice', voce.codice, 'ES. MINORI_ACCOLTI'),
+            creaInputCampo('Descrizione', 'descrizione', voce.descrizione, 'Etichetta visibile'),
+            creaInputCampo('Definizione operativa', 'definizione', voce.definizione || voce.descrizione, 'Criterio di conteggio'),
+            rimuovi
+        );
+        vociBozzaBox.append(riga);
+        aggiornaRimozioneVociBozza();
+    };
+
+    const reimpostaFormBozza = () => {
+        formBozza.elements.versioneId.value = '';
+        formBozza.elements.codiceVersione.value = '';
+        formBozza.elements.codiceVersione.disabled = false;
+        formBozza.elements.descrizione.value = '';
+        vociBozzaBox.replaceChildren();
+        aggiungiRigaVoceBozza();
+        btnSalvaBozza.textContent = 'Salva bozza TM-OPT-01';
+        btnAnnullaModifica.hidden = true;
+    };
+
+    const caricaBozzaInForm = versione => {
+        formBozza.elements.versioneId.value = versione.id;
+        formBozza.elements.codiceVersione.value = versione.codiceVersione;
+        formBozza.elements.codiceVersione.disabled = true;
+        formBozza.elements.descrizione.value = versione.descrizione;
+        vociBozzaBox.replaceChildren();
+        const vociOrdinate = [...(versione.voci || [])].sort((a, b) => (a.ordine ?? 0) - (b.ordine ?? 0));
+        if (vociOrdinate.length === 0) {
+            aggiungiRigaVoceBozza();
+        } else {
+            for (const v of vociOrdinate) aggiungiRigaVoceBozza(v);
+        }
+        btnSalvaBozza.textContent = `Aggiorna bozza ${versione.codiceVersione}`;
+        btnAnnullaModifica.hidden = false;
+        formBozza.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
+    };
+
+    reimpostaFormBozza();
+    btnAggiungiVoce?.addEventListener('click', () => aggiungiRigaVoceBozza());
+    btnAnnullaModifica?.addEventListener('click', () => {
+        esitoBozza.textContent = '';
+        reimpostaFormBozza();
+    });
+
+    const renderVersioni = versioni => {
+        versioniCaricate = Array.isArray(versioni) ? versioni : [];
+        for (const v of versioniCaricate) {
+            registraDescrizioniCategorie(v.voci);
+        }
+
+        const selPubblica = formPubblica.elements.versioneId;
+        const selezionataPrima = selPubblica.value;
+        const pubblicabili = versioniCaricate.filter(v => v.stato === 'BOZZA' || v.stato === 'PUBBLICATA');
+        selPubblica.replaceChildren();
+        if (pubblicabili.length === 0) {
+            const opt = document.createElement('option');
+            opt.value = '';
+            opt.textContent = 'Nessuna bozza o versione pubblicabile';
+            selPubblica.append(opt);
+        } else {
+            for (const v of pubblicabili) {
+                const opt = document.createElement('option');
+                opt.value = v.id;
+                opt.textContent = `${v.codiceVersione} · ${v.descrizione} (${v.stato})`;
+                selPubblica.append(opt);
+            }
+            if (selezionataPrima && pubblicabili.some(v => v.id === selezionataPrima)) {
+                selPubblica.value = selezionataPrima;
+            }
+        }
+
+        const articoli = versioniCaricate.map(v => {
+            const art = document.createElement('article');
+            art.className = 'account-row';
+
+            const identity = document.createElement('div');
+            identity.className = 'account-identity';
+            const strong = document.createElement('strong');
+            strong.textContent = `${v.codiceVersione} · ${v.descrizione}`;
+            const meta = document.createElement('p');
+            meta.className = 'picus-meta';
+            const elencoCodici = (v.voci || []).map(voce => `${voce.codice} (${voce.descrizione})`).join(', ');
+            meta.textContent = `Stato: ${v.stato} · Categorie: ${elencoCodici || 'nessuna'}`;
+            identity.append(strong, meta);
+            art.append(identity);
+
+            if (v.stato === 'BOZZA') {
+                const actions = document.createElement('div');
+                actions.className = 'picus-actions';
+                const editBtn = document.createElement('button');
+                editBtn.type = 'button';
+                editBtn.className = 'btn btn-secondary btn-sm';
+                editBtn.textContent = 'Modifica bozza';
+                editBtn.addEventListener('click', () => {
+                    esitoBozza.textContent = '';
+                    caricaBozzaInForm(v);
+                });
+                actions.append(editBtn);
+                art.append(actions);
+            }
+            return art;
+        });
+
+        renderList(listaVersioniEl, articoli, {
+            columns: ['Versione TM-OPT-01', 'Azioni'],
+            empty: 'Nessuna versione TM-OPT-01 presente.'
+        });
+    };
+
+    const caricaVersioni = async () => {
+        try {
+            const elenco = await api('/api/monitoraggio/tracciati/TM-OPT-01/versioni');
+            renderVersioni(elenco);
+        } catch (err) {
+            if (esitoBozza) esitoBozza.textContent = err.message;
+        }
+    };
+
+    formBozza.addEventListener('submit', async event => {
+        event.preventDefault();
+        esitoBozza.textContent = '';
+        btnSalvaBozza.disabled = true;
+        try {
+            const versioneId = formBozza.elements.versioneId.value.trim();
+            const descrizione = formBozza.elements.descrizione.value.trim();
+            const voci = Array.from(vociBozzaBox.querySelectorAll('.count-row')).map((riga, ordine) => ({
+                codice: riga.querySelector('input[name="codice"]').value.trim(),
+                descrizione: riga.querySelector('input[name="descrizione"]').value.trim(),
+                definizione: riga.querySelector('input[name="definizione"]').value.trim(),
+                ordine
+            }));
+            if (versioneId) {
+                await api(`/api/monitoraggio/tracciati/TM-OPT-01/bozze/${encodeURIComponent(versioneId)}`, {
+                    method: 'PUT',
+                    body: { descrizione, voci }
+                });
+                esitoBozza.textContent = 'Bozza TM-OPT-01 aggiornata.';
+            } else {
+                const codiceVersione = formBozza.elements.codiceVersione.value.trim();
+                await api('/api/monitoraggio/tracciati/TM-OPT-01/bozze', {
+                    method: 'POST',
+                    body: { codiceVersione, descrizione, voci }
+                });
+                esitoBozza.textContent = 'Bozza TM-OPT-01 creata.';
+            }
+            reimpostaFormBozza();
+            await caricaVersioni();
+        } catch (err) {
+            const dettagli = Object.values(err.campi || {}).join(' ');
+            esitoBozza.textContent = dettagli ? `${err.message} ${dettagli}` : err.message;
+        } finally {
+            btnSalvaBozza.disabled = false;
+        }
+    });
+
+    formPubblica.addEventListener('submit', async event => {
+        event.preventDefault();
+        const btn = formPubblica.querySelector('button[type="submit"]');
+        esitoPubblica.textContent = '';
+        const versioneId = formPubblica.elements.versioneId.value;
+        if (!versioneId) {
+            esitoPubblica.textContent = 'Seleziona una versione da pubblicare.';
+            return;
+        }
+        btn.disabled = true;
+        try {
+            const anno = Number(formPubblica.elements.anno.value);
+            const trimestre = Number(formPubblica.elements.trimestre.value);
+            await api(`/api/monitoraggio/tracciati/TM-OPT-01/versioni/${encodeURIComponent(versioneId)}/pubblica`, {
+                method: 'POST',
+                body: { anno, trimestre }
+            });
+            esitoPubblica.textContent = `Versione pubblicata e assegnata al ${trimestre}º trimestre ${anno}.`;
+            reimpostaFormBozza();
+            await caricaVersioni();
+        } catch (err) {
+            esitoPubblica.textContent = err.message;
+        } finally {
+            btn.disabled = false;
+        }
+    });
+
+    btnAggiornaVersioni?.addEventListener('click', () => caricaVersioni());
+    document.getElementById('monitoraggio-tab-config-opt')?.addEventListener('click', () => {
+        caricaCorrezioni();
+        caricaVersioni();
+    });
+
+    await Promise.all([caricaCorrezioni(), caricaVersioni()]);
 }

@@ -200,6 +200,7 @@
             <div class="workspace-tabs" data-tabs><div class="tab-list" role="tablist" aria-label="Monitoraggio">
                 <button type="button" role="tab" id="monitoraggio-tab-schede" aria-controls="monitoraggio-view-schede" aria-selected="true" tabindex="0">Schede operatori</button>
                 <button type="button" role="tab" id="monitoraggio-tab-opt" aria-controls="monitoraggio-view-opt" aria-selected="false" tabindex="-1">Conteggi OPT</button>
+                <button type="button" role="tab" id="monitoraggio-tab-config-opt" aria-controls="monitoraggio-view-config-opt" aria-selected="false" tabindex="-1">Configurazione TM-OPT-01</button>
             </div>
                 <div role="tabpanel" id="monitoraggio-view-schede" aria-labelledby="monitoraggio-tab-schede" tabindex="0">
                     <h2 class="picus-card-title">Schede trimestrali degli operatori</h2><form id="riepilogo-schede" class="picus-form form-layout" method="post" novalidate><fieldset class="campi-form">
@@ -209,9 +210,9 @@
                     </div>
                     <div class="form-submit"><button class="btn btn-primary" type="submit">Consulta le schede</button></div>
                 </fieldset></form>
-                <p class="picus-esito" id="riepilogo-schede-esito" role="status"></p>
-                <button class="btn btn-secondary btn-sm" id="riepilogo-schede-riprova" type="button" aria-controls="riepilogo-schede-lista" hidden>Riprova la consultazione</button>
-                <div class="picus-list" id="riepilogo-schede-lista" aria-live="polite"></div>
+                    <p class="picus-esito" id="riepilogo-schede-esito" role="status"></p>
+                    <button class="btn btn-secondary btn-sm" id="riepilogo-schede-riprova" type="button" aria-controls="riepilogo-schede-lista" hidden>Riprova la consultazione</button>
+                    <div class="picus-list" id="riepilogo-schede-lista" aria-live="polite"></div>
                 </div>
                 <div role="tabpanel" id="monitoraggio-view-opt" aria-labelledby="monitoraggio-tab-opt" tabindex="0" hidden>
                     <h2 class="picus-card-title">Conteggi delle organizzazioni</h2><form id="riepilogo-opt" class="picus-form form-layout">
@@ -224,10 +225,53 @@
                 </div></div></fieldset><p class="form-text">Per consultare un solo trimestre lascia vuoti entrambi i campi finali.</p>
                     <div class="form-submit"><button class="btn btn-primary" type="submit">Consulta il monitoraggio</button></div>
                 </form>
-                <p class="picus-esito" id="riepilogo-opt-esito" role="status"></p>
-                <button class="btn btn-secondary btn-sm" id="riepilogo-opt-riprova" type="button" aria-controls="riepilogo-opt-lista" hidden>Riprova la consultazione</button>
-                <p class="picus-meta conteggi-avvertenza" id="riepilogo-opt-avvertenza" role="status" hidden></p>
-                <div class="picus-list" id="riepilogo-opt-lista" aria-live="polite"></div>
+                    <p class="picus-esito" id="riepilogo-opt-esito" role="status"></p>
+                    <button class="btn btn-secondary btn-sm" id="riepilogo-opt-riprova" type="button" aria-controls="riepilogo-opt-lista" hidden>Riprova la consultazione</button>
+                    <p class="picus-meta conteggi-avvertenza" id="riepilogo-opt-avvertenza" role="status" hidden></p>
+                    <div class="picus-list" id="riepilogo-opt-lista" aria-live="polite"></div>
+                </div>
+                <div role="tabpanel" id="monitoraggio-view-config-opt" aria-labelledby="monitoraggio-tab-config-opt" tabindex="0" hidden>
+                    <h2 class="picus-card-title">Correzioni conteggi OPT</h2>
+                    <form id="config-correzioni-opt" class="picus-form form-layout">
+                        <fieldset class="form-section"><legend>Regole di correzione</legend><div class="form-section-content">
+                            <label class="picus-check"><input name="correzioniAbilitate" type="checkbox"> Consenti alle OPT di correggere i conteggi già inviati</label>
+                            <div class="picus-fields fields-one">
+                                <label class="campo ">Scadenza correzioni (opzionale, ora locale)<input class="form-control" name="scadenzaCorrezioni" type="datetime-local"></label>
+                            </div>
+                            <p class="form-text">Predefinito: disattivato. Quando attivo ed entro la scadenza, un nuovo invio sostituisce il valore precedente nei riepiloghi.</p>
+                        </div></fieldset>
+                        <div class="form-submit"><button class="btn btn-primary" type="submit">Salva regole correzioni</button><p class="picus-esito" id="config-correzioni-esito" role="status"></p></div>
+                    </form>
+
+                    <hr>
+                    <h2 class="picus-card-title">Categorie tracciato TM-OPT-01 (Bozze e Pubblicazione)</h2>
+                    <form id="bozza-tm-opt" class="picus-form form-layout">
+                        <input type="hidden" name="versioneId">
+                        <fieldset class="form-section"><legend>Versione categorie</legend><div class="form-section-content"><div class="picus-fields fields-two">
+                            <label class="campo ">Codice versione (es. 2026-t2)<input class="form-control" name="codiceVersione" type="text" maxlength="64" required></label>
+                            <label class="campo ">Descrizione versione<input class="form-control" name="descrizione" type="text" maxlength="255" required></label>
+                        </div></div></fieldset>
+                        <fieldset class="form-section"><legend>Voci del tracciato</legend><div class="form-section-content">
+                            <div id="voci-bozza-tm-opt" class="count-rows"></div>
+                            <div class="picus-actions">
+                                <button type="button" class="btn btn-secondary btn-sm" id="aggiungi-voce-bozza-opt">Aggiungi categoria</button>
+                                <button type="button" class="btn btn-secondary btn-sm" id="annulla-modifica-bozza-opt" hidden>Nuova bozza</button>
+                            </div>
+                        </div></fieldset>
+                        <div class="form-submit"><button class="btn btn-primary" type="submit" id="salva-bozza-opt-btn">Salva bozza TM-OPT-01</button><p class="picus-esito" id="bozza-tm-opt-esito" role="status"></p></div>
+                    </form>
+
+                    <form id="pubblica-tm-opt" class="picus-form form-layout">
+                        <fieldset class="form-section"><legend>Pubblica bozza su trimestre</legend><div class="form-section-content"><div class="picus-fields fields-two">
+                            <label class="campo ">Versione da pubblicare<select class="form-control" name="versioneId" required></select></label>
+                            <label class="campo ">Anno<input class="form-control" name="anno" type="number" required min="2000" max="2100" data-anno></label>
+                            <label class="campo ">Trimestre<select class="form-control" name="trimestre" required><option value="1">1º trimestre</option><option value="2">2º trimestre</option><option value="3">3º trimestre</option><option value="4">4º trimestre</option></select></label>
+                        </div><p class="form-text">Una versione pubblicata diventa immutabile per il trimestre assegnato; i conteggi storici dei trimestri precedenti restano intatti.</p></div></fieldset>
+                        <div class="form-submit"><button class="btn btn-primary" type="submit">Pubblica e assegna al trimestre</button><p class="picus-esito" id="pubblica-tm-opt-esito" role="status"></p></div>
+                    </form>
+
+                    <div class="panel-heading"><h3 class="picus-card-title">Versioni TM-OPT-01 configurate</h3><button type="button" class="btn btn-secondary btn-sm" id="aggiorna-versioni-tm-opt">Aggiorna elenco</button></div>
+                    <div class="picus-list" id="versioni-tm-opt-lista" aria-live="polite"></div>
                 </div>
             </div>
         </section>

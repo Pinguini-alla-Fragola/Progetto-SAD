@@ -22,6 +22,17 @@ public class ConfigurazioneMonitoraggioJpa {
 
     protected ConfigurazioneMonitoraggioJpa() {}
 
+    public ConfigurazioneMonitoraggioJpa(Short id, boolean correzioniAbilitate, Instant scadenzaCorrezioni) {
+        this.id = id;
+        this.correzioniAbilitate = correzioniAbilitate;
+        this.scadenzaCorrezioni = scadenzaCorrezioni;
+    }
+
     public boolean isCorrezioniAbilitate() { return correzioniAbilitate; }
     public Instant getScadenzaCorrezioni() { return scadenzaCorrezioni; }
+
+    public void aggiornaCorrezioni(boolean abilitate, Instant scadenza) {
+        this.correzioniAbilitate = abilitate;
+        this.scadenzaCorrezioni = scadenza;
+    }
 }

@@ -1,5 +1,7 @@
 package it.unina.picus.monitoraggio.interno.persistenza;
 
+import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
+import it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 import jakarta.persistence.EmbeddedId;
@@ -14,7 +16,7 @@ import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
 
-/** Associazione immutabile di un trimestre a una versione pubblicata o legacy (#41, #181). */
+/** Associazione immutabile di un trimestre a una versione pubblicata o legacy (#41, #181, #172). */
 @Entity
 @Table(name = "monitoraggio_configurazioni_trimestre")
 public class ConfigurazioneTrimestreJpa {
@@ -34,6 +36,19 @@ public class ConfigurazioneTrimestreJpa {
 
     /** Costruttore riservato a JPA. */
     protected ConfigurazioneTrimestreJpa() {}
+
+    static ConfigurazioneTrimestreJpa assegna(
+        TracciatoMonitoraggio tracciato,
+        Trimestre trimestre,
+        VersioneCategorieJpa versione,
+        Instant assegnataIl) {
+        ConfigurazioneTrimestreJpa riga = new ConfigurazioneTrimestreJpa();
+        riga.id = new Id(tracciato.codice(), trimestre.anno(), trimestre.numero());
+        riga.versioneId = versione.id();
+        riga.versione = versione;
+        riga.assegnataIl = Objects.requireNonNull(assegnataIl, "assegnataIl");
+        return riga;
+    }
 
     VersioneCategorieJpa versione() {
         return versione;
@@ -58,6 +73,12 @@ public class ConfigurazioneTrimestreJpa {
 
         /** Costruttore riservato a JPA. */
         protected Id() {}
+
+        Id(String tracciato, int anno, int trimestre) {
+            this.tracciato = Objects.requireNonNull(tracciato, "tracciato");
+            this.anno = anno;
+            this.trimestre = trimestre;
+        }
 
         @Override
         public boolean equals(Object o) {
