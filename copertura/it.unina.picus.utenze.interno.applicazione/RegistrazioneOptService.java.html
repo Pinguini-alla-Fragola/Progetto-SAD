@@ -142,8 +142,8 @@ public class RegistrazioneOptService {
 <span class="fc bfc" id="L142" title="All 2 branches covered.">        if (accounts.existsByEmailIgnoreCase(dati.email())) {</span>
 <span class="fc" id="L143">            throw new DatiOptNonValidiException(&quot;email&quot;, &quot;Esiste già un account associato a questa email.&quot;);</span>
         }
-<span class="pc bpc" id="L145" title="1 of 2 branches missed.">        if (profiliOpt.existsByCodiceStrutturaIgnoreCase(dati.codiceStruttura())) {</span>
-<span class="nc" id="L146">            throw new DatiOptNonValidiException(&quot;codiceStruttura&quot;, &quot;Esiste già una OPT registrata con questo codice struttura.&quot;);</span>
+<span class="fc bfc" id="L145" title="All 2 branches covered.">        if (profiliOpt.existsByCodiceStrutturaIgnoreCase(dati.codiceStruttura())) {</span>
+<span class="fc" id="L146">            throw new DatiOptNonValidiException(&quot;codiceStruttura&quot;, &quot;Esiste già una OPT registrata con questo codice struttura.&quot;);</span>
         }
 
         try {
@@ -160,37 +160,37 @@ public class RegistrazioneOptService {
 
 <span class="fc" id="L161">            return account;</span>
 
-<span class="nc" id="L163">        } catch (DataIntegrityViolationException ex) {</span>
-<span class="nc" id="L164">            throw classificaViolazioneVincolo(ex);</span>
+<span class="fc" id="L163">        } catch (DataIntegrityViolationException ex) {</span>
+<span class="fc" id="L164">            throw classificaViolazioneVincolo(ex);</span>
         }
     }
 
     /** Converte i conflitti anagrafici prevedibili in scarti e propaga gli altri errori tecnici. */
     static DatiOptNonValidiException classificaViolazioneVincolo(DataIntegrityViolationException ex) {
-<span class="nc" id="L170">        String nomeVincolo = estraiNomeVincolo(ex);</span>
-<span class="nc bnc" id="L171" title="All 4 branches missed.">        if (nomeVincolo == null || nomeVincolo.isBlank()) {</span>
+<span class="fc" id="L170">        String nomeVincolo = estraiNomeVincolo(ex);</span>
+<span class="pc bpc" id="L171" title="2 of 4 branches missed.">        if (nomeVincolo == null || nomeVincolo.isBlank()) {</span>
 <span class="nc" id="L172">            throw ex;</span>
         }
-<span class="nc" id="L174">        String vincoloLower = nomeVincolo.toLowerCase(Locale.ROOT);</span>
-<span class="nc bnc" id="L175" title="All 2 branches missed.">        if (vincoloLower.contains(&quot;email&quot;)) {</span>
+<span class="fc" id="L174">        String vincoloLower = nomeVincolo.toLowerCase(Locale.ROOT);</span>
+<span class="pc bpc" id="L175" title="1 of 2 branches missed.">        if (vincoloLower.contains(&quot;email&quot;)) {</span>
 <span class="nc" id="L176">            return new DatiOptNonValidiException(&quot;email&quot;, &quot;Esiste già un account associato a questa email.&quot;);</span>
         }
-<span class="nc bnc" id="L178" title="All 2 branches missed.">        if (vincoloLower.contains(&quot;codice_struttura&quot;)) {</span>
+<span class="pc bpc" id="L178" title="1 of 2 branches missed.">        if (vincoloLower.contains(&quot;codice_struttura&quot;)) {</span>
 <span class="nc" id="L179">            return new DatiOptNonValidiException(&quot;codiceStruttura&quot;, &quot;Esiste già una OPT registrata con questo codice struttura.&quot;);</span>
         }
-<span class="nc bnc" id="L181" title="All 2 branches missed.">        if (vincoloLower.contains(&quot;comune&quot;)) {</span>
-<span class="nc" id="L182">            return new DatiOptNonValidiException(&quot;comuneCodice&quot;, &quot;Il comune selezionato non è valido.&quot;);</span>
+<span class="pc bpc" id="L181" title="1 of 2 branches missed.">        if (vincoloLower.contains(&quot;comune&quot;)) {</span>
+<span class="fc" id="L182">            return new DatiOptNonValidiException(&quot;comuneCodice&quot;, &quot;Il comune selezionato non è valido.&quot;);</span>
         }
 <span class="nc" id="L184">        throw ex;</span>
     }
 
     private static String estraiNomeVincolo(DataIntegrityViolationException ex) {
-<span class="nc" id="L188">        Throwable corrente = ex;</span>
-<span class="nc bnc" id="L189" title="All 2 branches missed.">        while (corrente != null) {</span>
-<span class="nc bnc" id="L190" title="All 2 branches missed.">            if (corrente instanceof ConstraintViolationException cve) {</span>
-<span class="nc" id="L191">                return cve.getConstraintName();</span>
+<span class="fc" id="L188">        Throwable corrente = ex;</span>
+<span class="pc bpc" id="L189" title="1 of 2 branches missed.">        while (corrente != null) {</span>
+<span class="fc bfc" id="L190" title="All 2 branches covered.">            if (corrente instanceof ConstraintViolationException cve) {</span>
+<span class="fc" id="L191">                return cve.getConstraintName();</span>
             }
-<span class="nc" id="L193">            corrente = corrente.getCause();</span>
+<span class="fc" id="L193">            corrente = corrente.getCause();</span>
         }
 <span class="nc" id="L195">        return null;</span>
     }
@@ -203,7 +203,7 @@ public class RegistrazioneOptService {
             String msgLunghezza,
             Locale localeNormalizzazione,
             boolean maiuscolo) {
-<span class="pc bpc" id="L206" title="1 of 4 branches missed.">        if (valore == null || valore.isBlank()) {</span>
+<span class="fc bfc" id="L206" title="All 4 branches covered.">        if (valore == null || valore.isBlank()) {</span>
 <span class="fc" id="L207">            throw new DatiOptNonValidiException(campo, msgObbligatorio);</span>
         }
 <span class="fc" id="L209">        String normalizzato = valore.strip();</span>
@@ -212,8 +212,8 @@ public class RegistrazioneOptService {
 <span class="fc" id="L212">                    ? normalizzato.toUpperCase(localeNormalizzazione)</span>
 <span class="fc" id="L213">                    : normalizzato.toLowerCase(localeNormalizzazione);</span>
         }
-<span class="pc bpc" id="L215" title="1 of 2 branches missed.">        if (normalizzato.length() &gt; maxLunghezza) {</span>
-<span class="nc" id="L216">            throw new DatiOptNonValidiException(campo, msgLunghezza);</span>
+<span class="fc bfc" id="L215" title="All 2 branches covered.">        if (normalizzato.length() &gt; maxLunghezza) {</span>
+<span class="fc" id="L216">            throw new DatiOptNonValidiException(campo, msgLunghezza);</span>
         }
 <span class="fc" id="L218">        return normalizzato;</span>
     }
@@ -240,11 +240,11 @@ public class RegistrazioneOptService {
     }
 
     private static String validaCodiceFiscale(String cfRaw) {
-<span class="pc bpc" id="L243" title="1 of 4 branches missed.">        if (cfRaw == null || cfRaw.isBlank()) {</span>
+<span class="fc bfc" id="L243" title="All 4 branches covered.">        if (cfRaw == null || cfRaw.isBlank()) {</span>
 <span class="fc" id="L244">            throw new DatiOptNonValidiException(&quot;codiceFiscale&quot;, &quot;Il codice fiscale è obbligatorio.&quot;);</span>
         }
 <span class="fc" id="L246">        String cf = cfRaw.strip().toUpperCase(Locale.ROOT);</span>
-<span class="pc bpc" id="L247" title="1 of 4 branches missed.">        if (&quot;00000000000&quot;.equals(cf) || !PATTERN_CODICE_FISCALE.matcher(cf).matches()) {</span>
+<span class="fc bfc" id="L247" title="All 4 branches covered.">        if (&quot;00000000000&quot;.equals(cf) || !PATTERN_CODICE_FISCALE.matcher(cf).matches()) {</span>
 <span class="fc" id="L248">            throw new DatiOptNonValidiException(&quot;codiceFiscale&quot;,</span>
                     &quot;Il codice fiscale non ha un formato valido (16 caratteri alfanumerici o 11 cifre).&quot;);
         }

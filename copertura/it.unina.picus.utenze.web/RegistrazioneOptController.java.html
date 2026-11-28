@@ -52,12 +52,12 @@ class RegistrazioneOptController {
     ) {
         String comuneRisolto() {
 <span class="fc" id="L54">            String c = soloStringa(comune, &quot;comune&quot;);</span>
-<span class="pc bpc" id="L55" title="2 of 4 branches missed.">            return c != null &amp;&amp; !c.isBlank() ? c : soloStringa(comuneCodice, &quot;comune&quot;);</span>
+<span class="fc bfc" id="L55" title="All 4 branches covered.">            return c != null &amp;&amp; !c.isBlank() ? c : soloStringa(comuneCodice, &quot;comune&quot;);</span>
         }
 
         static String soloStringa(Object valore, String campo) {
-<span class="pc bpc" id="L59" title="1 of 2 branches missed.">            if (valore == null) {</span>
-<span class="nc" id="L60">                return null;</span>
+<span class="fc bfc" id="L59" title="All 2 branches covered.">            if (valore == null) {</span>
+<span class="fc" id="L60">                return null;</span>
             }
 <span class="fc bfc" id="L62" title="All 2 branches covered.">            if (!(valore instanceof String s)) {</span>
 <span class="fc" id="L63">                throw new DatiOptNonValidiException(campo, &quot;Formato del campo non valido: è richiesto un valore testuale.&quot;);</span>
@@ -87,13 +87,13 @@ class RegistrazioneOptController {
 <span class="fc" id="L87">            return ResponseEntity.created(URI.create(&quot;/api/opt/&quot; + esitoReg.accountId()))</span>
 <span class="fc" id="L88">                    .body(Map.of(</span>
 <span class="pc bpc" id="L89" title="1 of 2 branches missed.">                            &quot;accountId&quot;, esitoReg.accountId(),</span>
-<span class="pc bpc" id="L90" title="1 of 2 branches missed.">                            &quot;invitoInviato&quot;, esito == Esito.INVIATO,</span>
+<span class="fc bfc" id="L90" title="All 2 branches covered.">                            &quot;invitoInviato&quot;, esito == Esito.INVIATO,</span>
 <span class="fc" id="L91">                            &quot;erroreInvio&quot;, esito == Esito.NON_RIUSCITO,</span>
 <span class="fc" id="L92">                            &quot;messaggio&quot;, MessaggiInvito.allaCreazione(esito, &quot;Organizzazione partner registrata&quot;)</span>
                     ));
 
 <span class="fc" id="L95">        } catch (DatiOptNonValidiException ex) {</span>
-<span class="pc bpc" id="L96" title="1 of 2 branches missed.">            String campoForm = &quot;comuneCodice&quot;.equals(ex.getCampo()) ? &quot;comune&quot; : ex.getCampo();</span>
+<span class="fc bfc" id="L96" title="All 2 branches covered.">            String campoForm = &quot;comuneCodice&quot;.equals(ex.getCampo()) ? &quot;comune&quot; : ex.getCampo();</span>
 <span class="fc" id="L97">            return ResponseEntity.badRequest().body(Map.of(</span>
 <span class="fc" id="L98">                    &quot;messaggio&quot;, ex.getMessage(),</span>
                     &quot;campo&quot;, campoForm,
