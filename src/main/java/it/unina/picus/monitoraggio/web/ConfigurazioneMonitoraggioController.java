@@ -114,15 +114,12 @@ class ConfigurazioneMonitoraggioController {
         @RequestBody(required = false) PubblicaVersioneJson corpo,
         IdentitaAutenticata attore) {
         TracciatoMonitoraggio t = TracciatoMonitoraggio.daCodice(tracciato);
-        Trimestre trimestre = null;
-        if (corpo != null && (corpo.anno() != null || corpo.trimestre() != null)) {
-            if (corpo.anno() == null || corpo.trimestre() == null) {
-                throw new DatiConteggiNonValidiException(
-                    "Indica sia anno sia trimestre.",
-                    Map.of("trimestre", "Anno e trimestre devono essere entrambi presenti."));
-            }
-            trimestre = new Trimestre(corpo.anno(), corpo.trimestre());
+        if (corpo == null || corpo.anno() == null || corpo.trimestre() == null) {
+            throw new DatiConteggiNonValidiException(
+                "Indica sia anno sia trimestre di destinazione.",
+                Map.of("trimestre", "Anno e trimestre sono obbligatori per la pubblicazione."));
         }
+        Trimestre trimestre = new Trimestre(corpo.anno(), corpo.trimestre());
         return configurazione.pubblicaVersione(attore, t, versioneId, trimestre);
     }
 

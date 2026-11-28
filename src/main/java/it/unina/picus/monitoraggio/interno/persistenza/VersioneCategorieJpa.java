@@ -97,10 +97,21 @@ public class VersioneCategorieJpa {
     }
 
     private void sostituisciVoci(List<VoceCategoriaVersione> vociDominio) {
-        this.voci.clear();
-        for (VoceCategoriaVersione v : vociDominio) {
-            this.voci.add(new VoceVersioneCategorieJpa(this, v));
+        java.util.Map<String, VoceVersioneCategorieJpa> esistenti = new java.util.LinkedHashMap<>();
+        for (VoceVersioneCategorieJpa esistente : this.voci) {
+            esistenti.put(esistente.aDominio().codice(), esistente);
         }
+        java.util.Set<String> nuoviCodici = new java.util.HashSet<>();
+        for (VoceCategoriaVersione v : vociDominio) {
+            nuoviCodici.add(v.codice());
+            VoceVersioneCategorieJpa esistente = esistenti.get(v.codice());
+            if (esistente != null) {
+                esistente.aggiorna(v);
+            } else {
+                this.voci.add(new VoceVersioneCategorieJpa(this, v));
+            }
+        }
+        this.voci.removeIf(v -> !nuoviCodici.contains(v.aDominio().codice()));
     }
 
     UUID id() {

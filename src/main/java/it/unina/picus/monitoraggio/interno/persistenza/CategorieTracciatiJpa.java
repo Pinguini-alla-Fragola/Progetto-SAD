@@ -3,11 +3,15 @@ package it.unina.picus.monitoraggio.interno.persistenza;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
 import it.unina.picus.monitoraggio.interno.dominio.CategorieOptRendicontabili;
 import it.unina.picus.monitoraggio.interno.dominio.ConfigurazioneTrimestre;
+import it.unina.picus.monitoraggio.interno.dominio.GestioneCategorieTracciati;
 import it.unina.picus.monitoraggio.interno.dominio.StatoVersioneCategorie;
 import it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio;
 import it.unina.picus.monitoraggio.interno.dominio.VersioneCategorie;
 import it.unina.picus.monitoraggio.interno.dominio.VoceCategoriaVersione;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
+import jakarta.persistence.PersistenceException;
+import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.util.List;
 import java.util.NoSuchElementException;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -23,7 +28,7 @@ import java.util.UUID;
  */
 @Repository
 @Profile("!skeleton")
-public class CategorieTracciatiJpa implements CategorieOptRendicontabili {
+public class CategorieTracciatiJpa implements CategorieOptRendicontabili, GestioneCategorieTracciati {
 
     private final EntityManager entita;
 
@@ -72,6 +77,7 @@ public class CategorieTracciatiJpa implements CategorieOptRendicontabili {
         return new ConfigurazioneTrimestre.Pubblicata(trimestre, versione, riga.assegnataIl());
     }
 
+    @Override
     @Transactional(readOnly = true)
     public List<VersioneCategorie> elencaVersioni(TracciatoMonitoraggio tracciato) {
         return entita.createQuery("""
@@ -87,6 +93,7 @@ public class CategorieTracciatiJpa implements CategorieOptRendicontabili {
             .toList();
     }
 
+    @Override
     @Transactional
     public VersioneCategorie creaBozza(
         TracciatoMonitoraggio tracciato,
@@ -107,63 +114,82 @@ public class CategorieTracciatiJpa implements CategorieOptRendicontabili {
         }
         VersioneCategorieJpa bozza = VersioneCategorieJpa.nuovaBozza(
             UUID.randomUUID(), tracciato, codiceVersione, descrizione, adesso, voci);
-        entita.persist(bozza);
-        entita.flush();
+        try {
+            entita.persist(bozza);
+            entita.flush();
+        } catch (PersistenceException ex) {
+            if (isViolazioneVincolo(ex)) {
+                throw new IllegalStateException("Esiste già una versione con codice " + codiceVersione.trim()
+                    + " per il tracciato " + tracciato.codice() + ".", ex);
+            }
+            throw ex;
+        }
         return bozza.aDominio();
     }
 
+    @Override
     @Transactional
     public VersioneCategorie aggiornaBozza(
         TracciatoMonitoraggio tracciato,
         UUID versioneId,
         String descrizione,
         List<VoceCategoriaVersione> voci) {
-        VersioneCategorieJpa bozza = caricaVersionePerTracciato(tracciato, versioneId);
+        VersioneCategorieJpa bozza = caricaVersionePerTracciatoConLock(tracciato, versioneId);
         bozza.aggiornaBozza(descrizione, voci);
         entita.flush();
         return bozza.aDominio();
     }
 
+    @Override
     @Transactional
     public VersioneCategorie pubblicaEAssegna(
         TracciatoMonitoraggio tracciato,
         UUID versioneId,
         Trimestre trimestre,
         Instant adesso) {
-        VersioneCategorieJpa versione = caricaVersionePerTracciato(tracciato, versioneId);
-        if (trimestre != null) {
-            ConfigurazioneTrimestreJpa.Id idTrimestre =
-                new ConfigurazioneTrimestreJpa.Id(tracciato.codice(), trimestre.anno(), trimestre.numero());
-            if (entita.find(ConfigurazioneTrimestreJpa.class, idTrimestre) != null) {
-                throw new IllegalStateException(
-                    "Il trimestre " + trimestre.anno() + "-T" + trimestre.numero()
-                        + " ha già una configurazione pubblicata per " + tracciato.codice() + ".");
-            }
+        Objects.requireNonNull(trimestre, "trimestre");
+        VersioneCategorieJpa versione = caricaVersionePerTracciatoConLock(tracciato, versioneId);
+        ConfigurazioneTrimestreJpa.Id idTrimestre =
+            new ConfigurazioneTrimestreJpa.Id(tracciato.codice(), trimestre.anno(), trimestre.numero());
+        if (entita.find(ConfigurazioneTrimestreJpa.class, idTrimestre) != null) {
+            throw new IllegalStateException(
+                "Il trimestre " + trimestre.anno() + "-T" + trimestre.numero()
+                    + " ha già una configurazione pubblicata per " + tracciato.codice() + ".");
         }
         if (versione.stato() == StatoVersioneCategorie.BOZZA) {
             versione.pubblica(adesso);
         } else if (versione.stato() != StatoVersioneCategorie.PUBBLICATA) {
             throw new IllegalStateException("Una versione LEGACY non può essere pubblicata su un trimestre.");
         }
-        if (trimestre != null) {
+        try {
             entita.persist(ConfigurazioneTrimestreJpa.assegna(tracciato, trimestre, versione, adesso));
+            entita.flush();
+        } catch (PersistenceException ex) {
+            if (isViolazioneVincolo(ex)) {
+                throw new IllegalStateException(
+                    "Il trimestre " + trimestre.anno() + "-T" + trimestre.numero()
+                        + " ha già una configurazione pubblicata per " + tracciato.codice() + ".",
+                    ex);
+            }
+            throw ex;
         }
-        entita.flush();
         return versione.aDominio();
     }
 
-    private VersioneCategorieJpa caricaVersionePerTracciato(TracciatoMonitoraggio tracciato, UUID versioneId) {
-        List<VersioneCategorieJpa> trovate = entita.createQuery("""
-                select v from VersioneCategorieJpa v
-                left join fetch v.voci
-                where v.id = :id and v.tracciato = :tracciato
-                """, VersioneCategorieJpa.class)
-            .setParameter("id", versioneId)
-            .setParameter("tracciato", tracciato.codice())
-            .getResultList();
-        if (trovate.isEmpty()) {
+    private VersioneCategorieJpa caricaVersionePerTracciatoConLock(TracciatoMonitoraggio tracciato, UUID versioneId) {
+        VersioneCategorieJpa trovata = entita.find(VersioneCategorieJpa.class, versioneId, LockModeType.PESSIMISTIC_WRITE);
+        if (trovata == null || !tracciato.codice().equals(trovata.tracciato())) {
             throw new NoSuchElementException("Versione categorie non trovata per il tracciato " + tracciato.codice() + ".");
         }
-        return trovate.getFirst();
+        return trovata;
+    }
+
+    private static boolean isViolazioneVincolo(Throwable ex) {
+        for (Throwable t = ex; t != null; t = t.getCause()) {
+            if (t instanceof ConstraintViolationException) {
+                return true;
+            }
+        }
+        return false;
     }
 }

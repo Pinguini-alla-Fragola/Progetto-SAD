@@ -2,10 +2,11 @@ import { api } from './area-client.js';
 import { renderList, listRow } from './list-view.js';
 
 const PERCORSO = '/api/monitoraggio/schede-operatore';
+const MASSIMO_CONTEGGIO = 9_223_372_036_854_775_807n;
 
 const MESSAGGI = {
     conteggioNonValido: 'Il conteggio deve essere un numero intero maggiore o uguale a 0.',
-    conteggioTroppoGrande: 'Il conteggio supera il valore massimo consentito (9.007.199.254.740.991).',
+    conteggioTroppoGrande: 'Il conteggio supera il valore massimo consentito (9223372036854775807).',
     voceMancante: 'Seleziona la voce di ogni conteggio.',
     oreCostoMancanti: 'Ore lavorate e costo orario lordo sono obbligatori.',
     moduloInCaricamento: 'Caricamento delle categorie in corso.',
@@ -35,14 +36,12 @@ function messaggio(err) {
     return dettagli ? `${base} ${dettagli}` : base;
 }
 
-// Le categorie arrivano da /modulo; la forma di configurazioneCategorie viene letta in modo tollerante.
 function estraiCategorie(configurazione) {
     const lista = Array.isArray(configurazione) ? configurazione
         : configurazione?.categorie ?? configurazione?.voci ?? [];
     return lista.filter(c => c?.codice).map(c => ({ codice: c.codice, descrizione: c.descrizione || c.codice }));
 }
 
-// I valori Long oltre Number.MAX_SAFE_INTEGER vengono letti come stringhe per non perdere cifre.
 function decodificaDettaglio(testo) {
     const token = /"(?:[^"\\]|\\[\s\S])*"|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/g;
     return JSON.parse(testo.replace(token, t => t.startsWith('"') ? t : '"' + t + '"'));
@@ -56,6 +55,25 @@ function testoOpzionale(valore) {
 function numero(valore) {
     const t = String(valore ?? '').trim().replace(',', '.');
     return t === '' || Number.isNaN(Number(t)) ? null : Number(t);
+}
+
+export function valoreConteggioScheda(testo) {
+    if (!/^[0-9]{1,19}$/.test(testo)) {
+        throw new Error(MESSAGGI.conteggioNonValido);
+    }
+    const valore = BigInt(testo);
+    if (valore > MASSIMO_CONTEGGIO) {
+        throw new Error(MESSAGGI.conteggioTroppoGrande);
+    }
+    return valore.toString();
+}
+
+function serializzaSchedaJson(datiBase, conteggiExact) {
+    const base = JSON.stringify(datiBase);
+    const vociJson = Object.entries(conteggiExact)
+        .map(([k, v]) => `${JSON.stringify(k)}:${v}`)
+        .join(',');
+    return `${base.slice(0, -1)},"conteggi":{${vociJson}}}`;
 }
 
 function renderDettaglio(contenitore, scheda) {
@@ -137,13 +155,17 @@ export function initSchedeOperatore() {
             const select = el('select', null, 'form-control');
             select.name = 'voce';
             select.required = true;
+            const vuota = document.createElement('option');
+            vuota.value = '';
+            vuota.textContent = 'Seleziona una voce';
+            select.append(vuota);
             for (const c of categorie) {
                 const opt = document.createElement('option');
                 opt.value = c.codice;
                 opt.textContent = c.descrizione;
                 select.append(opt);
             }
-            if (categorie.some(c => c.codice === valoreCorrente)) select.value = valoreCorrente;
+            select.value = categorie.some(c => c.codice === valoreCorrente) ? valoreCorrente : '';
             label.append(select);
         } else {
             const input = el('input', null, 'form-control');
@@ -185,7 +207,6 @@ export function initSchedeOperatore() {
         aggiungiRiga();
     };
 
-    // Ricostruisce il campo voce delle righe esistenti conservando la selezione quando cambiano le categorie.
     const aggiornaCampiVoce = () => {
         for (const riga of contenitoreVoci.querySelectorAll('.count-row')) {
             const attuale = riga.querySelector('[name="voce"]')?.value;
@@ -224,22 +245,21 @@ export function initSchedeOperatore() {
     form.elements.anno.addEventListener('change', caricaModulo);
     form.elements.trimestre.addEventListener('change', caricaModulo);
 
-    const costruisciCorpo = () => {
+    const costruisciCorpoJson = () => {
         const conteggi = {};
         for (const riga of contenitoreVoci.querySelectorAll('.count-row')) {
             const voce = riga.querySelector('[name="voce"]').value.trim();
             const testo = riga.querySelector('[name="valore"]').value.trim();
             if (!voce) throw new Error(MESSAGGI.voceMancante);
-            if (!/^[0-9]+$/.test(testo)) throw new Error(MESSAGGI.conteggioNonValido);
-            if (!Number.isSafeInteger(Number(testo))) throw new Error(MESSAGGI.conteggioTroppoGrande);
+            const valoreEsatto = valoreConteggioScheda(testo);
             if (Object.hasOwn(conteggi, voce)) throw new Error(voceRipetuta(voce));
-            conteggi[voce] = Number(testo);
+            conteggi[voce] = valoreEsatto;
         }
         const f = form.elements;
         const ore = numero(f.ore.value);
         const costo = numero(f.costoOrarioLordo.value);
         if (ore == null || costo == null) throw new Error(MESSAGGI.oreCostoMancanti);
-        return {
+        const base = {
             nome: testoOpzionale(f.nome.value),
             cognome: testoOpzionale(f.cognome.value),
             luogoNascita: testoOpzionale(f.luogoNascita.value),
@@ -249,9 +269,9 @@ export function initSchedeOperatore() {
             tipologiaContratto: testoOpzionale(f.tipologiaContratto.value),
             areaLivello: testoOpzionale(f.areaLivello.value),
             ore,
-            costoOrarioLordo: costo,
-            conteggi
+            costoOrarioLordo: costo
         };
+        return serializzaSchedaJson(base, conteggi);
     };
 
     form.addEventListener('submit', async event => {
@@ -261,9 +281,9 @@ export function initSchedeOperatore() {
             esito.textContent = MESSAGGI.invioNonDisponibile;
             return;
         }
-        let corpo;
+        let corpoJson;
         try {
-            corpo = costruisciCorpo();
+            corpoJson = costruisciCorpoJson();
         } catch (err) {
             esito.textContent = err.message;
             return;
@@ -274,7 +294,11 @@ export function initSchedeOperatore() {
         });
         submitBtn.disabled = true;
         try {
-            await api(`${PERCORSO}?${params}`, { method: 'POST', body: corpo });
+            await api(`${PERCORSO}?${params}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: corpoJson
+            });
             esito.textContent = MESSAGGI.invioRiuscito;
             const anno = form.elements.anno.value;
             const trimestre = form.elements.trimestre.value;

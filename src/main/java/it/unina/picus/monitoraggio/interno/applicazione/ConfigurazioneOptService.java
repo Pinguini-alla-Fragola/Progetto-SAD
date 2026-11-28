@@ -2,12 +2,12 @@ package it.unina.picus.monitoraggio.interno.applicazione;
 
 import it.unina.picus.monitoraggio.api.DatiConteggiNonValidiException;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
+import it.unina.picus.monitoraggio.interno.dominio.GestioneCategorieTracciati;
 import it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoConteggi;
 import it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio;
 import it.unina.picus.monitoraggio.interno.dominio.TracciatoSchedaOperatore;
 import it.unina.picus.monitoraggio.interno.dominio.VersioneCategorie;
 import it.unina.picus.monitoraggio.interno.dominio.VoceCategoriaVersione;
-import it.unina.picus.monitoraggio.interno.persistenza.CategorieTracciatiJpa;
 import it.unina.picus.monitoraggio.interno.persistenza.ConfigurazioneMonitoraggioJpa;
 import it.unina.picus.monitoraggio.interno.persistenza.ConfigurazioneMonitoraggioRepository;
 import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
@@ -36,15 +36,15 @@ public class ConfigurazioneOptService {
     public record StatoCorrezioniOpt(boolean correzioniAbilitate, Instant scadenzaCorrezioni) {}
 
     private final ConfigurazioneMonitoraggioRepository configRepo;
-    private final CategorieTracciatiJpa categorieTracciati;
+    private final GestioneCategorieTracciati gestioneCategorie;
     private final Clock clock;
 
     public ConfigurazioneOptService(
         ConfigurazioneMonitoraggioRepository configRepo,
-        CategorieTracciatiJpa categorieTracciati,
+        GestioneCategorieTracciati gestioneCategorie,
         Optional<Clock> clock) {
         this.configRepo = configRepo;
-        this.categorieTracciati = categorieTracciati;
+        this.gestioneCategorie = gestioneCategorie;
         this.clock = clock.orElse(Clock.systemUTC());
     }
 
@@ -74,7 +74,7 @@ public class ConfigurazioneOptService {
     @Transactional(readOnly = true)
     public List<VersioneCategorie> elencaVersioni(IdentitaAutenticata attore, TracciatoMonitoraggio tracciato) {
         RegoleAccessoConteggi.verificaBanco(attore);
-        return categorieTracciati.elencaVersioni(tracciato);
+        return gestioneCategorie.elencaVersioni(tracciato);
     }
 
     @Transactional
@@ -86,7 +86,7 @@ public class ConfigurazioneOptService {
         List<VoceCategoriaVersione> voci) {
         RegoleAccessoConteggi.verificaBanco(attore);
         validaVersione(codiceVersione, descrizione, voci);
-        return categorieTracciati.creaBozza(tracciato, codiceVersione, descrizione, Instant.now(clock), voci);
+        return gestioneCategorie.creaBozza(tracciato, codiceVersione, descrizione, Instant.now(clock), voci);
     }
 
     @Transactional
@@ -101,7 +101,7 @@ public class ConfigurazioneOptService {
             throw new DatiConteggiNonValidiException("Identificativo versione obbligatorio.", Map.of("versioneId", "Obbligatorio."));
         }
         validaDescrizioneEVoci(descrizione, voci, new LinkedHashMap<>());
-        return categorieTracciati.aggiornaBozza(tracciato, versioneId, descrizione, voci);
+        return gestioneCategorie.aggiornaBozza(tracciato, versioneId, descrizione, voci);
     }
 
     @Transactional
@@ -114,10 +114,13 @@ public class ConfigurazioneOptService {
         if (versioneId == null) {
             throw new DatiConteggiNonValidiException("Identificativo versione obbligatorio.", Map.of("versioneId", "Obbligatorio."));
         }
-        if (trimestre != null) {
-            ConteggiTrimestrali.validaPeriodo(trimestre, "anno", "trimestre");
+        if (trimestre == null) {
+            throw new DatiConteggiNonValidiException(
+                "Indica anno e trimestre di destinazione prima di pubblicare.",
+                Map.of("trimestre", "Anno e trimestre sono obbligatori."));
         }
-        return categorieTracciati.pubblicaEAssegna(tracciato, versioneId, trimestre, Instant.now(clock));
+        ConteggiTrimestrali.validaPeriodo(trimestre, "anno", "trimestre");
+        return gestioneCategorie.pubblicaEAssegna(tracciato, versioneId, trimestre, Instant.now(clock));
     }
 
     private void validaVersione(String codiceVersione, String descrizione, List<VoceCategoriaVersione> voci) {
