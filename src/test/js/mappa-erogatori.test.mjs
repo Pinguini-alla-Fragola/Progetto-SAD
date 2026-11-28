@@ -535,19 +535,51 @@ test('selezione comune mostra confine, carica le strade, mostra nomi a zoom adeg
     assert.ok(svg.classList.contains('mappa-con-selezione'));
     assert.ok(idMap.get('mappa-percorso-ritaglio').getAttribute('d')?.length > 10);
     assert.equal(idMap.get('mappa-strato-confine-attivo').children.length, 1);
-    assert.ok(idMap.get('mappa-strato-strade').children.length > 100);
+    assert.equal(idMap.get('mappa-stato-strade').hidden, true);
 
-    // Zoom ravvicinato: compaiono le etichette stradali senza errore e in numero limitato.
+    const stratoStrade = idMap.get('mappa-strato-strade');
+    assert.equal(stratoStrade.getAttribute('data-comune-istat'), '063049');
+    const pathP = stratoStrade.children.find(p => p.getAttribute('data-classe-strada') === 'p');
+    const pathU = stratoStrade.children.find(p => p.getAttribute('data-classe-strada') === 'u');
+    const pathL = stratoStrade.children.find(p => p.getAttribute('data-classe-strada') === 'l');
+    const pathPBordo = stratoStrade.children.find(p => p.getAttribute('data-classe-strada') === 'p-bordo');
+
+    // Vista comunale iniziale di Napoli (z ≈ 11.6): solo arterie principali tenui, urbane/locali/etichette nascoste.
+    assert.equal(pathP.hidden, false);
+    assert.equal(pathP.getAttribute('display'), null);
+    assert.ok(Number(pathP.getAttribute('stroke-opacity')) <= 0.35);
+    assert.equal(pathPBordo.hidden, true);
+    assert.equal(pathPBordo.getAttribute('display'), 'none');
+    assert.equal(pathPBordo.getAttribute('hidden'), '');
+    assert.equal(pathU.hidden, true);
+    assert.equal(pathU.getAttribute('display'), 'none');
+    assert.equal(pathU.getAttribute('hidden'), '');
+    assert.equal(pathL.hidden, true);
+    assert.equal(pathL.getAttribute('display'), 'none');
+    assert.equal(pathL.getAttribute('hidden'), '');
+    assert.equal(idMap.get('mappa-strato-etichette').children.length, 0);
+
+    // Zoom intermedio (2 scatti +): emergono le urbane e le prime etichette principali, locali ancora nascoste.
     const zoomInBtn = idMap.get('mappa-controlli').querySelector('[data-mappa-azione="zoom-in"]');
-    for (let i = 0; i < 4; i++) zoomInBtn.dispatchEvent({ type: 'click' });
+    for (let i = 0; i < 2; i++) zoomInBtn.dispatchEvent({ type: 'click' });
+    assert.equal(pathU.hidden, false);
+    assert.equal(pathU.getAttribute('display'), null);
+    assert.equal(pathL.hidden, true);
+    assert.equal(pathL.getAttribute('display'), 'none');
+    assert.ok(idMap.get('mappa-strato-etichette').children.length > 0);
+
+    // Zoom ravvicinato (+3 scatti): emergono anche le vie locali e il tetto etichette è rispettato.
+    for (let i = 0; i < 3; i++) zoomInBtn.dispatchEvent({ type: 'click' });
+    assert.equal(pathL.hidden, false);
+    assert.equal(pathL.getAttribute('display'), null);
     const etichette = idMap.get('mappa-strato-etichette').children;
-    assert.ok(etichette.length > 0, 'attese etichette stradali visibili a zoom ravvicinato');
-    assert.ok(etichette.length <= 35);
+    assert.ok(etichette.length > 0 && etichette.length <= 22);
 
     // Tornando a Tutta la Campania il dettaglio stradale scompare.
     idMap.get('mappa-controlli').querySelector('[data-mappa-azione="regione"]').dispatchEvent({ type: 'click' });
     assert.equal(svg.classList.contains('mappa-con-selezione'), false);
-    assert.equal(idMap.get('mappa-strato-strade').children.length, 0);
+    assert.equal(stratoStrade.children.length, 0);
+    assert.equal(stratoStrade.getAttribute('data-comune-istat'), null);
     assert.equal(idMap.get('mappa-strato-etichette').children.length, 0);
     assert.equal(idMap.get('mappa-strato-confine-attivo').children.length, 0);
     assert.equal(idMap.get('mappa-percorso-ritaglio').getAttribute('d'), '');
@@ -600,9 +632,11 @@ test('cambio rapido tra comuni ignora una risposta stradale tardiva fuori ordine
     }));
     await new Promise(r => setTimeout(r, 0));
 
-    // Trentola ha 1 feature 'p' (2 path: bordo + principale), mentre Aversa avrebbe avuto 2 path 'u' e stato 'Rete stradale di Aversa'.
+    // Trentola ha 1 feature 'p' (2 path: p-bordo + p), mentre la risposta tardiva di Aversa non deve sovrascriverla.
     assert.equal(idMap.get('mappa-strato-strade').children.length, 2);
-    assert.match(idMap.get('mappa-stato-strade').textContent, /Trentola Ducenta/);
+    assert.equal(idMap.get('mappa-strato-strade').getAttribute('data-comune-istat'), '061094');
+    assert.equal(idMap.get('mappa-stato-strade').hidden, true);
+    assert.match(idMap.get('filtro-comune-attivo').children[0].textContent, /Trentola Ducenta/);
     assert.equal(idMap.get('filtro-comune-attivo').hidden, false);
 });
 

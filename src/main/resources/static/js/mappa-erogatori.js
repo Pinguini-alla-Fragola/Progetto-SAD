@@ -8,8 +8,19 @@ export const VIEWBOX_COMPLETO = { x: 0, y: 0, width: 960, height: 540 };
 const RAPPORTO_ASPETTO = VIEWBOX_COMPLETO.height / VIEWBOX_COMPLETO.width;
 const LARGHEZZA_MIN_VIEWBOX = 1.5;
 const SOGLIA_TRASCINAMENTO_PX = 5;
-const SOGLIA_ETICHETTE = { p: 10, u: 18, l: 34 };
-const MAX_ETICHETTE_VISIBILI = 35;
+const SOGLIA_ZOOM_ETICHETTE = { p: 12.5, u: 13.6, l: 14.7 };
+const MAX_ETICHETTE_VISIBILI = 22;
+
+export function calcolaZoomMappa(pxPerUnita) {
+    return 8.319 + Math.log2(Math.max(0.1, Number(pxPerUnita) || 1));
+}
+
+function interpolaLineare(valore, minIn, maxIn, minOut, maxOut) {
+    if (valore <= minIn) return minOut;
+    if (valore >= maxIn) return maxOut;
+    const t = (valore - minIn) / (maxIn - minIn);
+    return minOut + (maxOut - minOut) * t;
+}
 
 const ALIAS_STORICI_A_CATALOGO = new Map([
     ['063049', 'napoli'],
@@ -384,6 +395,7 @@ export async function avviaMappaErogatori({
     let richiestaStradeId = 0;
     let stradeAbortController = null;
     let etichetteCandidate = [];
+    let livelliStrade = null;
     let viewBoxZona = { ...VIEWBOX_COMPLETO };
     let viewBoxCorrente = { ...VIEWBOX_COMPLETO };
     let ignoraClickDopoTrascinamento = false;
@@ -402,13 +414,65 @@ export async function avviaMappaErogatori({
         }
     };
 
-    const aggiornaEtichetteStrade = () => {
+    const impostaLivelloStrada = (nodo, visibile, larghezza, opacita) => {
+        if (!nodo) return;
+        nodo.hidden = !visibile;
+        if (visibile) {
+            nodo.removeAttribute?.('hidden');
+            nodo.removeAttribute?.('display');
+            nodo.setAttribute('stroke-width', larghezza.toFixed(2));
+            nodo.setAttribute('stroke-opacity', opacita.toFixed(2));
+        } else {
+            nodo.setAttribute('hidden', '');
+            nodo.setAttribute('display', 'none');
+            nodo.setAttribute('stroke-opacity', '0');
+        }
+    };
+
+    const aggiornaLivelliStradePerZoom = z => {
+        if (!livelliStrade) return;
+        const nascondiTutto = !comuneSelezionato || z < 10.0;
+        const mostraP = !nascondiTutto && Boolean(livelliStrade.p);
+        const mostraPBordo = !nascondiTutto && z >= 12.6 && Boolean(livelliStrade.pBordo);
+        const mostraU = !nascondiTutto && z >= 12.2 && Boolean(livelliStrade.u);
+        const mostraL = !nascondiTutto && z >= 13.5 && Boolean(livelliStrade.l);
+
+        impostaLivelloStrada(
+            livelliStrade.p,
+            mostraP,
+            interpolaLineare(z, 10.0, 15.5, 0.65, 1.75),
+            interpolaLineare(z, 10.0, 15.0, 0.12, 0.55)
+        );
+        impostaLivelloStrada(
+            livelliStrade.pBordo,
+            mostraPBordo,
+            interpolaLineare(z, 12.6, 15.5, 1.8, 3.2),
+            interpolaLineare(z, 12.6, 14.0, 0.18, 0.52)
+        );
+        impostaLivelloStrada(
+            livelliStrade.u,
+            mostraU,
+            interpolaLineare(z, 12.2, 16.0, 0.45, 1.25),
+            interpolaLineare(z, 12.2, 14.2, 0.08, 0.36)
+        );
+        impostaLivelloStrada(
+            livelliStrade.l,
+            mostraL,
+            interpolaLineare(z, 13.5, 16.5, 0.42, 0.95),
+            interpolaLineare(z, 13.5, 15.2, 0.06, 0.32)
+        );
+    };
+
+    const aggiornaDettaglioStradalePerZoom = () => {
+        const { scale: pxPerUnita } = svg ? metricaViewportSvg(svg, viewBoxCorrente) : { scale: 1 };
+        const z = calcolaZoomMappa(pxPerUnita);
+        aggiornaLivelliStradePerZoom(z);
+
         if (!stratoEtichette) return;
         if (!comuneSelezionato || !etichetteCandidate.length || !svg) {
             stratoEtichette.replaceChildren();
             return;
         }
-        const { scale: pxPerUnita } = metricaViewportSvg(svg, viewBoxCorrente);
         const minX = viewBoxCorrente.x;
         const minY = viewBoxCorrente.y;
         const maxX = minX + viewBoxCorrente.width;
@@ -425,17 +489,18 @@ export async function avviaMappaErogatori({
 
         for (const cand of ordinate) {
             if (nodi.length >= MAX_ETICHETTE_VISIBILI) break;
-            if (pxPerUnita < (SOGLIA_ETICHETTE[cand.classe] ?? Infinity)) continue;
+            const zSoglia = SOGLIA_ZOOM_ETICHETTE[cand.classe] ?? Infinity;
+            if (z < zSoglia) continue;
             if (cand.x < minX || cand.x > maxX || cand.y < minY || cand.y > maxY) continue;
             if (nomiUsati.has(cand.nome)) continue;
-            if (cand.lenSvg * pxPerUnita < cand.nome.length * 5.2) continue;
+            if (cand.lenSvg * pxPerUnita < cand.nome.length * 5.8) continue;
 
             let angolo = Math.atan2(cand.dy, cand.dx) * (180 / Math.PI);
             if (angolo > 90) angolo -= 180;
             if (angolo < -90) angolo += 180;
 
-            const wPx = cand.nome.length * 6.5 + 8;
-            const hPx = 14;
+            const wPx = cand.nome.length * 7.2 + 20;
+            const hPx = 22;
             const rad = angolo * (Math.PI / 180);
             const bw = Math.abs(Math.cos(rad)) * wPx + Math.abs(Math.sin(rad)) * hPx;
             const bh = Math.abs(Math.sin(rad)) * wPx + Math.abs(Math.cos(rad)) * hPx;
@@ -449,10 +514,12 @@ export async function avviaMappaErogatori({
             piazzati.push(box);
             nomiUsati.add(cand.nome);
 
+            const op = interpolaLineare(z, zSoglia, zSoglia + 0.9, 0.35, 0.88);
             const txt = document.createElementNS(SVG_NS, 'text');
             txt.setAttribute('class', 'mappa-etichetta-strada');
             txt.setAttribute('x', '0');
             txt.setAttribute('y', '0');
+            txt.setAttribute('opacity', op.toFixed(2));
             txt.setAttribute(
                 'transform',
                 `translate(${cand.x.toFixed(3)} ${cand.y.toFixed(3)}) rotate(${angolo.toFixed(1)}) scale(${invScale.toFixed(5)})`
@@ -468,6 +535,8 @@ export async function avviaMappaErogatori({
         stradeAbortController?.abort?.();
         stradeAbortController = null;
         etichetteCandidate = [];
+        livelliStrade = null;
+        stratoStrade?.removeAttribute?.('data-comune-istat');
         stratoStrade?.replaceChildren?.();
         stratoEtichette?.replaceChildren?.();
         stratoConfineAttivo?.replaceChildren?.();
@@ -478,7 +547,7 @@ export async function avviaMappaErogatori({
 
     const renderStradeComune = (meta, fc) => {
         if (!stratoStrade || !generatorePathAttivo || !proiezioneAttiva) return;
-        const trattiNodi = [];
+        const percorsiPerClasse = { l: [], u: [], p: [] };
         const nuoveEtichette = [];
 
         for (const feature of fc.features) {
@@ -486,18 +555,7 @@ export async function avviaMappaErogatori({
             if (!d) continue;
             const classe = feature?.properties?.c || 'u';
             const nome = feature?.properties?.n || '';
-
-            if (classe === 'p') {
-                const bordo = document.createElementNS(SVG_NS, 'path');
-                bordo.setAttribute('class', 'mappa-strada strada-principale-bordo');
-                bordo.setAttribute('d', d);
-                trattiNodi.push(bordo);
-            }
-            const via = document.createElementNS(SVG_NS, 'path');
-            const classeCss = classe === 'p' ? 'strada-principale' : classe === 'l' ? 'strada-locale' : 'strada-urbana';
-            via.setAttribute('class', `mappa-strada ${classeCss}`);
-            via.setAttribute('d', d);
-            trattiNodi.push(via);
+            (percorsiPerClasse[classe] || percorsiPerClasse.u).push(d);
 
             if (nome && feature.geometry) {
                 const listeCoords = feature.geometry.type === 'LineString'
@@ -518,14 +576,35 @@ export async function avviaMappaErogatori({
             }
         }
 
-        stratoStrade.replaceChildren(...trattiNodi);
+        const nodiStrati = [];
+        const nuoviLivelli = { l: null, u: null, pBordo: null, p: null };
+        const creaPathClasse = (classeCss, codiceClasse, dUnione) => {
+            const p = document.createElementNS(SVG_NS, 'path');
+            p.setAttribute('class', `mappa-strada ${classeCss}`);
+            p.setAttribute('data-classe-strada', codiceClasse);
+            p.setAttribute('d', dUnione);
+            nodiStrati.push(p);
+            return p;
+        };
+
+        if (percorsiPerClasse.l.length) {
+            nuoviLivelli.l = creaPathClasse('strada-locale', 'l', percorsiPerClasse.l.join(' '));
+        }
+        if (percorsiPerClasse.u.length) {
+            nuoviLivelli.u = creaPathClasse('strada-urbana', 'u', percorsiPerClasse.u.join(' '));
+        }
+        if (percorsiPerClasse.p.length) {
+            const dPrincipali = percorsiPerClasse.p.join(' ');
+            nuoviLivelli.pBordo = creaPathClasse('strada-principale-bordo', 'p-bordo', dPrincipali);
+            nuoviLivelli.p = creaPathClasse('strada-principale', 'p', dPrincipali);
+        }
+
+        livelliStrade = nuoviLivelli;
+        stratoStrade.setAttribute('data-comune-istat', meta.codiceIstat);
+        stratoStrade.replaceChildren(...nodiStrati);
         etichetteCandidate = nuoveEtichette;
-        aggiornaEtichetteStrade();
-        impostaStatoStrade(
-            trattiNodi.length
-                ? `Rete stradale di ${meta.nome}: zoom e trascinamento attivi per esplorare le vie.`
-                : `Nessun tratto stradale censito nel territorio di ${meta.nome}.`
-        );
+        aggiornaDettaglioStradalePerZoom();
+        impostaStatoStrade(nodiStrati.length ? null : `Nessun tratto stradale censito nel territorio di ${meta.nome}.`);
     };
 
     const caricaStradeComune = async meta => {
@@ -534,6 +613,8 @@ export async function avviaMappaErogatori({
         stradeAbortController?.abort?.();
         stradeAbortController = typeof AbortController === 'function' ? new AbortController() : null;
         etichetteCandidate = [];
+        livelliStrade = null;
+        stratoStrade.removeAttribute?.('data-comune-istat');
         stratoStrade.replaceChildren();
         stratoEtichette?.replaceChildren?.();
 
@@ -718,7 +799,7 @@ export async function avviaMappaErogatori({
                 b.setAttribute('aria-pressed', b.dataset.mappaAzione === attivaAzione ? 'true' : 'false');
             }
         }
-        aggiornaEtichetteStrade();
+        aggiornaDettaglioStradalePerZoom();
     };
 
     const scalaViewBox = (fattore, clientX, clientY) => {
