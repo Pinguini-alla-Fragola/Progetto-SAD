@@ -41,7 +41,7 @@ class ContattiViewController {
     private final ConsultazioneCatalogoApi catalogo;
     private final UtenzeApi utenze;
     private final ServizioAnnullamentoRichieste annullamento;
-    private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern("d MMMM uuuu, HH:mm", Locale.ITALIAN)
+    private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern("d MMM uuuu, HH:mm", Locale.ITALIAN)
             .withZone(ZoneId.of("Europe/Rome"));
 
     ContattiViewController(@Qualifier("requestMappingHandlerMapping")

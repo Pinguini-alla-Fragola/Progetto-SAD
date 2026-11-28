@@ -1,3 +1,4 @@
+import { formattaDataOra } from './formato-data.js';
 import { api } from './area-client.js';
 import { renderList, listRow } from './list-view.js';
 import { leggiRubricaAccount } from './rubrica-banco.js';
@@ -30,14 +31,7 @@ function el(tag, text, className) {
     return node;
 }
 
-function formattaIstante(istante) {
-    if (!istante) return '—';
-    return new Date(istante).toLocaleString('it-IT', {
-        dateStyle: 'short',
-        timeStyle: 'short',
-        timeZone: 'Europe/Rome'
-    });
-}
+const formattaIstante = formattaDataOra;
 
 function tabellaConteggi(intestazioni, righe) {
     const wrap = el('div', null, 'report-table-wrap');
@@ -250,10 +244,10 @@ export function initSchedeBanco() {
         } else {
             boxTotali.hidden = false;
             boxTotali.append(
-                el('h3', 'Riepilogo trimestrale dei conteggi dichiarati'),
+                el('h3', 'Totali del trimestre'),
                 el(
                     'p',
-                    'Conteggi dichiarati aggregati per voce: le categorie sovrapponibili restano distinte e non rappresentano persone uniche tra operatori.',
+                    'Totali per voce: una persona può rientrare in più voci.',
                     'picus-meta'
                 )
             );

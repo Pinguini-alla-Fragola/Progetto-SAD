@@ -1,3 +1,4 @@
+import { formattaDataOra } from './formato-data.js';
 import { api, ErroreHttp } from './area-client.js';
 import { renderList, listRow } from './list-view.js';
 import { ultimoTrimestreConcluso } from './periodo-monitoraggio.js';
@@ -22,14 +23,7 @@ function el(tag, text, className) {
     return node;
 }
 
-function formattaIstante(istante) {
-    if (!istante) return '—';
-    return new Date(istante).toLocaleString('it-IT', {
-        dateStyle: 'short',
-        timeStyle: 'short',
-        timeZone: 'Europe/Rome'
-    });
-}
+const formattaIstante = formattaDataOra;
 
 function tabellaConteggi(intestazioni, righe) {
     const wrap = el('div', null, 'report-table-wrap');
@@ -86,6 +80,8 @@ function renderDettaglioScheda(contenitore, scheda) {
     } else {
         contenitore.append(tabellaConteggi(['Voce dichiarata', 'Conteggio dichiarato'], voci));
     }
+    const rettifica = document.getElementById('rettifica-scheda');
+    if (rettifica?.content) contenitore.append(rettifica.content.cloneNode(true));
 }
 
 function mostraEsito(nodo, testo, { errore = false, mostraLogin = false } = {}) {
@@ -207,11 +203,11 @@ export function initSchedeOperatore() {
         for (const cat of ordinate) {
             const riga = el('div', null, 'count-row');
             const infoBox = el('div');
-            infoBox.append(el('strong', `${cat.descrizione} (${cat.codice})`));
+            infoBox.append(el('strong', cat.descrizione || cat.codice));
             if (cat.definizione) infoBox.append(el('p', cat.definizione, 'picus-meta'));
 
             const labelVal = el('label', null, 'campo');
-            labelVal.append(el('span', `Conteggio per ${cat.descrizione}`));
+            labelVal.append(el('span', `Conteggio per ${cat.descrizione || cat.codice}`, 'sr-only'));
             const input = document.createElement('input');
             input.className = 'form-control';
             input.type = 'text';
