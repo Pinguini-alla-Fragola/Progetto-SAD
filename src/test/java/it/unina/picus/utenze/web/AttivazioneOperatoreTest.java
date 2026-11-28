@@ -238,7 +238,7 @@ class AttivazioneOperatoreTest {
             OperatoreDiProva operatore = operatori.creaValido(banco, posta, "estraneo@picus.test", CF_A, INTERNO, m01);
             String inventato = "link-inventato-" + UUID.randomUUID();
 
-            assertPropostaNuovoLink(operatori.paginaAttivazione(null));
+            assertRichiestaPrimoLink(operatori.paginaAttivazione(null));
             assertPropostaNuovoLink(operatori.paginaAttivazione(inventato));
             operatori.attiva(inventato, PASSWORD)
                     .andExpect(status().isBadRequest())
@@ -249,6 +249,17 @@ class AttivazioneOperatoreTest {
 
             assertThat(operatori.stato(operatore.id())).isEqualTo("IN_ATTESA_DI_ATTIVAZIONE");
             assertThat(operatori.impronteAttive(operatore.id())).containsExactly(impronta(operatore.link()));
+        }
+
+        /** Senza link la pagina chiede l'email per il primo invio, senza segnalare un errore. */
+        private void assertRichiestaPrimoLink(ResultActions pagina) throws Exception {
+            pagina.andExpect(status().isOk())
+                    .andExpect(model().attribute("valido", false))
+                    .andExpect(model().attribute("endpoint", "/api/auth/attiva/reinvio"))
+                    .andExpect(content().string(containsString("Richiedi il link")))
+                    .andExpect(content().string(not(containsString("non è valido"))))
+                    .andExpect(content().string(containsString("name=\"email\"")))
+                    .andExpect(content().string(not(containsString("name=\"nuovaPassword\""))));
         }
 
         /** Pagina senza il campo password, con il modulo che chiede un nuovo link indicando l'email. */
