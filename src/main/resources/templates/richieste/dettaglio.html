@@ -72,20 +72,20 @@
                     <a th:href="${accordoRemoto.link}" th:text="${accordoRemoto.link}" target="_blank" rel="noopener noreferrer"></a>
                 </th:block>
             </section>
-            <div th:if="${!banco and richiesta.stato.name() == 'IN_PROGRAMMAZIONE'}">
-                <details th:replace="~{fragments/anteprime :: proposteAppuntamento(false)}"></details>
+            <div class="request-section" th:if="${!banco and richiesta.stato.name() == 'IN_PROGRAMMAZIONE'}">
+                <section th:replace="~{fragments/anteprime :: proposteAppuntamento(false)}"></section>
             </div>
         </div>
 
         <aside class="request-coordination" th:if="${banco}" aria-labelledby="titolo-coordinamento">
             <h2 id="titolo-coordinamento">Coordinamento del Banco</h2>
             <div id="anteprima-ritiro-contatto" hidden th:if="${richiesta.stato.name() == 'PRESA_IN_CARICO'}">
-                <details th:replace="~{fragments/anteprime :: ritiroRichiesta}"></details>
+                <div th:replace="~{fragments/anteprime :: ritiroRichiesta}"></div>
             </div>
             <section id="registra-accordo" class="agreement-editor" th:if="${richiesta.stato.name() == 'IN_PROGRAMMAZIONE'}" aria-labelledby="titolo-accordo" tabindex="-1">
                 <h3 id="titolo-accordo">Registra l’accordo</h3>
                 <div th:if="${erogatoreOpt}">
-                    <details th:replace="~{fragments/anteprime :: calendarioBanco}"></details>
+                    <section th:replace="~{fragments/anteprime :: calendarioBanco}"></section>
                 </div>
                 <form id="form-accordo" class="picus-form">
                     <fieldset>
@@ -105,7 +105,7 @@
                         <p id="errore-dataOra" class="field-error picus-errore"></p>
                         <div id="campi-presenza" class="agreement-fields">
                             <label class="campo" for="accordo-luogo">Luogo dell’appuntamento
-                                <input id="accordo-luogo" name="luogo" class="form-control" type="text" maxlength="500" aria-describedby="errore-luogo" required>
+                                <input id="accordo-luogo" name="luogo" class="form-control" type="text" maxlength="500" data-character-count aria-describedby="errore-luogo" required>
                             </label>
                             <p id="errore-luogo" class="field-error picus-errore"></p>
                             <div class="agreement-contact">
@@ -132,7 +132,7 @@
                     </fieldset>
                     <p id="esito-accordo" class="picus-esito" role="status" tabindex="-1"></p>
                 </form>
-                <details th:replace="~{fragments/anteprime :: proposteAppuntamento(true)}"></details>
+                <section th:replace="~{fragments/anteprime :: proposteAppuntamento(true)}"></section>
             </section>
             <section id="sezione-mappa-erogatori" class="request-map-section"
                      th:if="${richiesta.stato.name() == 'PRESA_IN_CARICO'}"

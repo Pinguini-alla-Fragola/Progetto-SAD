@@ -1,178 +1,155 @@
 <!doctype html>
 <html lang="it" xmlns:th="http://www.thymeleaf.org">
 <body>
-<div th:fragment="impostazioniBanco" class="anteprima-gruppo">
-    <details class="anteprima anteprima-dettagli" open>
-        <summary>Categorie del tracciato <span class="anteprima-etichetta">Anteprima</span></summary>
-        <div class="anteprima-contenuto">
-            <p>La gestione delle categorie non è ancora disponibile.</p>
-            <fieldset class="anteprima-campi anteprima-pubblicazione" disabled>
-                <legend>Pubblicazione per trimestre</legend>
-                <label class="campo">Versione<select class="form-control">
-                    <option value="">Seleziona una versione</option>
-                </select></label>
-                <label class="campo">Anno<input class="form-control" type="number"></label>
-                <label class="campo">Trimestre<select class="form-control">
-                    <option value="">Seleziona un trimestre</option>
-                    <option>1º trimestre</option>
-                    <option>2º trimestre</option>
-                    <option>3º trimestre</option>
-                    <option>4º trimestre</option>
-                </select></label>
-            </fieldset>
-            <fieldset class="anteprima-campi" disabled>
-                <legend>Bozza delle categorie</legend>
-                <label class="campo campo-esteso">Nome della categoria<input class="form-control" type="text"></label>
-                <label class="campo campo-esteso">Descrizione della categoria<textarea class="form-control" rows="2"></textarea></label>
-            </fieldset>
+<!--/* Anteprime di funzioni senza backend: visibili, disattivate e segnate «In arrivo». */-->
+<div th:fragment="impostazioniBanco" class="workspace-tabs" data-tabs>
+    <div class="tab-list" role="tablist" aria-label="Impostazioni di rendicontazione">
+        <button type="button" role="tab" id="impostazioni-tab-categorie" aria-controls="impostazioni-categorie" aria-selected="true" tabindex="0">Categorie</button>
+        <button type="button" role="tab" id="impostazioni-tab-rettifiche" aria-controls="impostazioni-rettifiche" aria-selected="false" tabindex="-1">Rettifiche</button>
+    </div>
+    <section class="funzione-panel anteprima" id="impostazioni-categorie" role="tabpanel" aria-labelledby="impostazioni-tab-categorie" tabindex="0" data-funzione-inattiva>
+        <h3>Versioni del tracciato <span class="badge-anteprima">In arrivo</span></h3>
+        <div class="report-table-wrap">
+            <table class="report-table">
+                <thead><tr><th scope="col">Versione</th><th scope="col">Stato</th><th scope="col">Trimestre</th></tr></thead>
+                <tbody><tr><td colspan="3">Nessuna versione.</td></tr></tbody>
+            </table>
         </div>
-    </details>
-    <details class="anteprima anteprima-dettagli">
-        <summary>Rettifiche trimestrali <span class="anteprima-etichetta">Anteprima</span></summary>
-        <div class="anteprima-contenuto">
-            <p>Configurazione non ancora disponibile. Le rettifiche di schede e conteggi OPT saranno disattivate per impostazione predefinita.</p>
-            <fieldset class="anteprima-campi" disabled>
-                <legend class="sr-only">Finestra di rettifica</legend>
-                <label class="picus-check"><input type="checkbox"> Abilita le rettifiche</label>
-                <label class="campo">Scadenza della finestra<input class="form-control" type="date"></label>
-            </fieldset>
+        <div class="funzione-sezioni">
+            <section>
+                <h3>Nuova categoria</h3>
+                <div class="funzione-griglia">
+                    <label class="campo">Nome<input class="form-control" type="text" name="nomeCategoria" disabled></label>
+                    <label class="campo funzione-larga">Descrizione<textarea class="form-control" name="descrizioneCategoria" rows="2" disabled></textarea></label>
+                </div>
+                <div class="funzione-azioni"><button class="btn btn-primary" type="button" disabled>Salva bozza</button></div>
+            </section>
+            <section>
+                <h3>Pubblica per trimestre</h3>
+                <div class="funzione-griglia">
+                    <label class="campo funzione-larga">Versione<select class="form-control" name="versione" disabled><option value="">Seleziona</option></select></label>
+                    <label class="campo">Anno<input class="form-control" type="number" name="anno" disabled></label>
+                    <label class="campo">Trimestre<select class="form-control" name="trimestre" disabled>
+                        <option value="">Seleziona</option>
+                        <option value="1">1º trimestre</option><option value="2">2º trimestre</option>
+                        <option value="3">3º trimestre</option><option value="4">4º trimestre</option>
+                    </select></label>
+                </div>
+                <div class="funzione-azioni"><button class="btn btn-primary" type="button" disabled>Pubblica</button></div>
+            </section>
         </div>
-    </details>
+    </section>
+    <section class="funzione-panel anteprima" id="impostazioni-rettifiche" role="tabpanel" aria-labelledby="impostazioni-tab-rettifiche" tabindex="0" hidden data-funzione-inattiva>
+        <h3>Finestra di rettifica <span class="badge-anteprima">In arrivo</span></h3>
+        <div class="funzione-griglia">
+            <label class="campo">Tipo di invio<select class="form-control" name="tipoInvio" disabled>
+                <option value="schede">Schede operatori</option><option value="conteggi">Conteggi OPT</option>
+            </select></label>
+            <label class="campo">Scadenza<input class="form-control" type="date" name="scadenza" disabled></label>
+            <label class="picus-check funzione-larga"><input type="checkbox" name="abilitate" disabled> Abilita le rettifiche</label>
+        </div>
+        <div class="funzione-azioni"><button class="btn btn-primary" type="button" disabled>Salva</button></div>
+    </section>
 </div>
 
-<div th:fragment="profiloOpt(utente, profilo, comune)" class="anteprima-gruppo">
-    <dl class="anteprima-profilo" th:if="${utente != null}">
+<div th:fragment="profiloOpt(utente, profilo, comune)">
+    <dl class="funzione-dati" th:if="${utente != null}">
         <div><dt>Organizzazione</dt><dd th:text="${utente.nomeVisualizzato}"></dd></div>
         <div th:if="${profilo != null}"><dt>Email di accesso</dt><dd th:text="${profilo.email}"></dd></div>
         <div th:if="${profilo != null}"><dt>Codice struttura</dt><dd th:text="${profilo.codiceStruttura}"></dd></div>
         <div th:if="${comune != null}"><dt>Comune della sede</dt><dd th:text="${comune}"></dd></div>
         <div th:if="${profilo != null and profilo.codiceFiscale != null}"><dt>Codice fiscale</dt><dd th:text="${profilo.codiceFiscale}"></dd></div>
     </dl>
-    <details class="anteprima anteprima-dettagli">
-        <summary>Modifica del referente <span class="anteprima-etichetta">Anteprima</span></summary>
-        <div class="anteprima-contenuto">
-            <p>L’aggiornamento del referente dall’area OPT non è ancora disponibile.</p>
-            <fieldset class="anteprima-campi" disabled>
-                <legend class="sr-only">Dati del referente</legend>
-                <label class="campo">Nome e cognome del referente<input class="form-control" type="text"></label>
-            </fieldset>
-            <p>Per cambiare l’email di accesso, rivolgiti al Banco.</p>
+    <section class="funzione-panel anteprima" data-funzione-inattiva>
+        <h3>Referente <span class="badge-anteprima">In arrivo</span></h3>
+        <div class="funzione-griglia">
+            <label class="campo">Nome e cognome<input class="form-control" type="text" name="referente" disabled></label>
         </div>
-    </details>
+        <div class="funzione-azioni"><button class="btn btn-primary" type="button" disabled>Salva</button></div>
+    </section>
 </div>
 
-<details th:fragment="gestioneUtenza" class="anteprima anteprima-dettagli">
-    <summary>Modifiche e riattivazioni <span class="anteprima-etichetta">Anteprima</span></summary>
-    <div class="anteprima-contenuto">
-        <p>La modifica dell’email di accesso e la riattivazione dalla rubrica non sono ancora disponibili.</p>
-        <dl class="anteprima-voci">
-            <div><dt>Modifica email OPT</dt><dd>Aggiorna l’indirizzo sulla stessa utenza. L’indirizzo di un’utenza revocata è riservato alla riattivazione di quella stessa utenza.</dd></div>
-            <div><dt>Riattiva OPT</dt><dd>Entro cinque anni dalla revoca si ripristina il profilo conservato. Dopo la scadenza si riparte da un profilo vuoto.</dd></div>
-            <div><dt>Riattiva operatore</dt><dd>L’operatore accede con una nuova autenticazione. I link e le sessioni invalidati restano inutilizzabili.</dd></div>
-        </dl>
+<section th:fragment="archivioEsiti" class="funzione-panel anteprima" data-funzione-inattiva>
+    <p class="anteprima-nota"><span class="badge-anteprima">In arrivo</span></p>
+    <div class="funzione-filtri">
+        <label class="campo">Cerca<input class="form-control" type="search" name="ricercaArchivio" placeholder="Misura o organizzazione" disabled></label>
+        <label class="campo">Esito<select class="form-control" name="esitoArchivio" disabled>
+            <option value="">Tutti</option><option value="CONFERMATA">Confermata</option>
+            <option value="RIFIUTATA">Rifiutata</option><option value="ANNULLATA">Annullata</option>
+        </select></label>
+        <label class="campo">Da<input class="form-control" type="date" name="archivioDa" disabled></label>
+        <label class="campo">A<input class="form-control" type="date" name="archivioA" disabled></label>
+        <button class="btn btn-secondary" type="button" disabled>Cerca</button>
     </div>
-</details>
+    <div class="report-table-wrap">
+        <table class="report-table">
+            <thead><tr><th scope="col">Misura</th><th scope="col">Organizzazione</th><th scope="col">Esito</th><th scope="col">Data</th></tr></thead>
+            <tbody><tr><td colspan="4">Nessun esito.</td></tr></tbody>
+        </table>
+    </div>
+</section>
 
-<div th:fragment="archivioEsiti" class="anteprima anteprima-nota">
-    <p><strong>Archivio non disponibile</strong></p>
-    <p>La consultazione degli esiti delle richieste concluse è in preparazione.</p>
+<section th:fragment="calendarioOpt" class="funzione-panel anteprima" data-funzione-inattiva>
+    <h3>Fasce di disponibilità <span class="badge-anteprima">In arrivo</span></h3>
+    <div class="report-table-wrap">
+        <table class="report-table">
+            <thead><tr><th scope="col">Giorno</th><th scope="col">Orario</th><th scope="col">Cadenza</th><th scope="col">Modalità</th></tr></thead>
+            <tbody><tr><td colspan="4">Nessuna fascia.</td></tr></tbody>
+        </table>
+    </div>
+    <h3>Aggiungi fascia</h3>
+    <div class="funzione-griglia funzione-pianificazione">
+        <label class="campo">Cadenza<select class="form-control" name="cadenza" disabled>
+            <option value="giornaliera">Giornaliera</option><option value="settimanale" selected>Settimanale</option>
+            <option value="mensile">Mensile</option><option value="trimestrale">Trimestrale</option>
+        </select></label>
+        <label class="campo" data-giorno-settimanale>Giorno<select class="form-control" name="giorno" disabled>
+            <option value="">Seleziona</option><option value="1">Lunedì</option><option value="2">Martedì</option>
+            <option value="3">Mercoledì</option><option value="4">Giovedì</option>
+            <option value="5">Venerdì</option><option value="6">Sabato</option><option value="7">Domenica</option>
+        </select></label>
+        <label class="campo" data-data-ricorrenza>Dal giorno<input class="form-control" type="date" name="dataInizio" disabled></label>
+        <label class="campo">Dalle<input class="form-control" type="time" name="inizio" disabled></label>
+        <label class="campo">Alle<input class="form-control" type="time" name="fine" disabled></label>
+        <label class="campo">Modalità<select class="form-control" name="modalita" disabled><option value="IN_PRESENZA">In presenza</option></select></label>
+    </div>
+    <div class="funzione-azioni"><button class="btn btn-primary" type="button" disabled>Salva fascia</button></div>
+</section>
+
+<section th:fragment="calendarioBanco" class="funzione-panel anteprima" data-funzione-inattiva>
+    <h4>Disponibilità dell’OPT <span class="badge-anteprima">In arrivo</span></h4>
+    <p class="form-text">Inserisci data e ora qui sotto.</p>
+</section>
+
+<div th:fragment="ritiroRichiesta" class="funzione-azioni anteprima" data-funzione-inattiva>
+    <button type="button" class="btn btn-secondary btn-sm" disabled>Ritira contatto</button>
+    <span class="badge-anteprima">In arrivo</span>
 </div>
 
-<details th:fragment="calendarioOpt" class="anteprima anteprima-dettagli">
-    <summary>Calendario della misura <span class="anteprima-etichetta">Anteprima</span></summary>
-    <div class="anteprima-contenuto">
-        <p>La pubblicazione del calendario facoltativo non è ancora disponibile.</p>
-        <fieldset class="anteprima-campi" disabled>
-            <legend>Fascia oraria della misura</legend>
-            <label class="campo">Cadenza<select class="form-control">
-                <option value="">Seleziona una cadenza</option>
-                <option>Giornaliera</option>
-                <option>Settimanale</option>
-                <option>Mensile</option>
-                <option>Trimestrale</option>
-            </select></label>
-            <label class="campo">Giorno della settimana<select class="form-control">
-                <option value="">Seleziona un giorno</option>
-                <option>Lunedì</option>
-                <option>Martedì</option>
-                <option>Mercoledì</option>
-                <option>Giovedì</option>
-                <option>Venerdì</option>
-                <option>Sabato</option>
-                <option>Domenica</option>
-            </select></label>
-            <label class="campo">Ora di inizio<input class="form-control" type="time"></label>
-            <label class="campo">Ora di fine<input class="form-control" type="time"></label>
-            <label class="campo">Modalità di erogazione<select class="form-control">
-                <option value="">Seleziona una modalità</option>
-                <option>In presenza</option>
-            </select></label>
-        </fieldset>
-        <p>Le fasce saranno indicative. La disponibilità a distanza delle OPT resta da definire.</p>
+<section th:fragment="proposteAppuntamento(banco)" class="funzione-panel anteprima" data-funzione-inattiva>
+    <h3>Proposte di appuntamento <span class="badge-anteprima">In arrivo</span></h3>
+    <div th:if="${banco}" class="funzione-griglia">
+        <label class="campo">Modalità<select class="form-control" name="modalitaProposta" disabled>
+            <option value="IN_PRESENZA">In presenza</option><option value="A_DISTANZA">A distanza</option>
+        </select></label>
+        <label class="campo">Data e ora<input class="form-control" type="datetime-local" name="dataProposta" disabled></label>
+        <label class="campo funzione-larga">Luogo o link<input class="form-control" type="text" name="luogoProposta" disabled></label>
     </div>
-</details>
+    <div class="funzione-azioni">
+        <button th:if="${banco}" type="button" class="btn btn-primary" disabled>Invia proposta</button>
+        <button th:unless="${banco}" type="button" class="btn btn-secondary" disabled>Rispondi</button>
+    </div>
+</section>
 
-<details th:fragment="calendarioBanco" class="anteprima anteprima-dettagli">
-    <summary>Fasce orarie dell’erogatore <span class="anteprima-etichetta">Anteprima</span></summary>
-    <div class="anteprima-contenuto">
-        <p>Le fasce pubblicate dalla OPT per la misura saranno consultabili qui per giorno, orario e modalità.</p>
-        <p>Il calendario non è disponibile. Inserisci manualmente la data e l’ora concordate.</p>
-    </div>
-</details>
+<section th:fragment="sicurezzaAccount" class="funzione-panel anteprima" data-funzione-inattiva>
+    <h3>Passkey <span class="badge-anteprima">In arrivo</span></h3>
+    <p class="form-text">Accedi con impronta, volto o PIN del dispositivo.</p>
+    <div class="funzione-azioni"><button class="btn btn-primary" type="button" disabled>Aggiungi passkey</button></div>
+</section>
 
-<details th:fragment="ritiroRichiesta" class="anteprima anteprima-dettagli">
-    <summary>Ritiro del contatto in attesa <span class="anteprima-etichetta">Anteprima</span></summary>
-    <div class="anteprima-contenuto">
-        <p>Il ritiro del contatto senza risposta non è ancora disponibile.</p>
-        <p>Quando il Banco ritirerà il contatto, l’erogatore sarà avvisato e non potrà più essere assegnato alla stessa richiesta. La richiesta resterà in carico e il Banco potrà contattare un altro erogatore.</p>
-    </div>
-</details>
-
-<details th:fragment="proposteAppuntamento(banco)" class="anteprima anteprima-dettagli">
-    <summary>Proposte di appuntamento <span class="anteprima-etichetta">Anteprima</span></summary>
-    <div class="anteprima-contenuto">
-        <p>Lo scambio di proposte e controproposte nella pratica non è ancora disponibile.</p>
-        <dl class="anteprima-voci">
-            <div><dt>Dettagli proposti</dt><dd>Modalità, data e ora. Luogo per gli appuntamenti in presenza.</dd></div>
-            <div><dt>Assenso e conferma</dt><dd>Restano da definire chi può dare l’assenso e quando la proposta diventa un appuntamento confermato.</dd></div>
-        </dl>
-        <p th:if="${banco}">Continua a usare «Registra l’accordo» dopo aver concordato l’appuntamento con le parti.</p>
-        <p th:unless="${banco}">Il Banco continua a coordinare l’appuntamento.</p>
-    </div>
-</details>
-
-<details th:fragment="esitoComunicazioni" class="anteprima anteprima-dettagli">
-    <summary>Esito degli avvisi email <span class="anteprima-etichetta">Anteprima</span></summary>
-    <div class="anteprima-contenuto">
-        <p>L’invio degli avvisi email e la consultazione del relativo esito non sono ancora disponibili.</p>
-        <p>Un errore email sarà visibile al Banco e l’eventuale nuovo tentativo riguarderà solo l’avviso. La conferma di ricezione continuerà a richiedere l’azione del destinatario in PICUS.</p>
-    </div>
-</details>
-
-<details th:fragment="metricheComunicazioni" class="anteprima anteprima-dettagli">
-    <summary>Aperture stimate delle email <span class="anteprima-etichetta">Da decidere</span></summary>
-    <div class="anteprima-contenuto">
-        <p>Le metriche sono indisponibili in attesa della decisione sull’adozione del tracciamento e sulle email da includere.</p>
-        <p>La proposta riguarda stime aggregate per periodo e tipologia di email. Il caricamento delle immagini può sovrastimare o sottostimare le aperture.</p>
-    </div>
-</details>
-
-<details th:fragment="sicurezzaAccount" class="anteprima anteprima-dettagli">
-    <summary>Passkey <span class="anteprima-etichetta">Anteprima</span></summary>
-    <div class="anteprima-contenuto">
-        <p>La gestione delle passkey è in preparazione. Puoi accedere con email e password.</p>
-        <dl class="anteprima-voci">
-            <div><dt>Aggiungi una passkey</dt><dd>Conferma la tua identità e completa la verifica sul tuo dispositivo.</dd></div>
-            <div><dt>Gestisci le passkey</dt><dd>Consulta o rimuovi una passkey già associata al tuo account.</dd></div>
-        </dl>
-    </div>
-</details>
-
-<details th:fragment="rettificaTrimestrale" class="anteprima anteprima-dettagli">
-    <summary>Rettifica di un invio <span class="anteprima-etichetta">Anteprima</span></summary>
-    <div class="anteprima-contenuto">
-        <p>Le rettifiche dall’area di lavoro non sono ancora disponibili. Il Banco potrà abilitare la correzione degli invii fino alla scadenza stabilita.</p>
-    </div>
-</details>
+<div th:fragment="rettificaTrimestrale" class="funzione-azioni anteprima" data-funzione-inattiva>
+    <button class="btn btn-secondary btn-sm" type="button" disabled>Correggi invio</button>
+    <span class="badge-anteprima">In arrivo</span>
+</div>
 </body>
 </html>
