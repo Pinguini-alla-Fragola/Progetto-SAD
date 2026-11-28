@@ -1,17 +1,8 @@
 /*
- * #55 CA-06 · Avviso di scadenza della scheda trimestrale dal modulo del Banco.
+ * Flussi di invio delle comunicazioni del Banco, usando i moduli del template reale.
  *
- * I casi Java CA-06 (InvioComunicazioniTest) verificano via HTTP che l'avviso arrivi agli operatori. Questi casi
- * verificano il collegamento lato pagina: il pulsante [data-modello-scadenza] di comunicazioni.js compila il modulo
- * con MODELLO_SCADENZA e l'invio passa dal normale POST /api/comunicazioni. Il controllo positivo (compilazione
- * manuale senza modello) distingue il modello dal semplice invio.
- *
- * comunicazioni.js non esporta nulla e si avvia all'import: per ogni caso si prepara in globalThis un DOM finto
- * con form#comunicazione costruito leggendo il template reale templates/banco/dashboard.html, si simula fetch e si
- * importa il modulo con un parametro di query diverso, così ogni caso ha un'istanza nuova. Pulsante del modello,
- * campi, opzioni e gruppo sono quindi quelli della dashboard: nessun controllo del form è scritto nel test. Solo
- * #messaggi e body[data-area] sono ricreati. Il lettore del template copre il solo HTML del form (tag bilanciati,
- * attributi tra virgolette doppie o senza valore) e fallisce se il markup non è di questa forma.
+ * I casi Java CA-06 verificano via HTTP che l'avviso arrivi agli operatori. Qui si verifica il passaggio
+ * dai campi della pagina alla normale POST /api/comunicazioni, con due bozze indipendenti.
  *
  * Il DOM finto copre solo ciò che usano comunicazioni.js, elenco-comunicazioni.js e communication-view.js
  * all'avvio e nell'invio: createElement, Option, append, replaceChildren, remove, textContent, classList,
@@ -23,10 +14,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-/** Stessi titolo e testo delle costanti TITOLO_SCADENZA e CONTENUTO_SCADENZA di InvioComunicazioniTest. */
-const TITOLO_SCADENZA = 'Scadenza della scheda trimestrale';
-const CONTENUTO_SCADENZA = 'Vi ricordiamo di compilare e inviare la scheda trimestrale entro la scadenza prevista.\n'
-    + 'Per qualsiasi dubbio potete rispondere a questa comunicazione contattando il Banco.';
+const TITOLO_PROMEMORIA = 'Promemoria scheda trimestrale – 3º trimestre 2026';
+const TESTO_PROMEMORIA = 'Vi ricordiamo di compilare e inviare la scheda del 3º trimestre 2026 entro il 15 ottobre 2026.\n\n'
+    + 'Per assistenza, contattate il Banco.';
 
 const CSRF = { headerName: 'X-CSRF-TOKEN', token: 'token-sintetico-55' };
 const ACCOUNT = [
@@ -265,11 +255,11 @@ function crea(tag, { attributi = {}, ...proprieta } = {}, ...figli) {
 const SENZA_CHIUSURA = new Set(['input', 'br', 'hr', 'img']);
 const PROPRIETA_BOOLEANE = ['hidden', 'disabled', 'checked'];
 
-/** Markup del solo form id="comunicazione" della dashboard del Banco, esclusi i commenti HTML. */
-function markupForm() {
+/** Markup di un form della dashboard del Banco, esclusi i commenti HTML. */
+function markupForm(id) {
     const pagina = readFileSync(DASHBOARD, 'utf8').replace(/<!--[\s\S]*?-->/g, '');
-    const form = pagina.match(/<form\s(?:[^>]*\s)?id="comunicazione"[^>]*>[\s\S]*?<\/form>/g) ?? [];
-    assert.equal(form.length, 1, 'la dashboard deve avere un solo form id="comunicazione"');
+    const form = pagina.match(new RegExp(`<form\\s(?:[^>]*\\s)?id="${id}"[^>]*>[\\s\\S]*?<\\/form>`, 'g')) ?? [];
+    assert.equal(form.length, 1, 'la dashboard deve avere un solo form #' + id);
     return form[0];
 }
 
@@ -286,11 +276,11 @@ function creaDalTag(tag, testoAttributi) {
 }
 
 /** Albero del DOM finto corrispondente al form del template. */
-function formDellaDashboard() {
+function formDellaDashboard(id) {
     const radice = new Elemento('template');
     let corrente = radice;
     for (const [intero, chiuso, aperto, attributi] of
-        markupForm().matchAll(/<\/([a-z]\w*)\s*>|<([a-z]\w*)((?:\s+[\w:-]+(?:="[^"]*")?)*)\s*\/?>|[^<]+|</g)) {
+        markupForm(id).matchAll(/<\/([a-z]\w*)\s*>|<([a-z]\w*)((?:\s+[\w:-]+(?:="[^"]*")?)*)\s*\/?>|[^<]+|</g)) {
         assert.notEqual(intero, '<', 'markup del form non supportato dal lettore del test');
         if (chiuso) {
             assert.equal(chiuso, corrente.tagName, 'tag non bilanciati nel form della dashboard');
@@ -311,9 +301,10 @@ function formDellaDashboard() {
 
 /** Pagina del Banco con il form reale della dashboard. */
 function preparaPagina() {
-    const form = formDellaDashboard();
+    const form = formDellaDashboard('comunicazione');
+    const promemoria = formDellaDashboard('comunicazione-promemoria');
     const messaggi = crea('div', { id: 'messaggi', attributi: { class: 'picus-list', 'aria-live': 'polite' } });
-    const body = crea('body', { attributi: { 'data-area': 'banco' } }, messaggi, form);
+    const body = crea('body', { attributi: { 'data-area': 'banco' } }, messaggi, form, promemoria);
     globalThis.document = {
         body,
         createElement: tag => new Elemento(tag),
@@ -323,7 +314,7 @@ function preparaPagina() {
     globalThis.Option = function Option(testo, valore) {
         return crea('option', { value: valore }, testo);
     };
-    return form;
+    return { form, promemoria };
 }
 
 /* ---------------------------------------------------------------- server simulato */
@@ -388,16 +379,17 @@ async function verificaInvio(chiamate, post, attesi) {
 }
 
 async function moduloPronto(t) {
-    const form = preparaPagina();
+    const { form, promemoria } = preparaPagina();
     const chiamate = simulaServer(t);
     await avvia();
-    await finche(() => form.querySelector('fieldset.campi-form').disabled === false, 'modulo attivato');
-    return { form, chiamate };
+    await finche(() => [form, promemoria].every(modulo => !modulo.querySelector('fieldset.campi-form').disabled),
+        'moduli attivati');
+    return { form, promemoria, chiamate };
 }
 
-async function scegliGruppoOpt(form) {
+async function scegliGruppo(form, gruppo) {
     const tipo = form.elements.destinatariTipo;
-    tipo.value = 'GRUPPO_OPT';
+    tipo.value = gruppo;
     tipo.dispatchEvent({ type: 'change' });
     await finche(() => form.querySelectorAll('input[name="gruppo"]').length === ACCOUNT.length, 'account del gruppo');
     form.querySelector('input[name="gruppo"]').checked = true;
@@ -405,45 +397,61 @@ async function scegliGruppoOpt(form) {
 
 /* ---------------------------------------------------------------- casi */
 
-test('CA-06 · il form #comunicazione della dashboard contiene il pulsante del modello usato dal modulo', () => {
-    const pulsanti = formDellaDashboard().querySelectorAll('button[data-modello-scadenza]');
+function impostaPeriodo(promemoria, scadenza = '2026-10-15') {
+    for (const [nome, value] of Object.entries({ anno: '2026', trimestre: '3', scadenza })) {
+        const campo = promemoria.elements[nome];
+        campo.value = value;
+        campo.dispatchEvent({ type: 'input' });
+    }
+}
 
-    assert.equal(pulsanti.length, 1, 'un pulsante con data-modello-scadenza nel form della dashboard');
-    assert.equal(pulsanti[0].type, 'button', 'il pulsante del modello non invia il form');
-});
-
-test('CA-06 · il modello di scadenza si invia con la POST normale delle comunicazioni', async t => {
-    const { form, chiamate } = await moduloPronto(t);
-
-    form.querySelector('[data-modello-scadenza]').click();
-    const post = await invia(form, chiamate);
+test('CA-06 · il testo mostrato è quello inviato per impostazione predefinita a tutti gli operatori', async t => {
+    const { promemoria, chiamate } = await moduloPronto(t);
+    assert.equal(promemoria.querySelector('input[name="titolo"], textarea, input[type="file"]'), null);
+    impostaPeriodo(promemoria);
+    const titolo = promemoria.querySelector('[data-promemoria-titolo]').textContent;
+    const contenuto = promemoria.querySelector('[data-promemoria-testo]').textContent;
+    assert.equal(titolo, TITOLO_PROMEMORIA);
+    assert.equal(contenuto, TESTO_PROMEMORIA);
+    const post = await invia(promemoria, chiamate);
 
     await verificaInvio(chiamate, post, {
-        titolo: TITOLO_SCADENZA, contenuto: CONTENUTO_SCADENZA, destinatariTipo: 'TUTTI_GLI_OPERATORI', gruppo: null
+        titolo, contenuto, destinatariTipo: 'TUTTI_GLI_OPERATORI', gruppo: null
     });
 });
 
-test('CA-06 · il modello sostituisce un gruppo di OPT già scelto con tutti gli operatori', async t => {
-    const { form, chiamate } = await moduloPronto(t);
+test('il promemoria a operatori selezionati lascia intatta la bozza della comunicazione libera', async t => {
+    const { form, promemoria, chiamate } = await moduloPronto(t);
     form.elements.titolo.value = 'Oggetto manuale sintetico';
     form.elements.contenuto.value = 'Testo manuale sintetico';
-    await scegliGruppoOpt(form);
+    const allegato = new File(['Documento'], 'bozza.txt', { type: 'text/plain' });
+    form.elements.files.files = [allegato];
+    await scegliGruppo(form, 'GRUPPO_OPT');
 
-    form.querySelector('[data-modello-scadenza]').click();
-    await finche(() => form.querySelector('[data-destinatari]').disabled, 'gruppo disattivato');
-    const post = await invia(form, chiamate);
+    impostaPeriodo(promemoria);
+    await scegliGruppo(promemoria, 'GRUPPO_OPERATORI');
+    promemoria.querySelectorAll('input[name="gruppo"]')[0].checked = false;
+    promemoria.querySelectorAll('input[name="gruppo"]')[1].checked = true;
+    const post = await invia(promemoria, chiamate);
 
-    assert.ok(chiamate.some(chiamata => chiamata.url === '/api/comunicazioni/destinatari?tipo=GRUPPO_OPT'));
     await verificaInvio(chiamate, post, {
-        titolo: TITOLO_SCADENZA, contenuto: CONTENUTO_SCADENZA, destinatariTipo: 'TUTTI_GLI_OPERATORI', gruppo: null
+        titolo: TITOLO_PROMEMORIA, contenuto: TESTO_PROMEMORIA,
+        destinatariTipo: 'GRUPPO_OPERATORI', gruppo: [ACCOUNT[1].id]
     });
+    assert.equal(form.elements.titolo.value, 'Oggetto manuale sintetico');
+    assert.equal(form.elements.contenuto.value, 'Testo manuale sintetico');
+    assert.equal(form.elements.destinatariTipo.value, 'GRUPPO_OPT');
+    assert.equal(form.querySelector('input[name="gruppo"]').checked, true);
+    assert.deepEqual(form.elements.files.files, [allegato]);
+    assert.ok(chiamate.some(chiamata => chiamata.url === '/api/comunicazioni/destinatari?tipo=GRUPPO_OPERATORI'));
 });
 
-test('CA-06 · controllo positivo: senza il modello si inviano i valori inseriti dal Banco', async t => {
-    const { form, chiamate } = await moduloPronto(t);
+test('la comunicazione libera conserva oggetto e testo propri con una bozza di promemoria già compilata', async t => {
+    const { form, promemoria, chiamate } = await moduloPronto(t);
+    impostaPeriodo(promemoria);
     form.elements.titolo.value = 'Oggetto manuale sintetico';
     form.elements.contenuto.value = 'Testo manuale sintetico';
-    await scegliGruppoOpt(form);
+    await scegliGruppo(form, 'GRUPPO_OPT');
 
     const post = await invia(form, chiamate);
 
@@ -451,4 +459,20 @@ test('CA-06 · controllo positivo: senza il modello si inviano i valori inseriti
         titolo: 'Oggetto manuale sintetico', contenuto: 'Testo manuale sintetico', destinatariTipo: 'GRUPPO_OPT',
         gruppo: [ACCOUNT[0].id]
     });
+    assert.equal(promemoria.elements.scadenza.value, '2026-10-15');
+    assert.equal(promemoria.querySelector('[data-promemoria-testo]').textContent, TESTO_PROMEMORIA);
+});
+
+test('togliere la scadenza nasconde il testo già generato e impedisce l’invio', async t => {
+    const { promemoria, chiamate } = await moduloPronto(t);
+    impostaPeriodo(promemoria);
+    const messaggio = promemoria.querySelector('[data-promemoria-messaggio]');
+    assert.equal(messaggio.hidden, false);
+
+    impostaPeriodo(promemoria, '');
+    promemoria.dispatchEvent({ type: 'submit', preventDefault() {} });
+
+    assert.equal(messaggio.hidden, true);
+    assert.equal(promemoria.querySelector('[data-promemoria-testo]').textContent, '');
+    assert.equal(chiamate.some(chiamata => chiamata.metodo === 'POST'), false);
 });

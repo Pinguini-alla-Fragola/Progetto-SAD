@@ -1,3 +1,4 @@
+import { formattaDataOra } from './formato-data.js';
 import { api, ErroreHttp } from './area-client.js';
 import { communicationCards } from './communication-view.js';
 
@@ -8,8 +9,7 @@ const DESTINATARI = [['TUTTI', 'Tutti'], ['TUTTE_LE_OPT', 'Tutte le OPT'], ['GRU
 const ALLEGATI = [['con', 'Con allegati'], ['senza', 'Senza allegati']];
 const RICEZIONE = [['da-confermare', 'Da confermare'], ['confermata', 'Confermata']];
 
-const formatoData = valore => new Date(valore).toLocaleString('it-IT',
-    { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Rome' });
+const formatoData = formattaDataOra;
 
 function el(tag, testo, classe) {
     const nodo = document.createElement(tag);
@@ -72,7 +72,7 @@ export class ElencoComunicazioni {
         this.ricerca.placeholder = 'Oggetto, testo o nome allegato';
         ricerca.append(el('span', 'Cerca comunicazioni'), this.ricerca);
         const filtri = el('div', null, 'list-filters');
-        this.filtri = [sceltaFiltro('Destinatari', 'destinatari', DESTINATARI),
+        this.filtri = [...(this.banco ? [sceltaFiltro('Destinatari', 'destinatari', DESTINATARI)] : []),
             sceltaFiltro('Allegati', 'allegati', ALLEGATI)];
         if (!this.banco) this.filtri.push(sceltaFiltro('Ricezione', 'ricezione', RICEZIONE));
         filtri.append(...this.filtri.map(filtro => filtro.contenitore));
@@ -163,9 +163,10 @@ export class ElencoComunicazioni {
         }));
         const filtrato = Boolean(this.ricerca.value.trim()) || this.filtri.some(({ scelta }) => scelta.value);
         const primo = pagina * dimensione + 1;
+        const conteggio = `${totale} ${totale === 1 ? 'comunicazione' : 'comunicazioni'}`;
         this.riepilogo.textContent = totale
-            ? `${primo}–${primo + elementi.length - 1} di ${totale} ${totale === 1 ? 'risultato' : 'risultati'}`
-            : '0 risultati';
+            ? (pagineTotali > 1 ? `${primo}–${primo + elementi.length - 1} di ${conteggio}` : conteggio)
+            : '';
         this.vuoto.textContent = filtrato ? 'Nessun risultato con questi filtri.' : 'Nessuna comunicazione.';
         this.vuoto.hidden = totale > 0;
         this.azzera.hidden = !filtrato;
