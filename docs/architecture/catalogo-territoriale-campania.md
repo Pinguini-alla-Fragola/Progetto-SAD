@@ -45,7 +45,7 @@ python scripts/genera_catalogo_campania.py --cache-dir ../work/istat-cache
 
 ## Rete stradale comunale su richiesta (`dati/strade/{codiceIstat}.json`)
 
-Al momento della selezione di un comune nella mappa erogatori del Banco, l'interfaccia carica su richiesta il solo file statico della rete stradale di quel comune:
+Al momento della selezione di un comune nella mappa erogatori del Banco, l'interfaccia calcola i comuni adiacenti secondo la stessa regola del tratto di confine condiviso e carica su richiesta (con riuso della cache client) i file statici della rete stradale del comune selezionato e dei suoi comuni confinanti:
 
 - **Fonte dati**: OpenStreetMap tramite estratto regionale di Geofabrik (`https://download.geofabrik.de/europe/italy/sud-latest-free.shp.zip`, layer `gis_osm_roads_free_1`).
 - **Licenza e attribuzione**: [Open Database License (ODbL 1.0)](https://opendatacommons.org/licenses/odbl/) — attribuzione obbligatoria visibile in mappa `© OpenStreetMap contributors`.

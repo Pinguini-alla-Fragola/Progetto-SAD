@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { geoArea, geoMercator, geoPath } from '../../main/resources/static/js/vendor/d3-geo.js';
-import { avviaMappaErogatori, classificaComuneSuMappa } from '../../main/resources/static/js/mappa-erogatori.js';
+import { avviaMappaErogatori, calcolaAdiacenzeComuni, classificaComuneSuMappa } from '../../main/resources/static/js/mappa-erogatori.js';
 import { avviaCoordinamento } from '../../main/resources/static/js/richieste-area.js';
 
 const GEOJSON_REALE = JSON.parse(
@@ -171,7 +171,8 @@ function creaDomDettaglio(t, { comuneCodice = '061005', comuneIstat = '061005', 
     svg.setAttribute('viewBox', '0 0 960 540');
     svg.getBoundingClientRect = () => ({ left: 0, top: 0, width: 960, height: 540 });
     svg.setPointerCapture = () => {};
-    reg('mappa-percorso-ritaglio', 'path');
+    const ritaglio = reg('ritaglio-comune-selezionato', 'clipPath');
+    ritaglio.append(reg('mappa-percorso-ritaglio', 'path'));
     reg('mappa-strato-comuni', 'g');
     reg('mappa-strato-evidenza', 'g');
     reg('mappa-strato-strade', 'g');
@@ -502,25 +503,40 @@ test('estratti stradali reali presenti e non vuoti su comuni urbani, multipoligo
     }
 });
 
-test('selezione comune mostra confine, carica le strade, mostra nomi a zoom adeguato e ripulisce su Tutta la Campania', async t => {
+test('calcolaAdiacenzeComuni riproduce le 1.508 adiacenze ISTAT escludendo isole e contatti puntiformi', () => {
+    const adiacenze = calcolaAdiacenzeComuni(GEOJSON_REALE);
+    let coppie = 0;
+    for (const vicini of adiacenze.values()) coppie += vicini.length;
+    assert.equal(coppie / 2, 1508);
+    assert.deepEqual(adiacenze.get('063061'), []); // Procida: isola monocomune
+    assert.deepEqual(adiacenze.get('063014'), ['063004']); // Capri <-> Anacapri
+    assert.ok(!adiacenze.get('063058').includes('063074')); // Pompei / Sant'Antonio Abate solo vertice puntiforme
+    const viciniNapoli = adiacenze.get('napoli');
+    assert.equal(viciniNapoli.length, 14);
+    assert.ok(viciniNapoli.includes('pozzuoli'));
+    assert.ok(viciniNapoli.includes('portici'));
+});
+
+test('selezione comune mostra confine, carica strade proprie e adiacenti con riuso cache e ripulisce su Tutta la Campania', async t => {
     const { pagina, idMap } = creaDomDettaglio(t, {
         comuneCodice: 'napoli',
         comuneIstat: '063049',
         comuneNome: 'Napoli',
         comuneTerritorio: 'Città metropolitana di Napoli (NA)'
     });
-    const stradeNapoli = leggiStradeReali('063049');
     const candidati = [
-        { erogatore: { accountId: 'e-na', nomeVisualizzato: 'Operatore Napoli', tipo: 'INTERNO_BANCO', comuneCodice: 'napoli', ambito: 'STESSO_COMUNE' }, caricoAppuntamenti: 0 }
+        { erogatore: { accountId: 'e-na', nomeVisualizzato: 'Operatore Napoli', tipo: 'INTERNO_BANCO', comuneCodice: 'napoli', ambito: 'STESSO_COMUNE' }, caricoAppuntamenti: 0 },
+        { erogatore: { accountId: 'e-pz', nomeVisualizzato: 'OPT Pozzuoli', tipo: 'OPT', comuneCodice: 'pozzuoli', ambito: 'COMUNE_LIMITROFO' }, caricoAppuntamenti: 0 }
     ];
-    let fetchStradeCount = 0;
+    const codiciRichiesti = [];
     globalThis.fetch = async url => {
         if (url.endsWith('/contatti')) return Response.json([]);
         if (url.endsWith('/candidati')) return Response.json(candidati);
         if (url.endsWith('/dati/comuni-campania-istat-2026.json')) return Response.json(GEOJSON_REALE);
-        if (url.endsWith('/dati/strade/063049.json')) {
-            fetchStradeCount++;
-            return Response.json(stradeNapoli);
+        const match = url.match(/\/dati\/strade\/(\d{6})\.json$/);
+        if (match) {
+            codiciRichiesti.push(match[1]);
+            return Response.json(leggiStradeReali(match[1]));
         }
         throw new Error('URL imprevisto: ' + url);
     };
@@ -531,14 +547,22 @@ test('selezione comune mostra confine, carica le strade, mostra nomi a zoom adeg
     btnNapoli.dispatchEvent({ type: 'click' });
     await new Promise(r => setTimeout(r, 0));
 
-    assert.equal(fetchStradeCount, 1);
+    // Napoli (063049) + 14 comuni adiacenti (inclusi Pozzuoli 063060 e Portici 063059)
+    assert.equal(codiciRichiesti.length, 15);
+    assert.equal(new Set(codiciRichiesti).size, 15);
+    assert.ok(codiciRichiesti.includes('063049'));
+    assert.ok(codiciRichiesti.includes('063060'));
+    assert.ok(codiciRichiesti.includes('063059'));
+
     assert.ok(svg.classList.contains('mappa-con-selezione'));
     assert.ok(idMap.get('mappa-percorso-ritaglio').getAttribute('d')?.length > 10);
+    assert.equal(idMap.get('ritaglio-comune-selezionato').children.length, 15);
     assert.equal(idMap.get('mappa-strato-confine-attivo').children.length, 1);
     assert.equal(idMap.get('mappa-stato-strade').hidden, true);
 
     const stratoStrade = idMap.get('mappa-strato-strade');
     assert.equal(stratoStrade.getAttribute('data-comune-istat'), '063049');
+    assert.equal(stratoStrade.getAttribute('data-comuni-strade-istat').split(',').length, 15);
     const pathP = stratoStrade.children.find(p => p.getAttribute('data-classe-strada') === 'p');
     const pathU = stratoStrade.children.find(p => p.getAttribute('data-classe-strada') === 'u');
     const pathL = stratoStrade.children.find(p => p.getAttribute('data-classe-strada') === 'l');
@@ -575,13 +599,24 @@ test('selezione comune mostra confine, carica le strade, mostra nomi a zoom adeg
     const etichette = idMap.get('mappa-strato-etichette').children;
     assert.ok(etichette.length > 0 && etichette.length <= 22);
 
+    // Click su Pozzuoli (063060) riusa cache per 063060, 063049 e 063063 e scarica solo i nuovi limitrofi (063006, 063034).
+    codiciRichiesti.length = 0;
+    const btnPozzuoli = idMap.get('elenco-territoriale-comuni').children[2];
+    btnPozzuoli.dispatchEvent({ type: 'click' });
+    await new Promise(r => setTimeout(r, 0));
+    assert.deepEqual([...codiciRichiesti].sort(), ['063006', '063034']);
+    assert.equal(stratoStrade.getAttribute('data-comune-istat'), '063060');
+    assert.equal(idMap.get('ritaglio-comune-selezionato').children.length, 5);
+
     // Tornando a Tutta la Campania il dettaglio stradale scompare.
     idMap.get('mappa-controlli').querySelector('[data-mappa-azione="regione"]').dispatchEvent({ type: 'click' });
     assert.equal(svg.classList.contains('mappa-con-selezione'), false);
     assert.equal(stratoStrade.children.length, 0);
     assert.equal(stratoStrade.getAttribute('data-comune-istat'), null);
+    assert.equal(stratoStrade.getAttribute('data-comuni-strade-istat'), null);
     assert.equal(idMap.get('mappa-strato-etichette').children.length, 0);
     assert.equal(idMap.get('mappa-strato-confine-attivo').children.length, 0);
+    assert.equal(idMap.get('ritaglio-comune-selezionato').children.length, 1);
     assert.equal(idMap.get('mappa-percorso-ritaglio').getAttribute('d'), '');
     assert.equal(idMap.get('mappa-stato-strade').hidden, true);
 });
@@ -590,7 +625,7 @@ test('cambio rapido tra comuni ignora una risposta stradale tardiva fuori ordine
     const { pagina, idMap } = creaDomDettaglio(t);
     const candidati = [
         { erogatore: { accountId: 'e-1', nomeVisualizzato: 'Operatore Aversa', tipo: 'INTERNO_BANCO', comuneCodice: '061005', ambito: 'STESSO_COMUNE' }, caricoAppuntamenti: 0 },
-        { erogatore: { accountId: 'e-2', nomeVisualizzato: 'OPT Trentola', tipo: 'OPT', comuneCodice: '061094', ambito: 'COMUNE_LIMITROFO' }, caricoAppuntamenti: 0 }
+        { erogatore: { accountId: 'e-2', nomeVisualizzato: 'OPT Salerno', tipo: 'OPT', comuneCodice: '065116', ambito: 'COMUNE_LIMITROFO' }, caricoAppuntamenti: 0 }
     ];
     let risolviAversaLenta;
     const attesaAversa = new Promise(resolve => { risolviAversaLenta = resolve; });
@@ -600,57 +635,71 @@ test('cambio rapido tra comuni ignora una risposta stradale tardiva fuori ordine
         if (url.endsWith('/candidati')) return Response.json(candidati);
         if (url.endsWith('/dati/comuni-campania-istat-2026.json')) return Response.json(GEOJSON_REALE);
         if (url.endsWith('/dati/strade/061005.json')) return attesaAversa;
-        if (url.endsWith('/dati/strade/061094.json')) {
-            return Response.json({
-                type: 'FeatureCollection',
-                features: [
-                    { type: 'Feature', properties: { c: 'p', n: 'Corso Trentola Corrente' }, geometry: { type: 'LineString', coordinates: [[14.17, 40.97], [14.18, 40.98]] } }
-                ]
-            });
+        const match = url.match(/\/dati\/strade\/(\d{6})\.json$/);
+        if (match) {
+            if (match[1] === '065116') {
+                return Response.json({
+                    type: 'FeatureCollection',
+                    features: [
+                        { type: 'Feature', properties: { c: 'p', n: 'Corso Salerno Corrente' }, geometry: { type: 'LineString', coordinates: [[14.76, 40.68], [14.77, 40.685]] } }
+                    ]
+                });
+            }
+            return Response.json({ type: 'FeatureCollection', features: [] });
         }
         throw new Error('URL imprevisto: ' + url);
     };
 
     await avviaCoordinamento(pagina);
     const polyAversa = idMap.get('mappa-strato-evidenza').children.find(p => p.getAttribute('data-codice-istat') === '061005');
-    const polyTrentola = idMap.get('mappa-strato-evidenza').children.find(p => p.getAttribute('data-codice-istat') === '061094');
+    const polySalerno = idMap.get('mappa-strato-evidenza').children.find(p => p.getAttribute('data-codice-istat') === '065116');
 
     polyAversa.dispatchEvent({ type: 'click' });
     assert.equal(idMap.get('mappa-stato-strade').hidden, false);
     assert.match(idMap.get('mappa-stato-strade').textContent, /Caricamento rete stradale di Aversa/);
 
-    polyTrentola.dispatchEvent({ type: 'click' });
+    polySalerno.dispatchEvent({ type: 'click' });
     await new Promise(r => setTimeout(r, 0));
 
-    // Ora risolvi la risposta tardiva di Aversa con 3 tratti distinti: non deve sovrascrivere Trentola.
+    // Risolve la risposta tardiva di Aversa: non deve sovrascrivere Salerno né entrare nello strato attivo.
     risolviAversaLenta(Response.json({
         type: 'FeatureCollection',
         features: [
-            { type: 'Feature', properties: { c: 'u', n: 'Via Aversa Tardiva 1' }, geometry: { type: 'LineString', coordinates: [[14.20, 40.97], [14.21, 40.975]] } },
-            { type: 'Feature', properties: { c: 'u', n: 'Via Aversa Tardiva 2' }, geometry: { type: 'LineString', coordinates: [[14.20, 40.972], [14.21, 40.977]] } }
+            { type: 'Feature', properties: { c: 'u', n: 'Via Aversa Tardiva 1' }, geometry: { type: 'LineString', coordinates: [[14.20, 40.97], [14.21, 40.975]] } }
         ]
     }));
     await new Promise(r => setTimeout(r, 0));
 
-    // Trentola ha 1 feature 'p' (2 path: p-bordo + p), mentre la risposta tardiva di Aversa non deve sovrascriverla.
     assert.equal(idMap.get('mappa-strato-strade').children.length, 2);
-    assert.equal(idMap.get('mappa-strato-strade').getAttribute('data-comune-istat'), '061094');
+    assert.equal(idMap.get('mappa-strato-strade').getAttribute('data-comune-istat'), '065116');
     assert.equal(idMap.get('mappa-stato-strade').hidden, true);
-    assert.match(idMap.get('filtro-comune-attivo').children[0].textContent, /Trentola Ducenta/);
+    assert.match(idMap.get('filtro-comune-attivo').children[0].textContent, /Salerno/);
     assert.equal(idMap.get('filtro-comune-attivo').hidden, false);
 });
 
-test('errore caricamento dati stradali lascia intatti confine comunale, filtro ed elenco candidati', async t => {
+test('errore caricamento dati stradali lascia intatti confine comunale, filtro ed elenco candidati e tollera fallimento adiacente', async t => {
     const { pagina, idMap } = creaDomDettaglio(t);
     const candidati = [
         { erogatore: { accountId: 'e-1', nomeVisualizzato: 'Operatore Aversa', tipo: 'INTERNO_BANCO', comuneCodice: '061005', ambito: 'STESSO_COMUNE' }, caricoAppuntamenti: 0 },
         { erogatore: { accountId: 'e-2', nomeVisualizzato: 'OPT Trentola', tipo: 'OPT', comuneCodice: '061094', ambito: 'COMUNE_LIMITROFO' }, caricoAppuntamenti: 0 }
     ];
+    let modo = 'fallisci_tutto';
     globalThis.fetch = async url => {
         if (url.endsWith('/contatti')) return Response.json([]);
         if (url.endsWith('/candidati')) return Response.json(candidati);
         if (url.endsWith('/dati/comuni-campania-istat-2026.json')) return Response.json(GEOJSON_REALE);
-        if (url.endsWith('/dati/strade/061094.json')) return new Response(null, { status: 404 });
+        if (url.includes('/dati/strade/')) {
+            if (modo === 'fallisci_tutto') return new Response(null, { status: 404 });
+            if (url.endsWith('/dati/strade/061094.json')) {
+                return Response.json({
+                    type: 'FeatureCollection',
+                    features: [
+                        { type: 'Feature', properties: { c: 'p', n: 'Via Trentola' }, geometry: { type: 'LineString', coordinates: [[14.17, 40.97], [14.18, 40.98]] } }
+                    ]
+                });
+            }
+            return new Response(null, { status: 404 });
+        }
         throw new Error('URL imprevisto: ' + url);
     };
 
@@ -666,4 +715,13 @@ test('errore caricamento dati stradali lascia intatti confine comunale, filtro e
     const visibili = idMap.get('candidati').querySelectorAll('.picus-list-row').filter(r => !r.hidden);
     assert.equal(visibili.length, 1);
     assert.equal(idMap.get('filtro-comune-attivo').hidden, false);
+
+    // Riseleziona con principale OK e tutti gli adiacenti in 404: il comune cliccato renderizza regolarmente senza errore.
+    modo = 'solo_principale_ok';
+    polyTrentola.dispatchEvent({ type: 'click' }); // deseleziona
+    polyTrentola.dispatchEvent({ type: 'click' }); // seleziona
+    await new Promise(r => setTimeout(r, 0));
+    assert.equal(idMap.get('mappa-strato-strade').children.length, 2);
+    assert.equal(idMap.get('mappa-strato-strade').getAttribute('data-comune-istat'), '061094');
+    assert.equal(idMap.get('mappa-stato-strade').hidden, true);
 });
