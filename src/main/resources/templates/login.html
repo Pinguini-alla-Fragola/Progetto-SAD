@@ -31,6 +31,8 @@
         </div>
 
         <p th:if="${param.logout != null}" class="alert alert-success" role="status">Disconnessione completata.</p>
+        <p id="esito-recupero" th:if="${passwordAggiornata != null}" th:text="${passwordAggiornata}"
+           class="alert alert-success" role="status" tabindex="-1">Password cambiata.</p>
 
         <form id="formLogin" th:action="@{/login}" method="post">
             <div class="form-group">
@@ -47,6 +49,13 @@
         <div class="auth-help">
             <a href="/recupera">Password dimenticata?</a>
             <a href="/attiva">Richiedi un link di attivazione</a>
+        </div>
+
+        <div class="auth-passkey">
+            <button type="button" class="btn btn-secondary btn-block" disabled aria-describedby="passkey-aiuto">
+                Accedi con passkey · Anteprima
+            </button>
+            <p id="passkey-aiuto" class="form-text">Una passkey usa il metodo di sblocco del tuo dispositivo.</p>
         </div>
 
         <section class="demo-selector" aria-labelledby="titolo-demo" th:if="${demo}">

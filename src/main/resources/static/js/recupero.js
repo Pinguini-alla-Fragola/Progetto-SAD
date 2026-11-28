@@ -1,4 +1,4 @@
-import { api } from './area-client.js';
+import { api, ErroreHttp } from './area-client.js';
 
 const MESSAGGIO_RETE = 'Connessione non disponibile. Riprova.';
 const MESSAGGIO_TROPPE_RICHIESTE = 'Hai fatto troppe richieste per questo indirizzo. Riprova tra qualche minuto.';
@@ -7,7 +7,7 @@ const LINK_NON_VALIDO = 410;
 /** Il server dà già un messaggio leggibile; il limite di richieste ha il suo testo, perché non dura un minuto. */
 function messaggioErrore(causa) {
     if (causa?.stato === 429) return MESSAGGIO_TROPPE_RICHIESTE;
-    return causa?.message || MESSAGGIO_RETE;
+    return causa instanceof ErroreHttp ? causa.message : MESSAGGIO_RETE;
 }
 
 /** Richiesta del link: la risposta è la stessa per ogni indirizzo, quindi non dice se l'account esiste. */
@@ -31,40 +31,79 @@ if (richiesta) {
     });
 }
 
-/**
- * Scelta della nuova password con il link. Una password da correggere resta sul campo e il link si può riusare;
- * un link scaduto o già usato chiude il modulo e propone una nuova richiesta; dopo il successo il modulo si chiude
- * perché il link è stato consumato.
- */
 const cambio = document.getElementById('cambio-password');
 if (cambio) {
-    cambio.addEventListener('submit', async (event) => {
-        event.preventDefault();
-        const campi = cambio.querySelector('fieldset');
-        const button = cambio.querySelector('button[type="submit"]');
-        const esito = document.getElementById('esito');
-        const errore = document.getElementById('errore-password');
-        const password = cambio.elements.nuovaPassword;
-        button.disabled = true;
-        esito.textContent = '';
+    const campi = cambio.querySelector('fieldset');
+    const button = cambio.querySelector('button[type="submit"]');
+    const esito = document.getElementById('esito');
+    const errore = document.getElementById('errore-password');
+    const erroreConferma = document.getElementById('errore-conferma-password');
+    const password = cambio.elements.nuovaPassword;
+    const conferma = cambio.elements.confermaPassword;
+    let inCorso = false;
+
+    function aggiornaConferma() {
+        const compilate = password.value !== '' && conferma.value !== '';
+        const diverse = compilate && password.value !== conferma.value;
+        const testo = diverse ? 'Le password non coincidono.' : '';
+        if (erroreConferma.textContent !== testo) erroreConferma.textContent = testo;
+        if (diverse) conferma.setAttribute('aria-invalid', 'true');
+        else conferma.removeAttribute('aria-invalid');
+        const valide = compilate && !diverse;
+        button.disabled = inCorso || campi.disabled || !valide;
+        return valide;
+    }
+
+    function pulisciErrorePassword() {
         errore.hidden = true;
         password.removeAttribute('aria-invalid');
+    }
+
+    password.addEventListener('input', () => {
+        pulisciErrorePassword();
+        aggiornaConferma();
+    });
+    conferma.addEventListener('input', aggiornaConferma);
+    cambio.addEventListener('change', aggiornaConferma);
+    cambio.addEventListener('focusin', aggiornaConferma);
+    window.addEventListener('pageshow', aggiornaConferma);
+    aggiornaConferma();
+
+    cambio.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (inCorso || campi.disabled) return;
+        if (!aggiornaConferma()) {
+            if (!password.value) password.focus();
+            else conferma.focus();
+            return;
+        }
+        inCorso = true;
+        button.disabled = true;
+        esito.textContent = 'Salvataggio in corso…';
+        pulisciErrorePassword();
         try {
             const risultato = await api(cambio.dataset.endpoint, {
                 method: 'POST',
                 body: { token: cambio.elements.token.value, nuovaPassword: password.value }
             });
+            if (typeof risultato?.messaggio !== 'string' || !risultato.messaggio.trim()) {
+                esito.textContent = 'Salvataggio non confermato. Riprova.';
+                return;
+            }
             cambio.reset();
             campi.disabled = true;
-            esito.textContent = risultato.messaggio || 'Password cambiata.';
-            document.getElementById('vai-al-login').hidden = false;
+            campi.hidden = true;
+            location.replace('/login');
         } catch (causa) {
             if (causa?.stato === LINK_NON_VALIDO) {
                 cambio.reset();
                 campi.disabled = true;
+                campi.hidden = true;
                 esito.textContent = causa.message;
                 document.getElementById('nuova-richiesta').hidden = false;
+                esito.focus();
             } else if (causa?.campi?.nuovaPassword) {
+                esito.textContent = '';
                 errore.textContent = causa.campi.nuovaPassword;
                 errore.hidden = false;
                 password.setAttribute('aria-invalid', 'true');
@@ -73,8 +112,8 @@ if (cambio) {
                 esito.textContent = messaggioErrore(causa);
             }
         } finally {
-            // con il modulo chiuso il pulsante resta spento: non c'è più nulla da inviare
-            if (!campi.disabled) button.disabled = false;
+            inCorso = false;
+            aggiornaConferma();
         }
     });
 }
