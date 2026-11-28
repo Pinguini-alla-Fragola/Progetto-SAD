@@ -396,6 +396,10 @@ export async function initConteggiOpt(area) {
             columns: mostraOpt ? ['OPT', 'Misura', 'Voce', 'Conteggio dichiarato'] : ['Misura', 'Voce', 'Conteggio dichiarato'],
             empty: 'Nessun conteggio registrato per il periodo selezionato.'
         });
+        if (!mostraOpt) {
+            const rettifica = document.getElementById('rettifica-conteggi');
+            if (rettifica) rettifica.hidden = righe.length === 0;
+        }
         let notaTesto = `${descriviPeriodo(periodo)} · Conteggi dichiarati: le categorie sovrapponibili restano distinte (non indicano persone uniche); lo 0 è un valore dichiarato, le voci non dichiarate sono assenti.`;
         if (avvisiFallback.catalogoNonAggiornato || (avvisiFallback.misureNonRisolte?.length ?? 0) > 0) {
             const elenco = avvisiFallback.misureNonRisolte?.length
@@ -420,6 +424,10 @@ export async function initConteggiOpt(area) {
             esito.textContent = '';
             riprova.hidden = true;
             lista.hidden = true;
+            if (!mostraOpt) {
+                const rettifica = document.getElementById('rettifica-conteggi');
+                if (rettifica) rettifica.hidden = true;
+            }
             const avvertenza = nodoAvvertenza(mostraOpt);
             if (avvertenza) {
                 avvertenza.hidden = true;

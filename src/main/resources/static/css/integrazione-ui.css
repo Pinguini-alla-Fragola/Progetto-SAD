@@ -72,7 +72,7 @@
 .contatto-riga { display: grid; gap: .375rem; min-width: 0; }
 .contatto-erogatore { min-width: 0; overflow-wrap: anywhere; }
 .badge-creata { background: var(--color-mist); color: var(--color-primary); }
-.badge-presa_in_carico { background: var(--color-warning-bg); color: var(--color-warning); }
+.badge-presa_in_carico { background: var(--color-paper); color: var(--color-primary); box-shadow: inset 0 0 0 1px var(--color-slate-300); }
 .request-facts dd { margin-inline-start: 0; }
 .request-description { white-space: pre-wrap; }
 .future-actions { margin-block: 1.5rem; }

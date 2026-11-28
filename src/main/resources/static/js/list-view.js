@@ -2,6 +2,9 @@ import { filterItems, paginate } from './list-state.js';
 
 const views = new WeakMap();
 const collator = new Intl.Collator('it', { numeric: true, sensitivity: 'base' });
+const pageSizes = [10, 25, 50];
+/** Con pochi elementi ricerca e filtri sono rumore: l'elenco si legge a colpo d'occhio. */
+const SOGLIA_STRUMENTI = 5;
 let nextId = 0;
 
 function el(tag, text, className) {
@@ -29,7 +32,7 @@ class ListView {
         this.container = container;
         this.id = container.id || 'lista-' + ++nextId;
         this.page = 1;
-        this.pageSize = 10;
+        this.pageSize = pageSizes[0];
         this.filterControls = new Map();
         this.tools = el('div', null, 'list-tools');
         const searchLabel = el('label', null, 'list-search campo');
@@ -89,7 +92,7 @@ class ListView {
         this.pageLabel = el('span', null, 'picus-meta');
         const pageSizeLabel = el('label', null, 'page-size');
         this.size = el('select', null, 'form-control');
-        [10, 25, 50].forEach(size => this.size.add(new Option(String(size), String(size))));
+        pageSizes.forEach(size => this.size.add(new Option(String(size), String(size))));
         this.size.addEventListener('change', () => { this.pageSize = Number(this.size.value); this.page = 1; this.render(); });
         pageSizeLabel.append(el('span', 'Per pagina'), this.size);
         this.pageButtons = el('div', null, 'page-buttons');
@@ -99,7 +102,7 @@ class ListView {
         container.classList.add('list-view');
         container.replaceChildren(this.tools, this.selection, this.state, this.columns, this.items, this.empty, this.pager);
         container.closest('form')?.addEventListener('reset', () => queueMicrotask(() => {
-            this.pageSize = Number(this.size.value) || 10;
+            this.pageSize = Number(this.size.value) || pageSizes[0];
             this.page = 1;
             this.render();
         }));
@@ -112,7 +115,7 @@ class ListView {
         if (saved) {
             this.search.value = typeof saved.query === 'string' ? saved.query : '';
             this.page = Number(saved.page) || 1;
-            if ([10, 25, 50].includes(saved.pageSize)) {
+            if (pageSizes.includes(saved.pageSize)) {
                 this.pageSize = saved.pageSize;
                 this.size.value = String(this.pageSize);
             }
@@ -124,7 +127,8 @@ class ListView {
         this.items.replaceChildren(...rows);
         this.searchText.textContent = options.searchLabel || 'Cerca nell’elenco';
         this.search.placeholder = options.placeholder || 'Nome o parola chiave';
-        this.tools.hidden = !rows.length;
+        const pochi = rows.length <= SOGLIA_STRUMENTI && !options.selectable && !options.alwaysShowTools;
+        this.tools.hidden = !rows.length || pochi;
         this.selection.hidden = !rows.length || !options.selectable;
         this.state.hidden = !rows.length;
         this.items.hidden = !rows.length;
@@ -155,6 +159,10 @@ class ListView {
         }
         for (const [key, control] of this.filterControls) {
             if (!activeKeys.has(key)) { control.parentElement.remove(); this.filterControls.delete(key); }
+        }
+        if (pochi) {
+            this.search.value = '';
+            this.filterControls.forEach(control => { control.value = ''; });
         }
         const selectedOrder = saved?.order ?? this.sort.value;
         this.sort.replaceChildren(...(options.sort?.options || []).map(option => new Option(option.label, option.value)));
@@ -198,14 +206,17 @@ class ListView {
         this.entries.forEach(entry => { entry.row.hidden = !visible.has(entry); });
         this.empty.hidden = slice.total > 0;
         this.empty.textContent = this.entries.length ? 'Nessun risultato con questi filtri.' : this.options.empty || 'Nessun elemento disponibile.';
-        this.summary.textContent = slice.total
-            ? `${slice.start}–${slice.end} di ${slice.total} ${slice.total === 1 ? 'risultato' : 'risultati'}${matching.length !== this.entries.length ? ' · ' + this.entries.length + ' totali' : ''}`
-            : `0 risultati${this.entries.length ? ' · ' + this.entries.length + ' totali' : ''}`;
+        const [singular, plural] = this.options.countLabels ?? [this.container.dataset?.listName || 'risultato',
+            this.container.dataset?.listNamePlural || 'risultati'];
+        const count = `${slice.total} ${slice.total === 1 ? singular : plural}`;
+        const range = slice.pages > 1 ? `${slice.start}–${slice.end} di ` : '';
+        const total = slice.total < this.entries.length ? ` · ${this.entries.length} totali` : '';
+        this.summary.textContent = range + count + total;
         this.reset.hidden = !this.search.value && !Object.values(this.filters).some(Boolean) && !this.onlySelected.checked;
         this.previous.disabled = slice.page === 1;
         this.next.disabled = slice.page === slice.pages;
         this.pageLabel.textContent = `Pagina ${slice.page} di ${slice.pages}`;
-        this.pager.hidden = this.entries.length <= 10;
+        this.pager.hidden = slice.total <= pageSizes[0];
         this.pageButtons.hidden = slice.pages === 1;
         if (this.options.selectable) {
             const selected = this.entries.filter(entry => this.checkbox(entry.row).checked).length;

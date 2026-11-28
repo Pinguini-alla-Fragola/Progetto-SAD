@@ -42,12 +42,12 @@ class FakeNode {
     setAttribute(k, v) { this.attributes.set(k, String(v)); }
     hasAttribute(k) { return this.attributes.has(k); }
     removeAttribute(k) { this.attributes.delete(k); }
-    focus() {}
+    focus() { document.activeElement = this; }
     contains(n) { return this === n || this.children.some(c => c.contains?.(n)); }
     matchesSingle(sel) {
-        if (sel === 'button[data-reinvia-invito]') return this.tagName === 'BUTTON' && this.attributes.has('data-reinvia-invito');
-        if (sel === 'button[data-revoca-opt]') return this.tagName === 'BUTTON' && this.attributes.has('data-revoca-opt');
-        if (sel === 'button[data-revoca-operatore]') return this.tagName === 'BUTTON' && this.attributes.has('data-revoca-operatore');
+        const attr = sel.match(/^(\w*)\[([^\]]+)\]$/);
+        if (attr) return (!attr[1] || this.tagName === attr[1].toUpperCase()) && this.attributes.has(attr[2]);
+        if (sel.startsWith('#')) return this.id === sel.slice(1);
         if (sel.startsWith('.')) return this.classList.contains(sel.slice(1));
         return this.tagName.toLowerCase() === sel.toLowerCase();
     }
@@ -73,15 +73,19 @@ class FakeNode {
     }
 }
 
-function creaRigaAccount({ id = 'opt-1', nome = 'OPT Alfa', stato = 'IN_ATTESA_DI_ATTIVAZIONE', conInvito = true } = {}) {
+function creaRigaAccount({ id = 'opt-1', nome = 'OPT Alfa', stato = 'IN_ATTESA_DI_ATTIVAZIONE', ruolo = 'OPT', conInvito = true } = {}) {
     const riga = new FakeNode('article', 'account-row');
-    riga.dataset = { id, nome, riferimento: 'OPT-01', ruolo: 'OPT', stato, email: 'opt@picus.test' };
+    riga.dataset = { id, nome, riferimento: 'OPT-01', ruolo, stato, email: 'opt@picus.test', comune: 'Napoli' };
     const statoEl = new FakeNode('span', 'status-label');
     statoEl.textContent = stato === 'REVOCATO' ? 'Revocato' : (stato === 'ATTIVO' ? 'Attivo' : 'In attesa di attivazione');
     const btnRevoca = new FakeNode('button');
-    btnRevoca.setAttribute('data-revoca-opt', '');
+    btnRevoca.setAttribute(ruolo === 'OPT' ? 'data-revoca-opt' : 'data-revoca-operatore', '');
     btnRevoca.textContent = stato === 'REVOCATO' ? 'Revocato' : 'Revoca';
     btnRevoca.disabled = stato === 'REVOCATO';
+    const dettaglio = new FakeNode('button');
+    dettaglio.setAttribute('data-dettaglio-account', '');
+    dettaglio.textContent = 'Dettaglio';
+    riga.append(dettaglio);
     riga.append(statoEl);
     if (conInvito && stato === 'IN_ATTESA_DI_ATTIVAZIONE') {
         const btnInvito = new FakeNode('button');
@@ -93,17 +97,33 @@ function creaRigaAccount({ id = 'opt-1', nome = 'OPT Alfa', stato = 'IN_ATTESA_D
     return riga;
 }
 
-function setupBancoAccount(t, fetchHandler) {
+function setupBancoAccount(t, fetchHandler, { righe = [{}] } = {}) {
     const accountBox = new FakeNode('div');
     accountBox.id = 'account';
     const esitoEl = new FakeNode('p');
-    accountBox.append(creaRigaAccount());
+    accountBox.append(...righe.map(creaRigaAccount));
+
+    const dettaglio = new FakeNode('dialog');
+    dettaglio.id = 'account-dettaglio';
+    dettaglio.open = false;
+    dettaglio.showModal = () => { dettaglio.open = true; };
+    dettaglio.close = async () => {
+        dettaglio.open = false;
+        await dettaglio.dispatch('close', {});
+    };
+    const profilo = Object.fromEntries(['nome', 'ruolo', 'riferimento', 'riferimento-label', 'email', 'comune', 'stato',
+        'modifica-email', 'riattiva', 'azioni'].map(campo => {
+        const nodo = new FakeNode();
+        nodo.setAttribute('data-account-' + campo, '');
+        dettaglio.append(nodo);
+        return [campo, nodo];
+    }));
 
     const snapshots = new Map();
     const doc = {
         activeElement: null,
         addEventListener() {},
-        getElementById: id => (id === 'account' ? accountBox : null),
+        getElementById: id => [accountBox, dettaglio].find(nodo => nodo.id === id) ?? null,
         createElement: tag => new FakeNode(tag),
         importNode: n => n
     };
@@ -146,7 +166,7 @@ function setupBancoAccount(t, fetchHandler) {
             conferma: () => true,
             aggiornaOfferte: async () => {}
         });
-        return { accountBox, esitoEl, aggiorna, registraSnapshot, rigaCorrente };
+        return { accountBox, dettaglio, profilo, esitoEl, aggiorna, registraSnapshot, rigaCorrente };
     });
 }
 
@@ -194,13 +214,70 @@ test('una lista priva di dati mostra il suo stato vuoto, una ricerca senza corri
 
     const riga = new FakeNode('article');
     riga.textContent = 'Ascolto';
-    const vista = renderList(lista, [riga], opzioni);
+    renderList(lista, [riga], opzioni);
+    assert.equal(lista.querySelector('.list-tools').hidden, true, 'con pochi elementi ricerca e filtri restano nascosti');
+
+    const righe = Array.from({ length: 6 }, (_, i) => {
+        const nodo = new FakeNode('article');
+        nodo.textContent = 'Ascolto ' + i;
+        return nodo;
+    });
+    const vista = renderList(lista, righe, opzioni);
     vista.search.value = 'inesistente';
     await vista.search.dispatch('input', {});
     assert.equal(lista.querySelector('.list-tools').hidden, false);
     assert.equal(lista.querySelector('.list-state').hidden, false);
     assert.equal(lista.querySelector('.picus-empty').textContent, 'Nessun risultato con questi filtri.');
     assert.equal(vista.reset.hidden, false);
+});
+
+test('il riepilogo usa il nome delle voci e mostra un intervallo solo su più pagine', async t => {
+    await setupBancoAccount(t, async () => { throw new Error('Nessuna richiesta attesa'); });
+    const lista = new FakeNode('div');
+    lista.dataset = { listName: 'richiesta', listNamePlural: 'richieste' };
+    const righe = Array.from({ length: 12 }, (_, i) => listRow(new FakeNode('article'), { text: `Pratica ${i + 1}` }));
+
+    const vista = renderList(lista, righe.slice(0, 3));
+    assert.equal(vista.summary.textContent, '3 richieste');
+    assert.equal(vista.summary.attributes.get('role'), 'status');
+    vista.search.value = 'Pratica 1';
+    await vista.search.dispatch('input', {});
+    assert.equal(vista.summary.textContent, '1 richiesta · 3 totali');
+
+    await vista.reset.dispatch('click', {});
+    renderList(lista, righe);
+    assert.equal(vista.summary.textContent, '1–10 di 12 richieste');
+    await vista.next.dispatch('click', {});
+    assert.equal(vista.summary.textContent, '11–12 di 12 richieste');
+    vista.search.value = 'Pratica 12';
+    await vista.search.dispatch('input', {});
+    assert.equal(vista.summary.textContent, '1 richiesta · 12 totali');
+    assert.equal(vista.pager.hidden, true);
+});
+
+test('il dettaglio di una OPT segue lo stato aggiornato e restituisce il focus alla riga corrente', async t => {
+    const ui = await setupBancoAccount(t, async url => {
+        if (url === '/banco/dashboard') return new Response(ui.registraSnapshot('revocata', [{ stato: 'REVOCATO' }]));
+        throw new Error('URL imprevisto: ' + url);
+    });
+    const apri = ui.rigaCorrente().querySelector('button[data-dettaglio-account]');
+    await ui.accountBox.dispatch('click', { target: apri });
+
+    assert.equal(ui.dettaglio.open, true);
+    assert.equal(document.activeElement, ui.profilo.nome);
+    assert.equal(ui.profilo.nome.textContent, 'OPT Alfa');
+    assert.equal(ui.profilo.email.textContent, 'opt@picus.test');
+    assert.equal(ui.profilo['modifica-email'].hidden, false);
+    assert.equal(ui.profilo.riattiva.hidden, true);
+
+    await ui.aggiorna();
+    assert.equal(ui.profilo.stato.textContent, 'Revocato');
+    assert.equal(ui.profilo.riattiva.hidden, false);
+    assert.equal(ui.rigaCorrente().querySelector('button[data-revoca-opt]').hidden, true);
+
+    await ui.dettaglio.close();
+    assert.notEqual(document.activeElement, apri);
+    assert.equal(document.activeElement, ui.rigaCorrente().querySelector('button[data-dettaglio-account]'));
 });
 
 test('la lista delle richieste ripristina ricerca, filtro, ordinamento e pagina dopo aver riaperto la vista', async t => {

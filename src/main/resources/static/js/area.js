@@ -1,6 +1,6 @@
 import { esci, api } from './area-client.js';
 import { setupWorkspace } from './workspace.js';
-import { renderList } from './list-view.js';
+import { renderList, listRow } from './list-view.js';
 import { ultimoTrimestreConcluso } from './periodo-monitoraggio.js';
 import { caricaRichieste, caricaAvvisi, caricaAvvisiAnnullamento, avviaAggiornamentoDisponibilita } from './richieste-area.js';
 import { segnalaFunzioniInattive } from './funzioni-inattive.js';
@@ -10,10 +10,14 @@ import { initOfferteOpt, aggiornaOptOfferteBanco } from './offerte-opt.js';
 import { initSchedeOperatore } from './schede-operatore.js';
 import { collegaRicercaComune } from './nuova-richiesta.js';
 
+const RUOLI_ACCOUNT = { OPT: 'OPT', OPERATORE: 'Operatore' };
+const TIPOLOGIE_OPERATORE = { INTERNO_BANCO: 'Interno del Banco', ESTERNO_PAGATO_BANCO: 'Esterno pagato dal Banco' };
+const STATI_ACCOUNT = { ATTIVO: 'Attivo', IN_ATTESA_DI_ATTIVAZIONE: 'In attesa di attivazione', REVOCATO: 'Revocato' };
 const OPZIONI_ACCOUNT = {
     searchLabel: 'Cerca account',
     placeholder: 'Nome, codice o email',
-    filters: [{ key: 'ruolo', label: 'Ruolo' }, { key: 'stato', label: 'Stato' }],
+    countLabels: ['account', 'account'],
+    filters: [{ key: 'ruolo', label: 'Ruolo', labels: RUOLI_ACCOUNT }, { key: 'stato', label: 'Stato', labels: STATI_ACCOUNT }],
     columns: ['Account', 'Email', 'Comune', 'Stato', 'Azioni'],
     empty: 'Nessun account registrato.'
 };
@@ -41,11 +45,34 @@ export function collegaElencoAccountBanco(
 
     let righeUtenti = Array.from(utenti.children);
     let progressivoRefresh = 0;
+    let idProfilo = null;
+    let vistaAccount;
     const revocheInCorso = new Set();
     const revocheConfermate = new Set();
     const reinviiInCorso = new Set();
 
     const trovaRigaPerId = id => righeUtenti.find(r => r.dataset?.id === id) ?? null;
+    const dettaglio = document.getElementById('account-dettaglio');
+    const campoProfilo = campo => dettaglio.querySelector(`[data-account-${campo}]`);
+
+    const mostraProfilo = riga => {
+        const { nome, ruolo, riferimento, email, comune, stato } = riga.dataset;
+        const valori = { nome, ruolo: RUOLI_ACCOUNT[ruolo], email, comune, stato: STATI_ACCOUNT[stato],
+            riferimento: ruolo === 'OPT' ? riferimento : TIPOLOGIE_OPERATORE[riferimento] ?? riferimento };
+        for (const [campo, valore] of Object.entries(valori)) campoProfilo(campo).textContent = valore || '—';
+        campoProfilo('riferimento-label').textContent = ruolo === 'OPT' ? 'Codice struttura' : 'Tipologia';
+        campoProfilo('modifica-email').hidden = ruolo !== 'OPT';
+        campoProfilo('riattiva').hidden = stato !== 'REVOCATO';
+        campoProfilo('azioni').hidden = ruolo !== 'OPT' && stato !== 'REVOCATO';
+    };
+
+    dettaglio?.addEventListener('close', () => {
+        const riga = trovaRigaPerId(idProfilo);
+        const ritorno = riga && !riga.hidden ? riga.querySelector('button[data-dettaglio-account]') : null;
+        idProfilo = null;
+        const ricerca = vistaAccount?.tools.hidden ? null : vistaAccount?.search;
+        (ritorno ?? ricerca ?? document.getElementById('account-titolo'))?.focus();
+    });
 
     const sincronizzaRiga = riga => {
         const id = riga?.dataset?.id;
@@ -61,6 +88,7 @@ export function collegaElencoAccountBanco(
             if (btnRevoca) {
                 btnRevoca.textContent = 'Revocato';
                 btnRevoca.disabled = true;
+                btnRevoca.hidden = true;
             }
             return;
         }
@@ -73,8 +101,20 @@ export function collegaElencoAccountBanco(
     };
 
     const aggiornaLista = () => {
-        for (const riga of righeUtenti) sincronizzaRiga(riga);
-        renderList(utenti, righeUtenti, OPZIONI_ACCOUNT);
+        for (const riga of righeUtenti) {
+            sincronizzaRiga(riga);
+            const { nome, riferimento, email, comune, ruolo, stato } = riga.dataset;
+            listRow(riga, {
+                text: [nome, riferimento, email, comune, RUOLI_ACCOUNT[ruolo], STATI_ACCOUNT[stato]].filter(Boolean).join(' '),
+                filters: { ruolo, stato }
+            });
+        }
+        vistaAccount = renderList(utenti, righeUtenti, OPZIONI_ACCOUNT);
+        if (dettaglio?.open) {
+            const riga = trovaRigaPerId(idProfilo);
+            if (riga) mostraProfilo(riga);
+            else dettaglio.close();
+        }
     };
 
     const aggiornaAccountBanco = async () => {
@@ -90,6 +130,17 @@ export function collegaElencoAccountBanco(
     };
 
     utenti.addEventListener('click', async event => {
+        const apriDettaglio = event.target.closest('button[data-dettaglio-account]');
+        if (apriDettaglio && dettaglio) {
+            const riga = apriDettaglio.closest('.account-row');
+            if (!riga?.dataset?.id || dettaglio.open) return;
+            idProfilo = riga.dataset.id;
+            mostraProfilo(riga);
+            dettaglio.showModal();
+            campoProfilo('nome').focus();
+            return;
+        }
+
         const btnReinvia = event.target.closest('button[data-reinvia-invito]');
         if (btnReinvia && !btnReinvia.disabled) {
             const riga = btnReinvia.closest('.account-row');

@@ -47,7 +47,7 @@ function mostraErroriForm(form, campi, mappaCampi = null) {
     primo?.focus?.();
 }
 
-function creaCampoInput(etichetta, nome, valore, tipo = 'text', esteso = false) {
+function creaCampoInput(etichetta, nome, valore, maxLength, tipo = 'text', esteso = false) {
     const label = el('label', etichetta, esteso ? 'campo campo-esteso' : 'campo');
     let control;
     if (tipo === 'textarea') {
@@ -59,6 +59,7 @@ function creaCampoInput(etichetta, nome, valore, tipo = 'text', esteso = false) 
     }
     control.className = 'form-control';
     control.name = nome;
+    control.maxLength = maxLength;
     control.value = valore ?? '';
     label.append(control);
     return { label, control };
@@ -178,8 +179,7 @@ export function initCatalogoBanco() {
 
         const dettagli = [
             misura.dati.descrizione || 'Nessuna descrizione',
-            misura.dati.erogabileADistanza ? 'Disponibile anche a distanza' : 'Solo in presenza',
-            `ID ${misura.id}`
+            misura.dati.erogabileADistanza ? 'Disponibile anche a distanza' : 'Solo in presenza'
         ];
         identita.append(testata, el('p', dettagli.join(' · '), 'picus-meta'));
 
@@ -201,9 +201,10 @@ export function initCatalogoBanco() {
             attiva: Boolean(misura.attiva)
         };
         const campiGrid = el('div', null, 'picus-fields fields-two');
-        const fCodice = creaCampoInput('Codice misura', 'codice', bozza.codice);
-        const fNome = creaCampoInput('Titolo', 'nome', bozza.nome);
-        const fDesc = creaCampoInput('Descrizione', 'descrizione', bozza.descrizione, 'textarea', true);
+        const fCodice = creaCampoInput('Codice misura', 'codice', bozza.codice, 10);
+        const fNome = creaCampoInput('Titolo', 'nome', bozza.nome, 255);
+        fNome.control.dataset.characterCount = '';
+        const fDesc = creaCampoInput('Descrizione', 'descrizione', bozza.descrizione, 255, 'textarea', true);
         const fRemoto = creaCheckbox('Compatibile con il remoto', 'erogabileADistanza', bozza.erogabileADistanza);
         const fAttiva = creaCheckbox('Misura attiva per nuove selezioni', 'attiva', bozza.attiva);
         campiGrid.append(fCodice.label, fNome.label, fDesc.label, fRemoto.label, fAttiva.label);
@@ -267,7 +268,7 @@ export function initCatalogoBanco() {
                 bozzeModifica.delete(misura.id);
                 modificaApertaId = null;
                 applicaAggiornamentoLocale(aggiornata, focusInternoOPage() ? { misuraId: aggiornata.id, azione: 'modifica' } : null);
-                await aggiornaDopoSalvataggio(`Misura ${aggiornata.dati.codice} aggiornata (ID ${aggiornata.id}).`);
+                await aggiornaDopoSalvataggio(`Misura ${aggiornata.dati.codice} aggiornata.`);
             } catch (causa) {
                 salvaBozza(misura.id, editor);
                 esitoEditor.classList.add('picus-errore');
@@ -282,7 +283,7 @@ export function initCatalogoBanco() {
 
         azioni.append(btnModifica);
         if (misura.attiva) {
-            const btnDisattiva = el('button', 'Disattiva', 'btn btn-danger btn-sm');
+            const btnDisattiva = el('button', 'Disattiva', 'btn btn-ghost btn-ghost-danger btn-sm');
             btnDisattiva.type = 'button';
             btnDisattiva.dataset.azione = 'disattiva';
             let disattivazioneInCorso = false;
@@ -428,7 +429,7 @@ export function initCatalogoBanco() {
             });
             formNuova.reset();
             applicaAggiornamentoLocale(creata);
-            const msg = `Misura ${creata.dati.codice} · ${creata.dati.nome} creata (ID ${creata.id}).`;
+            const msg = `Misura ${creata.dati.codice} · ${creata.dati.nome} creata.`;
             if (esitoNuova) esitoNuova.textContent = msg;
             await aggiornaDopoSalvataggio(msg);
         } catch (causa) {

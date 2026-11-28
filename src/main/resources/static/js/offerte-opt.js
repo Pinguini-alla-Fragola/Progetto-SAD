@@ -61,7 +61,7 @@ function risolviEtichettaMisura(misuraId, mappaMisure) {
         };
     }
     return {
-        titolo: `Misura #${id} (non attiva nel catalogo)`,
+        titolo: `Misura #${id}`,
         attiva: false
     };
 }
@@ -104,7 +104,11 @@ function initOfferteLatoOpt() {
     const esitoLista = document.getElementById('offerta-opt-esito');
     const btnAggiorna = document.getElementById('offerta-opt-aggiorna');
     const form = document.getElementById('dichiara-offerta');
-    const anteprimaCalendario = document.getElementById('anteprima-calendario-offerta');
+    const modelloCalendario = document.getElementById('anteprima-calendario-offerta');
+    const vistaElenco = document.getElementById('offerta-opt-elenco');
+    const vistaDisponibilita = document.getElementById('offerta-opt-disponibilita');
+    const titoloDisponibilita = document.getElementById('offerta-opt-disponibilita-titolo');
+    const contenutoDisponibilita = document.getElementById('offerta-opt-disponibilita-contenuto');
     if (!listaEl || !form || !optId) return;
     if (form.dataset?.offertaOptAttiva === 'true') return;
     if (form.dataset) form.dataset.offertaOptAttiva = 'true';
@@ -127,6 +131,29 @@ function initOfferteLatoOpt() {
     const mappaOfferte = new Map();
     let progressivo = 0;
     let invioFormInCorso = false;
+    let misuraDisponibilita = null;
+
+    const mostraDisponibilita = (id, titolo) => {
+        misuraDisponibilita = id;
+        titoloDisponibilita.textContent = `Disponibilità · ${titolo}`;
+        contenutoDisponibilita.replaceChildren(modelloCalendario.content.cloneNode(true));
+        vistaElenco.hidden = true;
+        vistaDisponibilita.hidden = false;
+        titoloDisponibilita.focus();
+    };
+
+    const tornaAllElenco = (ripristinaFocus = vistaDisponibilita.contains(document.activeElement)) => {
+        const pulsante = [...listaEl.querySelectorAll('button[data-disponibilita-offerta]')]
+            .find(btn => btn.dataset.disponibilitaOfferta === misuraDisponibilita && !btn.closest('.record').hidden);
+        misuraDisponibilita = null;
+        vistaDisponibilita.hidden = true;
+        vistaElenco.hidden = false;
+        contenutoDisponibilita.replaceChildren();
+        if (ripristinaFocus) (pulsante ?? document.getElementById('offerta-opt-titolo'))?.focus();
+    };
+
+    document.getElementById('offerta-opt-indietro')?.addEventListener('click', () => tornaAllElenco(true));
+    contenutoDisponibilita?.addEventListener('submit', event => event.preventDefault());
 
     const sincronizzaModalitaForm = () => {
         if (!selectMisura || !selectMod) return;
@@ -171,20 +198,14 @@ function initOfferteLatoOpt() {
 
         const heading = el('div', null, 'record-heading');
         const identita = el('div');
-        const testata = el('div', null, 'availability-heading');
-        testata.append(
-            el('strong', info.titolo),
-            el(
-                'span',
-                info.attiva ? 'Attiva' : 'Disattivata',
-                'badge-stato ' + (info.attiva ? 'badge-confermata' : 'badge-annullata')
-            )
-        );
+        const testata = el('div', null, 'offer-measure-heading');
+        const stato = el('span', info.attiva ? 'Attiva' : 'Disattivata', 'status-label');
+        stato.dataset.attiva = String(Boolean(info.attiva));
+        testata.append(el('strong', info.titolo), stato);
         const descModalita = descrizioneModalita(offerta.tramiteProfessionista);
-        const notaDisattivata = info.attiva
-            ? ''
-            : ' · Misura disattivata: non modificabile, ma ritirabile dall’offerta';
-        identita.append(testata, el('p', descModalita + notaDisattivata, 'picus-meta'));
+        const modalita = el('dl', null, 'offer-mode');
+        modalita.append(el('dt', 'Erogazione'), el('dd', descModalita));
+        identita.append(testata, modalita);
 
         const azioni = el('div', null, 'picus-actions');
         const esitoRiga = el('p', '', 'picus-esito');
@@ -197,9 +218,18 @@ function initOfferteLatoOpt() {
         };
 
         if (info.attiva) {
+            if (modelloCalendario?.content && vistaDisponibilita) {
+                const disponibilita = el('button', 'Disponibilità', 'btn btn-secondary btn-sm');
+                disponibilita.type = 'button';
+                disponibilita.dataset.disponibilitaOfferta = id;
+                disponibilita.setAttribute('aria-label', `Disponibilità per ${info.titolo}`);
+                disponibilita.setAttribute('aria-controls', vistaDisponibilita.id);
+                disponibilita.addEventListener('click', () => mostraDisponibilita(id, info.titolo));
+                azioni.append(disponibilita);
+            }
             const prossimoValore = !offerta.tramiteProfessionista;
             const labelBtn = prossimoValore
-                ? 'Passa a tramite professionista'
+                ? 'Usa professionista esterno'
                 : 'Passa a erogazione diretta';
             const btnCambia = el('button', labelBtn, 'btn btn-secondary btn-sm');
             btnCambia.type = 'button';
@@ -263,11 +293,6 @@ function initOfferteLatoOpt() {
 
         heading.append(identita, azioni);
         nodo.append(heading, esitoRiga);
-        if (info.attiva && anteprimaCalendario?.content) {
-            const calendario = anteprimaCalendario.content.cloneNode(true);
-            calendario.querySelector('summary')?.setAttribute('aria-label', `Calendario della misura ${info.titolo}, anteprima`);
-            nodo.append(calendario);
-        }
         return listRow(nodo, {
             text: `${info.titolo} ${descModalita} ${info.attiva ? 'Attiva' : 'Disattivata'}`,
             filters: { modalita: offerta.tramiteProfessionista ? 'PROFESSIONISTA' : 'DIRETTA' },
@@ -282,9 +307,10 @@ function initOfferteLatoOpt() {
         renderList(listaEl, righe, {
             searchLabel: 'Cerca misura dichiarata',
             placeholder: 'Codice o denominazione',
+            countLabels: ['misura dichiarata', 'misure dichiarate'],
             filters: [{
                 key: 'modalita',
-                label: 'Modalità',
+                label: 'Erogazione',
                 labels: {
                     DIRETTA: 'Diretta',
                     PROFESSIONISTA: 'Tramite professionista'
@@ -292,6 +318,11 @@ function initOfferteLatoOpt() {
             }],
             empty: 'Nessuna misura dichiarata nell’offerta corrente. Usa «Dichiara misure» per aggiungere una misura attiva.'
         });
+        if (misuraDisponibilita) {
+            const info = risolviEtichettaMisura(misuraDisponibilita, mappaMisure);
+            if (mappaOfferte.has(misuraDisponibilita) && info.attiva) titoloDisponibilita.textContent = `Disponibilità · ${info.titolo}`;
+            else tornaAllElenco();
+        }
     };
 
     const caricaStato = async ({ preservaMessaggio = '' } = {}) => {

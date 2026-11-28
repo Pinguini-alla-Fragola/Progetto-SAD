@@ -1,3 +1,4 @@
+import { formattaDataOra } from './formato-data.js';
 import { api } from './area-client.js';
 import { renderList, listRow } from './list-view.js';
 import { confermaPresaInCarico } from './conferma.js';
@@ -17,7 +18,7 @@ const etichette = {
     OPT: 'OPT', INTERNO_BANCO: 'Operatore interno del Banco', ESTERNO_PAGATO_BANCO: 'Operatore esterno del Banco'
 };
 export const etichetta = valore => etichette[valore] || valore;
-const data = valore => new Date(valore).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Rome' });
+const data = formattaDataOra;
 const letturaAvvisi = creaLetturaAvvisi();
 
 function linkRichiesta(id, vista) {
@@ -123,7 +124,7 @@ export async function caricaRichieste(area) {
         : 'Non hai ancora inviato richieste. Seleziona «Nuova richiesta» per iniziare.', ['stato'], {
             searchLabel: area === 'banco' ? 'Cerca misura o OPT' : 'Cerca una richiesta',
             placeholder: area === 'banco' ? 'Misura, organizzazione o comune' : 'Misura o stato',
-            columns: area === 'banco' ? ['Misura', 'OPT richiedente', 'Stato', 'Invio', 'Azioni'] : [],
+            columns: area === 'banco' ? ['Misura', 'OPT richiedente', 'Stato', 'Invio', 'Azioni'] : ['Misura', 'Stato', 'Invio', 'Azioni'],
             sort: {
                 initial: area === 'banco' ? 'meno-recenti' : 'recenti',
                 options: [{ value: 'meno-recenti', label: 'Ordine di arrivo' }, { value: 'recenti', label: 'Più recenti' }],
@@ -143,19 +144,13 @@ function rigaRichiesta(r, azioni, banco) {
     const misura = elemento('div');
     misura.append(elemento('strong', r.nomeMisura || 'Nome della misura non disponibile'));
     if (r.comune) misura.append(elemento('span', r.comune, 'picus-meta'));
-    if (banco) {
-        const riferimento = elemento('details', null, 'picus-meta');
-        riferimento.append(elemento('summary', 'Identificativo'), elemento('span', r.id));
-        misura.append(riferimento);
-    }
     nodo.append(campo('Misura', misura, 'request-measure'));
     if (banco) nodo.append(campo('OPT richiedente', elemento('strong', r.optRichiedente || 'OPT non disponibile'), 'request-organization'));
     const stato = elemento('span', etichetta(r.stato), 'badge-stato badge-' + r.stato.toLowerCase());
     nodo.append(campo('Stato', stato, 'request-status'));
     const orario = elemento('time');
     orario.dateTime = r.inviataIl;
-    orario.append(elemento('span', new Date(r.inviataIl).toLocaleDateString('it-IT', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Europe/Rome' })),
-        elemento('span', 'ore ' + new Date(r.inviataIl).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Rome' }), 'picus-meta'));
+    orario.textContent = formattaDataOra(r.inviataIl);
     nodo.append(campo('Data e ora', orario, 'request-date'));
     const controlli = elemento('div', null, 'picus-actions request-actions');
     controlli.append(...azioni);
@@ -220,7 +215,7 @@ async function aggiornaDisponibilita(box) {
         const { contatti, comuni, inAttesa, incompleta } = await letturaAvvisi.disponibilita();
         const badge = document.getElementById('contatore-disponibilita');
         if (badge) mostraContatoreDisponibilita(badge, document.getElementById('attesa-disponibilita'), inAttesa);
-        const avvertimento = incompleta ? 'Alcuni contatti non sono aggiornati. Puoi riprovare con «Aggiorna contatti».' : '';
+        const avvertimento = incompleta ? 'Alcuni contatti non sono aggiornati. Puoi riprovare con «Aggiorna».' : '';
         if (stato.textContent !== avvertimento) stato.textContent = avvertimento;
         const firma = JSON.stringify(contatti.map(dato => [dato, comuni.get(dato.dettaglio?.comuneCodice)]));
         if (firmaDisponibilita === firma) return;
@@ -234,7 +229,7 @@ async function aggiornaDisponibilita(box) {
         }
         firmaDisponibilita = firma;
     } catch (causa) {
-        const errore = primaLettura ? '' : 'Impossibile aggiornare i contatti. Puoi riprovare con «Aggiorna contatti».';
+        const errore = primaLettura ? '' : 'Impossibile aggiornare i contatti. Puoi riprovare con «Aggiorna».';
         if (stato.textContent !== errore) stato.textContent = errore;
         if (primaLettura) mostraErroreLista(box, causa, caricaAvvisi);
     } finally {

@@ -32,6 +32,7 @@
 <a href="#comunicazioni"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#mail"></use></svg><span>Comunicazioni</span></a>
 <a href="#schede"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#chart"></use></svg><span>Scheda trimestrale</span></a>
 <a href="#sicurezza"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#profile"></use></svg><span>Sicurezza account</span></a>
+        <div class="area-nav-brand" aria-hidden="true"><strong>PICUS</strong><p>Coordinare le risorse.<br> Accompagnare le persone.</p></div>
     </nav>
     <div class="area-content">
         <header class="area-intro"><h1 id="workspace-title">Disponibilità</h1></header>
@@ -43,14 +44,14 @@
             <button type="button" role="tab" id="richieste-tab-avvisi" aria-controls="richieste-view-avvisi" aria-selected="false" tabindex="-1" data-vista="avvisi">Avvisi</button>
         </div>
         <div role="tabpanel" id="richieste-view-assegnazioni" aria-labelledby="richieste-tab-assegnazioni" tabindex="0">
-            <div class="panel-heading"><h2 class="sr-only">Richieste ricevute</h2><button class="btn btn-secondary btn-sm" type="button" data-aggiorna="avvisi">Aggiorna contatti</button></div>
+            <div class="panel-heading"><h2 class="sr-only">Richieste ricevute</h2><button class="btn btn-ghost btn-sm btn-aggiorna" type="button" data-aggiorna="avvisi" aria-label="Aggiorna contatti" title="Aggiorna contatti"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#refresh"></use></svg><span>Aggiorna</span></button></div>
             <p id="stato-disponibilita" class="picus-meta" role="status"></p>
             <div class="picus-list" id="assegnazioni"></div>
         </div>
         <div role="tabpanel" id="richieste-view-avvisi" aria-labelledby="richieste-tab-avvisi" tabindex="0" hidden>
             <div class="panel-heading">
                 <h2 class="picus-card-title">Avvisi di annullamento</h2>
-                <button class="btn btn-secondary btn-sm" type="button" data-aggiorna="annullamenti">Aggiorna avvisi</button>
+                <button class="btn btn-ghost btn-sm btn-aggiorna" type="button" data-aggiorna="annullamenti" aria-label="Aggiorna avvisi" title="Aggiorna avvisi"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#refresh"></use></svg><span>Aggiorna</span></button>
             </div>
             <div class="picus-list" id="avvisi-annullamento" aria-live="polite"></div>
         </div>
@@ -92,15 +93,15 @@
 </form>
 </div>
 <div role="tabpanel" id="scheda-view-inviate" aria-labelledby="scheda-tab-inviate" tabindex="0" hidden>
-<div class="panel-heading"><h2 class="picus-card-title">Schede inviate</h2><button class="btn btn-secondary btn-sm" type="button" id="schede-mie-aggiorna">Aggiorna storico</button></div>
+<div class="panel-heading"><h2 class="picus-card-title">Schede inviate</h2><button class="btn btn-ghost btn-sm btn-aggiorna" type="button" id="schede-mie-aggiorna" aria-label="Aggiorna storico" title="Aggiorna storico"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#refresh"></use></svg><span>Aggiorna</span></button></div>
 <p class="picus-esito" id="schede-mie-esito" role="status"></p>
 <div class="picus-list" id="schede-mie" aria-live="polite"></div>
-<details th:replace="~{fragments/anteprime :: rettificaTrimestrale}"></details>
+<template id="rettifica-scheda"><div th:replace="~{fragments/anteprime :: rettificaTrimestrale}"></div></template>
 </div>
 </div>
 </section>
 <section class="area-panel" id="sicurezza" tabindex="-1" aria-label="Sicurezza account" hidden>
-    <details th:replace="~{fragments/anteprime :: sicurezzaAccount}"></details>
+    <section th:replace="~{fragments/anteprime :: sicurezzaAccount}"></section>
 </section>
     </div>
 </main>
