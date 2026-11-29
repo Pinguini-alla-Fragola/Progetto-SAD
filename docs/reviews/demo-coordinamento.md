@@ -42,29 +42,40 @@ Al termine arresta anche Mailpit.
 docker compose -f docker-compose.yml -f docker-compose.mailpit.yml --profile mailpit -p picus-demo-coordinamento down
 ```
 
-### Caricare le OPT per la mappa
+### Simulare un anno di utilizzo
 
-Il flag `--dati-fittizi` aggiunge 450 OPT attive in altrettanti comuni delle
-cinque province campane. Tutte offrono `M01` e, se attiva nel catalogo,
-una seconda misura a rotazione.
+Il flag `--dati-fittizi` carica la [simulazione Campania](../../scripts/db/demo-opt-mappa.sql):
 
-```console
-python scripts/demo_coordinamento.py --dati-fittizi
-```
-
-Per avviare anche la casella email locale, combina i due flag.
+- 450 OPT in 200 comuni delle cinque province e 60 operatori distribuiti sul territorio.
+- Circa 6.500 richieste nell’ultimo anno, con pratiche da lavorare, interpelli,
+  appuntamenti in presenza e a distanza, rifiuti e annullamenti.
+- Avvisi operativi e 48 comunicazioni del Banco, con allegati e riscontri sia
+  confermati sia mancanti.
+- Quattro trimestri conclusi di schede Operatore e conteggi OPT. Su `M01`,
+  la somma di `PERSONE_RAGGIUNTE` nei quattro trimestri è 230.000. I conteggi
+  rappresentano dichiarazioni delle OPT e possono comprendere persone già
+  conteggiate in altri periodi o su altre misure.
 
 ```console
 python scripts/demo_coordinamento.py --mailpit --dati-fittizi
 ```
 
-Per vedere le OPT compatibili sulla mappa, invia una richiesta per `M01` con
-l’account OPT A e prendila in carico come Banco. La mappa applica i filtri
-territoriali della richiesta. Prova richieste in comuni diversi per verificare
-la distribuzione dei candidati.
+Usa la password `PICUS_DEMO_PASSWORD` per questi percorsi:
 
-I dati restano nel volume della demo fra un avvio e l’altro. Puoi ripetere il
-comando con il flag senza duplicare le OPT o le loro offerte.
+| Account | Percorso |
+| --- | --- |
+| `banco@picus.test` | Filtra la coda per stato, apri una pratica presa in carico e visualizza i candidati sulla mappa. Controlla i riscontri mancanti e il riepilogo dei quattro trimestri conclusi. |
+| `opt-a@picus.test` | Apri le richieste già presenti, consulta un accordo e conferma una comunicazione ricevuta. |
+| `opt-mappa-001@example.invalid` | Consulta la cronologia, le offerte e i conteggi trimestrali di una OPT del dataset. Sono disponibili anche le OPT `002` e `003`. |
+| `operatore@picus.test` | Apri gli avvisi operativi e consulta le schede trimestrali. Sono disponibili anche gli account da `operatore-demo-01@example.invalid` a `operatore-demo-03@example.invalid`. |
+
+Gli avvisi e le comunicazioni dello storico compaiono nell’app. Mailpit mostra
+le email generate dalle azioni che esegui durante la prova.
+
+I dati restano nel volume della demo. Ripetere l’avvio conserva le modifiche
+fatte durante le prove. Se il volume contiene già la fixture precedente delle
+450 OPT, il primo avvio con la simulazione aggiorna la loro distribuzione
+preservando gli account e i riferimenti esistenti.
 
 ## Riprodurre il percorso
 

@@ -50,13 +50,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mailpit", action="store_true", help="Avvia anche la casella email locale.")
     parser.add_argument(
-        "--dati-fittizi", action="store_true", help="Carica anche 450 OPT sintetiche per la mappa."
+        "--dati-fittizi", action="store_true", help="Carica una simulazione di utilizzo PICUS in Campania."
     )
     opzioni = parser.parse_args()
     cartella_fixture = RADICE / "scripts/db"
     try:
         sql = (cartella_fixture / "demo-coordinamento.sql").read_bytes()
-        sql_mappa = (cartella_fixture / "demo-opt-mappa.sql").read_bytes() if opzioni.dati_fittizi else None
+        sql_simulazione = (cartella_fixture / "demo-opt-mappa.sql").read_bytes() if opzioni.dati_fittizi else None
     except OSError as errore:
         print(f"Impossibile leggere i dati della demo: {errore}", file=sys.stderr)
         return 1
@@ -66,9 +66,9 @@ def main():
         print("Attendo l'avvio di PICUS e degli account demo...", flush=True)
         attendi_demo()
         compose(*PSQL, input=sql, timeout=30)
-        if sql_mappa is not None:
-            print("Carico le 450 OPT sintetiche per la mappa...", flush=True)
-            compose(*PSQL, input=sql_mappa, timeout=30)
+        if sql_simulazione is not None:
+            print("Carico la simulazione Campania con OPT, richieste, avvisi e monitoraggio...", flush=True)
+            compose(*PSQL, input=sql_simulazione, timeout=120)
     except FileNotFoundError:
         print("Docker non trovato. Installa e avvia Docker con Docker Compose.", file=sys.stderr)
         return 1
