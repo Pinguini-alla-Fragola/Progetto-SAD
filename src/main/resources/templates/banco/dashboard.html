@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="it" xmlns:th="http://www.thymeleaf.org">
 <head>
+    <script src="/js/avvio-area.js"></script>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Area Banco · PICUS</title>
@@ -34,15 +35,9 @@
 <main id="contenuto" class="picus-container area" tabindex="-1">
     <nav class="area-nav" id="workspace-sidebar" aria-label="Sezioni dell’area di lavoro">
         <p class="workspace-mobile-role">Area Banco</p>
-        <a href="#panoramica"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#home"></use></svg><span>Panoramica</span></a>
-        <a href="#richieste"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#requests"></use></svg><span>Richieste</span></a>
-        <a href="#utenze"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#people"></use></svg><span>Utenze</span></a>
-        <a href="#catalogo"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#book"></use></svg><span>Catalogo</span></a>
-        <a href="#comunicazioni"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#mail"></use></svg><span>Comunicazioni</span></a>
-        <a href="#rendicontazione"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#chart"></use></svg><span>Monitoraggio</span></a>
-        <a href="#impostazioni"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#settings"></use></svg><span>Impostazioni</span></a>
-        <div class="area-nav-brand" aria-hidden="true"><strong>PICUS</strong><p>Coordinare le risorse.<br> Accompagnare le persone.</p></div>
+        <th:block th:replace="~{fragments/layout :: vociMenu('banco', '')}"></th:block>
     </nav>
+    <script src="/js/avvio-menu.js"></script>
     <div class="area-content">
         <header class="area-intro"><h1 id="workspace-title">Richieste</h1></header>
         <p id="area-esito" class="picus-esito" role="status"></p>
@@ -285,9 +280,12 @@
         </section>
         <section class="area-panel" id="comunicazioni" tabindex="-1" aria-label="Comunicazioni">
             <div class="workspace-tabs" data-tabs><div class="tab-list" role="tablist" aria-label="Comunicazioni">
+                <span class="tab-gruppo" role="presentation">Comunicazioni</span>
                 <button type="button" role="tab" id="comunicazioni-tab-scrivi" aria-controls="comunicazioni-view-scrivi" aria-selected="true" tabindex="0">Nuova comunicazione</button>
-                <button type="button" role="tab" id="comunicazioni-tab-inviate" aria-controls="comunicazioni-view-inviate" aria-selected="false" tabindex="-1">Inviate</button>
-                <button type="button" role="tab" id="comunicazioni-tab-promemoria" aria-controls="comunicazioni-view-promemoria" aria-selected="false" tabindex="-1">Promemoria scheda</button>
+                <button type="button" role="tab" id="comunicazioni-tab-inviate" aria-controls="comunicazioni-view-inviate" aria-selected="false" tabindex="-1">Comunicazioni inviate</button>
+                <span class="tab-gruppo tab-gruppo-separato" role="presentation">Promemoria</span>
+                <button type="button" role="tab" id="comunicazioni-tab-promemoria" aria-controls="comunicazioni-view-promemoria" aria-selected="false" tabindex="-1">Nuovo promemoria</button>
+                <button type="button" role="tab" id="comunicazioni-tab-promemoria-inviati" aria-controls="comunicazioni-view-promemoria-inviati" aria-selected="false" tabindex="-1">Promemoria inviati</button>
             </div>
                 <div role="tabpanel" id="comunicazioni-view-scrivi" aria-labelledby="comunicazioni-tab-scrivi" tabindex="0">
                     <header class="vista-testata"><h2>Nuova comunicazione</h2><div class="picus-actions"></div></header>
@@ -295,7 +293,7 @@
                         <fieldset class="campi-form modulo modulo-messaggio" disabled>
                             <fieldset class="modulo-riquadro"><legend class="sr-only">Messaggio</legend><div class="modulo-campi modulo-campi-uno">
                                 <label class="campo">Oggetto (facoltativo)<input class="form-control" name="titolo" type="text" maxlength="150" data-character-count></label>
-                                <label class="campo">Testo<textarea class="form-control testo-messaggio" name="contenuto" rows="10" maxlength="10000" required></textarea></label>
+                                <label class="campo">Testo<textarea class="form-control testo-messaggio" name="contenuto" rows="7" maxlength="10000" required></textarea></label>
                                 <label class="area-file area-file-bassa"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#clip"></use></svg><span><strong>Allega file</strong> PDF, PNG, JPEG o testo, fino a 5</span><input class="form-control" name="files" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.txt"></label>
                             </div></fieldset>
                             <fieldset class="modulo-riquadro"><legend>Destinatari</legend>
@@ -318,15 +316,19 @@
                     </form>
                 </div>
                 <div role="tabpanel" id="comunicazioni-view-inviate" aria-labelledby="comunicazioni-tab-inviate" tabindex="0" hidden>
-                    <header class="vista-testata"><h2>Inviate <span class="vista-conteggio" data-conteggio="messaggi"></span></h2><div class="picus-actions"></div></header>
+                    <header class="vista-testata"><h2>Comunicazioni inviate <span class="vista-conteggio" data-conteggio="messaggi"></span></h2><div class="picus-actions"></div></header>
                     <div class="picus-list" id="messaggi" aria-live="polite"></div>
                 </div>
                 <div role="tabpanel" id="comunicazioni-view-promemoria" aria-labelledby="comunicazioni-tab-promemoria" tabindex="0" hidden>
-                    <header class="vista-testata"><h2>Promemoria scheda trimestrale</h2><div class="picus-actions"></div></header>
+                    <header class="vista-testata"><h2>Nuovo promemoria</h2><div class="picus-actions"></div></header>
                     <form id="comunicazione-promemoria" class="picus-form" method="post">
                         <fieldset class="campi-form modulo modulo-messaggio" disabled>
                             <div class="modulo-colonna">
-                                <fieldset class="modulo-riquadro"><legend>Scheda da ricordare</legend><div class="modulo-campi communication-period">
+                                <fieldset class="modulo-riquadro"><legend>Cosa ricordare</legend><div class="modulo-campi communication-period">
+                                    <div class="campo campo-esteso"><label class="sr-only" for="promemoria-oggetto">Dati da inviare</label><select id="promemoria-oggetto" class="form-control" name="datiRichiesti" required data-scelte="segmenti">
+                                        <option value="SCHEDE">Schede operatori</option>
+                                        <option value="CONTEGGI">Conteggi OPT</option>
+                                    </select></div>
                                     <label class="campo">Anno<input class="form-control" name="anno" type="number" min="2000" max="9999" required></label>
                                     <label class="campo">Trimestre<select class="form-control" name="trimestre" required><option value="1">1º trimestre</option><option value="2">2º trimestre</option><option value="3">3º trimestre</option><option value="4">4º trimestre</option></select></label>
                                     <label class="campo campo-esteso">Da inviare entro<input class="form-control" name="scadenza" type="date" max="9999-12-31" required></label>
@@ -334,11 +336,12 @@
                                 <fieldset class="modulo-riquadro"><legend>Destinatari</legend>
                                     <div class="campo"><label class="sr-only" for="promemoria-destinatari">Invia a</label><select id="promemoria-destinatari" class="form-control" name="destinatariTipo" required data-scelte="schede">
                                         <option value="TUTTI_GLI_OPERATORI">Tutti gli operatori</option>
+                                        <option value="SENZA_SCHEDA">Chi non ha inviato la scheda</option>
                                         <option value="GRUPPO_OPERATORI">Un gruppo di operatori</option>
                                     </select></div>
                                     <fieldset class="campo-scelte" data-destinatari data-gruppo hidden disabled>
-                                        <legend>Scegli gli operatori</legend>
-                                        <div class="picus-choices" data-cerca="Cerca un operatore" data-genere="m"></div>
+                                        <legend data-gruppo-titolo>Scegli gli operatori</legend>
+                                        <div class="picus-choices" data-cerca="Cerca un account" data-genere="m"></div>
                                     </fieldset>
                                 </fieldset>
                             </div>
@@ -356,6 +359,10 @@
                             </div>
                         </fieldset>
                     </form>
+                </div>
+                <div role="tabpanel" id="comunicazioni-view-promemoria-inviati" aria-labelledby="comunicazioni-tab-promemoria-inviati" tabindex="0" hidden>
+                    <header class="vista-testata"><h2>Promemoria inviati <span class="vista-conteggio" data-conteggio="promemoria-inviati"></span></h2><div class="picus-actions"></div></header>
+                    <div class="picus-list" id="promemoria-inviati" aria-live="polite"></div>
                 </div>
             </div>
         </section>
@@ -396,6 +403,7 @@
         </section>
     </div>
 </main>
+<script src="/js/prima-vista.js"></script>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>
 </html>

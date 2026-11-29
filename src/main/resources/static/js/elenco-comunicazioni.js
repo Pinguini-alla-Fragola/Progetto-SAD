@@ -54,7 +54,9 @@ export function ultimaRichiesta() {
  */
 export class ElencoComunicazioni {
 
-    constructor(contenitore, { banco }) {
+    /** Con «genere» l’elenco delle inviate contiene solo le comunicazioni o solo i promemoria. */
+    constructor(contenitore, { banco, genere = '' }) {
+        this.genere = genere;
         this.contenitore = contenitore;
         this.banco = banco;
         this.pagina = 0;
@@ -85,7 +87,7 @@ export class ElencoComunicazioni {
         const stato = el('div', null, 'list-state');
         stato.append(this.riepilogo);
         strumenti.append(this.azzera);
-        this.conteggio = document.querySelector?.('[data-conteggio="messaggi"]');
+        this.conteggio = document.querySelector?.('[data-conteggio="' + this.contenitore.id + '"]');
 
         this.voci = el('div', null, 'list-items');
         this.voci.setAttribute('role', 'list');
@@ -115,6 +117,7 @@ export class ElencoComunicazioni {
 
     parametri() {
         const parametri = new URLSearchParams({ pagina: String(this.pagina) });
+        if (this.genere) parametri.set('genere', this.genere);
         const testo = this.ricerca.value.trim();
         if (testo) parametri.set('testo', testo);
         for (const { scelta } of this.filtri) {
@@ -165,12 +168,13 @@ export class ElencoComunicazioni {
         }));
         const filtrato = Boolean(this.ricerca.value.trim()) || this.filtri.some(({ scelta }) => scelta.value);
         const primo = pagina * dimensione + 1;
-        const conteggio = `${totale} ${totale === 1 ? 'comunicazione' : 'comunicazioni'}`;
+        const nome = this.genere === 'promemoria' ? 'promemoria' : totale === 1 ? 'comunicazione' : 'comunicazioni';
+        const conteggio = `${totale} ${nome}`;
         this.riepilogo.textContent = totale
             ? (pagineTotali > 1 ? `${primo}–${primo + elementi.length - 1} di ${conteggio}` : conteggio)
             : '';
         if (this.conteggio) this.conteggio.textContent = String(totale);
-        this.vuoto.textContent = filtrato ? 'Nessun risultato con questi filtri.' : 'Nessuna comunicazione.';
+        this.vuoto.textContent = filtrato ? 'Nessun risultato con questi filtri.' : this.genere === 'promemoria' ? 'Nessun promemoria inviato.' : 'Nessuna comunicazione.';
         this.vuoto.hidden = totale > 0;
         this.azzera.hidden = !filtrato;
         this.precedente.disabled = pagina === 0;

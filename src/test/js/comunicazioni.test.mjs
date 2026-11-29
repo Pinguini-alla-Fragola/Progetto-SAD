@@ -327,6 +327,9 @@ function simulaServer(t) {
         chiamate.push({ url, metodo, headers: opzioni.headers ?? {}, body: opzioni.body });
         if (metodo === 'GET' && url === '/api/auth/csrf') return Response.json(CSRF);
         if (metodo === 'GET' && url.startsWith('/api/comunicazioni/destinatari?tipo=')) return Response.json(ACCOUNT);
+        if (metodo === 'GET' && url.startsWith('/api/monitoraggio/schede-operatore/ricevute?')) {
+            return Response.json([{ operatoreId: ACCOUNT[0].id }]);
+        }
         if (metodo === 'GET' && /^\/api\/comunicazioni\/(inviate|ricevute)\?/.test(url)) return Response.json(PAGINA_VUOTA);
         if (metodo === 'POST' && url === '/api/comunicazioni') {
             const dati = JSON.parse(await opzioni.body.get('dati').text());
@@ -475,4 +478,37 @@ test('togliere la scadenza nasconde il testo già generato e impedisce l’invio
     assert.equal(messaggio.hidden, true);
     assert.equal(promemoria.querySelector('[data-promemoria-testo]').textContent, '');
     assert.equal(chiamate.some(chiamata => chiamata.metodo === 'POST'), false);
+});
+
+test('il promemoria dei conteggi usa un proprio testo e si rivolge solo alle OPT', async t => {
+    const { promemoria, chiamate } = await moduloPronto(t);
+    const dati = promemoria.elements.datiRichiesti;
+    dati.value = 'CONTEGGI';
+    dati.dispatchEvent({ type: 'change' });
+    impostaPeriodo(promemoria);
+    assert.deepEqual(promemoria.elements.destinatariTipo.querySelectorAll('option').map(opzione => opzione.value),
+        ['TUTTE_LE_OPT', 'GRUPPO_OPT']);
+    const post = await invia(promemoria, chiamate);
+    await verificaInvio(chiamate, post, {
+        titolo: 'Promemoria conteggi trimestrali – 3º trimestre 2026',
+        contenuto: 'Vi ricordiamo di registrare i conteggi del 3º trimestre 2026 entro il 15 ottobre 2026.\n\n'
+            + 'Per assistenza, contattate il Banco.',
+        destinatariTipo: 'TUTTE_LE_OPT', gruppo: null
+    });
+});
+
+test('«Chi non ha inviato la scheda» seleziona solo gli operatori mancanti e invia un normale gruppo', async t => {
+    const { promemoria, chiamate } = await moduloPronto(t);
+    impostaPeriodo(promemoria);
+    const tipo = promemoria.elements.destinatariTipo;
+    tipo.value = 'SENZA_SCHEDA';
+    tipo.dispatchEvent({ type: 'change' });
+    await finche(() => promemoria.querySelectorAll('input[name="gruppo"]').length === 1, 'solo chi manca');
+    assert.equal(promemoria.querySelector('input[name="gruppo"]').checked, true);
+    assert.ok(chiamate.some(({ url }) => url === '/api/monitoraggio/schede-operatore/ricevute?anno=2026&trimestre=3'));
+    const post = await invia(promemoria, chiamate);
+    await verificaInvio(chiamate, post, {
+        titolo: TITOLO_PROMEMORIA, contenuto: TESTO_PROMEMORIA,
+        destinatariTipo: 'GRUPPO_OPERATORI', gruppo: [ACCOUNT[1].id]
+    });
 });
