@@ -374,7 +374,48 @@ export async function initConteggiOpt(area) {
 
     const nodoAvvertenza = mostraOpt => document.getElementById(mostraOpt ? 'riepilogo-opt-avvertenza' : 'conteggi-avvertenza');
 
-    /** Un riquadro per organizzazione: a sinistra le misure, a destra le voci con il loro conteggio. */
+    const crea = (tag, testo, classe) => {
+        const nodo = document.createElement(tag);
+        if (testo != null) nodo.textContent = String(testo);
+        if (classe) nodo.className = classe;
+        return nodo;
+    };
+
+    /** A sinistra le misure, a destra le loro voci con il valore. */
+    const creaTabellaMisure = (misure, etichetta, colonnaValore, classeMisura) => {
+        const tabella = crea('table', null, 'conteggi-tabella');
+        tabella.setAttribute('aria-label', etichetta);
+        const intestazione = crea('thead');
+        const titoli = crea('tr');
+        for (const titolo of ['Misura', 'Voce', colonnaValore]) {
+            const cella = crea('th', titolo);
+            cella.scope = 'col';
+            titoli.append(cella);
+        }
+        intestazione.append(titoli);
+        tabella.append(intestazione);
+        for (const [misuraId, voci] of misure) {
+            const corpo = crea('tbody', null, classeMisura);
+            voci.forEach((voce, indice) => {
+                const riga = crea('tr');
+                if (indice === 0) {
+                    const misura = crea('th', formattaMisura(misuraId));
+                    misura.scope = 'rowgroup';
+                    misura.rowSpan = voci.length;
+                    riga.append(misura);
+                }
+                riga.append(
+                    crea('td', categorie.find(cat => cat.codice === voce.voce)?.descrizione || voce.voce),
+                    crea('td', voce.valore ?? '')
+                );
+                corpo.append(riga);
+            });
+            tabella.append(corpo);
+        }
+        return tabella;
+    };
+
+    /** Un riquadro per organizzazione. */
     const costruisciGruppiOpt = dati => {
         const perOpt = new Map();
         for (const { optId, conteggio } of dati || []) {
@@ -383,50 +424,41 @@ export async function initConteggiOpt(area) {
             if (!misure.has(conteggio.misuraId)) misure.set(conteggio.misuraId, []);
             misure.get(conteggio.misuraId).push(conteggio);
         }
-        const crea = (tag, testo, classe) => {
-            const nodo = document.createElement(tag);
-            if (testo != null) nodo.textContent = String(testo);
-            if (classe) nodo.className = classe;
-            return nodo;
-        };
         return [...perOpt].map(([optId, misure]) => {
             const { principale, dettaglio } = formattaOpt(optId);
             const gruppo = crea('article', null, 'conteggi-gruppo');
             const testata = crea('header');
             testata.append(crea('h3', principale));
             if (dettaglio) testata.append(crea('p', dettaglio, 'picus-meta'));
-            const tabella = crea('table', null, 'conteggi-tabella');
-            tabella.setAttribute('aria-label', 'Conteggi di ' + principale);
-            const intestazione = crea('thead');
-            const titoli = crea('tr');
-            for (const titolo of ['Misura', 'Voce', 'Conteggio']) {
-                const cella = crea('th', titolo);
-                cella.scope = 'col';
-                titoli.append(cella);
-            }
-            intestazione.append(titoli);
-            tabella.append(intestazione);
-            for (const [misuraId, voci] of misure) {
-                const corpo = crea('tbody');
-                voci.forEach((voce, indice) => {
-                    const riga = crea('tr');
-                    if (indice === 0) {
-                        const misura = crea('th', formattaMisura(misuraId));
-                        misura.scope = 'rowgroup';
-                        misura.rowSpan = voci.length;
-                        riga.append(misura);
-                    }
-                    riga.append(
-                        crea('td', categorie.find(cat => cat.codice === voce.voce)?.descrizione || voce.voce),
-                        crea('td', voce.valore ?? '')
-                    );
-                    corpo.append(riga);
-                });
-                tabella.append(corpo);
-            }
-            gruppo.append(testata, tabella);
+            gruppo.append(testata, creaTabellaMisure(misure, 'Conteggi di ' + principale, 'Conteggio'));
             return listRow(gruppo, { filters: { misura: [...misure.keys()].map(formattaMisura) } });
         });
+    };
+
+    /**
+     * Somma i conteggi dichiarati dalle OPT, distinti per misura e voce: le voci si sovrappongono e non si sommano
+     * tra loro. BigInt mantiene esatti anche i valori ricevuti come testo.
+     */
+    const renderTotaliOpt = dati => {
+        const contenitore = document.getElementById('riepilogo-opt-totali');
+        if (!contenitore) return;
+        const misure = new Map();
+        for (const { conteggio: { misuraId, voce, valore } } of dati || []) {
+            if (!misure.has(misuraId)) misure.set(misuraId, new Map());
+            const voci = misure.get(misuraId);
+            voci.set(voce, (voci.get(voce) ?? 0n) + BigInt(valore));
+        }
+        if (misure.size === 0) {
+            contenitore.replaceChildren(crea('p', 'Nessun conteggio registrato per il periodo selezionato.', 'picus-empty'));
+        } else {
+            const ordinate = [...misure]
+                .sort(([a], [b]) => formattaMisura(a).localeCompare(formattaMisura(b), 'it'))
+                .map(([misuraId, voci]) => [misuraId, [...voci].map(([voce, valore]) => ({ voce, valore }))]);
+            const riquadro = crea('div', null, 'conteggi-gruppo');
+            riquadro.append(creaTabellaMisure(ordinate, 'Totali per misura e voce', 'Totale', 'totali-misura'));
+            contenitore.replaceChildren(riquadro);
+        }
+        contenitore.hidden = false;
     };
 
     const renderRigheConteggi = (listaEl, dati, mostraOpt, periodo, avvisiFallback = {}) => {
@@ -479,7 +511,10 @@ export async function initConteggiOpt(area) {
             esito.textContent = '';
             riprova.hidden = true;
             lista.hidden = true;
-            if (!mostraOpt) {
+            if (mostraOpt) {
+                const totali = document.getElementById('riepilogo-opt-totali');
+                if (totali) totali.hidden = true;
+            } else {
                 const rettifica = document.getElementById('rettifica-conteggi');
                 if (rettifica) rettifica.hidden = true;
             }
@@ -525,6 +560,7 @@ export async function initConteggiOpt(area) {
                 if (richiesta !== progressivo) return;
                 renderRigheConteggi(lista, dati, mostraOpt, periodo, { catalogoNonAggiornato, misureNonRisolte });
                 lista.hidden = false;
+                if (mostraOpt) renderTotaliOpt(dati);
             } catch (err) {
                 if (richiesta !== progressivo) return;
                 esito.textContent = err.message;

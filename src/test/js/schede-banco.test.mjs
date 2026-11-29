@@ -133,7 +133,8 @@ async function setupDom(t, fetchHandler, extraOps = []) {
     const esito = getOrCreate('riepilogo-schede-esito');
     const riprova = getOrCreate('riepilogo-schede-riprova', 'button');
     riprova.hidden = true;
-    root.append(form, esito, riprova, lista);
+    const totali = getOrCreate('riepilogo-schede-totali');
+    root.append(form, esito, riprova, lista, totali);
 
     const doc = {
         activeElement: null,
@@ -159,7 +160,7 @@ async function setupDom(t, fetchHandler, extraOps = []) {
     modUrl.searchParams.set('test', String(Math.random()));
     await import(modUrl);
 
-    return { form, annoIn, trimIn, submitBtn, lista, esito, riprova };
+    return { form, annoIn, trimIn, submitBtn, lista, totali, esito, riprova };
 }
 
 test('mostra omonimi senza email, Long.MAX_VALUE nel dettaglio da JSON grezzo, zeri e aggiorna rubrica senza reload', async t => {
@@ -222,8 +223,11 @@ test('mostra omonimi senza email, Long.MAX_VALUE nel dettaglio da JSON grezzo, z
     assert.match(txt, /ID account op-2/);
     assert.match(txt, /Account revocato/);
     assert.doesNotMatch(txt, /segreto1@picus\.test/);
-    assert.match(txt, /9007199254740993/);
-    assert.match(txt, /minori0/);
+    assert.doesNotMatch(txt, /9007199254740993|Voce dichiarata/);
+    assert.equal(ui.totali.hidden, false);
+    assert.match(ui.totali.textContent, /1º trimestre 2025, 4 schede ricevute/);
+    assert.match(ui.totali.textContent, /9007199254740993/);
+    assert.match(ui.totali.textContent, /minori0/);
 
     const toggles = ui.lista.querySelectorAll('button').filter(b => b.textContent === 'Apri scheda');
     assert.equal(toggles.length, 4);
@@ -252,12 +256,13 @@ test('distingue assenza schede da schede presenti senza voci rendicontabili', as
 
     await ui.form.dispatch('submit');
     assert.match(ui.lista.textContent, /Nessuna scheda ricevuta per il trimestre selezionato/);
-    assert.doesNotMatch(ui.lista.textContent, /nessuna voce rendicontabile/);
+    assert.match(ui.totali.textContent, /Nessuna scheda ricevuta per il trimestre selezionato/);
+    assert.doesNotMatch(ui.totali.textContent, /nessuna voce rendicontabile/);
 
     modo = 'senza-voci';
     await ui.form.dispatch('submit');
     assert.match(ui.lista.textContent, /Mario Rossi/);
-    assert.match(ui.lista.textContent, /nessuna voce rendicontabile nei totali/);
+    assert.match(ui.totali.textContent, /nessuna voce rendicontabile nei totali/);
 });
 
 test('scarta risposte tardive di riepilogo e dettaglio al cambio periodo e gestisce 401/503', async t => {
@@ -281,11 +286,12 @@ test('scarta risposte tardive di riepilogo e dettaglio al cambio periodo e gesti
     ui.trimIn.value = '2';
     await ui.form.dispatch('input');
     assert.equal(ui.lista.hidden, true);
+    assert.equal(ui.totali.hidden, true);
     assert.equal(ui.submitBtn.disabled, false);
     await ui.form.dispatch('submit');
     p1.resolve(Response.json({ schede: [{ id: 'sch-1', operatoreId: 'op-1', trimestre: { anno: 2025, numero: 1 }, inviataIl: '2025-04-02T09:00:00Z' }], conteggi: { donne: '999' } }));
     await f1;
-    assert.doesNotMatch(ui.lista.textContent, /999/);
+    assert.doesNotMatch(ui.totali.textContent, /999/);
     assert.match(ui.lista.textContent, /Account revocato/);
 
     const toggle = ui.lista.querySelectorAll('button').find(b => b.textContent === 'Apri scheda');

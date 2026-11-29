@@ -183,3 +183,15 @@ if (monitoraggio) {
     window.addEventListener('hashchange', avvia);
     window.addEventListener('load', () => setTimeout(avvia, 400));
 }
+
+/* Elenco e totali condividono periodo ed esito: il blocco segue la vista aperta, comunque la si raggiunga. */
+for (const blocco of document.querySelectorAll('[data-periodo-condiviso]')) {
+    const viste = blocco.dataset.periodoCondiviso.split(' ').map(byId);
+    const segui = () => {
+        const aperta = viste.find(vista => !vista.hidden);
+        if (aperta && !aperta.contains(blocco)) aperta.querySelector('.vista-testata').after(blocco);
+    };
+    const osservatore = new MutationObserver(segui);
+    for (const vista of viste) osservatore.observe(vista, { attributes: true, attributeFilter: ['hidden'] });
+    segui();
+}

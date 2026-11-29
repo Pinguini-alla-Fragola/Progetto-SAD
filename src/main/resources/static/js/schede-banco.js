@@ -93,9 +93,10 @@ function renderDettaglioScheda(contenitore, scheda) {
 export function initSchedeBanco() {
     const form = document.getElementById('riepilogo-schede');
     const lista = document.getElementById('riepilogo-schede-lista');
+    const totali = document.getElementById('riepilogo-schede-totali');
     const esito = document.getElementById('riepilogo-schede-esito');
     const riprova = document.getElementById('riepilogo-schede-riprova');
-    if (!form || !lista || !esito || !riprova) return;
+    if (!form || !lista || !totali || !esito || !riprova) return;
     if (form.dataset?.schedeBancoAttivo === 'true') return;
     if (form.dataset) form.dataset.schedeBancoAttivo = 'true';
 
@@ -124,8 +125,10 @@ export function initSchedeBanco() {
     const pulisciRisultati = () => {
         mostraEsito('');
         riprova.hidden = true;
-        lista.hidden = true;
-        lista.replaceChildren();
+        for (const vista of [lista, totali]) {
+            vista.hidden = true;
+            vista.replaceChildren();
+        }
         dettagliCache.clear();
         pulisciCampiErrati();
     };
@@ -134,7 +137,7 @@ export function initSchedeBanco() {
         const schede = Array.isArray(riepilogo?.schede) ? riepilogo.schede : [];
         const conteggi = riepilogo?.conteggi && typeof riepilogo.conteggi === 'object' ? riepilogo.conteggi : {};
 
-        const intestazionePeriodo = el(
+        const intestazionePeriodo = () => el(
             'p',
             `${trimestre}º trimestre ${anno}, ${schede.length} ${schede.length === 1 ? 'scheda ricevuta' : 'schede ricevute'}`,
             'monitoraggio-periodo'
@@ -142,9 +145,8 @@ export function initSchedeBanco() {
 
         const boxLista = el('div', null, 'report-results');
         boxLista.id = `${lista.id}-risultati`;
-        const boxTotali = el('section', null, 'report-summary');
 
-        lista.replaceChildren(intestazionePeriodo, boxLista, boxTotali);
+        lista.replaceChildren(intestazionePeriodo(), boxLista);
 
         const righe = schede.map(sintesi => {
             const op = operatori.get(sintesi.operatoreId);
@@ -239,30 +241,24 @@ export function initSchedeBanco() {
         });
 
         const vociTotali = Object.entries(conteggi).sort(([a], [b]) => a.localeCompare(b, 'it'));
+        totali.replaceChildren(intestazionePeriodo());
         if (schede.length === 0) {
-            boxTotali.hidden = true;
+            totali.append(el('p', 'Nessuna scheda ricevuta per il trimestre selezionato.', 'picus-empty'));
+        } else if (vociTotali.length === 0) {
+            totali.append(el(
+                'p',
+                'Schede ricevute presenti per il trimestre selezionato, ma nessuna voce rendicontabile nei totali.',
+                'picus-empty'
+            ));
         } else {
-            boxTotali.hidden = false;
-            boxTotali.append(
-                el('h3', 'Totali del trimestre'),
-                el(
-                    'p',
-                    'Totali per voce: una persona può rientrare in più voci.',
-                    'picus-meta'
-                )
+            const riquadro = el('section', null, 'report-summary');
+            riquadro.append(
+                el('p', 'Totali per voce: una persona può rientrare in più voci.', 'picus-meta'),
+                tabellaConteggi(['Voce dichiarata', 'Totale dichiarato'], vociTotali)
             );
-            if (vociTotali.length === 0) {
-                boxTotali.append(
-                    el(
-                        'p',
-                        'Schede ricevute presenti per il trimestre selezionato, ma nessuna voce rendicontabile nei totali.',
-                        'picus-empty'
-                    )
-                );
-            } else {
-                boxTotali.append(tabellaConteggi(['Voce dichiarata', 'Totale dichiarato'], vociTotali));
-            }
+            totali.append(riquadro);
         }
+        totali.hidden = false;
         lista.hidden = false;
     };
 

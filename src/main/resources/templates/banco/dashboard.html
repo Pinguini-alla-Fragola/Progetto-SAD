@@ -368,33 +368,49 @@
         </section>
         <section class="area-panel" id="rendicontazione" tabindex="-1" aria-label="Monitoraggio">
             <div class="workspace-tabs" data-tabs><div class="tab-list" role="tablist" aria-label="Monitoraggio">
-                <button type="button" role="tab" id="monitoraggio-tab-schede" aria-controls="monitoraggio-view-schede" aria-selected="true" tabindex="0">Schede operatori</button>
-                <button type="button" role="tab" id="monitoraggio-tab-opt" aria-controls="monitoraggio-view-opt" aria-selected="false" tabindex="-1">Conteggi OPT</button>
+                <span class="tab-gruppo" role="presentation">Schede operatori</span>
+                <button type="button" role="tab" id="monitoraggio-tab-schede" aria-controls="monitoraggio-view-schede" aria-selected="true" tabindex="0">Schede ricevute</button>
+                <button type="button" role="tab" id="monitoraggio-tab-schede-totali" aria-controls="monitoraggio-view-schede-totali" aria-selected="false" tabindex="-1"><span>Totali<span class="tab-contesto"> schede</span></span></button>
+                <span class="tab-gruppo tab-gruppo-separato" role="presentation">Conteggi OPT</span>
+                <button type="button" role="tab" id="monitoraggio-tab-opt" aria-controls="monitoraggio-view-opt" aria-selected="false" tabindex="-1">Conteggi ricevuti</button>
+                <button type="button" role="tab" id="monitoraggio-tab-opt-totali" aria-controls="monitoraggio-view-opt-totali" aria-selected="false" tabindex="-1"><span>Totali<span class="tab-contesto"> conteggi</span></span></button>
             </div>
                 <div role="tabpanel" id="monitoraggio-view-schede" aria-labelledby="monitoraggio-tab-schede" tabindex="0">
                     <header class="vista-testata"><h2>Schede degli operatori</h2><div class="picus-actions"></div></header>
+                    <div data-periodo-condiviso="monitoraggio-view-schede monitoraggio-view-schede-totali">
                     <form id="riepilogo-schede" class="periodo" method="post" novalidate><fieldset class="campi-form">
                         <div class="periodo-gruppo"><label class="campo">Trimestre<select class="form-control" name="trimestre" required><option value="1">1º trimestre</option><option value="2">2º trimestre</option><option value="3">3º trimestre</option><option value="4">4º trimestre</option></select></label>
                         <label class="campo">Anno<input class="form-control" name="anno" type="number" required min="2000" max="9999" data-anno></label></div>
-                        <button class="btn btn-primary" type="submit">Mostra le schede</button>
+                        <button class="btn btn-primary" type="submit">Mostra</button>
                     </fieldset></form>
                 <p class="picus-esito" id="riepilogo-schede-esito" role="status"></p>
-                <button class="btn btn-secondary btn-sm" id="riepilogo-schede-riprova" type="button" aria-controls="riepilogo-schede-lista" hidden>Riprova la consultazione</button>
+                <button class="btn btn-secondary btn-sm" id="riepilogo-schede-riprova" type="button" aria-controls="riepilogo-schede-lista riepilogo-schede-totali" hidden>Riprova la consultazione</button>
+                    </div>
                 <div class="picus-list" id="riepilogo-schede-lista" aria-live="polite"></div>
+                </div>
+                <div role="tabpanel" id="monitoraggio-view-schede-totali" aria-labelledby="monitoraggio-tab-schede-totali" tabindex="0" hidden>
+                    <header class="vista-testata"><h2>Totali delle schede</h2><div class="picus-actions"></div></header>
+                    <div id="riepilogo-schede-totali" aria-live="polite" hidden></div>
                 </div>
                 <div role="tabpanel" id="monitoraggio-view-opt" aria-labelledby="monitoraggio-tab-opt" tabindex="0" hidden>
                     <header class="vista-testata"><h2>Conteggi delle OPT</h2><div class="picus-actions"></div></header>
+                    <div data-periodo-condiviso="monitoraggio-view-opt monitoraggio-view-opt-totali">
                     <form id="riepilogo-opt" class="periodo">
                         <fieldset class="periodo-gruppo"><legend>Da</legend><label class="campo">Trimestre<select class="form-control" name="trimestre" required><option value="1">1º trimestre</option><option value="2">2º trimestre</option><option value="3">3º trimestre</option><option value="4">4º trimestre</option></select></label>
                         <label class="campo">Anno<input class="form-control" name="anno" type="number" required min="2000" max="2100" data-anno></label></fieldset>
                         <fieldset class="periodo-gruppo"><legend>A <small>facoltativo</small></legend><label class="campo">Trimestre<select class="form-control" name="trimestreFine"><option value="">Nessuno</option><option value="1">1º trimestre</option><option value="2">2º trimestre</option><option value="3">3º trimestre</option><option value="4">4º trimestre</option></select></label>
                         <label class="campo">Anno<input class="form-control" name="annoFine" type="number" min="2000" max="2100"></label></fieldset>
-                        <button class="btn btn-primary" type="submit">Mostra i conteggi</button>
+                        <button class="btn btn-primary" type="submit">Mostra</button>
                     </form>
                 <p class="picus-esito" id="riepilogo-opt-esito" role="status"></p>
-                <button class="btn btn-secondary btn-sm" id="riepilogo-opt-riprova" type="button" aria-controls="riepilogo-opt-lista" hidden>Riprova la consultazione</button>
+                <button class="btn btn-secondary btn-sm" id="riepilogo-opt-riprova" type="button" aria-controls="riepilogo-opt-lista riepilogo-opt-totali" hidden>Riprova la consultazione</button>
                 <p class="picus-meta conteggi-avvertenza" id="riepilogo-opt-avvertenza" role="status" hidden></p>
+                    </div>
                 <div class="picus-list" id="riepilogo-opt-lista" aria-live="polite"></div>
+                </div>
+                <div role="tabpanel" id="monitoraggio-view-opt-totali" aria-labelledby="monitoraggio-tab-opt-totali" tabindex="0" hidden>
+                    <header class="vista-testata"><h2>Totali dei conteggi</h2><div class="picus-actions"></div></header>
+                    <div id="riepilogo-opt-totali" aria-live="polite" hidden></div>
                 </div>
             </div>
         </section>

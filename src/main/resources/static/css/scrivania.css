@@ -50,6 +50,7 @@ body[data-area] { --sidebar-width: 14rem; --workspace-gutter: 1.5rem; }
     .area-panel .tab-list [role="tab"]:hover { background: var(--color-ground); }
     .area-panel .tab-list [role="tab"][aria-selected="true"] { background: var(--color-mist); }
     .area-panel .tab-list [aria-selected="true"]::after { content: none; }
+    .tab-contesto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .tab-gruppo { display: block; padding: 1.25rem .75rem .375rem; color: var(--color-slate-600); font-size: .8125rem; }
     .tab-gruppo:first-child { padding-top: .25rem; }
     .tab-gruppo-separato { margin-top: 1rem; border-top: 1px solid var(--color-slate-300); }
