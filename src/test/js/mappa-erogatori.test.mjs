@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { geoArea, geoMercator, geoPath } from '../../main/resources/static/js/vendor/d3-geo.js';
-import { avviaMappaErogatori, calcolaAdiacenzeComuni, classificaComuneSuMappa } from '../../main/resources/static/js/mappa-erogatori.js';
+import { avviaMappaErogatori, calcolaAdiacenzeComuni, calcolaConfini, classificaComuneSuMappa } from '../../main/resources/static/js/mappa-erogatori.js';
 import { avviaCoordinamento } from '../../main/resources/static/js/richieste-area.js';
 
 const GEOJSON_REALE = JSON.parse(
@@ -724,4 +724,68 @@ test('errore caricamento dati stradali lascia intatti confine comunale, filtro e
     assert.equal(idMap.get('mappa-strato-strade').children.length, 2);
     assert.equal(idMap.get('mappa-strato-strade').getAttribute('data-comune-istat'), '061094');
     assert.equal(idMap.get('mappa-stato-strade').hidden, true);
+});
+
+test('confini: la costa appartiene a un solo comune, i confini provinciali a comuni di province diverse', () => {
+    const quadrato = (x, siglaProvincia) => ({
+        properties: { siglaProvincia },
+        geometry: { type: 'Polygon', coordinates: [[[x, 0], [x + 1, 0], [x + 1, 1], [x, 1], [x, 0]]] }
+    });
+    const { esterni, province } = calcolaConfini({ features: [quadrato(0, 'NA'), quadrato(1, 'NA'), quadrato(2, 'CE')] });
+    assert.equal(esterni.coordinates.length, 8);
+    assert.deepEqual(province.coordinates, [[[2, 0], [2, 1]]]);
+});
+
+test('strade della vista: si caricano solo con lo zoom, restano entro il limite e si tolgono tornando indietro', async t => {
+    const { pagina, idMap } = creaDomDettaglio(t);
+    const strato = creaNodo({ tagName: 'g', id: 'mappa-strato-strade-vista' });
+    idMap.set('mappa-strato-strade-vista', strato);
+    const strade = [];
+    let contemporanee = 0;
+    let massimoContemporanee = 0;
+    globalThis.fetch = async url => {
+        if (url.endsWith('/contatti') || url.endsWith('/candidati')) return Response.json([]);
+        if (url.endsWith('/dati/comuni-campania-istat-2026.json')) return Response.json(GEOJSON_REALE);
+        if (!url.includes('/dati/strade/')) return Response.json([]);
+        strade.push(url);
+        massimoContemporanee = Math.max(massimoContemporanee, ++contemporanee);
+        await new Promise(resolve => setTimeout(resolve, 2));
+        contemporanee--;
+        return Response.json({
+            type: 'FeatureCollection',
+            features: [{ type: 'Feature', properties: { c: 'p', n: 'Via di prova' }, geometry: { type: 'LineString', coordinates: [[14.2, 40.9], [14.21, 40.91]] } }]
+        });
+    };
+    const pausa = ms => new Promise(resolve => setTimeout(resolve, ms));
+    const svg = idMap.get('mappa-campania-svg');
+    const zoom = (deltaY, volte) => {
+        for (let i = 0; i < volte; i++) {
+            svg.dispatchEvent({ type: 'wheel', deltaY, deltaMode: 0, clientX: 480, clientY: 270, preventDefault() {} });
+        }
+    };
+
+    await avviaCoordinamento(pagina);
+    idMap.get('mappa-controlli').children[1].dispatchEvent({ type: 'click' });
+    await pausa(260);
+    assert.equal(strade.length, 0, 'a tutta regione non si scarica nessuna strada');
+
+    zoom(-240, 5);
+    assert.ok(svg.classList.contains('mappa-in-movimento'));
+    assert.equal(strade.length, 0, 'durante il movimento non partono richieste');
+    await pausa(600);
+    assert.equal(svg.classList.contains('mappa-in-movimento'), false);
+    assert.ok(strade.length > 0 && strade.length <= 36);
+    assert.equal(new Set(strade).size, strade.length);
+    assert.ok(massimoContemporanee <= 4);
+    const principali = strato.children.at(-1);
+    assert.equal(principali.children.length, strade.length);
+
+    const scaricate = strade.length;
+    zoom(240, 5);
+    await pausa(300);
+    assert.equal(principali.children.length, 0);
+    zoom(-240, 5);
+    await pausa(300);
+    assert.equal(strade.length, scaricate, 'i comuni già letti non si scaricano di nuovo');
+    idMap.get('sezione-mappa-erogatori')._mappaAbortController.abort();
 });

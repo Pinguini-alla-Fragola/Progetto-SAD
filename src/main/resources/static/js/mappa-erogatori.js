@@ -11,6 +11,12 @@ const LARGHEZZA_MIN_VIEWBOX = 1.5;
 const SOGLIA_TRASCINAMENTO_PX = 5;
 const SOGLIA_ZOOM_ETICHETTE = { p: 12.5, u: 13.6, l: 14.7 };
 const MAX_ETICHETTE_VISIBILI = 22;
+/** Da questo ingrandimento si caricano le strade dei comuni inquadrati, a partire dal centro. */
+const ZOOM_STRADE_VISTA = 11.2;
+const MASSIMO_COMUNI_VISTA = 36;
+const CARICAMENTI_PARALLELI = 4;
+const MASSIMO_COMUNI_MEMORIA = 90;
+const PAUSA_VISTA_MS = 180;
 
 export function calcolaZoomMappa(pxPerUnita) {
     return 8.319 + Math.log2(Math.max(0.1, Number(pxPerUnita) || 1));
@@ -91,6 +97,37 @@ export function calcolaAdiacenzeComuni(geojson) {
         risultato.set(chiave, Array.from(vicini).sort());
     }
     return risultato;
+}
+
+/** Segmenti di costa e confine regionale (un solo comune) e confini tra province diverse. */
+export function calcolaConfini(geojson) {
+    const segmenti = new Map();
+    for (const { properties, geometry } of geojson?.features ?? []) {
+        const poligoni = geometry?.type === 'Polygon' ? [geometry.coordinates]
+            : geometry?.type === 'MultiPolygon' ? geometry.coordinates : [];
+        for (const anello of poligoni.flat()) {
+            for (let i = 0; i < anello.length - 1; i++) {
+                const a = anello[i].slice(0, 2).map(n => n.toFixed(5)).join();
+                const b = anello[i + 1].slice(0, 2).map(n => n.toFixed(5)).join();
+                if (a === b) continue;
+                const chiave = a < b ? a + '|' + b : b + '|' + a;
+                const noto = segmenti.get(chiave);
+                if (noto) noto.province.add(properties?.siglaProvincia);
+                if (noto) noto.volte++;
+                else segmenti.set(chiave, { linea: [anello[i], anello[i + 1]], volte: 1, province: new Set([properties?.siglaProvincia]) });
+            }
+        }
+    }
+    const esterni = [];
+    const province = [];
+    for (const { linea, volte, province: sigle } of segmenti.values()) {
+        if (volte === 1) esterni.push(linea);
+        else if (sigle.size > 1) province.push(linea);
+    }
+    return {
+        esterni: { type: 'MultiLineString', coordinates: esterni },
+        province: { type: 'MultiLineString', coordinates: province }
+    };
 }
 
 export function formattaTerritorio(props) {
@@ -356,6 +393,14 @@ function estraiSegmentoEtichetta(coords, proiezione) {
     return best;
 }
 
+/** Centro della parte più estesa: con le isole, il centro dell’intero comune può cadere in mare. */
+function centroMaggiore(generatorePath, feature) {
+    const { type, coordinates } = feature.geometry;
+    if (type !== 'MultiPolygon') return generatorePath.centroid(feature);
+    const parti = coordinates.map(poligono => ({ type: 'Polygon', coordinates: poligono }));
+    return generatorePath.centroid(parti.reduce((a, b) => (generatorePath.area(b) > generatorePath.area(a) ? b : a)));
+}
+
 function formatViewBox(vb) {
     return `${vb.x.toFixed(4)} ${vb.y.toFixed(4)} ${vb.width.toFixed(4)} ${vb.height.toFixed(4)}`;
 }
@@ -400,6 +445,9 @@ export async function avviaMappaErogatori({
     const stratoConfineAttivo = document.getElementById('mappa-strato-confine-attivo');
     const stratoEtichette = document.getElementById('mappa-strato-etichette');
     const percorsoRitaglio = document.getElementById('mappa-percorso-ritaglio');
+    const stratoCosta = document.getElementById('mappa-strato-costa');
+    const stratoProvince = document.getElementById('mappa-strato-province');
+    const stratoSegni = document.getElementById('mappa-strato-segni');
     const statoStradeEl = document.getElementById('mappa-stato-strade');
     const tooltip = document.getElementById('mappa-tooltip');
     const descrizioneSr = document.getElementById('mappa-descrizione-sr');
@@ -419,8 +467,8 @@ export async function avviaMappaErogatori({
         if (riepilogo.localiTotali === 0) {
             statoVuoto.hidden = false;
             statoVuoto.textContent = riepilogo.remotiTotali > 0
-                ? 'Nessun erogatore locale compatibile nel comune della richiesta o nei comuni limitrofi. Le opzioni del Centro PICUS a distanza restano consultabili nell’elenco sottostante.'
-                : 'Nessun erogatore locale o a distanza compatibile al momento per questa richiesta.';
+                ? 'Nessun erogatore locale. Puoi usare il Centro PICUS a distanza.'
+                : 'Nessun erogatore locale o a distanza al momento.';
         } else {
             statoVuoto.hidden = true;
             statoVuoto.textContent = '';
@@ -429,13 +477,12 @@ export async function avviaMappaErogatori({
 
     if (legendaEl) {
         const voci = [
-            { classe: 'mappa-campione-richiesta', testo: 'Comune della richiesta' },
-            { classe: 'mappa-campione-stesso', testo: 'Erogatori nello stesso comune' },
-            { classe: 'mappa-campione-limitrofo', testo: 'Comune limitrofo compatibile (trama obliqua)' },
-            { classe: 'mappa-campione-confermato', testo: 'Disponibilità confermata per la richiesta (trama a punti)' }
+            { classe: 'mappa-campione-richiesta', testo: 'Richiesta' },
+            { classe: 'mappa-campione-limitrofo', testo: 'Erogatori vicini' }
         ];
+        if (riepilogo.confermatiLocaliTotali) voci.push({ classe: 'mappa-campione-confermato', testo: 'Disponibile' });
         if (riepilogo.comuniRilevanti.some(v => !v.isRichiesta && v.locali.length > 0 && v.nonDisponibili === v.locali.length)) {
-            voci.push({ classe: 'mappa-campione-non-disponibile', testo: 'Comune limitrofo con indisponibilità comunicata' });
+            voci.push({ classe: 'mappa-campione-non-disponibile', testo: 'Non disponibile' });
         }
         legendaEl.replaceChildren(...voci.map(v => {
             const li = elementoHtml('li', null, 'mappa-legenda-voce');
@@ -488,47 +535,106 @@ export async function avviaMappaErogatori({
         }
     };
 
-    const aggiornaLivelliStradePerZoom = z => {
-        if (!livelliStrade) return;
-        const nascondiTutto = !comuneSelezionato || z < 10.0;
-        const mostraP = !nascondiTutto && Boolean(livelliStrade.p);
-        const mostraPBordo = !nascondiTutto && z >= 12.6 && Boolean(livelliStrade.pBordo);
-        const mostraU = !nascondiTutto && z >= 12.2 && Boolean(livelliStrade.u);
-        const mostraL = !nascondiTutto && z >= 13.5 && Boolean(livelliStrade.l);
+    const aggiornaLivelliStradePerZoom = (z, livelli = livelliStrade, visibili = Boolean(comuneSelezionato)) => {
+        if (!livelli) return;
+        const nascondiTutto = !visibili || z < 10.0;
+        const mostraP = !nascondiTutto && Boolean(livelli.p);
+        const mostraPBordo = !nascondiTutto && z >= 12.6 && Boolean(livelli.pBordo);
+        const mostraU = !nascondiTutto && z >= 12.2 && Boolean(livelli.u);
+        const mostraL = !nascondiTutto && z >= 13.5 && Boolean(livelli.l);
 
         impostaLivelloStrada(
-            livelliStrade.p,
+            livelli.p,
             mostraP,
             interpolaLineare(z, 10.0, 15.5, 0.65, 1.75),
             interpolaLineare(z, 10.0, 15.0, 0.12, 0.55)
         );
         impostaLivelloStrada(
-            livelliStrade.pBordo,
+            livelli.pBordo,
             mostraPBordo,
             interpolaLineare(z, 12.6, 15.5, 1.8, 3.2),
             interpolaLineare(z, 12.6, 14.0, 0.18, 0.52)
         );
         impostaLivelloStrada(
-            livelliStrade.u,
+            livelli.u,
             mostraU,
             interpolaLineare(z, 12.2, 16.0, 0.45, 1.25),
             interpolaLineare(z, 12.2, 14.2, 0.08, 0.36)
         );
         impostaLivelloStrada(
-            livelliStrade.l,
+            livelli.l,
             mostraL,
             interpolaLineare(z, 13.5, 16.5, 0.42, 0.95),
             interpolaLineare(z, 13.5, 15.2, 0.06, 0.32)
         );
     };
 
+    const creaSvg = (tag, attributi = {}, testo) => {
+        const nodo = document.createElementNS(SVG_NS, tag);
+        for (const [nome, valore] of Object.entries(attributi)) nodo.setAttribute(nome, valore);
+        if (testo != null) nodo.textContent = testo;
+        return nodo;
+    };
+
+    /** Segni e nomi restano della stessa misura a ogni ingrandimento; un nome compare se entra nel suo comune. */
+    const aggiornaSegni = () => {
+        if (!stratoSegni || !svg || !metaPerChiave.size) return;
+        const { scale } = metricaViewportSvg(svg, viewBoxCorrente);
+        const occupati = [];
+        const libero = box => {
+            if (occupati.some(b => box.x0 < b.x1 && box.x1 > b.x0 && box.y0 < b.y1 && box.y1 > b.y0)) return false;
+            occupati.push(box);
+            return true;
+        };
+        const gruppo = (meta, classe) => creaSvg('g', {
+            class: classe,
+            transform: `translate(${meta.centro[0].toFixed(3)} ${meta.centro[1].toFixed(3)}) scale(${(1 / scale).toFixed(5)})`
+        });
+        const nodi = [];
+        for (const voce of riepilogo.comuniRilevanti) {
+            const meta = metaPerChiave.get(voce.chiave);
+            if (!meta?.centro) continue;
+            const [cx, cy] = meta.centro.map(n => n * scale);
+            const ampiezza = Math.max(18, voce.nome.length * 3.8 + 4);
+            libero({ x0: cx - ampiezza, x1: cx + ampiezza, y0: cy - 40, y1: cy + 36 });
+            const segno = gruppo(meta, ['mappa-segno', voce.isRichiesta ? 'segno-richiesta' : '', voce.confermati ? 'segno-confermato' : '',
+                voce.chiave === comuneSelezionato ? 'segno-attivo' : ''].filter(Boolean).join(' '));
+            if (voce.isRichiesta) segno.append(creaSvg('path', { d: 'M0 4C-9 -7-14-12-14-20a14 14 0 0 1 28 0C14-12 9-7 0 4Z' }));
+            else segno.append(creaSvg('circle', { r: 13 }));
+            const numero = voce.locali.length;
+            if (numero || !voce.isRichiesta) segno.append(creaSvg('text', { class: 'segno-numero', y: voce.isRichiesta ? -20 : 0 }, String(numero)));
+            else segno.append(creaSvg('circle', { class: 'segno-punto', cy: -20, r: 4.5 }));
+            segno.append(creaSvg('text', { class: 'segno-nome', y: voce.isRichiesta ? 17 : 27 }, voce.nome));
+            nodi.push(segno);
+        }
+        const { x, y, width, height } = viewBoxCorrente;
+        const margine = width;
+        for (const [chiave, meta] of metaPerChiave) {
+            if (riepilogo.mappaPerChiave.has(chiave) || !meta.centro) continue;
+            const [[x0, y0], [x1, y1]] = meta.bounds;
+            const larghezza = meta.nome.length * 6.4;
+            if ((x1 - x0) * scale < larghezza || (y1 - y0) * scale < 18) continue;
+            if (meta.centro[0] < x - margine || meta.centro[0] > x + width + margine || meta.centro[1] < y - height || meta.centro[1] > y + height * 2) continue;
+            const [cx, cy] = meta.centro.map(n => n * scale);
+            if (!libero({ x0: cx - larghezza / 2, x1: cx + larghezza / 2, y0: cy - 9, y1: cy + 9 })) continue;
+            const nome = gruppo(meta, 'mappa-nome');
+            nome.append(creaSvg('text', {}, meta.nome));
+            nodi.push(nome);
+        }
+        stratoSegni.replaceChildren(...nodi);
+    };
+
     const aggiornaDettaglioStradalePerZoom = () => {
+        aggiornaSegni();
         const { scale: pxPerUnita } = svg ? metricaViewportSvg(svg, viewBoxCorrente) : { scale: 1 };
         const z = calcolaZoomMappa(pxPerUnita);
         aggiornaLivelliStradePerZoom(z);
+        aggiornaLivelliStradePerZoom(z, livelliVista, z >= ZOOM_STRADE_VISTA);
+        programmaStradeVista();
 
         if (!stratoEtichette) return;
-        if (!comuneSelezionato || !etichetteCandidate.length || !svg) {
+        const candidate = [...(comuneSelezionato ? etichetteCandidate : []), ...(vistaFerma ? etichetteVista : [])];
+        if (!candidate.length || !svg) {
             stratoEtichette.replaceChildren();
             return;
         }
@@ -542,7 +648,9 @@ export async function avviaMappaErogatori({
         const nomiUsati = new Set();
         const nodi = [];
         const priorita = { p: 0, u: 1, l: 2 };
-        const ordinate = [...etichetteCandidate].sort((a, b) =>
+        // Si ordinano solo i nomi inquadrati e leggibili: nelle città i candidati sono migliaia.
+        const ordinate = candidate.filter(cand => z >= (SOGLIA_ZOOM_ETICHETTE[cand.classe] ?? Infinity)
+            && cand.x >= minX && cand.x <= maxX && cand.y >= minY && cand.y <= maxY).sort((a, b) =>
             (priorita[a.classe] ?? 9) - (priorita[b.classe] ?? 9)
             || Number(Boolean(b.principale)) - Number(Boolean(a.principale))
             || b.lenSvg - a.lenSvg
@@ -589,6 +697,164 @@ export async function avviaMappaErogatori({
             nodi.push(txt);
         }
         stratoEtichette.replaceChildren(...nodi);
+    };
+
+    /* Strade della vista: un gruppo per classe e un tracciato per comune. Lo stile cambia sui soli gruppi. */
+    const percorsiVista = new Map();
+    const comuniVista = new Map();
+    let livelliVista = null;
+    let etichetteVista = [];
+    let vistaFerma = true;
+    let timerVista = 0;
+    let turnoVista = 0;
+    let codaVista = [];
+    let attiviVista = 0;
+
+    const istatSelezione = () => new Set((stratoStrade?.getAttribute?.('data-comuni-strade-istat') || '').split(',').filter(Boolean));
+
+    const svuotaVista = () => {
+        turnoVista++;
+        codaVista = [];
+        comuniVista.clear();
+        etichetteVista = [];
+        for (const gruppo of Object.values(livelliVista ?? {})) gruppo.replaceChildren();
+    };
+
+    const preparaPercorsi = fc => {
+        const percorsi = { l: [], u: [], p: [] };
+        const etichette = [];
+        for (const feature of fc.features) {
+            const d = generatorePathAttivo(feature);
+            if (!d) continue;
+            const classe = percorsi[feature.properties?.c] ? feature.properties.c : 'u';
+            percorsi[classe].push(d);
+            const nome = feature.properties?.n;
+            if (!nome || !feature.geometry) continue;
+            const linee = feature.geometry.type === 'LineString' ? [feature.geometry.coordinates]
+                : feature.geometry.type === 'MultiLineString' ? feature.geometry.coordinates : [];
+            const migliore = linee.map(linea => estraiSegmentoEtichetta(linea, proiezioneAttiva)).filter(Boolean)
+                .reduce((a, b) => (a && a.lenSvg >= b.lenSvg ? a : b), null);
+            if (migliore) etichette.push({ nome, classe, principale: false, ...migliore });
+        }
+        return { l: percorsi.l.join(' '), u: percorsi.u.join(' '), p: percorsi.p.join(' '), etichette };
+    };
+
+    const mostraComuneVista = (istat, dati) => {
+        if (!livelliVista || comuniVista.has(istat)) return;
+        const nodi = [];
+        for (const [livello, d] of [['l', dati.l], ['u', dati.u], ['pBordo', dati.p], ['p', dati.p]]) {
+            if (!d) continue;
+            const nodo = creaSvg('path', { d });
+            livelliVista[livello].append(nodo);
+            nodi.push(nodo);
+        }
+        comuniVista.set(istat, { nodi, etichette: dati.etichette });
+    };
+
+    const aggiornaEtichetteVista = () => { etichetteVista = [...comuniVista.values()].flatMap(voce => voce.etichette); };
+
+    const servonoVista = () => {
+        const { scale, offsetX, offsetY } = metricaViewportSvg(svg, viewBoxCorrente);
+        if (calcolaZoomMappa(scale) < ZOOM_STRADE_VISTA) return [];
+        // Il riquadro può essere più largo o più alto della vista: conta tutta l’area disegnata.
+        const x0 = viewBoxCorrente.x - offsetX / scale;
+        const y0 = viewBoxCorrente.y - offsetY / scale;
+        const x1 = viewBoxCorrente.x + viewBoxCorrente.width + offsetX / scale;
+        const y1 = viewBoxCorrente.y + viewBoxCorrente.height + offsetY / scale;
+        const cx = (x0 + x1) / 2;
+        const cy = (y0 + y1) / 2;
+        const distanza = ({ bounds: [[a, b], [c, d]] }) => Math.hypot(Math.max(a - cx, 0, cx - c), Math.max(b - cy, 0, cy - d));
+        const escluse = istatSelezione();
+        return [...metaPerChiave.values()]
+            .filter(({ bounds: [[a, b], [c, d]], codiceIstat }) => a < x1 && c > x0 && b < y1 && d > y0 && !escluse.has(codiceIstat))
+            .sort((a, b) => distanza(a) - distanza(b))
+            .slice(0, MASSIMO_COMUNI_VISTA)
+            .map(meta => meta.codiceIstat);
+    };
+
+    const limita = mappa => {
+        while (mappa.size > MASSIMO_COMUNI_MEMORIA) mappa.delete(mappa.keys().next().value);
+    };
+
+    const proseguiVista = () => {
+        while (attiviVista < CARICAMENTI_PARALLELI && codaVista.length) {
+            const istat = codaVista.shift();
+            const turno = turnoVista;
+            attiviVista++;
+            (async () => {
+                let fc = cacheStrade.get(istat);
+                if (!fc) {
+                    const risposta = await fetchFn(`${URL_BASE_STRADE_COMUNE}/${encodeURIComponent(istat)}.json`,
+                        { headers: { Accept: 'application/json' }, signal });
+                    if (!risposta?.ok) return;
+                    fc = await risposta.json();
+                    if (!Array.isArray(fc?.features)) return;
+                }
+                // Una città alla volta, lasciando spazio ai gesti tra una e l’altra.
+                await new Promise(resolve => setTimeout(resolve));
+                if (signal.aborted) return;
+                const dati = preparaPercorsi(fc);
+                percorsiVista.set(istat, dati);
+                limita(percorsiVista);
+                if (turno !== turnoVista) return;
+                mostraComuneVista(istat, dati);
+                aggiornaEtichetteVista();
+            })().catch(() => {}).finally(() => {
+                attiviVista--;
+                if (signal.aborted) return;
+                proseguiVista();
+                if (attiviVista || !vistaFerma) return;
+                ridisegnaFermo = true;
+                aggiornaDettaglioStradalePerZoom();
+                ridisegnaFermo = false;
+            });
+        }
+    };
+
+    const aggiornaStradeVista = () => {
+        if (signal.aborted) return;
+        vistaFerma = true;
+        svg.classList?.remove?.('mappa-in-movimento');
+        const richiesti = servonoVista();
+        if (!richiesti.length) svuotaVista();
+        else {
+            turnoVista++;
+            const servono = new Set(richiesti);
+            for (const [istat, voce] of comuniVista) {
+                if (servono.has(istat)) continue;
+                voce.nodi.forEach(nodo => nodo.remove());
+                comuniVista.delete(istat);
+            }
+            codaVista = [];
+            for (const istat of richiesti) {
+                if (comuniVista.has(istat)) continue;
+                if (percorsiVista.has(istat)) mostraComuneVista(istat, percorsiVista.get(istat));
+                else codaVista.push(istat);
+            }
+            aggiornaEtichetteVista();
+            proseguiVista();
+        }
+        ridisegnaFermo = true;
+        aggiornaDettaglioStradalePerZoom();
+        ridisegnaFermo = false;
+    };
+
+    let ridisegnaFermo = false;
+    /** Le strade si aggiornano quando la mappa si ferma; nel movimento restano visibili solo le principali. */
+    const programmaStradeVista = () => {
+        if (!livelliVista || ridisegnaFermo) return;
+        clearTimeout(timerVista);
+        timerVista = setTimeout(aggiornaStradeVista, PAUSA_VISTA_MS);
+    };
+
+    const avviaStradeVista = () => {
+        const strato = document.getElementById('mappa-strato-strade-vista');
+        if (!strato || !fetchFn || livelliVista) return;
+        livelliVista = Object.fromEntries([['l', 'strada-locale'], ['u', 'strada-urbana'],
+            ['pBordo', 'strada-principale-bordo'], ['p', 'strada-principale']]
+            .map(([livello, classe]) => [livello, creaSvg('g', { class: 'mappa-strada ' + classe })]));
+        strato.replaceChildren(...Object.values(livelliVista));
+        signal.addEventListener('abort', () => clearTimeout(timerVista), { once: true });
     };
 
     const ottieniComuniStradeTarget = meta => {
@@ -836,7 +1102,7 @@ export async function avviaMappaErogatori({
         if (!comuneSelezionato) {
             pulisciDettaglioStradale();
             if (ripristinaVista && poligoniPerChiave.size) {
-                applicaViewBox(riepilogo.localiTotali > 0 || viewBoxZona.width < VIEWBOX_COMPLETO.width ? viewBoxZona : VIEWBOX_COMPLETO, 'zona');
+                vaiA(riepilogo.localiTotali > 0 || viewBoxZona.width < VIEWBOX_COMPLETO.width ? viewBoxZona : VIEWBOX_COMPLETO, 'zona');
             }
         } else {
             const meta = metaPerChiave.get(comuneSelezionato);
@@ -852,7 +1118,7 @@ export async function avviaMappaErogatori({
                 svg?.classList?.add?.('mappa-con-selezione');
             }
             if (meta?.bounds) {
-                applicaViewBox(calcolaViewBoxComune(meta.bounds), '');
+                vaiA(calcolaViewBoxComune(meta.bounds), '');
             }
             if (meta?.codiceIstat) {
                 void caricaStradeComune(meta, comuniTarget);
@@ -866,10 +1132,9 @@ export async function avviaMappaErogatori({
         if (!tooltip || !voceOmeta) return;
         const isVoce = Array.isArray(voceOmeta.locali);
         if (!isVoce) {
-            tooltip.textContent = `${voceOmeta.nome}${voceOmeta.territorio ? ' (' + voceOmeta.territorio + ')' : ''} — Comune senza erogatori compatibili per la richiesta`;
+            tooltip.textContent = `${voceOmeta.nome}: nessun erogatore compatibile`;
         } else {
-            const info = classificaComuneSuMappa(voceOmeta);
-            tooltip.textContent = `${voceOmeta.nome}${voceOmeta.territorio ? ' (' + voceOmeta.territorio + ')' : ''} — ${info.statoTesto} · ${descriviConteggiVoce(voceOmeta)}`;
+            tooltip.textContent = `${voceOmeta.nome}: ${descriviConteggiVoce(voceOmeta)}`;
         }
         tooltip.hidden = false;
     };
@@ -883,10 +1148,8 @@ export async function avviaMappaErogatori({
         btnTutti.type = 'button';
         btnTutti.dataset.comuneChiave = '';
         btnTutti.append(
-            elementoHtml('span', `Tutti i candidati (${candidati.length})`, 'mappa-comune-titolo'),
-            elementoHtml('span', riepilogo.remotiTotali > 0
-                ? `${riepilogo.localiTotali} locali · ${riepilogo.remotiTotali} a distanza`
-                : `${riepilogo.localiTotali} locali`, 'picus-meta')
+            elementoHtml('span', 'Tutti', 'mappa-comune-titolo'),
+            elementoHtml('span', String(candidati.length), 'mappa-comune-numero')
         );
         btnTutti.addEventListener('click', () => selezionaComune(null));
         bottoniElenco.set('', btnTutti);
@@ -904,9 +1167,10 @@ export async function avviaMappaErogatori({
             ].filter(Boolean).join(' · ');
             const dettaglio = `${info.haConfermato ? 'Disponibilità confermata · ' : ''}${descriviConteggiVoce(voce)}`;
             btn.append(
-                elementoHtml('span', titolo, 'mappa-comune-titolo'),
-                elementoHtml('span', dettaglio, 'picus-meta')
+                elementoHtml('span', voce.nome, 'mappa-comune-titolo'),
+                elementoHtml('span', String(voce.locali.length), 'mappa-comune-numero')
             );
+            btn.setAttribute('aria-label', `${titolo} · ${dettaglio}`);
             btn.addEventListener('click', () => selezionaComune(voce.chiave));
             bottoniElenco.set(voce.chiave, btn);
             pulsanti.push(btn);
@@ -936,6 +1200,10 @@ export async function avviaMappaErogatori({
 
     const applicaViewBox = (vb, attivaAzione) => {
         viewBoxCorrente = vincolaViewBox(vb);
+        if (livelliVista) {
+            vistaFerma = false;
+            svg.classList.add('mappa-in-movimento');
+        }
         svg?.setAttribute('viewBox', formatViewBox(viewBoxCorrente));
         if (controlli) {
             for (const b of controlli.querySelectorAll('[data-mappa-azione="zona"], [data-mappa-azione="regione"]')) {
@@ -943,6 +1211,31 @@ export async function avviaMappaErogatori({
             }
         }
         aggiornaDettaglioStradalePerZoom();
+    };
+
+    /** Sposta la vista con un movimento breve; subito, se il movimento è ridotto o non disponibile. */
+    let animazione = 0;
+    const vaiA = (vb, azione) => {
+        const ridotto = typeof matchMedia !== 'function' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (typeof requestAnimationFrame !== 'function' || ridotto || !metaPerChiave.size) return applicaViewBox(vb, azione);
+        const arrivo = vincolaViewBox(vb);
+        const partenza = { ...viewBoxCorrente };
+        const mia = ++animazione;
+        let inizio;
+        const passo = ora => {
+            if (mia !== animazione || signal.aborted) return;
+            inizio ??= ora;
+            const t = Math.min(1, (ora - inizio) / 420);
+            const e = 1 - (1 - t) ** 4;
+            applicaViewBox(Object.fromEntries(['x', 'y', 'width', 'height']
+                .map(k => [k, partenza[k] + (arrivo[k] - partenza[k]) * e])), azione);
+            if (t < 1) requestAnimationFrame(passo);
+        };
+        requestAnimationFrame(passo);
+    };
+
+    const evidenziaComune = chiave => {
+        for (const [codice, nodo] of poligoniPerChiave) nodo.classList?.toggle?.('comune-indicato', codice === chiave);
     };
 
     const scalaViewBox = (fattore, clientX, clientY) => {
@@ -956,7 +1249,7 @@ export async function avviaMappaErogatori({
         const h = w * RAPPORTO_ASPETTO;
         const cx = viewBoxCorrente.x + viewBoxCorrente.width / 2;
         const cy = viewBoxCorrente.y + viewBoxCorrente.height / 2;
-        applicaViewBox({ x: cx - w / 2, y: cy - h / 2, width: w, height: h }, '');
+        vaiA({ x: cx - w / 2, y: cy - h / 2, width: w, height: h }, '');
     };
 
     const collegaInterazionePuntatore = () => {
@@ -989,6 +1282,7 @@ export async function avviaMappaErogatori({
 
         svg.addEventListener('wheel', event => {
             event.preventDefault();
+            animazione++;
             const moltiplicatore = event.deltaMode === 1 ? 32 : event.deltaMode === 2 ? 300 : 1;
             const delta = Math.max(-240, Math.min(240, (event.deltaY || 0) * moltiplicatore));
             if (!delta) return;
@@ -998,6 +1292,7 @@ export async function avviaMappaErogatori({
 
         svg.addEventListener('pointerdown', event => {
             if (event.pointerType === 'mouse' && event.button !== 0) return;
+            animazione++;
             ignoraClickDopoTrascinamento = false;
             puntatori.set(event.pointerId, { clientX: event.clientX, clientY: event.clientY });
             if (puntatori.size === 1) {
@@ -1083,11 +1378,11 @@ export async function avviaMappaErogatori({
         for (const btn of controlli.querySelectorAll('button[data-mappa-azione]')) {
             btn.addEventListener('click', () => {
                 const azione = btn.dataset.mappaAzione;
-                if (azione === 'zona') applicaViewBox(viewBoxZona, 'zona');
+                if (azione === 'zona') vaiA(viewBoxZona, 'zona');
                 else if (azione === 'regione') {
                     if (comuneSelezionato) selezionaComune(null, { ripristinaVista: false });
                     else pulisciDettaglioStradale();
-                    applicaViewBox(VIEWBOX_COMPLETO, 'regione');
+                    vaiA(VIEWBOX_COMPLETO, 'regione');
                 }
                 else if (azione === 'zoom-in') scalaViewBox(0.72);
                 else if (azione === 'zoom-out') scalaViewBox(1.38);
@@ -1103,7 +1398,7 @@ export async function avviaMappaErogatori({
             erroreEl.textContent = 'La cartografia non è disponibile al momento. L’elenco territoriale e le opzioni di coordinamento restano utilizzabili qui sotto.';
             erroreEl.hidden = false;
         }
-        return { selezionaComune, getStato: () => riepilogo };
+        return { selezionaComune, evidenziaComune, getStato: () => riepilogo };
     }
 
     try {
@@ -1152,6 +1447,7 @@ export async function avviaMappaErogatori({
                 territorio,
                 bounds,
                 pathD: d,
+                centro: centroMaggiore(generatorePath, feature),
                 adiacenti: mappaAdiacenze.get(chiave) || []
             };
             metaPerChiave.set(chiave, meta);
@@ -1211,10 +1507,18 @@ export async function avviaMappaErogatori({
             }
         }
 
+        if (stratoCosta || stratoProvince) {
+            const confini = calcolaConfini(geojson);
+            const costa = generatorePath(confini.esterni);
+            stratoCosta?.replaceChildren(...['costa-larga', 'costa-media', 'costa-linea']
+                .map(classe => creaSvg('path', { class: 'mappa-costa ' + classe, d: costa })));
+            stratoProvince?.replaceChildren(creaSvg('path', { class: 'mappa-provincia', d: generatorePath(confini.province) }));
+        }
         stratoComuni.replaceChildren(...basePaths);
         stratoEvidenza.replaceChildren(...evidenzaPaths);
         costruisciElencoTastiera();
 
+        avviaStradeVista();
         viewBoxZona = calcolaViewBoxZona(boundsEvidenza);
         applicaViewBox(boundsEvidenza.length ? viewBoxZona : VIEWBOX_COMPLETO, boundsEvidenza.length ? 'zona' : 'regione');
         if (quadro) quadro.hidden = false;
@@ -1237,5 +1541,5 @@ export async function avviaMappaErogatori({
         }
     }
 
-    return { selezionaComune, getStato: () => riepilogo };
+    return { selezionaComune, evidenziaComune, getStato: () => riepilogo };
 }
