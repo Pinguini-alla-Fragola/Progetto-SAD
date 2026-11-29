@@ -2,7 +2,7 @@
 .request-page:has(.pratica), .request-page:has(.pratica) :is(.picus-navbar, .picus-footer) { background: var(--color-white); }
 .request-page:has(.pratica) .nav-inner { width: auto; min-height: var(--barra); margin-inline: 1.5rem; padding-block: .25rem; }
 .request-page:has(.pratica) .footer-inner { width: auto; margin-inline: 1.5rem; }
-.pratica { width: auto; margin: 0; padding: 1rem 1.5rem 1.5rem; }
+.pratica { width: auto; margin: 0; padding: 1rem 1.5rem; }
 .pratica h2 { margin: 0; font: 400 1.25rem/1.3 var(--font-display); }
 
 /* Testata: titolo e tappe sulla stessa riga */
@@ -49,7 +49,7 @@
 .pratica-passo :focus-visible { outline-color: var(--color-accent); }
 
 /* ---------------------------------------------------------------- ricerca dell’erogatore: mappa ed elenco insieme */
-.cerca { display: grid; grid-template-columns: minmax(0, 1fr) 23rem; gap: 0; height: calc(100dvh - 14.5rem); min-height: 34rem; border: 1px solid var(--color-line); border-radius: var(--radius-panel); background: var(--color-white); overflow: hidden; }
+.cerca { display: grid; grid-template-columns: minmax(0, 1fr) 23rem; gap: 0; height: calc(100dvh - 18.25rem); min-height: 24rem; border: 1px solid var(--color-line); border-radius: var(--radius-panel); background: var(--color-white); overflow: hidden; }
 .cerca[hidden] { display: none; }
 .cerca-mappa { position: relative; min-width: 0; min-height: 0; }
 .cerca .mappa-quadro { height: 100%; border: 0; border-radius: 0; background: var(--color-mist); }
@@ -232,9 +232,9 @@
 .pratica .request-future .future-actions .btn { width: 100%; min-height: 2.5rem; }
 .pratica .request-future > form > .picus-actions:not(:has(> :not([hidden]))) { display: none; }
 
-/* Strade caricate con lo zoom: durante il movimento restano solo le principali */
+/* Strade caricate con lo zoom */
 #mappa-strato-strade-vista path { vector-effect: non-scaling-stroke; }
-.mappa-in-movimento #mappa-strato-strade-vista :is(.strada-locale, .strada-urbana) { display: none; }
+#mappa-strato-strade-vista .mappa-strada { transition: none; }
 
 /* In programmazione: modulo e biglietto occupano tutta la larghezza */
 .accordo-griglia, .pratica-arrivo { max-width: none; }
@@ -250,3 +250,17 @@
 }
 @media (max-width: 1000px) { .pratica-corpo { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 660px) { .pratica-riferimenti code { font-size: min(.75rem, 3.1vw); } }
+
+/* Accanto alla mappa il riepilogo scorre da solo: la pagina resta nello schermo */
+@media (min-width: 1001px) {
+    .pratica[data-stato="PRESA_IN_CARICO"][data-banco="true"] .pratica-riepilogo { height: calc(100dvh - 14rem); min-height: 28.25rem; overflow-y: auto; }
+}
+
+/* Ricerca e area sulla stessa riga, per lasciare spazio agli erogatori */
+.cerca #candidati .list-tools { flex-wrap: nowrap; margin-block: .625rem .25rem; }
+.cerca #candidati .list-search { flex: 1 1 8rem; min-width: 0; }
+.cerca #candidati .list-filters { flex: 0 1 10rem; flex-wrap: nowrap; width: auto; min-width: 0; }
+.cerca #candidati .list-filters .campo > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.cerca #candidati .list-filters .campo { padding-left: .375rem; }
+.cerca #candidati .list-filters .form-control { width: 100%; }
+.cerca #candidati .list-tools .btn-quiet { flex: none; font-size: .8125rem; }

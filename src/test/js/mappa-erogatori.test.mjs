@@ -736,7 +736,7 @@ test('confini: la costa appartiene a un solo comune, i confini provinciali a com
     assert.deepEqual(province.coordinates, [[[2, 0], [2, 1]]]);
 });
 
-test('strade della vista: si caricano solo con lo zoom, restano entro il limite e si tolgono tornando indietro', async t => {
+test('strade della vista: si caricano con lo zoom, quattro per volta, e restano disegnate quando la mappa si muove', async t => {
     const { pagina, idMap } = creaDomDettaglio(t);
     const strato = creaNodo({ tagName: 'g', id: 'mappa-strato-strade-vista' });
     idMap.set('mappa-strato-strade-vista', strato);
@@ -744,12 +744,11 @@ test('strade della vista: si caricano solo con lo zoom, restano entro il limite 
     let contemporanee = 0;
     let massimoContemporanee = 0;
     globalThis.fetch = async url => {
-        if (url.endsWith('/contatti') || url.endsWith('/candidati')) return Response.json([]);
         if (url.endsWith('/dati/comuni-campania-istat-2026.json')) return Response.json(GEOJSON_REALE);
         if (!url.includes('/dati/strade/')) return Response.json([]);
         strade.push(url);
         massimoContemporanee = Math.max(massimoContemporanee, ++contemporanee);
-        await new Promise(resolve => setTimeout(resolve, 2));
+        await new Promise(resolve => setTimeout(resolve, 1));
         contemporanee--;
         return Response.json({
             type: 'FeatureCollection',
@@ -765,27 +764,33 @@ test('strade della vista: si caricano solo con lo zoom, restano entro il limite 
     };
 
     await avviaCoordinamento(pagina);
+    t.after(() => idMap.get('sezione-mappa-erogatori')._mappaAbortController.abort());
     idMap.get('mappa-controlli').children[1].dispatchEvent({ type: 'click' });
     await pausa(260);
     assert.equal(strade.length, 0, 'a tutta regione non si scarica nessuna strada');
 
     zoom(-240, 5);
-    assert.ok(svg.classList.contains('mappa-in-movimento'));
-    assert.equal(strade.length, 0, 'durante il movimento non partono richieste');
-    await pausa(600);
-    assert.equal(svg.classList.contains('mappa-in-movimento'), false);
-    assert.ok(strade.length > 0 && strade.length <= 36);
+    await pausa(1200);
+    assert.ok(strade.length > 0 && strade.length <= 80);
     assert.equal(new Set(strade).size, strade.length);
     assert.ok(massimoContemporanee <= 4);
     const principali = strato.children.at(-1);
-    assert.equal(principali.children.length, strade.length);
+    const disegnati = [...principali.children];
+    assert.equal(disegnati.length, strade.length);
 
-    const scaricate = strade.length;
+    // Uno spostamento può aggiungere strade, ma non toglie né ricrea quelle già disegnate.
+    svg.dispatchEvent({ type: 'pointerdown', pointerId: 1, pointerType: 'mouse', button: 0, clientX: 480, clientY: 270 });
+    svg.dispatchEvent({ type: 'pointermove', pointerId: 1, pointerType: 'mouse', clientX: 300, clientY: 200 });
+    assert.equal(principali.hidden, false);
+    svg.dispatchEvent({ type: 'pointerup', pointerId: 1, pointerType: 'mouse', clientX: 300, clientY: 200 });
+    await pausa(900);
+    assert.ok(disegnati.every(nodo => principali.children.includes(nodo)));
+    assert.equal(new Set(strade).size, strade.length, 'nessun comune si scarica due volte');
+
+    // Allontanandosi le strade si nascondono, ma sono pronte quando ci si riavvicina.
     zoom(240, 5);
-    await pausa(300);
-    assert.equal(principali.children.length, 0);
+    assert.equal(principali.hidden, true);
+    assert.ok(disegnati.every(nodo => principali.children.includes(nodo)));
     zoom(-240, 5);
-    await pausa(300);
-    assert.equal(strade.length, scaricate, 'i comuni già letti non si scaricano di nuovo');
-    idMap.get('sezione-mappa-erogatori')._mappaAbortController.abort();
+    assert.equal(principali.hidden, false);
 });

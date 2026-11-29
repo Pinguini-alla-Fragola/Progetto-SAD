@@ -11,12 +11,18 @@ const LARGHEZZA_MIN_VIEWBOX = 1.5;
 const SOGLIA_TRASCINAMENTO_PX = 5;
 const SOGLIA_ZOOM_ETICHETTE = { p: 12.5, u: 13.6, l: 14.7 };
 const MAX_ETICHETTE_VISIBILI = 22;
-/** Da questo ingrandimento si caricano le strade dei comuni inquadrati, a partire dal centro. */
+/**
+ * Da questo ingrandimento si caricano le strade dei comuni inquadrati e di una fascia intorno, così sono già pronte
+ * quando la mappa si sposta. Restano disegnate finché non si supera il limite: si tolgono prima le più lontane.
+ */
 const ZOOM_STRADE_VISTA = 11.2;
-const MASSIMO_COMUNI_VISTA = 36;
+const FASCIA_VISTA = 0.5;
+const MASSIMO_COMUNI_VISTA = 80;
+const MASSIMO_COMUNI_DISEGNATI = 140;
 const CARICAMENTI_PARALLELI = 4;
-const MASSIMO_COMUNI_MEMORIA = 90;
-const PAUSA_VISTA_MS = 180;
+const INTERVALLO_VISTA_MS = 120;
+/** Nomi e segni si ridistribuiscono al massimo con questa frequenza; tra una volta e l’altra seguono la mappa. */
+const INTERVALLO_NOMI_MS = 140;
 
 export function calcolaZoomMappa(pxPerUnita) {
     return 8.319 + Math.log2(Math.max(0.1, Number(pxPerUnita) || 1));
@@ -576,6 +582,17 @@ export async function avviaMappaErogatori({
         return nodo;
     };
 
+    let segniAdattabili = [];
+    let nomiStradeAdattabili = [];
+    let nomiStradePrecedenti = new Set();
+    let scalaDisegnata = 0;
+
+    const adattaMisure = scale => {
+        for (const [nodo, posizione] of [...segniAdattabili, ...nomiStradeAdattabili]) {
+            nodo.setAttribute('transform', `${posizione} scale(${(1 / scale).toFixed(5)})`);
+        }
+    };
+
     /** Segni e nomi restano della stessa misura a ogni ingrandimento; un nome compare se entra nel suo comune. */
     const aggiornaSegni = () => {
         if (!stratoSegni || !svg || !metaPerChiave.size) return;
@@ -586,17 +603,27 @@ export async function avviaMappaErogatori({
             occupati.push(box);
             return true;
         };
-        const gruppo = (meta, classe) => creaSvg('g', {
-            class: classe,
-            transform: `translate(${meta.centro[0].toFixed(3)} ${meta.centro[1].toFixed(3)}) scale(${(1 / scale).toFixed(5)})`
-        });
+        const adattabili = [];
+        const gruppo = (meta, classe) => {
+            const posizione = `translate(${meta.centro[0].toFixed(3)} ${meta.centro[1].toFixed(3)})`;
+            const nodo = creaSvg('g', { class: classe, transform: `${posizione} scale(${(1 / scale).toFixed(5)})` });
+            adattabili.push([nodo, posizione]);
+            return nodo;
+        };
         const nodi = [];
-        for (const voce of riepilogo.comuniRilevanti) {
+        const rilevanti = riepilogo.comuniRilevanti.filter(voce => metaPerChiave.get(voce.chiave)?.centro);
+        // Prima si riserva lo spazio dei segni, poi quello dei nomi: un nome compare solo se non copre altro.
+        for (const voce of rilevanti) {
+            const [cx, cy] = metaPerChiave.get(voce.chiave).centro.map(n => n * scale);
+            occupati.push(voce.isRichiesta ? { x0: cx - 15, x1: cx + 15, y0: cy - 36, y1: cy + 4 }
+                : { x0: cx - 14, x1: cx + 14, y0: cy - 14, y1: cy + 14 });
+        }
+        for (const voce of rilevanti) {
             const meta = metaPerChiave.get(voce.chiave);
-            if (!meta?.centro) continue;
             const [cx, cy] = meta.centro.map(n => n * scale);
-            const ampiezza = Math.max(18, voce.nome.length * 3.8 + 4);
-            libero({ x0: cx - ampiezza, x1: cx + ampiezza, y0: cy - 40, y1: cy + 36 });
+            const ampiezza = voce.nome.length * 3.8 + 2;
+            const altezzaNome = voce.isRichiesta ? 17 : 27;
+            const conNome = libero({ x0: cx - ampiezza, x1: cx + ampiezza, y0: cy + altezzaNome - 8, y1: cy + altezzaNome + 8 });
             const segno = gruppo(meta, ['mappa-segno', voce.isRichiesta ? 'segno-richiesta' : '', voce.confermati ? 'segno-confermato' : '',
                 voce.chiave === comuneSelezionato ? 'segno-attivo' : ''].filter(Boolean).join(' '));
             if (voce.isRichiesta) segno.append(creaSvg('path', { d: 'M0 4C-9 -7-14-12-14-20a14 14 0 0 1 28 0C14-12 9-7 0 4Z' }));
@@ -604,7 +631,7 @@ export async function avviaMappaErogatori({
             const numero = voce.locali.length;
             if (numero || !voce.isRichiesta) segno.append(creaSvg('text', { class: 'segno-numero', y: voce.isRichiesta ? -20 : 0 }, String(numero)));
             else segno.append(creaSvg('circle', { class: 'segno-punto', cy: -20, r: 4.5 }));
-            segno.append(creaSvg('text', { class: 'segno-nome', y: voce.isRichiesta ? 17 : 27 }, voce.nome));
+            if (conNome || voce.isRichiesta) segno.append(creaSvg('text', { class: 'segno-nome', y: altezzaNome }, voce.nome));
             nodi.push(segno);
         }
         const { x, y, width, height } = viewBoxCorrente;
@@ -622,18 +649,27 @@ export async function avviaMappaErogatori({
             nodi.push(nome);
         }
         stratoSegni.replaceChildren(...nodi);
+        segniAdattabili = adattabili;
+    };
+
+    const aggiornaLivelli = z => {
+        aggiornaLivelliStradePerZoom(z);
+        if (!livelliVista) return;
+        aggiornaLivelliStradePerZoom(z, livelliVista, z >= ZOOM_STRADE_VISTA);
+        // Le strade entrano in dissolvenza con lo zoom, invece di comparire di colpo alla soglia.
+        stratoVista.setAttribute('opacity', interpolaLineare(z, ZOOM_STRADE_VISTA, ZOOM_STRADE_VISTA + 0.8, 0, 1).toFixed(2));
     };
 
     const aggiornaDettaglioStradalePerZoom = () => {
         aggiornaSegni();
         const { scale: pxPerUnita } = svg ? metricaViewportSvg(svg, viewBoxCorrente) : { scale: 1 };
         const z = calcolaZoomMappa(pxPerUnita);
-        aggiornaLivelliStradePerZoom(z);
-        aggiornaLivelliStradePerZoom(z, livelliVista, z >= ZOOM_STRADE_VISTA);
-        programmaStradeVista();
+        scalaDisegnata = pxPerUnita;
+        aggiornaLivelli(z);
 
         if (!stratoEtichette) return;
-        const candidate = [...(comuneSelezionato ? etichetteCandidate : []), ...(vistaFerma ? etichetteVista : [])];
+        nomiStradeAdattabili = [];
+        const candidate = [...(comuneSelezionato ? etichetteCandidate : []), ...(z >= ZOOM_STRADE_VISTA ? etichetteVista : [])];
         if (!candidate.length || !svg) {
             stratoEtichette.replaceChildren();
             return;
@@ -646,12 +682,15 @@ export async function avviaMappaErogatori({
 
         const piazzati = [];
         const nomiUsati = new Set();
+        const mostrati = new Set();
         const nodi = [];
         const priorita = { p: 0, u: 1, l: 2 };
         // Si ordinano solo i nomi inquadrati e leggibili: nelle città i candidati sono migliaia.
         const ordinate = candidate.filter(cand => z >= (SOGLIA_ZOOM_ETICHETTE[cand.classe] ?? Infinity)
             && cand.x >= minX && cand.x <= maxX && cand.y >= minY && cand.y <= maxY).sort((a, b) =>
-            (priorita[a.classe] ?? 9) - (priorita[b.classe] ?? 9)
+            // Un nome già visibile ha la precedenza: spostando la mappa non si alterna con altri.
+            Number(nomiStradePrecedenti.has(b)) - Number(nomiStradePrecedenti.has(a))
+            || (priorita[a.classe] ?? 9) - (priorita[b.classe] ?? 9)
             || Number(Boolean(b.principale)) - Number(Boolean(a.principale))
             || b.lenSvg - a.lenSvg
         );
@@ -682,6 +721,7 @@ export async function avviaMappaErogatori({
             }
             piazzati.push(box);
             nomiUsati.add(cand.nome);
+            mostrati.add(cand);
 
             const op = interpolaLineare(z, zSoglia, zSoglia + 0.9, 0.35, 0.88);
             const txt = document.createElementNS(SVG_NS, 'text');
@@ -689,35 +729,31 @@ export async function avviaMappaErogatori({
             txt.setAttribute('x', '0');
             txt.setAttribute('y', '0');
             txt.setAttribute('opacity', op.toFixed(2));
-            txt.setAttribute(
-                'transform',
-                `translate(${cand.x.toFixed(3)} ${cand.y.toFixed(3)}) rotate(${angolo.toFixed(1)}) scale(${invScale.toFixed(5)})`
-            );
+            const posizione = `translate(${cand.x.toFixed(3)} ${cand.y.toFixed(3)}) rotate(${angolo.toFixed(1)})`;
+            txt.setAttribute('transform', `${posizione} scale(${invScale.toFixed(5)})`);
+            nomiStradeAdattabili.push([txt, posizione]);
             txt.textContent = cand.nome;
             nodi.push(txt);
         }
         stratoEtichette.replaceChildren(...nodi);
+        nomiStradePrecedenti = mostrati;
     };
 
     /* Strade della vista: un gruppo per classe e un tracciato per comune. Lo stile cambia sui soli gruppi. */
-    const percorsiVista = new Map();
     const comuniVista = new Map();
+    const inCaricamento = new Set();
+    let stratoVista = null;
     let livelliVista = null;
     let etichetteVista = [];
-    let vistaFerma = true;
-    let timerVista = 0;
-    let turnoVista = 0;
     let codaVista = [];
-    let attiviVista = 0;
+    let timerVista = 0;
+    let timerNomi = 0;
 
-    const istatSelezione = () => new Set((stratoStrade?.getAttribute?.('data-comuni-strade-istat') || '').split(',').filter(Boolean));
-
-    const svuotaVista = () => {
-        turnoVista++;
-        codaVista = [];
-        comuniVista.clear();
-        etichetteVista = [];
-        for (const gruppo of Object.values(livelliVista ?? {})) gruppo.replaceChildren();
+    const programmaNomi = () => {
+        timerNomi ||= setTimeout(() => {
+            timerNomi = 0;
+            if (!signal.aborted) aggiornaDettaglioStradalePerZoom();
+        }, INTERVALLO_NOMI_MS);
     };
 
     const preparaPercorsi = fc => {
@@ -740,7 +776,6 @@ export async function avviaMappaErogatori({
     };
 
     const mostraComuneVista = (istat, dati) => {
-        if (!livelliVista || comuniVista.has(istat)) return;
         const nodi = [];
         for (const [livello, d] of [['l', dati.l], ['u', dati.u], ['pBordo', dati.p], ['p', dati.p]]) {
             if (!d) continue;
@@ -749,113 +784,96 @@ export async function avviaMappaErogatori({
             nodi.push(nodo);
         }
         comuniVista.set(istat, { nodi, etichette: dati.etichette });
+        etichetteVista.push(...dati.etichette);
+        programmaNomi();
     };
 
-    const aggiornaEtichetteVista = () => { etichetteVista = [...comuniVista.values()].flatMap(voce => voce.etichette); };
-
-    const servonoVista = () => {
+    /** Comuni nella fascia caricata, prima quelli inquadrati e poi i più vicini al centro. */
+    const comuniInVista = () => {
         const { scale, offsetX, offsetY } = metricaViewportSvg(svg, viewBoxCorrente);
         if (calcolaZoomMappa(scale) < ZOOM_STRADE_VISTA) return [];
         // Il riquadro può essere più largo o più alto della vista: conta tutta l’area disegnata.
         const x0 = viewBoxCorrente.x - offsetX / scale;
         const y0 = viewBoxCorrente.y - offsetY / scale;
-        const x1 = viewBoxCorrente.x + viewBoxCorrente.width + offsetX / scale;
-        const y1 = viewBoxCorrente.y + viewBoxCorrente.height + offsetY / scale;
-        const cx = (x0 + x1) / 2;
-        const cy = (y0 + y1) / 2;
-        const distanza = ({ bounds: [[a, b], [c, d]] }) => Math.hypot(Math.max(a - cx, 0, cx - c), Math.max(b - cy, 0, cy - d));
-        const escluse = istatSelezione();
-        return [...metaPerChiave.values()]
-            .filter(({ bounds: [[a, b], [c, d]], codiceIstat }) => a < x1 && c > x0 && b < y1 && d > y0 && !escluse.has(codiceIstat))
-            .sort((a, b) => distanza(a) - distanza(b))
-            .slice(0, MASSIMO_COMUNI_VISTA)
-            .map(meta => meta.codiceIstat);
+        const larghezza = viewBoxCorrente.width + 2 * offsetX / scale;
+        const altezza = viewBoxCorrente.height + 2 * offsetY / scale;
+        const tocca = ({ bounds: [[a, b], [c, d]] }, fascia) => a < x0 + larghezza * (1 + fascia) && c > x0 - larghezza * fascia
+            && b < y0 + altezza * (1 + fascia) && d > y0 - altezza * fascia;
+        const cx = x0 + larghezza / 2;
+        const cy = y0 + altezza / 2;
+        return [...metaPerChiave.values()].filter(meta => tocca(meta, FASCIA_VISTA)).map(meta => {
+            const [[a, b], [c, d]] = meta.bounds;
+            return {
+                istat: meta.codiceIstat,
+                inquadrato: tocca(meta, 0),
+                distanza: Math.hypot(Math.max(a - cx, 0, cx - c), Math.max(b - cy, 0, cy - d))
+            };
+        }).sort((a, b) => Number(b.inquadrato) - Number(a.inquadrato) || a.distanza - b.distanza)
+            .slice(0, MASSIMO_COMUNI_VISTA).map(voce => voce.istat);
     };
 
-    const limita = mappa => {
-        while (mappa.size > MASSIMO_COMUNI_MEMORIA) mappa.delete(mappa.keys().next().value);
+    const caricaComuneVista = async istat => {
+        let fc = cacheStrade.get(istat);
+        if (!fc) {
+            const risposta = await fetchFn(`${URL_BASE_STRADE_COMUNE}/${encodeURIComponent(istat)}.json`,
+                { headers: { Accept: 'application/json' }, signal });
+            if (!risposta?.ok) return;
+            fc = await risposta.json();
+            if (!Array.isArray(fc?.features)) return;
+        }
+        // Un comune alla volta, lasciando spazio ai gesti tra uno e l’altro.
+        await new Promise(resolve => setTimeout(resolve));
+        if (!signal.aborted && !comuniVista.has(istat)) mostraComuneVista(istat, preparaPercorsi(fc));
     };
 
     const proseguiVista = () => {
-        while (attiviVista < CARICAMENTI_PARALLELI && codaVista.length) {
+        while (inCaricamento.size < CARICAMENTI_PARALLELI && codaVista.length) {
             const istat = codaVista.shift();
-            const turno = turnoVista;
-            attiviVista++;
-            (async () => {
-                let fc = cacheStrade.get(istat);
-                if (!fc) {
-                    const risposta = await fetchFn(`${URL_BASE_STRADE_COMUNE}/${encodeURIComponent(istat)}.json`,
-                        { headers: { Accept: 'application/json' }, signal });
-                    if (!risposta?.ok) return;
-                    fc = await risposta.json();
-                    if (!Array.isArray(fc?.features)) return;
-                }
-                // Una città alla volta, lasciando spazio ai gesti tra una e l’altra.
-                await new Promise(resolve => setTimeout(resolve));
-                if (signal.aborted) return;
-                const dati = preparaPercorsi(fc);
-                percorsiVista.set(istat, dati);
-                limita(percorsiVista);
-                if (turno !== turnoVista) return;
-                mostraComuneVista(istat, dati);
-                aggiornaEtichetteVista();
-            })().catch(() => {}).finally(() => {
-                attiviVista--;
-                if (signal.aborted) return;
-                proseguiVista();
-                if (attiviVista || !vistaFerma) return;
-                ridisegnaFermo = true;
-                aggiornaDettaglioStradalePerZoom();
-                ridisegnaFermo = false;
+            inCaricamento.add(istat);
+            caricaComuneVista(istat).catch(() => {}).finally(() => {
+                inCaricamento.delete(istat);
+                if (!signal.aborted) proseguiVista();
             });
         }
     };
 
     const aggiornaStradeVista = () => {
         if (signal.aborted) return;
-        vistaFerma = true;
-        svg.classList?.remove?.('mappa-in-movimento');
-        const richiesti = servonoVista();
-        if (!richiesti.length) svuotaVista();
-        else {
-            turnoVista++;
-            const servono = new Set(richiesti);
+        const richiesti = comuniInVista();
+        codaVista = richiesti.filter(istat => !comuniVista.has(istat) && !inCaricamento.has(istat));
+        if (comuniVista.size > MASSIMO_COMUNI_DISEGNATI) {
+            // Chi è nella vista passa in fondo: si tolgono per primi i comuni non inquadrati da più tempo.
+            for (const istat of richiesti.filter(codice => comuniVista.has(codice)).reverse()) {
+                const voce = comuniVista.get(istat);
+                comuniVista.delete(istat);
+                comuniVista.set(istat, voce);
+            }
             for (const [istat, voce] of comuniVista) {
-                if (servono.has(istat)) continue;
+                if (comuniVista.size <= MASSIMO_COMUNI_VISTA) break;
                 voce.nodi.forEach(nodo => nodo.remove());
                 comuniVista.delete(istat);
             }
-            codaVista = [];
-            for (const istat of richiesti) {
-                if (comuniVista.has(istat)) continue;
-                if (percorsiVista.has(istat)) mostraComuneVista(istat, percorsiVista.get(istat));
-                else codaVista.push(istat);
-            }
-            aggiornaEtichetteVista();
-            proseguiVista();
+            etichetteVista = [...comuniVista.values()].flatMap(voce => voce.etichette);
         }
-        ridisegnaFermo = true;
-        aggiornaDettaglioStradalePerZoom();
-        ridisegnaFermo = false;
+        proseguiVista();
     };
 
-    let ridisegnaFermo = false;
-    /** Le strade si aggiornano quando la mappa si ferma; nel movimento restano visibili solo le principali. */
+    /** Anche durante il movimento, a intervalli regolari: le strade vicine arrivano prima di essere inquadrate. */
     const programmaStradeVista = () => {
-        if (!livelliVista || ridisegnaFermo) return;
-        clearTimeout(timerVista);
-        timerVista = setTimeout(aggiornaStradeVista, PAUSA_VISTA_MS);
+        if (!livelliVista) return;
+        timerVista ||= setTimeout(() => { timerVista = 0; aggiornaStradeVista(); }, INTERVALLO_VISTA_MS);
     };
 
     const avviaStradeVista = () => {
-        const strato = document.getElementById('mappa-strato-strade-vista');
-        if (!strato || !fetchFn || livelliVista) return;
+        stratoVista = document.getElementById('mappa-strato-strade-vista');
+        if (!stratoVista || !fetchFn || livelliVista) return;
         livelliVista = Object.fromEntries([['l', 'strada-locale'], ['u', 'strada-urbana'],
             ['pBordo', 'strada-principale-bordo'], ['p', 'strada-principale']]
             .map(([livello, classe]) => [livello, creaSvg('g', { class: 'mappa-strada ' + classe })]));
-        strato.replaceChildren(...Object.values(livelliVista));
-        signal.addEventListener('abort', () => clearTimeout(timerVista), { once: true });
+        stratoVista.replaceChildren(...Object.values(livelliVista));
     };
+
+    signal.addEventListener('abort', () => { clearTimeout(timerVista); clearTimeout(timerNomi); }, { once: true });
 
     const ottieniComuniStradeTarget = meta => {
         if (!meta?.codiceIstat) return [];
@@ -1120,7 +1138,7 @@ export async function avviaMappaErogatori({
             if (meta?.bounds) {
                 vaiA(calcolaViewBoxComune(meta.bounds), '');
             }
-            if (meta?.codiceIstat) {
+            if (meta?.codiceIstat && !livelliVista) {
                 void caricaStradeComune(meta, comuniTarget);
             }
         }
@@ -1198,19 +1216,36 @@ export async function avviaMappaErogatori({
         aggiornaStatoVisualeSelezione();
     };
 
+    let fotogramma = 0;
+    const disegna = () => {
+        fotogramma = 0;
+        if (signal.aborted) return;
+        const { scale } = metricaViewportSvg(svg, viewBoxCorrente);
+        svg.setAttribute('viewBox', formatViewBox(viewBoxCorrente));
+        if (scale !== scalaDisegnata) {
+            scalaDisegnata = scale;
+            adattaMisure(scale);
+            aggiornaLivelli(calcolaZoomMappa(scale));
+        }
+        programmaNomi();
+        programmaStradeVista();
+    };
+
     const applicaViewBox = (vb, attivaAzione) => {
         viewBoxCorrente = vincolaViewBox(vb);
-        if (livelliVista) {
-            vistaFerma = false;
-            svg.classList.add('mappa-in-movimento');
-        }
-        svg?.setAttribute('viewBox', formatViewBox(viewBoxCorrente));
         if (controlli) {
             for (const b of controlli.querySelectorAll('[data-mappa-azione="zona"], [data-mappa-azione="regione"]')) {
                 b.setAttribute('aria-pressed', b.dataset.mappaAzione === attivaAzione ? 'true' : 'false');
             }
         }
+        if (svg && typeof requestAnimationFrame === 'function') {
+            // Più eventi nello stesso fotogramma producono un solo disegno.
+            fotogramma ||= requestAnimationFrame(disegna);
+            return;
+        }
+        svg?.setAttribute('viewBox', formatViewBox(viewBoxCorrente));
         aggiornaDettaglioStradalePerZoom();
+        programmaStradeVista();
     };
 
     /** Sposta la vista con un movimento breve; subito, se il movimento è ridotto o non disponibile. */
@@ -1220,7 +1255,8 @@ export async function avviaMappaErogatori({
         if (typeof requestAnimationFrame !== 'function' || ridotto || !metaPerChiave.size) return applicaViewBox(vb, azione);
         const arrivo = vincolaViewBox(vb);
         const partenza = { ...viewBoxCorrente };
-        const mia = ++animazione;
+        fermaMovimento();
+        const mia = animazione;
         let inizio;
         const passo = ora => {
             if (mia !== animazione || signal.aborted) return;
@@ -1234,17 +1270,51 @@ export async function avviaMappaErogatori({
         requestAnimationFrame(passo);
     };
 
+    /** La rotellina sposta un obiettivo e la mappa lo raggiunge gradualmente, senza scatti tra un colpo e l’altro. */
+    let obiettivo = null;
+    const seguiObiettivo = vb => {
+        const ridotto = typeof matchMedia !== 'function' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (typeof requestAnimationFrame !== 'function' || ridotto) return applicaViewBox(vb, '');
+        const giaInCorso = obiettivo !== null;
+        obiettivo = vb;
+        if (giaInCorso) return;
+        const mia = ++animazione;
+        let precedente;
+        const passo = ora => {
+            if (mia !== animazione || signal.aborted) {
+                if (mia === animazione) obiettivo = null;
+                return;
+            }
+            const quota = 1 - Math.exp(-Math.min(50, ora - (precedente ?? ora - 16)) / 55);
+            precedente = ora;
+            const arrivo = obiettivo;
+            const vicino = Math.abs(arrivo.width / viewBoxCorrente.width - 1) < 0.001;
+            applicaViewBox(vicino ? arrivo : Object.fromEntries(['x', 'y', 'width', 'height']
+                .map(k => [k, viewBoxCorrente[k] + (arrivo[k] - viewBoxCorrente[k]) * quota])), '');
+            if (vicino) obiettivo = null;
+            else requestAnimationFrame(passo);
+        };
+        requestAnimationFrame(passo);
+    };
+
+    /** Un gesto nuovo interrompe qualsiasi movimento in corso. */
+    const fermaMovimento = () => {
+        animazione++;
+        obiettivo = null;
+    };
+
     const evidenziaComune = chiave => {
         for (const [codice, nodo] of poligoniPerChiave) nodo.classList?.toggle?.('comune-indicato', codice === chiave);
     };
 
     const scalaViewBox = (fattore, clientX, clientY) => {
-        const nuovaLarghezza = viewBoxCorrente.width * fattore;
         if (Number.isFinite(clientX) && Number.isFinite(clientY) && svg) {
-            const ancora = puntoClientInSvg(svg, clientX, clientY, viewBoxCorrente);
-            applicaViewBox(calcolaViewBoxZoomSuPunto(svg, nuovaLarghezza, clientX, clientY, ancora, viewBoxCorrente), '');
+            const partenza = obiettivo ?? viewBoxCorrente;
+            const ancora = puntoClientInSvg(svg, clientX, clientY, partenza);
+            seguiObiettivo(calcolaViewBoxZoomSuPunto(svg, partenza.width * fattore, clientX, clientY, ancora, partenza));
             return;
         }
+        const nuovaLarghezza = viewBoxCorrente.width * fattore;
         const w = Math.min(VIEWBOX_COMPLETO.width, Math.max(LARGHEZZA_MIN_VIEWBOX, nuovaLarghezza));
         const h = w * RAPPORTO_ASPETTO;
         const cx = viewBoxCorrente.x + viewBoxCorrente.width / 2;
@@ -1282,7 +1352,6 @@ export async function avviaMappaErogatori({
 
         svg.addEventListener('wheel', event => {
             event.preventDefault();
-            animazione++;
             const moltiplicatore = event.deltaMode === 1 ? 32 : event.deltaMode === 2 ? 300 : 1;
             const delta = Math.max(-240, Math.min(240, (event.deltaY || 0) * moltiplicatore));
             if (!delta) return;
@@ -1292,7 +1361,7 @@ export async function avviaMappaErogatori({
 
         svg.addEventListener('pointerdown', event => {
             if (event.pointerType === 'mouse' && event.button !== 0) return;
-            animazione++;
+            fermaMovimento();
             ignoraClickDopoTrascinamento = false;
             puntatori.set(event.pointerId, { clientX: event.clientX, clientY: event.clientY });
             if (puntatori.size === 1) {
