@@ -36,7 +36,7 @@ class ListView {
         this.filterControls = new Map();
         this.tools = el('div', null, 'list-tools');
         const searchLabel = el('label', null, 'list-search campo');
-        this.searchText = el('span');
+        this.searchText = el('span', null, 'sr-only');
         this.search = el('input', null, 'form-control');
         this.search.type = 'search';
         this.search.autocomplete = 'off';
@@ -56,13 +56,16 @@ class ListView {
             if (event.key === 'Enter') event.preventDefault();
         });
 
-        this.summary = el('p', null, 'list-summary');
+        this.summary = el('p', null, 'list-summary sr-only');
         this.summary.setAttribute('role', 'status');
         this.summary.setAttribute('aria-live', 'polite');
         this.reset = button('Cancella filtri', () => this.clearFilters());
         this.reset.classList.add('btn-quiet');
         this.state = el('div', null, 'list-state');
-        this.state.append(this.summary, this.reset);
+        this.state.append(this.summary);
+        this.tools.append(this.reset);
+        // Il numero degli elementi sta accanto al titolo della vista, non isolato sopra l’elenco.
+        this.count = this.id && document.querySelector?.(`[data-conteggio="${this.id}"]`);
         this.selection = el('div', null, 'selection-tools');
         this.selectedCount = el('strong');
         this.selectedCount.setAttribute('role', 'status');
@@ -127,7 +130,7 @@ class ListView {
         this.items.replaceChildren(...rows);
         this.searchText.textContent = options.searchLabel || 'Cerca nell’elenco';
         this.search.placeholder = options.placeholder || 'Nome o parola chiave';
-        const pochi = rows.length <= SOGLIA_STRUMENTI && !options.selectable && !options.alwaysShowTools;
+        const pochi = !this.count && rows.length <= SOGLIA_STRUMENTI && !options.selectable && !options.alwaysShowTools;
         this.tools.hidden = !rows.length || pochi;
         this.selection.hidden = !rows.length || !options.selectable;
         this.state.hidden = !rows.length;
@@ -199,7 +202,7 @@ class ListView {
         if (!this.entries) return;
         const matching = this.matching();
         if (this.options.sort) this.items.append(...matching.map(entry => entry.row));
-        const slice = paginate(matching, this.page, this.pageSize);
+        const slice = paginate(matching, this.page, this.options.showAll ? matching.length : this.pageSize);
         const focusedRow = this.entries.find(entry => entry.row.contains(document.activeElement));
         this.page = slice.page;
         const visible = new Set(slice.items);
@@ -212,11 +215,14 @@ class ListView {
         const range = slice.pages > 1 ? `${slice.start}–${slice.end} di ` : '';
         const total = slice.total < this.entries.length ? ` · ${this.entries.length} totali` : '';
         this.summary.textContent = range + count + total;
+        if (this.count) {
+            this.count.textContent = slice.total < this.entries.length ? `${slice.total} di ${this.entries.length}` : String(slice.total);
+        }
         this.reset.hidden = !this.search.value && !Object.values(this.filters).some(Boolean) && !this.onlySelected.checked;
         this.previous.disabled = slice.page === 1;
         this.next.disabled = slice.page === slice.pages;
         this.pageLabel.textContent = `Pagina ${slice.page} di ${slice.pages}`;
-        this.pager.hidden = slice.total <= pageSizes[0];
+        this.pager.hidden = this.options.showAll || slice.total <= pageSizes[0];
         this.pageButtons.hidden = slice.pages === 1;
         if (this.options.selectable) {
             const selected = this.entries.filter(entry => this.checkbox(entry.row).checked).length;
