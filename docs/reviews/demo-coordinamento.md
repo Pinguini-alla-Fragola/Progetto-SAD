@@ -42,6 +42,30 @@ Al termine arresta anche Mailpit.
 docker compose -f docker-compose.yml -f docker-compose.mailpit.yml --profile mailpit -p picus-demo-coordinamento down
 ```
 
+### Caricare le OPT per la mappa
+
+Il flag `--dati-fittizi` aggiunge 450 OPT attive in altrettanti comuni delle
+cinque province campane. Tutte offrono `M01` e, se attiva nel catalogo,
+una seconda misura a rotazione.
+
+```console
+python scripts/demo_coordinamento.py --dati-fittizi
+```
+
+Per avviare anche la casella email locale, combina i due flag.
+
+```console
+python scripts/demo_coordinamento.py --mailpit --dati-fittizi
+```
+
+Per vedere le OPT compatibili sulla mappa, invia una richiesta per `M01` con
+l’account OPT A e prendila in carico come Banco. La mappa applica i filtri
+territoriali della richiesta. Prova richieste in comuni diversi per verificare
+la distribuzione dei candidati.
+
+I dati restano nel volume della demo fra un avvio e l’altro. Puoi ripetere il
+comando con il flag senza duplicare le OPT o le loro offerte.
+
 ## Riprodurre il percorso
 
 Apri tre profili del browser o sessioni separate. Usa la password impostata
