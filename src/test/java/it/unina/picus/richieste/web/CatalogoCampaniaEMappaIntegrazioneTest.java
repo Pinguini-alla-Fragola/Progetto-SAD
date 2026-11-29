@@ -70,7 +70,7 @@ class CatalogoCampaniaEMappaIntegrazioneTest {
 
         mvc.perform(get("/richieste/nuova").with(user(opt.toString()).roles("OPT")))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("id=\"ricerca-comune\"")))
+                .andExpect(content().string(containsString("data-campo-comune")))
                 .andExpect(content().string(containsString("value=\"061005\"")))
                 .andExpect(content().string(containsString("Aversa — Provincia di Caserta (CE)")))
                 .andExpect(content().string(containsString("value=\"063061\"")))

@@ -18,7 +18,7 @@ const OPZIONI_ACCOUNT = {
     placeholder: 'Nome, codice o email',
     countLabels: ['account', 'account'],
     filters: [{ key: 'ruolo', label: 'Ruolo', labels: RUOLI_ACCOUNT }, { key: 'stato', label: 'Stato', labels: STATI_ACCOUNT }],
-    columns: ['Account', 'Email', 'Comune', 'Stato', 'Azioni'],
+    columns: ['Account', 'Email', 'Comune', 'Stato', ''],
     empty: 'Nessun account registrato.'
 };
 
@@ -231,10 +231,11 @@ export function collegaModuloNuovaOpt(form, aggiornaAccountBanco) {
     };
 
     collegaRicercaComune({ input, select, stato, form });
-    input.addEventListener('input', () => {
+    input?.addEventListener('input', () => {
         select.value = '';
         mostraErrore('');
     });
+    select.addEventListener('input', () => mostraErrore(''));
     select.addEventListener('change', () => mostraErrore(''));
     select.addEventListener('invalid', () => mostraErrore(selezioneRichiesta));
     form.addEventListener('reset', () => mostraErrore(''));

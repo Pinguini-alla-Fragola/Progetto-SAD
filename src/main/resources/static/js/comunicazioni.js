@@ -39,7 +39,7 @@ function mostraErrori(form, campi) {
         errore.className = 'picus-errore';
         errore.setAttribute('role', 'alert');
         errore.textContent = messaggio;
-        (controllo.closest('label') ?? controllo).append(errore);
+        (controllo.closest('label, .campo') ?? controllo).append(errore);
         if (controllo.matches('input, select, textarea')) controllo.setAttribute('aria-invalid', 'true');
     }
 }
