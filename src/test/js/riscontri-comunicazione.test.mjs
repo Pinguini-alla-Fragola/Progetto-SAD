@@ -339,7 +339,7 @@ test('#145 · il pannello resta chiuso e non chiede nulla al server finché il B
 
     assert.equal(pannello(scheda).visibile(), false);
     assert.equal(pulsante.getAttribute('aria-expanded'), 'false');
-    assert.equal(pulsante.getAttribute('aria-controls'), pannello(scheda).parentElement.id);
+    assert.equal(pulsante.getAttribute('aria-controls'), pannello(scheda).parentElement.parentElement.id);
     assert.equal(chiamate.length, 0);
 });
 

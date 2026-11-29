@@ -70,7 +70,7 @@ export class ElencoComunicazioni {
         this.ricerca.autocomplete = 'off';
         this.ricerca.maxLength = 100;
         this.ricerca.placeholder = 'Oggetto, testo o nome allegato';
-        ricerca.append(el('span', 'Cerca comunicazioni'), this.ricerca);
+        ricerca.append(el('span', 'Cerca comunicazioni', 'sr-only'), this.ricerca);
         const filtri = el('div', null, 'list-filters');
         this.filtri = [...(this.banco ? [sceltaFiltro('Destinatari', 'destinatari', DESTINATARI)] : []),
             sceltaFiltro('Allegati', 'allegati', ALLEGATI)];
@@ -78,12 +78,14 @@ export class ElencoComunicazioni {
         filtri.append(...this.filtri.map(filtro => filtro.contenitore));
         strumenti.append(ricerca, filtri);
 
-        this.riepilogo = el('p', null, 'list-summary');
+        this.riepilogo = el('p', null, 'list-summary sr-only');
         this.riepilogo.setAttribute('role', 'status');
         this.azzera = pulsante('Cancella filtri', () => this.cancellaFiltri());
         this.azzera.classList.add('btn-quiet');
         const stato = el('div', null, 'list-state');
-        stato.append(this.riepilogo, this.azzera);
+        stato.append(this.riepilogo);
+        strumenti.append(this.azzera);
+        this.conteggio = document.querySelector?.('[data-conteggio="messaggi"]');
 
         this.voci = el('div', null, 'list-items');
         this.voci.setAttribute('role', 'list');
@@ -167,6 +169,7 @@ export class ElencoComunicazioni {
         this.riepilogo.textContent = totale
             ? (pagineTotali > 1 ? `${primo}–${primo + elementi.length - 1} di ${conteggio}` : conteggio)
             : '';
+        if (this.conteggio) this.conteggio.textContent = String(totale);
         this.vuoto.textContent = filtrato ? 'Nessun risultato con questi filtri.' : 'Nessuna comunicazione.';
         this.vuoto.hidden = totale > 0;
         this.azzera.hidden = !filtrato;

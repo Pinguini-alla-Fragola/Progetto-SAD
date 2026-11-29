@@ -60,7 +60,8 @@ function receiptRows(data, formatDate) {
         recipient.append(el('strong', name));
         const homonym = nameCounts.get(name.toLocaleLowerCase('it')) > 1;
         if (homonym) recipient.append(el('p', 'ID account ' + receipt.destinatarioId, 'picus-meta'));
-        const detail = el('span', state, 'picus-meta');
+        const detail = el('span', state, 'picus-meta receipt-state');
+        detail.setAttribute('data-confermata', String(Boolean(confirmedAt)));
         if (confirmedAt) {
             const time = el('time', formatDate(confirmedAt));
             time.dateTime = confirmedAt;
@@ -78,7 +79,7 @@ function receiptPanel(message, formatDate) {
     const panel = el('section', null, 'receipt-panel');
     const heading = el('div', null, 'receipt-heading');
     const summary = el('p', null, 'picus-meta');
-    heading.append(el('h4', 'Stato di ricezione'), summary);
+    heading.append(el('h4', 'Ricezione'), summary);
     const status = el('p', null, 'picus-esito');
     status.setAttribute('role', 'status');
     const receipts = el('div');
@@ -141,8 +142,10 @@ export function communicationCards(messages, { banco, formatDate, onConfirm, con
         const identity = el('div', null, 'message-identity');
         const title = message.titolo || 'Comunicazione senza oggetto';
         const audience = audiences[message.destinatariTipo] || message.destinatariTipo;
-        const state = banco ? null : (message.confermataIl ? 'Ricezione confermata' : 'Da confermare');
-        identity.append(el('h3', title), el('p', [audience, state].filter(Boolean).join(' · '), 'message-meta'));
+        const state = banco ? null : (message.confermataIl ? 'Confermata' : 'Da confermare');
+        const preview = message.contenuto.replace(/\s+/g, ' ').trim();
+        identity.append(el('h3', title), el('span', preview, 'message-preview'));
+        if (state) card.setAttribute('data-ricezione', message.confermataIl ? 'confermata' : 'da-confermare');
         const time = el('time', formatDate(message.inviataIl), 'message-date');
         time.dateTime = message.inviataIl;
         const toggle = button('Apri');
@@ -156,18 +159,37 @@ export function communicationCards(messages, { banco, formatDate, onConfirm, con
         };
         toggle.setAttribute('aria-controls', details.id);
         label();
-        header.append(identity, time, toggle);
-        details.append(el('p', message.contenuto, 'message-body picus-testo'));
-        if (message.allegati.length) details.append(attachments(message));
+        toggle.classList.add('message-toggle');
+        const files = message.allegati.length ? el('span', String(message.allegati.length), 'message-files') : el('span');
+        if (message.allegati.length) files.title = message.allegati.length === 1 ? '1 allegato' : message.allegati.length + ' allegati';
+        // Al Banco serve sapere a chi è andata; a chi la riceve, se deve ancora confermarla.
+        const status = banco ? el('span', audience, 'message-audience') : el('span', state, 'status-label message-state');
+        header.append(identity, files, status, time, toggle);
+        const reading = el('div', null, 'message-reading');
+        reading.append(el('p', message.contenuto, 'message-body picus-testo'));
+        if (message.allegati.length) reading.append(attachments(message));
+        const side = el('aside', null, 'message-side');
+        side.setAttribute('aria-label', 'Invio e ricezione');
+        const facts = el('dl', null, 'message-facts');
+        const fact = (label, value) => {
+            const pair = el('div');
+            pair.append(el('dt', label), el('dd', value));
+            facts.append(pair);
+        };
+        fact('Inviata a', audience);
+        fact('Data', formatDate(message.inviataIl));
+        if (!banco && message.confermataIl) fact('Ricezione confermata', formatDate(message.confermataIl));
+        side.append(facts);
+        details.append(reading, side);
 
         let receipts;
         if (banco && conRiscontri) {
             const email = el('section', null, 'message-email');
-            email.append(el('h4', 'Avvisi email'), el('p', 'Invio e stato di consegna non disponibili.', 'picus-meta'));
+            email.append(el('h4', 'Avvisi email'), el('p', 'Stato di consegna non disponibile.', 'picus-meta'));
             receipts = receiptPanel(message, formatDate);
-            details.append(email, receipts.panel);
+            side.append(receipts.panel, email);
         } else if (!banco && conConferma && !message.confermataIl) {
-            details.append(confirmation(message, onConfirm));
+            side.append(confirmation(message, onConfirm));
         }
         toggle.addEventListener('click', () => {
             details.hidden = !details.hidden;
