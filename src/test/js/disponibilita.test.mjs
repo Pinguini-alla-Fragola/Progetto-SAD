@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-async function schermata(t, esito = 'IN_ATTESA', { assegnata = false, errorePost = false } = {}) {
+async function schermata(t, esito = 'IN_ATTESA', { assegnata = false, errorePost = false, rispondibile = esito === 'IN_ATTESA' } = {}) {
     const elementi = new Map();
     const nodo = id => {
         if (!elementi.has(id)) elementi.set(id, {
@@ -36,7 +36,8 @@ async function schermata(t, esito = 'IN_ATTESA', { assegnata = false, errorePost
         if (url.includes('/api/richieste/')) return assegnata
             ? Response.json({ erogatoreAssegnatoId: 'operatore' })
             : Response.json({}, { status: 403 });
-        return Response.json({ contatto, nomeMisura: 'Accoglienza e ascolto', comuneCodice: 'napoli', tipoDestinatario: 'PERSONA' });
+        if (url === '/api/catalogo/comuni') return Response.json([{ codice: 'napoli', nome: 'Napoli' }]);
+        return Response.json({ contatto, nomeMisura: 'Accoglienza e ascolto', comuneCodice: 'napoli', tipoDestinatario: 'PERSONA', rispondibile });
     });
     const precedente = Object.getOwnPropertyDescriptor(globalThis, 'document');
     Object.defineProperty(globalThis, 'document', { value: documento, configurable: true });
@@ -92,7 +93,7 @@ test('una richiesta assegnata mostra il collegamento alla pratica al posto dell�
     assert.equal(ui.nodo('messaggio-conferma').hidden, false);
     assert.equal(ui.nodo('assegnazione-contatto').hidden, false);
     assert.equal(ui.nodo('attesa-assegnazione').hidden, true);
-    assert.equal(ui.nodo('link-pratica-assegnata').href, '/richieste/richiesta');
+    assert.equal(ui.nodo('link-pratica-assegnata').href, '/richieste/richiesta?da=assegnazioni');
 });
 
 test('un dettaglio non consultabile conferma la disponibilità senza dedurre lo stato della pratica', async t => {
@@ -100,4 +101,13 @@ test('un dettaglio non consultabile conferma la disponibilità senza dedurre lo 
     assert.match(ui.nodo('testo-attesa').textContent, /disponibilità.*registrata/i);
     assert.doesNotMatch(ui.nodo('testo-attesa').textContent, /presa in carico|in programmazione|attesa di assegnazione/i);
     assert.equal(ui.nodo('assegnazione-contatto').hidden, true);
+});
+
+test('un contatto storico in attesa a pratica chiusa mostra il riepilogo senza permettere una risposta', async t => {
+    const ui = await schermata(t, 'IN_ATTESA', { rispondibile: false });
+    assert.equal(ui.nodo('dati-contatto').hidden, false);
+    assert.equal(ui.nodo('sezione-azioni').hidden, true);
+    assert.equal(ui.nodo('messaggio-conferma').hidden, true);
+    assert.equal(ui.nodo('avviso-contatto-chiuso').hidden, false);
+    assert.equal(ui.nodo('comune-intervento').textContent, 'Napoli');
 });

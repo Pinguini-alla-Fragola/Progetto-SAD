@@ -306,6 +306,16 @@ final class ComunicazioniHttp {
      * @return prima pagina e totale
      * @throws Exception se la richiesta non riesce
      */
+    /** Inviate di un solo genere: {@code comunicazioni} o {@code promemoria}. */
+    Pagina inviatePerGenere(Account banco, String genere) throws Exception {
+        return pagina(banco, get(INVIATE).param("genere", genere).accept(MediaType.APPLICATION_JSON));
+    }
+
+    /** Stato della risposta alla lettura delle inviate con un genere qualsiasi, anche non valido. */
+    int statoInviatePerGenere(Account banco, String genere) throws Exception {
+        return esegui(banco, get(INVIATE).param("genere", genere).accept(MediaType.APPLICATION_JSON)).getStatus();
+    }
+
     Pagina ricevute(Account destinatario) throws Exception {
         return pagina(destinatario, get(RICEVUTE).accept(MediaType.APPLICATION_JSON));
     }

@@ -37,6 +37,15 @@ public interface UtenzeApi {
     Optional<AccountSintetico> cercaAccount(UUID accountId);
 
     /**
+     * Legge l'anagrafica dell'OPT attiva associata all'identità autenticata.
+     * @param identita identità ricavata dal server, senza identificativi forniti dal client
+     * @return profilo dell'organizzazione corrente, se disponibile
+     */
+    default Optional<ProfiloOrganizzazione> consultaPropriaOpt(IdentitaAutenticata identita) {
+        return Optional.empty();
+    }
+
+    /**
      * Elenca gli account attivi di un ruolo per risolvere una selezione di destinatari.
      *
      * @param ruolo categoria degli account da cercare
@@ -122,6 +131,15 @@ public interface UtenzeApi {
      * @param stato stato corrente dell'utenza
      */
     record AccountSintetico(UUID id, String nomeVisualizzato, RuoloUtente ruolo, StatoUtenza stato) {}
+
+    /**
+     * Anagrafica visibile alla sola OPT titolare nella propria area di lavoro.
+     * @param email indirizzo istituzionale di accesso
+     * @param codiceStruttura identificativo dell'organizzazione
+     * @param comuneCodice comune della sede
+     * @param codiceFiscale codice fiscale dell'organizzazione, se registrato
+     */
+    record ProfiloOrganizzazione(String email, String codiceStruttura, String comuneCodice, String codiceFiscale) {}
 
     /**
      * Dati di un account per le operazioni amministrative del Banco.

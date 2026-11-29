@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="it" xmlns:th="http://www.thymeleaf.org">
 <head>
+    <script src="/js/avvio-area.js"></script>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Area Operatore del Banco · PICUS</title>
@@ -10,8 +11,11 @@
     <script src="/js/notifiche-comunicazioni.js" type="module"></script>
     <script src="/js/comunicazioni.js" type="module"></script>
     <link rel="stylesheet" href="/css/integrazione-ui.css">
+    <link rel="stylesheet" th:href="@{/css/anteprime-ui.css}" href="/css/anteprime-ui.css">
+    <link rel="stylesheet" href="/css/scrivania.css">
+    <script src="/js/scelte.js" type="module"></script>
 </head>
-<body data-area="operatore" th:attr="data-utente=${utente.id}">
+<body data-area="operatore" th:attr="data-utente=${utente.id},data-skeleton=${skeleton ? 'true' : null}">
 <a th:replace="~{fragments/layout :: skip}" href="#contenuto">Vai al contenuto</a>
 <header class="picus-navbar workspace-navbar">
     <div class="nav-inner">
@@ -26,18 +30,32 @@
 <button class="sidebar-backdrop" type="button" aria-label="Chiudi menu di navigazione" tabindex="-1" hidden></button>
 <main id="contenuto" class="picus-container area" tabindex="-1">
     <nav class="area-nav" id="workspace-sidebar" aria-label="Sezioni dell’area di lavoro">
-<a href="#richieste"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#case"></use></svg><span>Disponibilità</span></a>
-<a href="#comunicazioni"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#mail"></use></svg><span>Comunicazioni</span></a>
-<a href="#schede"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#chart"></use></svg><span>Scheda trimestrale</span></a>
+<p class="workspace-mobile-role">Area operatore del Banco</p>
+        <th:block th:replace="~{fragments/layout :: vociMenu('operatore', '')}"></th:block>
     </nav>
+    <script src="/js/avvio-menu.js"></script>
     <div class="area-content">
         <header class="area-intro"><h1 id="workspace-title">Disponibilità</h1></header>
         <p id="area-esito" class="picus-esito" role="status"></p>
 <section class="area-panel" id="richieste" tabindex="-1" aria-label="Disponibilità">
-<div class="panel-heading"><h2 class="picus-card-title">Richieste ricevute</h2><button class="btn btn-secondary btn-sm" type="button" data-aggiorna="avvisi">Aggiorna contatti</button></div><div class="picus-list" id="assegnazioni" aria-live="polite"></div>
+    <div class="workspace-tabs" data-tabs>
+        <div class="tab-list" role="tablist" aria-label="Disponibilità e avvisi">
+            <button type="button" role="tab" id="richieste-tab-assegnazioni" aria-controls="richieste-view-assegnazioni" aria-selected="true" tabindex="0" data-vista="assegnazioni">Richieste ricevute</button>
+            <button type="button" role="tab" id="richieste-tab-avvisi" aria-controls="richieste-view-avvisi" aria-selected="false" tabindex="-1" data-vista="avvisi">Avvisi <span class="contatore-notifiche" id="contatore-avvisi" hidden></span></button>
+        </div>
+        <div role="tabpanel" id="richieste-view-assegnazioni" aria-labelledby="richieste-tab-assegnazioni" tabindex="0">
+            <header class="vista-testata"><h2>Richieste ricevute <span class="vista-conteggio" data-conteggio="assegnazioni"></span></h2><div class="picus-actions"><button class="btn btn-ghost btn-sm btn-aggiorna" type="button" data-aggiorna="avvisi" aria-label="Aggiorna contatti" title="Aggiorna contatti"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#refresh"></use></svg></button></div></header>
+            <p id="stato-disponibilita" class="picus-meta" role="status"></p>
+            <div class="picus-list" id="assegnazioni"></div>
+        </div>
+        <div role="tabpanel" id="richieste-view-avvisi" aria-labelledby="richieste-tab-avvisi" tabindex="0" hidden>
+            <header class="vista-testata"><h2>Avvisi di annullamento <span class="vista-conteggio" data-conteggio="avvisi-annullamento"></span></h2><div class="picus-actions"><button class="btn btn-ghost btn-sm btn-aggiorna" type="button" data-aggiorna="annullamenti" aria-label="Aggiorna avvisi" title="Aggiorna avvisi"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#refresh"></use></svg></button></div></header>
+            <div class="picus-list" id="avvisi-annullamento" aria-live="polite"></div>
+        </div>
+    </div>
 </section>
 <section class="area-panel" id="comunicazioni" tabindex="-1" aria-label="Comunicazioni">
-<h2 class="sr-only">Comunicazioni ricevute</h2><div class="picus-list" id="messaggi" aria-live="polite"></div>
+<header class="vista-testata"><h2>Ricevute <span class="vista-conteggio" data-conteggio="messaggi"></span></h2><div class="picus-actions"></div></header><div class="picus-list" id="messaggi" aria-live="polite"></div>
 </section>
 <section class="area-panel" id="schede" tabindex="-1" aria-label="Scheda trimestrale">
 <div class="workspace-tabs" data-tabs><div class="tab-list" role="tablist" aria-label="Scheda trimestrale">
@@ -45,36 +63,46 @@
 <button type="button" role="tab" id="scheda-tab-inviate" aria-controls="scheda-view-inviate" aria-selected="false" tabindex="-1">Schede inviate</button>
 </div>
 <div role="tabpanel" id="scheda-view-compila" aria-labelledby="scheda-tab-compila" tabindex="0">
-<h2 class="sr-only">Scheda personale trimestrale</h2><form id="scheda" class="picus-form form-layout" data-form-anteprima><fieldset class="campi-inattivi" disabled>
+<header class="vista-testata"><h2>Compila la scheda</h2><div class="picus-actions"></div></header><form id="scheda" class="picus-form form-layout" method="post" novalidate>
 <fieldset class="form-section"><legend>Periodo</legend><div class="form-section-content"><div class="picus-fields fields-period">
 <label class="campo ">Anno<input class="form-control" name="anno" type="number" required min="2000" max="9999" data-anno></label>
 <label class="campo ">Trimestre<select class="form-control" name="trimestre" required ><option value="1">1º trimestre</option><option value="2">2º trimestre</option><option value="3">3º trimestre</option><option value="4">4º trimestre</option></select></label>
-</div></div></fieldset><fieldset class="form-section"><legend>Dati personali</legend><div class="form-section-content"><div class="picus-fields fields-three">
-<label class="campo ">Nome<input class="form-control" name="nome" type="text" required ></label>
-<label class="campo ">Cognome<input class="form-control" name="cognome" type="text" required ></label>
-<label class="campo ">Codice fiscale<input class="form-control" name="codiceFiscale" type="text" required ></label>
-<label class="campo ">Luogo di nascita<input class="form-control" name="luogoNascita" type="text" ></label>
-<label class="campo ">Data di nascita<input class="form-control" name="dataNascita" type="date" ></label>
-</div></div></fieldset><fieldset class="form-section"><legend>Inquadramento</legend><div class="form-section-content"><div class="picus-fields fields-three">
-<label class="campo ">Qualifica<input class="form-control" name="qualifica" type="text" required ></label>
-<label class="campo ">Contratto<input class="form-control" name="tipoContratto" type="text" required ></label>
-<label class="campo ">Area e livello<input class="form-control" name="areaLivello" type="text" ></label>
-</div></div></fieldset><fieldset class="form-section"><legend>Ore e costo</legend><div class="form-section-content"><div class="picus-fields fields-period">
-<label class="campo ">Ore lavorate<input class="form-control" name="ore" type="number" required min="0" step="0.01"></label>
-<label class="campo ">Costo orario lordo (€)<input class="form-control" name="costoOrario" type="number" required min="0" step="0.01"></label>
-</div></div></fieldset><fieldset class="form-section"><legend>Conteggi dichiarati</legend><div class="form-section-content"><div class="count-head" aria-hidden="true"><span>Voce</span><span>Conteggio</span></div><div id="voci-scheda" class="count-rows"></div><span class="azione-inattiva" data-funzione-inattiva><button class="btn btn-secondary btn-sm" type="button" id="altra-voce">Aggiungi voce</button></span></div></fieldset><fieldset class="form-section"><legend>Dichiarazione</legend><div class="form-section-content"><div class="picus-fields fields-one">
-<label class="campo ">Firma dichiarata (facoltativa)<input class="form-control" name="firma" type="text" ></label>
 </div></div></fieldset>
-<div class="form-submit"><span class="azione-inattiva" data-funzione-inattiva><button class="btn btn-primary" type="submit">Invia scheda</button></span><p class="picus-esito" role="status"></p></div>
-</fieldset></form>
+<p class="picus-meta" id="scheda-configurazione-info" role="status"></p>
+<fieldset class="campi-form" id="scheda-campi-invio" disabled>
+<fieldset class="form-section"><legend>Dati personali</legend><div class="form-section-content"><div class="picus-fields fields-three">
+<label class="campo ">Nome<input class="form-control" name="nome" type="text" maxlength="255"></label>
+<label class="campo ">Cognome<input class="form-control" name="cognome" type="text" maxlength="255"></label>
+<label class="campo ">Codice fiscale<input class="form-control" name="codiceFiscale" type="text" maxlength="255"></label>
+<label class="campo ">Luogo di nascita<input class="form-control" name="luogoNascita" type="text" maxlength="255"></label>
+<label class="campo ">Data di nascita<input class="form-control" name="dataNascita" type="date" min="0001-01-01" max="9999-12-31"></label>
+</div></div></fieldset><fieldset class="form-section"><legend>Inquadramento</legend><div class="form-section-content"><div class="picus-fields fields-three">
+<label class="campo ">Qualifica<input class="form-control" name="qualifica" type="text" maxlength="255"></label>
+<label class="campo ">Contratto<input class="form-control" name="tipologiaContratto" type="text" maxlength="255"></label>
+<label class="campo ">Area e livello<input class="form-control" name="areaLivello" type="text" maxlength="255"></label>
+</div></div></fieldset><fieldset class="form-section"><legend>Ore e costo</legend><div class="form-section-content"><div class="picus-fields fields-period">
+<label class="campo ">Ore lavorate<input class="form-control" name="ore" type="text" inputmode="decimal" required></label>
+<label class="campo ">Costo orario lordo (€)<input class="form-control" name="costoOrarioLordo" type="text" inputmode="decimal" required></label>
+</div></div></fieldset><fieldset class="form-section"><legend>Conteggi dichiarati</legend><div class="form-section-content"><div class="count-head" aria-hidden="true"><span>Voce</span><span>Conteggio</span></div><div id="voci-scheda" class="count-rows"></div></div></fieldset>
+<div class="form-submit"><button class="btn btn-primary" type="submit">Invia scheda</button></div>
+</fieldset>
+<p class="picus-esito" id="scheda-esito" role="status"></p>
+</form>
 </div>
 <div role="tabpanel" id="scheda-view-inviate" aria-labelledby="scheda-tab-inviate" tabindex="0" hidden>
-<h2 class="sr-only">Schede inviate</h2><div class="picus-list" id="schede-mie" aria-live="polite" data-funzione-inattiva></div>
+<header class="vista-testata"><h2>Schede inviate <span class="vista-conteggio" data-conteggio="schede-mie"></span></h2><div class="picus-actions"><button class="btn btn-ghost btn-sm btn-aggiorna" type="button" id="schede-mie-aggiorna" aria-label="Aggiorna storico" title="Aggiorna storico"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#refresh"></use></svg></button></div></header>
+<p class="picus-esito" id="schede-mie-esito" role="status"></p>
+<div class="picus-list" id="schede-mie" aria-live="polite"></div>
+<template id="rettifica-scheda"><div th:replace="~{fragments/anteprime :: rettificaTrimestrale}"></div></template>
 </div>
 </div>
 </section>
+<section class="area-panel" id="sicurezza" tabindex="-1" aria-label="Sicurezza account" hidden>
+    <section th:replace="~{fragments/anteprime :: sicurezzaAccount}"></section>
+</section>
     </div>
 </main>
+<script src="/js/prima-vista.js"></script>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>
 </html>

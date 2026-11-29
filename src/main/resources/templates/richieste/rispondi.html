@@ -8,15 +8,11 @@
     <link rel="stylesheet" href="/css/picus.css">
     <script src="/js/disponibilita.js" type="module"></script>
     <link rel="stylesheet" href="/css/integrazione-ui.css">
+    <link rel="stylesheet" href="/css/scrivania.css">
 </head>
 <body class="flow-page">
     <a th:replace="~{fragments/layout :: skip}" href="#contenuto">Vai al contenuto</a>
-    <header class="picus-navbar">
-        <div class="nav-inner">
-            <a th:replace="~{fragments/layout :: brand}" href="/">PICUS</a>
-            <a th:href="${dashboard}" class="nav-link"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#back"></use></svg> Area di lavoro</a>
-        </div>
-    </header>
+    <header th:replace="~{fragments/layout :: testata(${area}, ${dashboard}, 'Area di lavoro')}"></header>
 
     <main id="contenuto" class="mobile-wrapper availability-response" th:attr="data-contatto-id=${contattoId},data-contatti-disponibili=${contattiDisponibili}" tabindex="-1">
         <header class="mobile-header">
@@ -49,6 +45,7 @@
                 </details>
             </section>
 
+            <p id="avviso-contatto-chiuso" class="picus-empty" role="status" hidden>Questo contatto non è più aperto alle risposte.</p>
             <section id="sezione-azioni" class="availability-actions" aria-labelledby="titolo-risposta" th:hidden="${contattiDisponibili}">
                 <h2 id="titolo-risposta">La tua risposta</h2>
                 <p>

@@ -1,0 +1,106 @@
+const SELETTORE_CAMPI = 'textarea, input[type="text"][maxlength][data-character-count]';
+const formatoNumero = new Intl.NumberFormat('it-IT');
+const aggiornamenti = new WeakMap();
+const larghezze = new WeakMap();
+let prossimoId = 0;
+
+function ridimensiona(campo) {
+    if (!campo.offsetWidth) return;
+    const posizione = campo.scrollTop;
+    campo.style.height = 'auto';
+    campo.style.overflowY = 'hidden';
+    const bordo = campo.offsetHeight - campo.clientHeight;
+    const massimo = parseFloat(window.getComputedStyle(campo).maxHeight) || Infinity;
+    campo.style.height = `${Math.min(campo.scrollHeight + bordo, massimo)}px`;
+    campo.style.overflowY = '';
+    campo.scrollTop = posizione;
+}
+
+function creaContatore(campo) {
+    const massimo = campo.maxLength;
+    const soglia = Math.min(100, Math.ceil(massimo / 10));
+    const contatore = document.createElement('span');
+    contatore.className = 'character-count';
+    contatore.setAttribute('aria-hidden', 'true');
+    campo.insertAdjacentElement('afterend', contatore);
+
+    const descrizione = document.createElement('span');
+    descrizione.id = `picus-character-limit-${++prossimoId}`;
+    descrizione.className = 'sr-only';
+    descrizione.textContent = `Massimo ${formatoNumero.format(massimo)} ${massimo === 1 ? 'carattere' : 'caratteri'}.`;
+    const ancoraggio = campo.closest('label') ?? campo;
+    ancoraggio.insertAdjacentElement('afterend', descrizione);
+    campo.setAttribute('aria-describedby', [campo.getAttribute('aria-describedby'), descrizione.id].filter(Boolean).join(' '));
+
+    const annuncio = document.createElement('span');
+    annuncio.className = 'sr-only';
+    annuncio.setAttribute('aria-live', 'polite');
+    annuncio.setAttribute('aria-atomic', 'true');
+    ancoraggio.insertAdjacentElement('afterend', annuncio);
+    let attesa;
+
+    return (duranteScrittura) => {
+        const residuo = massimo - campo.value.length;
+        const numero = formatoNumero.format(Math.abs(residuo));
+        const unita = Math.abs(residuo) === 1 ? 'carattere' : 'caratteri';
+        const stato = residuo < 0 ? 'oltre il limite' : (residuo === 1 ? 'disponibile' : 'disponibili');
+        const testo = `${numero} ${unita} ${stato}`;
+        contatore.textContent = testo;
+        contatore.dataset.limit = residuo < 0 ? 'over' : (residuo <= soglia ? 'near' : '');
+
+        clearTimeout(attesa);
+        if (duranteScrittura && residuo <= soglia) {
+            attesa = setTimeout(() => { annuncio.textContent = testo; }, 600);
+        } else {
+            annuncio.textContent = '';
+        }
+    };
+}
+
+const osservaMisure = new ResizeObserver(voci => {
+    for (const { target } of voci) {
+        if (larghezze.get(target) === target.offsetWidth) continue;
+        larghezze.set(target, target.offsetWidth);
+        ridimensiona(target);
+    }
+});
+
+function prepara(campo) {
+    const area = campo.tagName === 'TEXTAREA';
+    if (!aggiornamenti.has(campo)) {
+        const contatore = campo.maxLength >= 0 ? creaContatore(campo) : null;
+        const aggiorna = (duranteScrittura = false) => {
+            contatore?.(duranteScrittura);
+            if (area) ridimensiona(campo);
+        };
+        campo.addEventListener('input', evento => aggiorna(!evento.isComposing));
+        aggiornamenti.set(campo, aggiorna);
+    }
+    aggiornamenti.get(campo)();
+    if (area) osservaMisure.observe(campo);
+}
+
+function visitaCampi(nodo, azione) {
+    if (nodo.matches?.(SELETTORE_CAMPI)) azione(nodo);
+    nodo.querySelectorAll?.(SELETTORE_CAMPI).forEach(azione);
+}
+
+visitaCampi(document, prepara);
+new MutationObserver(movimenti => {
+    for (const { addedNodes, removedNodes } of movimenti) {
+        for (const nodo of removedNodes) {
+            visitaCampi(nodo, campo => {
+                if (campo.tagName === 'TEXTAREA' && !campo.isConnected) osservaMisure.unobserve(campo);
+            });
+        }
+        for (const nodo of addedNodes) visitaCampi(nodo, prepara);
+    }
+}).observe(document.body, { childList: true, subtree: true });
+
+document.addEventListener('reset', evento => {
+    setTimeout(() => {
+        if (!evento.defaultPrevented) visitaCampi(evento.target, campo => aggiornamenti.get(campo)?.());
+    }, 0);
+});
+
+window.addEventListener('pageshow', () => visitaCampi(document, campo => aggiornamenti.get(campo)?.()));

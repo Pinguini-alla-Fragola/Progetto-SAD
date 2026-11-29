@@ -31,6 +31,7 @@ class Elemento {
     classList = { add() {} };
 
     constructor(tag = '') { this.tag = tag; }
+    get parentElement() { return this.padre ?? null; }
     get childElementCount() { return this.children.length; }
     get nextElementSibling() { return this.padre.children[this.padre.children.indexOf(this) + 1]; }
     get previousElementSibling() { return this.padre.children[this.padre.children.indexOf(this) - 1]; }
@@ -102,7 +103,10 @@ async function schermata(t, area, rispostaConteggi) {
                 { codice: 'NUCLEI_FAMILIARI', descrizione: 'Nuclei familiari' }
             ]);
         }
-        if (url === '/api/catalogo/misure') return Response.json([{ id: 1, nome: 'Misura sintetica' }]);
+        if (url === '/api/catalogo/misure' || url === '/api/catalogo/misure/tutte') {
+            return Response.json([{ id: 1, nome: 'Misura sintetica' }]);
+        }
+        if (url === '/api/utenze/rubrica?ruolo=OPT') return Response.json([]);
         if (url === '/api/auth/csrf') return Response.json({ headerName: 'X-CSRF-TOKEN', token: 'prova' });
         return rispostaConteggi(new URL(url, 'http://picus.test'), opzioni);
     });
@@ -116,6 +120,7 @@ async function schermata(t, area, rispostaConteggi) {
         filtro, salva, righe, aggiungi: nodo('altra-voce-opt'),
         messaggioSalvataggio: dettagliSalvataggio.get('.picus-esito'),
         lista: nodo(area === 'opt' ? 'conteggi-lista' : 'riepilogo-opt-lista'),
+        totali: nodo('riepilogo-opt-totali'),
         esito: nodo(area === 'opt' ? 'conteggi-lettura-esito' : 'riepilogo-opt-esito'),
         riprova: nodo(area === 'opt' ? 'conteggi-riprova' : 'riepilogo-opt-riprova')
     };
@@ -261,4 +266,30 @@ test('il form OPT rimuove una voce e invia soltanto quelle rimaste', async t => 
     terza.querySelector('.rimuovi-voce').eventi.click();
     assert.deepEqual(ui.righe.children, [prima]);
     assert.equal(prima.querySelector('.rimuovi-voce').hidden, true);
+});
+
+test('i totali delle OPT sommano in modo esatto per misura e voce, senza unire voci o misure diverse', async t => {
+    const riga = (optId, misuraId, voce, valore) => ({ optId, conteggio: { misuraId, voce, valore } });
+    let dati = [
+        riga('opt-1', 1, 'MINORI', '9007199254740993'), riga('opt-2', 1, 'MINORI', 2),
+        riga('opt-1', 1, 'ANZIANI', 0), riga('opt-2', 2, 'MINORI', 40)
+    ];
+    const ui = await schermata(t, 'banco', url => url.pathname.startsWith('/api/catalogo/misure/')
+        ? Response.json({}, { status: 404 }) : Response.json(dati));
+    await ui.filtro.invia();
+
+    assert.equal(ui.esito.textContent, '');
+    assert.equal(ui.totali.hidden, false);
+    const gruppi = ui.totali.querySelectorAll('.totali-misura').map(gruppo =>
+        gruppo.children.map(tr => tr.children.map(cella => cella.textContent)));
+    assert.equal(gruppi.length, 2);
+    assert.deepEqual(gruppi.flat().map(celle => celle.slice(-2)),
+        [['Minori', '40'], ['Minori', '9007199254740995'], ['Anziani', '0']]);
+    assert.doesNotMatch(ui.totali.textContent, /Nuclei familiari/);
+
+    ui.filtro.eventi.input();
+    assert.equal(ui.totali.hidden, true);
+    dati = [];
+    await ui.filtro.invia();
+    assert.match(ui.totali.textContent, /Nessun conteggio registrato/);
 });

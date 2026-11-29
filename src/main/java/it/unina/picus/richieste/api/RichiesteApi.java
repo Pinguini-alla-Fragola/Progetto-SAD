@@ -296,13 +296,15 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
      * @param nomeMisura denominazione della misura
      * @param tipoDestinatario persona o nucleo
      * @param comuneCodice comune della richiesta
+     * @param rispondibile contatto in attesa su una richiesta ancora in presa in carico
      */
     record DettaglioContatto(
             ContattoDisponibilita contatto,
             long misuraId,
             String nomeMisura,
             TipoDestinatario tipoDestinatario,
-            String comuneCodice) {}
+            String comuneCodice,
+            boolean rispondibile) {}
 
     /** Dettagli dell'accordo organizzati per modalità di erogazione. */
     sealed interface DettagliAccordo permits AccordoInPresenza, AccordoADistanza {}

@@ -19,3 +19,5 @@ window.addEventListener('pageshow', () => {
     button.disabled = false;
     button.textContent = 'Accedi';
 });
+
+document.getElementById('esito-recupero')?.focus();

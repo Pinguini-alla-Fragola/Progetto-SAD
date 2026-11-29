@@ -11,7 +11,9 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.http.HttpStatus;
@@ -25,6 +27,8 @@ import it.unina.picus.richieste.api.InvioRichiesteApi;
 import it.unina.picus.richieste.api.RisorsaRichiesteNonTrovataException;
 import it.unina.picus.richieste.api.RichiesteApi.AccordoADistanza;
 import it.unina.picus.richieste.api.RichiesteApi.AccordoInPresenza;
+import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
+import it.unina.picus.richieste.interno.applicazione.ServizioAnnullamentoRichieste;
 
 /**
  * Presenta le viste dei contatti di disponibilità. Gli endpoint di Richieste verificano
@@ -37,16 +41,24 @@ class ContattiViewController {
     private final InvioRichiesteApi richieste;
     private final ConsultazioneCatalogoApi catalogo;
     private final UtenzeApi utenze;
-    private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern("d MMMM uuuu, HH:mm", Locale.ITALIAN)
+    private final ServizioAnnullamentoRichieste annullamento;
+    private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern("d MMM uuuu, HH:mm", Locale.ITALIAN)
             .withZone(ZoneId.of("Europe/Rome"));
 
     ContattiViewController(@Qualifier("requestMappingHandlerMapping")
             ObjectProvider<RequestMappingHandlerMapping> rotte, InvioRichiesteApi richieste,
-            ConsultazioneCatalogoApi catalogo, UtenzeApi utenze) {
+            ConsultazioneCatalogoApi catalogo, UtenzeApi utenze, ServizioAnnullamentoRichieste annullamento) {
         this.rotte = rotte;
         this.richieste = richieste;
         this.catalogo = catalogo;
         this.utenze = utenze;
+        this.annullamento = annullamento;
+    }
+
+    /** Area dell'account, per mostrare in ogni vista il menu delle sue sezioni. */
+    @ModelAttribute("area")
+    String area(IdentitaAutenticata identita) {
+        return identita.ruolo().name().toLowerCase(Locale.ROOT);
     }
 
     /** Carica i valori di catalogo ammessi per l'invio della OPT. */
@@ -63,23 +75,34 @@ class ContattiViewController {
 
     /** Consulta tramite il caso d'uso, che filtra i dati e controlla il legame con la pratica. */
     @GetMapping("/richieste/{richiestaId}")
-    String dettaglio(@PathVariable UUID richiestaId, IdentitaAutenticata identita, Model modello) {
+    String dettaglio(@PathVariable UUID richiestaId, @RequestParam(name = "da", defaultValue = "") String provenienza,
+            IdentitaAutenticata identita, Model modello) {
         var dettaglio = richieste.consultaRichiesta(identita, richiestaId);
         modello.addAttribute("richiestaId", richiestaId);
-        modello.addAttribute("dashboard", "/dashboard");
+        impostaRitorno(identita.ruolo(), provenienza, modello);
         modello.addAttribute("dettaglio", dettaglio);
         modello.addAttribute("richiesta", dettaglio.richiesta());
-        modello.addAttribute("comune", catalogo.cercaComune(dettaglio.comuneCodice())
+        var comuneCatalogo = catalogo.cercaComune(dettaglio.comuneCodice());
+        modello.addAttribute("comune", comuneCatalogo
                 .map(c -> c.nome()).orElse(dettaglio.comuneCodice()));
+        modello.addAttribute("comuneTerritorio", comuneCatalogo
+                .map(c -> c.descrizioneTerritoriale()).orElse(""));
+        modello.addAttribute("comuneIstat", comuneCatalogo
+                .map(c -> c.codiceIstat() != null ? c.codiceIstat() : "").orElse(""));
         modello.addAttribute("dataInvio", DATA.format(dettaglio.richiesta().inviataIl()));
         modello.addAttribute("banco", identita.ruolo() == RuoloUtente.BANCO);
         if (dettaglio.titolareId() != null) {
             modello.addAttribute("nomeOptRichiedente", utenze.cercaAccount(dettaglio.titolareId())
                     .map(UtenzeApi.AccountSintetico::nomeVisualizzato).orElse("OPT non disponibile"));
         }
-        modello.addAttribute("nomeErogatore", dettaglio.erogatoreAssegnatoId() == null ? null
-                : utenze.cercaAccount(dettaglio.erogatoreAssegnatoId())
-                    .map(UtenzeApi.AccountSintetico::nomeVisualizzato).orElse("Erogatore assegnato"));
+        if (dettaglio.erogatoreAssegnatoId() != null) {
+            var erogatore = utenze.cercaAccount(dettaglio.erogatoreAssegnatoId());
+            modello.addAttribute("nomeErogatore",
+                    erogatore.map(UtenzeApi.AccountSintetico::nomeVisualizzato).orElse("Erogatore assegnato"));
+            modello.addAttribute("erogatoreOpt", erogatore.filter(account -> account.ruolo() == RuoloUtente.OPT).isPresent());
+        } else {
+            modello.addAttribute("erogatoreOpt", false);
+        }
         if (dettaglio.accordo() instanceof AccordoInPresenza accordo) {
             modello.addAttribute("accordoPresenza", accordo);
             modello.addAttribute("dataAccordo", DATA.format(accordo.dataOra()));
@@ -87,6 +110,13 @@ class ContattiViewController {
             modello.addAttribute("accordoRemoto", accordo);
             modello.addAttribute("dataAccordo", DATA.format(accordo.dataOra()));
         }
+        boolean giaAnnullata = dettaglio.richiesta().stato() == StatoRichiesta.ANNULLATA;
+        boolean annullamentoDisponibile = !giaAnnullata
+                && endpointRegistrato("/api/richieste/{id}/annullamento")
+                && annullamento.puoAnnullare(identita, richiestaId);
+        modello.addAttribute("annullamentoDisponibile", annullamentoDisponibile);
+        modello.addAttribute("motivoAnnullamentoObbligatorio",
+                annullamento.motivoObbligatorio(dettaglio.richiesta().stato()));
         return "richieste/dettaglio";
     }
 
@@ -95,7 +125,7 @@ class ContattiViewController {
         if (identita.ruolo() == RuoloUtente.BANCO) {
             throw new AccessDeniedException("Consultazione riservata all'erogatore");
         }
-        modello.addAttribute("dashboard", "/dashboard");
+        impostaRitorno(identita.ruolo(), "assegnazioni", modello);
         modello.addAttribute("contattoId", contattoId);
         modello.addAttribute("contattiDisponibili", endpointRegistrato("/api/contatti-disponibilita/{contattoId}"));
         return "richieste/rispondi";
@@ -113,6 +143,20 @@ class ContattiViewController {
     @ResponseStatus(HttpStatus.NOT_FOUND)
     String richiestaNonTrovata() {
         return "error/404";
+    }
+
+    private static void impostaRitorno(RuoloUtente ruolo, String provenienza, Model modello) {
+        boolean valida = switch (provenienza) {
+            case "coda" -> ruolo == RuoloUtente.BANCO;
+            case "mie" -> ruolo == RuoloUtente.OPT;
+            case "assegnazioni" -> ruolo != RuoloUtente.BANCO;
+            case "avvisi" -> true;
+            default -> false;
+        };
+        modello.addAttribute("ritornoVista", valida ? provenienza : null);
+        modello.addAttribute("dashboard", valida
+                ? "/" + ruolo.name().toLowerCase(Locale.ROOT) + "/dashboard?vista=" + provenienza + "#richieste"
+                : "/dashboard");
     }
 
     private boolean endpointRegistrato(String percorso) {

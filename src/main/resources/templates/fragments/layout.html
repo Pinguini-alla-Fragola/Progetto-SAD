@@ -8,9 +8,56 @@
     <span>PICUS</span>
 </a>
 
+<!--/* Voci del menu di un'area. «base» è vuota nella dashboard, altrimenti è il suo indirizzo. */-->
+<th:block th:fragment="vociMenu(area, base)">
+    <th:block th:switch="${area}">
+    <th:block th:case="'banco'">
+        <a href="#panoramica" th:href="${base + '#panoramica'}"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#home"></use></svg><span>Panoramica</span></a>
+        <a href="#richieste" th:href="${base + '#richieste'}"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#requests"></use></svg><span>Richieste</span></a>
+        <a href="#utenze" th:href="${base + '#utenze'}"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#people"></use></svg><span>Utenze</span></a>
+        <a href="#catalogo" th:href="${base + '#catalogo'}"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#book"></use></svg><span>Catalogo</span></a>
+        <a href="#comunicazioni" th:href="${base + '#comunicazioni'}"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#mail"></use></svg><span>Comunicazioni</span></a>
+        <a href="#rendicontazione" th:href="${base + '#rendicontazione'}"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#chart"></use></svg><span>Monitoraggio</span></a>
+        <a href="#impostazioni" th:href="${base + '#impostazioni'}"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#settings"></use></svg><span>Impostazioni</span></a>
+    </th:block>
+    <th:block th:case="'opt'">
+        <a href="#richieste" th:href="${base + '#richieste'}"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#requests"></use></svg><span>Richieste</span></a>
+        <a href="#offerta" th:href="${base + '#offerta'}"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#book"></use></svg><span>Offerta</span></a>
+        <a href="#comunicazioni" th:href="${base + '#comunicazioni'}"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#mail"></use></svg><span>Comunicazioni</span></a>
+        <a href="#monitoraggio" th:href="${base + '#monitoraggio'}"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#chart"></use></svg><span>Monitoraggio</span></a>
+        <a href="#profilo" th:href="${base + '#profilo'}"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#profile"></use></svg><span>Profilo</span></a>
+    </th:block>
+    <th:block th:case="'operatore'">
+        <a href="#richieste" th:href="${base + '#richieste'}"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#case"></use></svg><span>Disponibilità</span></a>
+        <a href="#comunicazioni" th:href="${base + '#comunicazioni'}"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#mail"></use></svg><span>Comunicazioni</span></a>
+        <a href="#schede" th:href="${base + '#schede'}"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#chart"></use></svg><span>Scheda trimestrale</span></a>
+        <a href="#sicurezza" th:href="${base + '#sicurezza'}"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#profile"></use></svg><span>Sicurezza account</span></a>
+    </th:block>
+    </th:block>
+    <div class="area-nav-brand" aria-hidden="true"><strong>PICUS</strong><p>Coordinare le risorse.<br> Accompagnare le persone.</p></div>
+</th:block>
+
+<!--/* Testata delle pagine fuori dalla dashboard: stesso menu, aperto come pannello laterale. */-->
+<header th:fragment="testata(area, ritorno, etichetta)" class="picus-navbar">
+    <script src="/js/menu-laterale.js" type="module"></script>
+    <div class="nav-inner">
+        <div class="workspace-identity">
+            <button type="button" class="sidebar-toggle" id="menu-apri" aria-haspopup="dialog" aria-controls="menu-laterale" aria-label="Apri il menu"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#menu"></use></svg></button>
+            <a th:replace="~{fragments/layout :: brand}" href="/">PICUS</a>
+        </div>
+        <a th:href="${ritorno}" class="nav-link"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#back"></use></svg> <span th:text="${etichetta}">Area di lavoro</span></a>
+    </div>
+    <dialog class="menu-laterale" id="menu-laterale" aria-label="Menu">
+        <button type="button" class="sidebar-toggle" data-chiudi aria-label="Chiudi il menu"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#close"></use></svg></button>
+        <nav class="area-nav" aria-label="Sezioni dell’area di lavoro">
+            <th:block th:replace="~{fragments/layout :: vociMenu(${area}, ${'/' + area + '/dashboard'})}"></th:block>
+        </nav>
+    </dialog>
+</header>
+
 <footer th:fragment="footer" class="picus-footer">
+    <script src="/js/campi-testo.js" type="module"></script>
     <div class="footer-inner">
-        <p><strong>PICUS</strong></p>
         <a href="https://strawberrypenguin.it" target="_blank" rel="noopener noreferrer">
             <img src="/img/strawberry-penguin.svg" class="team-logo" width="40" height="40" alt="">
             <span>Designed by <strong>PinguiniAllaFragola</strong></span>

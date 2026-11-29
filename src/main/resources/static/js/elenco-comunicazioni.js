@@ -1,3 +1,4 @@
+import { formattaDataOra } from './formato-data.js';
 import { api, ErroreHttp } from './area-client.js';
 import { communicationCards } from './communication-view.js';
 
@@ -8,8 +9,7 @@ const DESTINATARI = [['TUTTI', 'Tutti'], ['TUTTE_LE_OPT', 'Tutte le OPT'], ['GRU
 const ALLEGATI = [['con', 'Con allegati'], ['senza', 'Senza allegati']];
 const RICEZIONE = [['da-confermare', 'Da confermare'], ['confermata', 'Confermata']];
 
-const formatoData = valore => new Date(valore).toLocaleString('it-IT',
-    { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Rome' });
+const formatoData = formattaDataOra;
 
 function el(tag, testo, classe) {
     const nodo = document.createElement(tag);
@@ -54,7 +54,9 @@ export function ultimaRichiesta() {
  */
 export class ElencoComunicazioni {
 
-    constructor(contenitore, { banco }) {
+    /** Con «genere» l’elenco delle inviate contiene solo le comunicazioni o solo i promemoria. */
+    constructor(contenitore, { banco, genere = '' }) {
+        this.genere = genere;
         this.contenitore = contenitore;
         this.banco = banco;
         this.pagina = 0;
@@ -70,20 +72,22 @@ export class ElencoComunicazioni {
         this.ricerca.autocomplete = 'off';
         this.ricerca.maxLength = 100;
         this.ricerca.placeholder = 'Oggetto, testo o nome allegato';
-        ricerca.append(el('span', 'Cerca comunicazioni'), this.ricerca);
+        ricerca.append(el('span', 'Cerca comunicazioni', 'sr-only'), this.ricerca);
         const filtri = el('div', null, 'list-filters');
-        this.filtri = [sceltaFiltro('Destinatari', 'destinatari', DESTINATARI),
+        this.filtri = [...(this.banco ? [sceltaFiltro('Destinatari', 'destinatari', DESTINATARI)] : []),
             sceltaFiltro('Allegati', 'allegati', ALLEGATI)];
         if (!this.banco) this.filtri.push(sceltaFiltro('Ricezione', 'ricezione', RICEZIONE));
         filtri.append(...this.filtri.map(filtro => filtro.contenitore));
         strumenti.append(ricerca, filtri);
 
-        this.riepilogo = el('p', null, 'list-summary');
+        this.riepilogo = el('p', null, 'list-summary sr-only');
         this.riepilogo.setAttribute('role', 'status');
         this.azzera = pulsante('Cancella filtri', () => this.cancellaFiltri());
         this.azzera.classList.add('btn-quiet');
         const stato = el('div', null, 'list-state');
-        stato.append(this.riepilogo, this.azzera);
+        stato.append(this.riepilogo);
+        strumenti.append(this.azzera);
+        this.conteggio = document.querySelector?.('[data-conteggio="' + this.contenitore.id + '"]');
 
         this.voci = el('div', null, 'list-items');
         this.voci.setAttribute('role', 'list');
@@ -113,6 +117,7 @@ export class ElencoComunicazioni {
 
     parametri() {
         const parametri = new URLSearchParams({ pagina: String(this.pagina) });
+        if (this.genere) parametri.set('genere', this.genere);
         const testo = this.ricerca.value.trim();
         if (testo) parametri.set('testo', testo);
         for (const { scelta } of this.filtri) {
@@ -157,17 +162,19 @@ export class ElencoComunicazioni {
             return;
         }
         this.pagina = pagina;
-        // Solo chi riceve conferma la ricezione (OPT e Operatori): il Banco, che invia, non vede il pulsante.
         this.voci.replaceChildren(...communicationCards(elementi, {
             banco: this.banco, formatDate: formatoData, onConfirm: () => this.carica(),
-            conConferma: !this.banco
+            conRiscontri: this.banco, conConferma: !this.banco
         }));
         const filtrato = Boolean(this.ricerca.value.trim()) || this.filtri.some(({ scelta }) => scelta.value);
         const primo = pagina * dimensione + 1;
+        const nome = this.genere === 'promemoria' ? 'promemoria' : totale === 1 ? 'comunicazione' : 'comunicazioni';
+        const conteggio = `${totale} ${nome}`;
         this.riepilogo.textContent = totale
-            ? `${primo}–${primo + elementi.length - 1} di ${totale} ${totale === 1 ? 'risultato' : 'risultati'}`
-            : '0 risultati';
-        this.vuoto.textContent = filtrato ? 'Nessun risultato con questi filtri.' : 'Nessuna comunicazione.';
+            ? (pagineTotali > 1 ? `${primo}–${primo + elementi.length - 1} di ${conteggio}` : conteggio)
+            : '';
+        if (this.conteggio) this.conteggio.textContent = String(totale);
+        this.vuoto.textContent = filtrato ? 'Nessun risultato con questi filtri.' : this.genere === 'promemoria' ? 'Nessun promemoria inviato.' : 'Nessuna comunicazione.';
         this.vuoto.hidden = totale > 0;
         this.azzera.hidden = !filtrato;
         this.precedente.disabled = pagina === 0;

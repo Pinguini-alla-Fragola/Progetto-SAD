@@ -77,7 +77,7 @@ public final class ContattiDisponibilitaHttp {
         Map<String, Object> contatto = (Map<String, Object>) json.get("contatto");
         return new DettaglioContatto(contatto(contatto), ((Number) json.get("misuraId")).longValue(),
                 (String) json.get("nomeMisura"), TipoDestinatario.valueOf((String) json.get("tipoDestinatario")),
-                (String) json.get("comuneCodice"));
+                (String) json.get("comuneCodice"), Boolean.TRUE.equals(json.get("rispondibile")));
     }
 
     /**

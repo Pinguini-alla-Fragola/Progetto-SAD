@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import it.unina.picus.comunicazioni.api.ComunicazioniApi.Riscontro;
 import it.unina.picus.comunicazioni.interno.applicazione.ConsultazioneComunicazioni;
 import it.unina.picus.comunicazioni.interno.applicazione.RichiestaElenco;
 import it.unina.picus.comunicazioni.interno.dominio.ComunicazioneSalvata;
@@ -105,9 +106,9 @@ public class ConsultazioneComunicazioniController {
     @GetMapping("/inviate")
     public PaginaJson inviate(IdentitaAutenticata attore, @RequestParam(required = false) String testo,
             @RequestParam(required = false) String destinatari, @RequestParam(required = false) String allegati,
-            @RequestParam(required = false) String pagina) {
+            @RequestParam(required = false) String genere, @RequestParam(required = false) String pagina) {
         return PaginaJson.da(consultazione.inviate(attore,
-                new RichiestaElenco(testo, destinatari, allegati, null, pagina)));
+                new RichiestaElenco(testo, destinatari, allegati, null, genere, pagina)));
     }
 
     /** Pagina delle comunicazioni ricevute, con gli stessi parametri delle inviate più lo stato di ricezione. */
@@ -116,12 +117,24 @@ public class ConsultazioneComunicazioniController {
             @RequestParam(required = false) String destinatari, @RequestParam(required = false) String allegati,
             @RequestParam(required = false) String ricezione, @RequestParam(required = false) String pagina) {
         return PaginaJson.da(consultazione.ricevute(attore,
-                new RichiestaElenco(testo, destinatari, allegati, ricezione, pagina)));
+                new RichiestaElenco(testo, destinatari, allegati, ricezione, null, pagina)));
     }
 
     @GetMapping("/{comunicazioneId}")
     public ComunicazioneJson consulta(IdentitaAutenticata attore, @PathVariable UUID comunicazioneId) {
         return ComunicazioneJson.da(consultazione.consulta(attore, comunicazioneId));
+    }
+
+    /**
+     * Restituisce al Banco lo stato di ricezione per ciascun account destinatario dell'invio.
+     *
+     * @param attore identità verificata della sessione
+     * @param comunicazioneId identificativo della comunicazione inviata
+     * @return elenco con l'istante della prima conferma oppure il riscontro in attesa per ogni destinatario
+     */
+    @GetMapping("/{comunicazioneId}/riscontri")
+    public List<Riscontro> riscontri(IdentitaAutenticata attore, @PathVariable UUID comunicazioneId) {
+        return consultazione.elencoRiscontri(attore, comunicazioneId);
     }
 
     /**

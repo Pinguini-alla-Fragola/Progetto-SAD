@@ -14,11 +14,14 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
+import org.springframework.web.servlet.support.RequestContextUtils;
 
 import it.unina.picus.utenze.interno.applicazione.LinkRecuperoNonValidoException;
 import it.unina.picus.utenze.interno.applicazione.PasswordNonValidaException;
 import it.unina.picus.utenze.interno.applicazione.RecuperoPasswordService;
 import it.unina.picus.utenze.interno.applicazione.RichiestaRecuperoPassword;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
 /**
  * Recupero autonomo della password (US #33): pagina di richiesta e di cambio password, richiesta del link e
@@ -94,7 +97,8 @@ class RecuperoPasswordController {
      */
     @PostMapping("/api/auth/recupera/conferma")
     @ResponseBody
-    ResponseEntity<Map<String, Object>> cambiaPassword(@RequestBody RichiestaCambioPassword corpo) {
+    ResponseEntity<Map<String, Object>> cambiaPassword(@RequestBody RichiestaCambioPassword corpo,
+            HttpServletRequest richiestaHttp, HttpServletResponse rispostaHttp) {
         if (recupero.isEmpty()) {
             return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(Map.of("messaggio", MESSAGGIO_NON_DISPONIBILE));
         }
@@ -105,6 +109,8 @@ class RecuperoPasswordController {
             return passwordDaCorreggere("Inserisci la nuova password.");
         }
         recupero.get().cambiaPassword(token, nuovaPassword);
+        RequestContextUtils.getOutputFlashMap(richiestaHttp).put("passwordAggiornata", MESSAGGIO_PASSWORD_CAMBIATA);
+        RequestContextUtils.saveOutputFlashMap("/login", richiestaHttp, rispostaHttp);
         return ResponseEntity.ok(Map.of("messaggio", MESSAGGIO_PASSWORD_CAMBIATA));
     }
 

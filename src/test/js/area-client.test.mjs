@@ -32,3 +32,28 @@ test('traduce la sessione scaduta e accetta una risposta 204', async t => {
     globalThis.fetch = async () => new Response(null, { status: 204 });
     assert.equal(await api('/api/auth/logout'), null);
 });
+
+test('passa il corpo JSON integro alla decodifica opzionale', async t => {
+    const grezzo = '{"lungo":9223372036854775807}';
+    t.mock.method(globalThis, 'fetch', async () => new Response(
+        grezzo,
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+    ));
+    const parsed = await api('/api/monitoraggio/schede-operatore/sch-1', {
+        decodificaJson: testo => ({ testo })
+    });
+    assert.deepEqual(parsed, { testo: grezzo });
+});
+
+test('bodyJson invia una stringa JSON già serializzata con Content-Type e CSRF senza doppia codifica', async t => {
+    const chiamate = [];
+    t.mock.method(globalThis, 'fetch', async (url, options) => {
+        chiamate.push({ url, ...options });
+        return Response.json(url.endsWith('/csrf') ? { headerName: 'X-CSRF-TOKEN', token: 'token-json' } : { id: 'ok' });
+    });
+    const grezzo = '{"ore":1234567890123.123456,"costoOrarioLordo":9999999999999.999999}';
+    await api('/api/monitoraggio/schede-operatore', { method: 'POST', body: grezzo, bodyJson: true });
+    assert.equal(chiamate[1].headers['Content-Type'], 'application/json');
+    assert.equal(chiamate[1].headers['X-CSRF-TOKEN'], 'token-json');
+    assert.equal(chiamate[1].body, grezzo);
+});
