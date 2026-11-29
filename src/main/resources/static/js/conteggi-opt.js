@@ -1,5 +1,5 @@
 import { api } from './area-client.js';
-import { renderList } from './list-view.js';
+import { renderList, listRow } from './list-view.js';
 import { leggiRubricaAccount } from './rubrica-banco.js';
 
 const MASSIMO_CONTEGGIO = 9_223_372_036_854_775_807n;
@@ -37,9 +37,9 @@ export function aggiungiFinePeriodo(params, annoFine, trimestreFine, annoInizio,
 function descriviPeriodo(periodo) {
     const { anno, trimestre, annoFine, trimestreFine } = periodo;
     if (annoFine && trimestreFine) {
-        return `Periodo consultato: dal ${trimestre}º trimestre ${anno} al ${trimestreFine}º trimestre ${annoFine} (cumulativo)`;
+        return `Totale dal ${trimestre}º trimestre ${anno} al ${trimestreFine}º trimestre ${annoFine}`;
     }
-    return `Periodo consultato: ${anno} · ${trimestre}º trimestre`;
+    return `${trimestre}º trimestre ${anno}`;
 }
 
 export async function initConteggiOpt(area) {
@@ -374,17 +374,68 @@ export async function initConteggiOpt(area) {
 
     const nodoAvvertenza = mostraOpt => document.getElementById(mostraOpt ? 'riepilogo-opt-avvertenza' : 'conteggi-avvertenza');
 
+    /** Un riquadro per organizzazione: a sinistra le misure, a destra le voci con il loro conteggio. */
+    const costruisciGruppiOpt = dati => {
+        const perOpt = new Map();
+        for (const { optId, conteggio } of dati || []) {
+            if (!perOpt.has(optId)) perOpt.set(optId, new Map());
+            const misure = perOpt.get(optId);
+            if (!misure.has(conteggio.misuraId)) misure.set(conteggio.misuraId, []);
+            misure.get(conteggio.misuraId).push(conteggio);
+        }
+        const crea = (tag, testo, classe) => {
+            const nodo = document.createElement(tag);
+            if (testo != null) nodo.textContent = String(testo);
+            if (classe) nodo.className = classe;
+            return nodo;
+        };
+        return [...perOpt].map(([optId, misure]) => {
+            const { principale, dettaglio } = formattaOpt(optId);
+            const gruppo = crea('article', null, 'conteggi-gruppo');
+            const testata = crea('header');
+            testata.append(crea('h3', principale));
+            if (dettaglio) testata.append(crea('p', dettaglio, 'picus-meta'));
+            const tabella = crea('table', null, 'conteggi-tabella');
+            tabella.setAttribute('aria-label', 'Conteggi di ' + principale);
+            const intestazione = crea('thead');
+            const titoli = crea('tr');
+            for (const titolo of ['Misura', 'Voce', 'Conteggio']) {
+                const cella = crea('th', titolo);
+                cella.scope = 'col';
+                titoli.append(cella);
+            }
+            intestazione.append(titoli);
+            tabella.append(intestazione);
+            for (const [misuraId, voci] of misure) {
+                const corpo = crea('tbody');
+                voci.forEach((voce, indice) => {
+                    const riga = crea('tr');
+                    if (indice === 0) {
+                        const misura = crea('th', formattaMisura(misuraId));
+                        misura.scope = 'rowgroup';
+                        misura.rowSpan = voci.length;
+                        riga.append(misura);
+                    }
+                    riga.append(
+                        crea('td', categorie.find(cat => cat.codice === voce.voce)?.descrizione || voce.voce),
+                        crea('td', voce.valore ?? '')
+                    );
+                    corpo.append(riga);
+                });
+                tabella.append(corpo);
+            }
+            gruppo.append(testata, tabella);
+            return listRow(gruppo, { filters: { misura: [...misure.keys()].map(formattaMisura) } });
+        });
+    };
+
     const renderRigheConteggi = (listaEl, dati, mostraOpt, periodo, avvisiFallback = {}) => {
-        const righe = (dati || []).map(item => {
+        const righe = mostraOpt ? costruisciGruppiOpt(dati) : (dati || []).map(item => {
             const art = document.createElement('article');
             art.className = 'account-row';
             const c = item.conteggio;
             const labelVoce = categorie.find(cat => cat.codice === c.voce)?.descrizione || c.voce;
 
-            if (mostraOpt) {
-                const optInfo = formattaOpt(item.optId);
-                art.append(creaCellaTesto('OPT', optInfo.principale, false, optInfo.dettaglio));
-            }
             art.append(
                 creaCellaTesto('Misura', formattaMisura(c.misuraId), true),
                 creaCellaTesto('Voce', labelVoce, false),
@@ -393,14 +444,18 @@ export async function initConteggiOpt(area) {
             return art;
         });
         renderList(listaEl, righe, {
-            columns: mostraOpt ? ['OPT', 'Misura', 'Voce', 'Conteggio dichiarato'] : ['Misura', 'Voce', 'Conteggio dichiarato'],
+            columns: mostraOpt ? null : ['Misura', 'Voce', 'Conteggio'],
+            alwaysShowTools: mostraOpt,
+            searchLabel: mostraOpt ? 'Cerca organizzazioni' : 'Cerca nei conteggi',
+            placeholder: mostraOpt ? 'Organizzazione, misura o voce' : 'Misura o voce',
+            filters: mostraOpt && new Set((dati || []).map(voce => voce.conteggio.misuraId)).size > 1 ? [{ key: 'misura', label: 'Misura', all: 'Tutte' }] : [],
             empty: 'Nessun conteggio registrato per il periodo selezionato.'
         });
         if (!mostraOpt) {
             const rettifica = document.getElementById('rettifica-conteggi');
             if (rettifica) rettifica.hidden = righe.length === 0;
         }
-        let notaTesto = `${descriviPeriodo(periodo)} · Conteggi dichiarati: le categorie sovrapponibili restano distinte (non indicano persone uniche); lo 0 è un valore dichiarato, le voci non dichiarate sono assenti.`;
+        let notaTesto = `${descriviPeriodo(periodo)}. Una persona può rientrare in più voci; le voci non dichiarate non compaiono.`;
         if (avvisiFallback.catalogoNonAggiornato || (avvisiFallback.misureNonRisolte?.length ?? 0) > 0) {
             const elenco = avvisiFallback.misureNonRisolte?.length
                 ? ` (${avvisiFallback.misureNonRisolte.map(id => `#${id}`).join(', ')})`

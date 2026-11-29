@@ -136,8 +136,8 @@ export function initSchedeBanco() {
 
         const intestazionePeriodo = el(
             'p',
-            `Periodo consultato: ${anno} · ${trimestre}º trimestre (${schede.length} ${schede.length === 1 ? 'scheda ricevuta' : 'schede ricevute'})`,
-            'picus-meta'
+            `${trimestre}º trimestre ${anno}, ${schede.length} ${schede.length === 1 ? 'scheda ricevuta' : 'schede ricevute'}`,
+            'monitoraggio-periodo'
         );
 
         const boxLista = el('div', null, 'report-results');

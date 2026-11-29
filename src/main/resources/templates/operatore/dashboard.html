@@ -11,6 +11,8 @@
     <script src="/js/comunicazioni.js" type="module"></script>
     <link rel="stylesheet" href="/css/integrazione-ui.css">
     <link rel="stylesheet" th:href="@{/css/anteprime-ui.css}" href="/css/anteprime-ui.css">
+    <link rel="stylesheet" href="/css/scrivania.css">
+    <script src="/js/scelte.js" type="module"></script>
 </head>
 <body data-area="operatore" th:attr="data-utente=${utente.id},data-skeleton=${skeleton ? 'true' : null}">
 <a th:replace="~{fragments/layout :: skip}" href="#contenuto">Vai al contenuto</a>
@@ -41,24 +43,21 @@
     <div class="workspace-tabs" data-tabs>
         <div class="tab-list" role="tablist" aria-label="Disponibilità e avvisi">
             <button type="button" role="tab" id="richieste-tab-assegnazioni" aria-controls="richieste-view-assegnazioni" aria-selected="true" tabindex="0" data-vista="assegnazioni">Richieste ricevute</button>
-            <button type="button" role="tab" id="richieste-tab-avvisi" aria-controls="richieste-view-avvisi" aria-selected="false" tabindex="-1" data-vista="avvisi">Avvisi</button>
+            <button type="button" role="tab" id="richieste-tab-avvisi" aria-controls="richieste-view-avvisi" aria-selected="false" tabindex="-1" data-vista="avvisi">Avvisi <span class="contatore-notifiche" id="contatore-avvisi" hidden></span></button>
         </div>
         <div role="tabpanel" id="richieste-view-assegnazioni" aria-labelledby="richieste-tab-assegnazioni" tabindex="0">
-            <div class="panel-heading"><h2 class="sr-only">Richieste ricevute</h2><button class="btn btn-ghost btn-sm btn-aggiorna" type="button" data-aggiorna="avvisi" aria-label="Aggiorna contatti" title="Aggiorna contatti"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#refresh"></use></svg><span>Aggiorna</span></button></div>
+            <header class="vista-testata"><h2>Richieste ricevute <span class="vista-conteggio" data-conteggio="assegnazioni"></span></h2><div class="picus-actions"><button class="btn btn-ghost btn-sm btn-aggiorna" type="button" data-aggiorna="avvisi" aria-label="Aggiorna contatti" title="Aggiorna contatti"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#refresh"></use></svg></button></div></header>
             <p id="stato-disponibilita" class="picus-meta" role="status"></p>
             <div class="picus-list" id="assegnazioni"></div>
         </div>
         <div role="tabpanel" id="richieste-view-avvisi" aria-labelledby="richieste-tab-avvisi" tabindex="0" hidden>
-            <div class="panel-heading">
-                <h2 class="picus-card-title">Avvisi di annullamento</h2>
-                <button class="btn btn-ghost btn-sm btn-aggiorna" type="button" data-aggiorna="annullamenti" aria-label="Aggiorna avvisi" title="Aggiorna avvisi"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#refresh"></use></svg><span>Aggiorna</span></button>
-            </div>
+            <header class="vista-testata"><h2>Avvisi di annullamento <span class="vista-conteggio" data-conteggio="avvisi-annullamento"></span></h2><div class="picus-actions"><button class="btn btn-ghost btn-sm btn-aggiorna" type="button" data-aggiorna="annullamenti" aria-label="Aggiorna avvisi" title="Aggiorna avvisi"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#refresh"></use></svg></button></div></header>
             <div class="picus-list" id="avvisi-annullamento" aria-live="polite"></div>
         </div>
     </div>
 </section>
 <section class="area-panel" id="comunicazioni" tabindex="-1" aria-label="Comunicazioni">
-<h2 class="sr-only">Comunicazioni ricevute</h2><div class="picus-list" id="messaggi" aria-live="polite"></div>
+<header class="vista-testata"><h2>Ricevute <span class="vista-conteggio" data-conteggio="messaggi"></span></h2><div class="picus-actions"></div></header><div class="picus-list" id="messaggi" aria-live="polite"></div>
 </section>
 <section class="area-panel" id="schede" tabindex="-1" aria-label="Scheda trimestrale">
 <div class="workspace-tabs" data-tabs><div class="tab-list" role="tablist" aria-label="Scheda trimestrale">
@@ -66,7 +65,7 @@
 <button type="button" role="tab" id="scheda-tab-inviate" aria-controls="scheda-view-inviate" aria-selected="false" tabindex="-1">Schede inviate</button>
 </div>
 <div role="tabpanel" id="scheda-view-compila" aria-labelledby="scheda-tab-compila" tabindex="0">
-<h2 class="sr-only">Scheda personale trimestrale</h2><form id="scheda" class="picus-form form-layout" method="post" novalidate>
+<header class="vista-testata"><h2>Compila la scheda</h2><div class="picus-actions"></div></header><form id="scheda" class="picus-form form-layout" method="post" novalidate>
 <fieldset class="form-section"><legend>Periodo</legend><div class="form-section-content"><div class="picus-fields fields-period">
 <label class="campo ">Anno<input class="form-control" name="anno" type="number" required min="2000" max="9999" data-anno></label>
 <label class="campo ">Trimestre<select class="form-control" name="trimestre" required ><option value="1">1º trimestre</option><option value="2">2º trimestre</option><option value="3">3º trimestre</option><option value="4">4º trimestre</option></select></label>
@@ -93,7 +92,7 @@
 </form>
 </div>
 <div role="tabpanel" id="scheda-view-inviate" aria-labelledby="scheda-tab-inviate" tabindex="0" hidden>
-<div class="panel-heading"><h2 class="picus-card-title">Schede inviate</h2><button class="btn btn-ghost btn-sm btn-aggiorna" type="button" id="schede-mie-aggiorna" aria-label="Aggiorna storico" title="Aggiorna storico"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#refresh"></use></svg><span>Aggiorna</span></button></div>
+<header class="vista-testata"><h2>Schede inviate <span class="vista-conteggio" data-conteggio="schede-mie"></span></h2><div class="picus-actions"><button class="btn btn-ghost btn-sm btn-aggiorna" type="button" id="schede-mie-aggiorna" aria-label="Aggiorna storico" title="Aggiorna storico"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#refresh"></use></svg></button></div></header>
 <p class="picus-esito" id="schede-mie-esito" role="status"></p>
 <div class="picus-list" id="schede-mie" aria-live="polite"></div>
 <template id="rettifica-scheda"><div th:replace="~{fragments/anteprime :: rettificaTrimestrale}"></div></template>

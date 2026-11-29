@@ -57,11 +57,15 @@ function risolviEtichettaMisura(misuraId, mappaMisure) {
     if (trovata) {
         return {
             titolo: `${trovata.dati.codice} · ${trovata.dati.nome}`,
+            codice: trovata.dati.codice,
+            nome: trovata.dati.nome,
             attiva: Boolean(trovata.attiva)
         };
     }
     return {
         titolo: `Misura #${id}`,
+        codice: '#' + id,
+        nome: 'Misura non disponibile',
         attiva: false
     };
 }
@@ -160,6 +164,7 @@ function initOfferteLatoOpt() {
         const corrente = mappaOfferte.get(String(selectMisura.value));
         if (corrente) {
             selectMod.value = String(Boolean(corrente.tramiteProfessionista));
+            selectMod.dispatchEvent?.(new Event('scelte:aggiorna'));
         }
     };
 
@@ -198,15 +203,15 @@ function initOfferteLatoOpt() {
 
         const heading = el('div', null, 'record-heading');
         const identita = el('div');
-        const testata = el('div', null, 'offer-measure-heading');
+        identita.className = 'misura-identita';
         const stato = el('span', info.attiva ? 'Attiva' : 'Disattivata', 'status-label');
         stato.dataset.attiva = String(Boolean(info.attiva));
-        testata.append(el('strong', info.titolo), stato);
         const descModalita = descrizioneModalita(offerta.tramiteProfessionista);
-        const modalita = el('dl', null, 'offer-mode');
-        modalita.append(el('dt', 'Erogazione'), el('dd', descModalita));
-        identita.append(testata, modalita);
+        identita.append(el('strong', info.nome), stato);
 
+        const modalita = el('div', null, 'modalita-scelta');
+        modalita.setAttribute('role', 'group');
+        modalita.setAttribute('aria-label', `Erogazione di ${info.titolo}`);
         const azioni = el('div', null, 'picus-actions');
         const esitoRiga = el('p', '', 'picus-esito');
         esitoRiga.setAttribute('role', 'status');
@@ -214,7 +219,7 @@ function initOfferteLatoOpt() {
         let occupata = false;
         const toggleAzioni = disabled => {
             occupata = disabled;
-            for (const b of azioni.querySelectorAll('button')) b.disabled = disabled;
+            for (const b of heading.querySelectorAll('button')) b.disabled = disabled;
         };
 
         if (info.attiva) {
@@ -228,11 +233,14 @@ function initOfferteLatoOpt() {
                 azioni.append(disponibilita);
             }
             const prossimoValore = !offerta.tramiteProfessionista;
-            const labelBtn = prossimoValore
-                ? 'Usa professionista esterno'
-                : 'Passa a erogazione diretta';
-            const btnCambia = el('button', labelBtn, 'btn btn-secondary btn-sm');
-            btnCambia.type = 'button';
+            const btnDiretta = el('button', 'Diretta', 'modalita-voce');
+            const btnEsterna = el('button', 'Professionista esterno', 'modalita-voce');
+            for (const [btn, attiva] of [[btnDiretta, !offerta.tramiteProfessionista], [btnEsterna, offerta.tramiteProfessionista]]) {
+                btn.type = 'button';
+                btn.setAttribute('aria-pressed', String(Boolean(attiva)));
+            }
+            const btnCambia = prossimoValore ? btnEsterna : btnDiretta;
+            modalita.append(btnDiretta, btnEsterna);
             btnCambia.addEventListener('click', async () => {
                 if (occupata) return;
                 toggleAzioni(true);
@@ -253,10 +261,11 @@ function initOfferteLatoOpt() {
                     toggleAzioni(false);
                 }
             });
-            azioni.append(btnCambia);
+        } else {
+            modalita.append(el('span', descModalita));
         }
 
-        const btnRitira = el('button', 'Ritira', 'btn btn-danger btn-sm');
+        const btnRitira = el('button', 'Ritira', 'btn btn-ghost btn-ghost-danger btn-sm');
         btnRitira.type = 'button';
         btnRitira.addEventListener('click', async () => {
             if (occupata) return;
@@ -291,7 +300,8 @@ function initOfferteLatoOpt() {
         });
         azioni.append(btnRitira);
 
-        heading.append(identita, azioni);
+        heading.classList.add('offerta-riga');
+        heading.append(el('span', info.codice, 'misura-codice'), identita, modalita, azioni);
         nodo.append(heading, esitoRiga);
         return listRow(nodo, {
             text: `${info.titolo} ${descModalita} ${info.attiva ? 'Attiva' : 'Disattivata'}`,
@@ -517,9 +527,9 @@ function initOfferteLatoBanco() {
 
             const righe = elenco.map(voce => {
                 const info = risolviEtichettaMisura(voce.misuraId, mappaCatalogo);
-                const nodo = el('article', null, 'account-row');
-                const cellaMisura = el('div', null, 'account-cell');
-                cellaMisura.append(el('span', 'Misura', 'cell-label'), el('strong', info.titolo));
+                const nodo = el('article', null, 'offerta-voce');
+                const cellaMisura = el('div', null, 'offerta-misura');
+                cellaMisura.append(el('span', info.codice, 'misura-codice'), el('strong', info.nome));
 
                 const cellaMod = el('div', null, 'account-cell');
                 cellaMod.append(
@@ -547,7 +557,7 @@ function initOfferteLatoBanco() {
             renderList(listaEl, righe, {
                 searchLabel: 'Cerca nell’offerta',
                 placeholder: 'Misura o modalità',
-                columns: ['Misura', 'Modalità dichiarata', 'Stato in catalogo'],
+                columns: ['Misura', 'Erogazione', 'Stato'],
                 empty: 'Nessuna misura attualmente dichiarata dall’organizzazione selezionata.'
             });
             mostraEsito(
