@@ -40,8 +40,7 @@ body[data-area] { --sidebar-width: 14rem; --workspace-gutter: 1.5rem; }
     .sidebar-open .workspace-role { padding-left: 0; border-left: 0; }
 
     /* Colonna delle viste: il titolo dell’area sta in testa, le viste sotto. */
-    .area-content:has(> .area-panel:not([hidden]) .tab-list) { position: relative; }
-    .area-content:has(> .area-panel:not([hidden]) .tab-list) .area-intro { position: absolute; inset: 0 auto auto 0; z-index: 1; width: calc(var(--viste) - 1rem); }
+    .area-content:has(> .area-panel:not([hidden]) .tab-list) .area-intro { position: sticky; top: var(--barra); z-index: 1; width: calc(var(--viste) - 1rem); height: 4.5rem; margin-bottom: -4.5rem; background: var(--color-white); }
     .area-panel:has(.tab-list) { padding: 0; }
     .area-panel .workspace-tabs { display: grid; position: static; grid-template-columns: var(--viste) minmax(0, 1fr); column-gap: 2rem; align-items: start; }
     .area-panel .tab-list { position: sticky; top: var(--barra); grid-column: 1; grid-row: 1 / span 6; flex-direction: column; gap: .125rem; min-height: calc(100dvh - var(--barra) - var(--piede)); margin: 0; padding: 4.5rem 1rem 1.5rem 0; border: 0; border-right: 1px solid var(--color-line); overflow: visible; }
