@@ -2,7 +2,7 @@
    1 base e comandi · 2 struttura delle aree · 3 elenchi e stati · 4 moduli · 5 sezioni · 6 pagine singole */
 
 /* ---------------------------------------------------------------- 1 base e comandi */
-:root { --radius-sm: .375rem; --radius-panel: .625rem; --viste: 13rem; --barra: 3.5rem; }
+:root { --radius-sm: .375rem; --radius-panel: .625rem; --viste: 13rem; --barra: 3.5rem; --piede: 3.25rem; }
 :is(.btn, [role="tab"], .area-nav a, .form-control, .scelta, .request-row, .radio-pill, .offerte-opt-voce, .account-row, .message-heading) {
     transition: background-color .16s ease-out, border-color .16s ease-out, color .16s ease-out;
 }
@@ -18,7 +18,7 @@ body[data-area], body[data-area] .picus-footer, .workspace-navbar { background: 
 body[data-area] { --sidebar-width: 14rem; --workspace-gutter: 1.5rem; }
 .workspace-navbar .nav-inner { min-height: var(--barra); padding-block: .25rem; }
 .workspace-navbar .btn { min-height: 2.25rem; padding-block: .25rem; border-color: transparent; }
-.area { margin-top: var(--barra); padding-top: 0; }
+.area { margin-top: var(--barra); padding-block: 0; }
 .area-nav { inset-block-start: var(--barra); background: var(--color-deep); }
 .sidebar-backdrop { inset-block-start: var(--barra); }
 .area-nav a { min-height: 2.75rem; font-weight: 500; }
@@ -44,7 +44,7 @@ body[data-area] { --sidebar-width: 14rem; --workspace-gutter: 1.5rem; }
     .area-content:has(> .area-panel:not([hidden]) .tab-list) .area-intro { position: absolute; inset: 0 auto auto 0; z-index: 1; width: calc(var(--viste) - 1rem); }
     .area-panel:has(.tab-list) { padding: 0; }
     .area-panel .workspace-tabs { display: grid; position: static; grid-template-columns: var(--viste) minmax(0, 1fr); column-gap: 2rem; align-items: start; }
-    .area-panel .tab-list { position: sticky; top: var(--barra); grid-column: 1; grid-row: 1 / span 6; flex-direction: column; gap: .125rem; min-height: calc(100vh - var(--barra) - 6rem); margin: 0; padding: 4.5rem 1rem 1.5rem 0; border: 0; border-right: 1px solid var(--color-line); overflow: visible; }
+    .area-panel .tab-list { position: sticky; top: var(--barra); grid-column: 1; grid-row: 1 / span 6; flex-direction: column; gap: .125rem; min-height: calc(100dvh - var(--barra) - var(--piede)); margin: 0; padding: 4.5rem 1rem 1.5rem 0; border: 0; border-right: 1px solid var(--color-line); overflow: visible; }
     .area-panel .workspace-tabs > :not(.tab-list) { grid-column: 2; min-width: 0; }
     .area-panel .workspace-tabs > [role="tabpanel"] { padding-block: 1.25rem 2.5rem; }
     .area-panel .tab-list [role="tab"] { display: flex; align-items: center; gap: .5rem; min-height: 2.5rem; padding: .5rem .75rem; border-radius: var(--radius-sm); text-align: left; white-space: normal; }
@@ -53,6 +53,7 @@ body[data-area] { --sidebar-width: 14rem; --workspace-gutter: 1.5rem; }
     .area-panel .tab-list [aria-selected="true"]::after { content: none; }
     .tab-gruppo { display: block; padding: 1.25rem .75rem .375rem; color: var(--color-slate-600); font-size: .8125rem; }
     .tab-gruppo:first-child { padding-top: .25rem; }
+    .tab-gruppo-separato { margin-top: 1rem; border-top: 1px solid var(--color-slate-300); }
 }
 @media (max-width: 900px) { .tab-list { margin-bottom: 1rem; } }
 
@@ -462,3 +463,28 @@ textarea.testo-messaggio { max-height: 24rem; }
 .btn-passkey { margin-top: .625rem; flex-wrap: wrap; }
 .btn-passkey .badge-anteprima { margin: 0; }
 .auth-help { padding-bottom: .5rem; border-bottom: 1px solid var(--color-line); }
+
+/* Piè di pagina basso e sempre dentro lo schermo quando il contenuto ci sta */
+.picus-footer .footer-inner, body[data-area] .footer-inner { justify-content: flex-end; min-height: 0; height: calc(var(--piede) - 1px); padding-block: 0; }
+.picus-footer .footer-inner a { min-height: 2.75rem; }
+.picus-footer .team-logo { width: 2rem; height: 2rem; }
+
+/* All’avvio compaiono prima testata e menu, poi la sezione giusta: mai quella sbagliata */
+.in-avvio:not(.menu-pronto) body, .in-avvio :is(.area-content, .picus-footer) { visibility: hidden; }
+
+/* Menu laterale delle pagine fuori dalla dashboard */
+.picus-navbar .workspace-identity { gap: .5rem; }
+.menu-laterale { width: min(17rem, calc(100vw - 3rem)); height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: var(--color-deep); color: var(--color-paper); }
+.menu-laterale[open] { animation: entra-menu .22s cubic-bezier(.16, 1, .3, 1); }
+.menu-laterale::backdrop { background: rgb(25 44 58 / .45); }
+@keyframes entra-menu { from { transform: translateX(-2.5rem); } }
+.menu-laterale .area-nav { position: static; width: 100%; height: 100%; padding: 1.25rem .875rem; }
+.menu-laterale .area-nav-brand { order: -1; margin: 0 2.5rem 1rem 0; padding: .25rem .875rem 1rem; border-top: 0; }
+.menu-laterale .area-nav-brand strong { font-size: 1.375rem; }
+.menu-laterale .sidebar-toggle { position: absolute; top: 1rem; right: .75rem; z-index: 1; color: var(--color-paper); }
+.menu-laterale .sidebar-toggle:hover { background: var(--color-slate-700); }
+.menu-laterale :focus-visible { outline-color: var(--color-white); }
+@media (max-width: 660px) { .tab-gruppo-separato + [role="tab"] { margin-left: .25rem; } }
+@media (max-width: 900px) {
+    .tab-gruppo-separato { display: block; flex: none; align-self: center; width: 1px; height: 1.5rem; padding: 0; background: var(--color-slate-300); overflow: hidden; color: transparent; font-size: 0; }
+}

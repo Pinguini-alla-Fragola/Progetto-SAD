@@ -13,12 +13,7 @@
 </head>
 <body class="flow-page request-create-page">
     <a th:replace="~{fragments/layout :: skip}" href="#contenuto">Vai al contenuto</a>
-    <header class="picus-navbar">
-        <div class="nav-inner">
-            <a th:replace="~{fragments/layout :: brand}" href="/">PICUS</a>
-            <a href="/opt/dashboard" class="nav-link"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#back"></use></svg> Area OPT</a>
-        </div>
-    </header>
+    <header th:replace="~{fragments/layout :: testata(${area}, '/opt/dashboard#richieste', 'Richieste')}"></header>
 
     <main id="contenuto" class="request-create" tabindex="-1">
         <header id="invio-intestazione" class="request-create-heading">

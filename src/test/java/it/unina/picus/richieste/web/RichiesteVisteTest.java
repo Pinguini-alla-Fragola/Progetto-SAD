@@ -106,6 +106,24 @@ class RichiesteVisteTest {
     }
 
     @Test
+    void ogniVistaMostraIlMenuDellaPropriaArea() throws Exception {
+        for (String percorso : new String[] {"/richieste/nuova", "/richieste/" + richiesta}) {
+            mvc.perform(get(percorso).with(user(titolare.toString()).roles("OPT")))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString("id=\"menu-apri\"")))
+                    .andExpect(content().string(containsString("href=\"/opt/dashboard#offerta\"")))
+                    .andExpect(content().string(not(containsString("/banco/dashboard#utenze"))));
+        }
+        jdbc.update("update utenze_account set ruolo = 'BANCO' where id = ?", estraneo);
+        for (String percorso : new String[] {"/richieste/" + richiesta, "/banco/richieste/" + richiesta + "/contatti"}) {
+            mvc.perform(get(percorso).with(user(estraneo.toString()).roles("BANCO")))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString("href=\"/banco/dashboard#utenze\"")))
+                    .andExpect(content().string(not(containsString("/opt/dashboard#offerta"))));
+        }
+    }
+
+    @Test
     void optEstraneaNonRiceveIlDettaglio() throws Exception {
         mvc.perform(get("/richieste/{id}", richiesta).with(user(estraneo.toString()).roles("OPT")))
                 .andExpect(status().isForbidden())

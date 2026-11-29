@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="it" xmlns:th="http://www.thymeleaf.org">
 <head>
+    <script src="/js/avvio-area.js"></script>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Area Organizzazione partner · PICUS</title>
@@ -30,13 +31,9 @@
 <main id="contenuto" class="picus-container area" tabindex="-1">
     <nav class="area-nav" id="workspace-sidebar" aria-label="Sezioni dell’area di lavoro">
         <p class="workspace-mobile-role">Area organizzazione partner</p>
-        <a href="#richieste"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#requests"></use></svg><span>Richieste</span></a>
-        <a href="#offerta"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#book"></use></svg><span>Offerta</span></a>
-        <a href="#comunicazioni"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#mail"></use></svg><span>Comunicazioni</span></a>
-        <a href="#monitoraggio"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#chart"></use></svg><span>Monitoraggio</span></a>
-        <a href="#profilo"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#profile"></use></svg><span>Profilo</span></a>
-        <div class="area-nav-brand" aria-hidden="true"><strong>PICUS</strong><p>Coordinare le risorse.<br> Accompagnare le persone.</p></div>
+        <th:block th:replace="~{fragments/layout :: vociMenu('opt', '')}"></th:block>
     </nav>
+    <script src="/js/avvio-menu.js"></script>
     <div class="area-content">
         <header class="area-intro"><h1 id="workspace-title">Richieste</h1></header>
         <p id="area-esito" class="picus-esito" role="status"></p>
@@ -140,6 +137,7 @@
         </section>
     </div>
 </main>
+<script src="/js/prima-vista.js"></script>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>
 </html>

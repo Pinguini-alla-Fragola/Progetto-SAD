@@ -11,6 +11,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -52,6 +53,12 @@ class ContattiViewController {
         this.catalogo = catalogo;
         this.utenze = utenze;
         this.annullamento = annullamento;
+    }
+
+    /** Area dell'account, per mostrare in ogni vista il menu delle sue sezioni. */
+    @ModelAttribute("area")
+    String area(IdentitaAutenticata identita) {
+        return identita.ruolo().name().toLowerCase(Locale.ROOT);
     }
 
     /** Carica i valori di catalogo ammessi per l'invio della OPT. */
