@@ -7,6 +7,7 @@ import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoDestinatari;
 import it.unina.picus.comunicazioni.interno.dominio.Errori;
 import it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni;
 import it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni.FiltroAllegati;
+import it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni.FiltroGenere;
 import it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni.FiltroRicezione;
 
 /**
@@ -19,12 +20,15 @@ final class NormalizzatoreFiltro {
     static final String CAMPO_DESTINATARI = "destinatari";
     static final String CAMPO_ALLEGATI = "allegati";
     static final String CAMPO_RICEZIONE = "ricezione";
+    static final String CAMPO_GENERE = "genere";
     static final String CAMPO_PAGINA = "pagina";
 
     private static final Map<String, FiltroAllegati> ALLEGATI =
             Map.of("con", FiltroAllegati.CON, "senza", FiltroAllegati.SENZA);
     private static final Map<String, FiltroRicezione> RICEZIONE =
             Map.of("confermata", FiltroRicezione.CONFERMATA, "da-confermare", FiltroRicezione.DA_CONFERMARE);
+    private static final Map<String, FiltroGenere> GENERE =
+            Map.of("comunicazioni", FiltroGenere.COMUNICAZIONI, "promemoria", FiltroGenere.PROMEMORIA);
 
     private NormalizzatoreFiltro() {
     }
@@ -37,7 +41,7 @@ final class NormalizzatoreFiltro {
      * @throws DatiComunicazioneNonValidiException se un valore non è ammesso
      */
     static FiltroComunicazioni normalizza(RichiestaElenco richiesta) {
-        RichiestaElenco valori = richiesta != null ? richiesta : new RichiestaElenco(null, null, null, null, null);
+        RichiestaElenco valori = richiesta != null ? richiesta : new RichiestaElenco(null, null, null, null, null, null);
         Errori errori = new Errori();
         String testo = testo(valori.testo(), errori);
         TipoDestinatari destinatari = destinatari(valori.destinatari(), errori);
@@ -45,11 +49,12 @@ final class NormalizzatoreFiltro {
                 errori);
         FiltroRicezione ricezione = scelta(valori.ricezione(), RICEZIONE, FiltroRicezione.QUALSIASI,
                 CAMPO_RICEZIONE, errori);
+        FiltroGenere genere = scelta(valori.genere(), GENERE, FiltroGenere.QUALSIASI, CAMPO_GENERE, errori);
         int pagina = pagina(valori.pagina(), errori);
         if (!errori.vuoto()) {
             throw new DatiComunicazioneNonValidiException(errori.perCampo());
         }
-        return new FiltroComunicazioni(testo, destinatari, allegati, ricezione, pagina);
+        return new FiltroComunicazioni(testo, destinatari, allegati, ricezione, genere, pagina);
     }
 
     private static String testo(String valore, Errori errori) {

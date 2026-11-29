@@ -8,6 +8,8 @@ package it.unina.picus.comunicazioni.interno.applicazione;
  * @param destinatari nome del tipo di destinatari
  * @param allegati {@code con} o {@code senza}
  * @param ricezione {@code confermata} o {@code da-confermare}, solo per le comunicazioni ricevute
+ * @param genere {@code comunicazioni} o {@code promemoria}
  * @param pagina numero della pagina, da zero
  */
-public record RichiestaElenco(String testo, String destinatari, String allegati, String ricezione, String pagina) {}
+public record RichiestaElenco(String testo, String destinatari, String allegati, String ricezione, String genere,
+        String pagina) {}
