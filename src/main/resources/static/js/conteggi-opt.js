@@ -1,7 +1,7 @@
 import { api } from './area-client.js';
 import { renderList, listRow } from './list-view.js';
 import { leggiRubricaAccount } from './rubrica-banco.js';
-import { leggiMisurePerId } from './catalogo-condiviso.js';
+import { leggiElenco, leggiMisurePerId, ricordaElenco } from './catalogo-condiviso.js';
 
 const MASSIMO_CONTEGGIO = 9_223_372_036_854_775_807n;
 
@@ -260,16 +260,16 @@ export async function initConteggiOpt(area) {
         return true;
     };
 
-    const fetchCatalogoArea = () => (
-        area === 'banco'
-            ? api('/api/catalogo/misure/tutte')
-            : api('/api/catalogo/misure')
-    );
+    const urlCatalogoArea = area === 'banco' ? '/api/catalogo/misure/tutte' : '/api/catalogo/misure';
+    // Il catalogo è condiviso con gli altri pannelli; dopo un salvataggio rifiutato si rilegge dal server.
+    const fetchCatalogoArea = ({ fresco = false } = {}) => (fresco
+        ? api(urlCatalogoArea).then(dati => { ricordaElenco(urlCatalogoArea, dati); return dati; })
+        : leggiElenco(urlCatalogoArea));
 
     const ricaricaCatalogoOpt = async () => {
         if (area !== 'opt') return;
         const versione = ++versioneCatalogo;
-        const misRes = await fetchCatalogoArea().catch(() => null);
+        const misRes = await fetchCatalogoArea({ fresco: true }).catch(() => null);
         if (versione !== versioneCatalogo) return;
         if (Array.isArray(misRes)) {
             aggiornaMappaCatalogo(misRes);
@@ -534,7 +534,7 @@ export async function initConteggiOpt(area) {
                         catalogoNonAggiornato = true;
                         return null;
                     }),
-                    mostraOpt ? api('/api/utenze/rubrica?ruolo=OPT').catch(() => null) : Promise.resolve(null)
+                    mostraOpt ? leggiElenco('/api/utenze/rubrica?ruolo=OPT').catch(() => null) : Promise.resolve(null)
                 ]);
                 if (richiesta !== progressivo) return;
                 if (versioneCat === versioneCatalogo && misRes) aggiornaMappaCatalogo(misRes);

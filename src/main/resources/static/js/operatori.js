@@ -1,5 +1,5 @@
 import { api, ErroreHttp } from './area-client.js';
-import { caricaComuni } from './catalogo-condiviso.js';
+import { caricaComuni, leggiElenco } from './catalogo-condiviso.js';
 
 const TIPOLOGIA_INTERNA = 'INTERNO_BANCO';
 const MESSAGGIO_RETE = 'Connessione non disponibile. Riprova tra poco.';
@@ -134,7 +134,7 @@ async function avvia(form) {
     form.elements.tipo.addEventListener('change', () => aggiornaCentroPicus(form));
     try {
         const versioneIniziale = versioneMisure;
-        const [comuni, misure] = await Promise.all([caricaComuni(), api('/api/catalogo/misure')]);
+        const [comuni, misure] = await Promise.all([caricaComuni(), leggiElenco('/api/catalogo/misure')]);
         popolaCatalogo(form, comuni, misure, versioneIniziale);
     } catch (causa) {
         esito.textContent = 'Il catalogo non è disponibile, quindi il modulo resta disattivato. ' + messaggioErrore(causa);

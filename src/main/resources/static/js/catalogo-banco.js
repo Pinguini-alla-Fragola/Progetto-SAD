@@ -1,7 +1,10 @@
 import { api, ErroreHttp } from './area-client.js';
 import { renderList, listRow } from './list-view.js';
+import { leggiElenco, ricordaElenco } from './catalogo-condiviso.js';
 import { aggiornaScelteMisureOperatore } from './operatori.js';
 import { aggiornaCatalogoOfferteBanco } from './offerte-opt.js';
+
+const URL_CATALOGO = '/api/catalogo/misure/tutte';
 
 const MAPPA_CAMPI_NUOVA = {
     nome: 'titolo',
@@ -370,6 +373,7 @@ export function initCatalogoBanco() {
         renderMisure(targetFocus);
     };
 
+    let primaLettura = true;
     const caricaMisure = async ({ messaggioSuccesso = '' } = {}) => {
         const richiesta = ++progressivoLista;
         lista.setAttribute('aria-busy', 'true');
@@ -378,7 +382,11 @@ export function initCatalogoBanco() {
             mostraEsitoLista('Caricamento del catalogo in corso…');
         }
         try {
-            const dati = await api('/api/catalogo/misure/tutte');
+            // La prima lettura condivide il catalogo già chiesto dagli altri pannelli; le successive sono esplicite.
+            const dati = primaLettura
+                ? await leggiElenco(URL_CATALOGO)
+                : await api(URL_CATALOGO).then(elenco => { ricordaElenco(URL_CATALOGO, elenco); return elenco; });
+            primaLettura = false;
             if (richiesta !== progressivoLista) return true;
             misureCorrenti = Array.isArray(dati) ? dati : [];
             aggiornaCatalogoOfferteBanco(misureCorrenti);

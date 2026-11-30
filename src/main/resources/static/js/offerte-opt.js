@@ -1,8 +1,10 @@
 import { api, ErroreHttp } from './area-client.js';
-import { leggiMisurePerId } from './catalogo-condiviso.js';
+import { leggiElenco, leggiMisurePerId, ricordaElenco } from './catalogo-condiviso.js';
 import { renderList, listRow } from './list-view.js';
 import { leggiRubricaAccount } from './rubrica-banco.js';
 import { confermaOperazione } from './conferma.js';
+
+const URL_RUBRICA_OPT = '/api/utenze/rubrica?ruolo=OPT';
 
 let aggiornamentoCatalogoBanco = null;
 let aggiornamentoOptBanco = null;
@@ -346,7 +348,7 @@ function initOfferteLatoOpt() {
         if (!preservaMessaggio) mostraEsito(esitoLista, 'Caricamento dell’offerta in corso…');
         try {
             const [attiveRes, offertaRes] = await Promise.all([
-                api('/api/catalogo/misure'),
+                leggiElenco('/api/catalogo/misure'),
                 api(`/api/catalogo/offerte-opt/${encodeURIComponent(optId)}`)
             ]);
             if (richiesta !== progressivo) return;
@@ -494,7 +496,8 @@ function initOfferteLatoBanco() {
             popolaSelectOpt(vociServer);
             return;
         }
-        const voci = await api('/api/utenze/rubrica?ruolo=OPT').catch(() => null);
+        const voci = await api(URL_RUBRICA_OPT).catch(() => null);
+        if (Array.isArray(voci)) ricordaElenco(URL_RUBRICA_OPT, voci);
         popolaSelectOpt(voci);
     };
 
@@ -520,7 +523,7 @@ function initOfferteLatoBanco() {
                 api(`/api/catalogo/offerte-opt/${encodeURIComponent(optId)}`),
                 catalogoCaricato
                     ? Promise.resolve(null)
-                    : api('/api/catalogo/misure/tutte').catch(() => null)
+                    : leggiElenco('/api/catalogo/misure/tutte').catch(() => null)
             ]);
             if (richiesta !== progressivo) return;
             if (misureRes) applicaCatalogo(misureRes);

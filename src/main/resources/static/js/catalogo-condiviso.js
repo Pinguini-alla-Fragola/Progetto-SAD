@@ -29,3 +29,31 @@ export function caricaComuni(leggi = api) {
     });
     return comuni.then(elenco => structuredClone(elenco));
 }
+
+// Elenchi di riferimento (misure, rubrica) condivisi dai pannelli della stessa pagina.
+const elenchi = new Map();
+
+/**
+ * Legge un elenco di riferimento una sola volta per pagina: i pannelli che lo chiedono dopo ricevono una copia
+ * dell'ultima lettura. Chi modifica i dati aggiorna l'elenco con {@link ricordaElenco}.
+ */
+export function leggiElenco(url, leggi = api) {
+    if (!elenchi.has(url)) {
+        elenchi.set(url, leggi(url).catch(causa => {
+            elenchi.delete(url);
+            throw causa;
+        }));
+    }
+    return elenchi.get(url).then(dati => structuredClone(dati));
+}
+
+/** Registra la lettura più recente di un elenco, per esempio dopo un salvataggio o un aggiornamento esplicito. */
+export function ricordaElenco(url, dati) {
+    elenchi.set(url, Promise.resolve(structuredClone(dati)));
+}
+
+/** Dimentica gli elenchi memorizzati, così la lettura successiva torna al server. */
+export function dimenticaElenchi() {
+    elenchi.clear();
+    comuni = undefined;
+}
