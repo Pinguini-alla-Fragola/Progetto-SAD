@@ -5,29 +5,6 @@
     font-weight: 400;
 }
 
-.request-map-section {
-    margin-top: 1.5rem;
-    padding: 1rem;
-    border: 1px solid var(--color-line);
-    border-radius: var(--radius-sm);
-    background: var(--color-paper);
-}
-
-.request-map-section h3 {
-    margin: 0;
-    font-size: 1rem;
-    color: var(--color-deep);
-}
-
-.mappa-intestazione {
-    display: flex;
-    justify-content: space-between;
-    align-items: start;
-    flex-wrap: wrap;
-    gap: .75rem;
-    margin-bottom: .75rem;
-}
-
 .mappa-controlli {
     display: flex;
     flex-wrap: wrap;
@@ -89,23 +66,10 @@
     border-radius: 0;
 }
 
-:is(.request-map-section:fullscreen, .mappa-schermo-intero) .mappa-intestazione {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    padding-block: .75rem;
-    background: var(--color-paper);
-}
-
 :is(.request-map-section:fullscreen, .mappa-schermo-intero) .mappa-svg {
     height: max(13rem, 64vh);
     height: max(13rem, 64dvh);
     aspect-ratio: auto;
-}
-
-.mappa-istruzioni {
-    margin: .5rem 0 0;
-    font-size: .8125rem;
 }
 
 .comune-forma {
@@ -353,11 +317,6 @@
     border-color: #944d00;
 }
 
-.mappa-campione-stesso {
-    background: #f4b956;
-    border-color: #7a3e00;
-}
-
 .mappa-campione-limitrofo {
     background: repeating-linear-gradient(135deg, #cbe3ec 0 3px, #1f5c73 3px 5px);
     border: 2px dashed #1f5c73;
@@ -371,23 +330,6 @@
 .mappa-campione-non-disponibile {
     background: #eceae4;
     border: 2px dashed #7b8487;
-}
-
-.mappa-elenco-wrap {
-    margin-top: .875rem;
-}
-
-.mappa-sottotitolo-sezione {
-    margin: 0 0 .5rem;
-    font-size: .875rem;
-    font-weight: 650;
-    color: var(--color-deep);
-}
-
-.mappa-elenco-comuni {
-    display: flex;
-    flex-direction: column;
-    gap: .375rem;
 }
 
 .mappa-comune-btn {
@@ -426,35 +368,10 @@
     font-weight: 650;
 }
 
-.mappa-filtro-attivo {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: .5rem;
-    margin-top: .75rem;
-    padding: .55rem .75rem;
-    border-radius: var(--radius-sm);
-    background: var(--color-mist);
-    color: var(--color-deep);
-    font-size: .875rem;
-}
-
 .mappa-attribuzione {
     margin-top: .75rem;
     margin-bottom: 0;
     font-size: .75rem;
-}
-
-@media (min-width: 900px) {
-    .mappa-elenco-comuni {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
-    }
-
-    .mappa-elenco-comuni>.mappa-comune-btn:first-child {
-        grid-column: 1 / -1;
-    }
 }
 
 @media (max-width: 660px) {

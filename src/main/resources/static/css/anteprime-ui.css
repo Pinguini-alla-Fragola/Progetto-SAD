@@ -1,11 +1,9 @@
-.funzione-panel,
-.funzione-sezioni > section {
+.funzione-panel {
     min-width: 0;
 }
 
 .funzione-panel > h3,
-.funzione-panel > h4,
-.funzione-sezioni h3 {
+.funzione-panel > h4 {
     margin: 0 0 .75rem;
     color: var(--color-deep);
     font-size: 1rem;
@@ -15,24 +13,13 @@
     margin-top: 1.5rem;
 }
 
-.funzione-panel + .funzione-panel,
-.funzione-dati + .funzione-panel {
+.funzione-panel + .funzione-panel {
     margin-top: 1.5rem;
     padding-top: 1.25rem;
     border-top: 1px solid var(--color-line);
 }
 
-.funzione-sezioni {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
-    gap: 1.5rem 2rem;
-    margin-top: 1.5rem;
-    padding-top: 1.25rem;
-    border-top: 1px solid var(--color-line);
-}
-
-.funzione-griglia,
-.funzione-dati {
+.funzione-griglia {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
     align-items: start;
@@ -81,25 +68,11 @@
     margin-block-start: .875rem;
 }
 
-.anteprima-nota { margin-bottom: .75rem; }
-
 .anteprima .form-control:disabled { border-style: dashed; }
 
 .funzione-panel .report-table td[colspan] {
     color: var(--color-slate-700);
     text-align: left;
-}
-
-.funzione-dati dt {
-    margin-bottom: .125rem;
-    color: var(--color-slate-700);
-    font-size: .875rem;
-    font-weight: 650;
-}
-
-.funzione-dati dd {
-    margin: 0;
-    overflow-wrap: anywhere;
 }
 
 @media (max-width: 540px) {
