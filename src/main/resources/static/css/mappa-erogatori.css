@@ -56,6 +56,9 @@
     background: #f2f6f7;
     touch-action: none;
     user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
     cursor: grab;
 }
 
@@ -174,11 +177,18 @@
     outline: none;
 }
 
-.comune-forma.comune-interattivo:hover,
 .comune-forma.comune-interattivo:focus-visible {
     stroke: var(--color-focus);
     stroke-width: 2.8;
     outline: none;
+}
+
+/* Sui touch screen :hover resta attivo dopo il tocco e farebbe sembrare il comune già selezionato. */
+@media (hover: hover) {
+    .comune-forma.comune-interattivo:hover {
+        stroke: var(--color-focus);
+        stroke-width: 2.8;
+    }
 }
 
 .trama-limitrofo-fondo {

@@ -9,6 +9,9 @@ export const VIEWBOX_COMPLETO = { x: 0, y: 0, width: 960, height: 540 };
 const RAPPORTO_ASPETTO = VIEWBOX_COMPLETO.height / VIEWBOX_COMPLETO.width;
 const LARGHEZZA_MIN_VIEWBOX = 1.5;
 const SOGLIA_TRASCINAMENTO_PX = 5;
+/** Un dito trema più di un mouse: sotto questa distanza il tocco resta un tocco, oltre diventa uno spostamento. */
+const SOGLIA_TRASCINAMENTO_TOUCH_PX = 10;
+const sogliaTrascinamento = tipo => tipo === 'mouse' ? SOGLIA_TRASCINAMENTO_PX : SOGLIA_TRASCINAMENTO_TOUCH_PX;
 const SOGLIA_ZOOM_ETICHETTE = { p: 12.5, u: 13.6, l: 14.7 };
 const MAX_ETICHETTE_VISIBILI = 22;
 /**
@@ -1370,6 +1373,7 @@ export async function avviaMappaErogatori({
                     tipo: 'pan',
                     clientX: event.clientX,
                     clientY: event.clientY,
+                    soglia: sogliaTrascinamento(event.pointerType),
                     viewBoxIniziale: { ...viewBoxCorrente }
                 };
             } else if (puntatori.size === 2) {
@@ -1399,7 +1403,7 @@ export async function avviaMappaErogatori({
                 const dx = event.clientX - statoGesto.clientX;
                 const dy = event.clientY - statoGesto.clientY;
                 if (!mossoNelGesto) {
-                    if (Math.hypot(dx, dy) < SOGLIA_TRASCINAMENTO_PX) return;
+                    if (Math.hypot(dx, dy) < (statoGesto.soglia ?? SOGLIA_TRASCINAMENTO_PX)) return;
                     mossoNelGesto = true;
                     svg.classList?.add?.('mappa-trascinamento');
                     try { svg.setPointerCapture?.(event.pointerId); } catch {}
@@ -1537,7 +1541,7 @@ export async function avviaMappaErogatori({
                     mostraTooltip(meta);
                     selezionaComune(chiave);
                 });
-                pathEl.addEventListener('mouseenter', () => mostraTooltip(meta));
+                pathEl.addEventListener('pointerenter', event => { if (event.pointerType === 'mouse') mostraTooltip(meta); });
                 poligoniPerChiave.set(chiave, pathEl);
                 basePaths.push(pathEl);
             } else {
@@ -1568,7 +1572,7 @@ export async function avviaMappaErogatori({
                         selezionaComune(null);
                     }
                 });
-                pathEl.addEventListener('mouseenter', () => mostraTooltip(voce));
+                pathEl.addEventListener('pointerenter', event => { if (event.pointerType === 'mouse') mostraTooltip(voce); });
                 pathEl.addEventListener('focus', () => mostraTooltip(voce));
                 poligoniPerChiave.set(voce.chiave, pathEl);
                 evidenzaPaths.push(pathEl);

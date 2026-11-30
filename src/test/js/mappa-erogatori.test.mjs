@@ -405,6 +405,47 @@ test('pan col puntatore: sposta la vista, sopprime il click residuo e mantiene a
     assert.equal(idMap.get('filtro-comune-attivo').hidden, false);
 });
 
+test('dito sulla mappa: un piccolo tremolio resta un tocco, uno spostamento sposta la vista senza selezionare', async t => {
+    const { pagina, idMap } = creaDomDettaglio(t);
+    const candidati = [
+        { erogatore: { accountId: 'e-2', nomeVisualizzato: 'OPT Trentola', tipo: 'OPT', comuneCodice: '061094', ambito: 'COMUNE_LIMITROFO' }, caricoAppuntamenti: 0 }
+    ];
+    globalThis.fetch = async url => {
+        if (url.endsWith('/contatti')) return Response.json([]);
+        if (url.endsWith('/candidati')) return Response.json(candidati);
+        if (url.endsWith('/dati/comuni-campania-istat-2026.json')) return Response.json(GEOJSON_REALE);
+        if (url.includes('/dati/strade/')) return Response.json({ type: 'FeatureCollection', features: [] });
+        throw new Error('URL imprevisto: ' + url);
+    };
+
+    await avviaCoordinamento(pagina);
+    const svg = idMap.get('mappa-campania-svg');
+    const tooltip = idMap.get('mappa-tooltip');
+    const polyTrentola = idMap.get('mappa-strato-evidenza').children.find(p => p.getAttribute('data-codice-istat') === '061094');
+
+    // Il dito che entra nella zona non apre il suggerimento pensato per il mouse.
+    polyTrentola.dispatchEvent({ type: 'pointerenter', pointerType: 'touch' });
+    assert.equal(tooltip.hidden, true);
+
+    // Trascinare il dito partendo dal comune sposta la vista e non lo seleziona.
+    const vbInizio = parseViewBox(svg);
+    svg.dispatchEvent({ type: 'pointerdown', pointerId: 5, pointerType: 'touch', clientX: 400, clientY: 300 });
+    svg.dispatchEvent({ type: 'pointermove', pointerId: 5, pointerType: 'touch', clientX: 440, clientY: 320 });
+    svg.dispatchEvent({ type: 'pointerup', pointerId: 5, pointerType: 'touch', clientX: 440, clientY: 320 });
+    assert.ok(parseViewBox(svg).x < vbInizio.x, 'lo spostamento del dito trasla la vista');
+    polyTrentola.dispatchEvent({ type: 'click' });
+    assert.equal(idMap.get('filtro-comune-attivo').hidden, true);
+
+    // Un tremolio di pochi pixel non sposta la mappa e il tocco seleziona il comune.
+    const vbPrimaDelTocco = parseViewBox(svg);
+    svg.dispatchEvent({ type: 'pointerdown', pointerId: 6, pointerType: 'touch', clientX: 440, clientY: 320 });
+    svg.dispatchEvent({ type: 'pointermove', pointerId: 6, pointerType: 'touch', clientX: 446, clientY: 324 });
+    svg.dispatchEvent({ type: 'pointerup', pointerId: 6, pointerType: 'touch', clientX: 446, clientY: 324 });
+    assert.deepEqual(parseViewBox(svg), vbPrimaDelTocco);
+    polyTrentola.dispatchEvent({ type: 'click' });
+    assert.equal(idMap.get('filtro-comune-attivo').hidden, false);
+});
+
 test('rotellina del mouse: zoom in/out centrato sotto il puntatore', async t => {
     const { pagina, idMap } = creaDomDettaglio(t);
     globalThis.fetch = async url => {
