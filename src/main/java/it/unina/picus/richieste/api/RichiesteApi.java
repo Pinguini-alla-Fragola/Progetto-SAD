@@ -27,8 +27,13 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
      * e stato iniziale {@link StatoRichiesta#CREATA}. Un ritento dello stesso invio della stessa OPT
      * con uguale riferimento e dati restituisce la richiesta già registrata.
      *
+     * <p>Il supporto di {@code personeNucleo} è previsto da BE-06 (#256). L'implementazione
+     * attuale ignora il conteggio. BE-06 lo renderà facoltativo per un nucleo e lo includerà
+     * nel confronto dei ritenti. Un valore inferiore a 1 o un valore fornito per una persona
+     * saranno respinti con {@link IllegalArgumentException}.</p>
+     *
      * @param attore identità verificata della OPT richiedente
-     * @param dati misura, persona o nucleo, comune ed eventuale descrizione
+     * @param dati misura, destinatario, comune ed eventuale descrizione
      * @param riferimentoInvio identificativo del tentativo logico, oppure {@code null}
      *                        se il chiamante non richiede il riconoscimento dei ritenti
      * @return richiesta presente negli elenchi della OPT e del Banco
@@ -78,6 +83,9 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
     /**
      * Consulta la pratica con i soli dati visibili al Banco, alla OPT titolare o all'erogatore
      * assegnato. Una consultazione conserva lo stato corrente.
+     *
+     * <p>L'implementazione attuale restituisce {@code null} come conteggio del nucleo.
+     * BE-06 (#256) renderà il conteggio, quando registrato, visibile al Banco e alla OPT titolare.</p>
      *
      * @param attore identità verificata del richiedente
      * @param richiestaId identificativo della pratica
@@ -233,8 +241,22 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
      * @param tipoDestinatario distingue una persona da un nucleo
      * @param comuneCodice codice del comune della richiesta
      * @param description testo semplice senza identificativi degli assistiti, oppure {@code null}
+     * @param personeNucleo conteggio facoltativo riservato a BE-06, attualmente ignorato
      */
-    record DatiInvio(long misuraId, TipoDestinatario tipoDestinatario, String comuneCodice, String description) {}
+    record DatiInvio(long misuraId, TipoDestinatario tipoDestinatario, String comuneCodice,
+                     String description, Integer personeNucleo) {
+        /**
+         * Dati di invio senza conteggio del nucleo.
+         *
+         * @param misuraId identificativo della misura attiva
+         * @param tipoDestinatario distingue una persona da un nucleo
+         * @param comuneCodice codice del comune della richiesta
+         * @param description eventuale descrizione del bisogno
+         */
+        public DatiInvio(long misuraId, TipoDestinatario tipoDestinatario, String comuneCodice, String description) {
+            this(misuraId, tipoDestinatario, comuneCodice, description, null);
+        }
+    }
 
     /**
      * Riga della coda o degli elenchi delle richieste.
@@ -258,6 +280,7 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
      * @param description descrizione riservata a titolare e Banco, oppure {@code null} se assente o riservata
      * @param erogatoreAssegnatoId account assegnato, oppure {@code null} prima dell'assegnazione
      * @param accordo dettagli della conferma, se acquisiti, anche dopo annullamento, altrimenti {@code null}
+     * @param personeNucleo conteggio riservato a BE-06, attualmente {@code null} nei dettagli restituiti dal servizio
      */
     record RichiestaDettaglio(
             RichiestaSintesi richiesta,
@@ -266,7 +289,25 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
             String comuneCodice,
             String description,
             UUID erogatoreAssegnatoId,
-            DettagliAccordo accordo) {}
+            DettagliAccordo accordo,
+            Integer personeNucleo) {
+        /**
+         * Dettaglio di una pratica senza conteggio del nucleo.
+         *
+         * @param richiesta dati di sintesi
+         * @param titolareId account della OPT richiedente, quando visibile
+         * @param tipoDestinatario persona o nucleo
+         * @param comuneCodice comune del bisogno
+         * @param description eventuale descrizione visibile all'attore
+         * @param erogatoreAssegnatoId eventuale account assegnato
+         * @param accordo eventuali dettagli della conferma
+         */
+        public RichiestaDettaglio(RichiestaSintesi richiesta, UUID titolareId, TipoDestinatario tipoDestinatario,
+                                 String comuneCodice, String description, UUID erogatoreAssegnatoId,
+                                 DettagliAccordo accordo) {
+            this(richiesta, titolareId, tipoDestinatario, comuneCodice, description, erogatoreAssegnatoId, accordo, null);
+        }
+    }
 
     /**
      * Candidato presentato al Banco per una specifica opzione compatibile.
@@ -360,6 +401,8 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
         /** L'erogatore ha dato disponibilità. */
         DISPONIBILE,
         /** L'erogatore ha declinato il contatto. */
-        NON_DISPONIBILE
+        NON_DISPONIBILE,
+        /** Esito previsto per il ritiro del contatto prima della risposta. */
+        RITIRATO
     }
 }
