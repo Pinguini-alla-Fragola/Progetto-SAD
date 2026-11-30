@@ -10,58 +10,65 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Finestre di rettifica e correzione delle schede personali. Le scritture richiedono CSRF.
- * Le API rispondono con 401 per una sessione assente e 403 per accessi non consentiti.
+ * Finestre di rettifica e correzione delle schede personali.
  */
 public interface RettificheApi {
 
     /**
-     * {@code GET /api/monitoraggio/rettifiche} risponde con 200 e le configurazioni SCHEDE e CONTEGGI.
+     * Elenca le configurazioni per schede e conteggi.
      * L'elenco è riservato al Banco. Le rettifiche sono disabilitate per impostazione iniziale.
      *
      * @param attore identità verificata del Banco
      * @return configurazioni di rettifica per schede e conteggi
+     * @throws SecurityException se l'attore non è il Banco
      */
     List<FinestraRettifica> elenco(IdentitaAutenticata attore);
 
     /**
-     * {@code PUT /api/monitoraggio/rettifiche/{tipoInvio}} è riservata al Banco.
-     * Il corpo riceve {@code abilitate} obbligatorio e {@code scadenza} facoltativa in ISO 8601.
-     * Risponde con 200 e la configurazione aggiornata, o 400 per dati non validi.
+     * Aggiorna l'abilitazione delle rettifiche del tipo indicato, con eventuale scadenza.
      *
      * @param attore identità verificata del Banco
      * @param tipoInvio tipo di rendicontazione da configurare
      * @param dati abilitazione e scadenza della finestra
      * @return configurazione aggiornata
+     * @throws SecurityException se l'attore non è il Banco
+     * @throws IllegalArgumentException se il tipo di invio o la configurazione non sono validi
      */
     FinestraRettifica aggiorna(IdentitaAutenticata attore, TipoInvio tipoInvio, ConfigurazioneRettifica dati);
 
     /**
-     * {@code GET /api/monitoraggio/rettifiche/{tipoInvio}/stato} risponde con 200 e lo stato.
-     * Solo Operatore per SCHEDE e OPT per CONTEGGI. La rettifica è consentita se abilitata
+     * Verifica se è aperta la finestra per le schede dell'Operatore o per i conteggi della OPT.
+     * La rettifica è consentita se abilitata
      * e la scadenza, quando presente, non è trascorsa.
      *
      * @param attore identità verificata dalla sessione
      * @param tipoInvio tipo di rendicontazione da verificare
      * @return stato della finestra per il tipo richiesto
+     * @throws SecurityException se il ruolo dell'attore non può rendicontare per il tipo richiesto
+     * @throws IllegalArgumentException se il tipo di invio è assente
      */
     StatoRettifica stato(IdentitaAutenticata attore, TipoInvio tipoInvio);
 
     /**
-     * {@code PUT /api/monitoraggio/schede-operatore/{id}} è riservata all'Operatore titolare.
-     * Usa il corpo del primo invio e il periodo della scheda. Se sono indicati {@code anno}
-     * e {@code trimestre}, devono coincidere con il periodo registrato.
-     * Risponde con 200, versione e istante della rettifica. Il dato accettato sostituisce il
-     * precedente nel riepilogo. Una finestra chiusa dà 409. Dati non validi danno 400.
+     * Corregge la scheda dell'Operatore titolare durante la finestra di rettifica.
+     * Se fornito, il trimestre deve coincidere con il periodo registrato. La versione attesa
+     * è quella ottenuta dall'ultima consultazione tramite {@link SchedeOperatoreApi}.
+     * Il controllo della versione e l'aggiornamento sono atomici. Tra due rettifiche concorrenti
+     * della stessa versione, solo una può essere accettata. I dati accettati sostituiscono i
+     * precedenti nel riepilogo.
      *
      * @param attore identità verificata dell’Operatore titolare
      * @param id identificativo della scheda
      * @param trimestre periodo della scheda, se fornito
      * @param dati dati dichiarati con la rettifica
+     * @param versioneAttesa versione della scheda su cui è stata preparata la rettifica
      * @return scheda aggiornata con versione e istante della rettifica
+     * @throws SecurityException se l'attore non è un Operatore titolare o la scheda non esiste
+     * @throws IllegalArgumentException se il periodo, la versione attesa o i dati non sono validi
+     * @throws IllegalStateException se la finestra è chiusa o la versione attesa non coincide con quella corrente
      */
     SchedaRettificata rettificaScheda(IdentitaAutenticata attore, UUID id, Trimestre trimestre,
-                                    DatiSchedaOperatore dati);
+                                    DatiSchedaOperatore dati, int versioneAttesa);
 
     /** Tipo di rendicontazione a cui si applica la finestra. */
     enum TipoInvio {

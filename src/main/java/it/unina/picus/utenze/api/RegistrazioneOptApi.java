@@ -8,15 +8,15 @@ import java.util.UUID;
 public interface RegistrazioneOptApi {
 
     /**
-     * {@code POST /api/opt}, riservata al Banco con sessione e CSRF. Il comune della sede va indicato
-     * tramite il codice di un comune del catalogo. Il corpo prevede {@code comuneCodice}
-     * e ammette la chiave {@code comune} già usata dal modulo.
-     * Un comune mancante o sconosciuto dà 400 sul campo {@code comune}, senza creare l'utenza.
-     * La registrazione riuscita risponde con 201 e l'esito dell'invito di attivazione.
+     * Registra la nuova OPT e avvia l'invito di attivazione. Il comune della sede è
+     * l'identificativo di un comune del catalogo. Se è assente o sconosciuto, l'utenza
+     * non viene creata.
      *
      * @param attore identità verificata del Banco
      * @param dati anagrafica e indirizzo di accesso della nuova OPT
      * @return esito di registrazione e dell’invito
+     * @throws SecurityException se l'attore non è il Banco
+     * @throws IllegalArgumentException se l'anagrafica, l'indirizzo o l'identificativo del comune non sono validi
      */
     EsitoRegistrazioneOpt registra(IdentitaAutenticata attore, DatiRegistrazioneOpt dati);
 

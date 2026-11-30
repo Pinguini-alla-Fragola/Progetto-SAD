@@ -216,11 +216,11 @@ public interface ComunicazioniApi extends AvvisiOperativiApi, AvvisiAnnullamento
         RICHIESTA_DISPONIBILITA,
         /** Annullamento della richiesta. */
         RICHIESTA_ANNULLATA,
-        /** Il Banco ha ritirato il contatto di disponibilità. */
+        /** Avviso previsto quando il Banco ritira il contatto di disponibilità. */
         CONTATTO_RITIRATO,
-        /** Il destinatario ha tentato di rispondere a un contatto ritirato. */
+        /** Avviso previsto quando il destinatario risponde a un contatto ritirato. */
         RISPOSTA_TARDIVA,
-        /** Una proposta di appuntamento è disponibile nella pratica. */
+        /** Avviso previsto quando una proposta di appuntamento è disponibile nella pratica. */
         PROPOSTA_APPUNTAMENTO
     }
 }

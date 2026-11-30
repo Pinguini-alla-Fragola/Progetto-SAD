@@ -6,40 +6,41 @@ import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.UUID;
 
 /**
- * Versioni di categorie per tracciato. I percorsi di gestione sono riservati al Banco e
- * richiedono CSRF per le scritture. I tracciati ammessi sono TM-OP-01 e TM-OPT-01.
- * Le API rispondono con 401 per una sessione assente, 403 per un ruolo non ammesso,
- * 400 per dati non validi e 404 per una versione assente nel tracciato.
+ * Versioni delle categorie per i tracciati TM-OP-01 e TM-OPT-01.
+ * La gestione è riservata al Banco.
  */
 public interface GestioneCategorieApi {
 
     /**
-     * {@code GET /api/monitoraggio/tracciati/{tracciato}/versioni} risponde con 200 e le versioni del tracciato.
+     * Elenca le versioni disponibili per il tracciato richiesto.
      *
      * @param attore identità verificata del Banco
      * @param tracciato codice del tracciato
      * @return versioni del tracciato con i trimestri associati
+     * @throws SecurityException se l'attore non è il Banco
+     * @throws IllegalArgumentException se il tracciato non è valido
      */
     List<Versione> elenco(IdentitaAutenticata attore, String tracciato);
 
     /**
-     * {@code POST /api/monitoraggio/tracciati/{tracciato}/versioni} restituisce 201 e una versione BOZZA.
-     * Il corpo indica un'etichetta e almeno una voce, con nome e descrizione. Ogni voce ha un codice distinto.
+     * Crea una versione in bozza con un'etichetta e almeno una voce, con nome e descrizione.
+     * Ogni voce della bozza restituita ha un codice distinto.
      *
      * @param attore identità verificata del Banco
      * @param tracciato codice del tracciato
      * @param bozza etichetta e categorie della nuova versione
      * @return versione nello stato BOZZA
+     * @throws SecurityException se l'attore non è il Banco
+     * @throws IllegalArgumentException se il tracciato o i dati della bozza non sono validi
      */
     Versione crea(IdentitaAutenticata attore, String tracciato, DatiBozza bozza);
 
     /**
-     * {@code PUT /api/monitoraggio/tracciati/{tracciato}/versioni/{versioneId}} restituisce 200
-     * con la bozza aggiornata e la nuova revisione. Il corpo aggiunge {@code versioneRecord}.
-     * Una revisione superata o una versione immutabile ricevono 409.
+     * Aggiorna una bozza se la sua revisione coincide con {@code versioneRecord}.
      *
      * @param attore identità verificata del Banco
      * @param tracciato codice del tracciato
@@ -47,35 +48,42 @@ public interface GestioneCategorieApi {
      * @param bozza etichetta e categorie aggiornate
      * @param versioneRecord revisione della bozza da aggiornare
      * @return bozza aggiornata con la nuova revisione
+     * @throws SecurityException se l'attore non è il Banco
+     * @throws IllegalArgumentException se il tracciato o i dati della bozza non sono validi
+     * @throws NoSuchElementException se la versione non esiste nel tracciato
+     * @throws IllegalStateException se la revisione è superata o la versione è immutabile
      */
     Versione aggiorna(IdentitaAutenticata attore, String tracciato, UUID versioneId,
                      DatiBozza bozza, long versioneRecord);
 
     /**
-     * {@code POST /api/monitoraggio/tracciati/{tracciato}/versioni/{versioneId}/pubblicazione}
-     * riceve {@code anno} e {@code trimestre} da 1 a 4. Risponde con 200 e l'associazione richiesta.
-     * La versione pubblicata diventa immutabile e si può assegnare a ulteriori trimestri liberi.
-     * Un trimestre già associato riceve 409, anche in caso di pubblicazioni concorrenti.
+     * Associa una versione al trimestre richiesto in modo atomico. La versione pubblicata
+     * diventa immutabile e si può assegnare a ulteriori trimestri liberi.
      *
      * <p>Dopo la prima pubblicazione per un tracciato, modulo e nuovo invio dei trimestri
-     * senza configurazione applicabile ricevono 409. Le associazioni storiche restano valide.</p>
+     * senza configurazione applicabile sono indisponibili. Le associazioni storiche restano valide.</p>
      *
      * @param attore identità verificata del Banco
      * @param tracciato codice del tracciato
      * @param versioneId identificativo della versione di categorie
      * @param trimestre periodo di rendicontazione
      * @return configurazione della versione per il trimestre richiesto
+     * @throws SecurityException se l'attore non è il Banco
+     * @throws IllegalArgumentException se il tracciato o il trimestre non sono validi
+     * @throws NoSuchElementException se la versione non esiste nel tracciato
+     * @throws IllegalStateException se il trimestre è già associato, anche in caso di pubblicazioni concorrenti
      */
     Pubblicazione pubblica(IdentitaAutenticata attore, String tracciato, UUID versioneId, Trimestre trimestre);
 
     /**
-     * {@code GET /api/monitoraggio/categorie?anno=...&trimestre=...} restituisce le categorie di TM-OPT-01
-     * applicabili al periodo. Entrambi i parametri vanno forniti insieme. La consultazione senza periodo
-     * conserva il contratto esistente. Il periodo senza configurazione dopo la prima pubblicazione riceve 409.
+     * Restituisce le categorie di TM-OPT-01 applicabili al trimestre richiesto.
      *
      * @param attore identità verificata dalla sessione
      * @param trimestre periodo di rendicontazione
      * @return categorie OPT applicabili al trimestre
+     * @throws SecurityException se l'attore non è autorizzato a consultare le categorie
+     * @throws IllegalArgumentException se il trimestre è assente o non valido
+     * @throws IllegalStateException se il trimestre è privo di configurazione dopo la prima pubblicazione
      */
     List<CategoriaVoce> categorieOpt(IdentitaAutenticata attore, Trimestre trimestre);
 

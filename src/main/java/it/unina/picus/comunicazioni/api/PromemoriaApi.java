@@ -9,29 +9,27 @@ import java.util.UUID;
 
 /**
  * Promemoria di rendicontazione riservati al Banco. I destinatari sono account attivi del ruolo
- * previsto per il tipo di invio. Le API rispondono con 401 senza sessione e 403 per ruolo non ammesso.
+ * previsto per il tipo di invio.
  */
 public interface PromemoriaApi {
 
     /**
-     * {@code POST /api/comunicazioni/promemoria}, protetta con CSRF, risponde con 201 e il riepilogo
-     * dell'invio, con tipo, periodo e numero di destinatari. Oggetto e testo sono generati dal server.
-     * Il dato richiesto, il periodo e la scadenza ISO sono obbligatori.
-     * Dati non validi, una selezione incompatibile o un invio senza destinatari ricevono 400.
-     * {@code GET /api/comunicazioni/inviate?genere=promemoria} seleziona i promemoria per tipo,
+     * Registra un promemoria e genera oggetto e testo dai dati richiesti, dal periodo e
+     * dalla scadenza. La consultazione degli invii può selezionare i promemoria per tipo,
      * mantenendo gli altri filtri e la paginazione.
      *
      * @param attore identità verificata del Banco
      * @param dati rendicontazione richiesta, periodo, scadenza e selezione dei destinatari
      * @return riepilogo del promemoria registrato
+     * @throws SecurityException se l'attore non è il Banco
+     * @throws IllegalArgumentException se dati o selezione non sono validi o non risultano destinatari
      */
     PromemoriaInviato invia(IdentitaAutenticata attore, DatiPromemoria dati);
 
     /**
-     * {@code GET /api/comunicazioni/promemoria/destinatari} risponde con 200 e l'anteprima.
-     * La query indica {@code datiRichiesti}, {@code anno}, {@code trimestre} e {@code destinatariTipo},
-     * con {@code gruppo} per una selezione manuale. SENZA_SCHEDA e SENZA_CONTEGGI escludono gli
-     * account che hanno rendicontato per il tipo e il periodo richiesti. Uno zero inviato vale come dato.
+     * Mostra gli account destinatari per il tipo di rendicontazione, il trimestre e la selezione
+     * richiesti. SENZA_SCHEDA e SENZA_CONTEGGI escludono gli account che hanno rendicontato per il
+     * tipo e il periodo richiesti. Uno zero inviato vale come dato.
      *
      * @param attore identità verificata del Banco
      * @param datiRichiesti tipo di rendicontazione richiesto
@@ -40,6 +38,8 @@ public interface PromemoriaApi {
      * @param destinatariTipo criterio di selezione degli account
      * @param gruppo identificativi degli account scelti per un gruppo manuale
      * @return anteprima degli account destinatari
+     * @throws SecurityException se l'attore non è il Banco
+     * @throws IllegalArgumentException se il tipo, il periodo o la selezione non sono validi
      */
     List<Destinatario> destinatari(IdentitaAutenticata attore, DatiRichiesti datiRichiesti,
                                    int anno, int trimestre, Selezione destinatariTipo, List<UUID> gruppo);

@@ -9,42 +9,36 @@ import java.time.LocalDate;
 import java.util.List;
 
 /**
- * Contratti di lettura delle richieste. L'identità proviene dalla sessione.
- * Le API rispondono con 401 per una sessione assente e 403 per un ruolo non ammesso.
+ * Archivio paginato del Banco e conteggio dei contatti pendenti. Il servizio che espone
+ * queste nuove consultazioni implementa questo contratto. Le assegnazioni restano esposte da
+ * {@link RichiesteApi#elencoAssegnazioni(IdentitaAutenticata)}.
  */
 public interface ConsultazioneRichiesteApi {
 
     /**
-     * {@code GET /api/richieste/archivio}, riservata al Banco, risponde con 200 e una pagina.
+     * Elenca una pagina degli esiti delle richieste del Banco.
      * La ricerca facoltativa per {@code testo} considera misura e OPT richiedente.
-     * Gli esiti ammessi sono CONFERMATA, RIFIUTATA e ANNULLATA. Le date ISO {@code da} e {@code a}
+     * Gli esiti ammessi sono CONFERMATA, RIFIUTATA e ANNULLATA. Le date {@code da} e {@code a}
      * sono inclusive nel fuso Europe/Rome. I filtri temporali selezionano gli esiti con una data registrata.
      * {@code pagina} parte da zero e vale 0 se omessa. {@code dimensione} vale 20 se omessa e ammette
      * valori da 1 a 100. Il totale conta tutti gli esiti filtrati prima della paginazione.
-     * I filtri non validi ricevono 400 con indicazione del campo.
      *
      * @param attore identità verificata del Banco
-     * @param filtro filtri facoltativi e parametri di paginazione
+     * @param filtro filtri e paginazione, oppure {@code null} per la prima pagina senza filtri
      * @return pagina degli esiti con il totale filtrato
+     * @throws SecurityException se l'attore non è il Banco
+     * @throws IllegalArgumentException se l'esito, l'intervallo o la paginazione non sono validi
      */
     PaginaArchivio archivioBanco(IdentitaAutenticata attore, FiltroArchivio filtro);
 
     /**
-     * {@code GET /api/richieste/assegnate} risponde con 200 e le sole richieste assegnate all'account
-     * OPT od Operatore autenticato, comprese quelle con esito. L'elenco può essere vuoto.
-     *
-     * @param attore identità verificata dell’erogatore
-     * @return pratiche assegnate all’account, eventualmente nessuna
-     */
-    List<RichiestaSintesi> elencoAssegnazioni(IdentitaAutenticata attore);
-
-    /**
-     * {@code GET /api/contatti-disponibilita/in-attesa/conteggio} risponde con 200.
      * Conta una sola volta ogni contatto ancora in attesa di risposta indirizzato alla OPT o
-     * all'Operatore autenticato. La consultazione del contatto, i filtri e la pagina non modificano il totale.
+     * all'Operatore autenticato. La lettura non modifica il conteggio. Le risposte e la chiusura
+     * dei contatti aggiornano il totale.
      *
      * @param attore identità verificata dell’erogatore
      * @return conteggio dei contatti in attesa indirizzati all’account
+     * @throws SecurityException se l'attore non ha un ruolo da erogatore
      */
     ConteggioContatti contaInAttesa(IdentitaAutenticata attore);
 

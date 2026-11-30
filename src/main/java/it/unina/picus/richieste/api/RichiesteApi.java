@@ -25,16 +25,18 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
     /**
      * Registra una richiesta della OPT autenticata. Il modulo attribuisce ID, data, titolare
      * e stato iniziale {@link StatoRichiesta#CREATA}. Un ritento dello stesso invio della stessa OPT
-     * con uguale riferimento e dati restituisce la richiesta già registrata.
+     * con uguale riferimento e dati, compreso il conteggio del nucleo, restituisce la richiesta
+     * già registrata. Il conteggio è facoltativo per un nucleo e deve essere almeno 1 quando
+     * valorizzato. Per una persona il conteggio deve essere assente.
      *
      * @param attore identità verificata della OPT richiedente
-     * @param dati misura, persona o nucleo, comune ed eventuale descrizione
+     * @param dati misura, destinatario, comune, eventuale descrizione e conteggio del nucleo
      * @param riferimentoInvio identificativo del tentativo logico, oppure {@code null}
      *                        se il chiamante non richiede il riconoscimento dei ritenti
      * @return richiesta presente negli elenchi della OPT e del Banco
      * @throws SecurityException se l'attore non è una OPT autorizzata
      * @throws IllegalArgumentException se i dati sono incompleti, la misura non è richiedibile
-     *                                  o il comune è sconosciuto
+     *                                  oppure il comune o il conteggio del nucleo non sono validi
      * @throws IllegalStateException se il riferimento di invio della OPT è già associato a dati diversi
      */
     RichiestaSintesi invia(IdentitaAutenticata attore, DatiInvio dati, UUID riferimentoInvio);
@@ -63,7 +65,10 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
      * @param attore identità verificata del Banco di coordinamento
      * @return richieste Confermata, Rifiutata e Annullata
      * @throws SecurityException se l'attore non è il Banco
+     * @deprecated Per le nuove consultazioni usare
+     *             {@link ConsultazioneRichiesteApi#archivioBanco(IdentitaAutenticata, ConsultazioneRichiesteApi.FiltroArchivio)}.
      */
+    @Deprecated
     List<RichiestaSintesi> archivioBanco(IdentitaAutenticata attore);
 
     /**
@@ -77,7 +82,8 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
 
     /**
      * Consulta la pratica con i soli dati visibili al Banco, alla OPT titolare o all'erogatore
-     * assegnato. Una consultazione conserva lo stato corrente.
+     * assegnato. Il conteggio del nucleo è visibile al Banco e alla OPT titolare, quando
+     * registrato. Una consultazione conserva lo stato corrente.
      *
      * @param attore identità verificata del richiedente
      * @param richiestaId identificativo della pratica
@@ -233,8 +239,22 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
      * @param tipoDestinatario distingue una persona da un nucleo
      * @param comuneCodice codice del comune della richiesta
      * @param description testo semplice senza identificativi degli assistiti, oppure {@code null}
+     * @param personeNucleo numero di persone del nucleo interessate dalla misura, oppure {@code null}
      */
-    record DatiInvio(long misuraId, TipoDestinatario tipoDestinatario, String comuneCodice, String description) {}
+    record DatiInvio(long misuraId, TipoDestinatario tipoDestinatario, String comuneCodice,
+                     String description, Integer personeNucleo) {
+        /**
+         * Dati di invio senza conteggio del nucleo.
+         *
+         * @param misuraId identificativo della misura attiva
+         * @param tipoDestinatario distingue una persona da un nucleo
+         * @param comuneCodice codice del comune della richiesta
+         * @param description eventuale descrizione del bisogno
+         */
+        public DatiInvio(long misuraId, TipoDestinatario tipoDestinatario, String comuneCodice, String description) {
+            this(misuraId, tipoDestinatario, comuneCodice, description, null);
+        }
+    }
 
     /**
      * Riga della coda o degli elenchi delle richieste.
@@ -258,6 +278,7 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
      * @param description descrizione riservata a titolare e Banco, oppure {@code null} se assente o riservata
      * @param erogatoreAssegnatoId account assegnato, oppure {@code null} prima dell'assegnazione
      * @param accordo dettagli della conferma, se acquisiti, anche dopo annullamento, altrimenti {@code null}
+     * @param personeNucleo conteggio riservato a titolare e Banco, oppure {@code null} se assente o riservato
      */
     record RichiestaDettaglio(
             RichiestaSintesi richiesta,
@@ -266,7 +287,25 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
             String comuneCodice,
             String description,
             UUID erogatoreAssegnatoId,
-            DettagliAccordo accordo) {}
+            DettagliAccordo accordo,
+            Integer personeNucleo) {
+        /**
+         * Dettaglio di una pratica senza conteggio del nucleo.
+         *
+         * @param richiesta dati di sintesi
+         * @param titolareId account della OPT richiedente, quando visibile
+         * @param tipoDestinatario persona o nucleo
+         * @param comuneCodice comune del bisogno
+         * @param description eventuale descrizione visibile all'attore
+         * @param erogatoreAssegnatoId eventuale account assegnato
+         * @param accordo eventuali dettagli della conferma
+         */
+        public RichiestaDettaglio(RichiestaSintesi richiesta, UUID titolareId, TipoDestinatario tipoDestinatario,
+                                 String comuneCodice, String description, UUID erogatoreAssegnatoId,
+                                 DettagliAccordo accordo) {
+            this(richiesta, titolareId, tipoDestinatario, comuneCodice, description, erogatoreAssegnatoId, accordo, null);
+        }
+    }
 
     /**
      * Candidato presentato al Banco per una specifica opzione compatibile.
@@ -361,7 +400,7 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
         DISPONIBILE,
         /** L'erogatore ha declinato il contatto. */
         NON_DISPONIBILE,
-        /** Il Banco ha ritirato il contatto prima di ricevere la risposta. */
+        /** Esito previsto per il ritiro del contatto prima della risposta. */
         RITIRATO
     }
 }

@@ -3,21 +3,17 @@ package it.unina.picus.richieste.api;
 import it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita;
 import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
 
+import java.util.NoSuchElementException;
 import java.util.UUID;
 
 /** Comando con cui il Banco chiude un contatto rimasto in attesa di risposta. */
 public interface RitiroContattiApi {
 
     /**
-     * {@code POST /api/richieste/{id}/contatti/{contattoId}/ritiro}, riservata al Banco con CSRF.
-     * Il corpo può mancare oppure contenere un {@code motivo} testuale facoltativo.
-     * Restituisce 200 e il contatto in stato RITIRATO. La richiesta rimane PRESA_IN_CARICO e
-     * il destinatario riceve un avviso CONTATTO_RITIRATO. Un ritento restituisce l'esito già registrato.
-     * Risponde con 400 per il corpo non valido, 401 senza sessione, 403 per ruolo o CSRF,
-     * 404 se il contatto non appartiene alla pratica e 409 se il contatto ha già ricevuto una risposta
-     * o la pratica non consente il ritiro.
+     * Ritira un contatto pendente lasciando la richiesta in carico al Banco. Il destinatario
+     * riceve un avviso CONTATTO_RITIRATO. Un ritento restituisce l'esito già registrato.
      *
-     * <p>Una risposta tardiva del destinatario riceve 409 con codice CONTATTO_RITIRATO e
+     * <p>Il caso d'uso di risposta rifiuta una risposta tardiva per conflitto di stato e
      * genera un avviso RISPOSTA_TARDIVA. L'erogatore ritirato è escluso dai candidati
      * e dalle assegnazioni successive della stessa pratica.</p>
      *
@@ -26,6 +22,10 @@ public interface RitiroContattiApi {
      * @param contattoId identificativo del contatto
      * @param motivo eventuale motivo del ritiro
      * @return contatto con l’esito RITIRATO
+     * @throws SecurityException se l'attore non è il Banco
+     * @throws IllegalArgumentException se il motivo fornito non è valido
+     * @throws NoSuchElementException se la pratica non esiste o il contatto non le appartiene
+     * @throws IllegalStateException se il contatto ha già ricevuto risposta o la pratica non consente il ritiro
      */
     ContattoDisponibilita ritiraContatto(IdentitaAutenticata attore, UUID richiestaId,
                                         UUID contattoId, String motivo);
