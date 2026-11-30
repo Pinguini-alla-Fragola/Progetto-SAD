@@ -73,7 +73,7 @@ class ServizioInvioRichiesteTest {
 
     @BeforeEach
     void crea() {
-        servizio = new ServizioInvioRichieste(repository, catalogo, selezioneMisure, Clock.fixed(ORA, ZoneOffset.UTC));
+        servizio = new ServizioInvioRichieste(repository, catalogo, selezioneMisure, Clock.fixed(ORA, ZoneOffset.UTC), null);
     }
 
     @Nested

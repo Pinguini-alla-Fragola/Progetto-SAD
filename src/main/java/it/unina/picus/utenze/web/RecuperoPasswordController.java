@@ -80,7 +80,7 @@ class RecuperoPasswordController {
      * Corpo della scelta della nuova password. Token e password restano valori JSON generici fino al controllo del
      * tipo, e la password non compare mai nel testo del record, così non finisce nei log.
      */
-    record RichiestaCambioPassword(Object token, Object nuovaPassword) {
+    record RichiestaCambioPassword(Object token, Object nuovaPassword, Object confermaPassword) {
         @Override
         public String toString() {
             return "RichiestaCambioPassword[...]";
@@ -104,8 +104,13 @@ class RecuperoPasswordController {
         if (!(corpo.nuovaPassword() instanceof String nuovaPassword)) {
             return passwordDaCorreggere("Inserisci la nuova password.");
         }
+        if (corpo.confermaPassword() != null && !nuovaPassword.equals(corpo.confermaPassword())) {
+            String messaggio = "La conferma non coincide con la nuova password.";
+            return ResponseEntity.badRequest().body(Map.of("messaggio", messaggio,
+                    "campi", Map.of("confermaPassword", messaggio)));
+        }
         recupero.get().cambiaPassword(token, nuovaPassword);
-        return ResponseEntity.ok(Map.of("messaggio", MESSAGGIO_PASSWORD_CAMBIATA));
+        return ResponseEntity.ok(Map.of("messaggio", MESSAGGIO_PASSWORD_CAMBIATA, "redirect", "/login?recupero=ok"));
     }
 
     @ExceptionHandler(LinkRecuperoNonValidoException.class)

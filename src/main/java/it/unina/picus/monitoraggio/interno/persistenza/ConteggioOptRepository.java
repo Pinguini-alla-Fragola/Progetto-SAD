@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.Set;
 
 import jakarta.persistence.LockModeType;
 
@@ -48,4 +49,9 @@ public interface ConteggioOptRepository extends JpaRepository<ConteggioOptJpa, U
             @Param("trimInizio") int trimInizio,
             @Param("annoFine") int annoFine,
             @Param("trimFine") int trimFine);
+
+    @Query("""
+            select distinct c.optId from ConteggioOptJpa c where c.anno = :anno and c.trimestre = :trimestre
+            """)
+    Set<UUID> optConInvio(@Param("anno") int anno, @Param("trimestre") int trimestre);
 }

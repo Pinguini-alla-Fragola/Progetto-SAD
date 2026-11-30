@@ -1,6 +1,8 @@
 package it.unina.picus.monitoraggio.interno.dominio;
 
+import it.unina.picus.monitoraggio.api.MonitoraggioApi.DatiSchedaOperatore;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.SchedaOperatore;
+import java.time.Instant;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.SchedaSintesi;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
 
@@ -20,6 +22,10 @@ public interface ArchivioSchedeOperatore {
      * @throws SchedaGiaInviataException se il titolare ha già inviato nello stesso periodo
      */
     void registra(SchedaOperatore scheda, UUID versioneCategorieId);
+
+    /** Valida e sostituisce i dati sotto il lock della scheda. */
+    Optional<SchedaOperatore> rettifica(UUID id, DatiSchedaOperatore dati, Instant istante,
+            Consumer<SchedaOperatore> verifica);
 
     /**
      * Cerca la scheda e verifica l'accesso prima di costruire il dettaglio.

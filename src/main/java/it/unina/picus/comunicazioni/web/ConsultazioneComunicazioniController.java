@@ -106,9 +106,9 @@ public class ConsultazioneComunicazioniController {
     @GetMapping("/inviate")
     public PaginaJson inviate(IdentitaAutenticata attore, @RequestParam(required = false) String testo,
             @RequestParam(required = false) String destinatari, @RequestParam(required = false) String allegati,
-            @RequestParam(required = false) String pagina) {
+            @RequestParam(required = false) String genere, @RequestParam(required = false) String pagina) {
         return PaginaJson.da(consultazione.inviate(attore,
-                new RichiestaElenco(testo, destinatari, allegati, null, pagina)));
+                new RichiestaElenco(testo, destinatari, allegati, null, genere, pagina)));
     }
 
     /** Pagina delle comunicazioni ricevute, con gli stessi parametri delle inviate più lo stato di ricezione. */

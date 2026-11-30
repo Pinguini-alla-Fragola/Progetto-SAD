@@ -1050,6 +1050,7 @@ class AnnullamentoRichiestaIntegrazioneTest {
         Map<String, Object> copia = new HashMap<>(riga);
         copia.remove("stato");
         copia.remove("motivo_annullamento");
+        copia.remove("esito_registrato_il");
         return copia;
     }
 

@@ -2,6 +2,7 @@ package it.unina.picus.monitoraggio.interno.applicazione;
 
 import it.unina.picus.monitoraggio.api.ConteggiOptApi;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi;
+import it.unina.picus.monitoraggio.api.RettificheApi.TipoInvio;
 import it.unina.picus.monitoraggio.interno.dominio.ArchivioSchedeOperatore;
 import it.unina.picus.monitoraggio.interno.dominio.ArchivioSchedeRendicontabili;
 import it.unina.picus.monitoraggio.interno.dominio.CategorieSchedeRendicontabili;
@@ -40,6 +41,7 @@ public class ServizioSchedeOperatore implements MonitoraggioApi {
     private final ServizioRiepilogoSchede riepilogo;
     private final ConteggiOptApi conteggiOpt;
     private final Clock orologio;
+    private final ServizioConfigurazioneRettifiche rettifiche;
 
     /**
      * Crea il servizio applicativo delle schede personali.
@@ -55,12 +57,13 @@ public class ServizioSchedeOperatore implements MonitoraggioApi {
             ArchivioSchedeRendicontabili archivioRendicontabile,
             CategorieSchedeRendicontabili categorie,
             ConteggiOptApi conteggiOpt,
-            Clock orologio) {
+            Clock orologio, ServizioConfigurazioneRettifiche rettifiche) {
         this.archivio = archivio;
         this.categorie = categorie;
         this.riepilogo = new ServizioRiepilogoSchede(archivioRendicontabile, categorie);
         this.conteggiOpt = conteggiOpt;
         this.orologio = orologio;
+        this.rettifiche = rettifiche;
     }
 
     /** {@inheritDoc} */
@@ -151,6 +154,30 @@ public class ServizioSchedeOperatore implements MonitoraggioApi {
         var sintesi = new SchedaSintesi(UUID.randomUUID(), attore.accountId(), trimestre, istanteInvio);
         archivio.registra(new SchedaOperatore(sintesi, dati), versioneCategorieId);
         return sintesi.id();
+    }
+
+    @Transactional
+    public SchedaOperatore rettificaScheda(IdentitaAutenticata attore, UUID id, Trimestre periodo, DatiSchedaOperatore dati) {
+        RegoleAccessoScheda.verificaOperatore(attore);
+        var istante = orologio.instant();
+        return archivio.rettifica(id, dati, istante, precedente -> {
+            RegoleAccessoScheda.verificaConsultazione(attore, precedente.sintesi().operatoreId());
+            if (!precedente.sintesi().trimestre().equals(periodo)) {
+                throw new DatiSchedaNonValidiException(Map.of("trimestre", "La rettifica deve riferirsi al trimestre della scheda"));
+            }
+            if (!rettifiche.consenteRettifica(TipoInvio.SCHEDE, istante)) {
+                throw new IllegalStateException("La finestra di rettifica delle schede è chiusa.");
+            }
+            TracciatoSchedaOperatore.valida(periodo, dati);
+            if (categorie.configurazionePer(periodo) instanceof ConfigurazioneTrimestre.Pubblicata pubblicata
+                    && !pubblicata.versione().codiciAmmessi().containsAll(dati.conteggi().keySet())) {
+                throw new DatiSchedaNonValidiException(Map.of("conteggi",
+                        "Contiene categorie non previste dalla configurazione pubblicata per il trimestre"));
+            }
+        }).orElseThrow(() -> {
+            RegoleAccessoScheda.verificaConsultazione(attore, null);
+            return new NoSuchElementException("Scheda non trovata");
+        });
     }
 
     /** {@inheritDoc} */

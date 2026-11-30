@@ -40,10 +40,15 @@ public interface ContattiRepository {
 
     /** Legge il contatto corrente. */
     Optional<ContattoDisponibilita> cerca(UUID contattoId);
+
+    ContattoDisponibilita registraRitiro(UUID id, Instant ritiratoIl, String motivo);
     /** Ricostruisce i tentativi nel loro ordine persistente. */
     List<ContattoDisponibilita> storico(UUID richiestaId);
     /** Verifica i contatti ancora in attesa, sotto il lock della pratica. */
     boolean inAttesa(UUID richiestaId);
+
+    /** Conta i contatti in attesa delle sole richieste ancora in carico. */
+    long contaInAttesa(UUID erogatoreId);
     /** Registra un tentativo e rende visibile la riga nella transazione chiamante. */
     ContattoDisponibilita registra(UUID richiestaId, UUID erogatoreId, AmbitoErogazione ambito,
             String nomeMisura, Instant istante);

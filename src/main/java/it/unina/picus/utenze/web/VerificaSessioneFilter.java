@@ -41,7 +41,8 @@ class VerificaSessioneFilter extends OncePerRequestFilter implements ControlloSe
             FilterChain chain) throws ServletException, IOException {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         var corrente = auth != null && auth.getPrincipal() instanceof PrincipalePicus p
-                ? utenze.verificaAccountSessione(p.accountId()) : null;
+                ? utenze.verificaAccountSessione(p.accountId())
+                        .filter(i -> i.versioneCredenziali() == p.versioneCredenziali()) : null;
         if (corrente != null && corrente.isEmpty()) {
             SecurityContextHolder.clearContext();
             HttpSession sessione = request.getSession(false);
@@ -60,7 +61,7 @@ class VerificaSessioneFilter extends OncePerRequestFilter implements ControlloSe
             request.setAttribute(IdentitaResolver.ATTRIBUTO_IDENTITA, identita);
             // I matcher di sicurezza devono vedere il ruolo corrente prima del binding HTTP.
             var aggiornata = UsernamePasswordAuthenticationToken.authenticated(
-                    new PrincipalePicus(identita.accountId(), identita.ruolo()), null,
+                    new PrincipalePicus(identita.accountId(), identita.ruolo(), identita.versioneCredenziali()), null,
                     List.of(new SimpleGrantedAuthority("ROLE_" + identita.ruolo().name())));
             aggiornata.setDetails(auth.getDetails());
             SecurityContextHolder.getContext().setAuthentication(aggiornata);

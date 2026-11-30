@@ -63,7 +63,9 @@ class MonitoraggioOptServiceTest {
     void setUp() {
         Clock fixedClock = Clock.fixed(now, ZoneOffset.UTC);
         service = new MonitoraggioOptService(
-                conteggiRepo, categorieRepo, configRepo, catalogo, utenze, Optional.of(fixedClock));
+                conteggiRepo, categorieRepo, configRepo, catalogo, utenze, Optional.of(fixedClock),
+                trimestre -> new it.unina.picus.monitoraggio.interno.dominio.ConfigurazioneTrimestre
+                        .NonConfigurata(trimestre, true));
     }
 
     @Test

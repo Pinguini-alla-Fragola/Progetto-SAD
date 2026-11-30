@@ -45,6 +45,9 @@ final class MisuraJson {
         verificaCampiAmmessi(corpo, CAMPI_CREAZIONE);
         Map<String, String> errori = new LinkedHashMap<>();
         DatiMisura dati = estraiDatiComuni(corpo, errori, false);
+        if (corpo.containsKey("codice") && corpo.get("codice") == null) {
+            errori.put("codice", "Ometti il codice per generarlo o indica un codice testuale");
+        }
         if (!errori.isEmpty()) {
             throw new DatiMisuraNonValidiException(errori);
         }

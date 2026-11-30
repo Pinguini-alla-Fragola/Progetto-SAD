@@ -5,6 +5,8 @@ import java.util.Optional;
 import java.util.UUID;
 import java.time.Instant;
 import java.util.Map;
+import java.util.Set;
+import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 
 /** Porta di persistenza del modulo Richieste. */
 public interface RichiestaRepository {
@@ -39,4 +41,21 @@ public interface RichiestaRepository {
 
     /** Elenca solo le pratiche aperte in ordine cronologico stabile. */
     List<RichiestaDiMisura> codaBanco();
+
+    /** Elenca le richieste assegnate allo stesso account. */
+    List<RichiestaDiMisura> cercaPerErogatore(UUID erogatoreId);
+
+    /** Registra la data della transizione con esito sulla pratica già bloccata. */
+    void registraDataEsito(UUID richiestaId, Instant istante);
+
+    List<Long> misureInArchivio();
+
+    PaginaEsiti cercaEsiti(FiltroEsiti filtro, int offset, int limite);
+
+    record FiltroEsiti(Set<StatoRichiesta> stati, Instant da, Instant primaDi,
+                      Set<Long> misure, Set<UUID> organizzazioni) {}
+
+    record Esito(RichiestaDiMisura richiesta, Instant dataEsito) {}
+
+    record PaginaEsiti(List<Esito> elementi, long totale) {}
 }

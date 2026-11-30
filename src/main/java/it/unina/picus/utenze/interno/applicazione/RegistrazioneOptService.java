@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
+import it.unina.picus.utenze.api.RiferimentiCatalogo;
 import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService.DatiInvioAttivazione;
 import it.unina.picus.utenze.interno.persistenza.AccountJpa;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
@@ -39,16 +40,18 @@ public class RegistrazioneOptService {
     private final ProfiloOptRepository profiliOpt;
     private final AttivazioneUtenzaService attivazioneService;
     private final ConclusioneReinvio conclusioneReinvio;
+    private final RiferimentiCatalogo catalogo;
 
     RegistrazioneOptService(
             AccountRepository accounts,
             ProfiloOptRepository profiliOpt,
             AttivazioneUtenzaService attivazioneService,
-            ConclusioneReinvio conclusioneReinvio) {
+            ConclusioneReinvio conclusioneReinvio, RiferimentiCatalogo catalogo) {
         this.accounts = Objects.requireNonNull(accounts);
         this.profiliOpt = Objects.requireNonNull(profiliOpt);
         this.attivazioneService = Objects.requireNonNull(attivazioneService);
         this.conclusioneReinvio = Objects.requireNonNull(conclusioneReinvio);
+        this.catalogo = Objects.requireNonNull(catalogo);
     }
 
     public record ComandoRegistrazioneOpt(
@@ -71,7 +74,11 @@ public class RegistrazioneOptService {
      * @return identificativo dell'account e dati per l'invio dopo il commit
      */
     public EsitoRegistrazioneOpt registraOpt(ComandoRegistrazioneOpt comando) {
-        AccountJpa account = creaAccount(valida(comando));
+        DatiOpt dati = valida(comando);
+        if (!catalogo.comuneEsiste(dati.comuneCodice())) {
+            throw new DatiOptNonValidiException("comuneCodice", "Seleziona un comune del catalogo.");
+        }
+        AccountJpa account = creaAccount(dati);
         return new EsitoRegistrazioneOpt(account.getId(), attivazioneService.preparaTokenAttivazione(account));
     }
 
@@ -218,7 +225,7 @@ public class RegistrazioneOptService {
         return normalizzato;
     }
 
-    private static String validaEmail(String emailRaw) {
+    static String validaEmail(String emailRaw) {
         String normalizzata = UtenzeService.normalizzaEmail(emailRaw);
         if (normalizzata == null || !PATTERN_EMAIL.matcher(normalizzata).matches()) {
             throw new DatiOptNonValidiException("email", "Inserisci un indirizzo email valido.");

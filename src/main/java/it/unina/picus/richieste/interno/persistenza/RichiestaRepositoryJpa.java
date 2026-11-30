@@ -12,6 +12,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.time.Instant;
 import java.util.Map;
+import java.util.LinkedHashMap;
 import java.util.HashMap;
 
 /** Adattatore PostgreSQL/JPA; il vincolo univoco coordina anche processi applicativi diversi. */
@@ -28,8 +29,8 @@ public class RichiestaRepositoryJpa implements RichiestaRepository {
         int inserite = entityManager.createNativeQuery("""
                 insert into richieste
                     (id, titolare_id, misura_id, tipo_destinatario, comune_codice,
-                     description, inviata_il, stato, riferimento_invio)
-                values (:id, :titolare, :misura, :tipo, :comune, :descrizione, :inviata, :stato, :riferimento)
+                     description, inviata_il, stato, riferimento_invio, persone_nucleo)
+                values (:id, :titolare, :misura, :tipo, :comune, :descrizione, :inviata, :stato, :riferimento, cast(:persone as integer))
                 on conflict (titolare_id, riferimento_invio) do nothing
                 """)
                 .setParameter("id", richiesta.id())
@@ -41,6 +42,7 @@ public class RichiestaRepositoryJpa implements RichiestaRepository {
                 .setParameter("inviata", richiesta.inviataIl())
                 .setParameter("stato", richiesta.stato().name())
                 .setParameter("riferimento", richiesta.riferimentoInvio())
+                .setParameter("persone", richiesta.personeNucleo())
                 .executeUpdate();
         if (inserite == 1) {
             return richiesta;
@@ -113,6 +115,74 @@ public class RichiestaRepositoryJpa implements RichiestaRepository {
                 """, RichiestaJpa.class)
                 .setParameter("titolare", titolareId)
                 .getResultList().stream().map(RichiestaJpa::aDominio).toList();
+    }
+
+    @Override
+    public List<RichiestaDiMisura> cercaPerErogatore(UUID erogatoreId) {
+        return entityManager.createQuery("""
+                select r from RichiestaJpa r where r.erogatoreId = :erogatore order by r.inviataIl, r.id
+                """, RichiestaJpa.class)
+                .setParameter("erogatore", erogatoreId)
+                .getResultList().stream().map(RichiestaJpa::aDominio).toList();
+    }
+
+    @Override
+    public void registraDataEsito(UUID richiestaId, Instant istante) {
+        var entita = entityManager.find(RichiestaJpa.class, richiestaId);
+        if (entita == null || !entityManager.getLockMode(entita).equals(LockModeType.PESSIMISTIC_WRITE)) {
+            throw new IllegalStateException("Aggiornamento senza lock della richiesta");
+        }
+        entita.registraDataEsito(istante);
+    }
+
+    @Override
+    public List<Long> misureInArchivio() {
+        return entityManager.createQuery("""
+                select distinct r.misuraId from RichiestaJpa r
+                where r.stato in ('CONFERMATA', 'RIFIUTATA', 'ANNULLATA')
+                """, Long.class).getResultList();
+    }
+
+    @Override
+    public PaginaEsiti cercaEsiti(FiltroEsiti filtro, int offset, int limite) {
+        StringBuilder condizioni = new StringBuilder(" from RichiestaJpa r where r.stato in :stati");
+        Map<String, Object> valori = new LinkedHashMap<>();
+        valori.put("stati", filtro.stati());
+        if (filtro.da() != null) {
+            condizioni.append(" and r.esitoRegistratoIl >= :da");
+            valori.put("da", filtro.da());
+        }
+        if (filtro.primaDi() != null) {
+            condizioni.append(" and r.esitoRegistratoIl < :primaDi");
+            valori.put("primaDi", filtro.primaDi());
+        }
+        if (filtro.misure() != null) {
+            if (filtro.misure().isEmpty() && filtro.organizzazioni().isEmpty()) {
+                return new PaginaEsiti(List.of(), 0);
+            }
+            if (filtro.misure().isEmpty()) {
+                condizioni.append(" and r.titolareId in :organizzazioni");
+            } else if (filtro.organizzazioni().isEmpty()) {
+                condizioni.append(" and r.misuraId in :misure");
+            } else {
+                condizioni.append(" and (r.misuraId in :misure or r.titolareId in :organizzazioni)");
+            }
+            if (!filtro.misure().isEmpty()) {
+                valori.put("misure", filtro.misure());
+            }
+            if (!filtro.organizzazioni().isEmpty()) {
+                valori.put("organizzazioni", filtro.organizzazioni());
+            }
+        }
+        var conteggio = entityManager.createQuery("select count(r)" + condizioni, Long.class);
+        var righe = entityManager.createQuery("select r" + condizioni
+                + " order by r.esitoRegistratoIl desc nulls last, r.inviataIl desc, r.id", RichiestaJpa.class)
+                .setFirstResult(offset).setMaxResults(limite);
+        valori.forEach(conteggio::setParameter);
+        valori.forEach(righe::setParameter);
+        long totale = conteggio.getSingleResult();
+        return new PaginaEsiti(righe.getResultList().stream()
+                .map(r -> new Esito(r.aDominio(), r.dataEsito())).toList(), totale);
     }
 
     @Override

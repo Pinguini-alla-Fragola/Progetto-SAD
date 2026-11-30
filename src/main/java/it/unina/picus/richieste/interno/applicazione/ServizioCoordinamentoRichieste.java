@@ -32,6 +32,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /** Service Layer: i comandi condividono il lock della pratica con le risposte degli erogatori. */
 @Service
@@ -89,6 +91,30 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
 
     @Override
     @Transactional
+    public ContattoDisponibilita ritiraContatto(IdentitaAutenticata attore, UUID richiestaId,
+            UUID contattoId, String motivo) {
+        verificaBanco(attore);
+        var richiesta = blocca(richiestaId);
+        var contatto = contatti.cerca(contattoId).filter(c -> c.richiestaId().equals(richiestaId))
+                .orElseThrow(RisorsaRichiesteNonTrovataException::new);
+        if (contatto.esito() == EsitoContatto.RITIRATO) {
+            return contatto;
+        }
+        richiesta.verificaPresaInCarico();
+        if (contatto.esito() != EsitoContatto.IN_ATTESA) {
+            throw new ConflittoRichiestaException("Si può ritirare soltanto un contatto in attesa");
+        }
+        String normalizzato = motivo == null || motivo.isBlank() ? null : motivo.strip();
+        if (normalizzato != null && (normalizzato.length() > 1000 || normalizzato.indexOf(0) >= 0)) {
+            throw new DatiRichiestaNonValidiException(Map.of("motivo", "Indica un motivo fino a 1000 caratteri"));
+        }
+        var ritirato = contatti.registraRitiro(contattoId, clock.instant(), normalizzato);
+        avvisi.avvisaRitiroContatto(richiestaId, contattoId, contatto.erogatoreId());
+        return ritirato;
+    }
+
+    @Override
+    @Transactional
     public ContattoDisponibilita interpellaErogatore(IdentitaAutenticata attore, UUID richiestaId,
             UUID erogatoreId, AmbitoErogazione ambito) {
         verificaBanco(attore);
@@ -122,6 +148,9 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
         var contatto = contatti.cerca(contattoId).orElseThrow(RisorsaRichiesteNonTrovataException::new);
         if (contatto.esito() != EsitoContatto.DISPONIBILE) {
             throw new ConflittoRichiestaException("Il contatto non attesta disponibilità");
+        }
+        if (erogatoriRitirati(richiestaId).contains(contatto.erogatoreId())) {
+            throw new ConflittoRichiestaException("L'erogatore non può essere assegnato dopo il ritiro");
         }
         var ultimo = ultimiContatti(richiestaId).get(new Opzione(contatto.erogatoreId(), contatto.ambito()));
         if (ultimo == null || !ultimo.id().equals(contattoId)) {
@@ -162,6 +191,7 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
             throw new ConflittoRichiestaException("L'abilitazione della misura impedisce la conferma a distanza");
         }
         richieste.aggiorna(confermata);
+        richieste.registraDataEsito(richiestaId, clock.instant());
         return consultazione.consultaRichiesta(attore, richiestaId);
     }
 
@@ -192,11 +222,20 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
             throw new ConflittoRichiestaException("Restano opzioni compatibili da valutare");
         }
         richieste.aggiorna(rifiutata);
+        richieste.registraDataEsito(richiestaId, clock.instant());
         return consultazione.consultaRichiesta(attore, richiestaId).richiesta();
     }
 
     private List<ErogatoreCompatibile> compatibili(RichiestaDiMisura richiesta) {
-        return catalogo.cercaErogatoriCompatibili(richiesta.misuraId(), richiesta.comuneCodice());
+        var ritirati = erogatoriRitirati(richiesta.id());
+        return catalogo.cercaErogatoriCompatibili(richiesta.misuraId(), richiesta.comuneCodice()).stream()
+                .filter(opzione -> !ritirati.contains(opzione.accountId())).toList();
+    }
+
+    private Set<UUID> erogatoriRitirati(UUID richiestaId) {
+        return contatti.storico(richiestaId).stream()
+                .filter(contatto -> contatto.esito() == EsitoContatto.RITIRATO)
+                .map(ContattoDisponibilita::erogatoreId).collect(Collectors.toSet());
     }
 
     private void verificaEsaurimentoLocale(UUID richiestaId, List<ErogatoreCompatibile> opzioni) {

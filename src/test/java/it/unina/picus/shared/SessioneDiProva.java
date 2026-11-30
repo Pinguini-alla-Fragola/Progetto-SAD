@@ -63,6 +63,11 @@ public final class SessioneDiProva {
         return esegui(richiesta);
     }
 
+    public ResultActions put(String percorso, String json, Object... variabili) throws Exception {
+        return esegui(MockMvcRequestBuilders.put(percorso, variabili)
+                .header(intestazioneCsrf, tokenCsrf).contentType(MediaType.APPLICATION_JSON).content(json));
+    }
+
     private ResultActions esegui(MockHttpServletRequestBuilder richiesta) throws Exception {
         // l'identità deve arrivare soltanto dalla sessione, mai da un contesto di sicurezza di test
         TestSecurityContextHolder.clearContext();

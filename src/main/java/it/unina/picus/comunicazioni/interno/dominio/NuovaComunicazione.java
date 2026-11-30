@@ -1,6 +1,8 @@
 package it.unina.picus.comunicazioni.interno.dominio;
 
 import java.time.Instant;
+import java.time.LocalDate;
+import it.unina.picus.comunicazioni.api.PromemoriaApi.TipoComunicazione;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -22,7 +24,14 @@ import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoDestinatari;
  * @param allegati allegati già controllati
  */
 public record NuovaComunicazione(UUID id, UUID mittenteId, String titolo, String contenuto, TipoDestinatari tipo,
-        Instant inviataIl, Set<UUID> destinatari, List<NuovoAllegato> allegati) {
+        Instant inviataIl, Set<UUID> destinatari, List<NuovoAllegato> allegati, MetadatiPromemoria promemoria) {
+
+    public NuovaComunicazione(UUID id, UUID mittenteId, String titolo, String contenuto, TipoDestinatari tipo,
+            Instant inviataIl, Set<UUID> destinatari, List<NuovoAllegato> allegati) {
+        this(id, mittenteId, titolo, contenuto, tipo, inviataIl, destinatari, allegati, null);
+    }
+
+    public record MetadatiPromemoria(TipoComunicazione tipo, int anno, int trimestre, LocalDate scadenza) {}
 
     public NuovaComunicazione {
         Objects.requireNonNull(id, "id");

@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -71,6 +72,17 @@ class SchedeOperatoreController {
         Trimestre periodo = periodo(anno, trimestre);
         UUID id = schede.inviaSchedaOperatore(attore, periodo, lettore.leggi(corpo));
         return ResponseEntity.created(URI.create(PERCORSO + "/" + id)).body(new Ricevuta(id, periodo));
+    }
+
+    @PutMapping(value = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
+    SchedaOperatore rettifica(IdentitaAutenticata attore, @PathVariable UUID id,
+            @RequestParam(required = false) Integer anno, @RequestParam(required = false) Integer trimestre,
+            InputStream corpo) throws IOException {
+        RegoleAccessoScheda.verificaOperatore(attore);
+        var scheda = schede.consultaSchedaOperatore(attore, id);
+        var periodoRettifica = anno == null && trimestre == null
+                ? scheda.sintesi().trimestre() : periodo(anno, trimestre);
+        return schede.rettificaScheda(attore, id, periodoRettifica, lettore.leggi(corpo));
     }
 
     /** Elenca le schede personali inviate dall'operatore autenticato. */

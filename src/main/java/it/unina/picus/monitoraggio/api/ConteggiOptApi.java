@@ -29,6 +29,11 @@ public interface ConteggiOptApi {
      */
     List<CategoriaVoce> elencoCategorieAttive();
 
+    /** Elenca le categorie utilizzabili nel periodo richiesto. */
+    default List<CategoriaVoce> elencoCategorieAttive(Trimestre trimestre) {
+        return elencoCategorieAttive();
+    }
+
     /**
      * Registra i conteggi della OPT autenticata per il trimestre indicato.
      *

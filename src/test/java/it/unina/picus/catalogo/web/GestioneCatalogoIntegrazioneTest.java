@@ -479,7 +479,6 @@ class GestioneCatalogoIntegrazioneTest {
             String lungo11 = "A".repeat(11);
             String lungo256 = "a".repeat(256);
             return Stream.of(
-                    Arguments.of("codice mancante", "{\"nome\":\"Nome\",\"descrizione\":\"Descrizione\"}", "codice"),
                     Arguments.of("nome mancante", "{\"codice\":\"T01\",\"descrizione\":\"Descrizione\"}", "nome"),
                     Arguments.of("descrizione mancante", "{\"codice\":\"T01\",\"nome\":\"Nome\"}", "descrizione"),
                     Arguments.of("codice vuoto",
@@ -516,7 +515,7 @@ class GestioneCatalogoIntegrazioneTest {
                             "{\"codice\":\"T01\",\"nome\":\"Nome\",\"descrizione\":\"Descrizione\",\"attiva\":false}",
                             "misura"),
                     Arguments.of("corpo null", "null", "misura"),
-                    Arguments.of("corpo vuoto", "{}", "codice"));
+                    Arguments.of("corpo vuoto", "{}", "nome"));
         }
 
         @ParameterizedTest(name = "{0}")
@@ -531,6 +530,18 @@ class GestioneCatalogoIntegrazioneTest {
                     .andExpect(jsonPath("$.campi." + campo).exists());
 
             assertThat(catalogo()).isEqualTo(prima);
+        }
+
+        @Test
+        void ilServerAssegnaIlCodiceDellaMisura() throws Exception {
+            String ultimo = CODICI_INIZIALI.getLast();
+            jdbc.update("update catalogo_misure set attiva = false where codice = ?", ultimo);
+            String atteso = "M%02d".formatted(Integer.parseInt(ultimo.substring(1)) + 1);
+            crea(banco, "BANCO", """
+                    {"nome":"Misura di prova","descrizione":"Registrata dal Banco"}
+                    """)
+                    .andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.dati.codice").value(atteso));
         }
 
         @Test

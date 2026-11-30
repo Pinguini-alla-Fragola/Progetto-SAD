@@ -3,8 +3,10 @@ package it.unina.picus.richieste.api;
 import it.unina.picus.richieste.api.RichiesteApi.DatiInvio;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
+import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -43,6 +45,22 @@ public interface InvioRichiesteApi {
      * @see RichiesteApi#codaBanco(IdentitaAutenticata)
      */
     List<RichiestaSintesi> codaBanco(IdentitaAutenticata attore);
+
+    /** Elenca gli esiti storici del Banco. */
+    List<RichiestaSintesi> archivioBanco(IdentitaAutenticata attore);
+
+    /** Restituisce una pagina degli esiti del Banco applicando i filtri indicati. */
+    PaginaArchivio archivioBanco(IdentitaAutenticata attore, FiltroArchivio filtro);
+
+    /** Elenca le richieste assegnate all'erogatore autenticato. */
+    List<RichiestaSintesi> elencoAssegnazioni(IdentitaAutenticata attore);
+
+    record FiltroArchivio(String testo, String esito, String da, String a, String pagina, String dimensione) {}
+
+    record RigaArchivio(RichiestaSintesi richiesta, String misura, String organizzazione,
+                       StatoRichiesta esito, Instant dataEsito) {}
+
+    record PaginaArchivio(List<RigaArchivio> elementi, int pagina, int dimensione, long totale) {}
 
     /**
      * Consulta la pratica senza transizioni, filtrando i dati per il richiedente.

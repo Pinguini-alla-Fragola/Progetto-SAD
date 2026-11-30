@@ -115,7 +115,7 @@ class UtenzeService implements UtenzeApi, NomiAccountApi {
         // 3. Blocca e invalida i token ancora attivi (ordine: account -> token)
         List<TokenAttivazioneJpa> tokenAttivi = tokensAttivazione.findAttiviByAccountIdForUpdate(accountId);
         Instant ora = Instant.now(clock);
-        account.revoca();
+        account.revoca(ora);
         accounts.saveAndFlush(account);
 
         for (TokenAttivazioneJpa token : tokenAttivi) {
@@ -326,7 +326,7 @@ class UtenzeService implements UtenzeApi, NomiAccountApi {
     }
 
     private static IdentitaAutenticata identita(AccountJpa a) {
-        return new IdentitaAutenticata(a.getId(), RuoloUtente.valueOf(a.getRuolo()));
+        return new IdentitaAutenticata(a.getId(), RuoloUtente.valueOf(a.getRuolo()), a.getVersioneCredenziali());
     }
 
     private static AccountSintetico sintetico(AccountJpa a) {

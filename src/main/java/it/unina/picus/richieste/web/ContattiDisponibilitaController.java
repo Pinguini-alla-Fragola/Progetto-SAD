@@ -43,6 +43,13 @@ class ContattiDisponibilitaController {
         this.disponibilita = disponibilita;
     }
 
+    @GetMapping("/contatti-disponibilita/in-attesa/conteggio")
+    ConteggioContatti contaInAttesa(IdentitaAutenticata attore) {
+        return new ConteggioContatti(disponibilita.contaInAttesa(attore));
+    }
+
+    record ConteggioContatti(long inAttesa) {}
+
     /**
      * Restituisce il dettaglio minimo all'erogatore destinatario.
      *

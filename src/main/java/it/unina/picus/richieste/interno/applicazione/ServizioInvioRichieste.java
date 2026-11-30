@@ -17,6 +17,17 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.annotation.Isolation;
 
 import java.time.Clock;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.format.DateTimeParseException;
+import java.util.Locale;
+import java.util.Set;
+import java.util.stream.Collectors;
+import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
+import it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario;
+import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta;
+import it.unina.picus.richieste.interno.dominio.RichiestaRepository.FiltroEsiti;
+import it.unina.picus.utenze.api.UtenzeApi;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -36,7 +47,11 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
     private final RichiestaRepository repository;
     private final ConsultazioneCatalogoApi catalogo;
     private final SelezioneMisureApi selezioneMisure;
+    private static final Set<StatoRichiesta> ESITI = Set.of(
+            StatoRichiesta.CONFERMATA, StatoRichiesta.RIFIUTATA, StatoRichiesta.ANNULLATA);
+    private static final ZoneId FUSO_ARCHIVIO = ZoneId.of("Europe/Rome");
     private final Clock clock;
+    private final UtenzeApi utenze;
 
     /**
      * Crea il caso d'uso di invio e consultazione delle richieste.
@@ -44,17 +59,19 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
      * @param repository persistenza delle richieste
      * @param catalogo consultazione storica e attiva di misure e comuni
      * @param selezioneMisure verifica transazionale sotto lock condiviso della misura selezionata
+     * @param utenze consultazione delle organizzazioni titolari
      * @param clock sorgente dell'istante di invio
      */
     public ServizioInvioRichieste(
             RichiestaRepository repository,
             ConsultazioneCatalogoApi catalogo,
             SelezioneMisureApi selezioneMisure,
-            Clock clock) {
+            Clock clock, UtenzeApi utenze) {
         this.repository = repository;
         this.catalogo = catalogo;
         this.selezioneMisure = selezioneMisure;
         this.clock = clock;
+        this.utenze = utenze;
     }
 
     /**
@@ -135,6 +152,110 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
     }
 
     @Override
+    public List<RichiestaSintesi> archivioBanco(IdentitaAutenticata attore) {
+        RegoleAccessoRichiesta.verificaBanco(attore);
+        return sintesi(repository.cercaEsiti(new FiltroEsiti(ESITI, null, null, null, null), 0,
+                Integer.MAX_VALUE).elementi().stream().map(RichiestaRepository.Esito::richiesta).toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public PaginaArchivio archivioBanco(IdentitaAutenticata attore, FiltroArchivio filtro) {
+        RegoleAccessoRichiesta.verificaBanco(attore);
+        int dimensione = intero(filtro.dimensione(), "dimensione", 20, 1, 100);
+        int pagina = intero(filtro.pagina(), "pagina", 0, 0, Integer.MAX_VALUE / dimensione);
+        LocalDate da = data(filtro.da(), "da");
+        LocalDate a = data(filtro.a(), "a");
+        if (da != null && a != null && da.isAfter(a)) {
+            throw nonValido("a", "Indica una data uguale o successiva alla data iniziale");
+        }
+        var stati = statiEsito(filtro.esito());
+        String testo = filtro.testo() == null ? "" : filtro.testo().strip().toLowerCase(Locale.ROOT);
+        Set<Long> misure = null;
+        Set<UUID> organizzazioni = null;
+        var nomiMisure = new HashMap<Long, String>();
+        var nomiOrganizzazioni = new HashMap<UUID, String>();
+        if (!testo.isEmpty()) {
+            misure = repository.misureInArchivio().stream()
+                    .filter(id -> nomeMisura(id, nomiMisure).toLowerCase(Locale.ROOT).contains(testo))
+                    .collect(Collectors.toSet());
+            utenze.elencoAccountPerRuolo(RuoloUtente.OPT)
+                    .forEach(account -> nomiOrganizzazioni.put(account.id(), account.nomeVisualizzato()));
+            organizzazioni = nomiOrganizzazioni.entrySet().stream()
+                    .filter(e -> e.getValue().toLowerCase(Locale.ROOT).contains(testo))
+                    .map(Map.Entry::getKey).collect(Collectors.toSet());
+        }
+        var risultati = repository.cercaEsiti(new FiltroEsiti(stati,
+                da == null ? null : da.atStartOfDay(FUSO_ARCHIVIO).toInstant(),
+                a == null ? null : a.plusDays(1).atStartOfDay(FUSO_ARCHIVIO).toInstant(),
+                misure, organizzazioni), pagina * dimensione, dimensione);
+        var righe = risultati.elementi().stream().map(esito -> {
+            var richiesta = esito.richiesta();
+            var sintesi = sintesi(richiesta, nomiMisure);
+            String organizzazione = nomiOrganizzazioni.computeIfAbsent(richiesta.titolareId(), id ->
+                    utenze.cercaAccount(id).map(UtenzeApi.AccountSintetico::nomeVisualizzato).orElse(null));
+            return new RigaArchivio(sintesi, sintesi.nomeMisura(), organizzazione, sintesi.stato(),
+                    esito.dataEsito());
+        }).toList();
+        return new PaginaArchivio(righe, pagina, dimensione, risultati.totale());
+    }
+
+    @Override
+    public List<RichiestaSintesi> elencoAssegnazioni(IdentitaAutenticata attore) {
+        RegoleAccessoRichiesta.verificaErogatore(attore);
+        return sintesi(repository.cercaPerErogatore(attore.accountId()));
+    }
+
+    private static Set<StatoRichiesta> statiEsito(String esito) {
+        if (esito == null || esito.isBlank()) {
+            return ESITI;
+        }
+        try {
+            var stato = StatoRichiesta.valueOf(esito);
+            if (ESITI.contains(stato)) {
+                return Set.of(stato);
+            }
+        } catch (IllegalArgumentException ignorata) {
+            // Il contratto espone un errore sul campo per valori sconosciuti e stati non finali.
+        }
+        throw nonValido("esito", "Seleziona CONFERMATA, RIFIUTATA o ANNULLATA");
+    }
+
+    private static LocalDate data(String valore, String campo) {
+        if (valore == null || valore.isBlank()) {
+            return null;
+        }
+        try {
+            var data = LocalDate.parse(valore);
+            if (data.getYear() >= 1 && data.getYear() <= 9999) {
+                return data;
+            }
+        } catch (DateTimeParseException ignorata) {
+            // Il valore viene segnalato come errore sul campo.
+        }
+        throw nonValido(campo, "Indica una data ISO valida");
+    }
+
+    private static int intero(String valore, String campo, int predefinito, int minimo, int massimo) {
+        if (valore == null) {
+            return predefinito;
+        }
+        try {
+            int numero = Integer.parseInt(valore);
+            if (numero >= minimo && numero <= massimo) {
+                return numero;
+            }
+        } catch (NumberFormatException ignorata) {
+            // Il valore viene segnalato come errore sul campo.
+        }
+        throw nonValido(campo, "Indica un intero tra " + minimo + " e " + massimo);
+    }
+
+    private static DatiRichiestaNonValidiException nonValido(String campo, String messaggio) {
+        return new DatiRichiestaNonValidiException(Map.of(campo, messaggio));
+    }
+
+    @Override
     public RichiestaDettaglio consultaRichiesta(IdentitaAutenticata attore, UUID richiestaId) {
         richiediIdentita(attore);
         if (richiestaId == null) {
@@ -152,7 +273,7 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
                 banco || titolare ? richiesta.titolareId() : null,
                 richiesta.tipoDestinatario(), richiesta.comuneCodice(),
                 banco || titolare ? richiesta.description() : null,
-                richiesta.erogatoreId(), richiesta.accordo());
+                richiesta.erogatoreId(), richiesta.accordo(), banco || titolare ? richiesta.personeNucleo() : null);
     }
 
     private List<RichiestaSintesi> sintesi(List<RichiestaDiMisura> richieste) {
@@ -161,11 +282,14 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
     }
 
     private RichiestaSintesi sintesi(RichiestaDiMisura richiesta, Map<Long, String> nomiMisure) {
-        String nomeMisura = nomiMisure.computeIfAbsent(richiesta.misuraId(), id -> catalogo.cercaMisura(id)
+        return new RichiestaSintesi(richiesta.id(), richiesta.inviataIl(), richiesta.misuraId(),
+                nomeMisura(richiesta.misuraId(), nomiMisure), richiesta.stato());
+    }
+
+    private String nomeMisura(long misuraId, Map<Long, String> nomiMisure) {
+        return nomiMisure.computeIfAbsent(misuraId, id -> catalogo.cercaMisura(id)
                 .orElseThrow(() -> new IllegalStateException("Riferimento di catalogo non disponibile"))
                 .dati().nome());
-        return new RichiestaSintesi(richiesta.id(), richiesta.inviataIl(), richiesta.misuraId(),
-                nomeMisura, richiesta.stato());
     }
 
     private static DatiInvio validaENormalizza(DatiInvio dati) {
@@ -186,11 +310,15 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
                 .anyMatch(c -> Character.isISOControl(c) && c != '\n' && c != '\r' && c != '\t'))) {
             errori.put("description", "Usa testo semplice, fino a 1000 caratteri, senza identificativi degli assistiti");
         }
+        Integer persone = dati == null ? null : dati.personeNucleo();
+        if (persone != null && (persone < 1 || dati.tipoDestinatario() != TipoDestinatario.NUCLEO)) {
+            errori.put("personeNucleo", "Indica un numero positivo soltanto per un nucleo familiare");
+        }
         if (!errori.isEmpty()) {
             throw new DatiRichiestaNonValidiException(errori);
         }
         return new DatiInvio(dati.misuraId(), dati.tipoDestinatario(), comune,
-                descrizione == null || descrizione.isEmpty() ? null : descrizione);
+                descrizione == null || descrizione.isEmpty() ? null : descrizione, persone);
     }
 
     private static void richiediRuolo(IdentitaAutenticata attore, RuoloUtente ruolo) {

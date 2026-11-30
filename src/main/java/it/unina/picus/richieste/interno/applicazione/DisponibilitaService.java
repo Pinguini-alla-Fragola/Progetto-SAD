@@ -8,6 +8,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import it.unina.picus.richieste.api.ConflittoRichiestaException;
+import it.unina.picus.richieste.api.ContattoRitiratoException;
+import it.unina.picus.comunicazioni.api.AvvisiOperativiApi;
 import it.unina.picus.richieste.api.RichiesteApi;
 import it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita;
 import it.unina.picus.richieste.api.RichiesteApi.DettaglioContatto;
@@ -31,16 +33,20 @@ public class DisponibilitaService {
 
     private final RichiestaRepository richieste;
     private final ContattiRepository contatti;
+    private final AvvisiOperativiApi avvisi;
 
     /**
      * Costruisce il servizio con i repository usati dai casi d'uso di disponibilità.
      *
      * @param richieste repository delle richieste di misura
      * @param contatti repository dei contatti di disponibilità
+     * @param avvisi canale degli avvisi operativi
      */
-    public DisponibilitaService(RichiestaRepository richieste, ContattiRepository contatti) {
+    public DisponibilitaService(RichiestaRepository richieste, ContattiRepository contatti,
+            AvvisiOperativiApi avvisi) {
         this.richieste = richieste;
         this.contatti = contatti;
+        this.avvisi = avvisi;
     }
 
     /**
@@ -78,7 +84,7 @@ public class DisponibilitaService {
      *         non è in presa in carico
      * @see RichiesteApi#rispondiDisponibilita(IdentitaAutenticata, UUID, boolean)
      */
-    @Transactional
+    @Transactional(noRollbackFor = ContattoRitiratoException.class)
     public ContattoDisponibilita rispondiDisponibilita(IdentitaAutenticata attore, UUID contattoId,
             boolean disponibile) {
         verificaRuoloErogatore(attore);
@@ -88,8 +94,12 @@ public class DisponibilitaService {
 
         var richiesta = richieste.cercaPerAggiornamento(riferimento.richiestaId())
                 .orElseThrow(RisorsaRichiesteNonTrovataException::new);
-        richiesta.verificaPresaInCarico();
         var contatto = contatti.cerca(contattoId).orElseThrow(RisorsaRichiesteNonTrovataException::new);
+        if (contatto.esito() == EsitoContatto.RITIRATO) {
+            avvisi.avvisaRispostaTardiva(riferimento.richiestaId(), contattoId, attore.accountId());
+            throw new ContattoRitiratoException();
+        }
+        richiesta.verificaPresaInCarico();
         if (contatto.esito() != EsitoContatto.IN_ATTESA) {
             throw new ConflittoRichiestaException("Il contatto non è in attesa di risposta");
         }
@@ -114,6 +124,11 @@ public class DisponibilitaService {
             throw new RisorsaRichiesteNonTrovataException();
         }
         return contatti.storico(richiestaId);
+    }
+
+    public long contaInAttesa(IdentitaAutenticata attore) {
+        verificaRuoloErogatore(attore);
+        return contatti.contaInAttesa(attore.accountId());
     }
 
     private static void verificaRuoloErogatore(IdentitaAutenticata attore) {

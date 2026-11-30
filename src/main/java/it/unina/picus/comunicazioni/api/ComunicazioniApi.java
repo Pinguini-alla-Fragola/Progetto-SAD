@@ -215,6 +215,12 @@ public interface ComunicazioniApi extends AvvisiOperativiApi, AvvisiAnnullamento
         /** Disponibilità da valutare per il contatto ricevuto. */
         RICHIESTA_DISPONIBILITA,
         /** Annullamento della richiesta. */
-        RICHIESTA_ANNULLATA
+        RICHIESTA_ANNULLATA,
+        /** Contatto chiuso dal Banco senza risposta. */
+        CONTATTO_RITIRATO,
+        /** Tentativo di rispondere a un contatto già ritirato. */
+        RISPOSTA_TARDIVA,
+        /** Proposta di appuntamento da consultare nella pratica. */
+        PROPOSTA_APPUNTAMENTO
     }
 }
