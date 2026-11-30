@@ -8,9 +8,16 @@ function normalizza(testo) {
     return String(testo || '').normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('it').trim();
 }
 
+/** "Napoli — Provincia di Napoli (NA)" diventa nome e territorio, senza espressioni regolari costose. */
+function separaTerritorio(testo) {
+    const trattino = testo.search(/[—–]/);
+    if (trattino < 0) return [testo, ''];
+    return [testo.slice(0, trattino).trim(), testo.slice(trattino + 1).trim()];
+}
+
 function leggiOpzioni(select) {
     return Array.from(select.options).filter(opzione => opzione.value).map(opzione => {
-        const [nome, territorio = ''] = opzione.textContent.trim().split(/\s+[—–]\s+/);
+        const [nome, territorio] = separaTerritorio(opzione.textContent.trim());
         const voce = { codice: opzione.value, nome: opzione.dataset.nome || nome, territorio: opzione.dataset.territorio || territorio };
         return { ...voce, testo: normalizza(voce.nome) };
     });

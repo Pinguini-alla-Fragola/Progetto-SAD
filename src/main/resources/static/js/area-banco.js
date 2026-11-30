@@ -113,7 +113,7 @@ async function aggiornaPanoramica() {
 
 if (byId('panoramica')) {
     document.querySelector('.area-nav a[href="#panoramica"]').addEventListener('click', aggiornaPanoramica);
-    aggiornaPanoramica();
+    void aggiornaPanoramica();
 }
 
 /* ---------------------------------------------------------------- offerte: elenco a sinistra, offerta a destra */
@@ -132,11 +132,10 @@ if (consulta) {
         const voci = [...select.options].filter(opzione => opzione.value);
         byId('offerte-opt-conteggio').textContent = String(voci.length);
         elenco.replaceChildren(...voci.map(opzione => {
-            const [, nome, riferimento] = opzione.textContent.match(/^(.*?)(?:\s*·\s*(.*)|\s*\((.*)\))?$/) ?? [];
             const voce = el('button', null, 'offerte-opt-voce');
             voce.type = 'button';
             voce.dataset.id = opzione.value;
-            voce.append(el('strong', nome || opzione.textContent), el('span', riferimento ?? opzione.dataset.riferimento ?? ''));
+            voce.append(el('strong', opzione.dataset.nome || opzione.textContent), el('span', opzione.dataset.riferimento ?? ''));
             voce.setAttribute('aria-pressed', String(select.value === opzione.value));
             voce.addEventListener('click', () => {
                 select.value = opzione.value;

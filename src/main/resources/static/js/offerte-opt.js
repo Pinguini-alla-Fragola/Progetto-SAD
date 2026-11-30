@@ -483,7 +483,10 @@ function initOfferteLatoBanco() {
             if (opt.stato === 'REVOCATO') dettagli.push('Account revocato');
             if (opt.omonimo) dettagli.push(`ID ${opt.id}`);
             const label = dettagli.length ? `${opt.nome} · ${dettagli.join(' · ')}` : opt.nome;
-            opzioni.push(new Option(label, opt.id));
+            const opzione = new Option(label, opt.id);
+            opzione.dataset.nome = opt.nome;
+            opzione.dataset.riferimento = dettagli.join(' · ');
+            opzioni.push(opzione);
         }
         selectOpt.replaceChildren(...opzioni);
         if (selezionata && rubrica.has(selezionata)) {
@@ -593,7 +596,7 @@ function initOfferteLatoBanco() {
             listaEl.replaceChildren();
             return;
         }
-        caricaOffertaOpt(selectOpt.value);
+        void caricaOffertaOpt(selectOpt.value);
     });
 
     form.addEventListener('submit', event => {
