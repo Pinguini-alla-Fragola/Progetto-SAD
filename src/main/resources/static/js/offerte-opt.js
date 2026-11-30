@@ -4,28 +4,12 @@ import { renderList, listRow } from './list-view.js';
 import { leggiRubricaAccount } from './rubrica-banco.js';
 import { confermaOperazione } from './conferma.js';
 import { el } from './dom.js';
+import { mostraEsito, pulisciErroriForm } from './esiti-form.js';
 
 const URL_RUBRICA_OPT = '/api/utenze/rubrica?ruolo=OPT';
 
 let aggiornamentoCatalogoBanco = null;
 let aggiornamentoOptBanco = null;
-
-function mostraEsito(nodo, testo, { errore = false, mostraLogin = false } = {}) {
-    if (!nodo) return;
-    nodo.classList.toggle('picus-errore', errore);
-    nodo.replaceChildren();
-    if (testo) nodo.append(document.createTextNode(testo));
-    if (mostraLogin) {
-        const link = el('a', 'Accedi di nuovo', 'btn btn-secondary btn-sm');
-        link.href = '/login';
-        nodo.append(' ', link);
-    }
-}
-
-function pulisciErroriForm(form) {
-    for (const err of form.querySelectorAll('.picus-errore:not(.picus-esito)')) err.remove();
-    for (const inv of form.querySelectorAll('[aria-invalid]')) inv.removeAttribute('aria-invalid');
-}
 
 function mostraErroriForm(form, campi) {
     let primo = null;

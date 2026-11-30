@@ -3,31 +3,7 @@ import { renderList, listRow } from './list-view.js';
 import { ultimoTrimestreConcluso } from './periodo-monitoraggio.js';
 import { recordScheda } from './scheda-dettaglio.js';
 import { el } from './dom.js';
-
-function mostraEsito(nodo, testo, { errore = false, mostraLogin = false } = {}) {
-    if (!nodo) return;
-    nodo.classList.toggle('picus-errore', errore);
-    nodo.replaceChildren();
-    if (testo) nodo.append(document.createTextNode(testo));
-    if (mostraLogin) {
-        const link = el('a', 'Accedi di nuovo', 'btn btn-secondary btn-sm');
-        link.href = '/login';
-        nodo.append(' ', link);
-    }
-}
-
-function pulisciErroriForm(form) {
-    for (const err of form.querySelectorAll('.picus-errore:not(.picus-esito)')) err.remove();
-    for (const inv of form.querySelectorAll('[aria-invalid]')) inv.removeAttribute('aria-invalid');
-}
-
-function mostraErroreSuControllo(controllo, messaggio) {
-    if (!controllo) return;
-    controllo.setAttribute('aria-invalid', 'true');
-    const err = el('span', messaggio, 'picus-errore');
-    err.setAttribute('role', 'alert');
-    (controllo.closest?.('label') ?? controllo.parentElement).append(err);
-}
+import { mostraEsito, pulisciErroriForm, mostraErroreSuControllo } from './esiti-form.js';
 
 /**
  * Normalizza e valida un decimale non negativo entro 13 cifre intere e 6 decimali

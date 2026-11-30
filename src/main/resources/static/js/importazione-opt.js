@@ -1,6 +1,7 @@
 import { api, ErroreHttp } from './area-client.js';
 import { renderList, listRow } from './list-view.js';
 import { el } from './dom.js';
+import { mostraEsito, pulisciErroriForm } from './esiti-form.js';
 
 const DIMENSIONE_MASSIMA_CSV = 1024 * 1024;
 
@@ -26,23 +27,6 @@ function impostaErroreCampo(input, messaggio) {
     err.setAttribute('role', 'alert');
     contenitore.append(err);
     input.focus?.();
-}
-
-function pulisciErroriForm(form) {
-    for (const err of form.querySelectorAll('.picus-errore:not(.picus-esito)')) err.remove();
-    for (const inv of form.querySelectorAll('[aria-invalid]')) inv.removeAttribute('aria-invalid');
-}
-
-function mostraEsito(esitoEl, testo, { errore = false, mostraLogin = false } = {}) {
-    if (!esitoEl) return;
-    esitoEl.classList.toggle('picus-errore', errore);
-    esitoEl.replaceChildren();
-    if (testo) esitoEl.append(document.createTextNode(testo));
-    if (mostraLogin) {
-        const link = el('a', 'Accedi di nuovo', 'btn btn-secondary btn-sm');
-        link.href = '/login';
-        esitoEl.append(' ', link);
-    }
 }
 
 function renderReport(rapportoEl, righe) {

@@ -4,6 +4,7 @@ import { leggiElenco, ricordaElenco } from './catalogo-condiviso.js';
 import { aggiornaScelteMisureOperatore } from './operatori.js';
 import { aggiornaCatalogoOfferteBanco } from './offerte-opt.js';
 import { el } from './dom.js';
+import { pulisciErroriForm } from './esiti-form.js';
 
 const URL_CATALOGO = '/api/catalogo/misure/tutte';
 
@@ -18,11 +19,6 @@ function messaggioErrore(causa, predefinito) {
         return causa.stato === 409 && causa.messaggioServer ? causa.messaggioServer : causa.message;
     }
     return predefinito;
-}
-
-function pulisciErroriForm(form) {
-    for (const err of form.querySelectorAll('.picus-errore:not(.picus-esito)')) err.remove();
-    for (const inv of form.querySelectorAll('[aria-invalid]')) inv.removeAttribute('aria-invalid');
 }
 
 function mostraErroriForm(form, campi, mappaCampi = null) {
