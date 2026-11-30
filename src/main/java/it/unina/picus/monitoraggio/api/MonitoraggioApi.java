@@ -167,19 +167,8 @@ public interface MonitoraggioApi extends SchedeOperatoreApi {
      *
      * @param sintesi riferimento e periodo della scheda
      * @param dati dati personali, professionali e aggregati dichiarati
-     * @param versione versione corrente dei dati, a partire da 1 per il primo invio
      */
-    record SchedaOperatore(SchedaSintesi sintesi, DatiSchedaOperatore dati, int versione) {
-        /**
-         * Dati della prima versione della scheda.
-         *
-         * @param sintesi riferimento e periodo della scheda
-         * @param dati dati personali, professionali e aggregati dichiarati
-         */
-        public SchedaOperatore(SchedaSintesi sintesi, DatiSchedaOperatore dati) {
-            this(sintesi, dati, 1);
-        }
-    }
+    record SchedaOperatore(SchedaSintesi sintesi, DatiSchedaOperatore dati) {}
 
     /**
      * Dati usati dal Banco per la rendicontazione trimestrale.

@@ -51,8 +51,11 @@ public interface RettificheApi {
 
     /**
      * Corregge la scheda dell'Operatore titolare durante la finestra di rettifica.
-     * Se fornito, il trimestre deve coincidere con il periodo registrato. La versione attesa
-     * è quella ottenuta dall'ultima consultazione tramite {@link SchedeOperatoreApi}.
+     * Se fornito, il trimestre deve coincidere con il periodo registrato. L'implementazione
+     * delle rettifiche dovrà rendere disponibile la versione corrente letta dall'archivio
+     * nel dettaglio restituito da
+     * {@link SchedeOperatoreApi#consultaSchedaOperatore(IdentitaAutenticata, UUID)}.
+     * Il chiamante usa quella versione per inviare la rettifica.
      * Il controllo della versione e l'aggiornamento sono atomici. Tra due rettifiche concorrenti
      * della stessa versione, solo una può essere accettata. I dati accettati sostituiscono i
      * precedenti nel riepilogo.

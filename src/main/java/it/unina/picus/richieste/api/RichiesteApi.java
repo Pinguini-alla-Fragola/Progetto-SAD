@@ -25,18 +25,21 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
     /**
      * Registra una richiesta della OPT autenticata. Il modulo attribuisce ID, data, titolare
      * e stato iniziale {@link StatoRichiesta#CREATA}. Un ritento dello stesso invio della stessa OPT
-     * con uguale riferimento e dati, compreso il conteggio del nucleo, restituisce la richiesta
-     * già registrata. Il conteggio è facoltativo per un nucleo e deve essere almeno 1 quando
-     * valorizzato. Per una persona il conteggio deve essere assente.
+     * con uguale riferimento e dati restituisce la richiesta già registrata.
+     *
+     * <p>Il supporto di {@code personeNucleo} è previsto da BE-06 (#256). L'implementazione
+     * attuale ignora il conteggio. BE-06 lo renderà facoltativo per un nucleo e lo includerà
+     * nel confronto dei ritenti. Un valore inferiore a 1 o un valore fornito per una persona
+     * saranno respinti con {@link IllegalArgumentException}.</p>
      *
      * @param attore identità verificata della OPT richiedente
-     * @param dati misura, destinatario, comune, eventuale descrizione e conteggio del nucleo
+     * @param dati misura, destinatario, comune ed eventuale descrizione
      * @param riferimentoInvio identificativo del tentativo logico, oppure {@code null}
      *                        se il chiamante non richiede il riconoscimento dei ritenti
      * @return richiesta presente negli elenchi della OPT e del Banco
      * @throws SecurityException se l'attore non è una OPT autorizzata
      * @throws IllegalArgumentException se i dati sono incompleti, la misura non è richiedibile
-     *                                  oppure il comune o il conteggio del nucleo non sono validi
+     *                                  o il comune è sconosciuto
      * @throws IllegalStateException se il riferimento di invio della OPT è già associato a dati diversi
      */
     RichiestaSintesi invia(IdentitaAutenticata attore, DatiInvio dati, UUID riferimentoInvio);
@@ -65,10 +68,7 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
      * @param attore identità verificata del Banco di coordinamento
      * @return richieste Confermata, Rifiutata e Annullata
      * @throws SecurityException se l'attore non è il Banco
-     * @deprecated Per le nuove consultazioni usare
-     *             {@link ConsultazioneRichiesteApi#archivioBanco(IdentitaAutenticata, ConsultazioneRichiesteApi.FiltroArchivio)}.
      */
-    @Deprecated
     List<RichiestaSintesi> archivioBanco(IdentitaAutenticata attore);
 
     /**
@@ -82,8 +82,10 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
 
     /**
      * Consulta la pratica con i soli dati visibili al Banco, alla OPT titolare o all'erogatore
-     * assegnato. Il conteggio del nucleo è visibile al Banco e alla OPT titolare, quando
-     * registrato. Una consultazione conserva lo stato corrente.
+     * assegnato. Una consultazione conserva lo stato corrente.
+     *
+     * <p>L'implementazione attuale restituisce {@code null} come conteggio del nucleo.
+     * BE-06 (#256) renderà il conteggio, quando registrato, visibile al Banco e alla OPT titolare.</p>
      *
      * @param attore identità verificata del richiedente
      * @param richiestaId identificativo della pratica
@@ -239,7 +241,7 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
      * @param tipoDestinatario distingue una persona da un nucleo
      * @param comuneCodice codice del comune della richiesta
      * @param description testo semplice senza identificativi degli assistiti, oppure {@code null}
-     * @param personeNucleo numero di persone del nucleo interessate dalla misura, oppure {@code null}
+     * @param personeNucleo conteggio facoltativo riservato a BE-06, attualmente ignorato
      */
     record DatiInvio(long misuraId, TipoDestinatario tipoDestinatario, String comuneCodice,
                      String description, Integer personeNucleo) {
@@ -278,7 +280,7 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
      * @param description descrizione riservata a titolare e Banco, oppure {@code null} se assente o riservata
      * @param erogatoreAssegnatoId account assegnato, oppure {@code null} prima dell'assegnazione
      * @param accordo dettagli della conferma, se acquisiti, anche dopo annullamento, altrimenti {@code null}
-     * @param personeNucleo conteggio riservato a titolare e Banco, oppure {@code null} se assente o riservato
+     * @param personeNucleo conteggio riservato a BE-06, attualmente {@code null} nei dettagli restituiti dal servizio
      */
     record RichiestaDettaglio(
             RichiestaSintesi richiesta,
