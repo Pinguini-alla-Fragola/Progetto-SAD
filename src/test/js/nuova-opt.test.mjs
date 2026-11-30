@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 globalThis.document = { addEventListener() {}, getElementById() { return null; } };
-const area = await import('../../main/resources/static/js/area.js');
+const area = await import('../../main/resources/static/js/nuova-opt.js');
 delete globalThis.document;
 
 function controllo(proprieta = {}) {

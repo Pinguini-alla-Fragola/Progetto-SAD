@@ -160,7 +160,7 @@ function setupBancoAccount(t, fetchHandler, { righe = [{}] } = {}) {
 
     const rigaCorrente = (id = 'opt-1') => accountBox.querySelectorAll('.account-row').find(r => r.dataset.id === id);
 
-    return import('../../main/resources/static/js/area.js?test=' + Math.random()).then(({ collegaElencoAccountBanco }) => {
+    return import('../../main/resources/static/js/account-banco.js?test=' + Math.random()).then(({ collegaElencoAccountBanco }) => {
         const aggiorna = collegaElencoAccountBanco(accountBox, {
             esitoEl,
             conferma: () => true,
