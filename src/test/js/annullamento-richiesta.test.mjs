@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const TEMPLATE_DETTAGLIO = new URL('../../main/resources/templates/richieste/dettaglio.html', import.meta.url);
+const TEMPLATE_PARTI_DETTAGLIO = new URL('../../main/resources/templates/richieste/dettaglio-parti.html', import.meta.url);
 const MOTIVO_SEGRETO = 'Motivo riservato di verifica 123';
 
 class FakeNode {
@@ -48,9 +49,11 @@ class FakeNode {
 }
 
 test('il template di annullamento usa method=post e controlli disabilitati prima del JS', () => {
-    const html = readFileSync(TEMPLATE_DETTAGLIO, 'utf8');
+    // Il form è definito una volta nelle parti condivise e incluso da entrambe le viste del dettaglio.
+    assert.equal(readFileSync(TEMPLATE_DETTAGLIO, 'utf8').match(/dettaglio-parti :: annullamento\(/g)?.length, 2);
+    const html = readFileSync(TEMPLATE_PARTI_DETTAGLIO, 'utf8');
     const sezione = html.match(/<form id="form-annullamento"[\s\S]*?<\/form>/)?.[0];
-    assert.ok(sezione, 'form #form-annullamento presente in dettaglio.html');
+    assert.ok(sezione, 'form #form-annullamento presente in dettaglio-parti.html');
     assert.match(sezione, /<form id="form-annullamento"[^>]*method="post"/);
     assert.match(sezione, /<fieldset id="campi-annullamento"[^>]*\bdisabled\b/);
     assert.match(sezione, /<textarea id="annullamento-motivo"[^>]*\bdisabled\b/);
