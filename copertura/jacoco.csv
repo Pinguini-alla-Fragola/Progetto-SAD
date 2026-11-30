@@ -95,8 +95,8 @@ PICUS - Copertura dei test,it.unina.picus.catalogo.web,ConfigurazioneJsonCatalog
 PICUS - Copertura dei test,it.unina.picus.catalogo.web,CorpoJsonCatalogo,0,6,0,0,0,1,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.catalogo.web,MisuraJson,0,186,1,23,0,42,1,19,0,8
 PICUS - Copertura dei test,it.unina.picus.catalogo.web,OffertaOptController,0,99,1,7,0,21,1,11,0,8
-PICUS - Copertura dei test,it.unina.picus.catalogo.web,OffertaOptController.ErroreOfferta,0,12,0,0,0,1,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.catalogo.web,MisuraJson.RichiestaAggiornamento,0,9,0,0,0,1,0,1,0,1
+PICUS - Copertura dei test,it.unina.picus.catalogo.web,OffertaOptController.ErroreOfferta,0,12,0,0,0,1,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.catalogo.web,ErroriCatalogo.ErroreCatalogo,0,12,0,0,0,1,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.catalogo.web,CatalogoController,4,66,0,0,1,14,1,7,1,7
 PICUS - Copertura dei test,it.unina.picus.comunicazioni.interno.persistenza,RiscontroRicezioneRepositoryJdbc,0,57,0,2,0,9,0,4,0,3
@@ -118,8 +118,8 @@ PICUS - Copertura dei test,it.unina.picus.catalogo.interno.dominio,DatiMisuraNon
 PICUS - Copertura dei test,it.unina.picus.comunicazioni.web,AvvisiOperativiController,0,11,0,0,0,4,0,2,0,2
 PICUS - Copertura dei test,it.unina.picus.comunicazioni.web,ErroriComunicazioni.Errore,0,12,0,0,0,1,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.comunicazioni.web,ConsultazioneComunicazioniController.PaginaJson,0,31,0,0,0,3,0,2,0,2
-PICUS - Copertura dei test,it.unina.picus.comunicazioni.web,ComunicazioniController.ComunicazioneInviataJson,0,33,0,0,0,3,0,2,0,2
 PICUS - Copertura dei test,it.unina.picus.comunicazioni.web,ComunicazioniController,7,106,2,8,2,21,2,11,0,8
+PICUS - Copertura dei test,it.unina.picus.comunicazioni.web,ComunicazioniController.ComunicazioneInviataJson,0,33,0,0,0,3,0,2,0,2
 PICUS - Copertura dei test,it.unina.picus.comunicazioni.web,ConfermaRicezioneController,0,12,0,0,0,4,0,2,0,2
 PICUS - Copertura dei test,it.unina.picus.comunicazioni.web,ConsultazioneComunicazioniController,0,100,0,2,0,20,0,7,0,6
 PICUS - Copertura dei test,it.unina.picus.comunicazioni.web,ConsultazioneComunicazioniController.AllegatoJson,0,28,0,0,0,3,0,2,0,2
@@ -305,8 +305,8 @@ PICUS - Copertura dei test,it.unina.picus.utenze.web,LimitatoreRichieste.Ammissi
 PICUS - Copertura dei test,it.unina.picus.utenze.web,ErroriUtenze,0,37,0,0,0,6,0,6,0,6
 PICUS - Copertura dei test,it.unina.picus.utenze.web,LimitatoreRichieste.Richiesta,0,9,0,0,0,1,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.utenze.web,AutenticazionePicus,0,81,0,4,0,19,0,6,0,4
-PICUS - Copertura dei test,it.unina.picus.utenze.web,LimitatoreRichieste,0,111,1,9,0,20,1,9,0,5
 PICUS - Copertura dei test,it.unina.picus.utenze.web,LimitatoreReinvii.Ammissione,0,9,0,0,0,1,0,1,0,1
+PICUS - Copertura dei test,it.unina.picus.utenze.web,LimitatoreRichieste,0,111,1,9,0,20,1,9,0,5
 PICUS - Copertura dei test,it.unina.picus.utenze.web,LimitatoreRichieste.new LinkedHashMap() {...},0,24,0,2,0,2,0,3,0,2
 PICUS - Copertura dei test,it.unina.picus.utenze.web,OperatoriController,0,29,0,0,0,7,0,2,0,2
 PICUS - Copertura dei test,it.unina.picus.utenze.web,RecuperoPasswordController,27,191,4,24,5,32,4,18,0,8
