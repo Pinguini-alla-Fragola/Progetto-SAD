@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { api, ErroreHttp } from '../../main/resources/static/js/area-client.js';
+import { api, dimenticaTokenCsrf, ErroreHttp } from '../../main/resources/static/js/area-client.js';
 
 test('conserva messaggio e campi controllati restituiti dal backend', () => {
     const errore = new ErroreHttp(400, { messaggio: 'Controlla i campi della richiesta', campi: { comuneCodice: 'Seleziona un comune' } });
@@ -46,6 +46,7 @@ test('passa il corpo JSON integro alla decodifica opzionale', async t => {
 });
 
 test('bodyJson invia una stringa JSON già serializzata con Content-Type e CSRF senza doppia codifica', async t => {
+    dimenticaTokenCsrf();
     const chiamate = [];
     t.mock.method(globalThis, 'fetch', async (url, options) => {
         chiamate.push({ url, ...options });
@@ -56,4 +57,49 @@ test('bodyJson invia una stringa JSON già serializzata con Content-Type e CSRF 
     assert.equal(chiamate[1].headers['Content-Type'], 'application/json');
     assert.equal(chiamate[1].headers['X-CSRF-TOKEN'], 'token-json');
     assert.equal(chiamate[1].body, grezzo);
+});
+
+test('il token CSRF si legge una volta e si riusa per le modifiche successive', async t => {
+    dimenticaTokenCsrf();
+    const chiamate = [];
+    t.mock.method(globalThis, 'fetch', async (url, options) => {
+        chiamate.push({ url, ...options });
+        return Response.json(url.endsWith('/csrf') ? { headerName: 'X-CSRF-TOKEN', token: 'unico' } : { ok: true });
+    });
+    await api('/api/opt', { method: 'POST', body: {} });
+    await api('/api/opt', { method: 'POST', body: {} });
+    assert.equal(chiamate.filter(c => c.url === '/api/auth/csrf').length, 1);
+    assert.deepEqual(chiamate.filter(c => c.method === 'POST').map(c => c.headers['X-CSRF-TOKEN']), ['unico', 'unico']);
+});
+
+test('un 403 su una modifica rilegge il token e riprova una sola volta', async t => {
+    dimenticaTokenCsrf();
+    let token = 'vecchio';
+    const chiamate = [];
+    t.mock.method(globalThis, 'fetch', async (url, options) => {
+        chiamate.push({ url, ...options });
+        if (url.endsWith('/csrf')) return Response.json({ headerName: 'X-CSRF-TOKEN', token });
+        if (options.headers['X-CSRF-TOKEN'] === 'vecchio') {
+            token = 'nuovo';
+            return Response.json({}, { status: 403 });
+        }
+        return Response.json({ ok: true });
+    });
+    assert.deepEqual(await api('/api/opt', { method: 'POST', body: {} }), { ok: true });
+    assert.equal(chiamate.filter(c => c.method === 'POST').length, 2);
+});
+
+test('letture identiche contemporanee condividono una richiesta e ricevono copie indipendenti', async t => {
+    let richieste = 0;
+    t.mock.method(globalThis, 'fetch', async () => {
+        richieste++;
+        return Response.json([{ id: 1 }]);
+    });
+    const [a, b] = await Promise.all([api('/api/catalogo/misure'), api('/api/catalogo/misure')]);
+    assert.equal(richieste, 1);
+    assert.deepEqual(a, b);
+    a.push({ id: 2 });
+    assert.equal(b.length, 1);
+    await api('/api/catalogo/misure');
+    assert.equal(richieste, 2, 'a lettura conclusa la richiesta successiva torna al server');
 });

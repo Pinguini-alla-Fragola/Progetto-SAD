@@ -16,10 +16,46 @@ export class ErroreHttp extends Error {
     }
 }
 
-export async function api(url, { method = 'GET', body, bodyJson = false, contentType = 'application/json', headers: aggiuntive = {}, csrf, decodificaJson } = {}) {
+const METODI_SICURI = ['GET', 'HEAD', 'OPTIONS', 'TRACE'];
+
+// Il token CSRF non cambia per tutta la sessione: si legge una volta e si riusa per ogni modifica.
+let tokenCsrf = null;
+
+function leggiTokenCsrf() {
+    tokenCsrf ??= api('/api/auth/csrf').catch(causa => {
+        tokenCsrf = null;
+        throw causa;
+    });
+    return tokenCsrf;
+}
+
+/** Dimentica il token CSRF memorizzato, per esempio dopo un cambio di sessione. */
+export function dimenticaTokenCsrf() {
+    tokenCsrf = null;
+}
+
+// Letture identiche in corso nello stesso momento condividono una sola richiesta di rete.
+const lettureInCorso = new Map();
+
+export async function api(url, opzioni = {}) {
+    const { method = 'GET', body, headers, decodificaJson } = opzioni;
+    const condivisibile = method === 'GET' && body === undefined && !decodificaJson && !headers;
+    if (!condivisibile) return eseguiRichiesta(url, opzioni);
+    let lettura = lettureInCorso.get(url);
+    if (!lettura) {
+        lettura = eseguiRichiesta(url, opzioni).finally(() => lettureInCorso.delete(url));
+        lettureInCorso.set(url, lettura);
+        return lettura;
+    }
+    // Chi si aggiunge riceve una copia, così nessun modulo modifica i dati letti da un altro.
+    return lettura.then(dati => dati === null ? null : structuredClone(dati));
+}
+
+async function eseguiRichiesta(url, { method = 'GET', body, bodyJson = false, contentType = 'application/json', headers: aggiuntive = {}, csrf, decodificaJson } = {}, ritentato = false) {
     const headers = { ...aggiuntive, Accept: 'application/json' };
-    if (!['GET', 'HEAD', 'OPTIONS', 'TRACE'].includes(method)) {
-        const { headerName, token } = csrf ?? await api('/api/auth/csrf');
+    const protetta = !METODI_SICURI.includes(method);
+    if (protetta) {
+        const { headerName, token } = csrf ?? await leggiTokenCsrf();
         headers[headerName] = token;
     }
     const multipart = typeof FormData !== 'undefined' && body instanceof FormData;
@@ -30,6 +66,11 @@ export async function api(url, { method = 'GET', body, bodyJson = false, content
         ? JSON.stringify(body)
         : body;
     const res = await fetch(url, { method, headers, body: payload });
+    // Un 403 su una modifica può dipendere da un token scaduto: si rilegge il token e si riprova una volta.
+    if (res.status === 403 && protetta && !csrf && !ritentato) {
+        dimenticaTokenCsrf();
+        return eseguiRichiesta(url, { method, body, bodyJson, contentType, headers: aggiuntive, csrf, decodificaJson }, true);
+    }
     if (res.status === 204) return null;
     const dati = await (decodificaJson ? res.text().then(decodificaJson) : res.json()).catch(() => null);
     if (!res.ok) {
