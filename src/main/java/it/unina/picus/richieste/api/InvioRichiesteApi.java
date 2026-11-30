@@ -45,6 +45,23 @@ public interface InvioRichiesteApi {
     List<RichiestaSintesi> codaBanco(IdentitaAutenticata attore);
 
     /**
+     * Elenca la coda del Banco con i riferimenti necessari alla sua presentazione, letti nella stessa
+     * consultazione invece che con un dettaglio per riga.
+     * @param attore identità verificata del Banco
+     * @return voci della coda nello stesso ordine di {@link #codaBanco(IdentitaAutenticata)}
+     * @throws SecurityException se l'attore non è il Banco
+     */
+    List<VoceCodaBanco> codaBancoConRiferimenti(IdentitaAutenticata attore);
+
+    /**
+     * Voce della coda del Banco con OPT titolare e comune della richiesta.
+     * @param richiesta sintesi della richiesta
+     * @param titolareId account della OPT richiedente
+     * @param comuneCodice codice del comune indicato nella richiesta
+     */
+    record VoceCodaBanco(RichiestaSintesi richiesta, UUID titolareId, String comuneCodice) {}
+
+    /**
      * Consulta la pratica senza transizioni, filtrando i dati per il richiedente.
      * @param attore identità verificata di titolare, Banco o assegnatario
      * @param richiestaId identificativo della pratica

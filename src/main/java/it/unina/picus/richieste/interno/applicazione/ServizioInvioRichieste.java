@@ -139,6 +139,16 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
     }
 
     @Override
+    public List<VoceCodaBanco> codaBancoConRiferimenti(IdentitaAutenticata attore) {
+        richiediRuolo(attore, RuoloUtente.BANCO);
+        List<RichiestaDiMisura> coda = repository.codaBanco();
+        Map<Long, String> nomiMisure = nomiMisure(coda);
+        return coda.stream()
+                .map(r -> new VoceCodaBanco(sintesi(r, nomiMisure), r.titolareId(), r.comuneCodice()))
+                .toList();
+    }
+
+    @Override
     public RichiestaDettaglio consultaRichiesta(IdentitaAutenticata attore, UUID richiestaId) {
         richiediIdentita(attore);
         if (richiestaId == null) {
@@ -160,8 +170,16 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
     }
 
     private List<RichiestaSintesi> sintesi(List<RichiestaDiMisura> richieste) {
-        Map<Long, String> nomiMisure = new HashMap<>();
+        Map<Long, String> nomiMisure = nomiMisure(richieste);
         return richieste.stream().map(r -> sintesi(r, nomiMisure)).toList();
+    }
+
+    /** Legge in blocco i nomi delle misure citate, invece di una lettura per ogni misura distinta. */
+    private Map<Long, String> nomiMisure(List<RichiestaDiMisura> richieste) {
+        Map<Long, String> nomi = new HashMap<>();
+        catalogo.cercaMisure(richieste.stream().map(RichiestaDiMisura::misuraId).toList())
+                .forEach((id, misura) -> nomi.put(id, misura.dati().nome()));
+        return nomi;
     }
 
     private RichiestaSintesi sintesi(RichiestaDiMisura richiesta, Map<Long, String> nomiMisure) {

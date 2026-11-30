@@ -7,8 +7,15 @@ import jakarta.persistence.EntityManager;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /** Adattatore di lettura: restituisce DTO senza esporre le entità JPA. */
 @Repository
@@ -58,5 +65,37 @@ public class ConsultazioneCatalogoJpa implements ConsultazioneCatalogoApi {
                     .map(ComuneJpa::aDto);
         }
         return Optional.empty();
+    }
+
+    @Override
+    public Map<Long, Misura> cercaMisure(Collection<Long> misuraIds) {
+        Set<Long> ids = misuraIds.stream().filter(Objects::nonNull).collect(Collectors.toSet());
+        if (ids.isEmpty()) {
+            return Map.of();
+        }
+        return entityManager.createQuery("select m from MisuraJpa m where m.id in :ids", MisuraJpa.class)
+                .setParameter("ids", ids)
+                .getResultList().stream().map(MisuraJpa::aDto)
+                .collect(Collectors.toUnmodifiableMap(Misura::id, misura -> misura));
+    }
+
+    @Override
+    public Map<String, Comune> cercaComuni(Collection<String> codici) {
+        Set<String> richiesti = codici.stream().filter(Objects::nonNull).collect(Collectors.toSet());
+        if (richiesti.isEmpty()) {
+            return Map.of();
+        }
+        Map<String, Comune> trovati = new HashMap<>();
+        entityManager.createQuery("select c from ComuneJpa c where c.codice in :codici", ComuneJpa.class)
+                .setParameter("codici", richiesti)
+                .getResultList().stream().map(ComuneJpa::aDto)
+                .forEach(comune -> trovati.put(comune.codice(), comune));
+        // I codici non canonici (spazi, codice ISTAT) seguono la stessa risoluzione della ricerca singola.
+        for (String codice : new HashSet<>(richiesti)) {
+            if (!trovati.containsKey(codice)) {
+                cercaComune(codice).ifPresent(comune -> trovati.put(codice, comune));
+            }
+        }
+        return trovati;
     }
 }
