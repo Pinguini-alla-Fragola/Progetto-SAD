@@ -69,6 +69,17 @@ public interface UtenzeApi {
     List<ProfiloErogatore> elencoOptAttive(Set<UUID> accountIds);
 
     /**
+     * Legge in blocco i profili delle OPT attive della selezione con sede in uno dei comuni indicati.
+     *
+     * @param accountIds selezione di account organizzativi
+     * @param comuni codici canonici dei comuni ammessi
+     * @return soli profili OPT attivi con sede nei comuni indicati
+     */
+    default List<ProfiloErogatore> elencoOptAttiveNeiComuni(Set<UUID> accountIds, Set<String> comuni) {
+        return elencoOptAttive(accountIds).stream().filter(p -> comuni.contains(p.comuneCodice())).toList();
+    }
+
+    /**
      * Elenca gli account di un ruolo per la gestione amministrativa del Banco, in qualsiasi stato.
      *
      * @param ruolo ruolo degli account da elencare
@@ -112,6 +123,22 @@ public interface UtenzeApi {
      * @return profili degli operatori compatibili con la misura, eventualmente nessuno
      */
     List<ProfiloErogatore> elencoOperatoriAttiviPerMisura(long misuraId);
+
+    /**
+     * Elenca gli operatori attivi compatibili con la misura che operano in uno dei comuni indicati,
+     * più i centri PICUS quando richiesto.
+     *
+     * @param misuraId identificativo della misura di Catalogo
+     * @param comuni codici canonici dei comuni ammessi
+     * @param includiCentriPicus include i centri PICUS indipendentemente dal comune
+     * @return profili compatibili, eventualmente nessuno
+     */
+    default List<ProfiloErogatore> elencoOperatoriAttiviPerMisura(
+            long misuraId, Set<String> comuni, boolean includiCentriPicus) {
+        return elencoOperatoriAttiviPerMisura(misuraId).stream()
+                .filter(p -> comuni.contains(p.comuneCodice()) || (includiCentriPicus && p.centroPicus()))
+                .toList();
+    }
 
     /**
      * Identità di chi esegue un caso d'uso. Il server la ricava dall'autenticazione o dalla sessione

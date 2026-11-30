@@ -283,6 +283,31 @@ class UtenzeService implements UtenzeApi, NomiAccountApi {
 
     @Override
     @Transactional(readOnly = true)
+    public List<ProfiloErogatore> elencoOperatoriAttiviPerMisura(
+            long misuraId, Set<String> comuni, boolean includiCentriPicus) {
+        if (comuni.isEmpty() && !includiCentriPicus) {
+            return List.of();
+        }
+        // Un insieme vuoto in "in ()" non e' portabile: un codice impossibile mantiene valida la query.
+        var ammessi = comuni.isEmpty() ? Set.of("") : comuni;
+        return profiliOperatore.perMisuraNeiComuni(misuraId, ammessi, includiCentriPicus).stream()
+                .map(p -> new ProfiloErogatore(p.getAccountId(), p.getNome(),
+                        TipoErogatore.valueOf(p.getTipologia()), p.getComuneCodice(), p.isCentroPicus()))
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ProfiloErogatore> elencoOptAttiveNeiComuni(Set<UUID> ids, Set<String> comuni) {
+        if (ids.isEmpty() || comuni.isEmpty()) {
+            return List.of();
+        }
+        return profiliOpt.attiveNeiComuni(ids, comuni).stream().map(p -> new ProfiloErogatore(
+                p.getAccountId(), p.getNome(), TipoErogatore.OPT, p.getComuneCodice(), false)).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<ProfiloErogatore> elencoOptAttive(Set<UUID> ids) {
         if (ids.isEmpty()) {
             return List.of();

@@ -28,6 +28,14 @@ public interface ProfiloOptRepository extends JpaRepository<ProfiloOptJpa, UUID>
             """)
     List<ProfiloAttivo> attive(@Param("ids") Set<UUID> ids);
 
+    @Query("""
+            select p.accountId as accountId, a.nome as nome, p.comuneCodice as comuneCodice
+            from ProfiloOptJpa p, AccountJpa a
+            where p.accountId = a.id and a.id in :ids and p.comuneCodice in :comuni
+              and a.stato = 'ATTIVO' and a.ruolo = 'OPT'
+            """)
+    List<ProfiloAttivo> attiveNeiComuni(@Param("ids") Set<UUID> ids, @Param("comuni") Set<String> comuni);
+
     interface ProfiloAttivo {
         UUID getAccountId();
         String getNome();

@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.annotation.Propagation;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Set;
@@ -41,13 +42,17 @@ public class ServizioRicercaErogatori implements RicercaErogatoriApi {
                 .orElseThrow(() -> new NoSuchElementException("Comune non trovato"))
                 .codice();
         Set<String> limitrofi = Set.copyOf(offerta.comuniLimitrofi(codiceCanonico));
+        Set<String> territorio = new HashSet<>(limitrofi);
+        territorio.add(codiceCanonico);
+        boolean aDistanza = misura.dati().erogabileADistanza();
         List<ErogatoreCompatibile> risultato = new ArrayList<>();
-        for (var opt : utenze.elencoOptAttive(Set.copyOf(offerta.optAttivePerMisura(misuraId)))) {
+        var optConOfferta = Set.copyOf(offerta.optAttivePerMisura(misuraId));
+        for (var opt : utenze.elencoOptAttiveNeiComuni(optConOfferta, territorio)) {
             aggiungiLocale(risultato, opt, codiceCanonico, limitrofi);
         }
-        for (var operatore : utenze.elencoOperatoriAttiviPerMisura(misuraId)) {
+        for (var operatore : utenze.elencoOperatoriAttiviPerMisura(misuraId, territorio, aDistanza)) {
             aggiungiLocale(risultato, operatore, codiceCanonico, limitrofi);
-            if (operatore.centroPicus() && misura.dati().erogabileADistanza()) {
+            if (operatore.centroPicus() && aDistanza) {
                 risultato.add(opzione(operatore, AmbitoErogazione.CENTRO_PICUS_A_DISTANZA));
             }
         }
