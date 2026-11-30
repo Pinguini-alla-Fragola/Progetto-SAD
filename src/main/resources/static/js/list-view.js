@@ -1,4 +1,5 @@
 import { filterItems, paginate } from './list-state.js';
+import { el } from './dom.js';
 
 const views = new WeakMap();
 const collator = new Intl.Collator('it', { numeric: true, sensitivity: 'base' });
@@ -6,13 +7,6 @@ const pageSizes = [10, 25, 50];
 /** Con pochi elementi ricerca e filtri sono rumore: l'elenco si legge a colpo d'occhio. */
 const SOGLIA_STRUMENTI = 5;
 let nextId = 0;
-
-function el(tag, text, className) {
-    const node = document.createElement(tag);
-    if (text != null) node.textContent = text;
-    if (className) node.className = className;
-    return node;
-}
 
 function button(text, action) {
     const node = el('button', text, 'btn btn-secondary btn-sm');

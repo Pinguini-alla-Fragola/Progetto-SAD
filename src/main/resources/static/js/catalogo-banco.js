@@ -3,6 +3,7 @@ import { renderList, listRow } from './list-view.js';
 import { leggiElenco, ricordaElenco } from './catalogo-condiviso.js';
 import { aggiornaScelteMisureOperatore } from './operatori.js';
 import { aggiornaCatalogoOfferteBanco } from './offerte-opt.js';
+import { el } from './dom.js';
 
 const URL_CATALOGO = '/api/catalogo/misure/tutte';
 
@@ -11,13 +12,6 @@ const MAPPA_CAMPI_NUOVA = {
     descrizione: 'descrizione',
     erogabileADistanza: 'remoto'
 };
-
-function el(tag, text, className) {
-    const node = document.createElement(tag);
-    if (text != null) node.textContent = String(text);
-    if (className) node.className = className;
-    return node;
-}
 
 function messaggioErrore(causa, predefinito) {
     if (causa instanceof ErroreHttp) {

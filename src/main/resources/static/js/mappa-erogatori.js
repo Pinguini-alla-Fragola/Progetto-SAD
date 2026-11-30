@@ -1,5 +1,6 @@
 import { geoMercator, geoPath } from './vendor/d3-geo.js';
 import { collegaSchermoIntero } from './mappa-schermo-intero.js';
+import { el as elementoHtml } from './dom.js';
 
 export const SVG_NS = 'http://www.w3.org/2000/svg';
 export const URL_CONFINI_CAMPANIA = '/dati/comuni-campania-istat-2026.json';
@@ -412,13 +413,6 @@ function centroMaggiore(generatorePath, feature) {
 
 function formatViewBox(vb) {
     return `${vb.x.toFixed(4)} ${vb.y.toFixed(4)} ${vb.width.toFixed(4)} ${vb.height.toFixed(4)}`;
-}
-
-function elementoHtml(tag, testo, classe) {
-    const el = document.createElement(tag);
-    if (testo != null) el.textContent = testo;
-    if (classe) el.className = classe;
-    return el;
 }
 
 export async function avviaMappaErogatori({

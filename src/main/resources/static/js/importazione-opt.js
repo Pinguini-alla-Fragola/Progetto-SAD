@@ -1,5 +1,6 @@
 import { api, ErroreHttp } from './area-client.js';
 import { renderList, listRow } from './list-view.js';
+import { el } from './dom.js';
 
 const DIMENSIONE_MASSIMA_CSV = 1024 * 1024;
 
@@ -16,13 +17,6 @@ const CLASSI_ESITO = {
     INVARIATA: 'badge-annullata',
     SCARTATA: 'badge-rifiutata'
 };
-
-function el(tag, text, className) {
-    const node = document.createElement(tag);
-    if (text != null) node.textContent = String(text);
-    if (className) node.className = className;
-    return node;
-}
 
 function impostaErroreCampo(input, messaggio) {
     const contenitore = input?.closest?.('label') ?? input?.parentElement;

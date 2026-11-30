@@ -7,6 +7,7 @@ import { avviaMappaErogatori, normalizzaChiaveComune } from './mappa-erogatori.j
 import {
     avviaPollingDisponibilita, caricaNomiComuni, contattoRispondibile, creaLetturaAvvisi, mostraContatoreDisponibilita, nomeComune
 } from './avvisi-operativi.js';
+import { el as elemento } from './dom.js';
 
 const etichette = {
     CREATA: 'Creata', PRESA_IN_CARICO: 'Presa in carico', IN_PROGRAMMAZIONE: 'In programmazione',
@@ -25,12 +26,7 @@ function linkRichiesta(id, vista) {
     return '/richieste/' + encodeURIComponent(id) + '?da=' + vista;
 }
 
-export function elemento(tag, testo, classe) {
-    const nodo = document.createElement(tag);
-    if (testo != null) nodo.textContent = testo;
-    if (classe) nodo.className = classe;
-    return nodo;
-}
+export { el as elemento } from './dom.js';
 /** Titolo che apre il dettaglio: il suo overlay copre l'intera riga, le altre azioni restano sopra. */
 function titoloApribile(testo, href) {
     const nodo = elemento('a', testo, 'riga-apri');

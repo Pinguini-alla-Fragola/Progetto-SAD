@@ -1,17 +1,12 @@
 import { api } from './area-client.js';
 import { renderList, listRow } from './list-view.js';
 import { interruttoreDettaglio } from './riga-espandibile.js';
+import { el } from './dom.js';
 
 const audiences = { TUTTE_LE_OPT: 'Tutte le OPT', GRUPPO_OPT: 'Gruppo di OPT',
     TUTTI_GLI_OPERATORI: 'Tutti gli operatori', GRUPPO_OPERATORI: 'Gruppo di operatori', TUTTI: 'Tutti' };
 const formats = { 'application/pdf': 'PDF', 'image/png': 'PNG', 'image/jpeg': 'JPEG', 'text/plain': 'TXT' };
 
-function el(tag, text, className) {
-    const node = document.createElement(tag);
-    if (text != null) node.textContent = text;
-    if (className) node.className = className;
-    return node;
-}
 function button(text) {
     const node = el('button', text, 'btn btn-secondary btn-sm');
     node.type = 'button';

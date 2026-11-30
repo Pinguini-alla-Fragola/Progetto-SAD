@@ -1,14 +1,8 @@
 import { api } from './area-client.js';
 import { formattaDataOra } from './formato-data.js';
+import { el } from './dom.js';
 
 const byId = id => document.getElementById(id);
-
-function el(tag, testo, classe) {
-    const nodo = document.createElement(tag);
-    if (testo != null) nodo.textContent = testo;
-    if (classe) nodo.className = classe;
-    return nodo;
-}
 
 for (const link of document.querySelectorAll('a[data-vai]')) {
     link.addEventListener('click', evento => {

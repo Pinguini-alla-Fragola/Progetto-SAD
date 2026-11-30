@@ -3,18 +3,12 @@ import { leggiElenco, leggiMisurePerId, ricordaElenco } from './catalogo-condivi
 import { renderList, listRow } from './list-view.js';
 import { leggiRubricaAccount } from './rubrica-banco.js';
 import { confermaOperazione } from './conferma.js';
+import { el } from './dom.js';
 
 const URL_RUBRICA_OPT = '/api/utenze/rubrica?ruolo=OPT';
 
 let aggiornamentoCatalogoBanco = null;
 let aggiornamentoOptBanco = null;
-
-function el(tag, text, className) {
-    const node = document.createElement(tag);
-    if (text != null) node.textContent = String(text);
-    if (className) node.className = className;
-    return node;
-}
 
 function mostraEsito(nodo, testo, { errore = false, mostraLogin = false } = {}) {
     if (!nodo) return;

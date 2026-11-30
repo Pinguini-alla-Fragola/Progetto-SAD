@@ -3,6 +3,7 @@ import { api, ErroreHttp } from './area-client.js';
 import { renderList, listRow } from './list-view.js';
 import { ultimoTrimestreConcluso } from './periodo-monitoraggio.js';
 import { interruttoreDettaglio } from './riga-espandibile.js';
+import { el } from './dom.js';
 
 let prossimoDettaglio = 0;
 
@@ -15,13 +16,6 @@ function decodificaDettaglio(testo) {
     return JSON.parse(testo.replace(tokenNumericiOStringhe, token =>
         token.startsWith('"') ? token : '"' + token + '"'
     ));
-}
-
-function el(tag, text, className) {
-    const node = document.createElement(tag);
-    if (text != null) node.textContent = String(text);
-    if (className) node.className = className;
-    return node;
 }
 
 const formattaIstante = formattaDataOra;

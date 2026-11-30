@@ -1,6 +1,7 @@
 import { formattaDataOra } from './formato-data.js';
 import { api, ErroreHttp } from './area-client.js';
 import { communicationCards } from './communication-view.js';
+import { el } from './dom.js';
 
 const MESSAGGIO_RETE = 'Connessione non disponibile. Riprova tra poco.';
 const ATTESA_RICERCA_MS = 300;
@@ -10,13 +11,6 @@ const ALLEGATI = [['con', 'Con allegati'], ['senza', 'Senza allegati']];
 const RICEZIONE = [['da-confermare', 'Da confermare'], ['confermata', 'Confermata']];
 
 const formatoData = formattaDataOra;
-
-function el(tag, testo, classe) {
-    const nodo = document.createElement(tag);
-    if (testo != null) nodo.textContent = testo;
-    if (classe) nodo.className = classe;
-    return nodo;
-}
 
 function pulsante(testo, azione) {
     const nodo = el('button', testo, 'btn btn-secondary btn-sm');
