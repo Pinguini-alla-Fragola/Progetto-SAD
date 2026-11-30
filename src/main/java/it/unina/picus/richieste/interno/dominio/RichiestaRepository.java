@@ -1,6 +1,7 @@
 package it.unina.picus.richieste.interno.dominio;
 
 import java.util.List;
+import java.util.Collection;
 import java.util.Optional;
 import java.util.UUID;
 import java.time.Instant;
@@ -13,6 +14,9 @@ public interface RichiestaRepository {
 
     /** Cerca una pratica senza modificarla. */
     Optional<RichiestaDiMisura> cercaPerId(UUID id);
+
+    /** Cerca più pratiche in una sola lettura; gli identificativi sconosciuti sono ignorati. */
+    List<RichiestaDiMisura> cercaPerIds(Collection<UUID> ids);
 
     /**
      * Verifica l'esistenza di una pratica senza caricarne i dettagli.

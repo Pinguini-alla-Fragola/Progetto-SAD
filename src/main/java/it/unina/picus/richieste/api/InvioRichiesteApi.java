@@ -5,6 +5,7 @@ import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
 import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
@@ -71,4 +72,14 @@ public interface InvioRichiesteApi {
      * @see RichiesteApi#consultaRichiesta(IdentitaAutenticata, UUID)
      */
     RichiestaDettaglio consultaRichiesta(IdentitaAutenticata attore, UUID richiestaId);
+
+    /**
+     * Consulta più pratiche in una sola lettura, con le stesse regole di
+     * {@link #consultaRichiesta(IdentitaAutenticata, UUID)} applicate a ciascuna.
+     * Le pratiche inesistenti o non consultabili dall'attore sono omesse.
+     * @param attore identità verificata
+     * @param richiestaIds identificativi delle pratiche
+     * @return dettagli consultabili, nell'ordine degli identificativi richiesti
+     */
+    List<RichiestaDettaglio> consultaRichieste(IdentitaAutenticata attore, Collection<UUID> richiestaIds);
 }

@@ -9,7 +9,9 @@ import it.unina.picus.richieste.api.RisorsaRichiesteNonTrovataException;
 import it.unina.picus.richieste.interno.dominio.ContattiRepository;
 import jakarta.persistence.EntityManager;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Repository;
@@ -32,13 +34,23 @@ public class ContattiRepositoryJpa implements ContattiRepository {
 
     @Override
     public Optional<DettaglioContatto> cercaDettaglio(UUID id) {
-        return contatti.findOneById(id).map(contatto -> {
-            var richiesta = contatto.getRichiesta();
-            boolean rispondibile = contatto.getEsito() == EsitoContatto.IN_ATTESA
-                    && richiesta.getStato() == StatoRichiesta.PRESA_IN_CARICO;
-            return new DettaglioContatto(aDto(contatto), richiesta.getMisuraId(), contatto.getNomeMisura(),
-                    richiesta.getTipoDestinatario(), richiesta.getComuneCodice(), rispondibile);
-        });
+        return contatti.findOneById(id).map(ContattiRepositoryJpa::dettaglio);
+    }
+
+    @Override
+    public List<DettaglioContatto> cercaDettagli(Collection<UUID> ids) {
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        return contatti.findAllByIdIn(Set.copyOf(ids)).stream().map(ContattiRepositoryJpa::dettaglio).toList();
+    }
+
+    private static DettaglioContatto dettaglio(ContattoDisponibilitaJpa contatto) {
+        var richiesta = contatto.getRichiesta();
+        boolean rispondibile = contatto.getEsito() == EsitoContatto.IN_ATTESA
+                && richiesta.getStato() == StatoRichiesta.PRESA_IN_CARICO;
+        return new DettaglioContatto(aDto(contatto), richiesta.getMisuraId(), contatto.getNomeMisura(),
+                richiesta.getTipoDestinatario(), richiesta.getComuneCodice(), rispondibile);
     }
 
     @Override
