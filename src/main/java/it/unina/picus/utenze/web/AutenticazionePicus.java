@@ -45,7 +45,7 @@ class AutenticazionePicus implements AuthenticationProvider {
         limitatore.azzera(chiave);
 
         var autenticata = UsernamePasswordAuthenticationToken.authenticated(
-                new PrincipalePicus(identita.accountId(), identita.ruolo(), identita.versioneCredenziali()), null,
+                new PrincipalePicus(identita.accountId(), identita.ruolo()), null,
                 List.of(new SimpleGrantedAuthority("ROLE_" + identita.ruolo().name())));
         autenticata.setDetails(richiesta.getDetails());
         return autenticata;

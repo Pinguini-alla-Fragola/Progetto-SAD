@@ -11,12 +11,9 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import it.unina.picus.utenze.api.OperazioneUtenzaNonConsentitaException;
 import it.unina.picus.utenze.api.UtenzaNonTrovataException;
 import it.unina.picus.utenze.interno.applicazione.DatiOperatoreNonValidiException;
-import it.unina.picus.utenze.interno.applicazione.DatiOptNonValidiException;
-import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 /** Trasforma gli errori del modulo Utenze in risposte con messaggi controllati, senza mai i valori inseriti. */
-@RestControllerAdvice(assignableTypes = { OperatoriController.class, InvitiOperatoriController.class,
-        ProfiloOptController.class, AccountBancoController.class })
+@RestControllerAdvice(assignableTypes = { OperatoriController.class, InvitiOperatoriController.class })
 public class ErroriUtenze {
 
     /** Stessa forma degli errori degli altri moduli: elenca i campi da correggere. */
@@ -38,12 +35,7 @@ public class ErroriUtenze {
         return risposta(HttpStatus.CONFLICT, ex.getMessage(), Map.of());
     }
 
-    @ExceptionHandler(DatiOptNonValidiException.class)
-    public ResponseEntity<Errore> datiOptNonValidi(DatiOptNonValidiException ex) {
-        return risposta(HttpStatus.BAD_REQUEST, "Controlla i campi del modulo", Map.of(ex.getCampo(), ex.getMessage()));
-    }
-
-    @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})
+    @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<Errore> formatoNonValido() {
         return risposta(HttpStatus.BAD_REQUEST, "Formato dei dati non valido", Map.of());
     }

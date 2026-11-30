@@ -4,8 +4,6 @@ import it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione;
 import it.unina.picus.richieste.api.CoordinamentoRichiesteApi;
 import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
 import it.unina.picus.richieste.api.RichiesteApi;
-import it.unina.picus.richieste.api.ProposteAppuntamentoApi;
-import it.unina.picus.richieste.api.ProposteAppuntamentoApi.RecapitoReferente;
 import it.unina.picus.richieste.api.RichiesteApi.Candidato;
 import it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
@@ -30,17 +28,14 @@ import java.util.UUID;
 @RequestMapping(value = "/api", produces = MediaType.APPLICATION_JSON_VALUE)
 public class CoordinamentoRichiesteController {
     private final CoordinamentoRichiesteApi coordinamento;
-    private final ProposteAppuntamentoApi proposte;
 
     /**
      * Collega l’adattatore REST ai casi d’uso del Banco.
      *
      * @param coordinamento servizio di coordinamento e registrazione dell'esito
-     * @param proposte conferma di accordi da una proposta accettata
      */
-    public CoordinamentoRichiesteController(CoordinamentoRichiesteApi coordinamento, ProposteAppuntamentoApi proposte) {
+    public CoordinamentoRichiesteController(CoordinamentoRichiesteApi coordinamento) {
         this.coordinamento = coordinamento;
-        this.proposte = proposte;
     }
 
     @PostMapping("/richieste/{id}/presa-in-carico")
@@ -93,20 +88,6 @@ public class CoordinamentoRichiesteController {
         return coordinamento.consultaContattoBanco(attore, id, contattoId);
     }
 
-    @PostMapping("/richieste/{id}/contatti/{contattoId}/ritiro")
-    public ContattoDisponibilita ritira(IdentitaAutenticata attore, @PathVariable UUID id,
-            @PathVariable UUID contattoId, @RequestBody(required = false) CorpoJson corpo) {
-        if (corpo == null) {
-            return coordinamento.ritiraContatto(attore, id, contattoId, null);
-        }
-        var campi = corpo.campi();
-        if (campi == null || !Set.of("motivo").containsAll(campi.keySet())
-                || (campi.get("motivo") != null && !(campi.get("motivo") instanceof String))) {
-            throw nonValido("motivo", "Indica soltanto il motivo del ritiro");
-        }
-        return coordinamento.ritiraContatto(attore, id, contattoId, (String) campi.get("motivo"));
-    }
-
     @PostMapping("/contatti-disponibilita/{id}/assegnazione")
     public RichiestaSintesi assegna(IdentitaAutenticata attore, @PathVariable UUID id,
             @RequestBody(required = false) CorpoJson corpo) {
@@ -125,29 +106,7 @@ public class CoordinamentoRichiesteController {
      */
     @PostMapping(value = "/richieste/{id}/conferma", consumes = MediaType.APPLICATION_JSON_VALUE)
     public RichiestaDettaglio conferma(IdentitaAutenticata attore, @PathVariable UUID id, @RequestBody CorpoJson corpo) {
-        var campi = corpo.campi();
-        if (campi != null && campi.containsKey("propostaId")) {
-            UUID propostaId;
-            try {
-                if (!(campi.get("propostaId") instanceof String testo)) {
-                    throw new IllegalArgumentException();
-                }
-                propostaId = UUID.fromString(testo);
-                if (!propostaId.toString().equalsIgnoreCase(testo)) {
-                    throw new IllegalArgumentException();
-                }
-            } catch (IllegalArgumentException ex) {
-                throw nonValido("propostaId", "Indica l'identificativo della proposta accettata");
-            }
-            if (!Set.of("propostaId", "nomeReferente", "cognomeReferente", "telefonoReferente")
-                    .containsAll(campi.keySet())) {
-                throw nonValido("accordo", "Indica la proposta accettata e il recapito del referente");
-            }
-            return proposte.conferma(attore, id, propostaId, new RecapitoReferente(
-                    recapito(campi, "nomeReferente"), recapito(campi, "cognomeReferente"),
-                    recapito(campi, "telefonoReferente")));
-        }
-        return coordinamento.confermaAccordo(attore, id, AccordoJson.leggi(campi));
+        return coordinamento.confermaAccordo(attore, id, AccordoJson.leggi(corpo.campi()));
     }
 
     /**
@@ -164,14 +123,6 @@ public class CoordinamentoRichiesteController {
             @RequestBody(required = false) CorpoJson corpo) {
         verificaCorpoVuoto(corpo);
         return coordinamento.rifiutaRichiesta(attore, id);
-    }
-
-    private static String recapito(Map<String, Object> campi, String campo) {
-        Object valore = campi.get(campo);
-        if (valore == null || valore instanceof String) {
-            return (String) valore;
-        }
-        throw nonValido(campo, "Inserisci un valore testuale");
     }
 
     private static void verificaCorpoVuoto(CorpoJson corpo) {

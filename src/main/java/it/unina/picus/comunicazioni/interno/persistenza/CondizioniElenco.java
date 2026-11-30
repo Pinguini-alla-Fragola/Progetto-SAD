@@ -38,13 +38,7 @@ final class CondizioniElenco {
 
     /** Comunicazioni inviate: il filtro sulla ricezione non vale. */
     static CondizioniElenco perInviate(FiltroComunicazioni filtro) {
-        CondizioniElenco condizioni = new CondizioniElenco(INVIATE).comuni(filtro);
-        switch (filtro.genere()) {
-            case COMUNICAZIONI -> condizioni.daDove.append(" and c.tipo = 'LIBERA'");
-            case PROMEMORIA -> condizioni.daDove.append(" and c.tipo in ('PROMEMORIA_SCHEDE', 'PROMEMORIA_CONTEGGI')");
-            case QUALSIASI -> { }
-        }
-        return condizioni;
+        return new CondizioniElenco(INVIATE).comuni(filtro);
     }
 
     /** Comunicazioni ricevute da un account, sempre filtrate per quell'account. */

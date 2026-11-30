@@ -39,17 +39,7 @@ public class RichiestaJpa {
     private TipoDestinatario tipoDestinatario;
     @Column(columnDefinition = "text")
     private String description;
-    private Integer personeNucleo;
     private Instant inviataIl;
-    private Instant esitoRegistratoIl;
-
-    Instant dataEsito() {
-        return esitoRegistratoIl;
-    }
-
-    void registraDataEsito(Instant istante) {
-        esitoRegistratoIl = istante;
-    }
     @Enumerated(EnumType.STRING)
     private StatoRichiesta stato = StatoRichiesta.CREATA;
     private UUID riferimentoInvio;
@@ -74,7 +64,7 @@ public class RichiestaJpa {
     RichiestaDiMisura aDominio() {
         return new RichiestaDiMisura(id, titolareId, misuraId, tipoDestinatario,
                 comuneCodice, description, inviataIl, stato, erogatoreId,
-                accordo == null ? null : accordo.aDto(), riferimentoInvio, erogatoreAmbito, motivoAnnullamento, personeNucleo);
+                accordo == null ? null : accordo.aDto(), riferimentoInvio, erogatoreAmbito, motivoAnnullamento);
     }
 
     /** {@return identificativo della richiesta} */

@@ -16,15 +16,6 @@ public interface AvvisiOperativiApi {
      */
     void avvisaDisponibilita(UUID richiestaId, UUID contattoId, UUID destinatarioId);
 
-    /** Avvisa il destinatario del ritiro del contatto. */
-    void avvisaRitiroContatto(UUID richiestaId, UUID contattoId, UUID destinatarioId);
-
-    /** Avvisa il destinatario che il contatto non accetta più risposte. */
-    void avvisaRispostaTardiva(UUID richiestaId, UUID contattoId, UUID destinatarioId);
-
-    /** Avvisa l'altra parte di una proposta di appuntamento. */
-    void avvisaProposta(UUID richiestaId, UUID destinatarioId);
-
     /**
      * Elenca gli avvisi del solo account autenticato.
      * @param attore identità verificata del destinatario

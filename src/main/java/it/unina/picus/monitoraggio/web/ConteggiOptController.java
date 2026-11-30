@@ -40,15 +40,8 @@ class ConteggiOptController {
     }
 
     @GetMapping("/categorie")
-    List<CategoriaVoce> categorieAttive(@RequestParam(required = false) Integer anno,
-            @RequestParam(required = false) Integer trimestre) {
-        if (anno == null && trimestre == null) {
-            return monitoraggio.elencoCategorieAttive();
-        }
-        if (anno == null || trimestre == null) {
-            throw new IllegalArgumentException("Indica sia l'anno sia il trimestre");
-        }
-        return monitoraggio.elencoCategorieAttive(new Trimestre(anno, trimestre));
+    List<CategoriaVoce> categorieAttive() {
+        return monitoraggio.elencoCategorieAttive();
     }
 
     @PostMapping(value = "/conteggi-opt", consumes = MediaType.APPLICATION_JSON_VALUE)

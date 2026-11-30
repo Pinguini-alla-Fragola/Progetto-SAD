@@ -24,15 +24,7 @@ public record RichiestaDiMisura(
         UUID id, UUID titolareId, long misuraId, TipoDestinatario tipoDestinatario,
         String comuneCodice, String description, Instant inviataIl, StatoRichiesta stato,
         UUID erogatoreId, DettagliAccordo accordo, UUID riferimentoInvio, AmbitoErogazione erogatoreAmbito,
-        String motivoAnnullamento, Integer personeNucleo) {
-
-    public RichiestaDiMisura(UUID id, UUID titolareId, long misuraId, TipoDestinatario tipoDestinatario,
-            String comuneCodice, String description, Instant inviataIl, StatoRichiesta stato,
-            UUID erogatoreId, DettagliAccordo accordo, UUID riferimentoInvio, AmbitoErogazione erogatoreAmbito,
-            String motivoAnnullamento) {
-        this(id, titolareId, misuraId, tipoDestinatario, comuneCodice, description, inviataIl, stato,
-                erogatoreId, accordo, riferimentoInvio, erogatoreAmbito, motivoAnnullamento, null);
-    }
+        String motivoAnnullamento) {
 
     /**
      * Rappresenta una pratica priva di motivo di annullamento registrato.
@@ -60,8 +52,7 @@ public record RichiestaDiMisura(
     /** Crea la pratica nel solo stato ammesso all'invio. */
     public static RichiestaDiMisura inviata(UUID titolareId, DatiInvio dati, Instant istante, UUID riferimento) {
         return new RichiestaDiMisura(UUID.randomUUID(), titolareId, dati.misuraId(), dati.tipoDestinatario(),
-                dati.comuneCodice(), dati.description(), istante, StatoRichiesta.CREATA, null, null, riferimento, null,
-                null, dati.personeNucleo());
+                dati.comuneCodice(), dati.description(), istante, StatoRichiesta.CREATA, null, null, riferimento, null);
     }
 
     /** Esegue la presa in carico esplicita del Banco. */
@@ -135,20 +126,19 @@ public record RichiestaDiMisura(
         }
         return new RichiestaDiMisura(id, titolareId, misuraId, tipoDestinatario, comuneCodice, description,
                 inviataIl, StatoRichiesta.ANNULLATA, erogatoreId, accordo, riferimentoInvio, erogatoreAmbito,
-                RegoleAnnullamento.motivoDaRegistrare(motivo), personeNucleo);
+                RegoleAnnullamento.motivoDaRegistrare(motivo));
     }
 
     private RichiestaDiMisura transita(StatoRichiesta nuovoStato, UUID accountId,
             AmbitoErogazione ambito, DettagliAccordo dettagli) {
         return new RichiestaDiMisura(id, titolareId, misuraId, tipoDestinatario, comuneCodice, description,
-                inviataIl, nuovoStato, accountId, dettagli, riferimentoInvio, ambito, null, personeNucleo);
+                inviataIl, nuovoStato, accountId, dettagli, riferimentoInvio, ambito);
     }
 
     /** Confronta tutti i dati dell'invio, senza confondere richieste distinte con contenuto uguale. */
     public boolean stessoInvio(DatiInvio dati) {
         return misuraId == dati.misuraId() && tipoDestinatario == dati.tipoDestinatario()
                 && Objects.equals(comuneCodice, dati.comuneCodice())
-                && Objects.equals(description, dati.description())
-                && Objects.equals(personeNucleo, dati.personeNucleo());
+                && Objects.equals(description, dati.description());
     }
 }

@@ -5,7 +5,6 @@ import it.unina.picus.comunicazioni.api.AvvisiOperativiApi;
 import it.unina.picus.comunicazioni.api.DestinatariAvvisi;
 import it.unina.picus.shared.ControlloAccesso;
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.AvvisoOperativo;
-import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoAvviso;
 import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
 import jakarta.persistence.EntityManager;
 import org.springframework.stereotype.Repository;
@@ -33,22 +32,6 @@ public class AvvisiOperativiJpa implements AvvisiOperativiApi, AvvisiAnnullament
     @Override
     @Transactional
     public void avvisaDisponibilita(UUID richiestaId, UUID contattoId, UUID destinatarioId) {
-        registraAvvisoContatto(richiestaId, contattoId, destinatarioId, TipoAvviso.RICHIESTA_DISPONIBILITA);
-    }
-
-    @Override
-    @Transactional(propagation = Propagation.MANDATORY)
-    public void avvisaRitiroContatto(UUID richiestaId, UUID contattoId, UUID destinatarioId) {
-        registraAvvisoContatto(richiestaId, contattoId, destinatarioId, TipoAvviso.CONTATTO_RITIRATO);
-    }
-
-    @Override
-    @Transactional(propagation = Propagation.MANDATORY)
-    public void avvisaRispostaTardiva(UUID richiestaId, UUID contattoId, UUID destinatarioId) {
-        registraAvvisoContatto(richiestaId, contattoId, destinatarioId, TipoAvviso.RISPOSTA_TARDIVA);
-    }
-
-    private void registraAvvisoContatto(UUID richiestaId, UUID contattoId, UUID destinatarioId, TipoAvviso tipo) {
         if (richiestaId == null || contattoId == null || destinatarioId == null) {
             throw new IllegalArgumentException("Riferimenti dell'avviso obbligatori");
         }
@@ -58,11 +41,10 @@ public class AvvisiOperativiJpa implements AvvisiOperativiApi, AvvisiAnnullament
         entityManager.createNativeQuery("""
                 insert into comunicazioni_avvisi_operativi
                     (id, richiesta_id, contatto_id, destinatario_id, tipo, registrato_il)
-                values (:id, :richiesta, :contatto, :destinatario, :tipo, :istante)
+                values (:id, :richiesta, :contatto, :destinatario, 'RICHIESTA_DISPONIBILITA', :istante)
                 on conflict (contatto_id, tipo) do nothing
                 """).setParameter("id", UUID.randomUUID()).setParameter("richiesta", richiestaId)
                 .setParameter("contatto", contattoId).setParameter("destinatario", destinatarioId)
-                .setParameter("tipo", tipo.name())
                 .setParameter("istante", clock.instant()).executeUpdate();
     }
 
@@ -80,18 +62,6 @@ public class AvvisiOperativiJpa implements AvvisiOperativiApi, AvvisiAnnullament
                     """).setParameter("id", UUID.randomUUID()).setParameter("richiesta", richiestaId)
                     .setParameter("destinatario", destinatarioId).setParameter("istante", istante).executeUpdate();
         }
-    }
-
-    @Override
-    @Transactional(propagation = Propagation.MANDATORY)
-    public void avvisaProposta(UUID richiestaId, UUID destinatarioId) {
-        entityManager.createNativeQuery("""
-                insert into comunicazioni_avvisi_operativi
-                    (id, richiesta_id, destinatario_id, tipo, registrato_il)
-                values (:id, :richiesta, :destinatario, 'PROPOSTA_APPUNTAMENTO', :istante)
-                """).setParameter("id", UUID.randomUUID()).setParameter("richiesta", richiestaId)
-                .setParameter("destinatario", destinatarioId)
-                .setParameter("istante", clock.instant()).executeUpdate();
     }
 
     @Override

@@ -172,8 +172,7 @@ class ServizioCoordinamentoRichiesteTest {
             assertThat(candidati.getFirst().caricoAppuntamenti()).isEqualTo(4);
             verify(richieste, never()).cercaPerAggiornamento(any());
             verify(richieste, never()).aggiorna(any());
-            verify(contatti).storico(richiestaId);
-            verifyNoInteractions(avvisi);
+            verifyNoInteractions(contatti, avvisi);
         }
 
         @Test

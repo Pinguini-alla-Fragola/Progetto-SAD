@@ -77,7 +77,4 @@ public interface CoordinamentoRichiesteApi {
      * @see RichiesteApi#rifiutaRichiesta(IdentitaAutenticata, UUID)
      */
     RichiestaSintesi rifiutaRichiesta(IdentitaAutenticata attore, UUID richiestaId);
-    /** Ritira un contatto ancora in attesa e avvisa il destinatario. */
-    ContattoDisponibilita ritiraContatto(IdentitaAutenticata attore, UUID richiestaId,
-            UUID contattoId, String motivo);
 }

@@ -16,14 +16,7 @@ import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoDestinatari;
  * @param pagina numero della pagina, da zero
  */
 public record FiltroComunicazioni(String testo, TipoDestinatari destinatari, FiltroAllegati allegati,
-        FiltroRicezione ricezione, FiltroGenere genere, int pagina) {
-
-    public FiltroComunicazioni(String testo, TipoDestinatari destinatari, FiltroAllegati allegati,
-            FiltroRicezione ricezione, int pagina) {
-        this(testo, destinatari, allegati, ricezione, FiltroGenere.QUALSIASI, pagina);
-    }
-
-    public enum FiltroGenere { QUALSIASI, COMUNICAZIONI, PROMEMORIA }
+        FiltroRicezione ricezione, int pagina) {
 
     public static final int DIMENSIONE_PAGINA = 20;
     public static final int LUNGHEZZA_MAX_TESTO = 100;
@@ -34,7 +27,6 @@ public record FiltroComunicazioni(String testo, TipoDestinatari destinatari, Fil
         Objects.requireNonNull(testo, "testo");
         Objects.requireNonNull(allegati, "allegati");
         Objects.requireNonNull(ricezione, "ricezione");
-        Objects.requireNonNull(genere, "genere");
         if (pagina < 0 || pagina > PAGINA_MASSIMA) {
             throw new IllegalArgumentException("pagina fuori dai limiti");
         }

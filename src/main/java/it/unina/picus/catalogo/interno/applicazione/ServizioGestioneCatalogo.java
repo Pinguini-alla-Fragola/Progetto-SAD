@@ -62,12 +62,7 @@ public class ServizioGestioneCatalogo {
     @Transactional
     public Misura creaMisura(IdentitaAutenticata attore, DatiMisura dati) {
         RegoleAccessoCatalogo.verificaBanco(attore);
-        DatiMisura datiCreazione = dati;
-        if (dati != null && dati.codice() == null) {
-            datiCreazione = new DatiMisura(misure.prossimoCodice(), dati.nome(), dati.descrizione(),
-                    dati.erogabileADistanza());
-        }
-        MisuraDiCatalogo nuova = MisuraDiCatalogo.nuova(datiCreazione);
+        MisuraDiCatalogo nuova = MisuraDiCatalogo.nuova(dati);
         if (misure.esisteCodice(nuova.codice())) {
             throw new CodiceMisuraDuplicatoException();
         }

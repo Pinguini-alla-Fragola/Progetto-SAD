@@ -19,7 +19,7 @@ import it.unina.picus.comunicazioni.interno.dominio.RegolaAllegati;
  * Trasforma gli errori delle comunicazioni in risposte con messaggi controllati, senza mai i valori inseriti.
  * Il JSON illeggibile è già gestito per questo package dai gestori comuni.
  */
-@RestControllerAdvice(assignableTypes = {ComunicazioniController.class, ConsultazioneComunicazioniController.class, PromemoriaController.class})
+@RestControllerAdvice(assignableTypes = {ComunicazioniController.class, ConsultazioneComunicazioniController.class})
 public class ErroriComunicazioni {
 
     private static final String CONTROLLA_CAMPI = "Controlla i campi della comunicazione";

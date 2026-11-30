@@ -1,6 +1,5 @@
 package it.unina.picus.utenze.interno.persistenza;
 
-import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -23,12 +22,6 @@ public class AccountJpa {
     private String nome;
     private String ruolo;
     private String stato;
-    private Instant revocatoIl;
-    private long versioneCredenziali;
-
-    public Instant getRevocatoIl() { return revocatoIl; }
-
-    public long getVersioneCredenziali() { return versioneCredenziali; }
 
     protected AccountJpa() {
     }
@@ -50,7 +43,7 @@ public class AccountJpa {
         account.passwordHash = null;
         return account;
     }
-    public void revoca(Instant istante) {
+    public void revoca() {
         if (StatoUtenza.REVOCATO.name().equals(this.stato)) {
             throw new IllegalStateException("L'account è già stato revocato");
         }
@@ -59,27 +52,6 @@ public class AccountJpa {
             throw new IllegalStateException("Stato utenza non revocabile: " + this.stato);
         }
         this.stato = StatoUtenza.REVOCATO.name();
-        this.revocatoIl = istante;
-        versioneCredenziali++;
-    }
-
-    public void cambiaEmail(String nuovaEmail) {
-        email = Objects.requireNonNull(nuovaEmail);
-        versioneCredenziali++;
-    }
-
-    public void riattiva(boolean conNuovoInvito) {
-        if (!StatoUtenza.REVOCATO.name().equals(stato)) {
-            throw new IllegalStateException("Solo un account revocato può essere riattivato");
-        }
-        if (conNuovoInvito) {
-            passwordHash = null;
-            stato = StatoUtenza.IN_ATTESA_DI_ATTIVAZIONE.name();
-        } else {
-            stato = StatoUtenza.ATTIVO.name();
-        }
-        revocatoIl = null;
-        versioneCredenziali++;
     }
     public void attivaConPassword(String nuovoPasswordHash) {
         if (!StatoUtenza.IN_ATTESA_DI_ATTIVAZIONE.name().equals(this.stato)) {

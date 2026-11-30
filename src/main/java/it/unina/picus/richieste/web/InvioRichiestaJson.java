@@ -11,7 +11,7 @@ import java.util.UUID;
 
 /** Lista esplicita dei campi applicativi controllata prima di costruire il DTO. */
 final class InvioRichiestaJson {
-    private static final Set<String> CAMPI = Set.of("misuraId", "tipoDestinatario", "comuneCodice", "description", "personeNucleo");
+    private static final Set<String> CAMPI = Set.of("misuraId", "tipoDestinatario", "comuneCodice", "description");
 
     private InvioRichiestaJson() {}
 
@@ -47,14 +47,10 @@ final class InvioRichiestaJson {
         if (descrizione != null && !(descrizione instanceof String)) {
             errori.put("description", "Usa testo semplice senza identificativi degli assistiti");
         }
-        Object persone = corpo.get("personeNucleo");
-        if (persone != null && !(persone instanceof Integer)) {
-            errori.put("personeNucleo", "Indica un numero intero");
-        }
         if (!errori.isEmpty()) {
             throw new DatiRichiestaNonValidiException(errori);
         }
-        return new DatiInvio(misura, tipo, comune, (String) descrizione, (Integer) persone);
+        return new DatiInvio(misura, tipo, comune, (String) descrizione);
     }
 
     static UUID riferimento(String header) {

@@ -53,7 +53,7 @@ final class ValidazioneAccordo {
         return new AccordoInPresenza(dataOra, luogo, nome, cognome, telefono);
     }
 
-    static AccordoADistanza validaDistanza(AccordoADistanza accordo, Map<String, String> errori) {
+    private static AccordoADistanza validaDistanza(AccordoADistanza accordo, Map<String, String> errori) {
         Instant dataOra = validaData(accordo.dataOra(), errori);
         URI link = accordo.link();
         if (link == null || link.getHost() == null || link.getUserInfo() != null
@@ -64,7 +64,7 @@ final class ValidazioneAccordo {
         return new AccordoADistanza(dataOra, link);
     }
 
-    static Instant validaData(Instant data, Map<String, String> errori) {
+    private static Instant validaData(Instant data, Map<String, String> errori) {
         if (data == null || data.isBefore(PRIMA_DATA) || !data.isBefore(LIMITE_DATA)) {
             errori.put("dataOra", "Indica una data e un orario validi");
             return null;
@@ -72,7 +72,7 @@ final class ValidazioneAccordo {
         return data.truncatedTo(ChronoUnit.MICROS);
     }
 
-    static String testo(String valore, String campo, String etichetta, int limite, Map<String, String> errori) {
+    private static String testo(String valore, String campo, String etichetta, int limite, Map<String, String> errori) {
         String pulito = valore == null ? "" : valore.strip();
         if (pulito.isEmpty() || pulito.length() > limite || pulito.codePoints().anyMatch(Character::isISOControl)) {
             errori.put(campo, "Indica " + etichetta + " in testo semplice, fino a " + limite + " caratteri");

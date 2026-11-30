@@ -52,7 +52,7 @@ public interface AccountRepository extends JpaRepository<AccountJpa, UUID> {
     }
 
     @Modifying(flushAutomatically = true, clearAutomatically = true)
-    @Query("update AccountJpa a set a.passwordHash = :hash, a.versioneCredenziali = a.versioneCredenziali + 1 where a.id = :id")
+    @Query("update AccountJpa a set a.passwordHash = :hash where a.id = :id")
     int aggiornaHash(@Param("id") UUID id, @Param("hash") String hash);
 
     /**

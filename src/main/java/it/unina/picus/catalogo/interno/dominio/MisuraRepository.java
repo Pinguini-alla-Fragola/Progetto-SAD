@@ -11,9 +11,6 @@ import java.util.Optional;
  */
 public interface MisuraRepository {
 
-    /** Restituisce il prossimo codice numerico, serializzando la sua generazione. */
-    String prossimoCodice();
-
     /**
      * Restituisce tutte le misure censite, comprese quelle disattivate, ordinate per codice.
      *

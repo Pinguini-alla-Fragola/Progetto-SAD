@@ -15,13 +15,6 @@ public class ProfiloOptJpa {
     private String codiceStruttura;
     private String comuneCodice;
     private String codiceFiscale;
-    private String referente;
-
-    public void aggiornaReferente(String referente) {
-        this.referente = referente;
-    }
-
-    public String getReferente() { return referente; }
 
     protected ProfiloOptJpa() {
     }

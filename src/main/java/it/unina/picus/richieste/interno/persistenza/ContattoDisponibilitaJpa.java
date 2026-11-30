@@ -47,15 +47,6 @@ public class ContattoDisponibilitaJpa {
 
     @Column(nullable = false, length = 20)
     private String esito;
-    private Instant ritiratoIl;
-    @Column(length = 1000)
-    private String motivoRitiro;
-
-    void ritira(Instant istante, String motivo) {
-        aggiornaEsito(EsitoContatto.RITIRATO);
-        ritiratoIl = istante;
-        motivoRitiro = motivo;
-    }
 
     /** Costruttore riservato a JPA. */
     protected ContattoDisponibilitaJpa() {

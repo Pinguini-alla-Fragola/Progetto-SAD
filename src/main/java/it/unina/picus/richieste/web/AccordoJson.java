@@ -64,7 +64,7 @@ final class AccordoJson {
         }
     }
 
-    static String testo(Map<String, Object> corpo, String campo, Map<String, String> errori) {
+    private static String testo(Map<String, Object> corpo, String campo, Map<String, String> errori) {
         Object valore = corpo.get(campo);
         if (valore == null || valore instanceof String) {
             return (String) valore;
@@ -73,7 +73,7 @@ final class AccordoJson {
         return null;
     }
 
-    static Instant dataOra(Map<String, Object> corpo, Map<String, String> errori) {
+    private static Instant dataOra(Map<String, Object> corpo, Map<String, String> errori) {
         String valore = testo(corpo, "dataOra", errori);
         if (valore == null || valore.isBlank()) {
             return null;

@@ -67,7 +67,11 @@ public interface CatalogoApi extends ConsultazioneCatalogoApi, RicercaErogatoriA
     List<ErogatoreCompatibile> cercaErogatoriCompatibili(long misuraId, String comuneCodice);
 
     /**
-     * Crea una nuova misura attiva.
+     * Crea una nuova misura attiva con {@code POST /api/catalogo/misure}.
+     * Il Banco usa una sessione autenticata e CSRF. Se il corpo omette {@code codice}, il server
+     * assegna il successivo della serie M01, M02 e seguenti, includendo le misure disattivate.
+     * Con creazioni concorrenti i codici assegnati sono distinti. La risposta 201 contiene
+     * la misura con il codice assegnato. Un codice esplicito già in uso riceve 409.
      *
      * @param attore identità verificata del Banco di coordinamento
      * @param dati dati di catalogo della nuova misura
@@ -106,7 +110,7 @@ public interface CatalogoApi extends ConsultazioneCatalogoApi, RicercaErogatoriA
     /**
      * Dati aggiornabili di una misura.
      *
-     * @param codice codice della misura nel catalogo
+     * @param codice codice della misura nel catalogo, facoltativo in creazione
      * @param nome denominazione mostrata agli utenti
      * @param descrizione descrizione della misura
      * @param erogabileADistanza indica se la misura ammette l'erogazione a distanza

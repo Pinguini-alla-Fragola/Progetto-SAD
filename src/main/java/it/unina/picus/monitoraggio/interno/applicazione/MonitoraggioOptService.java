@@ -24,9 +24,7 @@ import it.unina.picus.monitoraggio.api.MonitoraggioApi.ConteggioOpt;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.VoceMisura;
 import it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoConteggi;
-import it.unina.picus.monitoraggio.interno.dominio.CategorieConteggiRendicontabili;
-import it.unina.picus.monitoraggio.interno.dominio.ConfigurazioneTrimestre;
-import it.unina.picus.monitoraggio.interno.dominio.ConfigurazioneTrimestreAssenteException;
+import it.unina.picus.monitoraggio.interno.persistenza.CategoriaMonitoraggioJpa;
 import it.unina.picus.monitoraggio.interno.persistenza.CategoriaMonitoraggioRepository;
 import it.unina.picus.monitoraggio.interno.persistenza.ConfigurazioneMonitoraggioJpa;
 import it.unina.picus.monitoraggio.interno.persistenza.ConfigurazioneMonitoraggioRepository;
@@ -42,7 +40,6 @@ public class MonitoraggioOptService implements ConteggiOptApi, ConsultazioneCont
     private final ConteggioOptRepository conteggiRepo;
     private final CategoriaMonitoraggioRepository categorieRepo;
     private final ConfigurazioneMonitoraggioRepository configRepo;
-    private final CategorieConteggiRendicontabili versioniCategorie;
     private final ConsultazioneCatalogoApi catalogo;
     private final UtenzeApi utenze;
     private final Clock clock;
@@ -53,11 +50,10 @@ public class MonitoraggioOptService implements ConteggiOptApi, ConsultazioneCont
             ConfigurazioneMonitoraggioRepository configRepo,
             ConsultazioneCatalogoApi catalogo,
             UtenzeApi utenze,
-            Optional<Clock> clock, CategorieConteggiRendicontabili versioniCategorie) {
+            Optional<Clock> clock) {
         this.conteggiRepo = conteggiRepo;
         this.categorieRepo = categorieRepo;
         this.configRepo = configRepo;
-        this.versioniCategorie = versioniCategorie;
         this.catalogo = catalogo;
         this.utenze = utenze;
         this.clock = clock.orElse(Clock.systemUTC());
@@ -69,24 +65,6 @@ public class MonitoraggioOptService implements ConteggiOptApi, ConsultazioneCont
         return categorieRepo.findByAttivaTrueOrderByCodiceAsc().stream()
                 .map(c -> new CategoriaVoce(c.getCodice(), c.getDescrizione()))
                 .toList();
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public List<CategoriaVoce> elencoCategorieAttive(Trimestre trimestre) {
-        return switch (versioniCategorie.perConteggiOpt(trimestre)) {
-            case ConfigurazioneTrimestre.Pubblicata p -> p.versione().voci().stream()
-                    .map(voce -> new CategoriaVoce(voce.codice(), voce.descrizione())).toList();
-            case ConfigurazioneTrimestre.LegacyProvvisoria l -> l.versione().voci().stream()
-                    .map(voce -> new CategoriaVoce(voce.codice(), voce.descrizione())).toList();
-            case ConfigurazioneTrimestre.NonConfigurata n -> {
-                if (!n.transitorioSenzaPubblicazioni()) {
-                    throw new ConfigurazioneTrimestreAssenteException(
-                            "Configurazione delle categorie OPT non pubblicata per il trimestre selezionato");
-                }
-                yield elencoCategorieAttive();
-            }
-        };
     }
 
     @Override
@@ -109,8 +87,8 @@ public class MonitoraggioOptService implements ConteggiOptApi, ConsultazioneCont
 
         Map<String, String> errori = new LinkedHashMap<>();
         Set<String> chiaviNelBatch = new HashSet<>();
-        Set<String> categorieAttive = elencoCategorieAttive(trimestre).stream()
-                .map(CategoriaVoce::codice)
+        Set<String> categorieAttive = categorieRepo.findByAttivaTrueOrderByCodiceAsc().stream()
+                .map(CategoriaMonitoraggioJpa::getCodice)
                 .collect(Collectors.toSet());
         Map<Long, Boolean> misureCache = new HashMap<>();
 

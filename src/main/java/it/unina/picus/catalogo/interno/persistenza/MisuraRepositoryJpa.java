@@ -37,16 +37,6 @@ public class MisuraRepositoryJpa implements MisuraRepository {
     }
 
     @Override
-    public String prossimoCodice() {
-        bloccaGenerazioneCodici();
-        String progressivo = (String) entityManager.createNativeQuery("""
-                select cast(coalesce(max(cast(substring(codice from 2) as numeric)), 0) + 1 as text)
-                from catalogo_misure where upper(codice) ~ '^M[0-9]+$'
-                """).getSingleResult();
-        return progressivo.length() == 1 ? "M0" + progressivo : "M" + progressivo;
-    }
-
-    @Override
     public List<MisuraDiCatalogo> trovaTutte() {
         return entityManager.createQuery(
                         "select m from MisuraJpa m order by m.codice, m.id", MisuraJpa.class)
@@ -86,7 +76,6 @@ public class MisuraRepositoryJpa implements MisuraRepository {
         if (misura.id() != null) {
             throw new IllegalArgumentException("Una nuova misura non deve avere un identificativo preesistente");
         }
-        bloccaGenerazioneCodici();
         MisuraJpa entita = MisuraJpa.nuova(misura);
         if (!eseguiConControlloUnicita(() -> {
             entityManager.persist(entita);
@@ -107,17 +96,11 @@ public class MisuraRepositoryJpa implements MisuraRepository {
         if (entita == null || !LockModeType.PESSIMISTIC_WRITE.equals(entityManager.getLockMode(entita))) {
             throw new IllegalStateException("Aggiornamento senza lock della misura");
         }
-        bloccaGenerazioneCodici();
         entita.aggiorna(misura);
         if (!eseguiConControlloUnicita(entityManager::flush)) {
             return Optional.empty();
         }
         return Optional.of(staccaEConverti(entita));
-    }
-
-    private void bloccaGenerazioneCodici() {
-        // Coordina l'assegnazione automatica con le scritture che accettano ancora un codice esplicito.
-        entityManager.createNativeQuery("select 1 from pg_advisory_xact_lock(6722302901)").getSingleResult();
     }
 
     private MisuraDiCatalogo staccaEConverti(MisuraJpa entita) {

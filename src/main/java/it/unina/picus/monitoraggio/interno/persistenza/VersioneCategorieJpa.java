@@ -58,10 +58,6 @@ public class VersioneCategorieJpa {
     /** Costruttore riservato a JPA. */
     protected VersioneCategorieJpa() {}
 
-    long revisione() {
-        return versioneRecord;
-    }
-
     VersioneCategorie aDominio() {
         List<VoceCategoriaVersione> vociDominio = voci.stream()
                 .map(VoceVersioneCategorieJpa::aDominio)

@@ -20,13 +20,6 @@ public interface ContattoDisponibilitaRepository extends JpaRepository<ContattoD
     /** Verifica sotto il lock della pratica se c'è già un contatto in attesa. */
     boolean existsByRichiesta_IdAndEsito(UUID richiestaId, String esito);
 
-    @Query("""
-            select count(c) from ContattoDisponibilitaJpa c
-            where c.erogatoreId = :erogatoreId and c.esito = 'IN_ATTESA'
-                and c.richiesta.stato = 'PRESA_IN_CARICO'
-            """)
-    long contaInAttesa(@Param("erogatoreId") UUID erogatoreId);
-
     /** Ordine persistente dei tentativi, anche quando due invii hanno lo stesso istante. */
     List<ContattoDisponibilitaJpa> findAllByRichiesta_IdOrderByOrdineInvioAsc(UUID richiestaId);
 

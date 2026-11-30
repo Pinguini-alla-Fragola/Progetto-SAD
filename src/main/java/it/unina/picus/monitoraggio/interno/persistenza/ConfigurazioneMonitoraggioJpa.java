@@ -22,11 +22,6 @@ public class ConfigurazioneMonitoraggioJpa {
 
     protected ConfigurazioneMonitoraggioJpa() {}
 
-    public void imposta(boolean abilitate, Instant scadenza) {
-        correzioniAbilitate = abilitate;
-        scadenzaCorrezioni = scadenza;
-    }
-
     public boolean isCorrezioniAbilitate() { return correzioniAbilitate; }
     public Instant getScadenzaCorrezioni() { return scadenzaCorrezioni; }
 }

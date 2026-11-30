@@ -104,24 +104,18 @@ class SecurityConfig {
                                 "/api/auth/recupera/conferma").permitAll()
                         .requestMatchers("/login", "/error", "/css/**", "/js/**", "/img/**", "/fonts/**", "/favicon.ico").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/opt", "/api/opt/*/revoca", "/api/opt/*/reinvia-invito", "/api/operatori/*/revoca",
-                                "/api/operatori/*/reinvia-invito", "/api/opt/*/riattivazione",
-                                "/api/operatori/*/riattivazione").hasRole("BANCO")
-                        .requestMatchers(HttpMethod.PUT, "/api/utenze/account/*/email").hasRole("BANCO")
-                        .requestMatchers("/api/opt/profilo", "/api/opt/profilo/referente").hasRole("OPT")
+                                "/api/operatori/*/reinvia-invito").hasRole("BANCO")
                         .requestMatchers(HttpMethod.POST, "/api/richieste").hasRole("OPT")
                         .requestMatchers(HttpMethod.GET, "/api/richieste/mie").hasRole("OPT")
                         .requestMatchers(HttpMethod.POST, "/api/opt/importazioni").hasRole("BANCO")
-                        .requestMatchers(HttpMethod.GET, "/api/contatti-disponibilita/*",
-                                "/api/contatti-disponibilita/in-attesa/conteggio", "/api/richieste/assegnate").hasAnyRole("OPT", "OPERATORE")
+                        .requestMatchers(HttpMethod.GET, "/api/contatti-disponibilita/*").hasAnyRole("OPT", "OPERATORE")
                         .requestMatchers(HttpMethod.POST, "/api/contatti-disponibilita/*/risposta").hasAnyRole("OPT", "OPERATORE")
                         .requestMatchers(HttpMethod.POST, "/api/richieste/*/presa-in-carico",
-                                "/api/richieste/*/contatti", "/api/richieste/*/contatti/*/ritiro",
-                                "/api/contatti-disponibilita/*/assegnazione",
+                                "/api/richieste/*/contatti", "/api/contatti-disponibilita/*/assegnazione",
                                 "/api/richieste/*/conferma", "/api/richieste/*/rifiuta").hasRole("BANCO")
-                        .requestMatchers(HttpMethod.GET, "/api/richieste/coda", "/api/richieste/archivio", "/api/richieste/*/candidati",
+                        .requestMatchers(HttpMethod.GET, "/api/richieste/coda", "/api/richieste/*/candidati",
                                 "/api/richieste/*/contatti", "/api/richieste/*/contatti/*").hasRole("BANCO")
                         // Monitoraggio conteggi trimestrali OPT (#43)
-                        .requestMatchers("/api/monitoraggio/tracciati/**").hasRole("BANCO")
                         .requestMatchers(HttpMethod.POST, "/api/monitoraggio/conteggi-opt").hasRole("OPT")
                         .requestMatchers(HttpMethod.GET, "/api/monitoraggio/conteggi-opt").hasAnyRole("OPT", "BANCO")
                         .requestMatchers(HttpMethod.GET, "/api/monitoraggio/categorie").hasAnyRole("OPT", "BANCO")
@@ -135,8 +129,7 @@ class SecurityConfig {
                                 "/api/catalogo/misure/*/disattivazione").hasRole("BANCO")
                         .requestMatchers(HttpMethod.PUT, "/api/catalogo/misure/*").hasRole("BANCO")
                         // Comunicazioni: il ruolo si controlla prima di leggere il modulo, allegati compresi.
-                        .requestMatchers(HttpMethod.POST, "/api/comunicazioni", "/api/comunicazioni/promemoria").hasRole("BANCO")
-                        .requestMatchers(HttpMethod.GET, "/api/comunicazioni/promemoria/destinatari").hasRole("BANCO")
+                        .requestMatchers(HttpMethod.POST, "/api/comunicazioni").hasRole("BANCO")
                         .requestMatchers(HttpMethod.GET, "/api/comunicazioni/inviate",
                                 "/api/comunicazioni/destinatari",
                                 "/api/comunicazioni/*/riscontri").hasRole("BANCO")
@@ -150,11 +143,6 @@ class SecurityConfig {
                                 "/api/monitoraggio/schede-operatore/mie").hasRole("OPERATORE")
                         .requestMatchers("/api/monitoraggio/schede-operatore/ricevute",
                                 "/api/monitoraggio/schede-operatore/ricevute/riepilogo").hasRole("BANCO")
-                        .requestMatchers(HttpMethod.PUT, "/api/monitoraggio/schede-operatore/*").hasRole("OPERATORE")
-                        .requestMatchers(HttpMethod.GET, "/api/monitoraggio/rettifiche").hasRole("BANCO")
-                        .requestMatchers(HttpMethod.PUT, "/api/monitoraggio/rettifiche/*").hasRole("BANCO")
-                        .requestMatchers(HttpMethod.GET, "/api/monitoraggio/rettifiche/SCHEDE/stato").hasRole("OPERATORE")
-                        .requestMatchers(HttpMethod.GET, "/api/monitoraggio/rettifiche/CONTEGGI/stato").hasRole("OPT")
                         .requestMatchers("/api/monitoraggio/schede-operatore/*").hasAnyRole("BANCO", "OPERATORE")
                         .anyRequest().authenticated())
                 .exceptionHandling(eccezioni -> eccezioni

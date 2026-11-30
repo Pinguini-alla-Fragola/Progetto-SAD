@@ -1,6 +1,5 @@
 package it.unina.picus.richieste.web;
 
-import it.unina.picus.richieste.api.ContattoRitiratoException;
 import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
 import it.unina.picus.richieste.api.RisorsaRichiesteNonTrovataException;
 import it.unina.picus.richieste.api.ConflittoRichiestaException;
@@ -32,12 +31,6 @@ public class ErroriRichieste {
     @ExceptionHandler(RisorsaRichiesteNonTrovataException.class)
     public ResponseEntity<Errore> nonTrovata() {
         return risposta(HttpStatus.NOT_FOUND, "Richiesta non trovata", Map.of());
-    }
-
-    @ExceptionHandler(ContattoRitiratoException.class)
-    public ResponseEntity<Errore> contattoRitirato(ContattoRitiratoException eccezione) {
-        return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body(new Errore("CONTATTO_RITIRATO", eccezione.getMessage(), Map.of()));
     }
 
     @ExceptionHandler(ConflittoRichiestaException.class)

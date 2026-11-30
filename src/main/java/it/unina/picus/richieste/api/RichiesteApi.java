@@ -233,14 +233,8 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
      * @param tipoDestinatario distingue una persona da un nucleo
      * @param comuneCodice codice del comune della richiesta
      * @param description testo semplice senza identificativi degli assistiti, oppure {@code null}
-     * @param personeNucleo numero facoltativo di persone interessate dalla misura
      */
-    record DatiInvio(long misuraId, TipoDestinatario tipoDestinatario, String comuneCodice, String description,
-                     Integer personeNucleo) {
-        public DatiInvio(long misuraId, TipoDestinatario tipoDestinatario, String comuneCodice, String description) {
-            this(misuraId, tipoDestinatario, comuneCodice, description, null);
-        }
-    }
+    record DatiInvio(long misuraId, TipoDestinatario tipoDestinatario, String comuneCodice, String description) {}
 
     /**
      * Riga della coda o degli elenchi delle richieste.
@@ -264,7 +258,6 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
      * @param description descrizione riservata a titolare e Banco, oppure {@code null} se assente o riservata
      * @param erogatoreAssegnatoId account assegnato, oppure {@code null} prima dell'assegnazione
      * @param accordo dettagli della conferma, se acquisiti, anche dopo annullamento, altrimenti {@code null}
-     * @param personeNucleo conteggio facoltativo visibile al Banco e alla OPT titolare
      */
     record RichiestaDettaglio(
             RichiestaSintesi richiesta,
@@ -273,13 +266,7 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
             String comuneCodice,
             String description,
             UUID erogatoreAssegnatoId,
-            DettagliAccordo accordo,
-            Integer personeNucleo) {
-        public RichiestaDettaglio(RichiestaSintesi richiesta, UUID titolareId, TipoDestinatario tipoDestinatario,
-                String comuneCodice, String description, UUID erogatoreAssegnatoId, DettagliAccordo accordo) {
-            this(richiesta, titolareId, tipoDestinatario, comuneCodice, description, erogatoreAssegnatoId, accordo, null);
-        }
-    }
+            DettagliAccordo accordo) {}
 
     /**
      * Candidato presentato al Banco per una specifica opzione compatibile.
@@ -374,7 +361,7 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
         DISPONIBILE,
         /** L'erogatore ha declinato il contatto. */
         NON_DISPONIBILE,
-        /** Il Banco ha ritirato il contatto prima di ricevere una risposta. */
+        /** Il Banco ha ritirato il contatto prima di ricevere la risposta. */
         RITIRATO
     }
 }

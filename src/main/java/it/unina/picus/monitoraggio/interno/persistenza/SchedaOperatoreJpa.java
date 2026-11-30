@@ -33,8 +33,6 @@ public class SchedaOperatoreJpa {
     private int anno;
     private int trimestre;
     private Instant inviataIl;
-    private int versione = 1;
-    private Instant rettificataIl;
     @Column(length = 16)
     private String versioneTracciato;
     @Column(name = "versione_categorie_id")
@@ -67,7 +65,7 @@ public class SchedaOperatoreJpa {
     /** Converte l'invio già validato in un'entità da inserire. */
     SchedaOperatoreJpa(SchedaOperatore scheda, UUID versioneCategorieId) {
         SchedaSintesi sintesi = scheda.sintesi();
-
+        DatiSchedaOperatore dati = scheda.dati();
         id = sintesi.id();
         operatoreId = sintesi.operatoreId();
         anno = sintesi.trimestre().anno();
@@ -75,16 +73,6 @@ public class SchedaOperatoreJpa {
         inviataIl = sintesi.inviataIl();
         versioneTracciato = TracciatoSchedaOperatore.VERSIONE;
         this.versioneCategorieId = versioneCategorieId;
-        aggiornaDati(scheda.dati());
-    }
-
-    void rettifica(DatiSchedaOperatore dati, Instant istante) {
-        aggiornaDati(dati);
-        versione++;
-        rettificataIl = istante;
-    }
-
-    private void aggiornaDati(DatiSchedaOperatore dati) {
         nome = dati.nome();
         cognome = dati.cognome();
         luogoNascita = dati.luogoNascita();
@@ -97,7 +85,6 @@ public class SchedaOperatoreJpa {
         scalaOre = ore.scale();
         costoOrarioLordo = dati.costoOrarioLordo();
         scalaCostoOrarioLordo = costoOrarioLordo.scale();
-        conteggi.clear();
         conteggi.putAll(dati.conteggi());
     }
 
@@ -111,12 +98,12 @@ public class SchedaOperatoreJpa {
         var dati = new DatiSchedaOperatore(nome, cognome, luogoNascita, dataNascita, codiceFiscale,
                 qualifica, tipologiaContratto, areaLivello, ore.setScale(scalaOre),
                 costoOrarioLordo.setScale(scalaCostoOrarioLordo), conteggi);
-        return new SchedaOperatore(sintesi(), dati, versione, rettificataIl);
+        return new SchedaOperatore(sintesi(), dati);
     }
 
-    /** Proietta l'ultima versione accettata ai fini del riepilogo. */
+    /** Proietta il primo invio conservando tutti i conteggi originariamente dichiarati. */
     VersioneInviata aVersioneInviata() {
-        return new VersioneInviata(sintesi(), versione, conteggi);
+        return new VersioneInviata(sintesi(), 1, conteggi);
     }
 
     private SchedaSintesi sintesi() {

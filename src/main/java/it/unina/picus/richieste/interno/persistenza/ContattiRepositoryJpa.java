@@ -51,13 +51,6 @@ public class ContattiRepositoryJpa implements ContattiRepository {
     }
 
     @Override
-    public ContattoDisponibilita registraRitiro(UUID id, Instant ritiratoIl, String motivo) {
-        var contatto = contatti.findById(id).orElseThrow(RisorsaRichiesteNonTrovataException::new);
-        contatto.ritira(ritiratoIl, motivo);
-        return aDto(contatto);
-    }
-
-    @Override
     public List<ContattoDisponibilita> storico(UUID richiestaId) {
         return contatti.findAllByRichiesta_IdOrderByOrdineInvioAsc(richiestaId).stream()
                 .map(ContattiRepositoryJpa::aDto).toList();
@@ -66,11 +59,6 @@ public class ContattiRepositoryJpa implements ContattiRepository {
     @Override
     public boolean inAttesa(UUID richiestaId) {
         return contatti.existsByRichiesta_IdAndEsito(richiestaId, EsitoContatto.IN_ATTESA.name());
-    }
-
-    @Override
-    public long contaInAttesa(UUID erogatoreId) {
-        return contatti.contaInAttesa(erogatoreId);
     }
 
     @Override

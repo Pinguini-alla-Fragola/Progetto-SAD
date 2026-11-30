@@ -1,8 +1,6 @@
 package it.unina.picus.richieste.web;
 
 import it.unina.picus.richieste.api.InvioRichiesteApi;
-import it.unina.picus.richieste.api.InvioRichiesteApi.FiltroArchivio;
-import it.unina.picus.richieste.api.InvioRichiesteApi.PaginaArchivio;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
 import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
@@ -15,7 +13,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
@@ -52,19 +49,6 @@ public class RichiesteController {
     @GetMapping
     public List<RichiestaSintesi> elenco(IdentitaAutenticata attore) {
         return attore.ruolo() == RuoloUtente.BANCO ? richieste.codaBanco(attore) : richieste.elencoRichiesteOpt(attore);
-    }
-
-    @GetMapping("/archivio")
-    public PaginaArchivio archivio(IdentitaAutenticata attore, @RequestParam(required = false) String testo,
-            @RequestParam(required = false) String esito, @RequestParam(required = false) String da,
-            @RequestParam(required = false) String a, @RequestParam(required = false) String pagina,
-            @RequestParam(required = false) String dimensione) {
-        return richieste.archivioBanco(attore, new FiltroArchivio(testo, esito, da, a, pagina, dimensione));
-    }
-
-    @GetMapping("/assegnate")
-    public List<RichiestaSintesi> assegnate(IdentitaAutenticata attore) {
-        return richieste.elencoAssegnazioni(attore);
     }
 
     @GetMapping("/{id}")

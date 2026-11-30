@@ -1,6 +1,5 @@
 package it.unina.picus.monitoraggio.interno.persistenza;
 
-import it.unina.picus.monitoraggio.api.MonitoraggioApi.DatiSchedaOperatore;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.SchedaOperatore;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.SchedaSintesi;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
@@ -8,7 +7,6 @@ import it.unina.picus.monitoraggio.interno.dominio.ArchivioSchedeOperatore;
 import it.unina.picus.monitoraggio.interno.dominio.ArchivioSchedeRendicontabili;
 import it.unina.picus.monitoraggio.interno.dominio.SchedaGiaInviataException;
 import jakarta.persistence.EntityManager;
-import jakarta.persistence.LockModeType;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Repository;
@@ -56,21 +54,6 @@ public class ArchivioSchedeJpa implements ArchivioSchedeOperatore, ArchivioSched
             }
             throw ex;
         }
-    }
-
-    @Override
-    public Optional<SchedaOperatore> rettifica(UUID id, DatiSchedaOperatore dati, Instant istante,
-            Consumer<SchedaOperatore> verifica) {
-        return Optional.ofNullable(entita.find(SchedaOperatoreJpa.class, id, LockModeType.PESSIMISTIC_WRITE))
-                .map(scheda -> {
-                    var precedente = scheda.aScheda();
-                    verifica.accept(precedente);
-                    if (precedente.dati().equals(dati)) {
-                        return precedente;
-                    }
-                    scheda.rettifica(dati, istante);
-                    return scheda.aScheda();
-                });
     }
 
     /** {@inheritDoc} */

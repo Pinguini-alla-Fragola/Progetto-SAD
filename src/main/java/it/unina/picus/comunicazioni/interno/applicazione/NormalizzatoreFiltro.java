@@ -7,7 +7,6 @@ import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoDestinatari;
 import it.unina.picus.comunicazioni.interno.dominio.Errori;
 import it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni;
 import it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni.FiltroAllegati;
-import it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni.FiltroGenere;
 import it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni.FiltroRicezione;
 
 /**
@@ -46,14 +45,11 @@ final class NormalizzatoreFiltro {
                 errori);
         FiltroRicezione ricezione = scelta(valori.ricezione(), RICEZIONE, FiltroRicezione.QUALSIASI,
                 CAMPO_RICEZIONE, errori);
-        FiltroGenere genere = scelta(valori.genere(),
-                Map.of("comunicazioni", FiltroGenere.COMUNICAZIONI, "promemoria", FiltroGenere.PROMEMORIA),
-                FiltroGenere.QUALSIASI, "genere", errori);
         int pagina = pagina(valori.pagina(), errori);
         if (!errori.vuoto()) {
             throw new DatiComunicazioneNonValidiException(errori.perCampo());
         }
-        return new FiltroComunicazioni(testo, destinatari, allegati, ricezione, genere, pagina);
+        return new FiltroComunicazioni(testo, destinatari, allegati, ricezione, pagina);
     }
 
     private static String testo(String valore, Errori errori) {

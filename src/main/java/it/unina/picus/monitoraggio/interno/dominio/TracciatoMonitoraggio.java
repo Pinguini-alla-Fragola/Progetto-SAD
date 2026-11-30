@@ -6,9 +6,7 @@ import java.util.Objects;
 /** Tracciato di monitoraggio gestito con versioni immutabili per trimestre (#181, #41). */
 public enum TracciatoMonitoraggio {
     /** Tracciato della scheda personale degli operatori del Banco. */
-    TM_OP_01("TM-OP-01"),
-    /** Tracciato dei conteggi trimestrali delle OPT. */
-    TM_OPT_01("TM-OPT-01");
+    TM_OP_01("TM-OP-01");
 
     private final String codice;
 
@@ -36,6 +34,6 @@ public enum TracciatoMonitoraggio {
         return Arrays.stream(values())
                 .filter(v -> Objects.equals(v.codice, normalizzato))
                 .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Tracciato non valido"));
+                .orElseThrow(() -> new IllegalArgumentException("Tracciato non valido: " + normalizzato));
     }
 }

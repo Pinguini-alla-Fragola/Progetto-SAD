@@ -6,8 +6,8 @@ import java.util.UUID;
 
 import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
 
-/** Identità e revisione delle credenziali conservate nella sessione HTTP. */
-record PrincipalePicus(UUID accountId, RuoloUtente ruolo, long versioneCredenziali) implements Principal, Serializable {
+/** Identità conservata nella sessione HTTP: solo ID e ruolo, nessun dato personale né credenziale. */
+record PrincipalePicus(UUID accountId, RuoloUtente ruolo) implements Principal, Serializable {
 
     @Override
     public String getName() {

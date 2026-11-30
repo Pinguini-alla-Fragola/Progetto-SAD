@@ -110,13 +110,8 @@ public interface UtenzeApi {
      *
      * @param accountId identificativo dell'account autenticato
      * @param ruolo ruolo verificato
-     * @param versioneCredenziali revisione associata al login che ha aperto la sessione
      */
-    record IdentitaAutenticata(UUID accountId, RuoloUtente ruolo, long versioneCredenziali) {
-        public IdentitaAutenticata(UUID accountId, RuoloUtente ruolo) {
-            this(accountId, ruolo, 0);
-        }
-    }
+    record IdentitaAutenticata(UUID accountId, RuoloUtente ruolo) {}
 
     /**
      * Riferimento minimo a un account, utilizzabile nelle selezioni e negli storici.

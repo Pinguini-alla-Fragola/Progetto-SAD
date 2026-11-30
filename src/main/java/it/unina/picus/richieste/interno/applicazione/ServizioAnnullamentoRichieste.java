@@ -12,7 +12,6 @@ import it.unina.picus.richieste.interno.dominio.RichiestaRepository;
 import it.unina.picus.utenze.api.UtenzeApi;
 import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
 import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
-import java.time.Clock;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
@@ -26,7 +25,6 @@ public class ServizioAnnullamentoRichieste {
     private final InvioRichiesteApi consultazione;
     private final UtenzeApi utenze;
     private final AvvisiAnnullamentoApi avvisi;
-    private final Clock clock;
 
     /**
      * Collega il comando alle porte usate per leggere, aggiornare e notificare la richiesta.
@@ -35,15 +33,13 @@ public class ServizioAnnullamentoRichieste {
      * @param consultazione proiezione della richiesta per l'account autorizzato
      * @param utenze risoluzione dell'account di coordinamento del Banco
      * @param avvisi scrittura degli avvisi operativi
-     * @param clock orologio dell'esito
      */
     public ServizioAnnullamentoRichieste(RichiestaRepository richieste, InvioRichiesteApi consultazione,
-            UtenzeApi utenze, AvvisiAnnullamentoApi avvisi, Clock clock) {
+            UtenzeApi utenze, AvvisiAnnullamentoApi avvisi) {
         this.richieste = richieste;
         this.consultazione = consultazione;
         this.utenze = utenze;
         this.avvisi = avvisi;
-        this.clock = clock;
     }
 
     /**
@@ -83,7 +79,6 @@ public class ServizioAnnullamentoRichieste {
         var annullata = richiesta.annulla(motivo);
         if (!annullata.equals(richiesta)) {
             richieste.aggiorna(annullata);
-            richieste.registraDataEsito(richiestaId, clock.instant());
             avvisi.avvisaAnnullamento(richiestaId, destinatari(soggetti));
         }
         return consultazione.consultaRichiesta(attore, richiestaId).richiesta();
