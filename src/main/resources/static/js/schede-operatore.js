@@ -2,6 +2,7 @@ import { formattaDataOra } from './formato-data.js';
 import { api, ErroreHttp } from './area-client.js';
 import { renderList, listRow } from './list-view.js';
 import { ultimoTrimestreConcluso } from './periodo-monitoraggio.js';
+import { interruttoreDettaglio } from './riga-espandibile.js';
 
 let prossimoDettaglio = 0;
 
@@ -320,14 +321,9 @@ export function initSchedeOperatore() {
                 pair.append(el('dt', 'Inviata il'), dd);
                 metriche.append(pair);
 
-                const toggle = el('button', 'Apri scheda', 'btn btn-secondary btn-sm');
-                toggle.type = 'button';
-
                 const detail = el('div', null, 'record-details');
                 detail.id = `operatore-scheda-dettaglio-${++prossimoDettaglio}`;
                 detail.hidden = true;
-                toggle.setAttribute('aria-controls', detail.id);
-                toggle.setAttribute('aria-expanded', 'false');
 
                 let dettaglioInCorso = false;
                 const caricaDettaglio = async () => {
@@ -366,13 +362,8 @@ export function initSchedeOperatore() {
                     }
                 };
 
-                toggle.addEventListener('click', () => {
-                    detail.hidden = !detail.hidden;
-                    toggle.textContent = detail.hidden ? 'Apri scheda' : 'Chiudi scheda';
-                    toggle.setAttribute('aria-expanded', String(!detail.hidden));
-                    if (!detail.hidden && !dettagliCache.has(sintesi.id)) {
-                        caricaDettaglio();
-                    }
+                const toggle = interruttoreDettaglio(detail, `scheda ${periodoTesto}`, () => {
+                    if (!dettagliCache.has(sintesi.id)) caricaDettaglio();
                 });
 
                 heading.append(identita, metriche, toggle);

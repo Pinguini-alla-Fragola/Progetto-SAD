@@ -229,10 +229,10 @@ test('mostra omonimi senza email, Long.MAX_VALUE nel dettaglio da JSON grezzo, z
     assert.match(ui.totali.textContent, /9007199254740993/);
     assert.match(ui.totali.textContent, /minori0/);
 
-    const toggles = ui.lista.querySelectorAll('button').filter(b => b.textContent === 'Apri scheda');
+    const toggles = ui.lista.querySelectorAll('button').filter(b => b.textContent === 'Apri');
     assert.equal(toggles.length, 4);
     await toggles[0].dispatch('click');
-    assert.equal(toggles[0].textContent, 'Chiudi scheda');
+    assert.equal(toggles[0].textContent, 'Chiudi');
     const detailTxt = ui.lista.textContent;
     assert.match(detailTxt, /RSSMRA85A01F839K/);
     assert.match(detailTxt, /donne9223372036854775807/);
@@ -294,7 +294,7 @@ test('scarta risposte tardive di riepilogo e dettaglio al cambio periodo e gesti
     assert.doesNotMatch(ui.totali.textContent, /999/);
     assert.match(ui.lista.textContent, /Account revocato/);
 
-    const toggle = ui.lista.querySelectorAll('button').find(b => b.textContent === 'Apri scheda');
+    const toggle = ui.lista.querySelectorAll('button').find(b => b.textContent === 'Apri');
     const articolo = ui.lista.querySelectorAll('.report-record')[0];
     const dettaglioObsoleto = toggle.dispatch('click');
     ui.trimIn.value = '3';

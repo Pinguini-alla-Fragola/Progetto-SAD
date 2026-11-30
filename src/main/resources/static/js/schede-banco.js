@@ -2,6 +2,7 @@ import { formattaDataOra } from './formato-data.js';
 import { api } from './area-client.js';
 import { renderList, listRow } from './list-view.js';
 import { leggiRubricaAccount } from './rubrica-banco.js';
+import { interruttoreDettaglio } from './riga-espandibile.js';
 
 const TIPOLOGIE = {
     INTERNO_BANCO: 'Interno del Banco',
@@ -170,14 +171,9 @@ export function initSchedeBanco() {
             invioPair.append(el('dt', 'Inviata il'), ddInvio);
             metriche.append(invioPair);
 
-            const toggle = el('button', 'Apri scheda', 'btn btn-secondary btn-sm');
-            toggle.type = 'button';
-
             const detail = el('div', null, 'record-details');
             detail.id = `scheda-dettaglio-${++prossimoDettaglio}`;
             detail.hidden = true;
-            toggle.setAttribute('aria-controls', detail.id);
-            toggle.setAttribute('aria-expanded', 'false');
 
             let caricamentoInCorso = false;
             const caricaDettaglio = async () => {
@@ -216,14 +212,8 @@ export function initSchedeBanco() {
                 }
             };
 
-            toggle.addEventListener('click', () => {
-                detail.hidden = !detail.hidden;
-                toggle.textContent = detail.hidden ? 'Apri scheda' : 'Chiudi scheda';
-                toggle.setAttribute('aria-expanded', String(!detail.hidden));
-                if (!detail.hidden && !dettagliCache.has(sintesi.id)) {
-                    return caricaDettaglio();
-                }
-            });
+            const toggle = interruttoreDettaglio(detail, `scheda di ${nomeOperatore}`,
+                () => dettagliCache.has(sintesi.id) ? undefined : caricaDettaglio());
 
             heading.append(identita, metriche, toggle);
             articolo.append(heading, detail);

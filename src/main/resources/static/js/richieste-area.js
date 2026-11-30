@@ -31,6 +31,12 @@ export function elemento(tag, testo, classe) {
     if (classe) nodo.className = classe;
     return nodo;
 }
+/** Titolo che apre il dettaglio: il suo overlay copre l'intera riga, le altre azioni restano sopra. */
+function titoloApribile(testo, href) {
+    const nodo = elemento('a', testo, 'riga-apri');
+    nodo.href = href;
+    return nodo;
+}
 export function link(testo, href) {
     const nodo = elemento('a', testo, 'btn btn-secondary btn-sm');
     nodo.href = href;
@@ -110,7 +116,7 @@ export async function caricaRichieste(area) {
         const dati = await api(area === 'banco' ? '/banco/richieste/coda' : '/api/richieste/mie');
         const richieste = area === 'banco' ? dati.map(r => ({ ...r.richiesta, optRichiedente: r.optRichiedente, comune: r.comune })) : dati;
         return richieste.map(r => {
-            const azioni = [link('Dettaglio', linkRichiesta(r.id, area === 'banco' ? 'coda' : 'mie'))];
+            const azioni = [];
             if (area === 'banco') {
                 if (r.stato === 'CREATA') azioni.unshift(pulsante('Prendi in carico', async () => {
                     await api('/api/richieste/' + r.id + '/presa-in-carico', { method: 'POST' });
@@ -118,13 +124,13 @@ export async function caricaRichieste(area) {
                     document.getElementById('area-esito').textContent = 'Richiesta presa in carico.';
                 }, document.getElementById('area-esito'), () => confermaPresaInCarico(r.nomeMisura, r.optRichiedente)));
             }
-            return rigaRichiesta(r, azioni, area === 'banco');
+            return rigaRichiesta(r, azioni, area === 'banco', linkRichiesta(r.id, area === 'banco' ? 'coda' : 'mie'));
         });
     }, area === 'banco' ? 'La coda è vuota. Le nuove richieste delle OPT compariranno qui.'
         : 'Non hai ancora inviato richieste. Seleziona «Nuova richiesta» per iniziare.', ['stato'], {
             searchLabel: area === 'banco' ? 'Cerca misura o OPT' : 'Cerca una richiesta',
             placeholder: area === 'banco' ? 'Misura, organizzazione o comune' : 'Misura o stato',
-            columns: area === 'banco' ? ['Misura', 'OPT richiedente', 'Stato', 'Invio', 'Azioni'] : ['Misura', 'Stato', 'Invio', 'Azioni'],
+            columns: area === 'banco' ? ['Misura', 'OPT richiedente', 'Stato', 'Invio', 'Azioni'] : ['Misura', 'Stato', 'Invio'],
             sort: {
                 initial: area === 'banco' ? 'meno-recenti' : 'recenti',
                 options: [{ value: 'meno-recenti', label: 'Ordine di arrivo' }, { value: 'recenti', label: 'Più recenti' }],
@@ -133,7 +139,7 @@ export async function caricaRichieste(area) {
         });
 }
 
-function rigaRichiesta(r, azioni, banco) {
+function rigaRichiesta(r, azioni, banco, href) {
     const nodo = elemento('article', null, 'request-row' + (banco ? '' : ' request-row-own'));
     nodo.dataset.richiestaId = r.id;
     const campo = (label, valore, classe) => {
@@ -142,7 +148,7 @@ function rigaRichiesta(r, azioni, banco) {
         return box;
     };
     const misura = elemento('div');
-    misura.append(elemento('strong', r.nomeMisura || 'Nome della misura non disponibile'));
+    misura.append(titoloApribile(r.nomeMisura || 'Nome della misura non disponibile', href));
     if (r.comune) misura.append(elemento('span', r.comune, 'picus-meta'));
     nodo.append(campo('Misura', misura, 'request-measure'));
     if (banco) nodo.append(campo('OPT richiedente', elemento('strong', r.optRichiedente || 'OPT non disponibile'), 'request-organization'));
@@ -152,9 +158,11 @@ function rigaRichiesta(r, azioni, banco) {
     orario.dateTime = r.inviataIl;
     orario.textContent = formattaDataOra(r.inviataIl);
     nodo.append(campo('Data e ora', orario, 'request-date'));
-    const controlli = elemento('div', null, 'picus-actions request-actions');
-    controlli.append(...azioni);
-    nodo.append(controlli);
+    if (azioni.length || banco) {
+        const controlli = elemento('div', null, 'picus-actions request-actions');
+        controlli.append(...azioni);
+        nodo.append(controlli);
+    }
     return listRow(nodo, { filters: { stato: r.stato }, data: r });
 }
 let aggiornamentoDisponibilita;
@@ -283,7 +291,9 @@ export async function caricaAvvisiAnnullamento() {
             const nodo = elemento('article', null, 'picus-list-row availability-row');
             const riepilogo = elemento('div');
             const titolo = dettaglio?.richiesta.nomeMisura || 'Richiesta annullata';
-            riepilogo.append(elemento('strong', titolo));
+            riepilogo.append(dettaglio
+                ? titoloApribile(titolo, linkRichiesta(avviso.richiestaId, 'avvisi'))
+                : elemento('strong', titolo));
             if (dettaglio) {
                 const comune = nomeComune(dettaglio.comuneCodice, comuni);
                 const testo = dettaglio.richiesta.nomeMisura ? ['Richiesta annullata', comune].join(' · ') : comune;
@@ -295,7 +305,6 @@ export async function caricaAvvisiAnnullamento() {
             }
             riepilogo.append(oraAvviso(avviso));
             nodo.append(riepilogo);
-            if (dettaglio) nodo.append(link('Apri richiesta', linkRichiesta(avviso.richiestaId, 'avvisi')));
             return listRow(nodo);
         });
     }, 'Non hai ricevuto avvisi di annullamento.', [], { searchLabel: 'Cerca negli avvisi' });

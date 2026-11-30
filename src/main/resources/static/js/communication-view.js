@@ -1,5 +1,6 @@
 import { api, pagina } from './area-client.js';
 import { renderList, listRow } from './list-view.js';
+import { interruttoreDettaglio } from './riga-espandibile.js';
 
 const audiences = { TUTTE_LE_OPT: 'Tutte le OPT', GRUPPO_OPT: 'Gruppo di OPT',
     TUTTI_GLI_OPERATORI: 'Tutti gli operatori', GRUPPO_OPERATORI: 'Gruppo di operatori', TUTTI: 'Tutti' };
@@ -148,18 +149,11 @@ export function communicationCards(messages, { banco, formatDate, onConfirm, con
         if (state) card.setAttribute('data-ricezione', message.confermataIl ? 'confermata' : 'da-confermare');
         const time = el('time', formatDate(message.inviataIl), 'message-date');
         time.dateTime = message.inviataIl;
-        const toggle = button('Apri');
         const details = el('div', null, 'message-details');
         details.id = 'message-details-' + message.id;
         details.hidden = true;
-        const label = () => {
-            toggle.textContent = details.hidden ? 'Apri' : 'Chiudi';
-            toggle.setAttribute('aria-expanded', String(!details.hidden));
-            toggle.setAttribute('aria-label', toggle.textContent + ' ' + title);
-        };
-        toggle.setAttribute('aria-controls', details.id);
-        label();
-        toggle.classList.add('message-toggle');
+        let receipts;
+        const toggle = interruttoreDettaglio(details, title, () => receipts?.load());
         const files = message.allegati.length ? el('span', String(message.allegati.length), 'message-files') : el('span');
         if (message.allegati.length) files.title = message.allegati.length === 1 ? '1 allegato' : message.allegati.length + ' allegati';
         // Al Banco serve sapere a chi è andata; a chi la riceve, se deve ancora confermarla.
@@ -182,7 +176,6 @@ export function communicationCards(messages, { banco, formatDate, onConfirm, con
         side.append(facts);
         details.append(reading, side);
 
-        let receipts;
         if (banco && conRiscontri) {
             const email = el('section', null, 'message-email');
             email.append(el('h4', 'Avvisi email'), el('p', 'Stato di consegna non disponibile.', 'picus-meta'));
@@ -191,11 +184,6 @@ export function communicationCards(messages, { banco, formatDate, onConfirm, con
         } else if (!banco && conConferma && !message.confermataIl) {
             side.append(confirmation(message, onConfirm));
         }
-        toggle.addEventListener('click', () => {
-            details.hidden = !details.hidden;
-            label();
-            if (!details.hidden) return receipts?.load();
-        });
         card.append(header, details);
         return card;
     });
