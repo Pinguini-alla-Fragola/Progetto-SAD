@@ -127,7 +127,7 @@ if (typeof document !== 'undefined') {
     if (contenuto) {
         segnalaFunzioniInattive();
         avviaEsitoRichiesta(contenuto);
-        avviaCoordinamento(contenuto);
+        void avviaCoordinamento(contenuto);
         avviaAnnullamentoRichiesta(contenuto);
     }
 }

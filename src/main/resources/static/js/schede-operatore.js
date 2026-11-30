@@ -363,7 +363,7 @@ export function initSchedeOperatore() {
                 };
 
                 const toggle = interruttoreDettaglio(detail, `scheda ${periodoTesto}`, () => {
-                    if (!dettagliCache.has(sintesi.id)) caricaDettaglio();
+                    if (!dettagliCache.has(sintesi.id)) void caricaDettaglio();
                 });
 
                 heading.append(identita, metriche, toggle);
@@ -398,7 +398,7 @@ export function initSchedeOperatore() {
 
     inputAnno?.addEventListener('input', () => {
         if (/^[1-9][0-9]{3}$/.test(String(inputAnno.value ?? '').trim())) {
-            caricaModuloPeriodo();
+            void caricaModuloPeriodo();
         } else {
             pulisciErroriForm(form);
             mostraEsito(esitoFormEl, '');

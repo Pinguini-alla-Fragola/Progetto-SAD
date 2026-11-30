@@ -274,10 +274,10 @@ if (contenitore) {
     const elencoPromemoria = contenitorePromemoria
         && new ElencoComunicazioni(contenitorePromemoria, { banco, genere: 'promemoria' });
     const elenchi = [elenco, elencoPromemoria].filter(Boolean);
-    for (const voce of elenchi) voce.carica();
+    for (const voce of elenchi) void voce.carica();
     // Chi apre la sezione vede subito anche le comunicazioni arrivate dopo il caricamento della pagina.
     document.querySelector('.area-nav a[href="#comunicazioni"]')?.addEventListener('click', () => {
-        for (const voce of elenchi) voce.carica();
+        for (const voce of elenchi) void voce.carica();
     });
     if (banco) {
         const form = document.getElementById('comunicazione');
