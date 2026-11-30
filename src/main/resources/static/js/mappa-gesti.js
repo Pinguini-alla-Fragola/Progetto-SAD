@@ -135,6 +135,10 @@ export function collegaGestiMappa(svg, { signal, vista, applicaViewBox, scalaVie
 
     svg.addEventListener('pointerup', terminaPuntatore, { signal });
     svg.addEventListener('pointercancel', terminaPuntatore, { signal });
-    svg.addEventListener('lostpointercapture', terminaPuntatore, { signal });
+    // Su touch il browser cattura il dito sull'elemento toccato (un comune, un'icona). Quando la mappa prende la
+    // cattura per il trascinamento, quell'elemento la perde e l'evento risale fin qui: non è la fine del gesto.
+    svg.addEventListener('lostpointercapture', event => {
+        if (event.target === svg) terminaPuntatore(event);
+    }, { signal });
     svg.addEventListener('click', () => { impostaIgnoraClick(false); }, { signal });
 }
