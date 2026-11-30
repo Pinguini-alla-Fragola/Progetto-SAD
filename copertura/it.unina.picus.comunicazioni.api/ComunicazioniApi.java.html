@@ -215,7 +215,13 @@ public interface ComunicazioniApi extends AvvisiOperativiApi, AvvisiAnnullamento
         /** Disponibilità da valutare per il contatto ricevuto. */
 <span class="fc" id="L216">        RICHIESTA_DISPONIBILITA,</span>
         /** Annullamento della richiesta. */
-<span class="fc" id="L218">        RICHIESTA_ANNULLATA</span>
+<span class="fc" id="L218">        RICHIESTA_ANNULLATA,</span>
+        /** Avviso previsto quando il Banco ritira il contatto di disponibilità. */
+<span class="fc" id="L220">        CONTATTO_RITIRATO,</span>
+        /** Avviso previsto quando il destinatario risponde a un contatto ritirato. */
+<span class="fc" id="L222">        RISPOSTA_TARDIVA,</span>
+        /** Avviso previsto quando una proposta di appuntamento è disponibile nella pratica. */
+<span class="fc" id="L224">        PROPOSTA_APPUNTAMENTO</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

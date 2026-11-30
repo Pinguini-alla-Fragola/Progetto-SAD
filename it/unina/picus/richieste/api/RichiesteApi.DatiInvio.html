@@ -63,6 +63,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
 <li><a href="#%3Cinit%3E(long,it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario,java.lang.String,java.lang.String)" tabindex="0">DatiInvio(long, RichiesteApi.TipoDestinatario, String, String)</a></li>
+<li><a href="#%3Cinit%3E(long,it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario,java.lang.String,java.lang.String,java.lang.Integer)" tabindex="0">DatiInvio(long, RichiesteApi.TipoDestinatario, String, String, Integer)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -74,6 +75,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#tipoDestinatario()" tabindex="0">tipoDestinatario()</a></li>
 <li><a href="#comuneCodice()" tabindex="0">comuneCodice()</a></li>
 <li><a href="#description()" tabindex="0">description()</a></li>
+<li><a href="#personeNucleo()" tabindex="0">personeNucleo()</a></li>
 </ol>
 </li>
 </ol>
@@ -95,6 +97,7 @@ loadScripts(document, 'script');</script>
 <dd><code><span id="param-tipoDestinatario">tipoDestinatario</span></code> - distingue una persona da un nucleo</dd>
 <dd><code><span id="param-comuneCodice">comuneCodice</span></code> - codice del comune della richiesta</dd>
 <dd><code><span id="param-description">description</span></code> - testo semplice senza identificativi degli assistiti, oppure <code>null</code></dd>
+<dd><code><span id="param-personeNucleo">personeNucleo</span></code> - conteggio facoltativo riservato a BE-06, attualmente ignorato</dd>
 </dl>
 <dl class="notes">
 <dt>Enclosing interface:</dt>
@@ -102,7 +105,7 @@ loadScripts(document, 'script');</script>
 </dl>
 <hr>
 <div class="horizontal-scroll">
-<div class="type-signature"><span class="modifiers">public static record </span><span class="element-name type-name-label">RichiesteApi.DatiInvio</span>(long&nbsp;misuraId, <a href="RichiesteApi.TipoDestinatario.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.TipoDestinatario</a>&nbsp;tipoDestinatario, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;comuneCodice, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;description)
+<div class="type-signature"><span class="modifiers">public static record </span><span class="element-name type-name-label">RichiesteApi.DatiInvio</span>(long&nbsp;misuraId, <a href="RichiesteApi.TipoDestinatario.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.TipoDestinatario</a>&nbsp;tipoDestinatario, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;comuneCodice, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;description, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;personeNucleo)
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html" title="class or interface in java.lang" class="external-link">Record</a></span></div>
 <div class="block">Dati ammessi dal modulo di invio. L'ingresso web deve rifiutare campi identificativi
 aggiuntivi senza riportarne i valori nelle risposte, nella persistenza o nei log.</div>
@@ -123,6 +126,14 @@ aggiuntivi senza riportarne i valori nelle risposte, nella persistenza o nei log
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;comuneCodice,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;description)</code></div>
 <div class="col-last even-row-color">
+<div class="block">Dati di invio senza conteggio del nucleo.</div>
+</div>
+<div class="col-constructor-name odd-row-color"><code><a href="#%3Cinit%3E(long,it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario,java.lang.String,java.lang.String,java.lang.Integer)" class="member-name-link">DatiInvio</a><wbr>(long&nbsp;misuraId,
+ <a href="RichiesteApi.TipoDestinatario.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.TipoDestinatario</a>&nbsp;tipoDestinatario,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;comuneCodice,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;description,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;personeNucleo)</code></div>
+<div class="col-last odd-row-color">
 <div class="block">Creates an instance of a <code>DatiInvio</code> record class.</div>
 </div>
 </div>
@@ -164,14 +175,19 @@ aggiuntivi senza riportarne i valori nelle risposte, nella persistenza o nei log
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-misuraId"><code>misuraId</code></a> record component.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="RichiesteApi.TipoDestinatario.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.TipoDestinatario</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#tipoDestinatario()" class="member-name-link">tipoDestinatario</a>()</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#personeNucleo()" class="member-name-link">personeNucleo</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns the value of the <a href="#param-personeNucleo"><code>personeNucleo</code></a> record component.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="RichiesteApi.TipoDestinatario.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.TipoDestinatario</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#tipoDestinatario()" class="member-name-link">tipoDestinatario</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-tipoDestinatario"><code>tipoDestinatario</code></a> record component.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#toString()" class="member-name-link">toString</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#toString()" class="member-name-link">toString</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns a string representation of this record class.</div>
 </div>
 </div>
@@ -199,6 +215,26 @@ aggiuntivi senza riportarne i valori nelle risposte, nella persistenza o nei log
  <a href="RichiesteApi.TipoDestinatario.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.TipoDestinatario</a>&nbsp;tipoDestinatario,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;comuneCodice,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;description)</span></div>
+<div class="block">Dati di invio senza conteggio del nucleo.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>misuraId</code> - identificativo della misura attiva</dd>
+<dd><code>tipoDestinatario</code> - distingue una persona da un nucleo</dd>
+<dd><code>comuneCodice</code> - codice del comune della richiesta</dd>
+<dd><code>description</code> - eventuale descrizione del bisogno</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="&lt;init&gt;(long,it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario,java.lang.String,java.lang.String,java.lang.Integer)">
+<h3>DatiInvio</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">DatiInvio</span><wbr><span class="parameters">(long&nbsp;misuraId,
+ <a href="RichiesteApi.TipoDestinatario.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.TipoDestinatario</a>&nbsp;tipoDestinatario,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;comuneCodice,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;description,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;personeNucleo)</span></div>
 <div class="block">Creates an instance of a <code>DatiInvio</code> record class.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
@@ -206,6 +242,7 @@ aggiuntivi senza riportarne i valori nelle risposte, nella persistenza o nei log
 <dd><code>tipoDestinatario</code> - the value for the <a href="#param-tipoDestinatario"><code>tipoDestinatario</code></a> record component</dd>
 <dd><code>comuneCodice</code> - the value for the <a href="#param-comuneCodice"><code>comuneCodice</code></a> record component</dd>
 <dd><code>description</code> - the value for the <a href="#param-description"><code>description</code></a> record component</dd>
+<dd><code>personeNucleo</code> - the value for the <a href="#param-personeNucleo"><code>personeNucleo</code></a> record component</dd>
 </dl>
 </div>
 </section>
@@ -313,6 +350,19 @@ aggiuntivi senza riportarne i valori nelle risposte, nella persistenza o nei log
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>the value of the <a href="#param-description"><code>description</code></a> record component</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="personeNucleo()">
+<h3>personeNucleo</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a></span>&nbsp;<span class="element-name">personeNucleo</span>()</div>
+<div class="block">Returns the value of the <a href="#param-personeNucleo"><code>personeNucleo</code></a> record component.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>the value of the <a href="#param-personeNucleo"><code>personeNucleo</code></a> record component</dd>
 </dl>
 </div>
 </section>
