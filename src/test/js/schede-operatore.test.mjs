@@ -1,77 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { NodoFinto as FakeNode } from './supporto/dom-finto.mjs';
 import {
     initSchedeOperatore,
     normalizzaDecimaleScheda,
     serializzaInvioScheda
 } from '../../main/resources/static/js/schede-operatore.js';
 
-class FakeNode {
-    children = [];
-    attributes = new Map();
-    dataset = {};
-    eventi = {};
-    hidden = false;
-    disabled = false;
-    required = false;
-    value = '';
-    textContent = '';
-    classList = {
-        set: new Set(),
-        add: (...c) => c.forEach(x => this.classList.set.add(x)),
-        remove: (...c) => c.forEach(x => this.classList.set.delete(x)),
-        toggle: (c, f) => {
-            if (f === undefined) {
-                if (this.classList.set.has(c)) this.classList.set.delete(c);
-                else this.classList.set.add(c);
-            } else if (f) this.classList.set.add(c);
-            else this.classList.set.delete(c);
-        },
-        contains: c => this.classList.set.has(c)
-    };
-    constructor(tag = 'div', id = null) {
-        this.tagName = tag.toUpperCase();
-        this.id = id;
-    }
-    append(...nodes) {
-        for (const n of nodes) {
-            if (typeof n === 'string') {
-                this.textContent += n;
-            } else {
-                n.parentElement = this;
-                this.children.push(n);
-            }
-        }
-    }
-    replaceChildren(...nodes) { this.children = []; this.textContent = ''; this.append(...nodes); }
-    remove() {
-        if (this.parentElement) {
-            this.parentElement.children = this.parentElement.children.filter(c => c !== this);
-        }
-    }
-    setAttribute(k, v) { this.attributes.set(k, String(v)); }
-    getAttribute(k) { return this.attributes.get(k) ?? null; }
-    removeAttribute(k) { this.attributes.delete(k); }
-    addEventListener(type, fn) { (this.eventi[type] ??= []).push(fn); }
-    async dispatch(type, ev = { preventDefault() {} }) {
-        for (const fn of this.eventi[type] || []) await fn(ev);
-    }
-    focus() {}
-    closest() { return null; }
-    querySelectorAll(sel) {
-        if (sel === 'input[data-categoria]') {
-            return this.children.flatMap(c => [
-                ...(c.tagName === 'INPUT' && c.dataset.categoria ? [c] : []),
-                ...c.querySelectorAll(sel)
-            ]);
-        }
-        if (sel === '.picus-errore:not(.picus-esito)') return [];
-        if (sel === '[aria-invalid]') return [];
-        if (sel === 'button[type="submit"]') return this._submit ? [this._submit] : [];
-        return [];
-    }
-    querySelector(sel) { return this.querySelectorAll(sel)[0] ?? null; }
-}
 
 test('normalizzaDecimaleScheda valida i limiti di 13 cifre intere e 6 decimali senza perdere precisione', () => {
     assert.equal(normalizzaDecimaleScheda('1234567890123.123456', 'ore'), '1234567890123.123456');
@@ -106,14 +41,14 @@ test('serializzaInvioScheda inserisce ore e costoOrarioLordo come numeri JSON es
 });
 
 test('invio dal form schede-operatore trasmette nel corpo HTTP grezzo i decimali ad alta precisione non quotati', async t => {
-    const form = new FakeNode('form', 'scheda');
-    const campiInvio = new FakeNode('fieldset', 'scheda-campi-invio');
-    const infoConfig = new FakeNode('p', 'scheda-configurazione-info');
-    const esitoForm = new FakeNode('p', 'scheda-esito');
-    const voci = new FakeNode('div', 'voci-scheda');
-    const storico = new FakeNode('div', 'schede-mie');
-    const esitoStorico = new FakeNode('p', 'schede-mie-esito');
-    const btnAggiorna = new FakeNode('button', 'schede-mie-aggiorna');
+    const form = new FakeNode('form', { id: 'scheda' });
+    const campiInvio = new FakeNode('fieldset', { id: 'scheda-campi-invio' });
+    const infoConfig = new FakeNode('p', { id: 'scheda-configurazione-info' });
+    const esitoForm = new FakeNode('p', { id: 'scheda-esito' });
+    const voci = new FakeNode('div', { id: 'voci-scheda' });
+    const storico = new FakeNode('div', { id: 'schede-mie' });
+    const esitoStorico = new FakeNode('p', { id: 'schede-mie-esito' });
+    const btnAggiorna = new FakeNode('button', { id: 'schede-mie-aggiorna' });
     const submitBtn = new FakeNode('button'); submitBtn.type = 'submit';
     form._submit = submitBtn;
 

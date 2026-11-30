@@ -1,52 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { NodoFinto as FakeNode } from './supporto/dom-finto.mjs';
 
 const TEMPLATE_DETTAGLIO = new URL('../../main/resources/templates/richieste/dettaglio.html', import.meta.url);
 const TEMPLATE_PARTI_DETTAGLIO = new URL('../../main/resources/templates/richieste/dettaglio-parti.html', import.meta.url);
 const MOTIVO_SEGRETO = 'Motivo riservato di verifica 123';
 
-class FakeNode {
-    children = [];
-    attributes = new Map();
-    dataset = {};
-    eventi = {};
-    hidden = false;
-    disabled = false;
-    value = '';
-    textContent = '';
-    classList = {
-        set: new Set(),
-        add: (...c) => c.forEach(x => this.classList.set.add(x)),
-        remove: (...c) => c.forEach(x => this.classList.set.delete(x)),
-        contains: c => this.classList.set.has(c)
-    };
-    constructor(tag = 'div', id = null) {
-        this.tagName = tag.toUpperCase();
-        this.id = id;
-    }
-    append(...nodes) {
-        for (const n of nodes) {
-            if (typeof n === 'string') {
-                this.textContent += n;
-            } else {
-                this.children.push(n);
-                if (n.textContent) this.textContent += n.textContent;
-            }
-        }
-    }
-    replaceChildren(...nodes) { this.children = []; this.textContent = ''; this.append(...nodes); }
-    remove() {}
-    setAttribute(k, v) { this.attributes.set(k, String(v)); }
-    hasAttribute(k) { return this.attributes.has(k); }
-    removeAttribute(k) { this.attributes.delete(k); }
-    focus() { document.activeElement = this; }
-    showModal() { document._dialog = this; }
-    addEventListener(type, fn) { (this.eventi[type] ??= []).push(fn); }
-    async dispatch(type, ev = {}) {
-        for (const fn of this.eventi[type] || []) await fn(ev);
-    }
-}
 
 test('il template di annullamento usa method=post e controlli disabilitati prima del JS', () => {
     // Il form è definito una volta nelle parti condivise e incluso da entrambe le viste del dettaglio.
@@ -62,14 +22,14 @@ test('il template di annullamento usa method=post e controlli disabilitati prima
 
 async function setupAnnullamento(t, { motivoObbligatorio = 'true', fetchHandler }) {
     const nodi = new Map([
-        ['contenuto', new FakeNode('main', 'contenuto')],
-        ['form-annullamento', new FakeNode('form', 'form-annullamento')],
-        ['campi-annullamento', new FakeNode('fieldset', 'campi-annullamento')],
-        ['annullamento-motivo', new FakeNode('textarea', 'annullamento-motivo')],
-        ['errore-annullamento-motivo', new FakeNode('p', 'errore-annullamento-motivo')],
-        ['annulla-richiesta', new FakeNode('button', 'annulla-richiesta')],
-        ['annullamento-rileggi', new FakeNode('a', 'annullamento-rileggi')],
-        ['esito-annullamento', new FakeNode('p', 'esito-annullamento')]
+        ['contenuto', new FakeNode('main', { id: 'contenuto' })],
+        ['form-annullamento', new FakeNode('form', { id: 'form-annullamento' })],
+        ['campi-annullamento', new FakeNode('fieldset', { id: 'campi-annullamento' })],
+        ['annullamento-motivo', new FakeNode('textarea', { id: 'annullamento-motivo' })],
+        ['errore-annullamento-motivo', new FakeNode('p', { id: 'errore-annullamento-motivo' })],
+        ['annulla-richiesta', new FakeNode('button', { id: 'annulla-richiesta' })],
+        ['annullamento-rileggi', new FakeNode('a', { id: 'annullamento-rileggi' })],
+        ['esito-annullamento', new FakeNode('p', { id: 'esito-annullamento' })]
     ]);
     const contenuto = nodi.get('contenuto');
     contenuto.dataset = { richiestaId: 'req-123', misura: 'M01 · Accoglienza', opt: 'OPT Alfa' };

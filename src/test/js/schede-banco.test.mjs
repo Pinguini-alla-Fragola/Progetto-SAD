@@ -1,100 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { NodoFinto as FakeNode } from './supporto/dom-finto.mjs';
 
-class FakeNode {
-    children = [];
-    attributes = new Map();
-    dataset = {};
-    eventi = {};
-    hidden = false;
-    disabled = false;
-    value = '';
-    tabIndex = 0;
-    classList = {
-        set: new Set(),
-        add: (...c) => c.forEach(x => this.classList.set.add(x)),
-        remove: (...c) => c.forEach(x => this.classList.set.delete(x)),
-        toggle: (c, force) => {
-            if (force === undefined) {
-                if (this.classList.set.has(c)) this.classList.set.delete(c);
-                else this.classList.set.add(c);
-            } else if (force) this.classList.set.add(c);
-            else this.classList.set.delete(c);
-        },
-        contains: c => this.classList.set.has(c)
-    };
-    constructor(tag = 'div', className = '') {
-        this.tagName = tag.toUpperCase();
-        if (className) className.split(/\s+/).forEach(c => this.classList.add(c));
-    }
-    set className(v) {
-        this.classList.set = new Set(String(v || '').split(/\s+/).filter(Boolean));
-    }
-    get className() { return [...this.classList.set].join(' '); }
-    set textContent(v) { this._text = String(v ?? ''); this.children = []; }
-    get textContent() {
-        return this.children.length ? this.children.map(c => c.textContent).join('') : (this._text ?? '');
-    }
-    append(...nodes) {
-        for (const n of nodes) {
-            const node = typeof n === 'string' ? { textContent: n, children: [], contains: () => false } : n;
-            if (node !== n) node.textContent = n;
-            node.parentElement = this;
-            this.children.push(node);
-        }
-    }
-    prepend(...nodes) {
-        for (const n of [...nodes].reverse()) {
-            n.parentElement = this;
-            this.children.unshift(n);
-        }
-    }
-    add(opt) { this.append(opt); }
-    replaceChildren(...nodes) { this.children = []; this.append(...nodes); }
-    remove() {
-        if (this.parentElement) {
-            this.parentElement.children = this.parentElement.children.filter(c => c !== this);
-        }
-    }
-    setAttribute(k, v) { this.attributes.set(k, String(v)); }
-    getAttribute(k) { return this.attributes.get(k) ?? null; }
-    removeAttribute(k) { this.attributes.delete(k); }
-    addEventListener(type, fn) { (this.eventi[type] ??= []).push(fn); }
-    async dispatch(type, ev = { preventDefault() {} }) {
-        for (const fn of this.eventi[type] || []) await fn(ev);
-    }
-    focus() {}
-    contains(n) { return this === n || this.children.some(c => c.contains?.(n)); }
-    matchesSelector(sel) {
-        if (sel.startsWith('#')) return this.id === sel.slice(1);
-        if (sel.startsWith('.')) {
-            const cls = sel.slice(1).split('[')[0];
-            if (!this.classList.contains(cls)) return false;
-            if (sel.includes('[data-ruolo="OPERATORE"]')) return this.dataset.ruolo === 'OPERATORE';
-            return true;
-        }
-        if (sel === '[aria-invalid]') return this.attributes.has('aria-invalid');
-        if (sel === 'button[type="submit"]') return this.tagName === 'BUTTON' && this.type === 'submit';
-        if (sel === 'input[type=checkbox]') return this.tagName === 'INPUT' && this.type === 'checkbox';
-        return this.tagName.toLowerCase() === sel.toLowerCase();
-    }
-    querySelectorAll(sel) {
-        const parts = sel.split(/\s+/);
-        if (parts.length > 1) {
-            let current = [this];
-            for (const p of parts) {
-                current = current.flatMap(n => n.querySelectorAll(p));
-            }
-            return current;
-        }
-        return this.children.flatMap(c => [
-            ...(c.matchesSelector?.(sel) ? [c] : []),
-            ...(c.querySelectorAll ? c.querySelectorAll(sel) : [])
-        ]);
-    }
-    querySelector(sel) { return this.querySelectorAll(sel)[0] ?? null; }
-    closest() { return null; }
-}
 
 async function setupDom(t, fetchHandler, extraOps = []) {
     const byId = new Map();
@@ -117,7 +24,7 @@ async function setupDom(t, fetchHandler, extraOps = []) {
         ...extraOps
     ];
     for (const op of ops) {
-        const row = new FakeNode('article', 'account-row');
+        const row = new FakeNode('article', { classe: 'account-row' });
         row.dataset = { id: op.id, nome: op.nome, riferimento: op.riferimento, ruolo: 'OPERATORE', stato: op.stato, email: op.email };
         accountBox.append(row);
     }
@@ -139,7 +46,7 @@ async function setupDom(t, fetchHandler, extraOps = []) {
     const doc = {
         activeElement: null,
         createElement: tag => new FakeNode(tag),
-        createTextNode: text => { const n = new FakeNode('#text'); n._text = String(text); return n; },
+        createTextNode: text => { const n = new FakeNode('#text'); n.textContent = String(text); return n; },
         getElementById: id => byId.get(id) ?? null,
         querySelectorAll: sel => root.querySelectorAll(sel)
     };
