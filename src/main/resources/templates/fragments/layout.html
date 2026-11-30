@@ -55,6 +55,8 @@
     </dialog>
 </header>
 
+<!--/* Esito di un modulo letto dagli script tramite id="esito"; focalizzabile quando lo script vi sposta il focus. */-->
+<p th:fragment="esito(focalizzabile)" id="esito" class="picus-esito" role="status" th:attr="tabindex=${focalizzabile ? '-1' : null}"></p>
 <footer th:fragment="footer" class="picus-footer">
     <script src="/js/campi-testo.js" type="module"></script>
     <div class="footer-inner">

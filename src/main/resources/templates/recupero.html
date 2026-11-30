@@ -41,7 +41,7 @@
                            autocomplete="email">
                 </div>
                 <button type="submit" class="btn btn-primary btn-block">Richiedi il link</button>
-                <p id="esito" class="picus-esito" role="status"></p>
+                <p th:replace="~{fragments/layout :: esito(false)}"></p>
             </fieldset>
         </form>
 
@@ -65,7 +65,7 @@
                 </div>
                 <button type="submit" class="btn btn-primary btn-block" disabled>Salva la nuova password</button>
             </fieldset>
-            <p id="esito" class="picus-esito" role="status" tabindex="-1"></p>
+            <p th:replace="~{fragments/layout :: esito(true)}"></p>
             <p id="nuova-richiesta" hidden><a href="/recupera">Richiedi un nuovo link</a></p>
         </form>
     </div>
