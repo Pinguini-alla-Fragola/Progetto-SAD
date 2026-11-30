@@ -4,6 +4,8 @@ import java.util.UUID;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -42,6 +44,7 @@ class ContattiViewController {
     private final ConsultazioneCatalogoApi catalogo;
     private final UtenzeApi utenze;
     private final ServizioAnnullamentoRichieste annullamento;
+    private volatile Set<String> percorsiRegistrati;
     private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern("d MMM uuuu, HH:mm", Locale.ITALIAN)
             .withZone(ZoneId.of("Europe/Rome"));
 
@@ -159,8 +162,15 @@ class ContattiViewController {
                 : "/dashboard");
     }
 
+    /** Le rotte non cambiano dopo l'avvio: l'elenco dei percorsi viene calcolato una sola volta. */
     private boolean endpointRegistrato(String percorso) {
-        return rotte.getObject().getHandlerMethods().keySet().stream()
-                .anyMatch(mapping -> mapping.getPatternValues().contains(percorso));
+        Set<String> percorsi = percorsiRegistrati;
+        if (percorsi == null) {
+            percorsi = rotte.getObject().getHandlerMethods().keySet().stream()
+                    .flatMap(mapping -> mapping.getPatternValues().stream())
+                    .collect(Collectors.toUnmodifiableSet());
+            percorsiRegistrati = percorsi;
+        }
+        return percorsi.contains(percorso);
     }
 }
