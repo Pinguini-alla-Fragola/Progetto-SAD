@@ -32,7 +32,7 @@ export function collegaElencoAccountBanco(
         esitoEl = null,
         conferma = messaggio => window.confirm(messaggio),
         caricaHtmlDashboard = async () => {
-            const res = await fetch('/banco/dashboard', { headers: { Accept: 'text/html' } });
+            const res = await fetch('/banco/dashboard/account', { headers: { Accept: 'text/html' } });
             if (!res.ok || res.redirected) {
                 throw new Error('Impossibile aggiornare l’elenco account');
             }

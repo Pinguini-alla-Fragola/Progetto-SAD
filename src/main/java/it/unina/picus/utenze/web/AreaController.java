@@ -1,7 +1,9 @@
 package it.unina.picus.utenze.web;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 import org.springframework.core.env.Environment;
@@ -15,6 +17,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import it.unina.picus.catalogo.api.CatalogoApi.Comune;
 import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
 import it.unina.picus.utenze.api.UtenzeApi;
+import it.unina.picus.utenze.api.UtenzeApi.AccountAmministrativo;
 import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
 import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
 
@@ -62,8 +65,7 @@ class AreaController {
             modello.addAttribute("comuni", comuni);
             modello.addAttribute("nomiComuni", comuni.stream()
                     .collect(Collectors.toMap(Comune::codice, Comune::nome)));
-            modello.addAttribute("optElenco", utenze.elencoAccountPerRuolo(RuoloUtente.OPT));
-            modello.addAttribute("operatoriElenco", utenze.elencoAccountPerRuolo(RuoloUtente.OPERATORE));
+            aggiungiElencoAccount(modello);
         } else if (identita.ruolo() == RuoloUtente.OPT) {
             utenze.consultaPropriaOpt(identita).ifPresent(profilo -> {
                 modello.addAttribute("profiloOpt", profilo);
@@ -72,6 +74,31 @@ class AreaController {
             });
         }
         return vistaArea(identita.ruolo());
+    }
+
+    /**
+     * Restituisce soltanto l'elenco account del Banco, cosi' il refresh dopo revoche e reinvii
+     * non ricarica l'intera dashboard ne' l'elenco completo dei comuni.
+     */
+    @GetMapping("/banco/dashboard/account")
+    String elencoAccount(Model modello) {
+        var elenco = aggiungiElencoAccount(modello);
+        var codici = elenco.stream().map(AccountAmministrativo::comuneCodice)
+                .filter(Objects::nonNull).collect(Collectors.toSet());
+        modello.addAttribute("nomiComuni", catalogo.cercaComuni(codici).values().stream()
+                .collect(Collectors.toMap(Comune::codice, Comune::nome, (a, b) -> a)));
+        return "banco/dashboard :: elencoAccount";
+    }
+
+    private List<AccountAmministrativo> aggiungiElencoAccount(Model modello) {
+        var opt = utenze.elencoAccountPerRuolo(RuoloUtente.OPT);
+        var operatori = utenze.elencoAccountPerRuolo(RuoloUtente.OPERATORE);
+        var elenco = new ArrayList<AccountAmministrativo>(opt.size() + operatori.size());
+        elenco.addAll(opt);
+        elenco.addAll(operatori);
+        modello.addAttribute("optElenco", opt);
+        modello.addAttribute("accountElenco", elenco);
+        return elenco;
     }
 
     private static String vistaArea(RuoloUtente ruolo) {

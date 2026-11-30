@@ -175,7 +175,7 @@ test('refresh sostituisce la riga prima della conferma della revoca: pulsante re
     const ui = await setupBancoAccount(t, async url => {
         if (url === '/api/auth/csrf') return Response.json({ headerName: 'X-CSRF-TOKEN', token: 'csrf' });
         if (url === '/api/opt/opt-1/revoca') return revocaRes.promise;
-        if (url === '/banco/dashboard') {
+        if (url === '/banco/dashboard/account') {
             return new Response(ui.registraSnapshot('snap-attiva', [{ id: 'opt-1', stato: 'IN_ATTESA_DI_ATTIVAZIONE' }]));
         }
         throw new Error('URL imprevisto: ' + url);
@@ -257,7 +257,7 @@ test('il riepilogo usa il nome delle voci e mostra un intervallo solo su più pa
 
 test('il dettaglio di una OPT segue lo stato aggiornato e restituisce il focus alla riga corrente', async t => {
     const ui = await setupBancoAccount(t, async url => {
-        if (url === '/banco/dashboard') return new Response(ui.registraSnapshot('revocata', [{ stato: 'REVOCATO' }]));
+        if (url === '/banco/dashboard/account') return new Response(ui.registraSnapshot('revocata', [{ stato: 'REVOCATO' }]));
         throw new Error('URL imprevisto: ' + url);
     });
     const apri = ui.rigaCorrente().querySelector('button[data-dettaglio-account]');
@@ -322,7 +322,7 @@ test('refresh tardivo con snapshot precedente arriva dopo il successo della revo
     const ui = await setupBancoAccount(t, async url => {
         if (url === '/api/auth/csrf') return Response.json({ headerName: 'X-CSRF-TOKEN', token: 'csrf' });
         if (url === '/api/opt/opt-1/revoca') return Response.json({ messaggio: 'Accesso revocato' });
-        if (url === '/banco/dashboard') return refreshDeferred.promise;
+        if (url === '/banco/dashboard/account') return refreshDeferred.promise;
         throw new Error('URL imprevisto: ' + url);
     });
 
@@ -347,7 +347,7 @@ test('revoca fallita durante un refresh riabilita il pulsante sulla riga corrent
     const ui = await setupBancoAccount(t, async url => {
         if (url === '/api/auth/csrf') return Response.json({ headerName: 'X-CSRF-TOKEN', token: 'csrf' });
         if (url === '/api/opt/opt-1/revoca') return revocaRes.promise;
-        if (url === '/banco/dashboard') {
+        if (url === '/banco/dashboard/account') {
             return new Response(ui.registraSnapshot('snap-attiva', [{ id: 'opt-1', stato: 'ATTIVO' }]));
         }
         throw new Error('URL imprevisto: ' + url);

@@ -100,12 +100,12 @@
                 <button type="button" role="tab" id="utenze-tab-csv" aria-controls="utenze-view-csv" aria-selected="false" tabindex="-1">Importa CSV</button>
             </div>
                 <div role="tabpanel" id="utenze-view-account" aria-labelledby="utenze-tab-account" tabindex="0">
-                    <header class="vista-testata"><h2 id="account-titolo" tabindex="-1">Account <span class="vista-conteggio" data-conteggio="account"></span></h2><div class="picus-actions"></div></header><div class="picus-list" id="account" aria-live="polite">
-                    <article class="account-row" th:each="account : ${optElenco}"
-                             th:with="comune=${account.comuneCodice == null ? null : (nomiComuni[account.comuneCodice] ?: account.comuneCodice)}"
+                    <header class="vista-testata"><h2 id="account-titolo" tabindex="-1">Account <span class="vista-conteggio" data-conteggio="account"></span></h2><div class="picus-actions"></div></header><div class="picus-list" id="account" aria-live="polite" th:fragment="elencoAccount">
+                    <article class="account-row" th:each="account : ${accountElenco}"
+                             th:with="comune=${account.comuneCodice == null ? null : (nomiComuni[account.comuneCodice] ?: account.comuneCodice)},opt=${account.ruolo.name() == 'OPT'}"
                              th:attr="data-id=${account.id},data-nome=${account.nomeVisualizzato},data-email=${account.email},data-comune=${comune},data-riferimento=${account.riferimento},data-ruolo=${account.ruolo.name()},data-stato=${account.stato.name()}">
                         <div class="account-identity"><button type="button" class="riga-apri" data-dettaglio-account aria-haspopup="dialog" aria-controls="account-dettaglio" th:text="${account.nomeVisualizzato}"></button>
-                            <p class="picus-meta">OPT</p></div>
+                            <p class="picus-meta" th:text="${opt ? 'OPT' : 'Operatore'}">OPT</p></div>
                         <div class="account-cell"><span class="cell-label">Email</span><span th:text="${account.email ?: '—'}">—</span></div>
                         <div class="account-cell"><span class="cell-label">Comune</span><span th:text="${comune ?: '—'}">—</span></div>
                         <div class="account-cell"><span class="cell-label">Stato</span>
@@ -117,27 +117,7 @@
                                     data-reinvia-invito
                                     th:if="${account.stato.name() == 'IN_ATTESA_DI_ATTIVAZIONE'}">Reinvia invito</button>
                             <button type="button" class="btn btn-ghost btn-ghost-danger btn-sm"
-                                    data-revoca-opt
-                                    th:if="${account.stato.name() != 'REVOCATO'}">Revoca</button>
-                        </div>
-                    </article>
-                    <article class="account-row" th:each="account : ${operatoriElenco}"
-                             th:with="comune=${account.comuneCodice == null ? null : (nomiComuni[account.comuneCodice] ?: account.comuneCodice)}"
-                             th:attr="data-id=${account.id},data-nome=${account.nomeVisualizzato},data-email=${account.email},data-comune=${comune},data-riferimento=${account.riferimento},data-ruolo=${account.ruolo.name()},data-stato=${account.stato.name()}">
-                        <div class="account-identity"><button type="button" class="riga-apri" data-dettaglio-account aria-haspopup="dialog" aria-controls="account-dettaglio" th:text="${account.nomeVisualizzato}"></button>
-                            <p class="picus-meta">Operatore</p></div>
-                        <div class="account-cell"><span class="cell-label">Email</span><span th:text="${account.email ?: '—'}">—</span></div>
-                        <div class="account-cell"><span class="cell-label">Comune</span><span th:text="${comune ?: '—'}">—</span></div>
-                        <div class="account-cell"><span class="cell-label">Stato</span>
-                            <span class="status-label"
-                                  th:text="${account.stato.name() == 'ATTIVO' ? 'Attivo' : (account.stato.name() == 'IN_ATTESA_DI_ATTIVAZIONE' ? 'In attesa di attivazione' : 'Revocato')}">Attivo</span>
-                        </div>
-                        <div class="picus-actions">
-                            <button type="button" class="btn btn-ghost btn-sm"
-                                    data-reinvia-invito
-                                    th:if="${account.stato.name() == 'IN_ATTESA_DI_ATTIVAZIONE'}">Reinvia invito</button>
-                            <button type="button" class="btn btn-ghost btn-ghost-danger btn-sm"
-                                    data-revoca-operatore
+                                    th:attr="data-revoca-opt=${opt ? '' : null},data-revoca-operatore=${opt ? null : ''}"
                                     th:if="${account.stato.name() != 'REVOCATO'}">Revoca</button>
                         </div>
                     </article>
