@@ -1,12 +1,9 @@
 import { api } from './area-client.js';
-import { collegaRicercaComune } from './nuova-richiesta.js';
 
 /** Modulo «Nuova OPT» del Banco: valida il comune scelto, crea l'organizzazione e aggiorna l'elenco account. */
 export function collegaModuloNuovaOpt(form, aggiornaAccountBanco) {
     const button = form.querySelector('button[type="submit"]');
     const esito = form.querySelector('.picus-esito');
-    const input = form.querySelector('#nuova-opt-cerca-comune');
-    const stato = form.querySelector('#nuova-opt-aiuto-comune');
     const errore = form.querySelector('#nuova-opt-errore-comune');
     const select = form.elements.comune;
     const codici = new Set(Array.from(select.options, voce => voce.value).filter(Boolean));
@@ -17,11 +14,6 @@ export function collegaModuloNuovaOpt(form, aggiornaAccountBanco) {
         else select.removeAttribute('aria-invalid');
     };
 
-    collegaRicercaComune({ input, select, stato, form });
-    input?.addEventListener('input', () => {
-        select.value = '';
-        mostraErrore('');
-    });
     select.addEventListener('input', () => mostraErrore(''));
     select.addEventListener('change', () => mostraErrore(''));
     select.addEventListener('invalid', () => mostraErrore(selezioneRichiesta));

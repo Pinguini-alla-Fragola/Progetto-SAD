@@ -39,14 +39,10 @@ function preparaModulo(t, rispondi = () => Response.json({ messaggio: 'Organizza
         options: [controllo(), avellino, caserta, napoli],
         replaceChildren(...figli) { this.options = figli; }
     });
-    const ricerca = controllo();
     const bottone = controllo({ disabled: false });
-    const stato = controllo();
     const errore = controllo();
     const esito = controllo();
     const elementi = {
-        '#nuova-opt-cerca-comune': ricerca,
-        '#nuova-opt-aiuto-comune': stato,
         '#nuova-opt-errore-comune': errore,
         'button[type="submit"]': bottone,
         '.picus-esito': esito
@@ -54,8 +50,8 @@ function preparaModulo(t, rispondi = () => Response.json({ messaggio: 'Organizza
     const form = controllo({
         elements: { comune },
         querySelector: selettore => elementi[selettore],
-        querySelectorAll: () => [ricerca, comune],
-        reset() { this.dispatchEvent(new Event('reset')); }
+        querySelectorAll: () => [comune],
+        reset() { this.svuotato = true; this.dispatchEvent(new Event('reset')); }
     });
     const globali = {
         document: { createElement: () => controllo() },
@@ -73,37 +69,23 @@ function preparaModulo(t, rispondi = () => Response.json({ messaggio: 'Organizza
         return rispondi();
     });
     area.collegaModuloNuovaOpt(form, async () => {});
-    return { ricerca, comune, stato, errore, richieste, form };
+    return { comune, errore, richieste, form };
 }
 
-test('seleziona un comune cercato per nome e invia il codice di catalogo, con provincia distinguibile', async t => {
-    const { ricerca, comune, stato, richieste, form } = preparaModulo(t);
-    ricerca.value = 'San Nicola';
-    await ricerca.dispatchEvent(new Event('input'));
-
-    assert.deepEqual(comune.options.slice(1).map(opzione => opzione.textContent), [
-        'San Nicola Baronia — Provincia di Avellino (AV)',
-        'San Nicola la Strada — Provincia di Caserta (CE)'
-    ]);
+test('invia il codice di catalogo del comune scelto e svuota il modulo', async t => {
+    const { comune, richieste, form } = preparaModulo(t);
     comune.value = '061078';
     await comune.dispatchEvent(new Event('change'));
-    assert.match(stato.textContent, /Provincia di Caserta/);
     await form.dispatchEvent(new Event('submit', { cancelable: true }));
 
     assert.deepEqual(richieste.map(({ url }) => url), ['/api/auth/csrf', '/api/opt']);
     assert.equal(JSON.parse(richieste[1].body).comune, '061078');
-    assert.equal(comune.value, '');
+    assert.equal(form.svuotato, true);
 });
 
-test('la ricerca senza una nuova selezione e un codice estraneo al catalogo non inviano la creazione', async t => {
-    const { ricerca, comune, errore, richieste, form } = preparaModulo(t);
-    comune.value = 'napoli';
-    await comune.dispatchEvent(new Event('change'));
-
-    ricerca.value = '';
-    await ricerca.dispatchEvent(new Event('input'));
-    ricerca.value = 'Napoli';
-    await ricerca.dispatchEvent(new Event('input'));
+test('senza un comune scelto o con un codice estraneo al catalogo non invia la creazione', async t => {
+    const { comune, errore, richieste, form } = preparaModulo(t);
+    comune.value = '';
     await form.dispatchEvent(new Event('submit', { cancelable: true }));
     assert.equal(comune.getAttribute('aria-invalid'), 'true');
     assert.match(errore.textContent, /seleziona un comune/i);

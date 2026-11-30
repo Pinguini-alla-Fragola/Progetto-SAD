@@ -86,19 +86,3 @@
 
 /* Ricerca comunale per nome con provincia / città metropolitana in Nuova richiesta (#251). */
 .request-create-municipality { grid-column: 1 / -1; }
-.municipality-option {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: .125rem;
-    width: 100%;
-    padding: .625rem .875rem;
-    border: 0;
-    border-bottom: 1px solid var(--color-line);
-    background: var(--color-white);
-    color: var(--color-deep);
-    text-align: left;
-}
-.municipality-option:last-child { border-bottom: 0; }
-.municipality-option:hover, .municipality-option.is-active { background: var(--color-mist); }
-.municipality-option .picus-meta { margin-top: 0; }
