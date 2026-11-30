@@ -1,4 +1,5 @@
 import { api } from './area-client.js';
+import { caricaComuni } from './catalogo-condiviso.js';
 
 function condividi(leggi) {
     let inCorso;
@@ -8,12 +9,12 @@ function condividi(leggi) {
     };
 }
 
-function creaCaricamentoComuni(leggi) {
+function creaCaricamentoComuni(leggi, leggiElenco = () => leggi('/api/catalogo/comuni')) {
     let nomi;
     return condividi(async () => {
         if (nomi) return nomi;
         try {
-            const comuni = await leggi('/api/catalogo/comuni');
+            const comuni = await leggiElenco();
             nomi = new Map(comuni.filter(comune => comune.nome).map(comune => [comune.codice, comune.nome]));
             return nomi;
         } catch {
@@ -22,7 +23,7 @@ function creaCaricamentoComuni(leggi) {
     });
 }
 
-export const caricaNomiComuni = creaCaricamentoComuni(api);
+export const caricaNomiComuni = creaCaricamentoComuni(api, () => caricaComuni());
 
 export function nomeComune(codice, comuni) {
     return comuni.get(codice) || (codice ? 'Codice comune ' + codice : 'Comune non disponibile');

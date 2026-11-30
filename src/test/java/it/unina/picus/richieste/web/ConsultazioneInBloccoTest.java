@@ -92,6 +92,16 @@ class ConsultazioneInBloccoTest {
                 .andExpect(status().isForbidden());
     }
 
+    @Test
+    void misureInBloccoOmettonoGliIdentificativiSconosciuti() throws Exception {
+        Long m01 = jdbc.queryForObject("select id from catalogo_misure where codice = 'M01'", Long.class);
+        mvc.perform(get("/api/catalogo/misure").param("ids", m01 + ",987654")
+                        .accept(MediaType.APPLICATION_JSON).with(user(titolare.toString()).roles("OPT")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(m01));
+    }
+
     private void leggiRichieste(List<UUID> ids) throws Exception {
         mvc.perform(get("/api/richieste").param("ids", String.join(",", ids.stream().map(UUID::toString).toList()))
                         .accept(MediaType.APPLICATION_JSON).with(user(titolare.toString()).roles("OPT")))

@@ -1,4 +1,5 @@
 import { api, ErroreHttp } from './area-client.js';
+import { leggiMisurePerId } from './catalogo-condiviso.js';
 import { renderList, listRow } from './list-view.js';
 import { leggiRubricaAccount } from './rubrica-banco.js';
 import { confermaOperazione } from './conferma.js';
@@ -76,10 +77,13 @@ async function risolviMisureSconosciute(offerte, mappaMisure) {
             .map(o => String(o.misuraId))
             .filter(id => id && !mappaMisure.has(id))
     )];
-    await Promise.allSettled(mancanti.map(async id => {
-        const misura = await api(`/api/catalogo/misure/${encodeURIComponent(id)}`);
-        if (misura) mappaMisure.set(id, misura);
-    }));
+    if (mancanti.length === 0) return;
+    try {
+        const { trovate } = await leggiMisurePerId(mancanti);
+        for (const [id, misura] of trovate) mappaMisure.set(id, misura);
+    } catch {
+        // Le misure non risolte restano indicate con il solo identificativo, come per una lettura fallita.
+    }
 }
 
 /** Notifica al pannello Banco l'elenco aggiornato di tutte le misure caricato dal catalogo. */

@@ -1,6 +1,7 @@
 import { api } from './area-client.js';
 import { renderList, listRow } from './list-view.js';
 import { leggiRubricaAccount } from './rubrica-banco.js';
+import { leggiMisurePerId } from './catalogo-condiviso.js';
 
 const MASSIMO_CONTEGGIO = 9_223_372_036_854_775_807n;
 
@@ -62,7 +63,6 @@ export async function initConteggiOpt(area) {
     let transizioneInAttesa = null;
     let erroreRefreshCatalogo = false;
     let versioneCatalogo = 0;
-    const MASSIMA_CONCORRENZA_MISURE = 4;
 
     const formattaEtichettaMisura = (m, fallbackId) => {
         const nome = m.dati?.nome || m.nome || `Misura #${fallbackId ?? m.id}`;
@@ -300,31 +300,14 @@ export async function initConteggiOpt(area) {
                 .filter(id => id && !misureMap.has(id) && !misureNonTrovate.has(id))
         )];
         if (mancanti.length === 0) return [];
-        const nonRisolte = [];
-        let indice = 0;
-        const worker = async () => {
-            while (indice < mancanti.length) {
-                const id = mancanti[indice++];
-                try {
-                    const m = await api(`/api/catalogo/misure/${encodeURIComponent(id)}`);
-                    if (m) {
-                        misureMap.set(id, formattaEtichettaMisura(m, id));
-                    } else {
-                        nonRisolte.push(id);
-                    }
-                } catch (err) {
-                    if (err?.stato === 404) {
-                        misureNonTrovate.add(id);
-                    } else {
-                        nonRisolte.push(id);
-                    }
-                }
-            }
-        };
-        await Promise.all(
-            Array.from({ length: Math.min(MASSIMA_CONCORRENZA_MISURE, mancanti.length) }, () => worker())
-        );
-        return nonRisolte;
+        try {
+            const { trovate, sconosciute } = await leggiMisurePerId(mancanti);
+            for (const [id, misura] of trovate) misureMap.set(id, formattaEtichettaMisura(misura, id));
+            for (const id of sconosciute) misureNonTrovate.add(id);
+            return [];
+        } catch {
+            return mancanti;
+        }
     };
 
     const formattaMisura = id => misureMap.get(String(id)) || `Misura #${id}`;

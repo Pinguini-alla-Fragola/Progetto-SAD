@@ -274,11 +274,16 @@ test('i totali delle OPT sommano in modo esatto per misura e voce, senza unire v
         riga('opt-1', 1, 'MINORI', '9007199254740993'), riga('opt-2', 1, 'MINORI', 2),
         riga('opt-1', 1, 'ANZIANI', 0), riga('opt-2', 2, 'MINORI', 40)
     ];
-    const ui = await schermata(t, 'banco', url => url.pathname.startsWith('/api/catalogo/misure/')
-        ? Response.json({}, { status: 404 }) : Response.json(dati));
+    const misureLette = [];
+    const ui = await schermata(t, 'banco', url => {
+        if (url.pathname !== '/api/catalogo/misure') return Response.json(dati);
+        misureLette.push(url.searchParams.get('ids'));
+        return Response.json([]);
+    });
     await ui.filtro.invia();
 
     assert.equal(ui.esito.textContent, '');
+    assert.deepEqual(misureLette, ['2'], 'la misura sconosciuta si legge in una sola richiesta in blocco');
     assert.equal(ui.totali.hidden, false);
     const gruppi = ui.totali.querySelectorAll('.totali-misura').map(gruppo =>
         gruppo.children.map(tr => tr.children.map(cella => cella.textContent)));
