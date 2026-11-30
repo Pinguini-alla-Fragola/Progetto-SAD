@@ -32,18 +32,33 @@ export function contattoRispondibile(dettaglio) {
     return dettaglio?.contatto.esito === 'IN_ATTESA' && dettaglio.rispondibile !== false;
 }
 
-async function leggiDettaglio(leggi, percorso) {
+/** Massimo di identificativi per lettura in blocco, allineato al limite del server. */
+const MASSIMO_PER_LETTURA = 200;
+
+/**
+ * Legge più dettagli con una richiesta per blocco di identificativi invece di una per elemento.
+ * Restituisce gli elementi trovati per identificativo; se una lettura fallisce, restituisce null
+ * e i chiamanti trattano l'esito come temporaneo.
+ */
+async function leggiInBlocco(leggi, percorso, ids, chiave) {
+    const trovati = new Map();
     try {
-        return { dettaglio: await leggi(percorso) };
-    } catch (causa) {
-        return { errore: [403, 404].includes(causa.stato) ? 'inaccessibile' : 'temporaneo' };
+        for (let inizio = 0; inizio < ids.length; inizio += MASSIMO_PER_LETTURA) {
+            const blocco = ids.slice(inizio, inizio + MASSIMO_PER_LETTURA);
+            const elementi = await leggi(percorso + '?ids=' + blocco.map(encodeURIComponent).join(','));
+            for (const elemento of elementi) trovati.set(chiave(elemento), elemento);
+        }
+        return trovati;
+    } catch {
+        return null;
     }
 }
 
-export function creaLetturaAvvisi(leggi = api) {
+export function creaLetturaAvvisi(leggi = api, caricaComuni = leggi === api ? caricaNomiComuni : creaCaricamentoComuni(leggi)) {
     const leggiAvvisi = condividi(() => leggi('/api/avvisi'));
-    const caricaComuni = creaCaricamentoComuni(leggi);
     const contattiNoti = new Map();
+    // Una richiesta annullata non cambia più: il suo dettaglio si legge una volta sola.
+    const annullateNote = new Map();
 
     const disponibilita = condividi(async () => {
         const avvisi = await leggiAvvisi();
@@ -56,20 +71,28 @@ export function creaLetturaAvvisi(leggi = api) {
         for (const id of contattiNoti.keys()) {
             if (!unici.has(id)) contattiNoti.delete(id);
         }
-        const [contatti, comuni] = await Promise.all([
-            Promise.all(Array.from(unici, async ([id, avviso]) => {
-                const precedente = contattiNoti.get(id);
-                // Una risposta registrata è definitiva. Il polling rilegge i soli contatti ancora senza risposta.
-                if (precedente && precedente.contatto.esito !== 'IN_ATTESA') return { avviso, dettaglio: precedente };
-                const risultato = await leggiDettaglio(leggi, '/api/contatti-disponibilita/' + encodeURIComponent(id));
-                if (risultato.dettaglio) contattiNoti.set(id, risultato.dettaglio);
-                if (risultato.errore === 'inaccessibile') contattiNoti.delete(id);
-                return risultato.errore === 'temporaneo' && precedente
-                    ? { avviso, dettaglio: precedente, errore: risultato.errore }
-                    : { avviso, ...risultato };
-            })),
+        // Una risposta registrata è definitiva. Il polling rilegge i soli contatti ancora senza risposta.
+        const daLeggere = [...unici.keys()].filter(id => contattiNoti.get(id)?.contatto.esito === 'IN_ATTESA' || !contattiNoti.has(id));
+        const [letti, comuni] = await Promise.all([
+            daLeggere.length
+                ? leggiInBlocco(leggi, '/api/contatti-disponibilita', daLeggere, dettaglio => dettaglio.contatto.id)
+                : new Map(),
             unici.size ? caricaComuni() : new Map()
         ]);
+        const contatti = Array.from(unici, ([id, avviso]) => {
+            const precedente = contattiNoti.get(id);
+            if (!daLeggere.includes(id)) return { avviso, dettaglio: precedente };
+            if (letti === null) {
+                return precedente ? { avviso, dettaglio: precedente, errore: 'temporaneo' } : { avviso, errore: 'temporaneo' };
+            }
+            const dettaglio = letti.get(id);
+            if (!dettaglio) {
+                contattiNoti.delete(id);
+                return { avviso, errore: 'inaccessibile' };
+            }
+            contattiNoti.set(id, dettaglio);
+            return { avviso, dettaglio };
+        });
         return {
             contatti, comuni,
             inAttesa: contatti.filter(({ dettaglio }) => contattoRispondibile(dettaglio)).length,
@@ -80,13 +103,21 @@ export function creaLetturaAvvisi(leggi = api) {
     const annullamenti = condividi(async () => {
         const avvisi = (await leggiAvvisi()).filter(avviso => avviso.tipo === 'RICHIESTA_ANNULLATA')
             .sort((a, b) => Date.parse(b.registratoIl) - Date.parse(a.registratoIl));
-        const [dettagli, comuni] = await Promise.all([
-            Promise.all(avvisi.map(async avviso => ({
-                avviso,
-                ...await leggiDettaglio(leggi, '/api/richieste/' + encodeURIComponent(avviso.richiestaId))
-            }))),
+        const daLeggere = [...new Set(avvisi.map(avviso => avviso.richiestaId))].filter(id => !annullateNote.has(id));
+        const [letti, comuni] = await Promise.all([
+            daLeggere.length
+                ? leggiInBlocco(leggi, '/api/richieste', daLeggere, dettaglio => dettaglio.richiesta.id)
+                : new Map(),
             avvisi.length ? caricaComuni() : new Map()
         ]);
+        if (letti) {
+            for (const id of daLeggere) if (letti.has(id)) annullateNote.set(id, letti.get(id));
+        }
+        const dettagli = avvisi.map(avviso => {
+            const dettaglio = annullateNote.get(avviso.richiestaId);
+            if (dettaglio) return { avviso, dettaglio };
+            return { avviso, errore: letti === null ? 'temporaneo' : 'inaccessibile' };
+        });
         return { avvisi: dettagli, comuni };
     });
 

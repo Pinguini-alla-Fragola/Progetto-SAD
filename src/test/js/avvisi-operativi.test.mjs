@@ -15,6 +15,8 @@ const dettaglioContatto = (id, esito, rispondibile = esito === 'IN_ATTESA') => (
 });
 const catalogo = [{ codice: 'napoli', nome: 'Napoli' }];
 
+const idsDa = url => decodeURIComponent(url.split('?ids=')[1] ?? '').split(',').filter(Boolean);
+
 function risorsaMancante(stato) {
     return Object.assign(new Error('Risorsa non disponibile'), { stato });
 }
@@ -25,14 +27,14 @@ test('il conteggio è per contatto e include le sole richieste in attesa', async
         interrogati.push(url);
         if (url === '/api/avvisi') return [richiedi('c1'), richiedi('c1'), richiedi('c2'), annullata('r2'), richiedi('c3')];
         if (url === '/api/catalogo/comuni') return catalogo;
-        const id = url.split('/').at(-1);
-        return dettaglioContatto(id, id === 'c3' ? 'DISPONIBILE' : 'IN_ATTESA');
+        return idsDa(url).map(id => dettaglioContatto(id, id === 'c3' ? 'DISPONIBILE' : 'IN_ATTESA'));
     });
 
     const { contatti, inAttesa, comuni } = await lettura.disponibilita();
     assert.equal(inAttesa, 2);
     assert.equal(contatti.length, 3);
-    assert.equal(interrogati.filter(url => url.endsWith('/c1')).length, 1);
+    const letture = interrogati.filter(url => url.startsWith('/api/contatti-disponibilita'));
+    assert.deepEqual(letture, ['/api/contatti-disponibilita?ids=c1,c2,c3'], 'una sola lettura per tutti i contatti');
     assert.equal(comuni.get('napoli'), 'Napoli');
 });
 
@@ -43,7 +45,7 @@ test('un errore temporaneo di dettaglio conserva il contatto in attesa fino a un
         if (url === '/api/avvisi') return [richiedi('c1')];
         if (url === '/api/catalogo/comuni') return catalogo;
         if (offline) throw risorsaMancante(503);
-        return dettaglioContatto('c1', esito);
+        return [dettaglioContatto('c1', esito)];
     });
     assert.equal((await lettura.disponibilita()).inAttesa, 1);
     offline = true;
@@ -60,7 +62,7 @@ test('la chiusura della pratica esclude il contatto dal badge e conserva l’esi
     const lettura = creaLetturaAvvisi(async url => {
         if (url === '/api/avvisi') return [richiedi('c1')];
         if (url === '/api/catalogo/comuni') return catalogo;
-        return dettaglioContatto('c1', 'IN_ATTESA', rispondibile);
+        return [dettaglioContatto('c1', 'IN_ATTESA', rispondibile)];
     });
     assert.equal((await lettura.disponibilita()).inAttesa, 1);
     rispondibile = false;
@@ -77,33 +79,49 @@ test('letture sovrapposte condividono la stessa lista di avvisi e gli stessi det
         interrogati.push(url);
         if (url === '/api/avvisi') return risposta;
         if (url === '/api/catalogo/comuni') return catalogo;
-        return dettaglioContatto('c1', 'IN_ATTESA');
+        return [dettaglioContatto('c1', 'IN_ATTESA')];
     });
 
     const risultati = Promise.all([lettura.disponibilita(), lettura.disponibilita(), lettura.annullamenti()]);
     sblocca([richiedi('c1')]);
     await risultati;
     assert.equal(interrogati.filter(url => url === '/api/avvisi').length, 1);
-    assert.equal(interrogati.filter(url => url.endsWith('/c1')).length, 1);
+    assert.equal(interrogati.filter(url => url.startsWith('/api/contatti-disponibilita')).length, 1);
 });
 
-test('gli avvisi di annullamento mostrano il dettaglio solo quando la relativa API lo concede', async () => {
+test('gli avvisi di annullamento si leggono in blocco e mostrano solo i dettagli concessi', async () => {
+    const interrogati = [];
     const lettura = creaLetturaAvvisi(async url => {
-        if (url === '/api/avvisi') return [annullata('r1'), richiedi('c1'), annullata('r2'), annullata('r3')];
+        interrogati.push(url);
+        if (url === '/api/avvisi') return [annullata('r1'), richiedi('c1'), annullata('r2')];
         if (url === '/api/catalogo/comuni') return catalogo;
-        if (url === '/api/richieste/r2') throw risorsaMancante(403);
-        if (url === '/api/richieste/r3') throw risorsaMancante(503);
-        return {
+        // r2 non è consultabile da questo account: il server la omette.
+        return [{
             richiesta: { id: 'r1', inviataIl: '2026-10-02T08:00:00Z', misuraId: 1, nomeMisura: 'Ascolto', stato: 'ANNULLATA' },
             titolareId: 'titolare', tipoDestinatario: 'PERSONA', comuneCodice: 'napoli',
             description: null, erogatoreAssegnatoId: null, accordo: null
-        };
+        }];
     });
     const { avvisi, comuni } = await lettura.annullamenti();
     assert.deepEqual(avvisi.map(({ avviso, dettaglio, errore }) => [avviso.richiestaId, dettaglio?.richiesta.nomeMisura, errore]), [
-        ['r1', 'Ascolto', undefined], ['r2', undefined, 'inaccessibile'], ['r3', undefined, 'temporaneo']
+        ['r1', 'Ascolto', undefined], ['r2', undefined, 'inaccessibile']
     ]);
     assert.equal(comuni.get('napoli'), 'Napoli');
+    assert.deepEqual(interrogati.filter(url => url.startsWith('/api/richieste')), ['/api/richieste?ids=r1,r2']);
+
+    await lettura.annullamenti();
+    assert.deepEqual(interrogati.filter(url => url.startsWith('/api/richieste')),
+        ['/api/richieste?ids=r1,r2', '/api/richieste?ids=r2'], 'le richieste annullate già lette non si rileggono');
+});
+
+test('un errore della lettura in blocco rende temporanei i dettagli degli annullamenti', async () => {
+    const lettura = creaLetturaAvvisi(async url => {
+        if (url === '/api/avvisi') return [annullata('r3')];
+        if (url === '/api/catalogo/comuni') return catalogo;
+        throw risorsaMancante(503);
+    });
+    const { avvisi } = await lettura.annullamenti();
+    assert.deepEqual(avvisi.map(({ errore }) => errore), ['temporaneo']);
 });
 
 test('il polling sospende le letture mentre la pagina è nascosta e riparte quando torna visibile', t => {
