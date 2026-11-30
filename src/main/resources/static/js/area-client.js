@@ -80,10 +80,6 @@ async function eseguiRichiesta(url, { method = 'GET', body, bodyJson = false, co
     return dati;
 }
 
-export function pagina(url) {
-    return url;
-}
-
 export async function esci() {
     try {
         await api('/api/auth/logout', { method: 'POST' });

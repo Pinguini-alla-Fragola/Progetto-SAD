@@ -1,4 +1,4 @@
-import { api, pagina } from './area-client.js';
+import { api } from './area-client.js';
 import { renderList, listRow } from './list-view.js';
 import { interruttoreDettaglio } from './riga-espandibile.js';
 
@@ -32,10 +32,8 @@ function attachments(message) {
         const file = metadata.get(id);
         const item = el('li');
         const link = el('a', null, 'attachment-link');
-        const path = '/api/comunicazioni/allegati/' + id;
-        const url = pagina(path);
-        link.href = url;
-        if (url === path && file) link.download = file.nomeFile;
+        link.href = '/api/comunicazioni/allegati/' + id;
+        if (file) link.download = file.nomeFile;
         link.append(el('span', 'Scarica ', 'sr-only'), el('strong', file?.nomeFile || 'Allegato'));
         const details = [formats[file?.tipoMime], size(file?.dimensione)].filter(Boolean).join(' · ');
         if (details) link.append(el('span', details, 'picus-meta'));
