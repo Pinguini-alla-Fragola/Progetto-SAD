@@ -20,6 +20,12 @@ public interface RitiroContattiApi {
      * <p>Una risposta tardiva del destinatario riceve 409 con codice CONTATTO_RITIRATO e
      * genera un avviso RISPOSTA_TARDIVA. L'erogatore ritirato è escluso dai candidati
      * e dalle assegnazioni successive della stessa pratica.</p>
+     *
+     * @param attore identità verificata del Banco
+     * @param richiestaId identificativo della richiesta
+     * @param contattoId identificativo del contatto
+     * @param motivo eventuale motivo del ritiro
+     * @return contatto con l’esito RITIRATO
      */
     ContattoDisponibilita ritiraContatto(IdentitaAutenticata attore, UUID richiestaId,
                                         UUID contattoId, String motivo);
