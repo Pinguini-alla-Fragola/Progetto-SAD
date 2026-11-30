@@ -10,7 +10,7 @@ function ridimensiona(campo) {
     campo.style.height = 'auto';
     campo.style.overflowY = 'hidden';
     const bordo = campo.offsetHeight - campo.clientHeight;
-    const massimo = parseFloat(window.getComputedStyle(campo).maxHeight) || Infinity;
+    const massimo = Number.parseFloat(window.getComputedStyle(campo).maxHeight) || Infinity;
     campo.style.height = `${Math.min(campo.scrollHeight + bordo, massimo)}px`;
     campo.style.overflowY = '';
     campo.scrollTop = posizione;

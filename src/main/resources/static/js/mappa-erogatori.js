@@ -103,7 +103,7 @@ export function calcolaAdiacenzeComuni(geojson) {
 
     const risultato = new Map();
     for (const [chiave, vicini] of adiacenze) {
-        risultato.set(chiave, Array.from(vicini).sort());
+        risultato.set(chiave, Array.from(vicini).sort((a, b) => a.localeCompare(b)));
     }
     return risultato;
 }
