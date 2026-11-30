@@ -1,89 +1,13 @@
-import { formattaDataOra } from './formato-data.js';
 import { api } from './area-client.js';
 import { renderList, listRow } from './list-view.js';
 import { leggiRubricaAccount } from './rubrica-banco.js';
-import { interruttoreDettaglio } from './riga-espandibile.js';
+import { recordScheda, tabellaConteggi } from './scheda-dettaglio.js';
 import { el } from './dom.js';
 
 const TIPOLOGIE = {
     INTERNO_BANCO: 'Interno del Banco',
     ESTERNO_PAGATO_BANCO: 'Esterno pagato dal Banco'
 };
-
-let prossimoDettaglio = 0;
-
-/**
- * Nel dettaglio di sola lettura i numeri vanno mostrati con le cifre emesse dal server:
- * JSON.parse converte i token numerici in Number IEEE-754 a 64 bit prima di restituire l'oggetto,
- * arrotondando gli interi Long oltre Number.MAX_SAFE_INTEGER (es. 9223372036854775807).
- * L'espressione regolare riconosce per prime le stringhe JSON (così da non alterare eventuali cifre
- * dentro i valori testuali) e quota i soli token numerici prima del parsing.
- */
-function decodificaDettaglio(testo) {
-    const tokenNumericiOStringhe = /"(?:[^"\\]|\\[\s\S])*"|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/g;
-    return JSON.parse(testo.replace(tokenNumericiOStringhe, token =>
-        token.startsWith('"') ? token : '"' + token + '"'
-    ));
-}
-
-const formattaIstante = formattaDataOra;
-
-function tabellaConteggi(intestazioni, righe) {
-    const wrap = el('div', null, 'report-table-wrap');
-    const table = el('table', null, 'report-table');
-    const thead = el('thead');
-    const trHead = el('tr');
-    for (const titolo of intestazioni) {
-        const th = el('th', titolo);
-        th.scope = 'col';
-        trHead.append(th);
-    }
-    thead.append(trHead);
-    const tbody = el('tbody');
-    for (const [voce, valore] of righe) {
-        const tr = el('tr');
-        tr.append(el('td', voce), el('td', String(valore)));
-        tbody.append(tr);
-    }
-    table.append(thead, tbody);
-    wrap.append(table);
-    return wrap;
-}
-
-function renderDettaglioScheda(contenitore, scheda) {
-    contenitore.replaceChildren();
-    const dati = scheda?.dati || {};
-    const anagrafica = el('dl', null, 'picus-dati');
-    const campi = [
-        ['Nome', dati.nome],
-        ['Cognome', dati.cognome],
-        ['Codice fiscale', dati.codiceFiscale],
-        ['Luogo di nascita', dati.luogoNascita],
-        ['Data di nascita', dati.dataNascita],
-        ['Qualifica', dati.qualifica],
-        ['Tipologia contratto', dati.tipologiaContratto],
-        ['Area e livello', dati.areaLivello],
-        ['Ore lavorate', dati.ore != null ? String(dati.ore) : null],
-        ['Costo orario lordo', dati.costoOrarioLordo != null ? `${dati.costoOrarioLordo} €` : null]
-    ];
-    for (const [etichetta, valore] of campi) {
-        if (valore == null || valore === '') continue;
-        anagrafica.append(el('dt', etichetta), el('dd', String(valore)));
-    }
-    if (anagrafica.children.length > 0) {
-        contenitore.append(anagrafica);
-    } else {
-        contenitore.append(el('p', 'Nessun dato anagrafico o contrattuale aggiuntivo indicato.', 'picus-meta'));
-    }
-
-    const voci = Object.entries(dati.conteggi || {})
-        .sort(([a], [b]) => a.localeCompare(b, 'it'));
-    if (voci.length === 0) {
-        contenitore.append(el('p', 'Nessuna voce di conteggio dichiarata in questa scheda.', 'picus-meta'));
-    } else {
-        contenitore.append(tabellaConteggi(['Voce dichiarata', 'Conteggio dichiarato'], voci));
-    }
-}
 
 export function initSchedeBanco() {
     const form = document.getElementById('riepilogo-schede');
@@ -151,66 +75,14 @@ export function initSchedeBanco() {
             if (op?.stato === 'REVOCATO') metaParti.push('Account revocato');
             if (!op || op.omonimo) metaParti.push(`ID account ${sintesi.operatoreId}`);
 
-            const articolo = el('article', null, 'report-record');
-            const heading = el('div', null, 'report-heading');
-            const identita = el('div', null, 'report-identity');
-            identita.append(el('h3', nomeOperatore), el('p', metaParti.join(' · '), 'picus-meta'));
-
-            const metriche = el('dl', null, 'report-metrics');
-            const invioPair = el('div');
-            const timeEl = el('time', formattaIstante(sintesi.inviataIl));
-            if (sintesi.inviataIl) timeEl.dateTime = sintesi.inviataIl;
-            const ddInvio = el('dd');
-            ddInvio.append(timeEl);
-            invioPair.append(el('dt', 'Inviata il'), ddInvio);
-            metriche.append(invioPair);
-
-            const detail = el('div', null, 'record-details');
-            detail.id = `scheda-dettaglio-${++prossimoDettaglio}`;
-            detail.hidden = true;
-
-            let caricamentoInCorso = false;
-            const caricaDettaglio = async () => {
-                if (caricamentoInCorso) return;
-                if (dettagliCache.has(sintesi.id)) {
-                    renderDettaglioScheda(detail, dettagliCache.get(sintesi.id));
-                    return;
-                }
-                caricamentoInCorso = true;
-                detail.setAttribute('aria-busy', 'true');
-                detail.replaceChildren(el('p', 'Caricamento dettaglio scheda…', 'picus-meta'));
-                try {
-                    const dettaglio = await api(
-                        `/api/monitoraggio/schede-operatore/${encodeURIComponent(sintesi.id)}`,
-                        { decodificaJson: decodificaDettaglio }
-                    );
-                    if (richiestaCorrente !== progressivo) return;
-                    dettagliCache.set(sintesi.id, dettaglio);
-                    renderDettaglioScheda(detail, dettaglio);
-                } catch (err) {
-                    if (richiestaCorrente !== progressivo) return;
-                    const errMsg = el('p', err.message || 'Impossibile caricare la scheda.', 'picus-errore');
-                    errMsg.setAttribute('role', 'alert');
-                    const retryBtn = el('button', 'Riprova', 'btn btn-secondary btn-sm');
-                    retryBtn.type = 'button';
-                    retryBtn.addEventListener('click', () => caricaDettaglio());
-                    detail.replaceChildren(errMsg, retryBtn);
-                    if (err.stato === 401) {
-                        const login = el('a', 'Accedi di nuovo', 'btn btn-secondary btn-sm');
-                        login.href = '/login';
-                        detail.append(' ', login);
-                    }
-                } finally {
-                    caricamentoInCorso = false;
-                    detail.removeAttribute('aria-busy');
-                }
-            };
-
-            const toggle = interruttoreDettaglio(detail, `scheda di ${nomeOperatore}`,
-                () => dettagliCache.has(sintesi.id) ? undefined : caricaDettaglio());
-
-            heading.append(identita, metriche, toggle);
-            articolo.append(heading, detail);
+            const articolo = recordScheda({
+                sintesi,
+                titolo: nomeOperatore,
+                meta: metaParti.join(' · '),
+                etichetta: `scheda di ${nomeOperatore}`,
+                cache: dettagliCache,
+                attuale: () => richiestaCorrente === progressivo
+            });
 
             return listRow(articolo, {
                 text: [nomeOperatore, ...metaParti, sintesi.id].join(' '),

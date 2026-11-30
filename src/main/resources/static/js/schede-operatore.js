@@ -1,83 +1,8 @@
-import { formattaDataOra } from './formato-data.js';
 import { api, ErroreHttp } from './area-client.js';
 import { renderList, listRow } from './list-view.js';
 import { ultimoTrimestreConcluso } from './periodo-monitoraggio.js';
-import { interruttoreDettaglio } from './riga-espandibile.js';
+import { recordScheda } from './scheda-dettaglio.js';
 import { el } from './dom.js';
-
-let prossimoDettaglio = 0;
-
-/**
- * Nel dettaglio di sola lettura preserva le cifre esatte dei numeri Long/BigDecimal
- * emessi dal server prima del parsing IEEE-754.
- */
-function decodificaDettaglio(testo) {
-    const tokenNumericiOStringhe = /"(?:[^"\\]|\\[\s\S])*"|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/g;
-    return JSON.parse(testo.replace(tokenNumericiOStringhe, token =>
-        token.startsWith('"') ? token : '"' + token + '"'
-    ));
-}
-
-const formattaIstante = formattaDataOra;
-
-function tabellaConteggi(intestazioni, righe) {
-    const wrap = el('div', null, 'report-table-wrap');
-    const table = el('table', null, 'report-table');
-    const thead = el('thead');
-    const trHead = el('tr');
-    for (const titolo of intestazioni) {
-        const th = el('th', titolo);
-        th.scope = 'col';
-        trHead.append(th);
-    }
-    thead.append(trHead);
-    const tbody = el('tbody');
-    for (const [voce, valore] of righe) {
-        const tr = el('tr');
-        tr.append(el('td', voce), el('td', String(valore)));
-        tbody.append(tr);
-    }
-    table.append(thead, tbody);
-    wrap.append(table);
-    return wrap;
-}
-
-function renderDettaglioScheda(contenitore, scheda) {
-    contenitore.replaceChildren();
-    const dati = scheda?.dati || {};
-    const anagrafica = el('dl', null, 'picus-dati');
-    const campi = [
-        ['Nome', dati.nome],
-        ['Cognome', dati.cognome],
-        ['Codice fiscale', dati.codiceFiscale],
-        ['Luogo di nascita', dati.luogoNascita],
-        ['Data di nascita', dati.dataNascita],
-        ['Qualifica', dati.qualifica],
-        ['Tipologia contratto', dati.tipologiaContratto],
-        ['Area e livello', dati.areaLivello],
-        ['Ore lavorate', dati.ore != null ? String(dati.ore) : null],
-        ['Costo orario lordo', dati.costoOrarioLordo != null ? `${dati.costoOrarioLordo} €` : null]
-    ];
-    for (const [etichetta, valore] of campi) {
-        if (valore == null || valore === '') continue;
-        anagrafica.append(el('dt', etichetta), el('dd', String(valore)));
-    }
-    if (anagrafica.children.length > 0) {
-        contenitore.append(anagrafica);
-    } else {
-        contenitore.append(el('p', 'Nessun dato anagrafico o contrattuale aggiuntivo indicato.', 'picus-meta'));
-    }
-
-    const voci = Object.entries(dati.conteggi || {})
-        .sort(([a], [b]) => a.localeCompare(b, 'it'));
-    if (voci.length === 0) {
-        contenitore.append(el('p', 'Nessuna voce di conteggio dichiarata in questa scheda.', 'picus-meta'));
-    } else {
-        contenitore.append(tabellaConteggi(['Voce dichiarata', 'Conteggio dichiarato'], voci));
-    }
-    const rettifica = document.getElementById('rettifica-scheda');
-    if (rettifica?.content) contenitore.append(rettifica.content.cloneNode(true));
-}
 
 function mostraEsito(nodo, testo, { errore = false, mostraLogin = false } = {}) {
     if (!nodo) return;
@@ -297,71 +222,17 @@ export function initSchedeOperatore() {
                 new Date(b.inviataIl || 0) - new Date(a.inviataIl || 0) || String(a.id).localeCompare(String(b.id))
             );
             const righe = ordinate.map(sintesi => {
-                const nodo = el('article', null, 'report-record');
-                const heading = el('div', null, 'report-heading');
-                const identita = el('div', null, 'report-identity');
                 const periodoTesto = `${sintesi.trimestre?.anno ?? '—'} · ${sintesi.trimestre?.numero ?? '—'}º trimestre`;
-                identita.append(
-                    el('h3', `Scheda ${periodoTesto}`),
-                    el('p', `ID ${sintesi.id}`, 'picus-meta')
-                );
-
-                const metriche = el('dl', null, 'report-metrics');
-                const pair = el('div');
-                const timeEl = el('time', formattaIstante(sintesi.inviataIl));
-                if (sintesi.inviataIl) timeEl.dateTime = sintesi.inviataIl;
-                const dd = el('dd');
-                dd.append(timeEl);
-                pair.append(el('dt', 'Inviata il'), dd);
-                metriche.append(pair);
-
-                const detail = el('div', null, 'record-details');
-                detail.id = `operatore-scheda-dettaglio-${++prossimoDettaglio}`;
-                detail.hidden = true;
-
-                let dettaglioInCorso = false;
-                const caricaDettaglio = async () => {
-                    if (dettaglioInCorso) return;
-                    if (dettagliCache.has(sintesi.id)) {
-                        renderDettaglioScheda(detail, dettagliCache.get(sintesi.id));
-                        return;
-                    }
-                    dettaglioInCorso = true;
-                    detail.setAttribute('aria-busy', 'true');
-                    detail.replaceChildren(el('p', 'Caricamento dettaglio scheda…', 'picus-meta'));
-                    try {
-                        const dettaglio = await api(
-                            `/api/monitoraggio/schede-operatore/${encodeURIComponent(sintesi.id)}`,
-                            { decodificaJson: decodificaDettaglio }
-                        );
-                        if (richiesta !== progressivoStorico) return;
-                        dettagliCache.set(sintesi.id, dettaglio);
-                        renderDettaglioScheda(detail, dettaglio);
-                    } catch (causa) {
-                        if (richiesta !== progressivoStorico) return;
-                        const pErr = el('p', causa?.message || 'Impossibile aprire il dettaglio della scheda.', 'picus-errore');
-                        pErr.setAttribute('role', 'alert');
-                        const retry = el('button', 'Riprova', 'btn btn-secondary btn-sm');
-                        retry.type = 'button';
-                        retry.addEventListener('click', caricaDettaglio);
-                        detail.replaceChildren(pErr, retry);
-                        if (causa?.stato === 401) {
-                            const login = el('a', 'Accedi di nuovo', 'btn btn-secondary btn-sm');
-                            login.href = '/login';
-                            detail.append(' ', login);
-                        }
-                    } finally {
-                        dettaglioInCorso = false;
-                        detail.removeAttribute('aria-busy');
-                    }
-                };
-
-                const toggle = interruttoreDettaglio(detail, `scheda ${periodoTesto}`, () => {
-                    if (!dettagliCache.has(sintesi.id)) void caricaDettaglio();
+                const nodo = recordScheda({
+                    sintesi,
+                    titolo: `Scheda ${periodoTesto}`,
+                    meta: `ID ${sintesi.id}`,
+                    etichetta: `scheda ${periodoTesto}`,
+                    cache: dettagliCache,
+                    attuale: () => richiesta === progressivoStorico,
+                    conRettifica: true,
+                    messaggioErrore: 'Impossibile aprire il dettaglio della scheda.'
                 });
-
-                heading.append(identita, metriche, toggle);
-                nodo.append(heading, detail);
                 return listRow(nodo, {
                     text: `${periodoTesto} ${sintesi.id}`,
                     filters: { anno: String(sintesi.trimestre?.anno ?? '') },
