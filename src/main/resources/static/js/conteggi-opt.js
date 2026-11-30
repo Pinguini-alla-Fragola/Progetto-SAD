@@ -2,6 +2,8 @@ import { api } from './area-client.js';
 import { renderList, listRow } from './list-view.js';
 import { leggiRubricaAccount } from './rubrica-banco.js';
 import { leggiElenco, leggiMisurePerId, ricordaElenco } from './catalogo-condiviso.js';
+import { el } from './dom.js';
+import { creaCellaTesto, creaTabellaMisure, raggruppaPerOpt, sommaPerMisuraEVoce } from './conteggi-tabelle.js';
 
 const MASSIMO_CONTEGGIO = 9_223_372_036_854_775_807n;
 
@@ -334,111 +336,36 @@ export async function initConteggiOpt(area) {
         };
     };
 
-    const creaCellaTesto = (etichetta, valore, inGrassetto = false, sottotitolo = '') => {
-        const cell = document.createElement('div');
-        cell.className = 'account-cell';
-
-        const labelEl = document.createElement('span');
-        labelEl.className = 'cell-label';
-        labelEl.textContent = etichetta;
-
-        const valEl = document.createElement(inGrassetto ? 'strong' : 'span');
-        valEl.textContent = String(valore ?? '');
-
-        cell.append(labelEl, valEl);
-        if (sottotitolo) {
-            const subEl = document.createElement('p');
-            subEl.className = 'picus-meta';
-            subEl.textContent = sottotitolo;
-            cell.append(subEl);
-        }
-        return cell;
-    };
-
     const nodoAvvertenza = mostraOpt => document.getElementById(mostraOpt ? 'riepilogo-opt-avvertenza' : 'conteggi-avvertenza');
 
-    const crea = (tag, testo, classe) => {
-        const nodo = document.createElement(tag);
-        if (testo != null) nodo.textContent = String(testo);
-        if (classe) nodo.className = classe;
-        return nodo;
-    };
-
-    /** A sinistra le misure, a destra le loro voci con il valore. */
-    const creaTabellaMisure = (misure, etichetta, colonnaValore, classeMisura) => {
-        const tabella = crea('table', null, 'conteggi-tabella');
-        tabella.setAttribute('aria-label', etichetta);
-        const intestazione = crea('thead');
-        const titoli = crea('tr');
-        for (const titolo of ['Misura', 'Voce', colonnaValore]) {
-            const cella = crea('th', titolo);
-            cella.scope = 'col';
-            titoli.append(cella);
-        }
-        intestazione.append(titoli);
-        tabella.append(intestazione);
-        for (const [misuraId, voci] of misure) {
-            const corpo = crea('tbody', null, classeMisura);
-            voci.forEach((voce, indice) => {
-                const riga = crea('tr');
-                if (indice === 0) {
-                    const misura = crea('th', formattaMisura(misuraId));
-                    misura.scope = 'rowgroup';
-                    misura.rowSpan = voci.length;
-                    riga.append(misura);
-                }
-                riga.append(
-                    crea('td', categorie.find(cat => cat.codice === voce.voce)?.descrizione || voce.voce),
-                    crea('td', voce.valore ?? '')
-                );
-                corpo.append(riga);
-            });
-            tabella.append(corpo);
-        }
-        return tabella;
-    };
+    const nomeVoce = codice => categorie.find(cat => cat.codice === codice)?.descrizione || codice;
+    const tabellaMisure = (misure, etichetta, colonnaValore, classeMisura) => creaTabellaMisure(misure, {
+        etichetta, colonnaValore, classeMisura, nomeMisura: formattaMisura, nomeVoce
+    });
 
     /** Un riquadro per organizzazione. */
-    const costruisciGruppiOpt = dati => {
-        const perOpt = new Map();
-        for (const { optId, conteggio } of dati || []) {
-            if (!perOpt.has(optId)) perOpt.set(optId, new Map());
-            const misure = perOpt.get(optId);
-            if (!misure.has(conteggio.misuraId)) misure.set(conteggio.misuraId, []);
-            misure.get(conteggio.misuraId).push(conteggio);
-        }
-        return [...perOpt].map(([optId, misure]) => {
-            const { principale, dettaglio } = formattaOpt(optId);
-            const gruppo = crea('article', null, 'conteggi-gruppo');
-            const testata = crea('header');
-            testata.append(crea('h3', principale));
-            if (dettaglio) testata.append(crea('p', dettaglio, 'picus-meta'));
-            gruppo.append(testata, creaTabellaMisure(misure, 'Conteggi di ' + principale, 'Conteggio'));
-            return listRow(gruppo, { filters: { misura: [...misure.keys()].map(formattaMisura) } });
-        });
-    };
+    const costruisciGruppiOpt = dati => [...raggruppaPerOpt(dati)].map(([optId, misure]) => {
+        const { principale, dettaglio } = formattaOpt(optId);
+        const gruppo = el('article', null, 'conteggi-gruppo');
+        const testata = el('header');
+        testata.append(el('h3', principale));
+        if (dettaglio) testata.append(el('p', dettaglio, 'picus-meta'));
+        gruppo.append(testata, tabellaMisure(misure, 'Conteggi di ' + principale, 'Conteggio'));
+        return listRow(gruppo, { filters: { misura: [...misure.keys()].map(formattaMisura) } });
+    });
 
-    /**
-     * Somma i conteggi dichiarati dalle OPT, distinti per misura e voce: le voci si sovrappongono e non si sommano
-     * tra loro. BigInt mantiene esatti anche i valori ricevuti come testo.
-     */
     const renderTotaliOpt = dati => {
         const contenitore = document.getElementById('riepilogo-opt-totali');
         if (!contenitore) return;
-        const misure = new Map();
-        for (const { conteggio: { misuraId, voce, valore } } of dati || []) {
-            if (!misure.has(misuraId)) misure.set(misuraId, new Map());
-            const voci = misure.get(misuraId);
-            voci.set(voce, (voci.get(voce) ?? 0n) + BigInt(valore));
-        }
+        const misure = sommaPerMisuraEVoce(dati);
         if (misure.size === 0) {
-            contenitore.replaceChildren(crea('p', 'Nessun conteggio registrato per il periodo selezionato.', 'picus-empty'));
+            contenitore.replaceChildren(el('p', 'Nessun conteggio registrato per il periodo selezionato.', 'picus-empty'));
         } else {
             const ordinate = [...misure]
                 .sort(([a], [b]) => formattaMisura(a).localeCompare(formattaMisura(b), 'it'))
                 .map(([misuraId, voci]) => [misuraId, [...voci].map(([voce, valore]) => ({ voce, valore }))]);
-            const riquadro = crea('div', null, 'conteggi-gruppo');
-            riquadro.append(creaTabellaMisure(ordinate, 'Totali per misura e voce', 'Totale', 'totali-misura'));
+            const riquadro = el('div', null, 'conteggi-gruppo');
+            riquadro.append(tabellaMisure(ordinate, 'Totali per misura e voce', 'Totale', 'totali-misura'));
             contenitore.replaceChildren(riquadro);
         }
         contenitore.hidden = false;
@@ -446,10 +373,9 @@ export async function initConteggiOpt(area) {
 
     const renderRigheConteggi = (listaEl, dati, mostraOpt, periodo, avvisiFallback = {}) => {
         const righe = mostraOpt ? costruisciGruppiOpt(dati) : (dati || []).map(item => {
-            const art = document.createElement('article');
-            art.className = 'account-row';
+            const art = el('article', null, 'account-row');
             const c = item.conteggio;
-            const labelVoce = categorie.find(cat => cat.codice === c.voce)?.descrizione || c.voce;
+            const labelVoce = nomeVoce(c.voce);
 
             art.append(
                 creaCellaTesto('Misura', formattaMisura(c.misuraId), true),
