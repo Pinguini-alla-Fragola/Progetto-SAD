@@ -2,6 +2,8 @@ import { geoMercator, geoPath } from './vendor/d3-geo.js';
 import { collegaSchermoIntero } from './mappa-schermo-intero.js';
 import { collegaGestiMappa } from './mappa-gesti.js';
 import { el as elementoHtml } from './dom.js';
+import { URL_MUNICIPI, raggruppaSedi, raggruppaOptVicine, distanziaSovrapposti, urlPosizioniOpt } from './mappa-sedi.js';
+import { creaPannelloSede } from './mappa-pannello.js';
 import {
     VIEWBOX_COMPLETO, RAPPORTO_ASPETTO, LARGHEZZA_MIN_VIEWBOX, calcolaZoomMappa, interpolaLineare, vincolaViewBox,
     metricaViewportSvg, puntoClientInSvg, calcolaViewBoxZoomSuPunto, calcolaViewBoxZona, calcolaViewBoxComune,
@@ -38,12 +40,28 @@ const INTERVALLO_VISTA_MS = 120;
 const INTERVALLO_NOMI_MS = 140;
 
 
+async function caricaJson(fetchFn, url, signal) {
+    const risposta = await fetchFn(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin', signal });
+    if (!risposta?.ok) throw new Error('HTTP ' + (risposta?.status ?? 'errore'));
+    return risposta.json();
+}
+
+/** Sedi delle OPT candidate, lette con una sola richiesta per tutte. */
+async function caricaPosizioniOpt(fetchFn, candidati, signal) {
+    const ids = [...new Set(candidati.map(c => c?.erogatore).filter(e => e?.tipo === 'OPT').map(e => e.accountId))];
+    if (!ids.length) return new Map();
+    const posizioni = await caricaJson(fetchFn, urlPosizioniOpt(ids), signal);
+    return new Map((Array.isArray(posizioni) ? posizioni : []).map(p => [p.accountId, p]));
+}
+
 export async function avviaMappaErogatori({
     sezione,
     candidati = [],
     contatti = [],
     fetchFn = typeof fetch === 'function' ? (...args) => fetch(...args) : null,
-    onSelezionaComune = () => {}
+    onSelezionaComune = () => {},
+    descriviCandidato = voce => ({ meta: voce.candidato.erogatore.tipo }),
+    azioniCandidato = () => []
 } = {}) {
     if (!sezione) return null;
     sezione.hidden = false;
@@ -74,6 +92,7 @@ export async function avviaMappaErogatori({
     const stratoCosta = document.getElementById('mappa-strato-costa');
     const stratoProvince = document.getElementById('mappa-strato-province');
     const stratoSegni = document.getElementById('mappa-strato-segni');
+    const stratoSedi = document.getElementById('mappa-strato-sedi');
     const statoStradeEl = document.getElementById('mappa-stato-strade');
     const tooltip = document.getElementById('mappa-tooltip');
     const descrizioneSr = document.getElementById('mappa-descrizione-sr');
@@ -104,7 +123,10 @@ export async function avviaMappaErogatori({
     if (legendaEl) {
         const voci = [
             { classe: 'mappa-campione-richiesta', testo: 'Richiesta' },
-            { classe: 'mappa-campione-limitrofo', testo: 'Erogatori vicini' }
+            { classe: 'mappa-campione-limitrofo', testo: 'Comuni vicini' },
+            { classe: 'mappa-campione-sede mappa-campione-opt', testo: 'OPT' },
+            { classe: 'mappa-campione-sede mappa-campione-municipio', testo: 'Operatori esterni (municipio)' },
+            { classe: 'mappa-campione-sede mappa-campione-banco', testo: 'Operatori interni (Banco)' }
         ];
         if (riepilogo.confermatiLocaliTotali) voci.push({ classe: 'mappa-campione-confermato', testo: 'Disponibile' });
         if (riepilogo.comuniRilevanti.some(v => !v.isRichiesta && v.locali.length > 0 && v.nonDisponibili === v.locali.length)) {
@@ -213,6 +235,97 @@ export async function avviaMappaErogatori({
         }
     };
 
+    let sedi = [];
+    let sedeAttiva = null;
+    const pannello = quadro ? creaPannelloSede(quadro, {
+        descriviVoce: descriviCandidato,
+        azioniVoce: azioniCandidato,
+        onChiudi: () => {
+            sedeAttiva = null;
+            programmaNomi();
+        },
+        signal
+    }) : null;
+
+    /** Icona di una sede, disegnata in pixel dello schermo: il gruppo che la contiene annulla lo zoom. */
+    const iconaSede = sede => {
+        const nodi = [creaSvg('circle', { class: 'sede-tocco', r: 24 })];
+        if (sede.tipo === 'banco') {
+            nodi.push(creaSvg('rect', { class: 'sede-fondo', x: -17, y: -17, width: 34, height: 34, rx: 9 }),
+                creaSvg('path', { class: 'sede-picus', d: 'M-8.5 9V-8.5h6.5a5 5 0 0 1 0 10h-6.5' }),
+                creaSvg('circle', { class: 'sede-picus-punto', cx: 8, cy: 8, r: 2.2 }));
+        } else if (sede.tipo === 'municipio') {
+            nodi.push(creaSvg('rect', { class: 'sede-fondo', x: -16, y: -16, width: 32, height: 32, rx: 8 }),
+                creaSvg('path', { class: 'sede-glifo', d: 'M-9-3.5 0-9l9 5.5Zm1.5 3v7m5-7v7m5-7v7m5-7v7M-10 9.5h20' }));
+        } else if (sede.tipo === 'gruppo') {
+            nodi.push(creaSvg('circle', { class: 'sede-alone', r: 22 }), creaSvg('circle', { class: 'sede-fondo', r: 18 }),
+                creaSvg('text', { class: 'sede-numero-gruppo' }, String(sede.sedi.length)));
+        } else if (sede.foto) {
+            nodi.push(creaSvg('circle', { class: 'sede-fondo', r: 18 }),
+                creaSvg('image', { href: sede.foto, x: -15, y: -15, width: 30, height: 30,
+                    'clip-path': 'url(#ritaglio-foto-opt)', preserveAspectRatio: 'xMidYMid slice' }));
+        } else {
+            nodi.push(creaSvg('circle', { class: 'sede-fondo', r: 17 }),
+                creaSvg('path', { class: 'sede-glifo', d: 'M-4.5-2.5a3.5 3.5 0 1 0 0-.01M-11 9v-1.5a5.5 5.5 0 0 1 5.5-5.5h2a5.5 5.5 0 0 1 5.5 5.5V9m2.5-17a3.5 3.5 0 0 1 0 7m2.5 3a5.5 5.5 0 0 1 3 5V9' }));
+        }
+        if ((sede.tipo === 'banco' || sede.tipo === 'municipio') && sede.voci.length) {
+            nodi.push(creaSvg('circle', { class: 'sede-conteggio', cx: 14, cy: -14, r: 9 }),
+                creaSvg('text', { class: 'sede-numero', x: 14, y: -14 }, String(sede.voci.length)));
+        }
+        return nodi;
+    };
+
+    const descriviSede = sede => {
+        const quanti = sede.voci.length === 1 ? '1 erogatore' : `${sede.voci.length} erogatori`;
+        const stato = { disponibile: ', disponibilità confermata', attesa: ', in attesa di risposta', esaurito: ', nessuno disponibile' }[sede.stato] || '';
+        if (sede.tipo === 'gruppo') return `${sede.titolo}${stato}`;
+        return `${sede.titolo}: ${sede.tipo === 'banco' && !sede.voci.length ? 'nessun operatore interno compatibile' : quanti}${stato}`;
+    };
+
+    const apriSede = (sede, origine) => {
+        if (ignoraClickDopoTrascinamento) {
+            ignoraClickDopoTrascinamento = false;
+            return;
+        }
+        sedeAttiva = sede.id;
+        pannello?.apri(sede, origine);
+        programmaNomi();
+    };
+
+    /** Icone di OPT, municipi e Banco: restano della stessa misura e si allargano a ventaglio quando si toccano. */
+    const aggiornaSedi = (scale, occupati, adattabili) => {
+        if (!stratoSedi) return;
+        const visibili = raggruppaOptVicine(sedi, scale, 34);
+        const spostamenti = distanziaSovrapposti(visibili.map(sede => ({ x: sede.punto[0] * scale, y: sede.punto[1] * scale })), 40);
+        const nodi = visibili.map((sede, indice) => {
+            const { dx, dy } = spostamenti[indice];
+            const [cx, cy] = [sede.punto[0] * scale + dx, sede.punto[1] * scale + dy];
+            occupati.push({ x0: cx - 20, x1: cx + 20, y0: cy - 20, y1: cy + 20 });
+            const posizione = `translate(${sede.punto[0].toFixed(3)} ${sede.punto[1].toFixed(3)})`;
+            const classi = ['mappa-sede', 'sede-' + sede.tipo, sede.stato ? 'sede-' + sede.stato : '',
+                sede.id === sedeAttiva ? 'sede-attiva' : ''].filter(Boolean).join(' ');
+            const gruppo = creaSvg('g', { class: classi, transform: `${posizione} scale(${(1 / scale).toFixed(5)})`,
+                role: 'button', tabindex: '0', 'aria-label': descriviSede(sede), 'data-sede': sede.id });
+            const interno = creaSvg('g', dx || dy ? { transform: `translate(${dx.toFixed(1)} ${dy.toFixed(1)})` } : {});
+            const icona = creaSvg('g', { class: 'sede-icona' });
+            icona.append(...iconaSede(sede));
+            interno.append(icona);
+            gruppo.append(interno);
+            gruppo.addEventListener('click', () => apriSede(sede, gruppo));
+            gruppo.addEventListener('keydown', event => {
+                if (event.key !== 'Enter' && event.key !== ' ') return;
+                event.preventDefault();
+                ignoraClickDopoTrascinamento = false;
+                apriSede(sede, gruppo);
+            });
+            adattabili.push([gruppo, posizione]);
+            return gruppo;
+        });
+        const attivo = stratoSedi.querySelector?.(':focus')?.dataset?.sede;
+        stratoSedi.replaceChildren(...nodi);
+        if (attivo) nodi.find(nodo => nodo.dataset?.sede === attivo)?.focus?.({ preventScroll: true });
+    };
+
     /** Segni e nomi restano della stessa misura a ogni ingrandimento; un nome compare se entra nel suo comune. */
     const aggiornaSegni = () => {
         if (!stratoSegni || !svg || !metaPerChiave.size) return;
@@ -231,27 +344,28 @@ export async function avviaMappaErogatori({
             return nodo;
         };
         const nodi = [];
+        // Prima le icone degli erogatori, poi il segno della richiesta, infine i nomi dove resta spazio.
+        aggiornaSedi(scale, occupati, adattabili);
         const rilevanti = riepilogo.comuniRilevanti.filter(voce => metaPerChiave.get(voce.chiave)?.centro);
-        // Prima si riserva lo spazio dei segni, poi quello dei nomi: un nome compare solo se non copre altro.
-        for (const voce of rilevanti) {
-            const [cx, cy] = metaPerChiave.get(voce.chiave).centro.map(n => n * scale);
-            occupati.push(voce.isRichiesta ? { x0: cx - 15, x1: cx + 15, y0: cy - 36, y1: cy + 4 }
-                : { x0: cx - 14, x1: cx + 14, y0: cy - 14, y1: cy + 14 });
+        const richiesta = rilevanti.find(voce => voce.isRichiesta);
+        if (richiesta) {
+            const [cx, cy] = metaPerChiave.get(richiesta.chiave).centro.map(n => n * scale);
+            occupati.push({ x0: cx - 15, x1: cx + 15, y0: cy - 36, y1: cy + 4 });
         }
         for (const voce of rilevanti) {
             const meta = metaPerChiave.get(voce.chiave);
             const [cx, cy] = meta.centro.map(n => n * scale);
             const ampiezza = voce.nome.length * 3.8 + 2;
-            const altezzaNome = voce.isRichiesta ? 17 : 27;
+            const altezzaNome = voce.isRichiesta ? 17 : 0;
             const conNome = libero({ x0: cx - ampiezza, x1: cx + ampiezza, y0: cy + altezzaNome - 8, y1: cy + altezzaNome + 8 });
-            const segno = gruppo(meta, ['mappa-segno', voce.isRichiesta ? 'segno-richiesta' : '', voce.confermati ? 'segno-confermato' : '',
-                voce.chiave === comuneSelezionato ? 'segno-attivo' : ''].filter(Boolean).join(' '));
-            if (voce.isRichiesta) segno.append(creaSvg('path', { d: 'M0 4C-9 -7-14-12-14-20a14 14 0 0 1 28 0C14-12 9-7 0 4Z' }));
-            else segno.append(creaSvg('circle', { r: 13 }));
-            const numero = voce.locali.length;
-            if (numero || !voce.isRichiesta) segno.append(creaSvg('text', { class: 'segno-numero', y: voce.isRichiesta ? -20 : 0 }, String(numero)));
-            else segno.append(creaSvg('circle', { class: 'segno-punto', cy: -20, r: 4.5 }));
-            if (conNome || voce.isRichiesta) segno.append(creaSvg('text', { class: 'segno-nome', y: altezzaNome }, voce.nome));
+            if (!conNome && !voce.isRichiesta) continue;
+            const segno = gruppo(meta, ['mappa-segno', voce.isRichiesta ? 'segno-richiesta' : 'segno-vicino',
+                voce.confermati ? 'segno-confermato' : '', voce.chiave === comuneSelezionato ? 'segno-attivo' : ''].filter(Boolean).join(' '));
+            if (voce.isRichiesta) {
+                segno.append(creaSvg('path', { d: 'M0 4C-9 -7-14-12-14-20a14 14 0 0 1 28 0C14-12 9-7 0 4Z' }),
+                    creaSvg('circle', { class: 'segno-punto', cy: -20, r: 4.5 }));
+            }
+            segno.append(creaSvg('text', { class: 'segno-nome', y: altezzaNome }, voce.nome));
             nodi.push(segno);
         }
         const { x, y, width, height } = viewBoxCorrente;
@@ -984,7 +1098,12 @@ export async function avviaMappaErogatori({
     }
 
     try {
-        const risposta = await fetchFn(URL_CONFINI_CAMPANIA, { headers: { Accept: 'application/json' } });
+        // Confini, municipi e sedi delle OPT arrivano insieme; senza gli ultimi due la mappa resta utilizzabile.
+        const [risposta, municipi, posizioniOpt] = await Promise.all([
+            fetchFn(URL_CONFINI_CAMPANIA, { headers: { Accept: 'application/json' } }),
+            caricaJson(fetchFn, URL_MUNICIPI, signal).then(dati => dati?.municipi || {}).catch(() => ({})),
+            caricaPosizioniOpt(fetchFn, candidati, signal).catch(() => new Map())
+        ]);
         if (!risposta?.ok) {
             throw new Error('HTTP ' + (risposta?.status ?? 'errore'));
         }
@@ -1095,6 +1214,11 @@ export async function avviaMappaErogatori({
             stratoCosta?.replaceChildren(...['costa-larga', 'costa-media', 'costa-linea']
                 .map(classe => creaSvg('path', { class: 'mappa-costa ' + classe, d: costa })));
             stratoProvince?.replaceChildren(creaSvg('path', { class: 'mappa-provincia', d: generatorePath(confini.province) }));
+        }
+        sedi = raggruppaSedi({ candidati, contatti, posizioniOpt, municipi, comune: chiave => metaPerChiave.get(chiave) });
+        for (const sede of sedi) {
+            const punto = sede.lonLat ? proiezione(sede.lonLat) : null;
+            sede.punto = punto && punto.every(Number.isFinite) ? punto : null;
         }
         stratoComuni.replaceChildren(...basePaths);
         stratoEvidenza.replaceChildren(...evidenzaPaths);

@@ -364,28 +364,37 @@ export async function avviaCoordinamento(pagina) {
         if (titoloCandidati) titoloCandidati.hidden = false;
 
         let mappa = null;
+        const localiDaValutare = candidati.some(({ erogatore: e }) => e.ambito !== 'CENTRO_PICUS_A_DISTANZA'
+            && ultimi.get(e.accountId + '|' + e.ambito)?.esito !== 'NON_DISPONIBILE');
+        const descriviCarico = c => c.caricoAppuntamenti === 1 ? '1 appuntamento confermato'
+            : c.caricoAppuntamenti ? c.caricoAppuntamenti + ' appuntamenti confermati' : 'Nessun appuntamento confermato';
+        /** Le stesse azioni nell'elenco e nel pannello della mappa; l'esito compare dove si è premuto. */
+        const azioniCandidato = (c, esitoAzione = esito) => {
+            const e = c.erogatore;
+            const ultimo = ultimi.get(e.accountId + '|' + e.ambito);
+            const bottoni = [];
+            if (!attesa) {
+                bottoni.push(ultimo?.esito === 'DISPONIBILE' ? pulsante('Assegna richiesta', async () => {
+                    await api('/api/contatti-disponibilita/' + ultimo.id + '/assegnazione', { method: 'POST' });
+                    location.reload();
+                }, esitoAzione) : pulsante(ultimo ? 'Chiedi di nuovo' : 'Chiedi disponibilità', async () => {
+                    await api('/api/richieste/' + id + '/contatti', {
+                        method: 'POST', body: { erogatoreId: e.accountId, ambito: e.ambito }
+                    });
+                    location.reload();
+                }, esitoAzione));
+                if (ultimo?.esito === 'NON_DISPONIBILE') bottoni[0].className = 'btn btn-secondary btn-sm';
+            }
+            if (e.ambito === 'CENTRO_PICUS_A_DISTANZA' && localiDaValutare) bottoni.forEach(button => { button.disabled = true; });
+            return bottoni;
+        };
         await caricaLista('candidati', async () => {
-            const localiDaValutare = candidati.some(({ erogatore: e }) => e.ambito !== 'CENTRO_PICUS_A_DISTANZA'
-                && ultimi.get(e.accountId + '|' + e.ambito)?.esito !== 'NON_DISPONIBILE');
             const costruite = candidati.map(c => {
                 const e = c.erogatore;
                 const ultimo = ultimi.get(e.accountId + '|' + e.ambito);
                 const remoto = e.ambito === 'CENTRO_PICUS_A_DISTANZA';
                 const remotoBloccato = remoto && localiDaValutare;
-                const bottoni = [];
-                if (!attesa) {
-                    bottoni.push(ultimo?.esito === 'DISPONIBILE' ? pulsante('Assegna richiesta', async () => {
-                        await api('/api/contatti-disponibilita/' + ultimo.id + '/assegnazione', { method: 'POST' });
-                        location.reload();
-                    }, esito) : pulsante(ultimo ? 'Chiedi di nuovo' : 'Chiedi disponibilità', async () => {
-                        await api('/api/richieste/' + id + '/contatti', {
-                            method: 'POST', body: { erogatoreId: e.accountId, ambito: e.ambito }
-                        });
-                        location.reload();
-                    }, esito));
-                    if (ultimo?.esito === 'NON_DISPONIBILE') bottoni[0].className = 'btn btn-secondary btn-sm';
-                }
-                if (remotoBloccato) bottoni.forEach(button => { button.disabled = true; });
+                const bottoni = azioniCandidato(c);
 
                 const nodo = elemento('article', null, 'picus-list-row erogatore');
                 nodo.dataset.ambito = e.ambito;
@@ -393,8 +402,7 @@ export async function avviaCoordinamento(pagina) {
                 nodo.dataset.comuneChiave = remoto ? '__remoto__' : normalizzaChiaveComune(e.comuneCodice);
                 const testo = elemento('div', null, 'erogatore-testo');
                 const comune = nomeComune(e.comuneCodice, comuni);
-                const carico = c.caricoAppuntamenti === 1 ? '1 appuntamento confermato'
-                    : c.caricoAppuntamenti ? c.caricoAppuntamenti + ' appuntamenti confermati' : 'Nessun appuntamento confermato';
+                const carico = descriviCarico(c);
                 testo.append(elemento('strong', e.nomeVisualizzato),
                     elemento('p', remoto ? 'Centro PICUS, a distanza' : comune + ' · ' + etichetta(e.ambito), 'erogatore-luogo'),
                     elemento('p', [etichetta(e.tipo), carico].join(' · '), 'picus-meta'));
@@ -422,6 +430,17 @@ export async function avviaCoordinamento(pagina) {
                 sezione: mappaSezione,
                 candidati,
                 contatti,
+                descriviCandidato: ({ candidato: c, ultimo }) => ({
+                    meta: [c.erogatore.ambito === 'CENTRO_PICUS_A_DISTANZA' ? 'A distanza' : etichetta(c.erogatore.ambito),
+                        descriviCarico(c)].join(' · '),
+                    esito: ultimo?.esito,
+                    testoEsito: ultimo ? etichetta(ultimo.esito) : ''
+                }),
+                azioniCandidato: ({ candidato: c }) => {
+                    const esitoPannello = elemento('p', null, 'mappa-pannello-esito');
+                    esitoPannello.setAttribute('role', 'status');
+                    return [...azioniCandidato(c, esitoPannello), esitoPannello];
+                },
                 onSelezionaComune: chiave => {
                     if (!boxCandidati) return;
                     const filtrate = chiave

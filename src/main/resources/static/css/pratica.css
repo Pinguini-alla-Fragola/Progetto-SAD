@@ -264,3 +264,74 @@
 .cerca #candidati .list-filters .campo { padding-left: .375rem; }
 .cerca #candidati .list-filters .form-control { width: 100%; }
 .cerca #candidati .list-tools .btn-quiet { flex: none; font-size: .8125rem; }
+
+/* ---------------------------------------------------------------- sedi degli erogatori sulla mappa */
+.mappa-sede { cursor: pointer; outline: none; }
+.mappa-sede .sede-tocco { fill: transparent; }
+.mappa-sede .sede-fondo { stroke: var(--color-white); stroke-width: 2.5; filter: drop-shadow(0 2px 3px rgb(25 44 58 / .28)); }
+.mappa-sede .sede-glifo { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.sede-banco { color: var(--color-paper); }
+.sede-banco .sede-fondo { fill: var(--color-primary); }
+.sede-banco .sede-picus { fill: none; stroke: var(--color-paper); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.sede-banco .sede-picus-punto { fill: var(--color-accent); }
+.sede-municipio { color: var(--color-primary); }
+.sede-municipio .sede-fondo { fill: var(--color-white); stroke: var(--color-primary); stroke-width: 2; }
+.sede-opt { color: var(--color-white); }
+.sede-opt .sede-fondo, .sede-gruppo .sede-fondo { fill: var(--color-focus); }
+.sede-gruppo .sede-alone { fill: rgb(17 103 130 / .22); }
+.sede-gruppo .sede-numero-gruppo { fill: var(--color-white); font-family: var(--font-ui); font-size: 13px; font-weight: 750; text-anchor: middle; dominant-baseline: central; }
+.mappa-sede .sede-conteggio { fill: var(--color-accent); stroke: var(--color-white); stroke-width: 2; }
+.mappa-sede .sede-numero { fill: var(--color-deep); font-family: var(--font-ui); font-size: 11px; font-weight: 750; text-anchor: middle; dominant-baseline: central; }
+/* Lo stato si legge dal bordo e dal conteggio, non solo dal colore: il testo accessibile lo ripete. */
+.mappa-sede.sede-disponibile .sede-fondo { stroke: var(--color-success); stroke-width: 3.5; }
+.mappa-sede.sede-disponibile .sede-conteggio { fill: var(--color-success); }
+.mappa-sede.sede-disponibile .sede-numero { fill: var(--color-white); }
+.mappa-sede.sede-attesa .sede-fondo { stroke: var(--color-accent); stroke-width: 3.5; }
+.mappa-sede.sede-esaurito { opacity: .6; }
+.mappa-sede:is(:hover, :focus-visible, .sede-attiva) .sede-icona { transform: scale(1.14); }
+.mappa-sede:focus-visible .sede-tocco, .mappa-sede.sede-attiva .sede-tocco { fill: rgb(17 103 130 / .16); stroke: var(--color-focus); stroke-width: 2; }
+.mappa-segno.segno-vicino .segno-nome { font-size: 12px; font-weight: 600; fill: var(--color-slate-700); }
+@media (prefers-reduced-motion: no-preference) { .mappa-sede .sede-icona { transition: transform .15s ease-out; } }
+
+.cerca .mappa-campione-sede { width: .875rem; height: .875rem; border: 2px solid var(--color-white); box-shadow: 0 0 0 1px var(--color-line); }
+.cerca .mappa-campione-opt { border-radius: 50%; background: var(--color-focus); }
+.cerca .mappa-campione-municipio { border-radius: .2rem; background: var(--color-white); box-shadow: 0 0 0 2px var(--color-primary); }
+.cerca .mappa-campione-banco { border-radius: .25rem; background: var(--color-primary); }
+
+/* Pannello della sede: scheda in basso a sinistra, foglio dal basso sul telefono. */
+.mappa-pannello { position: absolute; left: .875rem; bottom: .875rem; z-index: 3; display: flex; flex-direction: column; width: min(24rem, calc(100% - 5.5rem)); max-height: calc(100% - 1.75rem); border-radius: var(--radius-panel); background: var(--color-white); box-shadow: 0 10px 30px rgb(25 44 58 / .22); overflow: hidden; }
+.mappa-pannello[hidden] { display: none; }
+.mappa-pannello-testata { display: flex; align-items: flex-start; gap: .75rem; padding: .875rem .875rem .75rem 1rem; border-bottom: 1px solid var(--color-line); }
+.mappa-pannello-segno { display: grid; flex: none; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: .625rem; background: var(--color-mist); color: var(--color-primary); overflow: hidden; }
+.mappa-pannello-segno-opt, .mappa-pannello-segno-gruppo { border-radius: 50%; background: var(--color-focus); color: var(--color-white); }
+.mappa-pannello-segno-banco { background: var(--color-primary); color: var(--color-paper); }
+.mappa-pannello-segno img { width: 100%; height: 100%; object-fit: cover; }
+.mappa-pannello-testi { flex: 1; min-width: 0; }
+.mappa-pannello-testi h3 { font-size: 1rem; font-weight: 700; line-height: 1.3; }
+.mappa-pannello-testi p { margin-top: .125rem; font-size: .8125rem; }
+.mappa-pannello-indirizzo { color: var(--color-slate-700); }
+.mappa-pannello-nota { color: var(--color-warning); }
+.mappa-pannello-chiudi { display: grid; flex: none; place-items: center; width: 2.75rem; height: 2.75rem; margin: -.5rem -.375rem 0 0; border: 0; border-radius: 50%; background: transparent; color: var(--color-slate-700); cursor: pointer; }
+.mappa-pannello-chiudi:hover { background: var(--color-mist); }
+.mappa-pannello-elenco { flex: 1; min-height: 0; margin: 0; padding: 0; list-style: none; overflow-y: auto; overscroll-behavior: contain; }
+.mappa-pannello-voce { display: grid; gap: .5rem; padding: .75rem 1rem; border-bottom: 1px solid var(--color-slate-100); }
+.mappa-pannello-voce:last-child { border-bottom: 0; }
+.mappa-pannello-voce-testo { display: grid; gap: .25rem; justify-items: start; }
+.mappa-pannello-voce-testo strong { font-size: .9375rem; }
+.mappa-pannello-azioni { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.mappa-pannello-azioni .btn { min-height: 2.75rem; }
+.mappa-pannello-esito { width: 100%; margin: 0; font-size: .8125rem; }
+.mappa-pannello-esito:empty { display: none; }
+.mappa-pannello-vuoto { padding: 1rem; color: var(--color-slate-600); font-size: .875rem; }
+
+@media (max-width: 800px) {
+    .mappa-pannello { left: 0; right: 0; bottom: 0; width: auto; max-height: 62%; border-radius: var(--radius-panel) var(--radius-panel) 0 0; }
+    .mappa-pannello-testata::before { content: ""; position: absolute; top: .375rem; left: 50%; width: 2.5rem; height: .25rem; margin-left: -1.25rem; border-radius: 999px; background: var(--color-slate-300); }
+    .mappa-pannello-testata { position: relative; padding-top: 1.125rem; }
+    /* A schermo intero sul telefono la mappa occupa tutto: gli erogatori si raggiungono dalle icone. */
+    .cerca:fullscreen, .mappa-schermo-intero > .cerca { grid-template-rows: minmax(0, 1fr); }
+    :is(.cerca:fullscreen, .mappa-schermo-intero > .cerca) .cerca-mappa { height: 100%; }
+    :is(.cerca:fullscreen, .mappa-schermo-intero > .cerca) .cerca-erogatori { display: none; }
+    :is(.cerca:fullscreen, .mappa-schermo-intero > .cerca) .mappa-legenda { display: none; }
+}
+.cerca-mappa:has(.mappa-pannello:not([hidden])) .mappa-legenda { visibility: hidden; }

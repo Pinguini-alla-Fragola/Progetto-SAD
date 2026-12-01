@@ -225,6 +225,9 @@
                                 <rect width="8" height="8" class="trama-confermato-fondo"></rect>
                                 <circle cx="4" cy="4" r="1.6" class="trama-confermato-punto"></circle>
                             </pattern>
+                            <clipPath id="ritaglio-foto-opt" clipPathUnits="objectBoundingBox">
+                                <circle cx=".5" cy=".5" r=".5"></circle>
+                            </clipPath>
                             <clipPath id="ritaglio-comune-selezionato">
                                 <path id="mappa-percorso-ritaglio" clip-rule="evenodd"></path>
                             </clipPath>
@@ -237,6 +240,7 @@
                             <g id="mappa-strato-strade" class="mappa-strato-strade" clip-path="url(#ritaglio-comune-selezionato)" aria-hidden="true"></g>
                             <g id="mappa-strato-confine-attivo" class="mappa-strato-confine-attivo" aria-hidden="true"></g>
                             <g id="mappa-strato-etichette" class="mappa-strato-etichette" aria-hidden="true"></g>
+                            <g id="mappa-strato-sedi" class="mappa-strato-sedi" aria-label="Sedi degli erogatori"></g>
                             <g id="mappa-strato-segni" class="mappa-strato-segni" aria-hidden="true"></g>
                         </svg>
                         <h2 class="sr-only" id="titolo-mappa-erogatori">Mappa degli erogatori</h2>
@@ -259,7 +263,7 @@
                     </div>
                     <p id="mappa-errore" class="mappa-avviso-fallback" role="status" hidden></p>
                     <p id="mappa-descrizione-sr" class="sr-only"></p>
-                    <p class="mappa-attribuzione picus-meta">Confini amministrativi: fonte ISTAT, 1° gennaio 2026 (licenza CC BY 4.0) · Rete stradale: © OpenStreetMap contributors (licenza ODbL) · Proiezione locale d3-geo (ISC).</p>
+                    <p class="mappa-attribuzione picus-meta">Confini amministrativi: fonte ISTAT, 1° gennaio 2026 (licenza CC BY 4.0) · Rete stradale e municipi: © OpenStreetMap contributors (licenza ODbL) · Proiezione locale d3-geo (ISC).</p>
                 </div>
                 <div class="cerca-erogatori">
                     <header>
