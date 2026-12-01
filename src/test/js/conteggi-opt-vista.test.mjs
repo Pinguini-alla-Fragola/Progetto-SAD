@@ -1,0 +1,784 @@
+// #69 / #176 · Vista dei conteggi OPT: test black box (#177) della vista Banco e dell'area OPT.
+// La pagina è il markup reale dei template Thymeleaf (banco/dashboard.html, opt/dashboard.html),
+// letto e montato su un DOM minimo: se un template cambia gli identificativi o la struttura su cui
+// si aggancia conteggi-opt.js, i test falliscono. Le API sono simulate con fetch; si osservano solo
+// ciò che l'utente vede (righe, etichette, avvisi, stato dei controlli) e le richieste inviate.
+// Prima di ogni verifica si attende che l'attività asincrona della vista sia esaurita, con un limite:
+// nessuna attesa può restare appesa e nessuna attività prosegue dopo lo smontaggio del DOM.
+// Copre i criteri della #176 e i casi che la PR #244 ha affidato al task di test della story:
+// etichetta «(disattivata)», omonimi e account revocati, periodo finale precedente a quello
+// iniziale, avvertenza sul periodo, bozza OPT con misura non più disponibile.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { initConteggiOpt } from '../../main/resources/static/js/conteggi-opt.js';
+
+/** Limite di ogni caso: un'attesa non soddisfatta fa fallire il test invece di bloccare la suite. */
+const LIMITE_MS = 5000;
+/** Giri dell'event loop concessi a un'attesa prima di dichiararla non soddisfatta. */
+const GIRI_MASSIMI = 500;
+
+const prova = (nome, corpo) => test(nome, { timeout: LIMITE_MS }, corpo);
+
+// ------------------------------------------------------------------ DOM minimo
+
+const camel = testo => testo.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
+
+class Nodo {
+    children = [];
+    eventi = {};
+    dataset = {};
+    value = '';
+    hidden = false;
+    disabled = false;
+    className = '';
+    classList = {
+        add: (...classi) => { this.className = [this.className, ...classi].filter(Boolean).join(' '); },
+        remove() {}, toggle() {}, contains: classe => this.className.split(' ').includes(classe)
+    };
+
+    constructor(tag = '', proprieta = {}) {
+        this.tag = tag;
+        Object.assign(this, proprieta);
+    }
+
+    get childElementCount() { return this.children.length; }
+    get nextElementSibling() { return this.padre?.children[this.padre.children.indexOf(this) + 1]; }
+    get previousElementSibling() { return this.padre?.children[this.padre.children.indexOf(this) - 1]; }
+    get options() { return this.children.filter(figlio => figlio.tag === 'option'); }
+    get elements() {
+        return Object.fromEntries(this.discendenti().filter(nodo => nodo.name).map(nodo => [nodo.name, nodo]));
+    }
+    get textContent() { return this.testo ?? this.children.map(figlio => figlio.textContent).join(''); }
+    set textContent(valore) { this.testo = String(valore); this.children = []; }
+
+    append(...nodi) {
+        for (const nodo of nodi) {
+            nodo.padre = this;
+            this.children.push(nodo);
+        }
+    }
+    add(nodo) { this.append(nodo); }
+    replaceChildren(...nodi) { this.testo = undefined; this.children = []; this.append(...nodi); }
+    remove() { this.padre.children.splice(this.padre.children.indexOf(this), 1); }
+    focus() { document.activeElement = this; }
+    setAttribute(nome, valore) { this[`attr:${nome}`] = valore; }
+    removeAttribute() {}
+    closest() { return null; }
+    contains(nodo) { return this === nodo || this.children.some(figlio => figlio.contains(nodo)); }
+    discendenti() { return this.children.flatMap(figlio => [figlio, ...figlio.discendenti()]); }
+
+    querySelector(selettore) { return this.querySelectorAll(selettore)[0] ?? null; }
+    querySelectorAll(selettore) {
+        let insieme = [this];
+        for (const parte of selettore.trim().split(/\s+/)) {
+            insieme = [...new Set(insieme.flatMap(nodo => nodo.discendenti().filter(d => corrisponde(d, parte))))];
+        }
+        return insieme;
+    }
+
+    addEventListener(evento, azione) {
+        this.eventi[evento] ??= [];
+        this.eventi[evento].push(azione);
+    }
+    emetti(evento, dati = {}) {
+        return Promise.all((this.eventi[evento] ?? []).map(azione => azione({ preventDefault() {}, ...dati })));
+    }
+}
+
+/** Selettore semplice: tag, #id, .classi e un solo [attributo="valore"], senza combinatori. */
+function corrisponde(nodo, selettore) {
+    const [, base, filtroAttributo = ''] = selettore.match(/^([^[]*)(\[.*\])?$/);
+    const parti = base.match(/^([a-z]*)(?:#([\w-]+))?((?:\.[\w-]+)*)$/);
+    const attributi = filtroAttributo.match(/^(?:\[([\w-]+)="?([^"\]]*)"?\])?$/);
+    if (!parti || !attributi) throw new Error(`selettore non supportato dal DOM di prova: ${selettore}`);
+    const [, tag, id, classi] = parti;
+    const [, attributo, atteso] = attributi;
+    if (tag && nodo.tag !== tag) return false;
+    if (id && nodo.id !== id) return false;
+    for (const classe of classi.split('.').filter(Boolean)) {
+        if (!nodo.className.split(' ').includes(classe)) return false;
+    }
+    if (attributo) {
+        const valore = attributo.startsWith('data-')
+            ? nodo.dataset[camel(attributo.slice(5))]
+            : nodo[attributo] ?? nodo[`attr:${attributo}`];
+        if (String(valore) !== atteso) return false;
+    }
+    return true;
+}
+
+const n = (tag, proprieta = {}, ...figli) => {
+    const nodo = new Nodo(tag, proprieta);
+    nodo.append(...figli);
+    return nodo;
+};
+
+// ------------------------------------------------------------------ markup reale dei template
+
+const TEMPLATE = {
+    banco: new URL('../../main/resources/templates/banco/dashboard.html', import.meta.url),
+    opt: new URL('../../main/resources/templates/opt/dashboard.html', import.meta.url)
+};
+
+/** Elementi su cui conteggi-opt.js si aggancia: devono esistere nel template, con questa forma. */
+const AGGANCI = {
+    banco: ['form#riepilogo-opt', 'p#riepilogo-opt-esito', 'button#riepilogo-opt-riprova',
+        'p#riepilogo-opt-avvertenza', 'div#riepilogo-opt-lista', 'div#account'],
+    opt: ['button#conteggi-tab-compila', 'form#conteggi', 'p#conteggi-misura-avviso', 'div#conteggi-cambio-misura',
+        'p#conteggi-cambio-misura-testo', 'button#conteggi-svuota-bozza', 'button#conteggi-annulla-cambio',
+        'div#voci-conteggi', 'button#altra-voce-opt', 'form#filtro-conteggi-opt', 'p#conteggi-lettura-esito',
+        'button#conteggi-riprova', 'p#conteggi-avvertenza', 'div#conteggi-lista']
+};
+const CAMPI_PERIODO = ['anno', 'trimestre', 'annoFine', 'trimestreFine'];
+
+const ELEMENTI_VUOTI = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta',
+    'source', 'track', 'wbr']);
+const ENTITA = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+const decodifica = testo => testo.replace(/&(#\d+|\w+);/g, (intera, nome) => (nome.startsWith('#')
+    ? String.fromCodePoint(Number(nome.slice(1))) : ENTITA[nome] ?? intera));
+
+function applicaAttributi(nodo, attributi) {
+    for (const [, nome, grezzo = ''] of attributi.matchAll(/([^\s=/]+)(?:=("[^"]*"|'[^']*'|[^\s>]+))?/g)) {
+        const valore = decodifica(/^["']/.test(grezzo) ? grezzo.slice(1, -1) : grezzo);
+        if (nome === 'class') nodo.className = valore;
+        else if (nome.startsWith('data-')) nodo.dataset[camel(nome.slice(5))] = valore;
+        else if (['id', 'name', 'type', 'value'].includes(nome)) nodo[nome] = valore;
+        else if (['hidden', 'disabled'].includes(nome)) nodo[nome] = true;
+        else nodo[`attr:${nome}`] = valore;
+    }
+}
+
+/** Posizione del '>' che chiude il tag aperto in inizio, ignorando quelli dentro i valori tra virgolette. */
+function fineTag(html, inizio) {
+    let virgolette = null;
+    for (let i = inizio + 1; i < html.length; i++) {
+        const carattere = html[i];
+        if (virgolette) {
+            if (carattere === virgolette) virgolette = null;
+        } else if (carattere === '"' || carattere === "'") {
+            virgolette = carattere;
+        } else if (carattere === '>') {
+            return i;
+        }
+    }
+    return html.length;
+}
+
+/** Apre un elemento sotto quello corrente e restituisce la posizione da cui riprendere la lettura. */
+function apriElemento(html, aperti, contenuto, dopo) {
+    const [nomeTag] = contenuto.match(/^[a-zA-Z][\w:-]*/);
+    const resto = contenuto.slice(nomeTag.length);
+    const tag = nomeTag.toLowerCase();
+    const nodo = new Nodo(tag);
+    applicaAttributi(nodo, resto);
+    aperti.at(-1).append(nodo);
+    if (tag === 'script' || tag === 'style') {
+        const fine = html.indexOf(`</${tag}`, dopo);
+        return fine < 0 ? html.length : fine;
+    }
+    if (!ELEMENTI_VUOTI.has(tag) && !resto.trimEnd().endsWith('/')) aperti.push(nodo);
+    return dopo;
+}
+
+/** Chiude l'elemento indicato e quelli rimasti aperti al suo interno. */
+function chiudiElemento(aperti, contenuto) {
+    const nome = contenuto.slice(1).trim().toLowerCase();
+    const indice = aperti.findLastIndex(nodo => nodo.tag === nome);
+    if (indice > 0) aperti.length = indice;
+}
+
+/** Legge il tag che inizia in posizione tag e restituisce la posizione da cui riprendere. */
+function leggiTag(html, aperti, tag) {
+    if (html.startsWith('<!--', tag)) {
+        const fine = html.indexOf('-->', tag);
+        return fine < 0 ? html.length : fine + 3;
+    }
+    const fine = fineTag(html, tag);
+    const contenuto = html.slice(tag + 1, fine);
+    if (contenuto.startsWith('/')) chiudiElemento(aperti, contenuto);
+    else if (/^[a-zA-Z]/.test(contenuto)) return apriElemento(html, aperti, contenuto, fine + 1);
+    return fine + 1;
+}
+
+/** Parser HTML essenziale per i template del progetto: elementi, attributi e testo. */
+function analizzaHtml(html) {
+    const documento = new Nodo('#document');
+    const aperti = [documento];
+    let i = 0;
+    while (i < html.length) {
+        const tag = html.indexOf('<', i);
+        const testo = html.slice(i, tag < 0 ? html.length : tag);
+        if (testo.trim()) aperti.at(-1).append(new Nodo('#text', { testo: decodifica(testo) }));
+        i = tag < 0 ? html.length : leggiTag(html, aperti, tag);
+    }
+    for (const select of documento.discendenti().filter(nodo => nodo.tag === 'select')) {
+        select.value = select.options[0]?.value ?? '';
+    }
+    return documento;
+}
+
+/**
+ * Pagina dell'area dal template reale. I campi del periodo ricevono i valori del caso; le righe
+ * #account generate dal server (th:each) sono sostituite da quelle indicate dal caso.
+ */
+function pagina(area, { periodo, righeAccount = [], anno = '2025', trimestre = '2' }) {
+    const documento = analizzaHtml(readFileSync(TEMPLATE[area], 'utf8'));
+    for (const aggancio of AGGANCI[area]) {
+        assert.ok(documento.querySelector(aggancio), `il template ${area} non contiene ${aggancio}`);
+    }
+    const filtro = documento.querySelector(area === 'banco' ? 'form#riepilogo-opt' : 'form#filtro-conteggi-opt');
+    for (const campo of CAMPI_PERIODO) {
+        assert.ok(filtro.elements[campo], `il filtro del template ${area} non ha il campo ${campo}`);
+        filtro.elements[campo].value = periodo[campo] ?? '';
+    }
+    if (area === 'banco') {
+        const elenco = documento.querySelector('div#account');
+        elenco.children = elenco.children.filter(figlio => !figlio.className.split(' ').includes('account-row'));
+        elenco.append(...righeAccount.map(dati => n('article', { className: 'account-row', dataset: { ...dati } })));
+    } else {
+        const form = documento.querySelector('form#conteggi');
+        for (const aggancio of ['input[name="anno"]', 'select[name="trimestre"]', 'select[name="misuraId"]',
+            '.form-submit button[type="submit"]', '.form-submit .picus-esito']) {
+            assert.ok(form.querySelector(aggancio), `il form #conteggi del template non contiene ${aggancio}`);
+        }
+        form.elements.anno.value = anno;
+        form.elements.trimestre.value = trimestre;
+    }
+    return documento;
+}
+
+const CATEGORIE = [
+    { codice: 'PERSONE_RAGGIUNTE', descrizione: 'Persone raggiunte' },
+    { codice: 'MINORI', descrizione: 'Minori raggiunti' },
+    { codice: 'ANZIANI', descrizione: 'Anziani raggiunti' }
+];
+
+// ------------------------------------------------------------------ attese limitate
+
+const attendi = () => new Promise(risolvi => setImmediate(risolvi));
+
+/**
+ * Attende la fine di un'operazione risolvendo a ogni giro le risposte del mock rimaste in sospeso.
+ * Termina in entrambi gli esiti: un rigetto è propagato subito, e se dopo GIRI_MASSIMI giri
+ * l'operazione non è conclusa (ad esempio per promesse del mock mai risolte) il test fallisce.
+ */
+async function attendiFine(operazione, risolviInSospeso) {
+    let esito;
+    operazione.then(() => { esito = { ok: true }; }, errore => { esito = { errore }; });
+    for (let giro = 0; giro < GIRI_MASSIMI && !esito; giro++) {
+        await attendi();
+        if (!esito) risolviInSospeso();
+    }
+    if (!esito) assert.fail(`operazione non conclusa dopo ${GIRI_MASSIMI} giri: risposte del mock ancora in sospeso`);
+    if (esito.errore) throw esito.errore;
+}
+
+/**
+ * Monta la vista con le API simulate. Le rotte non indicate in api rispondono con i valori
+ * predefiniti; una funzione riceve l'URL e le opzioni e restituisce una Response o una Promise.
+ * Le azioni dell'interfaccia restituite attendono che la vista abbia esaurito la propria attività
+ * (richieste in sospeso e continuazioni) prima di permettere le verifiche.
+ */
+async function monta(t, area, { api = {}, periodo = { anno: '2025', trimestre: '1' }, ...opzioniPagina } = {}) {
+    const radice = pagina(area, { periodo, ...opzioniPagina });
+    const globali = {
+        document: {
+            body: { dataset: { utente: 'opt-a' } },
+            activeElement: null,
+            createElement: tag => new Nodo(tag),
+            getElementById: id => radice.discendenti().find(nodo => nodo.id === id) ?? null,
+            querySelector: selettore => radice.querySelector(selettore),
+            querySelectorAll: selettore => radice.querySelectorAll(selettore)
+        },
+        Option: class extends Nodo {
+            constructor(testo = '', valore = '') { super('option', { value: valore }); this.textContent = testo; }
+        }
+    };
+    const ripristini = Object.entries(globali).map(([nome, valore]) => {
+        const prima = Object.getOwnPropertyDescriptor(globalThis, nome);
+        Object.defineProperty(globalThis, nome, { value: valore, configurable: true });
+        return () => (prima ? Object.defineProperty(globalThis, nome, prima) : delete globalThis[nome]);
+    });
+    const predefinite = {
+        '/api/monitoraggio/categorie': () => Response.json(CATEGORIE),
+        '/api/catalogo/misure': () => Response.json([{ id: 1, dati: { nome: 'Pacchi alimentari' }, attiva: true }]),
+        '/api/catalogo/misure/tutte': () => Response.json([{ id: 1, dati: { nome: 'Pacchi alimentari' }, attiva: true }]),
+        '/api/utenze/rubrica?ruolo=OPT': () => Response.json([]),
+        '/api/auth/csrf': () => Response.json({ headerName: 'X-CSRF-TOKEN', token: 'prova' }),
+        '/api/monitoraggio/conteggi-opt': () => Response.json([])
+    };
+    const chiamate = [];
+    let inSospeso = 0;
+    const rispondi = (url, opzioni) => {
+        const indirizzo = new URL(url, 'http://picus.test');
+        const rotta = [url, indirizzo.pathname].find(chiave => chiave in api || chiave in predefinite);
+        if (rotta !== undefined) return (api[rotta] ?? predefinite[rotta])(indirizzo, opzioni);
+        const generica = Object.keys(api)
+            .find(chiave => chiave.endsWith('*') && url.startsWith(chiave.slice(0, -1)));
+        if (generica) return api[generica](indirizzo, opzioni);
+        throw new Error(`rotta non prevista dal test: ${url}`);
+    };
+    t.mock.method(globalThis, 'fetch', (url, opzioni = {}) => {
+        chiamate.push({ url, metodo: opzioni.method ?? 'GET', corpo: opzioni.body });
+        inSospeso++;
+        let risposta;
+        try {
+            risposta = Promise.resolve(rispondi(url, opzioni));
+        } catch (errore) {
+            risposta = Promise.reject(errore);
+        }
+        risposta.then(() => inSospeso--, () => inSospeso--);
+        return risposta;
+    });
+
+    /** Attende che non ci siano richieste in sospeso né nuove richieste per alcuni giri consecutivi. */
+    const quiete = async () => {
+        let stabili = 0;
+        let ultime = chiamate.length;
+        for (let giro = 0; giro < GIRI_MASSIMI; giro++) {
+            await attendi();
+            stabili = inSospeso === 0 && chiamate.length === ultime ? stabili + 1 : 0;
+            ultime = chiamate.length;
+            if (stabili >= 5) return;
+        }
+        assert.fail(`la vista non si è assestata: ${inSospeso} richieste ancora in sospeso`);
+    };
+    t.after(async () => {
+        try {
+            await quiete();
+        } finally {
+            ripristini.forEach(ripristina => ripristina());
+        }
+    });
+
+    await initConteggiOpt(area);
+    await quiete();
+    const el = id => globalThis.document.getElementById(id);
+    const banco = area === 'banco';
+    const filtro = el(banco ? 'riepilogo-opt' : 'filtro-conteggi-opt');
+    return {
+        el, chiamate, quiete, filtro,
+        lista: el(banco ? 'riepilogo-opt-lista' : 'conteggi-lista'),
+        esito: el(banco ? 'riepilogo-opt-esito' : 'conteggi-lettura-esito'),
+        avvertenza: el(banco ? 'riepilogo-opt-avvertenza' : 'conteggi-avvertenza'),
+        /** Avvia la consultazione senza attendere: per i casi con risposte tenute in sospeso. */
+        avviaConsultazione: () => filtro.emetti('submit'),
+        consulta: async () => { await filtro.emetti('submit'); await quiete(); },
+        /** Emette un evento e attende che la vista si sia assestata. */
+        agisci: async (nodo, evento) => { await nodo.emetti(evento); await quiete(); }
+    };
+}
+
+/** Righe mostrate: per ogni colonna il valore e, se presente, il dettaglio sotto il valore. */
+function righe(lista) {
+    return lista.discendenti().filter(nodo => nodo.tag === 'article').map(articolo => {
+        const riga = {};
+        for (const cella of articolo.children.filter(c => c.className === 'account-cell')) {
+            const [etichetta, valore, dettaglio] = cella.children;
+            riga[etichetta.textContent] = valore.textContent;
+            if (dettaglio) riga[`${etichetta.textContent} · dettaglio`] = dettaglio.textContent;
+        }
+        return riga;
+    });
+}
+
+const conteggi = (...voci) => () => Response.json(voci.map(([optId, misuraId, voce, valore]) =>
+    ({ optId, conteggio: { misuraId, voce, valore } })));
+const richiesteA = (chiamate, prefisso) => chiamate.filter(c => c.url.startsWith(prefisso)).map(c => c.url);
+
+// ------------------------------------------------------------------ #176 vista Banco
+
+prova('#176 · il Banco vede periodo, organizzazione, misura, voce e conteggio dichiarato', async t => {
+    const ui = await monta(t, 'banco', {
+        api: {
+            '/api/utenze/rubrica?ruolo=OPT': () => Response.json([
+                { id: 'opt-a', nome: 'Mensa San Gennaro', riferimento: 'T-01', stato: 'ATTIVO' }]),
+            '/api/monitoraggio/conteggi-opt': conteggi(['opt-a', 1, 'MINORI', 4])
+        }
+    });
+    await ui.consulta();
+
+    assert.deepEqual(righe(ui.lista), [
+        { OPT: 'Mensa San Gennaro', Misura: 'Pacchi alimentari', Voce: 'Minori raggiunti', 'Conteggio dichiarato': '4' }
+    ]);
+    assert.equal(ui.avvertenza.hidden, false);
+    assert.match(ui.avvertenza.textContent, /^Periodo consultato: 2025 · 1º trimestre/);
+    const [lettura] = richiesteA(ui.chiamate, '/api/monitoraggio/conteggi-opt');
+    assert.equal(new URL(lettura, 'http://picus.test').searchParams.get('optId'), null, 'il Banco legge tutte le OPT');
+});
+
+prova('#176 · nel cumulativo la vista indica l’intervallo e invia entrambi i campi finali', async t => {
+    const ui = await monta(t, 'banco', {
+        periodo: { anno: '2025', trimestre: '3', annoFine: '2026', trimestreFine: '2' },
+        api: { '/api/monitoraggio/conteggi-opt': conteggi(['opt-a', 1, 'PERSONE_RAGGIUNTE', 30]) }
+    });
+    await ui.consulta();
+
+    const parametri = new URL(richiesteA(ui.chiamate, '/api/monitoraggio/conteggi-opt')[0], 'http://picus.test').searchParams;
+    assert.deepEqual(Object.fromEntries(parametri),
+        { anno: '2025', trimestre: '3', annoFine: '2026', trimestreFine: '2' });
+    assert.match(ui.avvertenza.textContent, /dal 3º trimestre 2025 al 2º trimestre 2026 \(cumulativo\)/);
+});
+
+prova('#176 · ogni voce sovrapponibile resta una riga, lo 0 compare e la nota li dichiara conteggi dichiarati', async t => {
+    const ui = await monta(t, 'banco', {
+        api: {
+            '/api/monitoraggio/conteggi-opt': conteggi(
+                ['opt-a', 1, 'PERSONE_RAGGIUNTE', 10], ['opt-a', 1, 'MINORI', 4],
+                ['opt-a', 1, 'ANZIANI', 0], ['opt-b', 1, 'PERSONE_RAGGIUNTE', '18446744073709551614'])
+        }
+    });
+    await ui.consulta();
+
+    assert.deepEqual(righe(ui.lista).map(r => [r.Voce, r['Conteggio dichiarato']]), [
+        ['Persone raggiunte', '10'], ['Minori raggiunti', '4'], ['Anziani raggiunti', '0'],
+        ['Persone raggiunte', '18446744073709551614']
+    ], 'nessuna riga di totale e nessuna perdita di precisione');
+    for (const frase of [/Conteggi dichiarati/, /categorie sovrapponibili restano distinte/,
+        /non indicano persone uniche/, /lo 0 è un valore dichiarato/, /voci non dichiarate sono assenti/]) {
+        assert.match(ui.avvertenza.textContent, frase);
+    }
+});
+
+prova('#176 · periodo senza conteggi: messaggio di elenco vuoto e nota comunque visibile', async t => {
+    const ui = await monta(t, 'banco');
+    await ui.consulta();
+
+    assert.deepEqual(righe(ui.lista), []);
+    assert.match(ui.lista.textContent, /Nessun conteggio registrato per il periodo selezionato/);
+    assert.equal(ui.avvertenza.hidden, false);
+});
+
+prova('#176 · omonimi e account revocati sono distinguibili; una OPT sconosciuta mostra il suo identificativo', async t => {
+    const ui = await monta(t, 'banco', {
+        api: {
+            '/api/utenze/rubrica?ruolo=OPT': () => Response.json([
+                { id: 'opt-1', nome: 'Caritas', riferimento: 'T-01', stato: 'ATTIVO' },
+                { id: 'opt-2', nome: 'CARITAS', riferimento: 'T-02', stato: 'ATTIVO' },
+                { id: 'opt-3', nome: 'Banco Amico', riferimento: 'T-03', stato: 'REVOCATO' },
+                { id: 'opt-4', nome: 'Mensa Sola', riferimento: 'T-04', stato: 'ATTIVO' }]),
+            '/api/monitoraggio/conteggi-opt': conteggi(['opt-1', 1, 'MINORI', 1], ['opt-2', 1, 'MINORI', 2],
+                ['opt-3', 1, 'MINORI', 3], ['opt-4', 1, 'MINORI', 4], ['opt-9', 1, 'MINORI', 9])
+        }
+    });
+    await ui.consulta();
+
+    assert.deepEqual(righe(ui.lista).map(r => [r.OPT, r['OPT · dettaglio']]), [
+        ['Caritas', 'T-01 · ID opt-1'],
+        ['CARITAS', 'T-02 · ID opt-2'],
+        ['Banco Amico', 'T-03 · Account revocato'],
+        ['Mensa Sola', undefined],
+        ['OPT (opt-9)', undefined]
+    ]);
+});
+
+for (const [caso, rubrica] of [
+    ['vuota', () => Response.json([])],
+    ['non disponibile', () => Response.json({}, { status: 503 })]
+]) {
+    prova(`#176 · con la rubrica ${caso} i nomi arrivano dalle righe #account della dashboard`, async t => {
+        const ui = await monta(t, 'banco', {
+            righeAccount: [
+                { id: 'opt-a', ruolo: 'OPT', nome: 'Parrocchia Sant’Anna', riferimento: 'T-10', stato: 'ATTIVO' },
+                { id: 'op-1', ruolo: 'OPERATORE', nome: 'Operatore non OPT', riferimento: 'INTERNO', stato: 'ATTIVO' }],
+            api: {
+                '/api/utenze/rubrica?ruolo=OPT': rubrica,
+                '/api/monitoraggio/conteggi-opt': conteggi(['opt-a', 1, 'MINORI', 6], ['op-1', 1, 'MINORI', 1])
+            }
+        });
+        await ui.consulta();
+
+        assert.deepEqual(righe(ui.lista).map(r => r.OPT), ['Parrocchia Sant’Anna', 'OPT (op-1)']);
+    });
+}
+
+prova('#176 · una misura disattivata compare con l’etichetta «(disattivata)», anche se risolta a parte', async t => {
+    const ui = await monta(t, 'banco', {
+        api: {
+            '/api/catalogo/misure/tutte': () => Response.json([
+                { id: 1, dati: { nome: 'Pacchi alimentari' }, attiva: true },
+                { id: 2, dati: { nome: 'Mensa serale' }, attiva: false }]),
+            '/api/catalogo/misure/3': () => Response.json({ id: 3, dati: { nome: 'Empori 2024' }, attiva: false }),
+            '/api/catalogo/misure/4': () => Response.json({ codice: 'NOT_FOUND' }, { status: 404 }),
+            '/api/monitoraggio/conteggi-opt': conteggi(['opt-a', 1, 'MINORI', 1], ['opt-a', 2, 'MINORI', 2],
+                ['opt-a', 3, 'MINORI', 3], ['opt-a', 4, 'MINORI', 4])
+        }
+    });
+    await ui.consulta();
+
+    assert.deepEqual(righe(ui.lista).map(r => r.Misura),
+        ['Pacchi alimentari', 'Mensa serale (disattivata)', 'Empori 2024 (disattivata)', 'Misura #4']);
+    assert.doesNotMatch(ui.avvertenza.textContent, /Avviso/, 'un 404 non è un errore temporaneo');
+
+    await ui.consulta();
+    assert.deepEqual(richiesteA(ui.chiamate, '/api/catalogo/misure/4'), ['/api/catalogo/misure/4'],
+        'la misura inesistente non viene richiesta di nuovo');
+});
+
+prova('#176 · se il catalogo non si aggiorna, l’avvertenza sul periodo lo segnala con le misure non risolte', async t => {
+    let letture = 0;
+    const ui = await monta(t, 'banco', {
+        api: {
+            '/api/catalogo/misure/tutte': () => (++letture === 1
+                ? Response.json([{ id: 1, dati: { nome: 'Pacchi alimentari' }, attiva: true }])
+                : Response.json({}, { status: 503 })),
+            '/api/catalogo/misure/5': () => Response.json({}, { status: 503 }),
+            '/api/monitoraggio/conteggi-opt': conteggi(['opt-a', 1, 'MINORI', 1], ['opt-a', 5, 'MINORI', 2])
+        }
+    });
+    await ui.consulta();
+
+    assert.deepEqual(righe(ui.lista).map(r => r.Misura), ['Pacchi alimentari', 'Misura #5'],
+        'resta l’ultimo nome valido e la misura non risolta ha un’etichetta neutra');
+    assert.match(ui.avvertenza.textContent, /^Periodo consultato: 2025 · 1º trimestre/);
+    assert.match(ui.avvertenza.textContent, /alcuni nomi misura non sono stati aggiornati per un errore temporaneo \(#5\)/);
+});
+
+for (const [caso, periodo, messaggio] of [
+    ['trimestre finale precedente nello stesso anno', { anno: '2026', trimestre: '2', annoFine: '2026', trimestreFine: '1' },
+        /Il periodo finale non può precedere quello iniziale/],
+    ['anno finale precedente', { anno: '2026', trimestre: '1', annoFine: '2025', trimestreFine: '4' },
+        /Il periodo finale non può precedere quello iniziale/],
+    ['solo anno finale', { anno: '2026', trimestre: '1', annoFine: '2026', trimestreFine: '' },
+        /Indica sia l'anno sia il trimestre finale/],
+    ['solo trimestre finale', { anno: '2026', trimestre: '1', annoFine: '', trimestreFine: '3' },
+        /Indica sia l'anno sia il trimestre finale/]
+]) {
+    prova(`#176 · periodo non valido (${caso}): messaggio e nessuna richiesta al server`, async t => {
+        const ui = await monta(t, 'banco', { periodo });
+        await ui.consulta();
+
+        assert.match(ui.esito.textContent, messaggio);
+        assert.deepEqual(richiesteA(ui.chiamate, '/api/monitoraggio/conteggi-opt'), []);
+        assert.equal(ui.avvertenza.hidden, true);
+        assert.equal(ui.filtro.querySelector('button[type="submit"]').disabled, false);
+    });
+}
+
+prova('#176 · il pulsante si riabilita alla modifica del filtro e una risposta superata non lo altera', async t => {
+    const letture = new Map(['1', '2'].map(trimestre => [trimestre, Promise.withResolvers()]));
+    const ui = await monta(t, 'banco', {
+        api: { '/api/monitoraggio/conteggi-opt': url => letture.get(url.searchParams.get('trimestre')).promise }
+    });
+    const pulsante = ui.filtro.querySelector('button[type="submit"]');
+
+    const superata = ui.avviaConsultazione();
+    await attendi();
+    assert.equal(pulsante.disabled, true, 'disabilitato durante la lettura');
+    ui.filtro.elements.trimestre.value = '2';
+    await ui.filtro.emetti('input');
+    assert.equal(pulsante.disabled, false, 'riabilitato appena il filtro cambia');
+
+    const corrente = ui.avviaConsultazione();
+    await attendi();
+    assert.equal(pulsante.disabled, true, 'disabilitato durante la nuova lettura');
+    letture.get('1').resolve(conteggi(['opt-a', 1, 'MINORI', 1])());
+    await superata;
+    for (let giro = 0; giro < 10; giro++) await attendi(); // la risposta superata ha tempo di essere elaborata
+    assert.equal(pulsante.disabled, true, 'la risposta superata non riabilita il pulsante');
+    assert.deepEqual(righe(ui.lista), [], 'né mostra i conteggi del filtro precedente');
+
+    letture.get('2').resolve(conteggi(['opt-a', 1, 'MINORI', 2])());
+    await corrente;
+    await ui.quiete();
+    assert.equal(pulsante.disabled, false);
+    assert.deepEqual(righe(ui.lista).map(r => r['Conteggio dichiarato']), ['2']);
+});
+
+// ------------------------------------------------------------------ #176 area OPT
+
+prova('#176 · la OPT legge solo i propri conteggi e non chiama mai l’elenco completo né la rubrica', async t => {
+    const ui = await monta(t, 'opt', { api: { '/api/monitoraggio/conteggi-opt': conteggi(['opt-a', 1, 'MINORI', 3]) } });
+    await ui.consulta();
+    await ui.agisci(ui.el('conteggi-tab-compila'), 'click');
+
+    const parametri = new URL(richiesteA(ui.chiamate, '/api/monitoraggio/conteggi-opt')[0], 'http://picus.test').searchParams;
+    assert.equal(parametri.get('optId'), 'opt-a');
+    assert.deepEqual(righe(ui.lista), [{ Misura: 'Pacchi alimentari', Voce: 'Minori raggiunti', 'Conteggio dichiarato': '3' }],
+        'nell’area OPT non c’è la colonna organizzazione');
+    assert.deepEqual(richiesteA(ui.chiamate, '/api/catalogo/misure/tutte'), []);
+    assert.deepEqual(richiesteA(ui.chiamate, '/api/utenze/rubrica'), []);
+});
+
+prova('#176 · la OPT risolve i nomi storici con al massimo 4 richieste parallele e non ripete i 404', async t => {
+    const attese = [];
+    let inCorso = 0;
+    let massimo = 0;
+    const ui = await monta(t, 'opt', {
+        api: {
+            '/api/monitoraggio/conteggi-opt': conteggi(...[11, 12, 13, 14, 15, 16].map(id => ['opt-a', id, 'MINORI', id])),
+            '/api/catalogo/misure/*': url => {
+                massimo = Math.max(massimo, ++inCorso);
+                return new Promise(risolvi => attese.push({ id: url.pathname.split('/').pop(), risolvi }));
+            }
+        }
+    });
+    const risolviInSospeso = () => {
+        for (const { id, risolvi } of attese.splice(0)) {
+            inCorso--;
+            risolvi(id === '16'
+                ? Response.json({ codice: 'NOT_FOUND' }, { status: 404 })
+                : Response.json({ id: Number(id), dati: { nome: `Storica ${id}` }, attiva: false }));
+        }
+    };
+    const consulta = async () => {
+        await attendiFine(ui.avviaConsultazione(), risolviInSospeso);
+        await attendiFine(ui.quiete(), risolviInSospeso);
+    };
+
+    await consulta();
+    assert.equal(massimo, 4, 'quattro richieste in parallelo, non di più');
+    assert.deepEqual(righe(ui.lista).map(r => r.Misura), [
+        'Storica 11 (disattivata)', 'Storica 12 (disattivata)', 'Storica 13 (disattivata)',
+        'Storica 14 (disattivata)', 'Storica 15 (disattivata)', 'Misura #16']);
+    assert.equal(richiesteA(ui.chiamate, '/api/catalogo/misure/16').length, 1);
+
+    await consulta();
+    assert.equal(richiesteA(ui.chiamate, '/api/catalogo/misure/16').length, 1, 'il 404 è memorizzato');
+    assert.deepEqual(richiesteA(ui.chiamate, '/api/catalogo/misure/tutte'), []);
+});
+
+// ------------------------------------------------------------------ #176 bozza OPT e catalogo che cambia
+
+/** Area OPT con le misure A e B attive; la bozza ha una voce MINORI con valore 42 sulla misura A. */
+async function bozzaSuA(t, aggiornamenti) {
+    let letture = 0;
+    const invii = [];
+    const ui = await monta(t, 'opt', {
+        api: {
+            '/api/catalogo/misure': () => {
+                const elenco = letture++ === 0
+                    ? [{ id: 1, dati: { nome: 'Misura A' }, attiva: true }, { id: 2, dati: { nome: 'Misura B' }, attiva: true }]
+                    : aggiornamenti.shift()();
+                return elenco instanceof Promise || elenco instanceof Response ? elenco : Response.json(elenco);
+            },
+            '/api/monitoraggio/conteggi-opt': (_url, { method, body }) => {
+                if (method !== 'POST') return Response.json([]);
+                invii.push(JSON.parse(body));
+                return new Response(null, { status: 204 });
+            }
+        }
+    });
+    const form = ui.el('conteggi');
+    const select = form.querySelector('select[name="misuraId"]');
+    const voci = ui.el('voci-conteggi');
+    voci.querySelector('select[name="voce"]').value = 'MINORI';
+    voci.querySelector('input[name="valore"]').value = '42';
+    return {
+        ...ui, form, select, voci, invii,
+        avviso: ui.el('conteggi-misura-avviso'),
+        conferma: ui.el('conteggi-cambio-misura'),
+        esitoSalvataggio: form.querySelector('.form-submit .picus-esito'),
+        opzioni: () => select.options.map(o => [o.value, o.textContent]),
+        valore: () => voci.querySelector('input[name="valore"]').value,
+        clic: id => ui.agisci(ui.el(id), 'click'),
+        aggiorna: () => ui.agisci(ui.el('conteggi-tab-compila'), 'click'),
+        scegli: valore => { select.value = valore; return ui.agisci(select, 'change'); },
+        salva: () => ui.agisci(form, 'submit')
+    };
+}
+
+prova('#176 · bozza su A ancora attiva (anche rinominata): resta selezionata con i valori e il nuovo nome', async t => {
+    const ui = await bozzaSuA(t, [() => [
+        { id: 1, dati: { nome: 'Misura A rinominata' }, attiva: true }, { id: 2, dati: { nome: 'Misura B' }, attiva: true }]]);
+    assert.equal(ui.select.value, '1');
+
+    await ui.aggiorna();
+
+    assert.equal(ui.select.value, '1');
+    assert.deepEqual(ui.opzioni(), [['1', 'Misura A rinominata'], ['2', 'Misura B']]);
+    assert.equal(ui.valore(), '42');
+    assert.equal(ui.avviso.hidden, true);
+});
+
+prova('#176 · A disattivata durante la compilazione: selettore vuoto, avviso su A e salvataggio bloccato', async t => {
+    const ui = await bozzaSuA(t, [() => [{ id: 2, dati: { nome: 'Misura B' }, attiva: true }]]);
+
+    await ui.aggiorna();
+
+    assert.equal(ui.select.value, '', 'la bozza non passa da sola alla misura B');
+    assert.deepEqual(ui.opzioni(), [['', 'Seleziona una misura'], ['2', 'Misura B']]);
+    assert.equal(ui.avviso.hidden, false);
+    assert.match(ui.avviso.textContent, /«Misura A»\) non è più disponibile/);
+    assert.equal(ui.valore(), '42', 'i valori della bozza restano visibili');
+
+    await ui.salva();
+    assert.deepEqual(ui.invii, [], 'nessun invio verso A né verso B');
+    assert.match(ui.esitoSalvataggio.textContent, /appartengono a «Misura A»/);
+});
+
+prova('#176 · passaggio a B con bozza di A: Annulla la conserva, Conferma svuota i soli conteggi e permette l’invio su B', async t => {
+    const ui = await bozzaSuA(t, [() => [{ id: 2, dati: { nome: 'Misura B' }, attiva: true }]]);
+    await ui.aggiorna();
+
+    await ui.scegli('2');
+    assert.equal(ui.conferma.hidden, false, 'serve una conferma esplicita');
+    assert.match(ui.el('conteggi-cambio-misura-testo').textContent, /si riferiscono a «Misura A».*«Misura B»/);
+    await ui.salva();
+    assert.deepEqual(ui.invii, [], 'senza conferma non si salva');
+
+    await ui.clic('conteggi-annulla-cambio');
+    assert.equal(ui.select.value, '');
+    assert.equal(ui.conferma.hidden, true);
+    assert.equal(ui.valore(), '42', 'Annulla conserva la bozza di A');
+    await ui.salva();
+    assert.deepEqual(ui.invii, []);
+
+    await ui.scegli('2');
+    await ui.clic('conteggi-svuota-bozza');
+    assert.equal(ui.valore(), '', 'svuotati i soli campi conteggio');
+    assert.equal(ui.form.elements.anno.value, '2025');
+    assert.equal(ui.form.elements.trimestre.value, '2');
+    assert.equal(ui.select.value, '2');
+    assert.deepEqual(ui.opzioni(), [['2', 'Misura B']]);
+    assert.match(ui.avviso.textContent, /Ora puoi compilare per «Misura B»/);
+
+    ui.voci.querySelector('input[name="valore"]').value = '19';
+    await ui.salva();
+    assert.deepEqual(ui.invii, [{ anno: 2025, trimestre: 2, voci: [{ misuraId: 2, voce: 'MINORI', valore: 19 }] }]);
+    assert.match(ui.esitoSalvataggio.textContent, /salvati correttamente/);
+});
+
+prova('#176 · catalogo vuoto: nessuna misura selezionabile e salvataggio bloccato', async t => {
+    const ui = await bozzaSuA(t, [() => []]);
+
+    await ui.aggiorna();
+
+    assert.deepEqual(ui.opzioni(), [['', 'Nessuna misura attiva disponibile']]);
+    assert.equal(ui.avviso.hidden, false);
+    await ui.salva();
+    assert.deepEqual(ui.invii, []);
+});
+
+prova('#176 · aggiornamento del catalogo fallito: resta l’ultimo elenco valido e compare l’errore', async t => {
+    const ui = await bozzaSuA(t, [() => Response.json({}, { status: 503 })]);
+
+    await ui.aggiorna();
+
+    assert.deepEqual(ui.opzioni(), [['1', 'Misura A'], ['2', 'Misura B']]);
+    assert.equal(ui.select.value, '1');
+    assert.equal(ui.valore(), '42');
+    assert.match(ui.avviso.textContent, /Impossibile aggiornare il catalogo misure: mantenuto l'ultimo elenco valido/);
+    assert.doesNotMatch(ui.avviso.textContent, /Nessuna misura attiva/, 'un errore non equivale a un catalogo vuoto');
+});
+
+prova('#176 · due aggiornamenti del catalogo con risposte fuori ordine: vale l’ultimo richiesto', async t => {
+    const vecchio = Promise.withResolvers();
+    const ui = await bozzaSuA(t, [
+        () => vecchio.promise,
+        () => [{ id: 1, dati: { nome: 'Misura A' }, attiva: true }, { id: 3, dati: { nome: 'Misura C' }, attiva: true }]
+    ]);
+
+    const tab = ui.el('conteggi-tab-compila');
+    const primo = tab.emetti('click');
+    const secondo = tab.emetti('click');
+    for (let giro = 0; giro < 10; giro++) await attendi(); // il secondo aggiornamento si conclude per primo
+    vecchio.resolve(Response.json([{ id: 2, dati: { nome: 'Misura B' }, attiva: true }]));
+    await Promise.all([primo, secondo]);
+    await ui.quiete();
+
+    assert.deepEqual(ui.opzioni(), [['1', 'Misura A'], ['3', 'Misura C']], 'la risposta superata viene ignorata');
+    assert.equal(ui.select.value, '1');
+    assert.equal(ui.avviso.hidden, true);
+});
