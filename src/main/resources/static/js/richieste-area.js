@@ -278,31 +278,77 @@ if (typeof document !== 'undefined') {
     document.getElementById('richieste-tab-avvisi')?.addEventListener('click', () => setTimeout(aggiornaBadgeAvvisi));
 }
 
+const etichetteDestinatario = { PERSONA: 'Persona', NUCLEO: 'Nucleo familiare' };
+
+function avvisiGiaVisti() {
+    try { return Number(localStorage.getItem(chiaveAvvisi())) || 0; } catch { return Number.POSITIVE_INFINITY; }
+}
+
+function icona(nome) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'icon');
+    svg.setAttribute('aria-hidden', 'true');
+    const uso = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+    uso.setAttribute('href', '/img/icons.svg#' + nome);
+    svg.append(uso);
+    return svg;
+}
+
+/** Avviso di annullamento: cosa è stato annullato, dove, e l'eventuale appuntamento che non vale più. */
+function rigaAnnullamento({ avviso, dettaglio, errore }, comuni, visti) {
+    const nodo = elemento('article', null, 'picus-list-row avviso-annullamento');
+    const nuovo = Date.parse(avviso.registratoIl) > visti;
+    if (nuovo) nodo.dataset.nuovo = 'true';
+    const segno = elemento('span', null, 'avviso-segno');
+    segno.append(icona('close'));
+    const corpo = elemento('div', null, 'avviso-corpo');
+    const testa = elemento('div', null, 'avviso-testa');
+    const titolo = dettaglio?.richiesta.nomeMisura || 'Richiesta annullata';
+    testa.append(dettaglio ? titoloApribile(titolo, linkRichiesta(avviso.richiestaId, 'avvisi')) : elemento('strong', titolo),
+        elemento('span', 'Annullata', 'badge-stato badge-annullata'));
+    if (nuovo) testa.append(elemento('span', 'Nuovo', 'avviso-nuovo'));
+    corpo.append(testa);
+    const testi = [];
+    if (dettaglio) {
+        const fatti = elemento('ul', null, 'avviso-fatti');
+        const fatto = (nome, testo) => {
+            if (!testo) return;
+            const voce = elemento('li');
+            voce.append(icona(nome), elemento('span', testo));
+            fatti.append(voce);
+            testi.push(testo);
+        };
+        fatto('pin', nomeComune(dettaglio.comuneCodice, comuni));
+        fatto('people', etichetteDestinatario[dettaglio.tipoDestinatario]);
+        fatto('calendar', dettaglio.richiesta.inviataIl && 'Inviata il ' + data(dettaglio.richiesta.inviataIl));
+        corpo.append(fatti);
+        if (dettaglio.accordo?.dataOra) {
+            const accordo = elemento('p', null, 'avviso-accordo');
+            accordo.append(icona('clock'), elemento('span', 'Appuntamento del ' + data(dettaglio.accordo.dataOra)
+                + (dettaglio.accordo.luogo ? ' · ' + dettaglio.accordo.luogo : '') + ' non più valido.'));
+            corpo.append(accordo);
+        }
+    } else {
+        corpo.append(elemento('p', errore === 'temporaneo'
+            ? 'Dettaglio temporaneamente non disponibile. Aggiorna gli avvisi per riprovare.'
+            : 'Il dettaglio di questa richiesta non è consultabile.', 'picus-meta'));
+    }
+    const lato = elemento('div', null, 'avviso-lato');
+    const quando = elemento('span', 'Avvisato il', 'avviso-quando');
+    quando.append(oraAvviso(avviso));
+    lato.append(quando);
+    if (dettaglio) lato.append(link('Apri', linkRichiesta(avviso.richiestaId, 'avvisi')));
+    nodo.append(segno, corpo, lato);
+    return listRow(nodo, { text: [titolo, ...testi, data(avviso.registratoIl)].join(' ') });
+}
+
 export async function caricaAvvisiAnnullamento() {
     return caricaLista('avvisi-annullamento', async () => {
         const { avvisi, comuni } = await letturaAvvisi.annullamenti();
+        const visti = avvisiGiaVisti();
         avvisiRecenti = avvisi.map(({ avviso }) => Date.parse(avviso.registratoIl));
         aggiornaBadgeAvvisi();
-        return avvisi.map(({ avviso, dettaglio, errore }) => {
-            const nodo = elemento('article', null, 'picus-list-row availability-row');
-            const riepilogo = elemento('div');
-            const titolo = dettaglio?.richiesta.nomeMisura || 'Richiesta annullata';
-            riepilogo.append(dettaglio
-                ? titoloApribile(titolo, linkRichiesta(avviso.richiestaId, 'avvisi'))
-                : elemento('strong', titolo));
-            if (dettaglio) {
-                const comune = nomeComune(dettaglio.comuneCodice, comuni);
-                const testo = dettaglio.richiesta.nomeMisura ? ['Richiesta annullata', comune].join(' · ') : comune;
-                riepilogo.append(elemento('p', testo, 'picus-meta'));
-            } else {
-                riepilogo.append(elemento('p', errore === 'temporaneo'
-                    ? 'Dettaglio temporaneamente non disponibile. Aggiorna gli avvisi per riprovare.'
-                    : 'Il dettaglio di questa richiesta non è consultabile.', 'picus-meta'));
-            }
-            riepilogo.append(oraAvviso(avviso));
-            nodo.append(riepilogo);
-            return listRow(nodo);
-        });
+        return avvisi.map(dato => rigaAnnullamento(dato, comuni, visti));
     }, 'Non hai ricevuto avvisi di annullamento.', [], { searchLabel: 'Cerca negli avvisi' });
 }
 export async function avviaCoordinamento(pagina) {

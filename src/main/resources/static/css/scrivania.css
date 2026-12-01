@@ -106,6 +106,32 @@ body[data-area] { --sidebar-width: 14rem; --workspace-gutter: 1.5rem; }
 .availability-row { padding: .875rem .75rem; }
 .availability-row:hover { background: var(--color-ground); }
 
+/* Avvisi di annullamento: segno, cosa è stato annullato, dove e quando, e l'appuntamento che decade. */
+#avvisi-annullamento .list-items { display: grid; gap: .625rem; }
+.avviso-annullamento { position: relative; display: grid; grid-template-columns: 2.5rem minmax(0, 1fr) auto; align-items: start; gap: .25rem 1rem;
+    padding: 1rem 1.125rem; border: 1px solid var(--color-line); border-left: 4px solid var(--color-danger-border); border-radius: var(--radius-panel); background: var(--color-white); }
+.avviso-annullamento:is(:hover, :focus-within) { background: var(--color-ground); }
+.avviso-annullamento[data-nuovo="true"] { border-left-color: var(--color-danger); }
+.avviso-segno { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: var(--color-danger-bg); color: var(--color-danger); }
+.avviso-segno .icon { width: 1.125rem; height: 1.125rem; }
+.avviso-corpo { display: grid; gap: .5rem; min-width: 0; }
+.avviso-testa { display: flex; align-items: center; flex-wrap: wrap; gap: .375rem .75rem; }
+.avviso-testa .riga-apri { font-size: 1rem; }
+.avviso-nuovo { padding: .125rem .5rem; border-radius: 999px; background: var(--color-danger); color: var(--color-white); font-size: .75rem; font-weight: 650; }
+.avviso-fatti { display: flex; flex-wrap: wrap; gap: .375rem 1.25rem; margin: 0; padding: 0; color: var(--color-slate-600); font-size: .875rem; list-style: none; }
+.avviso-fatti li, .avviso-accordo { display: inline-flex; align-items: center; gap: .375rem; }
+.avviso-fatti .icon, .avviso-accordo .icon { flex: none; width: 1rem; height: 1rem; }
+.avviso-accordo { align-self: start; width: fit-content; max-width: 100%; margin: 0; padding: .375rem .625rem; border-radius: var(--radius-sm); background: var(--color-danger-bg); color: var(--color-danger); font-size: .875rem; }
+.avviso-lato { position: relative; z-index: 1; display: grid; justify-items: end; gap: .5rem; text-align: right; }
+.avviso-quando { color: var(--color-slate-600); font-size: .8125rem; }
+.avviso-quando time { display: block; color: var(--color-deep); font-weight: 600; }
+@media (max-width: 660px) {
+    .avviso-annullamento { grid-template-columns: 2.25rem minmax(0, 1fr); padding: .875rem; }
+    .avviso-segno { width: 2.25rem; height: 2.25rem; }
+    .avviso-lato { grid-column: 2; display: flex; align-items: center; justify-content: space-between; text-align: left; }
+    .avviso-quando time { display: inline; margin-left: .25rem; }
+}
+
 /* Coda: a che tappa è la richiesta. Le tappe sono tre, perché una richiesta confermata esce dalla coda. */
 #coda .request-status { --fatte: 0; --ora: 1; }
 #coda .request-status:has(.badge-presa_in_carico) { --fatte: 1; --ora: 2; }
