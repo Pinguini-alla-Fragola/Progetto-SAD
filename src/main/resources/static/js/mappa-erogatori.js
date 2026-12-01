@@ -63,7 +63,8 @@ export async function avviaMappaErogatori({
     fetchFn = typeof fetch === 'function' ? (...args) => fetch(...args) : null,
     onSelezionaComune = () => {},
     descriviCandidato = voce => ({ meta: voce.candidato.erogatore.tipo }),
-    azioniCandidato = () => []
+    azioniCandidato = () => [],
+    posizioniOptPronte = null
 } = {}) {
     if (!sezione) return null;
     sezione.hidden = false;
@@ -1113,7 +1114,7 @@ export async function avviaMappaErogatori({
         const [risposta, municipi, posizioniOpt] = await Promise.all([
             fetchFn(URL_CONFINI_CAMPANIA, { headers: { Accept: 'application/json' } }),
             caricaJson(fetchFn, URL_MUNICIPI, signal).then(dati => dati?.municipi || {}).catch(() => ({})),
-            caricaPosizioniOpt(fetchFn, candidati, signal).catch(() => new Map())
+            (posizioniOptPronte ?? caricaPosizioniOpt(fetchFn, candidati, signal)).catch(() => new Map())
         ]);
         if (!risposta?.ok) {
             throw new Error('HTTP ' + (risposta?.status ?? 'errore'));

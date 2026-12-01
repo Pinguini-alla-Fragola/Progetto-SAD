@@ -283,7 +283,8 @@ test('evidenzia comune richiesta, limitrofi, disponibilità confermata e filtra 
     polyTrentola.dispatchEvent({ type: 'keydown', key: 'Enter', preventDefault() {} });
     const visibiliDopoClick = idMap.get('candidati').querySelectorAll('.picus-list-row').filter(r => !r.hidden);
     assert.equal(visibiliDopoClick.length, 1);
-    assert.match(visibiliDopoClick[0].children[0].children[0].textContent, /Operatore Trentola/);
+    // Il primo figlio è il segno dell'erogatore, il secondo il testo con il nome.
+    assert.match(visibiliDopoClick[0].children[1].children[0].textContent, /Operatore Trentola/);
     assert.equal(idMap.get('filtro-comune-attivo').hidden, false);
 
     // Rimozione filtro dall'elenco da tastiera "Tutti i candidati" ripristina tutte le righe.

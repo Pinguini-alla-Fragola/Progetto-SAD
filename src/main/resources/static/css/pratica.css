@@ -116,7 +116,13 @@
 .cerca #candidati .list-tools { margin: .75rem 1.125rem; }
 .cerca #candidati .list-pagination { padding: 0 1.125rem 1rem; }
 .cerca #candidati :is(.picus-empty, .picus-errore) { margin: 1rem; }
-.erogatore { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; padding: 1rem 1.125rem; border-bottom: 1px solid var(--color-line); }
+.erogatore { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr); align-items: start; gap: .75rem .875rem; padding: 1rem 1.125rem; border-bottom: 1px solid var(--color-line); }
+.erogatore > .picus-actions { grid-column: 2; }
+/* Il segno dell'erogatore è lo stesso della mappa, così elenco e mappa si riconoscono a colpo d'occhio. */
+.erogatore-segno { display: block; width: 2.5rem; height: 2.5rem; }
+.erogatore-segno svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.erogatore-segno .sede-glifo { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.erogatore-segno-foto img { display: block; width: 100%; height: 100%; border: 2px solid var(--color-white); border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 1px var(--color-line); }
 .erogatore:is(:hover, :focus-within) { background: var(--color-ground); }
 .erogatore[data-esito="DISPONIBILE"] { background: var(--color-success-bg); }
 .erogatore[data-esito="IN_ATTESA"] { background: var(--color-warning-bg); }

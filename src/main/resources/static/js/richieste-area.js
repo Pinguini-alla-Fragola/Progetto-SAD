@@ -8,6 +8,7 @@ import {
     avviaPollingDisponibilita, caricaNomiComuni, contattoRispondibile, creaLetturaAvvisi, mostraContatoreDisponibilita, nomeComune
 } from './avvisi-operativi.js';
 import { el as elemento } from './dom.js';
+import { urlFotoOpt, urlPosizioniOpt } from './mappa-sedi.js';
 
 const etichette = {
     CREATA: 'Creata', PRESA_IN_CARICO: 'Presa in carico', IN_PROGRAMMAZIONE: 'In programmazione',
@@ -357,6 +358,45 @@ export async function caricaAvvisiAnnullamento() {
         return avvisi.map(dato => rigaAnnullamento(dato, comuni, visti));
     }, 'Non hai ricevuto avvisi di annullamento.', [], { searchLabel: 'Cerca negli avvisi' });
 }
+const SVG = 'http://www.w3.org/2000/svg';
+function forma(nome, attributi) {
+    const nodo = document.createElementNS(SVG, nome);
+    for (const [chiave, valore] of Object.entries(attributi)) nodo.setAttribute(chiave, valore);
+    return nodo;
+}
+
+/** Lo stesso segno della mappa: Banco per gli interni, municipio per gli esterni, foto o simbolo per le OPT. */
+function segnoErogatore(e, posizione) {
+    const tipo = e.tipo === 'INTERNO_BANCO' ? 'banco' : e.tipo === 'ESTERNO_PAGATO_BANCO' ? 'municipio' : 'opt';
+    const segno = elemento('span', null, 'erogatore-segno sede-' + tipo);
+    segno.setAttribute('aria-hidden', 'true');
+    if (tipo === 'opt' && posizione?.fotoVersione != null) {
+        const foto = elemento('img');
+        foto.src = urlFotoOpt(e.accountId, posizione.fotoVersione);
+        foto.alt = '';
+        foto.width = 40;
+        foto.height = 40;
+        foto.loading = 'lazy';
+        foto.decoding = 'async';
+        segno.classList.add('erogatore-segno-foto');
+        segno.append(foto);
+        return segno;
+    }
+    const svg = forma('svg', { viewBox: '-20 -20 40 40', focusable: 'false' });
+    if (tipo === 'banco') {
+        svg.append(forma('rect', { class: 'sede-fondo', x: -17, y: -17, width: 34, height: 34, rx: 9 }),
+            forma('path', { class: 'sede-picus', d: 'M-8.5 9V-8.5h6.5a5 5 0 0 1 0 10h-6.5' }),
+            forma('circle', { class: 'sede-picus-punto', cx: 8, cy: 8, r: 2.2 }));
+    } else if (tipo === 'municipio') {
+        svg.append(forma('rect', { class: 'sede-fondo', x: -16, y: -16, width: 32, height: 32, rx: 8 }),
+            forma('path', { class: 'sede-glifo', d: 'M-9-3.5 0-9l9 5.5Zm1.5 3v7m5-7v7m5-7v7m5-7v7M-10 9.5h20' }));
+    } else {
+        svg.append(forma('circle', { class: 'sede-fondo', r: 17 }),
+            forma('path', { class: 'sede-glifo', d: 'M-4.5-2.5a3.5 3.5 0 1 0 0-.01M-11 9v-1.5a5.5 5.5 0 0 1 5.5-5.5h2a5.5 5.5 0 0 1 5.5 5.5V9m2.5-17a3.5 3.5 0 0 1 0 7m2.5 3a5.5 5.5 0 0 1 3 5V9' }));
+    }
+    segno.append(svg);
+    return segno;
+}
 export async function avviaCoordinamento(pagina) {
     if (pagina.dataset.banco !== 'true') return;
     const id = encodeURIComponent(pagina.dataset.richiestaId);
@@ -440,6 +480,11 @@ export async function avviaCoordinamento(pagina) {
             if (e.ambito === 'CENTRO_PICUS_A_DISTANZA' && localiDaValutare) bottoni.forEach(button => { button.disabled = true; });
             return bottoni;
         };
+        // Le sedi delle OPT servono sia alle foto dell'elenco sia alla mappa: si leggono una volta sola.
+        const idsOpt = [...new Set(candidati.map(c => c.erogatore).filter(e => e.tipo === 'OPT').map(e => e.accountId))];
+        const posizioniOpt = (idsOpt.length ? api(urlPosizioniOpt(idsOpt)) : Promise.resolve([]))
+            .then(elenco => new Map((Array.isArray(elenco) ? elenco : []).map(p => [p.accountId, p])));
+        const posizioni = await posizioniOpt.catch(() => new Map());
         await caricaLista('candidati', async () => {
             const costruite = candidati.map(c => {
                 const e = c.erogatore;
@@ -466,7 +511,7 @@ export async function avviaCoordinamento(pagina) {
                 if (remotoBloccato) testo.append(elemento('p', 'Si sblocca dopo aver sentito gli erogatori locali.', 'erogatore-nota'));
                 const controlli = elemento('div', null, 'picus-actions');
                 controlli.append(...bottoni);
-                nodo.append(testo, controlli);
+                nodo.append(segnoErogatore(e, posizioni.get(e.accountId)), testo, controlli);
                 if (!remoto) {
                     nodo.addEventListener?.('pointerenter', () => mappa?.evidenziaComune?.(nodo.dataset.comuneChiave));
                     nodo.addEventListener?.('pointerleave', () => mappa?.evidenziaComune?.(null));
@@ -482,6 +527,7 @@ export async function avviaCoordinamento(pagina) {
                 sezione: mappaSezione,
                 candidati,
                 contatti,
+                posizioniOptPronte: posizioniOpt,
                 descriviCandidato: ({ candidato: c, ultimo }) => ({
                     meta: [c.erogatore.ambito === 'CENTRO_PICUS_A_DISTANZA' ? 'A distanza' : etichetta(c.erogatore.ambito),
                         descriviCarico(c)].join(' · '),
