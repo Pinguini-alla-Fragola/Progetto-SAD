@@ -238,9 +238,10 @@ textarea.testo-messaggio { max-height: 24rem; }
 /* Periodo: una riga sola, da … a … */
 .periodo, .periodo > .campi-form { display: flex; align-items: end; flex-wrap: wrap; gap: .75rem 1.25rem; padding: 0 !important; border: 0 !important; }
 .periodo { margin-bottom: 1.25rem; padding: .875rem 1rem !important; border-radius: var(--radius-panel); background: var(--color-ground); }
-.periodo-gruppo { display: flex; align-items: end; gap: .5rem; }
-.periodo-gruppo > legend { float: left; align-self: center; padding: 1.25rem .25rem 0 0; font-size: .875rem; font-weight: 650; }
-.periodo-gruppo > legend small { display: block; color: var(--color-slate-600); font-size: .75rem; font-weight: 400; }
+/* «Da» e «A» stanno sopra i propri campi: la legenda non fluttua, così Safari e Chrome la impaginano allo stesso modo. */
+.periodo-gruppo { display: grid; grid-template-columns: auto auto; align-items: end; gap: .5rem; min-width: 0; margin: 0; padding: 0; border: 0; }
+.periodo-gruppo > legend { float: none; width: auto; margin: 0 0 .375rem; padding: 0; color: var(--color-deep); font-size: .875rem; font-weight: 650; }
+.periodo-gruppo > legend small { display: inline; margin-left: .375rem; color: var(--color-slate-600); font-size: .75rem; font-weight: 400; }
 .periodo .campo { gap: .25rem; color: var(--color-slate-600); font-size: .8125rem; }
 .periodo .form-control { min-height: 2.5rem; padding-block: .25rem; font-size: .9375rem; }
 .periodo input.form-control { width: 5.5rem; }
@@ -447,9 +448,7 @@ textarea.testo-messaggio { max-height: 24rem; }
     .list-filters { width: 100%; }
     .list-filters .campo { flex: 1 1 calc(50% - .25rem); max-width: none; }
     .list-filters .form-control { flex: 1; min-width: 0; }
-    .periodo-gruppo { flex-wrap: wrap; width: 100%; }
-    .periodo-gruppo > legend { width: 100%; padding: 0 0 .25rem; }
-    .periodo-gruppo .campo { flex: 1; }
+    .periodo-gruppo { grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
     .periodo input.form-control, .periodo .btn { width: 100%; }
     .periodo .btn { min-height: 2.75rem; }
     .pan-stati { grid-template-columns: minmax(0, 1fr); }
