@@ -134,9 +134,22 @@ export function initSchedeOperatore() {
 
     let categorie = [];
     let moduloDisponibile = false;
+    let invioInCorso = false;
     let progressivoModulo = 0;
     let progressivoLista = 0;
     let idDettaglio = 0;
+
+    const aggiornaStatoControlli = () => {
+        if (submitBtn) {
+            submitBtn.disabled = invioInCorso || !moduloDisponibile;
+        }
+        if (form.elements.anno) {
+            form.elements.anno.disabled = invioInCorso;
+        }
+        if (form.elements.trimestre) {
+            form.elements.trimestre.disabled = invioInCorso;
+        }
+    };
 
     const mostraAvviso = testo => {
         avviso.textContent = testo || '';
@@ -221,7 +234,7 @@ export function initSchedeOperatore() {
         const trimestre = form.elements.trimestre.value;
         if (!anno || !trimestre) return;
         moduloDisponibile = false;
-        submitBtn.disabled = true;
+        aggiornaStatoControlli();
         mostraAvviso(MESSAGGI.moduloInCaricamento);
         try {
             const params = new URLSearchParams({ anno, trimestre });
@@ -230,20 +243,25 @@ export function initSchedeOperatore() {
             categorie = estraiCategorie(modulo?.configurazioneCategorie);
             aggiornaCampiVoce();
             moduloDisponibile = true;
-            submitBtn.disabled = false;
+            aggiornaStatoControlli();
             mostraAvviso(categorie.length === 0 ? MESSAGGI.nessunaCategoria : '');
         } catch (err) {
             if (richiesta !== progressivoModulo) return;
             categorie = [];
             aggiornaCampiVoce();
+            aggiornaStatoControlli();
             mostraAvviso(messaggio(err));
         }
     };
 
     ripristinaRighe();
     btnAggiungi?.addEventListener('click', () => aggiungiRiga()?.focus());
-    form.elements.anno.addEventListener('change', caricaModulo);
-    form.elements.trimestre.addEventListener('change', caricaModulo);
+    form.elements.anno.addEventListener('change', () => {
+        if (!invioInCorso) void caricaModulo();
+    });
+    form.elements.trimestre.addEventListener('change', () => {
+        if (!invioInCorso) void caricaModulo();
+    });
 
     const costruisciCorpoJson = () => {
         const conteggi = {};
@@ -276,6 +294,7 @@ export function initSchedeOperatore() {
 
     form.addEventListener('submit', async event => {
         event.preventDefault();
+        if (invioInCorso) return;
         esito.textContent = '';
         if (!moduloDisponibile) {
             esito.textContent = MESSAGGI.invioNonDisponibile;
@@ -288,11 +307,14 @@ export function initSchedeOperatore() {
             esito.textContent = err.message;
             return;
         }
+        const annoInvio = form.elements.anno.value;
+        const trimestreInvio = form.elements.trimestre.value;
         const params = new URLSearchParams({
-            anno: form.elements.anno.value,
-            trimestre: form.elements.trimestre.value
+            anno: annoInvio,
+            trimestre: trimestreInvio
         });
-        submitBtn.disabled = true;
+        invioInCorso = true;
+        aggiornaStatoControlli();
         try {
             await api(`${PERCORSO}?${params}`, {
                 method: 'POST',
@@ -300,17 +322,18 @@ export function initSchedeOperatore() {
                 bodyJsonSerializzato: true
             });
             esito.textContent = MESSAGGI.invioRiuscito;
-            const anno = form.elements.anno.value;
-            const trimestre = form.elements.trimestre.value;
-            form.reset();
-            form.elements.anno.value = anno;
-            form.elements.trimestre.value = trimestre;
-            ripristinaRighe();
+            if (form.elements.anno.value === annoInvio && form.elements.trimestre.value === trimestreInvio) {
+                form.reset();
+                form.elements.anno.value = annoInvio;
+                form.elements.trimestre.value = trimestreInvio;
+                ripristinaRighe();
+            }
             await caricaLista();
         } catch (err) {
             esito.textContent = messaggio(err);
         } finally {
-            submitBtn.disabled = !moduloDisponibile;
+            invioInCorso = false;
+            aggiornaStatoControlli();
         }
     });
 
