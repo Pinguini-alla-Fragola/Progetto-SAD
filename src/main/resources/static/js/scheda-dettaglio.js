@@ -18,6 +18,13 @@ export function decodificaDettaglio(testo) {
 }
 
 /** Tabella a due colonne (voce, valore) con le intestazioni indicate. */
+/** Le voci arrivano come chiavi (PERSONE_RAGGIUNTE): in tabella si leggono come testo (Persone raggiunte). */
+export function etichettaVoce(voce) {
+    if (!/^[A-Z0-9_]+$/.test(voce)) return voce;
+    const testo = voce.toLowerCase().replaceAll('_', ' ');
+    return testo.charAt(0).toUpperCase() + testo.slice(1);
+}
+
 export function tabellaConteggi(intestazioni, righe) {
     const wrap = el('div', null, 'report-table-wrap');
     const table = el('table', null, 'report-table');
@@ -32,7 +39,7 @@ export function tabellaConteggi(intestazioni, righe) {
     const tbody = el('tbody');
     for (const [voce, valore] of righe) {
         const tr = el('tr');
-        tr.append(el('td', voce), el('td', String(valore)));
+        tr.append(el('td', etichettaVoce(voce)), el('td', String(valore)));
         tbody.append(tr);
     }
     table.append(thead, tbody);
