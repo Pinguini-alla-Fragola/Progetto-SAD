@@ -142,7 +142,7 @@ body[data-area] { --sidebar-width: 14rem; --workspace-gutter: 1.5rem; }
     -webkit-mask: linear-gradient(90deg, #000 calc(100% - 3px), transparent 0) 0 0 / calc(100% / 3) 100%; mask: linear-gradient(90deg, #000 calc(100% - 3px), transparent 0) 0 0 / calc(100% / 3) 100%; }
 #coda > .list-columns, #richieste-mie > .list-columns { padding: .5rem .75rem; }
 @media (min-width: 1251px) {
-    #coda > .list-columns, #coda .request-row { grid-template-columns: minmax(9rem, 1.2fr) minmax(9rem, 1.2fr) 11rem 9rem 14.5rem; gap: 1rem; }
+    #coda > .list-columns, #coda .request-row { grid-template-columns: minmax(9rem, 1.2fr) minmax(9rem, 1.2fr) 11rem 9rem minmax(7rem, 11rem); gap: 1rem; }
     #coda .request-actions { flex-wrap: nowrap; }
     #coda .request-actions .btn { flex: none; }
 }
