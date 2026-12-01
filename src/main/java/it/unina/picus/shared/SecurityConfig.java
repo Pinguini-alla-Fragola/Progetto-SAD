@@ -122,6 +122,10 @@ class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/monitoraggio/categorie").hasAnyRole("OPT", "BANCO")
                         .requestMatchers(HttpMethod.POST, "/api/utenze/operatori").hasRole("BANCO")
                         .requestMatchers("/api/utenze/rubrica").hasRole("BANCO")
+                        // Sede e foto dell'OPT per la mappa degli erogatori
+                        .requestMatchers("/api/opt/profilo/**").hasRole("OPT")
+                        .requestMatchers(HttpMethod.GET, "/api/erogatori/opt/posizioni").hasRole("BANCO")
+                        .requestMatchers(HttpMethod.GET, "/api/erogatori/opt/*/foto").hasAnyRole("OPT", "BANCO")
                         .requestMatchers(HttpMethod.GET, "/api/catalogo/offerte-opt/*").hasAnyRole("OPT", "BANCO")
                         .requestMatchers(HttpMethod.HEAD, "/api/catalogo/offerte-opt/*").hasAnyRole("OPT", "BANCO")
                         .requestMatchers("/api/catalogo/offerte-opt/misure/*").hasRole("OPT")

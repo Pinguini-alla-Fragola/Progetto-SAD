@@ -44,6 +44,7 @@ public final class DatiSintetici {
         jdbc.update("delete from catalogo_offerte_opt");
         jdbc.update("delete from utenze_operatori_misure");
         jdbc.update("delete from utenze_profili_operatore");
+        jdbc.update("delete from utenze_foto_opt");
         jdbc.update("delete from utenze_profili_opt");
         jdbc.update("delete from utenze_account");
         jdbc.update("update catalogo_misure set attiva = true, erogabile_a_distanza = false");

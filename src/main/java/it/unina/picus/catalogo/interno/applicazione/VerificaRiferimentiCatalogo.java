@@ -1,5 +1,7 @@
 package it.unina.picus.catalogo.interno.applicazione;
 
+import java.util.Optional;
+
 import org.springframework.stereotype.Component;
 
 import it.unina.picus.catalogo.api.CatalogoApi.Misura;
@@ -28,5 +30,10 @@ class VerificaRiferimentiCatalogo implements RiferimentiCatalogo {
     @Override
     public boolean misuraAttiva(long misuraId) {
         return catalogo.cercaMisura(misuraId).filter(Misura::attiva).isPresent();
+    }
+
+    @Override
+    public Optional<LuogoComune> luogoComune(String codice) {
+        return catalogo.cercaComune(codice).map(comune -> new LuogoComune(comune.nome(), comune.provincia()));
     }
 }

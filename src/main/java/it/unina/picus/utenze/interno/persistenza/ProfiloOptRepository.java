@@ -36,6 +36,28 @@ public interface ProfiloOptRepository extends JpaRepository<ProfiloOptJpa, UUID>
             """)
     List<ProfiloAttivo> attiveNeiComuni(@Param("ids") Set<UUID> ids, @Param("comuni") Set<String> comuni);
 
+    /**
+     * Sedi delle OPT attive indicate, in una sola lettura e senza i byte delle foto.
+     *
+     * @param ids OPT da collocare sulla mappa
+     * @return una voce per ogni OPT attiva tra quelle indicate
+     */
+    @Query("""
+            select p.accountId as accountId, p.sedeIndirizzo as indirizzo, p.sedeLatitudine as latitudine,
+                   p.sedeLongitudine as longitudine, p.fotoVersione as fotoVersione
+            from ProfiloOptJpa p, AccountJpa a
+            where p.accountId = a.id and a.id in :ids and a.stato = 'ATTIVO' and a.ruolo = 'OPT'
+            """)
+    List<SedeAttiva> sediAttive(@Param("ids") Set<UUID> ids);
+
+    interface SedeAttiva {
+        UUID getAccountId();
+        String getIndirizzo();
+        Double getLatitudine();
+        Double getLongitudine();
+        Long getFotoVersione();
+    }
+
     interface ProfiloAttivo {
         UUID getAccountId();
         String getNome();
