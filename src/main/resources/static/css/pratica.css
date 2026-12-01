@@ -348,3 +348,22 @@
     :is(.cerca:fullscreen, .mappa-schermo-intero > .cerca) .mappa-legenda { display: none; }
 }
 .cerca-mappa:has(.mappa-pannello:not([hidden])) .mappa-legenda { visibility: hidden; }
+
+/* Richiesta annullata: la barra mostra fin dove era arrivata e la tappa in cui si è fermata. */
+.tappe-annullate li[data-fatta] { border-top-color: var(--color-slate-600); color: var(--color-slate-700); }
+.tappe-annullate li[data-annullata] { border-top-color: var(--color-danger); color: var(--color-danger); font-weight: 700; }
+.tappe-annullate li[data-annullata] span::before { margin-right: .25rem; content: "✕"; }
+.tappe-annullate li small { display: block; color: var(--color-danger); font-size: .75rem; font-weight: 600; }
+.tappe-annullate li:not([data-fatta], [data-annullata]) { opacity: .55; text-decoration: line-through; }
+.pratica-passo-annullata { display: grid; justify-content: stretch; gap: .25rem; padding: 1rem 1.25rem; border: 1px solid var(--color-danger-border);
+    border-left: 5px solid var(--color-danger); background: var(--color-danger-bg); color: var(--color-danger); }
+.pratica-passo-annullata > div { display: grid; gap: .375rem; }
+.pratica-passo .pratica-annullata-titolo { display: flex; align-items: center; gap: .5rem; font-size: 1.125rem; font-weight: 700; }
+.pratica-annullata-titolo .icon { flex: none; width: 1.25rem; height: 1.25rem; }
+.pratica-passo .pratica-annullata-motivo { color: var(--color-deep); font-weight: 500; }
+.pratica-passo .pratica-annullata-nota { color: var(--color-slate-700); font-size: .875rem; font-weight: 400; }
+.biglietto-annullato { border-style: dashed; background: var(--color-ground); }
+.biglietto-annullato .biglietto-data { background: var(--color-slate-600); }
+.biglietto-annullato .biglietto-data strong, .biglietto-annullato .appointment-date, .biglietto-annullato dd { text-decoration: line-through; text-decoration-color: rgb(156 56 68 / .6); }
+.biglietto-annullato #titolo-appuntamento-pratica { color: var(--color-danger); }
+.biglietto-avviso { margin: .25rem 0 .75rem; color: var(--color-danger); font-size: .875rem; font-weight: 600; }

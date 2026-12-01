@@ -429,7 +429,7 @@ class ServizioCoordinamentoRichiesteTest {
 
     private RichiestaDettaglio dettaglio(StatoRichiesta stato) {
         return new RichiestaDettaglio(new RichiestaSintesi(richiestaId, Instant.parse("2026-11-01T09:00:00Z"), MISURA,
-                NOME_MISURA, stato), UUID.randomUUID(), TipoDestinatario.PERSONA, COMUNE, null, null, null);
+                NOME_MISURA, stato), UUID.randomUUID(), TipoDestinatario.PERSONA, COMUNE, null, null, null, null);
     }
 
     private ContattoDisponibilita contatto(UUID erogatore, AmbitoErogazione ambito, EsitoContatto esito) {

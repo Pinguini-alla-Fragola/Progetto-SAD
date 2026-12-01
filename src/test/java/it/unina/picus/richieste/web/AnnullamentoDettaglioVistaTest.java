@@ -186,7 +186,10 @@ class AnnullamentoDettaglioVistaTest {
             for (Attore lettore : lettori.toList()) {
                 String pagina = pagina(lettore, id);
                 assertThat(pagina).contains("data-stato=\"ANNULLATA\"")
-                        .contains("La pratica è chiusa. Lo storico resta consultabile.")
+                        .contains("Richiesta annullata")
+                        .contains("mentre era «" + (partenza == Partenza.CREATA ? "Creata" : "Confermata") + "»")
+                        .contains("Annullata qui")
+                        .contains("La pratica è chiusa")
                         .doesNotContain("id=\"sezione-annullamento\"")
                         .doesNotContain("id=\"form-annullamento\"")
                         .doesNotContain("id=\"annulla-richiesta\"");

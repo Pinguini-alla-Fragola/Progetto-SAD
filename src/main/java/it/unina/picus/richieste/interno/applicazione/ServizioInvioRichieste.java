@@ -202,7 +202,8 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
                 riservati ? richiesta.titolareId() : null,
                 richiesta.tipoDestinatario(), richiesta.comuneCodice(),
                 riservati ? richiesta.description() : null,
-                richiesta.erogatoreId(), richiesta.accordo());
+                richiesta.erogatoreId(), richiesta.accordo(),
+                riservati ? richiesta.motivoAnnullamento() : null);
     }
 
     private List<RichiestaSintesi> sintesi(List<RichiestaDiMisura> richieste) {

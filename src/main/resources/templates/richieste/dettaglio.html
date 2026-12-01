@@ -77,7 +77,13 @@
                 th:attr="data-fatta=${passo.index < richiesta.stato.ordinal() or richiesta.stato.ordinal() == 3 ? 'true' : null},aria-current=${passo.index == richiesta.stato.ordinal() ? 'step' : null}"
                 th:text="${nome}"></li>
         </ol>
-        <span class="badge-stato" th:if="${richiesta.stato.ordinal() > 3}" th:classappend="${'badge-' + #strings.toLowerCase(richiesta.stato.name())}"
+        <ol class="tappe tappe-annullate" aria-label="Fin dove era arrivata la richiesta" th:if="${tappaAnnullamento != null}">
+            <li th:each="nome, passo : ${ {'Creata', 'Presa in carico', 'In programmazione', 'Confermata'} }"
+                th:attr="data-fatta=${passo.index < tappaAnnullamento ? 'true' : null},data-annullata=${passo.index == tappaAnnullamento ? 'true' : null},aria-current=${passo.index == tappaAnnullamento ? 'step' : null}">
+                <span th:text="${nome}"></span><small th:if="${passo.index == tappaAnnullamento}">Annullata qui</small>
+            </li>
+        </ol>
+        <span class="badge-stato" th:if="${richiesta.stato.ordinal() > 3 and tappaAnnullamento == null}" th:classappend="${'badge-' + #strings.toLowerCase(richiesta.stato.name())}"
               th:text="${#strings.capitalize(#strings.toLowerCase(richiesta.stato.name()))}">Rifiutata</span>
     </header>
 
@@ -99,7 +105,7 @@
         </aside>
 
         <div class="pratica-lavoro">
-            <div class="pratica-passo">
+            <div class="pratica-passo" th:classappend="${tappaAnnullamento != null ? 'pratica-passo-annullata' : null}">
                 <div>
                     <p id="coordinamento-esito" class="picus-esito" role="status" th:if="${banco and (richiesta.stato.name() == 'CREATA' or richiesta.stato.name() == 'PRESA_IN_CARICO' or richiesta.stato.name() == 'IN_PROGRAMMAZIONE')}"></p>
                     <th:block th:switch="${richiesta.stato.name()}">
@@ -108,7 +114,12 @@
                         <p th:case="'IN_PROGRAMMAZIONE'" th:unless="${banco}">Erogatore assegnato. Il Banco sta concordando l’appuntamento.</p>
                         <p th:case="'CONFERMATA'">L’appuntamento è confermato.</p>
                         <p th:case="'RIFIUTATA'">Nessun erogatore disponibile.</p>
-                        <p th:case="'ANNULLATA'">La pratica è chiusa. Lo storico resta consultabile.</p>
+                        <th:block th:case="'ANNULLATA'">
+                            <p class="pratica-annullata-titolo"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#close"></use></svg>
+                                <span>Richiesta annullata <th:block th:text="${'mentre era «' + {'Creata', 'Presa in carico', 'In programmazione', 'Confermata'}[tappaAnnullamento] + '»'}"></th:block></span></p>
+                            <p class="pratica-annullata-motivo" th:if="${motivoAnnullamento != null and !#strings.isEmpty(motivoAnnullamento)}">Motivo: <span th:text="${motivoAnnullamento}"></span></p>
+                            <p class="pratica-annullata-nota">La pratica è chiusa: non si possono più fare passi, ma lo storico resta consultabile.</p>
+                        </th:block>
                     </th:block>
                 </div>
             <div id="anteprima-ritiro-contatto" hidden th:if="${banco and richiesta.stato.name() == 'PRESA_IN_CARICO'}">
@@ -118,12 +129,13 @@
             </div>
             <a id="esito-recupero" th:if="${banco}" class="btn btn-secondary btn-sm" th:href="@{/richieste/{id}(id=${richiestaId},da=${ritornoVista})}" hidden>Verifica l’esito e aggiorna la pratica</a>
 
-            <section class="biglietto biglietto-confermato" th:if="${accordoPresenza != null || accordoRemoto != null}" aria-labelledby="titolo-appuntamento-pratica">
+            <section class="biglietto biglietto-confermato" th:classappend="${tappaAnnullamento != null ? 'biglietto-annullato' : null}" th:if="${accordoPresenza != null || accordoRemoto != null}" aria-labelledby="titolo-appuntamento-pratica">
                 <div class="biglietto-data" th:with="quando=${accordoPresenza != null ? accordoPresenza.dataOra : accordoRemoto.dataOra}" th:attr="data-istante=${quando}">
                     <span data-parte="mese"></span><strong data-parte="giorno"></strong><span data-parte="ora"></span>
                 </div>
                 <div class="biglietto-corpo">
-                    <h2 id="titolo-appuntamento-pratica">Appuntamento confermato</h2>
+                    <h2 id="titolo-appuntamento-pratica" th:text="${tappaAnnullamento != null ? 'Appuntamento annullato' : 'Appuntamento confermato'}">Appuntamento confermato</h2>
+                    <p class="biglietto-avviso" th:if="${tappaAnnullamento != null}">Non è più valido: la richiesta è stata annullata.</p>
                     <p class="appointment-date" th:text="${dataAccordo}"></p>
                     <dl th:if="${accordoPresenza != null}">
                         <div><dt>Luogo</dt><dd th:text="${accordoPresenza.luogo}"></dd></div>

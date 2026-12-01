@@ -114,6 +114,13 @@ class ContattiViewController {
             modello.addAttribute("dataAccordo", DATA.format(accordo.dataOra()));
         }
         boolean giaAnnullata = dettaglio.richiesta().stato() == StatoRichiesta.ANNULLATA;
+        if (giaAnnullata) {
+            // Lo stato precedente non è salvato: lo dicono i dati rimasti. Con l'accordo era confermata, con
+            // l'erogatore in programmazione, altrimenti la pratica non era andata oltre la creazione.
+            int tappa = dettaglio.accordo() != null ? 3 : dettaglio.erogatoreAssegnatoId() != null ? 2 : 0;
+            modello.addAttribute("tappaAnnullamento", tappa);
+            modello.addAttribute("motivoAnnullamento", dettaglio.motivoAnnullamento());
+        }
         boolean annullamentoDisponibile = !giaAnnullata
                 && endpointRegistrato("/api/richieste/{id}/annullamento")
                 && annullamento.puoAnnullare(identita, richiestaId);
