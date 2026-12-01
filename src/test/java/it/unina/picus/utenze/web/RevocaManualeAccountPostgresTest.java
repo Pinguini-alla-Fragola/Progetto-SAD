@@ -96,8 +96,8 @@ dall'ordine di esecuzione.
 @DisplayName("Revoca manuale dell'account di un Operatore su PostgreSQL (#30)")
 @Import(RevocaManualeAccountPostgresTest.PostaDiProvaConfig.class)
 @TestPropertySource(properties = {
-        "picus.utenze.recupero.esecutore.thread=1",
-        "picus.utenze.attivazione.reinvio.esecutore.thread=1"})
+    "picus.utenze.recupero.esecutore.thread=1",
+    "picus.utenze.attivazione.reinvio.esecutore.thread=1"})
 class RevocaManualeAccountPostgresTest extends IntegrazionePostgresBase {
 
     private static final String PASSWORD = "Password-di-prova-30";
@@ -158,20 +158,20 @@ class RevocaManualeAccountPostgresTest extends IntegrazionePostgresBase {
         assertEquals(200, statoDi(get("/operatore/dashboard"), secondaSessione));
 
         revocaDalBanco(operatore.id())
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.accountId").value(operatore.id().toString()))
-                .andExpect(jsonPath("$.stato").value("REVOCATO"));
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.accountId").value(operatore.id().toString()))
+            .andExpect(jsonPath("$.stato").value("REVOCATO"));
 
         assertEquals("REVOCATO", statoAccount(operatore.id()));
         // API: 401 senza dati e sessione invalidata.
         mvc.perform(get(SCHEDE + "/mie").session(primaSessione))
-                .andExpect(status().isUnauthorized())
-                .andExpect(content().string(""));
+            .andExpect(status().isUnauthorized())
+            .andExpect(content().string(""));
         assertTrue(primaSessione.isInvalid());
         // Pagina HTML: rimando al login e sessione invalidata.
         mvc.perform(get("/operatore/dashboard").session(secondaSessione))
-                .andExpect(status().isFound())
-                .andExpect(redirectedUrl("/login?error"));
+            .andExpect(status().isFound())
+            .andExpect(redirectedUrl("/login?error"));
         assertTrue(secondaSessione.isInvalid());
     }
 
@@ -187,7 +187,7 @@ class RevocaManualeAccountPostgresTest extends IntegrazionePostgresBase {
         revocaDalBanco(operatore.id()).andExpect(status().isOk());
 
         assertNotNull(jdbc.queryForObject(
-                "select usato_il from utenze_token_recupero_password where id = ?", Object.class, link.idLink()));
+            "select usato_il from utenze_token_recupero_password where id = ?", Object.class, link.idLink()));
         assertEquals(0, linkDiRecuperoAperti(operatore.id()));
         assertFalse(recupero.isLinkValido(link.tokenInChiaro()));
     }
@@ -202,8 +202,8 @@ class RevocaManualeAccountPostgresTest extends IntegrazionePostgresBase {
         assertEquals(1, linkDiAttivazioneAperti(operatore.id()));
 
         revocaDalBanco(operatore.id())
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.stato").value("REVOCATO"));
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.stato").value("REVOCATO"));
 
         assertEquals("REVOCATO", statoAccount(operatore.id()));
         assertEquals(0, linkDiAttivazioneAperti(operatore.id()));
@@ -236,9 +236,9 @@ class RevocaManualeAccountPostgresTest extends IntegrazionePostgresBase {
         revocaDalBanco(operatore.id()).andExpect(status().isOk());
 
         mvc.perform(invioScheda().with(csrf()).session(conToken))
-                .andExpect(status().isUnauthorized());
+            .andExpect(status().isUnauthorized());
         mvc.perform(invioScheda().session(senzaToken))
-                .andExpect(status().isUnauthorized());
+            .andExpect(status().isUnauthorized());
         assertEquals(0, schedeDi(operatore.id()));
         // Anche il secondo tentativo con la stessa sessione resta negato.
         assertEquals(401, statoDi(get(SCHEDE + "/mie"), conToken));
@@ -253,12 +253,12 @@ class RevocaManualeAccountPostgresTest extends IntegrazionePostgresBase {
         revocaDalBanco(operatore.id()).andExpect(status().isOk());
 
         mvc.perform(get("/attiva").param("token", operatore.tokenAttivazione()))
-                .andExpect(status().isOk())
-                .andExpect(model().attribute("valido", false));
+            .andExpect(status().isOk())
+            .andExpect(model().attribute("valido", false));
         mvc.perform(post("/api/auth/attiva/conferma").with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(corpoConToken(operatore.tokenAttivazione(), NUOVA_PASSWORD)))
-                .andExpect(status().isBadRequest());
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(corpoConToken(operatore.tokenAttivazione(), NUOVA_PASSWORD)))
+            .andExpect(status().isBadRequest());
 
         assertEquals("REVOCATO", statoAccount(operatore.id()));
         assertEquals(hashPrima, hashPassword(operatore.id()));
@@ -274,13 +274,13 @@ class RevocaManualeAccountPostgresTest extends IntegrazionePostgresBase {
         revocaDalBanco(operatore.id()).andExpect(status().isOk());
 
         mvc.perform(get("/recupera").param("token", link.tokenInChiaro()))
-                .andExpect(status().isOk())
-                .andExpect(model().attribute("linkNonValido", true))
-                .andExpect(model().attribute("cambioPassword", false));
+            .andExpect(status().isOk())
+            .andExpect(model().attribute("linkNonValido", true))
+            .andExpect(model().attribute("cambioPassword", false));
         mvc.perform(post("/api/auth/recupera/conferma").with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(corpoConToken(link.tokenInChiaro(), NUOVA_PASSWORD)))
-                .andExpect(status().isGone());
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(corpoConToken(link.tokenInChiaro(), NUOVA_PASSWORD)))
+            .andExpect(status().isGone());
 
         assertEquals(hashPrima, hashPassword(operatore.id()));
         assertEquals("REVOCATO", statoAccount(operatore.id()));
@@ -297,7 +297,7 @@ class RevocaManualeAccountPostgresTest extends IntegrazionePostgresBase {
         int tokenPrima = linkDiAttivazioneTotali(operatore.id());
 
         mvc.perform(post("/api/operatori/" + operatore.id() + "/reinvia-invito").session(sessioneBanco).with(csrf()))
-                .andExpect(status().isConflict());
+            .andExpect(status().isConflict());
 
         assertEquals(tokenPrima, linkDiAttivazioneTotali(operatore.id()));
         assertEquals(0, linkDiAttivazioneAperti(operatore.id()));
@@ -311,8 +311,8 @@ class RevocaManualeAccountPostgresTest extends IntegrazionePostgresBase {
     @DisplayName("Dopo la revoca le richieste pubbliche di recupero e di nuovo link non inviano nulla")
     void dopoLaRevoca_richiestePubblicheNonInvianoLink(String statoPrimaDellaRevoca) throws Exception {
         Operatore revocato = "ATTIVO".equals(statoPrimaDellaRevoca)
-                ? operatoreAttivo("INTERNO_BANCO")
-                : operatoreInAttesa("ESTERNO_PAGATO_BANCO");
+            ? operatoreAttivo("INTERNO_BANCO")
+            : operatoreInAttesa("ESTERNO_PAGATO_BANCO");
         // Account di controllo: le loro richieste, accodate dopo quelle per l'account revocato, segnalano che
         // l'esecutore a un solo thread ha già finito di elaborare anche le precedenti.
         Operatore controlloAttivo = operatoreAttivo("INTERNO_BANCO");
@@ -364,15 +364,15 @@ class RevocaManualeAccountPostgresTest extends IntegrazionePostgresBase {
         assertEquals(operatore.id().toString(), JsonPath.read(dettaglioPrima, "$.sintesi.operatoreId"));
         // Elenco e riepilogo del trimestre la includono ancora.
         String ricevute = mvc.perform(get(SCHEDE + "/ricevute").param("anno", ANNO).param("trimestre", TRIMESTRE)
-                        .session(sessioneBanco))
-                .andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString();
+                .session(sessioneBanco))
+            .andExpect(status().isOk())
+            .andReturn().getResponse().getContentAsString();
         List<String> idRicevute = JsonPath.read(ricevute, "$[*].id");
         assertTrue(idRicevute.contains(schedaId.toString()), "scheda dell'Operatore revocato assente dalle ricevute");
         String riepilogo = mvc.perform(get(SCHEDE + "/ricevute/riepilogo").param("anno", ANNO)
-                        .param("trimestre", TRIMESTRE).session(sessioneBanco))
-                .andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString();
+                .param("trimestre", TRIMESTRE).session(sessioneBanco))
+            .andExpect(status().isOk())
+            .andReturn().getResponse().getContentAsString();
         List<String> idRiepilogo = JsonPath.read(riepilogo, "$.schede[*].id");
         assertTrue(idRiepilogo.contains(schedaId.toString()), "scheda dell'Operatore revocato assente dal riepilogo");
         // Database: scheda e conteggi non cambiano.
@@ -385,7 +385,7 @@ class RevocaManualeAccountPostgresTest extends IntegrazionePostgresBase {
     void profiloEAccountInvariati_eOperatoreNellElencoDelBanco() throws Exception {
         Operatore operatore = operatoreAttivo("ESTERNO_PAGATO_BANCO");
         Map<String, Object> profiloPrima =
-                riga("select * from utenze_profili_operatore where account_id = ?", operatore.id());
+            riga("select * from utenze_profili_operatore where account_id = ?", operatore.id());
         Map<String, Object> accountPrima = riga("select * from utenze_account where id = ?", operatore.id());
 
         revocaDalBanco(operatore.id()).andExpect(status().isOk());
@@ -398,15 +398,15 @@ class RevocaManualeAccountPostgresTest extends IntegrazionePostgresBase {
         assertEquals(accountPrima, accountDopo);
 
         MvcResult pagina = mvc.perform(get("/banco/dashboard").session(sessioneBanco))
-                .andExpect(status().isOk())
-                .andReturn();
+            .andExpect(status().isOk())
+            .andReturn();
         @SuppressWarnings("unchecked")
         List<AccountAmministrativo> elenco =
-                (List<AccountAmministrativo>) pagina.getModelAndView().getModel().get("operatoriElenco");
+            (List<AccountAmministrativo>) pagina.getModelAndView().getModel().get("operatoriElenco");
         AccountAmministrativo voce = elenco.stream()
-                .filter(a -> a.id().equals(operatore.id()))
-                .findFirst()
-                .orElseThrow(() -> new AssertionError("Operatore revocato assente dall'elenco Account"));
+            .filter(a -> a.id().equals(operatore.id()))
+            .findFirst()
+            .orElseThrow(() -> new AssertionError("Operatore revocato assente dall'elenco Account"));
         assertEquals("REVOCATO", voce.stato().name());
         assertEquals(operatore.email(), voce.email());
         assertEquals("ESTERNO_PAGATO_BANCO", voce.riferimento());
@@ -429,21 +429,21 @@ class RevocaManualeAccountPostgresTest extends IntegrazionePostgresBase {
         tentativi.put("OPT", post(revoca).session(accedi(optAttiva().email())).with(csrf()));
         tentativi.put("Operatore stesso", post(revoca).session(accedi(bersaglio.email())).with(csrf()));
         tentativi.put("altro Operatore",
-                post(revoca).session(accedi(operatoreAttivo("ESTERNO_PAGATO_BANCO").email())).with(csrf()));
+            post(revoca).session(accedi(operatoreAttivo("ESTERNO_PAGATO_BANCO").email())).with(csrf()));
         tentativi.put("Banco senza token CSRF", post(revoca).session(sessioneBanco));
         tentativi.put("OPT su Operatore in attesa", post("/api/operatori/" + inAttesa.id() + "/revoca")
-                .session(accedi(optAttiva().email())).with(csrf()));
+            .session(accedi(optAttiva().email())).with(csrf()));
         tentativi.put("Operatore su Operatore in attesa", post("/api/operatori/" + inAttesa.id() + "/revoca")
-                .session(accedi(operatoreAttivo("INTERNO_BANCO").email())).with(csrf()));
+            .session(accedi(operatoreAttivo("INTERNO_BANCO").email())).with(csrf()));
 
         Map<String, Integer> attesi = Map.of(
-                "senza sessione", 401,
-                "OPT", 403,
-                "Operatore stesso", 403,
-                "altro Operatore", 403,
-                "Banco senza token CSRF", 403,
-                "OPT su Operatore in attesa", 403,
-                "Operatore su Operatore in attesa", 403);
+            "senza sessione", 401,
+            "OPT", 403,
+            "Operatore stesso", 403,
+            "altro Operatore", 403,
+            "Banco senza token CSRF", 403,
+            "OPT su Operatore in attesa", 403,
+            "Operatore su Operatore in attesa", 403);
 
         for (Map.Entry<String, MockHttpServletRequestBuilder> tentativo : tentativi.entrySet()) {
             int stato = mvc.perform(tentativo.getValue()).andReturn().getResponse().getStatus();
@@ -473,7 +473,7 @@ class RevocaManualeAccountPostgresTest extends IntegrazionePostgresBase {
         revocaDalBanco(giaRevocato.id()).andExpect(status().isConflict());
         revocaDalBanco(UUID.randomUUID()).andExpect(status().isNotFound());
         mvc.perform(post("/api/operatori/non-un-uuid/revoca").session(sessioneBanco).with(csrf()))
-                .andExpect(status().isBadRequest());
+            .andExpect(status().isBadRequest());
 
         assertEquals("ATTIVO", statoAccount(opt.id()));
         assertEquals("ATTIVO", statoAccount(banco.id()));
@@ -492,10 +492,10 @@ class RevocaManualeAccountPostgresTest extends IntegrazionePostgresBase {
                  "misure":[%d],"centroPicus":false}
                 """.formatted(codiceFiscaleOperatore(), email, tipologia, misuraAttiva());
         String risposta = mvc.perform(post("/api/utenze/operatori").session(sessioneBanco).with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON).content(corpo))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.stato").value("IN_ATTESA_DI_ATTIVAZIONE"))
-                .andReturn().getResponse().getContentAsString();
+                .contentType(MediaType.APPLICATION_JSON).content(corpo))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.stato").value("IN_ATTESA_DI_ATTIVAZIONE"))
+            .andReturn().getResponse().getContentAsString();
         UUID id = UUID.fromString(JsonPath.read(risposta, "$.id"));
 
         // La creazione consegna il link prima di rispondere: l'email è già nella posta.
@@ -517,7 +517,7 @@ class RevocaManualeAccountPostgresTest extends IntegrazionePostgresBase {
         String suffisso = UUID.randomUUID().toString().replace("-", "").substring(0, 10).toUpperCase(Locale.ROOT);
         String email = "opt-rev30-" + UUID.randomUUID() + "@picus.test";
         EsitoRegistrazioneOpt esito = registrazioneOpt.registraOpt(new ComandoRegistrazioneOpt(
-                "OPT30-" + suffisso, "OPT Revoca " + suffisso, "napoli", codiceFiscaleDiProva(), email));
+            "OPT30-" + suffisso, "OPT Revoca " + suffisso, "napoli", codiceFiscaleDiProva(), email));
         attivazione.attivaAccount(esito.datiInvio().tokenInChiaro(), PASSWORD);
         assertEquals("ATTIVO", statoAccount(esito.accountId()));
         return new Account(esito.accountId(), email);
@@ -576,38 +576,38 @@ class RevocaManualeAccountPostgresTest extends IntegrazionePostgresBase {
 
     private MockHttpServletRequestBuilder invioScheda() {
         return post(SCHEDE).param("anno", ANNO).param("trimestre", TRIMESTRE)
-                .contentType(MediaType.APPLICATION_JSON).content(SCHEDA_VALIDA);
+            .contentType(MediaType.APPLICATION_JSON).content(SCHEDA_VALIDA);
     }
 
     /* Primo invio della scheda (#58) dalla sessione dell'Operatore, con esito 201 atteso. */
     private UUID inviaScheda(MockHttpSession sessioneOperatore) throws Exception {
         String corpo = mvc.perform(invioScheda().with(csrf()).session(sessioneOperatore))
-                .andExpect(status().isCreated())
-                .andReturn().getResponse().getContentAsString();
+            .andExpect(status().isCreated())
+            .andReturn().getResponse().getContentAsString();
         return UUID.fromString(JsonPath.read(corpo, "$.id"));
     }
 
     /* Dettaglio della scheda letto dal Banco (#57), con esito 200 atteso. */
     private String dettaglioSchedaPerIlBanco(UUID schedaId) throws Exception {
         return mvc.perform(get(SCHEDE + "/" + schedaId).session(sessioneBanco))
-                .andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString();
+            .andExpect(status().isOk())
+            .andReturn().getResponse().getContentAsString();
     }
 
     /* Richiesta pubblica senza sessione che accoda il lavoro e risponde 200 per ogni indirizzo. */
     private String richiestaPubblica(String percorso, String email) throws Exception {
         return mvc.perform(post(percorso).with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"" + email + "\"}"))
-                .andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString();
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"" + email + "\"}"))
+            .andExpect(status().isOk())
+            .andReturn().getResponse().getContentAsString();
     }
 
     private MvcResult login(String email, String password) throws Exception {
         return mvc.perform(post("/api/auth/login").with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"" + email + "\",\"password\":\"" + password + "\"}"))
-                .andReturn();
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"" + email + "\",\"password\":\"" + password + "\"}"))
+            .andReturn();
     }
 
     /* Login con {@link #PASSWORD}, con esito 204 atteso. */
@@ -633,35 +633,35 @@ class RevocaManualeAccountPostgresTest extends IntegrazionePostgresBase {
 
     private int schedeDi(UUID operatoreId) {
         return jdbc.queryForObject(
-                "select count(*) from monitoraggio_schede_operatore where operatore_id = ?", Integer.class, operatoreId);
+            "select count(*) from monitoraggio_schede_operatore where operatore_id = ?", Integer.class, operatoreId);
     }
 
     private List<Map<String, Object>> conteggiDellaScheda(UUID schedaId) {
         return jdbc.queryForList(
-                "select categoria, valore from monitoraggio_conteggi_scheda where scheda_id = ? order by categoria",
-                schedaId);
+            "select categoria, valore from monitoraggio_conteggi_scheda where scheda_id = ? order by categoria",
+            schedaId);
     }
 
     private int linkDiAttivazioneAperti(UUID accountId) {
         return jdbc.queryForObject(
-                "select count(*) from utenze_token_attivazione where account_id = ? and usato_il is null",
-                Integer.class, accountId);
+            "select count(*) from utenze_token_attivazione where account_id = ? and usato_il is null",
+            Integer.class, accountId);
     }
 
     private int linkDiAttivazioneTotali(UUID accountId) {
         return jdbc.queryForObject(
-                "select count(*) from utenze_token_attivazione where account_id = ?", Integer.class, accountId);
+            "select count(*) from utenze_token_attivazione where account_id = ?", Integer.class, accountId);
     }
 
     private int linkDiRecuperoAperti(UUID accountId) {
         return jdbc.queryForObject(
-                "select count(*) from utenze_token_recupero_password where account_id = ? and usato_il is null",
-                Integer.class, accountId);
+            "select count(*) from utenze_token_recupero_password where account_id = ? and usato_il is null",
+            Integer.class, accountId);
     }
 
     private int linkDiRecuperoTotali(UUID accountId) {
         return jdbc.queryForObject(
-                "select count(*) from utenze_token_recupero_password where account_id = ?", Integer.class, accountId);
+            "select count(*) from utenze_token_recupero_password where account_id = ?", Integer.class, accountId);
     }
 
     private Map<String, Object> riga(String sql, UUID id) {
@@ -674,7 +674,7 @@ class RevocaManualeAccountPostgresTest extends IntegrazionePostgresBase {
 
     private static boolean autenticata(MockHttpSession sessione) {
         return sessione != null && !sessione.isInvalid()
-                && sessione.getAttribute(SPRING_SECURITY_CONTEXT_KEY) != null;
+            && sessione.getAttribute(SPRING_SECURITY_CONTEXT_KEY) != null;
     }
 
     @TestConfiguration(proxyBeanMethods = false)
@@ -718,13 +718,13 @@ class RevocaManualeAccountPostgresTest extends IntegrazionePostgresBase {
 
         /* Aspetta che l'indirizzo abbia ricevuto almeno {@code quante} email del tipo indicato, senza attese fisse. */
         synchronized void attendi(String indirizzo, Tipo tipo, int quante, Duration massimo)
-                throws InterruptedException {
+            throws InterruptedException {
             long limite = System.nanoTime() + massimo.toNanos();
             while (inviateA(indirizzo, tipo).size() < quante) {
                 long resta = limite - System.nanoTime();
                 if (resta <= 0) {
                     throw new AssertionError("Meno di " + quante + " email " + tipo + " per " + indirizzo
-                            + " entro " + massimo);
+                        + " entro " + massimo);
                 }
                 TimeUnit.NANOSECONDS.timedWait(this, resta);
             }
