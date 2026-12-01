@@ -5,22 +5,36 @@
  *
  * Il modulo dettaglio-richiesta.js gira su un DOM minimo; fetch è sostituito per ogni test e le
  * chiamate al comando vengono registrate, così ogni caso verifica anche che cosa parte verso il server.
+ *
+ * La finestra di conferma è un <dialog> nativo: nel browser il pulsante premuto, di tipo submit dentro
+ * un form[method="dialog"], chiude la finestra con il proprio value come returnValue. Il DOM minimo non
+ * esegue questo comportamento, quindi chiudiConferma ne verifica il contratto (form, metodo, tipo e
+ * valore del pulsante) e poi lo riproduce con il valore letto dal pulsante, non con un valore scelto
+ * dal test.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { NodoFinto } from './supporto/dom-finto.mjs';
 
 const ANNULLAMENTO = '/api/richieste/req-171/annullamento';
 const MOTIVO_OBBLIGATORIO = 'Motivo obbligatorio';
 const MOTIVO_TROPPO_LUNGO = 'Il motivo può contenere al massimo 500 caratteri';
+const TEMPLATE_DETTAGLIO = new URL('../../main/resources/templates/richieste/dettaglio.html', import.meta.url);
 
 /**
  * Prepara il dettaglio con il form di annullamento e avvia il modulo.
  *
  * @param motivoObbligatorio valore di data-motivo-obbligatorio, come lo scrive il server
  * @param risposta funzione che restituisce la Response del comando (o lancia un errore di rete)
+ * @param avvioDaPagina se vero il modulo si avvia da solo all'import, come nella pagina servita
+ *        (main#contenuto già presente); altrimenti il test chiama avviaAnnullamentoRichiesta
  */
-async function preparaDettaglio(t, { motivoObbligatorio, risposta = () => Response.json({ id: 'req-171', stato: 'ANNULLATA' }) }) {
+async function preparaDettaglio(t, {
+    motivoObbligatorio,
+    risposta = () => Response.json({ id: 'req-171', stato: 'ANNULLATA' }),
+    avvioDaPagina = false
+}) {
     const nodi = new Map([
         ['contenuto', new NodoFinto('main', { id: 'contenuto' })],
         ['form-annullamento', new NodoFinto('form', { id: 'form-annullamento' })],
@@ -32,7 +46,11 @@ async function preparaDettaglio(t, { motivoObbligatorio, risposta = () => Respon
         ['esito-annullamento', new NodoFinto('p', { id: 'esito-annullamento' })]
     ]);
     const contenuto = nodi.get('contenuto');
-    contenuto.dataset = { richiestaId: 'req-171', misura: 'M01 · Accoglienza', opt: 'OPT Alfa' };
+    // Pagina vista dalla OPT richiedente: gli altri moduli avviati dal bootstrap riguardano solo il Banco.
+    contenuto.dataset = {
+        richiestaId: 'req-171', stato: 'IN_PROGRAMMAZIONE', banco: 'false',
+        misura: 'M01 · Accoglienza', opt: 'OPT Alfa'
+    };
     nodi.get('form-annullamento').dataset = { motivoObbligatorio: String(motivoObbligatorio) };
     for (const id of ['campi-annullamento', 'annullamento-motivo', 'annulla-richiesta']) {
         nodi.get(id).disabled = true;
@@ -46,8 +64,8 @@ async function preparaDettaglio(t, { motivoObbligatorio, risposta = () => Respon
         activeElement: null,
         addEventListener() {},
         querySelectorAll: () => [],
-        // All'import il modulo non deve avviarsi da solo: il test lo avvia dopo aver preparato i nodi.
-        getElementById: id => (id === 'contenuto' ? null : (nodi.get(id) ?? null)),
+        // Senza avvio dalla pagina, all'import main#contenuto non c'è e il modulo non parte da solo.
+        getElementById: id => (id === 'contenuto' && !avvioDaPagina ? null : (nodi.get(id) ?? null)),
         createElement: tag => new NodoFinto(tag),
         createTextNode: testo => Object.assign(new NodoFinto('#text'), { textContent: String(testo) })
     };
@@ -75,7 +93,7 @@ async function preparaDettaglio(t, { motivoObbligatorio, risposta = () => Respon
         '../../main/resources/static/js/dettaglio-richiesta.js?test171=' + Math.random()
     );
     doc.getElementById = id => nodi.get(id) ?? null;
-    avviaAnnullamentoRichiesta(contenuto);
+    if (!avvioDaPagina) avviaAnnullamentoRichiesta(contenuto);
 
     return {
         doc,
@@ -90,10 +108,20 @@ async function preparaDettaglio(t, { motivoObbligatorio, risposta = () => Respon
         ricaricata: () => ricaricata,
         dialogAperti: () => body.children.filter(nodo => nodo.tagName === 'DIALOG'),
         invia: () => nodi.get('form-annullamento').dispatch('submit', { preventDefault() {} }),
-        chiudiConferma: async valore => {
+        chiudiConferma: async scelta => {
             const dialog = doc._dialog;
             assert.ok(dialog, 'la finestra di conferma deve essere aperta');
-            dialog.returnValue = valore;
+            assert.equal(dialog.tagName, 'DIALOG');
+            assert.equal(dialog.open, true, 'la finestra è aperta come modale');
+            const formDialog = dialog.querySelector('form');
+            assert.ok(formDialog, 'i pulsanti stanno in un form della finestra');
+            assert.equal(formDialog.method, 'dialog', 'solo form[method="dialog"] chiude la finestra con il pulsante premuto');
+            const pulsante = formDialog.querySelectorAll('button').find(b => b.value === scelta);
+            assert.ok(pulsante, `pulsante con value="${scelta}" nel form della finestra`);
+            assert.equal(pulsante.type, 'submit', 'il pulsante invia il form della finestra');
+            // Comportamento nativo del browser: il submit chiude il dialog con il value del pulsante.
+            dialog.returnValue = pulsante.value;
+            dialog.open = false;
             await dialog.dispatch('close');
         }
     };
@@ -125,6 +153,32 @@ function assertControlliAttivi(ui) {
     assert.equal(ui.motivo.disabled, false);
     assert.equal(ui.pulsante.disabled, false);
 }
+
+// ------------------------------------------------------------------ avvio dalla pagina servita
+
+test('il template del dettaglio carica il modulo e fornisce il contenitore da cui si avvia', () => {
+    const html = readFileSync(TEMPLATE_DETTAGLIO, 'utf8');
+    assert.match(html, /<script src="\/js\/dettaglio-richiesta\.js" type="module"><\/script>/);
+    assert.match(html, /<main id="contenuto"[^>]*data-richiesta-id=\$\{richiestaId\}/);
+    assert.match(html, /dettaglio-parti :: annullamento\(/);
+});
+
+test('caricato come nella pagina, il modulo abilita il form e il submit apre la conferma fino al POST', async t => {
+    const ui = await preparaDettaglio(t, { motivoObbligatorio: true, avvioDaPagina: true });
+
+    // Nessuna chiamata manuale: è il bootstrap del modulo ad agganciare il gestore e sbloccare i controlli.
+    assertControlliAttivi(ui);
+    ui.motivo.value = 'Motivo sintetico dalla pagina';
+    const invio = ui.invia();
+    assert.equal(ui.dialogAperti().length, 1, 'il submit del form apre la conferma');
+    await ui.chiudiConferma('conferma');
+    await invio;
+
+    assert.equal(ui.invii.length, 1);
+    assert.equal(ui.invii[0].url, ANNULLAMENTO);
+    assert.deepEqual(JSON.parse(ui.invii[0].opzioni.body), { motivo: 'Motivo sintetico dalla pagina' });
+    assert.equal(ui.ricaricata(), true);
+});
 
 // ------------------------------------------------------------------ motivo obbligatorio
 

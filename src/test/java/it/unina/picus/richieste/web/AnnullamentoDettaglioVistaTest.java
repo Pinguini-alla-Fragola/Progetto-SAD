@@ -68,6 +68,8 @@ class AnnullamentoDettaglioVistaTest {
     private static final Pattern TEXTAREA = Pattern.compile("<textarea[^>]*id=\"annullamento-motivo\"[^>]*>");
     private static final Pattern PULSANTE = Pattern.compile("<button[^>]*id=\"annulla-richiesta\"[^>]*>");
     private static final Pattern RILEGGI = Pattern.compile("<a[^>]*id=\"annullamento-rileggi\"[^>]*>");
+    private static final Pattern MAIN = Pattern.compile("<main id=\"contenuto\".*?</main>", Pattern.DOTALL);
+    private static final Pattern APERTURA_MAIN = Pattern.compile("<main id=\"contenuto\"[^>]*>");
 
     /** Stato di partenza della pratica e presenza di un erogatore assegnato. */
     enum Partenza {
@@ -206,6 +208,22 @@ class AnnullamentoDettaglioVistaTest {
                         .doesNotContain("Descrizione sintetica riservata");
             }
             assertThat(dati.stato(id)).isEqualTo("PRESA_IN_CARICO");
+        }
+
+        @ParameterizedTest(name = "pratica {0}")
+        @EnumSource(value = Partenza.class, names = {"CREATA", "CONFERMATA"})
+        @DisplayName("La pagina servita carica il modulo del dettaglio e mette il form nel contenitore da cui si avvia")
+        void paginaCollegataAlModulo(Partenza partenza) throws Exception {
+            UUID id = richiesta(partenza, optErogatrice);
+
+            String pagina = pagina(opt(titolare), id);
+
+            assertThat(conta(pagina, "<script src=\"/js/dettaglio-richiesta.js\" type=\"module\"></script>"))
+                    .as("il modulo che aggancia il form è caricato una volta").isEqualTo(1);
+            String main = unico(MAIN, pagina);
+            assertThat(unico(APERTURA_MAIN, main)).contains("data-richiesta-id=\"" + id + "\"")
+                    .contains("data-stato=\"" + partenza.stato + "\"");
+            assertThat(main).as("il form sta dentro main#contenuto").contains("id=\"form-annullamento\"");
         }
 
         @Test
