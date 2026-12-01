@@ -4,6 +4,7 @@ import { leggiRubricaAccount } from './rubrica-banco.js';
 import { leggiElenco, leggiMisurePerId, ricordaElenco } from './catalogo-condiviso.js';
 import { el } from './dom.js';
 import { creaCellaTesto, creaTabellaMisure, raggruppaPerOpt, sommaPerMisuraEVoce } from './conteggi-tabelle.js';
+import { confermaOperazione } from './conferma.js';
 
 const MASSIMO_CONTEGGIO = 9_223_372_036_854_775_807n;
 const MASSIMO_TRIMESTRI_ETICHETTE = 12;
@@ -992,7 +993,13 @@ async function initConfigurazioneTmOptBanco() {
             });
             formCorrezioni.elements.correzioniAbilitate.checked = Boolean(salvato?.correzioniAbilitate);
             formCorrezioni.elements.scadenzaCorrezioni.value = daIsoALocaleInput(salvato?.scadenzaCorrezioni);
-            if (esitoCorrezioni) esitoCorrezioni.textContent = 'Regole sulle correzioni OPT aggiornate.';
+            const scadenzaTrascorsa = salvato?.correzioniAbilitate && salvato?.scadenzaCorrezioni
+                && Date.parse(salvato.scadenzaCorrezioni) <= Date.now();
+            if (esitoCorrezioni) {
+                esitoCorrezioni.textContent = scadenzaTrascorsa
+                    ? 'Regole aggiornate: attenzione, la scadenza indicata è già trascorsa e le correzioni verranno rifiutate.'
+                    : 'Regole sulle correzioni OPT aggiornate.';
+            }
         } catch (err) {
             if (esitoCorrezioni) esitoCorrezioni.textContent = err.message;
         } finally {
@@ -1040,9 +1047,9 @@ async function initConfigurazioneTmOptBanco() {
         });
 
         riga.append(
-            creaInputCampo('Codice categoria', 'codice', voce.codice, 'ES. MINORI_ACCOLTI'),
-            creaInputCampo('Descrizione', 'descrizione', voce.descrizione, 'Etichetta visibile'),
-            creaInputCampo('Definizione operativa', 'definizione', voce.definizione || voce.descrizione, 'Criterio di conteggio'),
+            creaInputCampo('Codice categoria', 'voceCodice', voce.codice, 'ES. MINORI_ACCOLTI'),
+            creaInputCampo('Descrizione', 'voceDescrizione', voce.descrizione, 'Etichetta visibile'),
+            creaInputCampo('Definizione operativa', 'voceDefinizione', voce.definizione || voce.descrizione, 'Criterio di conteggio'),
             rimuovi
         );
         vociBozzaBox.append(riga);
@@ -1053,7 +1060,7 @@ async function initConfigurazioneTmOptBanco() {
         formBozza.elements.versioneId.value = '';
         formBozza.elements.codiceVersione.value = '';
         formBozza.elements.codiceVersione.disabled = false;
-        formBozza.elements.descrizione.value = '';
+        formBozza.elements.descrizioneVersione.value = '';
         vociBozzaBox?.replaceChildren();
         aggiungiRigaVoceBozza();
         if (btnSalvaBozza) btnSalvaBozza.textContent = 'Salva bozza TM-OPT-01';
@@ -1064,7 +1071,7 @@ async function initConfigurazioneTmOptBanco() {
         formBozza.elements.versioneId.value = versione.id;
         formBozza.elements.codiceVersione.value = versione.codiceVersione;
         formBozza.elements.codiceVersione.disabled = true;
-        formBozza.elements.descrizione.value = versione.descrizione;
+        formBozza.elements.descrizioneVersione.value = versione.descrizione;
         vociBozzaBox?.replaceChildren();
         const vociOrdinate = [...(versione.voci || [])].sort((a, b) => (a.ordine ?? 0) - (b.ordine ?? 0));
         if (vociOrdinate.length === 0) {
@@ -1161,11 +1168,11 @@ async function initConfigurazioneTmOptBanco() {
         if (btnSalvaBozza) btnSalvaBozza.disabled = true;
         try {
             const versioneId = formBozza.elements.versioneId.value.trim();
-            const descrizione = formBozza.elements.descrizione.value.trim();
+            const descrizione = formBozza.elements.descrizioneVersione.value.trim();
             const voci = Array.from(vociBozzaBox.querySelectorAll('.count-row')).map((riga, ordine) => ({
-                codice: riga.querySelector('input[name="codice"]').value.trim(),
-                descrizione: riga.querySelector('input[name="descrizione"]').value.trim(),
-                definizione: riga.querySelector('input[name="definizione"]').value.trim(),
+                codice: riga.querySelector('input[name="voceCodice"]').value.trim(),
+                descrizione: riga.querySelector('input[name="voceDescrizione"]').value.trim(),
+                definizione: riga.querySelector('input[name="voceDefinizione"]').value.trim(),
                 ordine
             }));
             if (versioneId) {
@@ -1195,16 +1202,37 @@ async function initConfigurazioneTmOptBanco() {
     formPubblica.addEventListener('submit', async event => {
         event.preventDefault();
         const btn = formPubblica.querySelector('button[type="submit"]');
+        if (btn?.disabled) return;
         if (esitoPubblica) esitoPubblica.textContent = '';
         const versioneId = formPubblica.elements.versioneId.value;
         if (!versioneId) {
             if (esitoPubblica) esitoPubblica.textContent = 'Seleziona una versione da pubblicare.';
             return;
         }
+        const anno = Number(formPubblica.elements.anno.value);
+        const trimestre = Number(formPubblica.elements.trimestre.value);
+        if (!Number.isInteger(anno) || !formPubblica.elements.anno.value || !Number.isInteger(trimestre) || trimestre < 1 || trimestre > 4) {
+            if (esitoPubblica) esitoPubblica.textContent = 'Indica anno e trimestre di destinazione.';
+            return;
+        }
         if (btn) btn.disabled = true;
         try {
-            const anno = Number(formPubblica.elements.anno.value);
-            const trimestre = Number(formPubblica.elements.trimestre.value);
+            // La prima pubblicazione chiude il regime transitorio: i trimestri non configurati rifiutano gli invii (#246).
+            const primaPubblicazione = !versioniCaricate.some(v => v.stato === 'PUBBLICATA');
+            const codiceSelezionato = versioniCaricate.find(v => v.id === versioneId)?.codiceVersione ?? versioneId;
+            const confermata = await confermaOperazione({
+                titolo: primaPubblicazione
+                    ? 'Confermare la prima pubblicazione di TM-OPT-01?'
+                    : 'Pubblicare la versione sul trimestre selezionato?',
+                richiesta: `${codiceSelezionato} · ${trimestre}º trimestre ${anno}`,
+                testo: primaPubblicazione
+                    ? 'La pubblicazione è irreversibile. Con la prima versione pubblicata termina il regime transitorio: '
+                        + 'i conteggi già registrati restano invariati, ma tutti gli altri trimestri privi di versione '
+                        + 'pubblicata rifiuteranno nuovi invii delle OPT finché non saranno configurati.'
+                    : 'L’assegnazione della versione al trimestre è irreversibile e non potrà essere modificata dopo la pubblicazione.',
+                azione: 'Pubblica versione'
+            });
+            if (!confermata) return;
             await api(`/api/monitoraggio/tracciati/TM-OPT-01/versioni/${encodeURIComponent(versioneId)}/pubblica`, {
                 method: 'POST',
                 body: { anno, trimestre }

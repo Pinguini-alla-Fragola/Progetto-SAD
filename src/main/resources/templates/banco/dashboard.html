@@ -407,7 +407,7 @@
                         <input type="hidden" name="versioneId">
                         <fieldset class="modulo-riquadro"><legend>Bozza categorie tracciato TM-OPT-01</legend><div class="modulo-campi">
                             <label class="campo">Codice versione (es. 2026-t2)<input class="form-control" name="codiceVersione" type="text" maxlength="64" required></label>
-                            <label class="campo">Descrizione versione<input class="form-control" name="descrizione" type="text" maxlength="255" required></label>
+                            <label class="campo">Descrizione versione<input class="form-control" name="descrizioneVersione" type="text" maxlength="255" required></label>
                         </div></fieldset>
                         <fieldset class="modulo-riquadro"><legend>Voci del tracciato</legend><div class="modulo-campi modulo-campi-uno">
                             <div id="voci-bozza-tm-opt" class="count-rows"></div>
@@ -423,7 +423,7 @@
                             <label class="campo campo-esteso">Versione da pubblicare<select class="form-control" name="versioneId" required></select></label>
                             <label class="campo">Anno<input class="form-control" name="anno" type="number" required min="2000" max="2100" data-anno></label>
                             <label class="campo">Trimestre<select class="form-control" name="trimestre" required><option value="1">1º trimestre</option><option value="2">2º trimestre</option><option value="3">3º trimestre</option><option value="4">4º trimestre</option></select></label>
-                            <p class="form-text campo-esteso">Una versione pubblicata diventa immutabile per il trimestre assegnato; i conteggi storici dei trimestri precedenti restano intatti.</p>
+                            <p class="form-text campo-esteso">La pubblicazione è irreversibile e blocca la versione sul trimestre scelto. I conteggi già registrati restano legati alla versione del loro periodo, ma dalla prima pubblicazione di TM-OPT-01 ogni altro trimestre privo di versione pubblicata rifiuterà nuovi invii OPT finché non viene configurato.</p>
                         </div></fieldset>
                         <div class="form-submit"><button class="btn btn-primary" type="submit">Pubblica e assegna al trimestre</button><p class="picus-esito" id="pubblica-tm-opt-esito" role="status"></p></div>
                     </form>

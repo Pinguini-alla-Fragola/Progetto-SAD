@@ -52,7 +52,11 @@ class Nodo {
     get previousElementSibling() { return this.padre?.children[this.padre.children.indexOf(this) - 1]; }
     get options() { return this.children.filter(figlio => figlio.tag === 'option'); }
     get elements() {
-        return Object.fromEntries(this.discendenti().filter(nodo => nodo.name).map(nodo => [nodo.name, nodo]));
+        const perNome = new Map();
+        for (const nodo of this.discendenti().filter(d => d.name)) {
+            perNome.set(nodo.name, [...(perNome.get(nodo.name) ?? []), nodo]);
+        }
+        return Object.fromEntries([...perNome].map(([nome, nodi]) => [nome, nodi.length === 1 ? nodi[0] : elencoNodi(nodi)]));
     }
     get textContent() { return this.testo ?? this.children.map(figlio => figlio.textContent).join(''); }
     set textContent(valore) { this.testo = String(valore); this.children = []; }
@@ -67,6 +71,8 @@ class Nodo {
     replaceChildren(...nodi) { this.testo = undefined; this.children = []; this.append(...nodi); }
     remove() { this.padre.children.splice(this.padre.children.indexOf(this), 1); }
     focus() { document.activeElement = this; }
+    /** Apre il dialog e lo registra in document._dialog, così il test può ritrovarlo. */
+    showModal() { this.open = true; document._dialog = this; }
     setAttribute(nome, valore) { this[`attr:${nome}`] = valore; }
     removeAttribute() {}
     closest() { return null; }
@@ -90,6 +96,15 @@ class Nodo {
         return Promise.all((this.eventi[evento] ?? []).map(azione => azione({ preventDefault() {}, ...dati })));
     }
 }
+
+/**
+ * Come form.elements nel browser: più controlli con lo stesso name formano una RadioNodeList,
+ * il cui value per gli input di testo è sempre vuoto e non si può impostare.
+ */
+const elencoNodi = nodi => Object.assign(Object.create({
+    get value() { return nodi.find(nodo => nodo.type === 'radio' && nodo.checked)?.value ?? ''; },
+    set value(_ignorato) { /* nessun effetto sugli input di testo */ }
+}), nodi, { length: nodi.length });
 
 /** Selettore semplice: tag, #id, .classi e un solo [attributo="valore"], senza combinatori. */
 function corrisponde(nodo, selettore) {
@@ -129,7 +144,9 @@ const TEMPLATE = {
 /** Elementi su cui conteggi-opt.js si aggancia: devono esistere nel template, con questa forma. */
 const AGGANCI = {
     banco: ['form#riepilogo-opt', 'p#riepilogo-opt-esito', 'button#riepilogo-opt-riprova',
-        'p#riepilogo-opt-avvertenza', 'div#riepilogo-opt-lista', 'div#riepilogo-opt-totali', 'div#account'],
+        'p#riepilogo-opt-avvertenza', 'div#riepilogo-opt-lista', 'div#riepilogo-opt-totali', 'div#account',
+        'button#monitoraggio-tab-config-opt', 'div#monitoraggio-view-config-opt', 'form#config-correzioni-opt',
+        'form#bozza-tm-opt', 'div#voci-bozza-tm-opt', 'form#pubblica-tm-opt', 'div#versioni-tm-opt-lista'],
     opt: ['button#conteggi-tab-compila', 'form#conteggi', 'p#conteggi-misura-avviso', 'div#conteggi-cambio-misura',
         'p#conteggi-cambio-misura-testo', 'button#conteggi-svuota-bozza', 'button#conteggi-annulla-cambio',
         'div#voci-conteggi', 'button#altra-voce-opt', 'form#filtro-conteggi-opt', 'p#conteggi-lettura-esito',
@@ -276,7 +293,7 @@ async function monta(t, area, { api = {}, periodo = { anno: '2025', trimestre: '
     dimenticaTokenCsrf();
     const globali = {
         document: {
-            body: { dataset: { utente: 'opt-a' } },
+            body: n('body', { dataset: { utente: 'opt-a' } }),
             activeElement: null,
             createElement: tag => new Nodo(tag),
             getElementById: id => radice.discendenti().find(nodo => nodo.id === id) ?? null,
@@ -832,4 +849,146 @@ prova('#176 · due aggiornamenti ravvicinati del catalogo condividono una richie
     assert.equal(ui.select.value, '1', 'la bozza resta sulla misura A');
     assert.equal(ui.valore(), '42');
     assert.equal(ui.avviso.hidden, true);
+});
+
+// ------------------------------------------------------------------ #172 / #246 configurazione TM-OPT-01 del Banco
+
+const BOZZA_TM_OPT = {
+    id: 'v-1', codiceVersione: '2027-t1', descrizione: 'Prima bozza', stato: 'BOZZA', voci: [
+        { codice: 'ANZIANI', descrizione: 'Anziani', definizione: 'Persone con più di 65 anni', ordine: 1 },
+        { codice: 'MINORI', descrizione: 'Minori', definizione: 'Minori accolti', ordine: 0 }
+    ]
+};
+
+/** Apre la scheda Configurazione TM-OPT-01 e registra le scritture inviate ai tracciati. */
+async function configurazioneTmOpt(t, versioni = []) {
+    const invii = [];
+    const ui = await monta(t, 'banco', {
+        api: {
+            '/api/monitoraggio/configurazione-opt': () => Response.json({ correzioniAbilitate: false, scadenzaCorrezioni: null }),
+            '/api/monitoraggio/tracciati/TM-OPT-01/versioni': () => Response.json(versioni),
+            '/api/monitoraggio/tracciati/TM-OPT-01/*': (url, { method, body }) => {
+                invii.push({ percorso: url.pathname, metodo: method, corpo: JSON.parse(body) });
+                return Response.json(BOZZA_TM_OPT, { status: method === 'POST' && url.pathname.endsWith('/bozze') ? 201 : 200 });
+            }
+        }
+    });
+    await ui.agisci(ui.el('monitoraggio-tab-config-opt'), 'click');
+    const bozza = ui.el('bozza-tm-opt');
+    const righe = () => ui.el('voci-bozza-tm-opt').children;
+    const campo = (riga, nome) => riga.querySelector(`input[name="${nome}"]`);
+    const compila = (riga, codice, descrizione, definizione) => {
+        campo(riga, 'voceCodice').value = codice;
+        campo(riga, 'voceDescrizione').value = descrizione;
+        campo(riga, 'voceDefinizione').value = definizione;
+    };
+    return { ...ui, invii, bozza, righe, campo, compila, pubblica: ui.el('pubblica-tm-opt') };
+}
+
+prova('#246 · il Banco crea una bozza TM-OPT-01 dal form e il server riceve descrizione della versione e voci', async t => {
+    const ui = await configurazioneTmOpt(t);
+    assert.equal(ui.righe().length, 1, 'il form parte con una categoria da compilare');
+
+    ui.bozza.elements.codiceVersione.value = '2027-t1';
+    ui.bozza.elements.descrizioneVersione.value = '  Prima bozza  ';
+    ui.compila(ui.righe()[0], 'MINORI', 'Minori', 'Minori accolti');
+    await ui.agisci(ui.el('aggiungi-voce-bozza-opt'), 'click');
+    ui.compila(ui.righe()[1], 'ANZIANI', 'Anziani', 'Persone con più di 65 anni');
+    await ui.agisci(ui.bozza, 'submit');
+
+    assert.deepEqual(ui.invii, [{
+        percorso: '/api/monitoraggio/tracciati/TM-OPT-01/bozze', metodo: 'POST',
+        corpo: {
+            codiceVersione: '2027-t1', descrizione: 'Prima bozza', voci: [
+                { codice: 'MINORI', descrizione: 'Minori', definizione: 'Minori accolti', ordine: 0 },
+                { codice: 'ANZIANI', descrizione: 'Anziani', definizione: 'Persone con più di 65 anni', ordine: 1 }
+            ]
+        }
+    }]);
+    assert.equal(ui.el('bozza-tm-opt-esito').textContent, 'Bozza TM-OPT-01 creata.');
+    assert.equal(ui.bozza.elements.descrizioneVersione.value, '', 'dopo il salvataggio il form torna vuoto');
+    assert.equal(ui.righe().length, 1);
+});
+
+prova('#246 · «Modifica bozza» carica la descrizione della versione e il salvataggio invia le modifiche', async t => {
+    const ui = await configurazioneTmOpt(t, [BOZZA_TM_OPT]);
+    const modifica = ui.el('versioni-tm-opt-lista').querySelectorAll('button')
+        .find(pulsante => pulsante.textContent === 'Modifica bozza');
+    assert.ok(modifica, 'la bozza elencata offre la modifica');
+    await ui.agisci(modifica, 'click');
+
+    assert.equal(ui.bozza.elements.descrizioneVersione.value, 'Prima bozza');
+    assert.equal(ui.bozza.elements.codiceVersione.value, '2027-t1');
+    assert.equal(ui.bozza.elements.codiceVersione.disabled, true, 'il codice della versione non cambia');
+    assert.deepEqual(ui.righe().map(riga => ui.campo(riga, 'voceCodice').value), ['MINORI', 'ANZIANI'], 'voci in ordine');
+
+    ui.bozza.elements.descrizioneVersione.value = 'Bozza rivista';
+    ui.campo(ui.righe()[1], 'voceDescrizione').value = 'Anziani soli';
+    await ui.agisci(ui.bozza, 'submit');
+
+    assert.deepEqual(ui.invii, [{
+        percorso: '/api/monitoraggio/tracciati/TM-OPT-01/bozze/v-1', metodo: 'PUT',
+        corpo: {
+            descrizione: 'Bozza rivista', voci: [
+                { codice: 'MINORI', descrizione: 'Minori', definizione: 'Minori accolti', ordine: 0 },
+                { codice: 'ANZIANI', descrizione: 'Anziani soli', definizione: 'Persone con più di 65 anni', ordine: 1 }
+            ]
+        }
+    }]);
+    assert.equal(ui.el('bozza-tm-opt-esito').textContent, 'Bozza TM-OPT-01 aggiornata.');
+});
+
+prova('#246 · la prima pubblicazione chiede conferma spiegando che i trimestri non configurati verranno rifiutati', async t => {
+    const ui = await configurazioneTmOpt(t, [BOZZA_TM_OPT]);
+    assert.match(ui.pubblica.textContent, /dalla prima pubblicazione di TM-OPT-01 ogni altro trimestre privo di versione/);
+    ui.pubblica.elements.versioneId.value = 'v-1';
+    ui.pubblica.elements.anno.value = '2027';
+    ui.pubblica.elements.trimestre.value = '1';
+
+    const rispondi = async valore => {
+        document._dialog = undefined;
+        const invio = ui.pubblica.emetti('submit');
+        await ui.quiete();
+        const dialogo = document._dialog;
+        assert.ok(dialogo?.open, 'la pubblicazione attende la conferma del Banco');
+        dialogo.returnValue = valore;
+        await dialogo.emetti('close');
+        await invio;
+        await ui.quiete();
+        return dialogo;
+    };
+
+    const annullata = await rispondi('annulla');
+    assert.match(annullata.textContent, /Confermare la prima pubblicazione di TM-OPT-01\?/);
+    assert.match(annullata.textContent, /2027-t1 · 1º trimestre 2027/);
+    assert.match(annullata.textContent, /irreversibile/);
+    assert.match(annullata.textContent, /altri trimestri privi di versione pubblicata rifiuteranno nuovi invii delle OPT/);
+    assert.deepEqual(ui.invii, [], 'senza conferma non parte nessuna pubblicazione');
+
+    await rispondi('conferma');
+    assert.deepEqual(ui.invii, [{
+        percorso: '/api/monitoraggio/tracciati/TM-OPT-01/versioni/v-1/pubblica', metodo: 'POST',
+        corpo: { anno: 2027, trimestre: 1 }
+    }]);
+    assert.equal(ui.el('pubblica-tm-opt-esito').textContent, 'Versione pubblicata e assegnata al 1º trimestre 2027.');
+});
+
+prova('#246 · con una versione già pubblicata la conferma ricorda solo l’irreversibilità dell’assegnazione', async t => {
+    const pubblicata = { ...BOZZA_TM_OPT, id: 'v-0', codiceVersione: '2026-t4', stato: 'PUBBLICATA' };
+    const ui = await configurazioneTmOpt(t, [BOZZA_TM_OPT, pubblicata]);
+    ui.pubblica.elements.versioneId.value = 'v-0';
+    ui.pubblica.elements.anno.value = '2027';
+    ui.pubblica.elements.trimestre.value = '2';
+
+    document._dialog = undefined;
+    const invio = ui.pubblica.emetti('submit');
+    await ui.quiete();
+    const dialogo = document._dialog;
+    assert.match(dialogo.textContent, /Pubblicare la versione sul trimestre selezionato\?/);
+    assert.match(dialogo.textContent, /2026-t4 · 2º trimestre 2027/);
+    assert.doesNotMatch(dialogo.textContent, /prima pubblicazione/);
+    dialogo.returnValue = 'annulla';
+    await dialogo.emetti('close');
+    await invio;
+    assert.deepEqual(ui.invii, []);
 });

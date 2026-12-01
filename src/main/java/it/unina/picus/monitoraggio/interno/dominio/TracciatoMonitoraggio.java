@@ -34,8 +34,8 @@ public enum TracciatoMonitoraggio {
         }
         String normalizzato = codice.trim();
         return Arrays.stream(values())
-            .filter(v -> Objects.equals(v.codice, normalizzato))
-            .findFirst()
-            .orElseThrow(() -> new IllegalArgumentException("Tracciato non valido: " + normalizzato));
+                .filter(v -> Objects.equals(v.codice, normalizzato))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Tracciato non valido: " + normalizzato));
     }
 }

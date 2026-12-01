@@ -35,6 +35,7 @@ import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.ConteggioOpt;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.VoceMisura;
+import it.unina.picus.monitoraggio.interno.dominio.ConfigurazioneTrimestre;
 import it.unina.picus.monitoraggio.interno.persistenza.CategoriaMonitoraggioJpa;
 import it.unina.picus.monitoraggio.interno.persistenza.CategoriaMonitoraggioRepository;
 import it.unina.picus.monitoraggio.interno.persistenza.ConfigurazioneMonitoraggioRepository;
@@ -63,7 +64,9 @@ class MonitoraggioOptServiceTest {
     void setUp() {
         Clock fixedClock = Clock.fixed(now, ZoneOffset.UTC);
         service = new MonitoraggioOptService(
-                conteggiRepo, categorieRepo, configRepo, catalogo, utenze, Optional.of(fixedClock));
+                conteggiRepo, categorieRepo, configRepo,
+                trimestre -> new ConfigurazioneTrimestre.NonConfigurata(trimestre, true),
+                catalogo, utenze, Optional.of(fixedClock));
     }
 
     @Test

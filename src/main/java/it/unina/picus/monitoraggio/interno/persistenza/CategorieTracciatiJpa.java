@@ -3,10 +3,12 @@ package it.unina.picus.monitoraggio.interno.persistenza;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
 import it.unina.picus.monitoraggio.interno.dominio.CategorieOptRendicontabili;
 import it.unina.picus.monitoraggio.interno.dominio.ConfigurazioneTrimestre;
+import it.unina.picus.monitoraggio.interno.dominio.ConfigurazioneTrimestreGiaPubblicataException;
 import it.unina.picus.monitoraggio.interno.dominio.GestioneCategorieTracciati;
 import it.unina.picus.monitoraggio.interno.dominio.StatoVersioneCategorie;
 import it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio;
 import it.unina.picus.monitoraggio.interno.dominio.VersioneCategorie;
+import it.unina.picus.monitoraggio.interno.dominio.VersioneCategorieImmutabileException;
 import it.unina.picus.monitoraggio.interno.dominio.VoceCategoriaVersione;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
@@ -118,7 +120,7 @@ public class CategorieTracciatiJpa implements CategorieOptRendicontabili, Gestio
             entita.persist(bozza);
             entita.flush();
         } catch (PersistenceException ex) {
-            if (isViolazioneVincolo(ex)) {
+            if (violaUnicita(ex)) {
                 throw new IllegalStateException("Esiste già una versione con codice " + codiceVersione.trim()
                     + " per il tracciato " + tracciato.codice() + ".", ex);
             }
@@ -152,21 +154,21 @@ public class CategorieTracciatiJpa implements CategorieOptRendicontabili, Gestio
         ConfigurazioneTrimestreJpa.Id idTrimestre =
             new ConfigurazioneTrimestreJpa.Id(tracciato.codice(), trimestre.anno(), trimestre.numero());
         if (entita.find(ConfigurazioneTrimestreJpa.class, idTrimestre) != null) {
-            throw new IllegalStateException(
+            throw new ConfigurazioneTrimestreGiaPubblicataException(
                 "Il trimestre " + trimestre.anno() + "-T" + trimestre.numero()
                     + " ha già una configurazione pubblicata per " + tracciato.codice() + ".");
         }
         if (versione.stato() == StatoVersioneCategorie.BOZZA) {
             versione.pubblica(adesso);
         } else if (versione.stato() != StatoVersioneCategorie.PUBBLICATA) {
-            throw new IllegalStateException("Una versione LEGACY non può essere pubblicata su un trimestre.");
+            throw new VersioneCategorieImmutabileException("Una versione LEGACY non può essere pubblicata su un trimestre.");
         }
         try {
             entita.persist(ConfigurazioneTrimestreJpa.assegna(tracciato, trimestre, versione, adesso));
             entita.flush();
         } catch (PersistenceException ex) {
-            if (isViolazioneVincolo(ex)) {
-                throw new IllegalStateException(
+            if (violaUnicita(ex)) {
+                throw new ConfigurazioneTrimestreGiaPubblicataException(
                     "Il trimestre " + trimestre.anno() + "-T" + trimestre.numero()
                         + " ha già una configurazione pubblicata per " + tracciato.codice() + ".",
                     ex);
@@ -184,9 +186,9 @@ public class CategorieTracciatiJpa implements CategorieOptRendicontabili, Gestio
         return trovata;
     }
 
-    private static boolean isViolazioneVincolo(Throwable ex) {
+    private static boolean violaUnicita(Throwable ex) {
         for (Throwable t = ex; t != null; t = t.getCause()) {
-            if (t instanceof ConstraintViolationException) {
+            if (t instanceof ConstraintViolationException violazione && "23505".equals(violazione.getSQLState())) {
                 return true;
             }
         }

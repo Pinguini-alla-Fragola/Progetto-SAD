@@ -3,6 +3,7 @@ package it.unina.picus.monitoraggio.interno.persistenza;
 import it.unina.picus.monitoraggio.interno.dominio.StatoVersioneCategorie;
 import it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio;
 import it.unina.picus.monitoraggio.interno.dominio.VersioneCategorie;
+import it.unina.picus.monitoraggio.interno.dominio.VersioneCategorieImmutabileException;
 import it.unina.picus.monitoraggio.interno.dominio.VoceCategoriaVersione;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -79,7 +80,7 @@ public class VersioneCategorieJpa {
 
     void aggiornaBozza(String nuovaDescrizione, List<VoceCategoriaVersione> nuoveVoci) {
         if (stato != StatoVersioneCategorie.BOZZA) {
-            throw new IllegalStateException("Solo una versione in BOZZA può essere modificata.");
+            throw new VersioneCategorieImmutabileException("Solo una versione in BOZZA può essere modificata.");
         }
         this.descrizione = nuovaDescrizione.trim();
         sostituisciVoci(nuoveVoci);
@@ -87,7 +88,7 @@ public class VersioneCategorieJpa {
 
     void pubblica(Instant pubblicataIl) {
         if (stato != StatoVersioneCategorie.BOZZA) {
-            throw new IllegalStateException("Solo una versione in BOZZA può essere pubblicata.");
+            throw new VersioneCategorieImmutabileException("Solo una versione in BOZZA può essere pubblicata.");
         }
         if (voci.isEmpty()) {
             throw new IllegalStateException("Impossibile pubblicare una versione priva di categorie.");
