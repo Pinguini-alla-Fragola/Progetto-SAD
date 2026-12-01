@@ -47,6 +47,8 @@ docker compose -f docker-compose.yml -f docker-compose.mailpit.yml --profile mai
 Il flag `--dati-fittizi` carica la [simulazione Campania](../../scripts/db/demo-opt-mappa.sql):
 
 - 450 OPT in 200 comuni delle cinque province e 60 operatori distribuiti sul territorio.
+- Le 450 OPT sintetiche e le due OPT della demo base hanno una sede su una strada reale
+  del proprio comune e una delle [cinque foto stock](../../scripts/db/foto-opt/README.md).
 - Circa 6.500 richieste nell’ultimo anno, con pratiche da lavorare, interpelli,
   appuntamenti in presenza e a distanza, rifiuti e annullamenti.
 - Avvisi operativi e 48 comunicazioni del Banco, con allegati e riscontri sia
@@ -76,6 +78,9 @@ I dati restano nel volume della demo. Ripetere l’avvio conserva le modifiche
 fatte durante le prove. Se il volume contiene già la fixture precedente delle
 450 OPT, il primo avvio con la simulazione aggiorna la loro distribuzione
 preservando gli account e i riferimenti esistenti.
+
+Al primo caricamento delle sedi e delle foto vengono compilati anche i profili dei
+volumi già popolati. Sedi e foto già presenti vengono conservate.
 
 ## Riprodurre il percorso
 
