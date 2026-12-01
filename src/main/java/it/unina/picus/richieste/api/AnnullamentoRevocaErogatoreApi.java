@@ -14,6 +14,11 @@ public interface AnnullamentoRevocaErogatoreApi {
      * revoca come motivo e avvisa i soggetti coinvolti (Banco, OPT titolare ed erogatore assegnato)
      * nella transazione corrente del chiamante.
      *
+     * <p><strong>Prerequisiti:</strong> richiede obbligatoriamente una transazione attiva aperta dal
+     * modulo chiamante ({@code Propagation.MANDATORY}) all'interno del flusso che porta l'account
+     * dell'erogatore nello stato revocato; invocato senza transazione esterna solleva
+     * {@link org.springframework.transaction.IllegalTransactionStateException}.</p>
+     *
      * @param erogatoreId identificativo dell'account OPT o Operatore revocato
      * @return numero di richieste annullate
      */
