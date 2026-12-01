@@ -61,13 +61,6 @@ class AnnullamentoDettaglioVistaTest {
     private static final String ANNULLAMENTO = "/api/richieste/{id}/annullamento";
     private static final Instant INVIATA_IL = Instant.parse("2026-11-02T09:00:00Z");
     private static final Instant DATA_ACCORDO = Instant.parse("2027-01-15T10:00:00Z");
-    private static final Pattern SEZIONE =
-            Pattern.compile("<details[^>]*id=\"sezione-annullamento\".*?</details>", Pattern.DOTALL);
-    private static final Pattern FORM = Pattern.compile("<form[^>]*id=\"form-annullamento\"[^>]*>");
-    private static final Pattern FIELDSET = Pattern.compile("<fieldset[^>]*id=\"campi-annullamento\"[^>]*>");
-    private static final Pattern TEXTAREA = Pattern.compile("<textarea[^>]*id=\"annullamento-motivo\"[^>]*>");
-    private static final Pattern PULSANTE = Pattern.compile("<button[^>]*id=\"annulla-richiesta\"[^>]*>");
-    private static final Pattern RILEGGI = Pattern.compile("<a[^>]*id=\"annullamento-rileggi\"[^>]*>");
     private static final Pattern MAIN = Pattern.compile("<main id=\"contenuto\".*?</main>", Pattern.DOTALL);
     private static final Pattern APERTURA_MAIN = Pattern.compile("<main id=\"contenuto\"[^>]*>");
 
@@ -267,7 +260,7 @@ class AnnullamentoDettaglioVistaTest {
                             .with(user(titolare.toString()).roles("OPT")))
                     .andExpect(status().isOk()).andReturn();
 
-            String rileggi = unico(RILEGGI, sezione(testo(esito)));
+            String rileggi = tagDiApertura(sezione(testo(esito)), "a", "annullamento-rileggi");
             assertThat(rileggi).contains("href=\"/richieste/" + id + "?da=mie\"").containsPattern("\\bhidden\\b");
         }
     }
@@ -401,13 +394,13 @@ class AnnullamentoDettaglioVistaTest {
         assertThat(conta(pagina, "id=\"form-annullamento\"")).as("un solo form di annullamento").isEqualTo(1);
         String sezione = sezione(pagina);
 
-        String form = unico(FORM, sezione);
+        String form = tagDiApertura(sezione, "form", "form-annullamento");
         assertThat(form).contains("method=\"post\"")
                 .contains("data-motivo-obbligatorio=\"" + motivoObbligatorio + "\"");
-        assertThat(unico(FIELDSET, sezione)).containsPattern("\\bdisabled\\b");
-        String textarea = unico(TEXTAREA, sezione);
+        assertThat(tagDiApertura(sezione, "fieldset", "campi-annullamento")).containsPattern("\\bdisabled\\b");
+        String textarea = tagDiApertura(sezione, "textarea", "annullamento-motivo");
         assertThat(textarea).contains("name=\"motivo\"").contains("maxlength=\"500\"").containsPattern("\\bdisabled\\b");
-        String pulsante = unico(PULSANTE, sezione);
+        String pulsante = tagDiApertura(sezione, "button", "annulla-richiesta");
         assertThat(pulsante).contains("type=\"submit\"").containsPattern("\\bdisabled\\b");
         assertThat(sezione).contains("Annulla la richiesta");
 
@@ -421,14 +414,33 @@ class AnnullamentoDettaglioVistaTest {
     }
 
     private static boolean attributoMotivoObbligatorio(String pagina) {
-        String form = unico(FORM, sezione(pagina));
+        String form = tagDiApertura(sezione(pagina), "form", "form-annullamento");
         Matcher valore = Pattern.compile("data-motivo-obbligatorio=\"(true|false)\"").matcher(form);
         assertThat(valore.find()).as("attributo data-motivo-obbligatorio presente").isTrue();
         return Boolean.parseBoolean(valore.group(1));
     }
 
     private static String sezione(String pagina) {
-        return unico(SEZIONE, pagina);
+        String apertura = tagDiApertura(pagina, "details", "sezione-annullamento");
+        int inizio = pagina.indexOf(apertura);
+        int fine = pagina.indexOf("</details>", inizio);
+        assertThat(fine).as("sezione di annullamento chiusa").isPositive();
+        return pagina.substring(inizio, fine + "</details>".length());
+    }
+
+    /**
+     * Tag di apertura dell'elemento con l'id indicato, cercato senza espressioni regolari: l'id deve
+     * comparire una sola volta e appartenere a un elemento del tipo atteso.
+     */
+    private static String tagDiApertura(String testo, String nome, String id) {
+        String attributo = "id=\"" + id + "\"";
+        assertThat(conta(testo, attributo)).as("elemento #%s presente una sola volta", id).isEqualTo(1);
+        int posizione = testo.indexOf(attributo);
+        int inizio = testo.lastIndexOf('<', posizione);
+        int fine = testo.indexOf('>', posizione);
+        String tag = testo.substring(inizio, fine + 1);
+        assertThat(tag).as("#%s è un elemento <%s>", id, nome).startsWith("<" + nome + " ");
+        return tag;
     }
 
     private static String unico(Pattern modello, String testo) {
