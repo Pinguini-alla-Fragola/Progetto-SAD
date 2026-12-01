@@ -16,6 +16,7 @@ import java.util.stream.Collectors;
 
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
@@ -91,7 +92,7 @@ public class MonitoraggioOptService implements ConteggiOptApi, ConsultazioneCont
     }
 
     @Override
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void registraConteggiOpt(IdentitaAutenticata attore, Trimestre trimestre, List<VoceMisura> conteggi) {
         RegoleAccessoConteggi.verificaRegistrazione(attore);
 
@@ -103,6 +104,9 @@ public class MonitoraggioOptService implements ConteggiOptApi, ConsultazioneCont
                     Map.of("voci", "Inserisci almeno una voce valida."));
         }
 
+        // La pubblicazione usa il lock esclusivo sulla stessa riga. I codici restano validi fino al commit.
+        var configurazione = configRepo.bloccaPerRegistrazione()
+                .orElseThrow(() -> new IllegalStateException("Configurazione del monitoraggio assente."));
         Set<String> categorieAmmesse = codiciAmmessiPer(trimestre);
 
         Map<String, String> errori = new LinkedHashMap<>();
@@ -157,7 +161,7 @@ public class MonitoraggioOptService implements ConteggiOptApi, ConsultazioneCont
                 if (esistente.getValore() == item.valore()) {
                     continue;
                 }
-                verificaCorrezioneConsentita(adesso);
+                verificaCorrezioneConsentita(configurazione, adesso);
                 esistente.aggiornaValore(item.valore(), adesso);
                 conteggiRepo.save(esistente);
             }
@@ -230,9 +234,8 @@ public class MonitoraggioOptService implements ConteggiOptApi, ConsultazioneCont
         return cache.computeIfAbsent(misuraId, id -> catalogo.cercaMisura(id).isPresent());
     }
 
-    private void verificaCorrezioneConsentita(Instant adesso) {
-        ConfigurazioneMonitoraggioJpa config = configRepo.findById((short) 1).orElse(null);
-        if (config == null || !config.isCorrezioniAbilitate()) {
+    private static void verificaCorrezioneConsentita(ConfigurazioneMonitoraggioJpa config, Instant adesso) {
+        if (!config.isCorrezioniAbilitate()) {
             throw new IllegalStateException(
                     "I conteggi per questa voce risultano già registrati e le correzioni sono disattivate dal Banco.");
         }

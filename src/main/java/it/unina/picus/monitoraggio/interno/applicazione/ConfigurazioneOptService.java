@@ -13,6 +13,7 @@ import it.unina.picus.monitoraggio.interno.persistenza.ConfigurazioneMonitoraggi
 import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
@@ -104,7 +105,7 @@ public class ConfigurazioneOptService {
         return gestioneCategorie.aggiornaBozza(tracciato, versioneId, descrizione, voci);
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public VersioneCategorie pubblicaVersione(
         IdentitaAutenticata attore,
         TracciatoMonitoraggio tracciato,

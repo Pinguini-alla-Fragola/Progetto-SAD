@@ -18,7 +18,11 @@ import jakarta.persistence.Version;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /** Versione delle categorie di un tracciato di monitoraggio (#41, #181, #172). */
@@ -98,11 +102,11 @@ public class VersioneCategorieJpa {
     }
 
     private void sostituisciVoci(List<VoceCategoriaVersione> vociDominio) {
-        java.util.Map<String, VoceVersioneCategorieJpa> esistenti = new java.util.LinkedHashMap<>();
+        Map<String, VoceVersioneCategorieJpa> esistenti = new LinkedHashMap<>();
         for (VoceVersioneCategorieJpa esistente : this.voci) {
             esistenti.put(esistente.aDominio().codice(), esistente);
         }
-        java.util.Set<String> nuoviCodici = new java.util.HashSet<>();
+        Set<String> nuoviCodici = new HashSet<>();
         for (VoceCategoriaVersione v : vociDominio) {
             nuoviCodici.add(v.codice());
             VoceVersioneCategorieJpa esistente = esistenti.get(v.codice());
@@ -129,16 +133,16 @@ public class VersioneCategorieJpa {
 
     VersioneCategorie aDominio() {
         List<VoceCategoriaVersione> vociDominio = voci.stream()
-            .map(VoceVersioneCategorieJpa::aDominio)
-            .toList();
+                .map(VoceVersioneCategorieJpa::aDominio)
+                .toList();
         return new VersioneCategorie(
-            id,
-            TracciatoMonitoraggio.daCodice(tracciato),
-            codiceVersione,
-            stato,
-            descrizione,
-            creataIl,
-            pubblicataIl,
-            vociDominio);
+                id,
+                TracciatoMonitoraggio.daCodice(tracciato),
+                codiceVersione,
+                stato,
+                descrizione,
+                creataIl,
+                pubblicataIl,
+                vociDominio);
     }
 }

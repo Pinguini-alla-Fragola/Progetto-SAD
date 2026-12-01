@@ -87,6 +87,7 @@ public class VoceVersioneCategorieJpa {
             return Objects.hash(versioneId, codice);
         }
     }
+
     void aggiorna(VoceCategoriaVersione voce) {
         Objects.requireNonNull(voce, "voce");
         this.descrizione = voce.descrizione();

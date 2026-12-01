@@ -4,7 +4,6 @@ import it.unina.picus.monitoraggio.api.DatiConteggiNonValidiException;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
 import it.unina.picus.monitoraggio.interno.applicazione.ConfigurazioneOptService;
 import it.unina.picus.monitoraggio.interno.applicazione.ConfigurazioneOptService.StatoCorrezioniOpt;
-import it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoConteggi;
 import it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio;
 import it.unina.picus.monitoraggio.interno.dominio.TracciatoSchedaOperatore;
 import it.unina.picus.monitoraggio.interno.dominio.VersioneCategorie;
@@ -56,7 +55,6 @@ class ConfigurazioneMonitoraggioController {
 
     @PutMapping(value = "/configurazione-opt", consumes = MediaType.APPLICATION_JSON_VALUE)
     StatoCorrezioniOpt aggiornaCorrezioni(@RequestBody Map<String, Object> corpo, IdentitaAutenticata attore) {
-        RegoleAccessoConteggi.verificaBanco(attore);
         if (corpo == null || !(corpo.get("correzioniAbilitate") instanceof Boolean abilitate)) {
             throw new DatiConteggiNonValidiException(
                 "Indica se le correzioni sono abilitate.",
@@ -83,7 +81,6 @@ class ConfigurazioneMonitoraggioController {
 
     @GetMapping("/tracciati/{tracciato}/versioni")
     List<VersioneCategorie> elencaVersioni(@PathVariable String tracciato, IdentitaAutenticata attore) {
-        RegoleAccessoConteggi.verificaBanco(attore);
         return configurazione.elencaVersioni(attore, TracciatoMonitoraggio.daCodice(tracciato));
     }
 
@@ -92,7 +89,6 @@ class ConfigurazioneMonitoraggioController {
         @PathVariable String tracciato,
         @RequestBody BozzaJson corpo,
         IdentitaAutenticata attore) {
-        RegoleAccessoConteggi.verificaBanco(attore);
         TracciatoMonitoraggio t = TracciatoMonitoraggio.daCodice(tracciato);
         if (corpo == null) {
             throw new DatiConteggiNonValidiException("Corpo della richiesta obbligatorio.", Map.of());
@@ -108,7 +104,6 @@ class ConfigurazioneMonitoraggioController {
         @PathVariable UUID versioneId,
         @RequestBody AggiornaBozzaJson corpo,
         IdentitaAutenticata attore) {
-        RegoleAccessoConteggi.verificaBanco(attore);
         TracciatoMonitoraggio t = TracciatoMonitoraggio.daCodice(tracciato);
         if (corpo == null) {
             throw new DatiConteggiNonValidiException("Corpo della richiesta obbligatorio.", Map.of());
@@ -123,7 +118,6 @@ class ConfigurazioneMonitoraggioController {
         @PathVariable UUID versioneId,
         @RequestBody(required = false) PubblicaVersioneJson corpo,
         IdentitaAutenticata attore) {
-        RegoleAccessoConteggi.verificaBanco(attore);
         TracciatoMonitoraggio t = TracciatoMonitoraggio.daCodice(tracciato);
         if (corpo == null || corpo.anno() == null || corpo.trimestre() == null) {
             throw new DatiConteggiNonValidiException(
@@ -157,7 +151,7 @@ class ConfigurazioneMonitoraggioController {
         List<VoceCategoriaVersione> risultato = new ArrayList<>(vociJson.size());
         for (int i = 0; i < vociJson.size(); i++) {
             VoceBozzaJson v = vociJson.get(i);
-            String definizione = (v.definizione() == null || v.definizione().isBlank())
+            String definizione = (v.definizione() == null || v.definizione().trim().isBlank())
                 ? v.descrizione()
                 : v.definizione();
             int ordine = v.ordine() != null ? v.ordine() : i;
@@ -178,8 +172,8 @@ class ConfigurazioneMonitoraggioController {
         if (v.descrizione() == null || v.descrizione().trim().isEmpty() || v.descrizione().trim().length() > MAX_DESCRIZIONE) {
             errori.put(prefisso + ".descrizione", "Descrizione della categoria obbligatoria (max 255 caratteri).");
         }
-        if (v.definizione() != null && !v.definizione().isBlank()
-                && (v.definizione().trim().isEmpty() || v.definizione().trim().length() > MAX_DEFINIZIONE)) {
+        if (v.definizione() != null && !v.definizione().trim().isBlank()
+                && v.definizione().trim().length() > MAX_DEFINIZIONE) {
             errori.put(prefisso + ".definizione", "Definizione operativa troppo lunga (max 1000 caratteri).");
         }
         if (v.ordine() != null && v.ordine() < 0) {

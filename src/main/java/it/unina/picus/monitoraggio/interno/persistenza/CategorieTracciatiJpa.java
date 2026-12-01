@@ -4,6 +4,7 @@ import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
 import it.unina.picus.monitoraggio.interno.dominio.CategorieOptRendicontabili;
 import it.unina.picus.monitoraggio.interno.dominio.ConfigurazioneTrimestre;
 import it.unina.picus.monitoraggio.interno.dominio.ConfigurazioneTrimestreGiaPubblicataException;
+import it.unina.picus.monitoraggio.interno.dominio.ConfigurazioneTrimestreIncompatibileException;
 import it.unina.picus.monitoraggio.interno.dominio.GestioneCategorieTracciati;
 import it.unina.picus.monitoraggio.interno.dominio.StatoVersioneCategorie;
 import it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio;
@@ -33,9 +34,14 @@ import java.util.UUID;
 public class CategorieTracciatiJpa implements CategorieOptRendicontabili, GestioneCategorieTracciati {
 
     private final EntityManager entita;
+    private final ConfigurazioneMonitoraggioRepository configurazioni;
+    private final ConteggioOptRepository conteggi;
 
-    public CategorieTracciatiJpa(EntityManager entita) {
+    public CategorieTracciatiJpa(EntityManager entita, ConfigurazioneMonitoraggioRepository configurazioni,
+            ConteggioOptRepository conteggi) {
         this.entita = entita;
+        this.configurazioni = configurazioni;
+        this.conteggi = conteggi;
     }
 
     @Override
@@ -150,6 +156,12 @@ public class CategorieTracciatiJpa implements CategorieOptRendicontabili, Gestio
         Trimestre trimestre,
         Instant adesso) {
         Objects.requireNonNull(trimestre, "trimestre");
+        boolean tracciatoOpt = tracciato == TracciatoMonitoraggio.TM_OPT_01;
+        if (tracciatoOpt) {
+            // Coordinamento per l'intero tracciato: la prima pubblicazione cambia il regime anche degli altri trimestri.
+            configurazioni.bloccaPerPubblicazione()
+                    .orElseThrow(() -> new IllegalStateException("Configurazione del monitoraggio assente."));
+        }
         VersioneCategorieJpa versione = caricaVersionePerTracciatoConLock(tracciato, versioneId);
         ConfigurazioneTrimestreJpa.Id idTrimestre =
             new ConfigurazioneTrimestreJpa.Id(tracciato.codice(), trimestre.anno(), trimestre.numero());
@@ -158,10 +170,14 @@ public class CategorieTracciatiJpa implements CategorieOptRendicontabili, Gestio
                 "Il trimestre " + trimestre.anno() + "-T" + trimestre.numero()
                     + " ha già una configurazione pubblicata per " + tracciato.codice() + ".");
         }
+        if (versione.stato() == StatoVersioneCategorie.LEGACY) {
+            throw new VersioneCategorieImmutabileException("Una versione LEGACY non può essere pubblicata su un trimestre.");
+        }
+        if (tracciatoOpt) {
+            verificaCoperturaConteggi(trimestre, versione);
+        }
         if (versione.stato() == StatoVersioneCategorie.BOZZA) {
             versione.pubblica(adesso);
-        } else if (versione.stato() != StatoVersioneCategorie.PUBBLICATA) {
-            throw new VersioneCategorieImmutabileException("Una versione LEGACY non può essere pubblicata su un trimestre.");
         }
         try {
             entita.persist(ConfigurazioneTrimestreJpa.assegna(tracciato, trimestre, versione, adesso));
@@ -176,6 +192,18 @@ public class CategorieTracciatiJpa implements CategorieOptRendicontabili, Gestio
             throw ex;
         }
         return versione.aDominio();
+    }
+
+    /** Verifica che la pubblicazione lasci valida ogni voce già dichiarata per il trimestre. */
+    private void verificaCoperturaConteggi(Trimestre trimestre, VersioneCategorieJpa versione) {
+        var codiciDichiarati = conteggi.cercaCodiciDichiarati(trimestre.anno(), trimestre.numero());
+        if (codiciDichiarati.isEmpty()) return;
+
+        var ammessi = versione.aDominio().codiciAmmessi();
+        var mancanti = codiciDichiarati.stream().filter(codice -> !ammessi.contains(codice)).toList();
+        if (!mancanti.isEmpty()) {
+            throw new ConfigurazioneTrimestreIncompatibileException(mancanti);
+        }
     }
 
     private VersioneCategorieJpa caricaVersionePerTracciatoConLock(TracciatoMonitoraggio tracciato, UUID versioneId) {
