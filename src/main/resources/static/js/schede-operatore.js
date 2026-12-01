@@ -5,6 +5,24 @@ import { recordScheda } from './scheda-dettaglio.js';
 import { el } from './dom.js';
 import { mostraEsito, pulisciErroriForm, mostraErroreSuControllo } from './esiti-form.js';
 
+const MASSIMO_CONTEGGIO_SCHEDA = 9_223_372_036_854_775_807n;
+
+/**
+ * Normalizza e valida un conteggio intero non negativo fino a Long.MAX_VALUE (#172, #179)
+ * evitando perdita di precisione oltre Number.MAX_SAFE_INTEGER.
+ */
+export function valoreConteggioScheda(testo) {
+    const pulito = String(testo ?? '').trim();
+    if (!/^[0-9]{1,19}$/.test(pulito)) {
+        throw new Error('Inserisci un conteggio intero non negativo');
+    }
+    const valore = BigInt(pulito);
+    if (valore > MASSIMO_CONTEGGIO_SCHEDA) {
+        throw new Error('Il conteggio supera il valore massimo consentito (9223372036854775807)');
+    }
+    return valore <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(valore) : valore.toString();
+}
+
 /**
  * Normalizza e valida un decimale non negativo entro 13 cifre intere e 6 decimali
  * conservandolo come testo esatto per evitare perdita di precisione in IEEE-754.
@@ -38,7 +56,15 @@ export function serializzaInvioScheda(dati) {
         tipologiaContratto: dati.tipologiaContratto,
         areaLivello: dati.areaLivello
     });
-    return `${campiBase.slice(0, -1)},"ore":${dati.ore},"costoOrarioLordo":${dati.costoOrarioLordo},"conteggi":${JSON.stringify(dati.conteggi)}}`;
+    const vociJson = Object.entries(dati.conteggi || {})
+        .map(([codice, valore]) => {
+            const token = (typeof valore === 'number' && Number.isSafeInteger(valore) && valore >= 0)
+                ? String(valore)
+                : (typeof valore === 'string' && /^[0-9]+$/.test(valore) ? valore : JSON.stringify(valore));
+            return `${JSON.stringify(codice)}:${token}`;
+        })
+        .join(',');
+    return `${campiBase.slice(0, -1)},"ore":${dati.ore},"costoOrarioLordo":${dati.costoOrarioLordo},"conteggi":{${vociJson}}}`;
 }
 
 /** Collega compilazione e consultazione delle schede personali trimestrali dell'Operatore (#179). */
@@ -238,6 +264,7 @@ export function initSchedeOperatore() {
     };
 
     inputAnno?.addEventListener('input', () => {
+        if (invioInCorso) return;
         if (/^[1-9][0-9]{3}$/.test(String(inputAnno.value ?? '').trim())) {
             void caricaModuloPeriodo();
         } else {
@@ -246,14 +273,35 @@ export function initSchedeOperatore() {
             if (campiInvioFieldset) campiInvioFieldset.disabled = true;
         }
     });
-    inputAnno?.addEventListener('change', () => caricaModuloPeriodo());
-    selectTrimestre?.addEventListener('change', () => caricaModuloPeriodo());
+    inputAnno?.addEventListener('change', () => {
+        if (!invioInCorso) void caricaModuloPeriodo();
+    });
+    selectTrimestre?.addEventListener('change', () => {
+        if (!invioInCorso) void caricaModuloPeriodo();
+    });
     btnAggiornaStorico?.addEventListener('click', () => caricaStorico());
     document.getElementById('scheda-tab-inviate')?.addEventListener('click', () => caricaStorico());
 
     const testoFacoltativo = nome => {
         const valore = String(form.elements?.[nome]?.value ?? '').trim();
         return valore === '' ? null : valore;
+    };
+
+    const impostaBloccoInvio = bloccato => {
+        if (submitBtn) submitBtn.disabled = bloccato;
+        if (inputAnno) inputAnno.disabled = bloccato;
+        if (selectTrimestre) selectTrimestre.disabled = bloccato;
+        if (campiInvioFieldset) campiInvioFieldset.disabled = bloccato || !moduloCorrente;
+        if (form.elements) {
+            for (const ctrl of Object.values(form.elements)) {
+                if (ctrl && typeof ctrl === 'object' && ctrl !== campiInvioFieldset && 'disabled' in ctrl) {
+                    ctrl.disabled = bloccato;
+                }
+            }
+        }
+        for (const input of vociContenitore.querySelectorAll('input[data-categoria]')) {
+            input.disabled = bloccato;
+        }
     };
 
     form.addEventListener('submit', async event => {
@@ -295,16 +343,11 @@ export function initSchedeOperatore() {
             if (!ammesse.has(codice)) continue;
             const raw = String(input.value ?? '').trim();
             if (raw === '') continue;
-            if (!/^[0-9]+$/.test(raw)) {
-                erroriLocali.push([input, 'Inserisci un conteggio intero non negativo']);
-                continue;
+            try {
+                conteggi[codice] = valoreConteggioScheda(raw);
+            } catch (err) {
+                erroriLocali.push([input, err.message]);
             }
-            const num = Number(raw);
-            if (!Number.isSafeInteger(num) || num < 0) {
-                erroriLocali.push([input, 'Valore numerico intero fuori intervallo']);
-                continue;
-            }
-            conteggi[codice] = num;
         }
 
         if (erroriLocali.length > 0) {
@@ -329,10 +372,7 @@ export function initSchedeOperatore() {
         });
 
         invioInCorso = true;
-        if (submitBtn) submitBtn.disabled = true;
-        if (campiInvioFieldset) campiInvioFieldset.disabled = true;
-        if (inputAnno) inputAnno.disabled = true;
-        if (selectTrimestre) selectTrimestre.disabled = true;
+        impostaBloccoInvio(true);
         mostraEsito(esitoFormEl, 'Invio della scheda in corso…');
 
         try {
@@ -342,8 +382,11 @@ export function initSchedeOperatore() {
                 body: corpoJson,
                 bodyJson: true
             });
-            for (const input of vociContenitore.querySelectorAll('input[data-categoria]')) {
-                input.value = '';
+            const periodoCorrente = leggiPeriodoForm();
+            if (`${periodoCorrente.annoRaw}-${periodoCorrente.trimestreRaw}` === `${annoRaw}-${trimestreRaw}`) {
+                for (const input of vociContenitore.querySelectorAll('input[data-categoria]')) {
+                    input.value = '';
+                }
             }
             const trimReg = ricevuta?.trimestre;
             mostraEsito(
@@ -375,10 +418,7 @@ export function initSchedeOperatore() {
             }
         } finally {
             invioInCorso = false;
-            if (inputAnno) inputAnno.disabled = false;
-            if (selectTrimestre) selectTrimestre.disabled = false;
-            if (campiInvioFieldset && moduloCorrente) campiInvioFieldset.disabled = false;
-            if (submitBtn) submitBtn.disabled = false;
+            impostaBloccoInvio(false);
         }
     });
 

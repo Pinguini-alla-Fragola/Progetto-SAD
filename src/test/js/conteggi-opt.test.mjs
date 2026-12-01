@@ -96,7 +96,7 @@ async function schermata(t, area, rispostaConteggi) {
         t.after(() => prima ? Object.defineProperty(globalThis, nome, prima) : delete globalThis[nome]);
     }
     t.mock.method(globalThis, 'fetch', (url, opzioni) => {
-        if (url === '/api/monitoraggio/categorie') {
+        if (url.startsWith('/api/monitoraggio/categorie')) {
             return Response.json([
                 { codice: 'MINORI', descrizione: 'Minori' },
                 { codice: 'ANZIANI', descrizione: 'Anziani' },
@@ -170,6 +170,7 @@ test('un GET fallito lascia confermato il POST e il pulsante ripete solo la lett
     assert.equal(ui.lista.hidden, true);
 
     await ui.riprova.eventi.click();
+    await new Promise(r => setImmediate(r));
     assert.deepEqual(chiamate, [
         { method: 'POST', trimestre: null },
         { method: 'GET', trimestre: '2' },
@@ -192,6 +193,7 @@ for (const area of ['banco', 'opt']) {
         });
 
         await ui.filtro.invia();
+    await new Promise(r => setImmediate(r));
         assert.equal(ui.riprova.hidden, false);
 
         ui.filtro.elements.trimestre.value = '2';
@@ -199,9 +201,11 @@ for (const area of ['banco', 'opt']) {
         assert.equal(ui.riprova.hidden, true);
         assert.equal(ui.esito.textContent, '');
         await ui.riprova.eventi.click();
+    await new Promise(r => setImmediate(r));
         assert.deepEqual(trimestri, ['1']);
 
         await ui.filtro.invia();
+    await new Promise(r => setImmediate(r));
         assert.deepEqual(trimestri, ['1', '2']);
         assert.equal(ui.lista.hidden, false);
         assert.match(ui.lista.textContent, /222/);
@@ -257,6 +261,7 @@ test('il form OPT rimuove una voce e invia soltanto quelle rimaste', async t => 
     assert.equal(document.activeElement, terza.querySelector('select[name="voce"]'));
 
     await ui.salva.invia();
+    await new Promise(r => setImmediate(r));
     assert.equal(invii.length, 1);
     assert.deepEqual(invii[0].voci, [
         { misuraId: 1, voce: 'MINORI', valore: 7 },
@@ -281,6 +286,7 @@ test('i totali delle OPT sommano in modo esatto per misura e voce, senza unire v
         return Response.json([]);
     });
     await ui.filtro.invia();
+    await new Promise(r => setImmediate(r));
 
     assert.equal(ui.esito.textContent, '');
     assert.deepEqual(misureLette, ['2'], 'la misura sconosciuta si legge in una sola richiesta in blocco');
@@ -296,5 +302,6 @@ test('i totali delle OPT sommano in modo esatto per misura e voce, senza unire v
     assert.equal(ui.totali.hidden, true);
     dati = [];
     await ui.filtro.invia();
+    await new Promise(r => setImmediate(r));
     assert.match(ui.totali.textContent, /Nessun conteggio registrato/);
 });

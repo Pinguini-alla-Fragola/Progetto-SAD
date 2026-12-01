@@ -4,7 +4,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiPredicate;
 
-import it.unina.picus.monitoraggio.api.MonitoraggioApi;
+import it.unina.picus.monitoraggio.api.ConteggiOptApi;
 import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
 import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
 
@@ -18,11 +18,12 @@ import static it.unina.picus.shared.ControlloAccesso.richiedi;
  * mai da parametri del client. Un accesso non consentito lancia {@link SecurityException}, che il
  * livello web traduce in {@code 403} senza restituire dati. Un'identità incompleta non ha mai accesso.
  *
- * @see MonitoraggioApi
+ * @see ConteggiOptApi
  */
 public final class RegoleAccessoConteggi {
 
     private static final Set<RuoloUtente> SOLO_OPT = Set.of(RuoloUtente.OPT);
+    private static final Set<RuoloUtente> SOLO_BANCO = Set.of(RuoloUtente.BANCO);
 
     // Relazioni con i conteggi richiesti. Il secondo argomento è la OPT richiesta, null per tutte.
     private static final BiPredicate<IdentitaAutenticata, UUID> E_BANCO =
@@ -44,10 +45,20 @@ public final class RegoleAccessoConteggi {
      *
      * @param attore identità verificata della sessione
      * @throws SecurityException se l'identità è incompleta o l'attore non è una OPT
-     * @see MonitoraggioApi#registraConteggiOpt
+     * @see ConteggiOptApi#registraConteggiOpt
      */
     public static void verificaRegistrazione(IdentitaAutenticata attore) {
         richiediRuolo(attore, SOLO_OPT, "Operazione riservata alle OPT");
+    }
+
+    /**
+     * Riserva al Banco la gestione delle categorie e delle regole di correzione.
+     *
+     * @param attore identità verificata della sessione
+     * @throws SecurityException se l'identità è incompleta o l'attore non è il Banco
+     */
+    public static void verificaBanco(IdentitaAutenticata attore) {
+        richiediRuolo(attore, SOLO_BANCO, "Operazione riservata al Banco");
     }
 
     /**
@@ -57,7 +68,7 @@ public final class RegoleAccessoConteggi {
      * @param attore identità verificata della sessione
      * @param optId account della OPT richiesta, oppure {@code null} per tutte le OPT
      * @throws SecurityException se l'identità è incompleta o l'attore non è autorizzato alla vista richiesta
-     * @see MonitoraggioApi#consultaConteggiOpt
+     * @see ConteggiOptApi#consultaConteggiOpt
      */
     public static void verificaConsultazione(IdentitaAutenticata attore, UUID optId) {
         richiedi(identitaCompleta(attore) && PUO_CONSULTARE.test(attore, optId), "Accesso negato ai conteggi");

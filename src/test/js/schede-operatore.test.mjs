@@ -4,7 +4,8 @@ import { NodoFinto as FakeNode } from './supporto/dom-finto.mjs';
 import {
     initSchedeOperatore,
     normalizzaDecimaleScheda,
-    serializzaInvioScheda
+    serializzaInvioScheda,
+    valoreConteggioScheda
 } from '../../main/resources/static/js/schede-operatore.js';
 
 
@@ -133,4 +134,123 @@ test('invio dal form schede-operatore trasmette nel corpo HTTP grezzo i decimali
     assert.match(invioHttp.options.body, /"costoOrarioLordo":9999999999999\.999999,/);
     assert.match(invioHttp.options.body, /"nome":"Ada \\"9999999999999\.999999\\""/);
     assert.match(invioHttp.options.body, /"conteggi":\{"minori":2\}/);
+});
+
+test('valoreConteggioScheda e invio scheda preservano Long.MAX_VALUE come numero JSON non quotato', async t => {
+    assert.equal(valoreConteggioScheda('9223372036854775807'), '9223372036854775807');
+    assert.equal(valoreConteggioScheda('0'), 0);
+    assert.throws(() => valoreConteggioScheda('9223372036854775808'));
+
+    const form = new FakeNode('form', { id: 'scheda' });
+    const campiInvio = new FakeNode('fieldset', { id: 'scheda-campi-invio' });
+    const infoConfig = new FakeNode('p', { id: 'scheda-configurazione-info' });
+    const esitoForm = new FakeNode('p', { id: 'scheda-esito' });
+    const voci = new FakeNode('div', { id: 'voci-scheda' });
+    const storico = new FakeNode('div', { id: 'schede-mie' });
+    const esitoStorico = new FakeNode('p', { id: 'schede-mie-esito' });
+    const btnAggiorna = new FakeNode('button', { id: 'schede-mie-aggiorna' });
+    const submitBtn = new FakeNode('button'); submitBtn.type = 'submit';
+    form._submit = submitBtn;
+    form.append(submitBtn);
+
+    const controlli = {
+        anno: Object.assign(new FakeNode('input'), { value: '2026', disabled: false }),
+        trimestre: Object.assign(new FakeNode('select'), { value: '3', disabled: false }),
+        nome: Object.assign(new FakeNode('input'), { value: 'Mario', disabled: false }),
+        cognome: Object.assign(new FakeNode('input'), { value: 'Rossi', disabled: false }),
+        luogoNascita: Object.assign(new FakeNode('input'), { value: '' }),
+        dataNascita: Object.assign(new FakeNode('input'), { value: '' }),
+        codiceFiscale: Object.assign(new FakeNode('input'), { value: '' }),
+        qualifica: Object.assign(new FakeNode('input'), { value: '' }),
+        tipologiaContratto: Object.assign(new FakeNode('input'), { value: '' }),
+        areaLivello: Object.assign(new FakeNode('input'), { value: '' }),
+        ore: Object.assign(new FakeNode('input'), { value: '10', disabled: false }),
+        costoOrarioLordo: Object.assign(new FakeNode('input'), { value: '20', disabled: false })
+    };
+    form.elements = controlli;
+
+    const byId = new Map([
+        ['scheda', form],
+        ['scheda-campi-invio', campiInvio],
+        ['scheda-configurazione-info', infoConfig],
+        ['scheda-esito', esitoForm],
+        ['voci-scheda', voci],
+        ['schede-mie', storico],
+        ['schede-mie-esito', esitoStorico],
+        ['schede-mie-aggiorna', btnAggiorna]
+    ]);
+    const doc = {
+        body: { dataset: {} },
+        activeElement: null,
+        getElementById: id => byId.get(id) ?? null,
+        createElement: tag => new FakeNode(tag),
+        createTextNode: text => Object.assign(new FakeNode('#text'), { textContent: String(text) })
+    };
+    const prevDoc = Object.getOwnPropertyDescriptor(globalThis, 'document');
+    Object.defineProperty(globalThis, 'document', { value: doc, configurable: true });
+    t.after(() => {
+        if (prevDoc) Object.defineProperty(globalThis, 'document', prevDoc);
+        else delete globalThis.document;
+    });
+
+    let postPendente = null;
+    let invioHttp = null;
+    let rispondiErrore = true;
+    t.mock.method(globalThis, 'fetch', async (url, options = {}) => {
+        if (url.startsWith('/api/monitoraggio/schede-operatore/modulo')) {
+            return Response.json({
+                trimestre: { anno: 2026, numero: 3 },
+                versione: '0.1',
+                campi: [{ nome: 'ore', obbligatorio: true }, { nome: 'costoOrarioLordo', obbligatorio: true }],
+                configurazioneCategorie: {
+                    codiceVersione: 'v1',
+                    stato: 'PUBBLICATA',
+                    categorie: [{ codice: 'minori', descrizione: 'Minori', definizione: 'Def', ordine: 0 }]
+                }
+            });
+        }
+        if (url === '/api/monitoraggio/schede-operatore/mie') return Response.json([]);
+        if (url === '/api/auth/csrf') return Response.json({ headerName: 'X-CSRF-TOKEN', token: 'csrf-scheda' });
+        if (options.method === 'POST') {
+            invioHttp = options;
+            postPendente = Promise.withResolvers();
+            const ok = await postPendente.promise;
+            return ok
+                ? Response.json({ id: 'sch-max', trimestre: { anno: 2026, numero: 3 } }, { status: 201 })
+                : Response.json({ messaggio: 'Errore temporaneo' }, { status: 503 });
+        }
+        throw new Error('URL imprevisto: ' + url);
+    });
+
+    await initSchedeOperatore();
+    const inputConteggio = voci.querySelectorAll('input[data-categoria]')[0];
+    inputConteggio.value = '9223372036854775807';
+
+    // Prima invio che fallisce: durante il POST tutti i controlli sono disabilitati, poi tornano modificabili coi dati intatti.
+    const attesaErrore = form.dispatch('submit', { preventDefault() {} });
+    for (let i = 0; i < 5 && !postPendente; i++) await new Promise(r => setImmediate(r));
+    assert.equal(controlli.anno.disabled, true);
+    assert.equal(controlli.trimestre.disabled, true);
+    assert.equal(controlli.ore.disabled, true);
+    assert.equal(controlli.costoOrarioLordo.disabled, true);
+    assert.equal(inputConteggio.disabled, true);
+    assert.equal(submitBtn.disabled, true);
+
+    postPendente.resolve(false);
+    await attesaErrore;
+    assert.equal(controlli.anno.disabled, false);
+    assert.equal(controlli.trimestre.disabled, false);
+    assert.equal(controlli.ore.disabled, false);
+    assert.equal(inputConteggio.disabled, false);
+    assert.equal(inputConteggio.value, '9223372036854775807');
+
+    // Secondo invio riuscito: Long.MAX_VALUE viaggia come numero JSON non quotato.
+    postPendente = null;
+    rispondiErrore = false;
+    const attesaOk = form.dispatch('submit', { preventDefault() {} });
+    for (let i = 0; i < 5 && !postPendente; i++) await new Promise(r => setImmediate(r));
+    postPendente.resolve(true);
+    await attesaOk;
+    assert.match(invioHttp.body, /"conteggi":\{"minori":9223372036854775807\}/);
+    assert.equal(rispondiErrore, false);
 });

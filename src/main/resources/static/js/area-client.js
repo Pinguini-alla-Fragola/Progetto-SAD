@@ -51,7 +51,7 @@ export async function api(url, opzioni = {}) {
     return lettura.then(dati => dati === null ? null : structuredClone(dati));
 }
 
-async function eseguiRichiesta(url, { method = 'GET', body, bodyJson = false, contentType = 'application/json', headers: aggiuntive = {}, csrf, decodificaJson } = {}, ritentato = false) {
+async function eseguiRichiesta(url, { method = 'GET', body, bodyJson = false, bodyJsonSerializzato = false, contentType = 'application/json', headers: aggiuntive = {}, csrf, decodificaJson } = {}, ritentato = false) {
     const headers = { ...aggiuntive, Accept: 'application/json' };
     const protetta = !METODI_SICURI.includes(method);
     if (protetta) {
@@ -59,17 +59,18 @@ async function eseguiRichiesta(url, { method = 'GET', body, bodyJson = false, co
         headers[headerName] = token;
     }
     const multipart = typeof FormData !== 'undefined' && body instanceof FormData;
+    const giaSerializzato = Boolean(bodyJson || bodyJsonSerializzato);
     if (body !== undefined && !multipart && contentType != null) {
         headers['Content-Type'] = contentType;
     }
-    const payload = body !== undefined && !multipart && !bodyJson && contentType === 'application/json'
+    const payload = body !== undefined && !multipart && !giaSerializzato && contentType === 'application/json'
         ? JSON.stringify(body)
         : body;
     const res = await fetch(url, { method, headers, body: payload });
     // Un 403 su una modifica può dipendere da un token scaduto: si rilegge il token e si riprova una volta.
     if (res.status === 403 && protetta && !csrf && !ritentato) {
         dimenticaTokenCsrf();
-        return eseguiRichiesta(url, { method, body, bodyJson, contentType, headers: aggiuntive, csrf, decodificaJson }, true);
+        return eseguiRichiesta(url, { method, body, bodyJson: giaSerializzato, contentType, headers: aggiuntive, csrf, decodificaJson }, true);
     }
     if (res.status === 204) return null;
     const dati = await (decodificaJson ? res.text().then(decodificaJson) : res.json()).catch(() => null);
