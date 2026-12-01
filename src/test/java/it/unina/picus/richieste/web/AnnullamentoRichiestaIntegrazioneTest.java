@@ -218,6 +218,7 @@ class AnnullamentoRichiestaIntegrazioneTest {
 
             assertThat(dati.stato(id)).isEqualTo("ANNULLATA");
             assertThat(motivo(id)).isEqualTo(MOTIVO);
+            assertThat(riga(id)).containsEntry("stato_prima_annullamento", partenza.stato);
             assertThat(senzaStatoEMotivo(riga(id))).isEqualTo(senzaStatoEMotivo(prima));
         }
 
@@ -234,6 +235,7 @@ class AnnullamentoRichiestaIntegrazioneTest {
             assertThat(dati.stato(id)).isEqualTo("ANNULLATA");
             assertThat(motivo(id)).isEqualTo(MOTIVO);
             assertThat(dati.erogatoreAssegnato(id)).isEqualTo(assegnato.id());
+            assertThat(riga(id)).containsEntry("stato_prima_annullamento", partenza.stato);
             assertThat(senzaStatoEMotivo(riga(id))).isEqualTo(senzaStatoEMotivo(prima));
         }
 
@@ -1050,6 +1052,7 @@ class AnnullamentoRichiestaIntegrazioneTest {
         Map<String, Object> copia = new HashMap<>(riga);
         copia.remove("stato");
         copia.remove("motivo_annullamento");
+        copia.remove("stato_prima_annullamento");
         return copia;
     }
 

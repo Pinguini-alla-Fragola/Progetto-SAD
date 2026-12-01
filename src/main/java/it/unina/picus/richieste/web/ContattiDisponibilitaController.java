@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita;
@@ -50,6 +51,18 @@ class ContattiDisponibilitaController {
      * @param attore identita corrente verificata dal resolver Utenze
      * @return dettaglio del contatto
      */
+    /**
+     * Restituisce in una sola richiesta i contatti indicati che sono indirizzati all'account corrente.
+     *
+     * @param ids identificativi dei contatti
+     * @param attore identita corrente verificata dal resolver Utenze
+     * @return dettagli consultabili; gli altri sono omessi
+     */
+    @GetMapping(value = "/contatti-disponibilita", params = "ids")
+    List<DettaglioContatto> consultaContatti(@RequestParam List<UUID> ids, IdentitaAutenticata attore) {
+        return disponibilita.consultaContatti(attore, ids);
+    }
+
     @GetMapping("/contatti-disponibilita/{contattoId}")
     DettaglioContatto consultaContatto(@PathVariable UUID contattoId, IdentitaAutenticata attore) {
         return disponibilita.consultaContatto(attore, contattoId);

@@ -1,6 +1,7 @@
 package it.unina.picus.richieste.interno.dominio;
 
 import java.util.List;
+import java.util.Collection;
 import java.util.Optional;
 import java.util.UUID;
 import java.time.Instant;
@@ -14,6 +15,9 @@ public interface RichiestaRepository {
     /** Cerca una pratica senza modificarla. */
     Optional<RichiestaDiMisura> cercaPerId(UUID id);
 
+    /** Cerca più pratiche in una sola lettura; gli identificativi sconosciuti sono ignorati. */
+    List<RichiestaDiMisura> cercaPerIds(Collection<UUID> ids);
+
     /**
      * Verifica l'esistenza di una pratica senza caricarne i dettagli.
      *
@@ -22,6 +26,11 @@ public interface RichiestaRepository {
      */
     boolean esiste(UUID id);
 
+    /**
+     * Cerca e blocca in scrittura le richieste In programmazione o Confermate assegnate
+     * all'erogatore indicato, ordinate per id per prevenire deadlock.
+     */
+    List<RichiestaDiMisura> cercaPerAggiornamentoDaErogatore(UUID erogatoreId);
     /** Rilegge e blocca la pratica fino alla fine della transazione chiamante. */
     Optional<RichiestaDiMisura> cercaPerAggiornamento(UUID id);
 

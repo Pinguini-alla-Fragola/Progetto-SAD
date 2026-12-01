@@ -233,6 +233,21 @@ class UtenzeService implements UtenzeApi, NomiAccountApi {
 
     @Override
     @Transactional(readOnly = true)
+    public Optional<ProfiloOrganizzazione> consultaPropriaOpt(IdentitaAutenticata identita) {
+        if (identita.ruolo() != RuoloUtente.OPT) {
+            return Optional.empty();
+        }
+        UUID id = identita.accountId();
+        return accounts.findById(id)
+                .filter(UtenzeService::attivo)
+                .filter(account -> RuoloUtente.OPT.name().equals(account.getRuolo()))
+                .flatMap(account -> profiliOpt.findById(id).map(profilo ->
+                        new ProfiloOrganizzazione(account.getEmail(), profilo.getCodiceStruttura(),
+                                profilo.getComuneCodice(), profilo.getCodiceFiscale())));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<AccountSintetico> elencoAccountAttivi(RuoloUtente ruolo) {
         return accounts.findByRuoloAndStato(ruolo.name(), StatoUtenza.ATTIVO.name()).stream()
                 .map(UtenzeService::sintetico).toList();
@@ -264,6 +279,31 @@ class UtenzeService implements UtenzeApi, NomiAccountApi {
                 .map(p -> new ProfiloErogatore(p.getAccountId(), p.getNome(),
                         TipoErogatore.valueOf(p.getTipologia()), p.getComuneCodice(), p.isCentroPicus()))
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ProfiloErogatore> elencoOperatoriAttiviPerMisura(
+            long misuraId, Set<String> comuni, boolean includiCentriPicus) {
+        if (comuni.isEmpty() && !includiCentriPicus) {
+            return List.of();
+        }
+        // Un insieme vuoto in "in ()" non e' portabile: un codice impossibile mantiene valida la query.
+        var ammessi = comuni.isEmpty() ? Set.of("") : comuni;
+        return profiliOperatore.perMisuraNeiComuni(misuraId, ammessi, includiCentriPicus).stream()
+                .map(p -> new ProfiloErogatore(p.getAccountId(), p.getNome(),
+                        TipoErogatore.valueOf(p.getTipologia()), p.getComuneCodice(), p.isCentroPicus()))
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ProfiloErogatore> elencoOptAttiveNeiComuni(Set<UUID> ids, Set<String> comuni) {
+        if (ids.isEmpty() || comuni.isEmpty()) {
+            return List.of();
+        }
+        return profiliOpt.attiveNeiComuni(ids, comuni).stream().map(p -> new ProfiloErogatore(
+                p.getAccountId(), p.getNome(), TipoErogatore.OPT, p.getComuneCodice(), false)).toList();
     }
 
     @Override

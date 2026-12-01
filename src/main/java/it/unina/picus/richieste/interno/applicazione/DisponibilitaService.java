@@ -1,6 +1,10 @@
 package it.unina.picus.richieste.interno.applicazione;
 
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.NoSuchElementException;
 import java.util.UUID;
 
@@ -8,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import it.unina.picus.richieste.api.ConflittoRichiestaException;
+import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
 import it.unina.picus.richieste.api.RichiesteApi;
 import it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita;
 import it.unina.picus.richieste.api.RichiesteApi.DettaglioContatto;
@@ -59,6 +64,32 @@ public class DisponibilitaService {
                 .orElseThrow(RisorsaRichiesteNonTrovataException::new);
         verificaDestinatario(attore, dettaglio.contatto().erogatoreId());
         return dettaglio;
+    }
+
+    /** Limite di contatti per consultazione in blocco. */
+    static final int MASSIMO_CONSULTAZIONE_IN_BLOCCO = 200;
+
+    /**
+     * Consulta più contatti in una sola lettura, con le stesse regole di
+     * {@link #consultaContatto(IdentitaAutenticata, UUID)}: i contatti indirizzati ad altri account o
+     * inesistenti sono omessi.
+     *
+     * @param attore identità verificata della OPT o dell'operatore destinatario
+     * @param contattoIds identificativi dei contatti
+     * @return dettagli consultabili, nell'ordine degli identificativi richiesti
+     */
+    public List<DettaglioContatto> consultaContatti(IdentitaAutenticata attore, Collection<UUID> contattoIds) {
+        verificaRuoloErogatore(attore);
+        List<UUID> ordinati = contattoIds == null ? List.of()
+                : contattoIds.stream().filter(Objects::nonNull).distinct().toList();
+        if (ordinati.size() > MASSIMO_CONSULTAZIONE_IN_BLOCCO) {
+            throw new DatiRichiestaNonValidiException(Map.of("ids", "Troppi contatti in una sola consultazione"));
+        }
+        Map<UUID, DettaglioContatto> trovati = new HashMap<>();
+        contatti.cercaDettagli(ordinati).forEach(d -> trovati.put(d.contatto().id(), d));
+        return ordinati.stream().map(trovati::get)
+                .filter(d -> d != null && attore.accountId().equals(d.contatto().erogatoreId()))
+                .toList();
     }
 
     /**

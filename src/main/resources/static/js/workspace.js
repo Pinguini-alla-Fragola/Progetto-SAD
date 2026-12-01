@@ -46,7 +46,8 @@ export function setupWorkspace() {
 
     for (const group of document.querySelectorAll('[data-tabs]')) {
         const tabs = [...group.querySelectorAll(':scope > [role=tablist] > [role=tab]')];
-        function activate(tab, focus = false) {
+        if (!tabs.length) continue;
+        function activate(tab, focus = false, remember = false) {
             for (const item of tabs) {
                 const selected = item === tab;
                 item.setAttribute('aria-selected', String(selected));
@@ -54,19 +55,33 @@ export function setupWorkspace() {
                 document.getElementById(item.getAttribute('aria-controls')).hidden = !selected;
             }
             if (focus) tab.focus();
+            if (remember && tab.dataset.vista) {
+                const url = new URL(location.href);
+                url.searchParams.set('vista', tab.dataset.vista);
+                history.replaceState(history.state, '', url);
+            }
         }
         for (const [index, tab] of tabs.entries()) {
-            tab.addEventListener('click', () => activate(tab));
+            tab.addEventListener('click', () => activate(tab, false, true));
             tab.addEventListener('keydown', event => {
                 let next;
                 if (event.key === 'ArrowRight') next = tabs[(index + 1) % tabs.length];
                 if (event.key === 'ArrowLeft') next = tabs[(index - 1 + tabs.length) % tabs.length];
                 if (event.key === 'Home') next = tabs[0];
                 if (event.key === 'End') next = tabs.at(-1);
-                if (next) { event.preventDefault(); activate(next, true); }
+                if (next) { event.preventDefault(); activate(next, true, true); }
             });
         }
-        activate(tabs[0]);
+        function restore() {
+            const view = new URLSearchParams(location.search).get('vista');
+            activate(tabs.find(tab => tab.dataset.vista === view) ?? tabs[0]);
+        }
+        if (tabs.some(tab => tab.dataset.vista)) {
+            window.addEventListener('popstate', restore);
+            restore();
+        } else {
+            activate(tabs[0]);
+        }
     }
 
     function updateSection() {

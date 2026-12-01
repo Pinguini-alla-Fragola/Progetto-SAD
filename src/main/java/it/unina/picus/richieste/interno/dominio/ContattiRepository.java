@@ -6,6 +6,7 @@ import it.unina.picus.richieste.api.RichiesteApi.DettaglioContatto;
 import it.unina.picus.richieste.api.RichiesteApi.EsitoContatto;
 import it.unina.picus.richieste.api.RisorsaRichiesteNonTrovataException;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -27,6 +28,14 @@ public interface ContattiRepository {
      * @return dettaglio minimo del contatto, se presente
      */
     Optional<DettaglioContatto> cercaDettaglio(UUID contattoId);
+
+    /**
+     * Carica in una sola lettura i dettagli di più contatti.
+     *
+     * @param contattoIds identificativi dei contatti
+     * @return dettagli dei contatti trovati; gli identificativi sconosciuti sono ignorati
+     */
+    List<DettaglioContatto> cercaDettagli(Collection<UUID> contattoIds);
 
     /**
      * Persiste l'esito calcolato dal caso d'uso sotto il lock della pratica.

@@ -8,6 +8,8 @@ import jakarta.persistence.LockModeType;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Collection;
+import java.util.Set;
 import java.util.Optional;
 import java.util.UUID;
 import java.time.Instant;
@@ -23,6 +25,24 @@ public class RichiestaRepositoryJpa implements RichiestaRepository {
         this.entityManager = entityManager;
     }
 
+    @Override
+    public List<RichiestaDiMisura> cercaPerAggiornamentoDaErogatore(UUID erogatoreId) {
+        if (erogatoreId == null) {
+            return List.of();
+        }
+        var entita = entityManager.createQuery("""
+                select r from RichiestaJpa r
+                where r.erogatoreId = :erogatore
+                  and r.stato in :stati
+                order by r.id
+                """, RichiestaJpa.class)
+                .setParameter("erogatore", erogatoreId)
+                .setParameter("stati", List.of(StatoRichiesta.IN_PROGRAMMAZIONE, StatoRichiesta.CONFERMATA))
+                .setLockMode(LockModeType.PESSIMISTIC_WRITE)
+                .getResultList();
+        entita.forEach(r -> entityManager.refresh(r, LockModeType.PESSIMISTIC_WRITE));
+        return entita.stream().map(RichiestaJpa::aDominio).toList();
+    }
     @Override
     public RichiestaDiMisura registra(RichiestaDiMisura richiesta) {
         int inserite = entityManager.createNativeQuery("""
@@ -53,6 +73,16 @@ public class RichiestaRepositoryJpa implements RichiestaRepository {
     @Override
     public Optional<RichiestaDiMisura> cercaPerId(UUID id) {
         return Optional.ofNullable(entityManager.find(RichiestaJpa.class, id)).map(RichiestaJpa::aDominio);
+    }
+
+    @Override
+    public List<RichiestaDiMisura> cercaPerIds(Collection<UUID> ids) {
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        return entityManager.createQuery("select r from RichiestaJpa r where r.id in :ids", RichiestaJpa.class)
+                .setParameter("ids", Set.copyOf(ids))
+                .getResultList().stream().map(RichiestaJpa::aDominio).toList();
     }
 
     @Override

@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="/css/picus.css">
     <script src="/js/credenziali.js" type="module"></script>
     <link rel="stylesheet" href="/css/integrazione-ui.css">
+    <link rel="stylesheet" href="/css/scrivania.css">
 </head>
 <body class="flow-page">
 <a th:replace="~{fragments/layout :: skip}" href="#contenuto">Vai al contenuto</a>
@@ -22,7 +23,10 @@
         <h1 th:text="${attivazione ? 'Attiva il tuo account' : 'Recupera la password'}"></h1>
     </header>
     <div class="mobile-body">
-        <p class="page-description" th:if="${attivazione and !valido}">
+        <p class="page-description" th:if="${attivazione and !valido and token == null}">
+            Inserisci l’email del tuo account: ti inviamo il link per attivarlo.
+        </p>
+        <p class="page-description" th:if="${attivazione and !valido and token != null}">
             Il link di attivazione non è valido, è scaduto oppure è già stato utilizzato.
             Richiedine uno nuovo indicando l’email del tuo account, oppure <a href="/login">torna all’accesso</a>.
         </p>
@@ -49,7 +53,7 @@
                 <span th:classappend="${!attivazione} ? 'azione-inattiva'"
                       th:attr="data-funzione-inattiva=${!attivazione ? '' : null}">
                     <button type="submit" class="btn btn-primary btn-block"
-                            th:text="${valido ? 'Salva password' : (attivazione ? 'Richiedi un nuovo link' : 'Richiedi un link')}"></button>
+                            th:text="${valido ? 'Salva password' : (attivazione and token != null ? 'Richiedi un nuovo link' : 'Richiedi il link')}"></button>
                 </span>
                 <p id="esito" class="picus-esito" role="status"></p>
                 <p id="vai-al-login" th:if="${valido}" hidden><a href="/login">Vai all’accesso</a></p>

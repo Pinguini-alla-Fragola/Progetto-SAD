@@ -1,12 +1,22 @@
 import { api } from './area-client.js';
 
-const form = document.getElementById('richiestaForm');
+const form = typeof document !== 'undefined' ? document.getElementById('richiestaForm') : null;
+if (form) {
 const campi = document.getElementById('campi-invio');
 const button = document.getElementById('btnInvia');
 const errore = document.getElementById('errore-invio');
 const incerto = document.getElementById('invio-incerto');
 const nuovo = document.getElementById('nuovo-invio');
 const precedenti = document.getElementById('invii-precedenti');
+const anteprimaNucleo = document.getElementById('anteprima-nucleo');
+if (anteprimaNucleo) {
+    const mostraNucleo = () => { anteprimaNucleo.hidden = form.elements.tipoDestinatario.value !== 'NUCLEO'; };
+    form.addEventListener('change', event => {
+        if (event.target.name === 'tipoDestinatario') mostraNucleo();
+    });
+    form.addEventListener('reset', () => queueMicrotask(mostraNucleo));
+    mostraNucleo();
+}
 const chiaveMemoria = 'picus:invio-pendente:' + form.dataset.utente;
 // Il token renderizzato appartiene alla sessione che ha aperto il modulo.
 const csrf = {
@@ -153,4 +163,5 @@ try {
     document.getElementById('avvio-invio').hidden = true;
 } catch (causa) {
     errore.textContent = causa.message;
+}
 }

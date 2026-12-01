@@ -46,14 +46,21 @@ function modulo(endpoint, figli, campi = {}) {
 let caricamenti = 0;
 
 /** Installa il DOM finto, sostituisce fetch e carica una copia nuova del modulo della pagina. */
-async function caricaPagina(t, elementi, rispondi) {
+async function caricaPagina(t, elementi, rispondi, { navigazioni = [], richieste = [] } = {}) {
     const documento = { getElementById: id => elementi[id] ?? null };
-    const precedente = Object.getOwnPropertyDescriptor(globalThis, 'document');
-    Object.defineProperty(globalThis, 'document', { value: documento, configurable: true });
-    t.after(() => precedente ? Object.defineProperty(globalThis, 'document', precedente) : delete globalThis.document);
+    for (const [nome, valore] of Object.entries({
+        document: documento,
+        location: { replace: url => navigazioni.push(url) },
+        window: new EventTarget()
+    })) {
+        const precedente = Object.getOwnPropertyDescriptor(globalThis, nome);
+        Object.defineProperty(globalThis, nome, { value: valore, configurable: true });
+        t.after(() => precedente ? Object.defineProperty(globalThis, nome, precedente) : delete globalThis[nome]);
+    }
 
     const chiamate = [];
     t.mock.method(globalThis, 'fetch', async (url, opzioni) => {
+        richieste.push(url);
         if (url === '/api/auth/csrf') return Response.json({ headerName: 'X-CSRF-TOKEN', token: 'prova' });
         chiamate.push({ url, ...opzioni, corpo: JSON.parse(opzioni.body) });
         return rispondi(url);
@@ -84,16 +91,17 @@ function paginaRichiesta() {
 function paginaCambio() {
     const esito = new Elemento();
     const errore = new Elemento({ hidden: true });
-    const vaiAlLogin = new Elemento({ hidden: true });
     const nuovaRichiesta = new Elemento({ hidden: true });
     const password = new Elemento({ value: 'Password-nuova-2026' });
+    const conferma = new Elemento({ value: password.value });
+    const erroreConferma = new Elemento();
     const token = new Elemento({ value: 'token-del-link' });
-    const form = modulo('/api/auth/recupera/conferma', {}, { nuovaPassword: password, token });
+    const form = modulo('/api/auth/recupera/conferma', {}, { nuovaPassword: password, confermaPassword: conferma, token });
     return {
-        form, esito, errore, vaiAlLogin, nuovaRichiesta, password,
+        form, esito, errore, erroreConferma, nuovaRichiesta, password, conferma,
         elementi: {
             'cambio-password': form, esito, 'errore-password': errore,
-            'vai-al-login': vaiAlLogin, 'nuova-richiesta': nuovaRichiesta
+            'errore-conferma-password': erroreConferma, 'nuova-richiesta': nuovaRichiesta
         }
     };
 }
@@ -127,21 +135,54 @@ test('richiesta del link oltre il limite: messaggio dedicato e nessun reset del 
     assert.equal(pagina.form.pulsante.disabled, false);
 });
 
-test('cambio riuscito: conferma del server, modulo chiuso e collegamento all\'accesso', async t => {
+test('cambio riuscito: invia la password una sola volta e torna all’URL di accesso senza dati', async t => {
     const pagina = paginaCambio();
+    const navigazioni = [];
     const chiamate = await caricaPagina(t, pagina.elementi,
-        () => Response.json({ messaggio: 'Password cambiata. Ora puoi accedere con la nuova password.' }));
+        () => Response.json({ messaggio: 'Password cambiata. Ora puoi accedere con la nuova password.' }), { navigazioni });
 
     await invia(pagina.form);
 
     assert.equal(chiamate[0].url, '/api/auth/recupera/conferma');
     assert.deepEqual(chiamate[0].corpo, { token: 'token-del-link', nuovaPassword: 'Password-nuova-2026' });
-    assert.equal(pagina.esito.textContent, 'Password cambiata. Ora puoi accedere con la nuova password.');
+    assert.deepEqual(navigazioni, ['/login']);
     assert.equal(pagina.form.fieldset.disabled, true);
     assert.equal(pagina.form.pulsante.disabled, true);
-    assert.equal(pagina.vaiAlLogin.hidden, false);
     assert.equal(pagina.nuovaRichiesta.hidden, true);
     assert.equal(pagina.form.azzerato, 1);
+});
+
+test('una conferma diversa blocca ogni richiesta, anche tentando l’invio da tastiera', async t => {
+    const pagina = paginaCambio();
+    pagina.conferma.value += '!';
+    const richieste = [];
+    await caricaPagina(t, pagina.elementi, () => Response.json({}), { richieste });
+
+    assert.equal(pagina.form.pulsante.disabled, true);
+    await invia(pagina.form);
+
+    assert.deepEqual(richieste, []);
+    assert.equal(pagina.conferma.attributi['aria-invalid'], 'true');
+    assert.match(pagina.erroreConferma.textContent, /non coincidono/);
+    assert.equal(pagina.conferma.messoAFuoco, 1);
+    assert.equal(pagina.form.fieldset.disabled, false);
+});
+
+test('una conferma vuota blocca l’invio e incollare il valore corretto riattiva il salvataggio', async t => {
+    const pagina = paginaCambio();
+    pagina.conferma.value = '';
+    const richieste = [];
+    await caricaPagina(t, pagina.elementi, () => Response.json({}), { richieste });
+
+    assert.equal(pagina.form.pulsante.disabled, true);
+    await invia(pagina.form);
+    assert.deepEqual(richieste, []);
+    assert.equal(pagina.erroreConferma.textContent, '');
+
+    pagina.conferma.value = pagina.password.value;
+    pagina.conferma.ascoltatori.input();
+    assert.equal(pagina.form.pulsante.disabled, false);
+    assert.equal(pagina.conferma.attributi['aria-invalid'], undefined);
 });
 
 test('link scaduto o già usato (410): messaggio del server, modulo chiuso e invito a una nuova richiesta', async t => {
@@ -152,9 +193,34 @@ test('link scaduto o già usato (410): messaggio del server, modulo chiuso e inv
 
     assert.equal(pagina.esito.textContent, LINK_NON_VALIDO);
     assert.equal(pagina.nuovaRichiesta.hidden, false);
-    assert.equal(pagina.vaiAlLogin.hidden, true);
     assert.equal(pagina.form.fieldset.disabled, true);
     assert.equal(pagina.form.azzerato, 1, 'la password digitata va svuotata');
+});
+
+test('errore di rete: resta nel recupero e può riprovare con la stessa password', async t => {
+    const pagina = paginaCambio();
+    const navigazioni = [];
+    await caricaPagina(t, pagina.elementi, () => { throw new TypeError('Failed to fetch'); }, { navigazioni });
+
+    await invia(pagina.form);
+
+    assert.deepEqual(navigazioni, []);
+    assert.match(pagina.esito.textContent, /riprova/i);
+    assert.equal(pagina.form.pulsante.disabled, false);
+    assert.equal(pagina.form.azzerato, undefined);
+});
+
+test('una risposta senza conferma non reindirizza e conserva la possibilità di riprovare', async t => {
+    const pagina = paginaCambio();
+    const navigazioni = [];
+    await caricaPagina(t, pagina.elementi, () => new Response(null, { status: 204 }), { navigazioni });
+
+    await invia(pagina.form);
+
+    assert.deepEqual(navigazioni, []);
+    assert.match(pagina.esito.textContent, /riprova/i);
+    assert.equal(pagina.form.pulsante.disabled, false);
+    assert.equal(pagina.form.azzerato, undefined);
 });
 
 test('password da correggere (400): errore sul campo, modulo ancora attivo per riprovare con lo stesso link', async t => {

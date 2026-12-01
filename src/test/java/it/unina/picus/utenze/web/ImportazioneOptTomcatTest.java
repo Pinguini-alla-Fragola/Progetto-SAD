@@ -72,6 +72,15 @@ class ImportazioneOptTomcatTest {
 
     private HttpClient client;
 
+    @Test
+    void modelloCsvScaricabileSenzaSessione() throws Exception {
+        var risposta = HttpClient.newHttpClient().send(richiesta("/dati/modello-opt.csv").GET().build(),
+                HttpResponse.BodyHandlers.ofString());
+
+        assertThat(risposta.statusCode()).isEqualTo(200);
+        assertThat(risposta.body()).contains("codice_struttura;nome_opt;comune;codice_fiscale;email");
+    }
+
     @BeforeEach
     void accediComeBanco() throws Exception {
         String email = UUID.randomUUID() + "@picus.test";

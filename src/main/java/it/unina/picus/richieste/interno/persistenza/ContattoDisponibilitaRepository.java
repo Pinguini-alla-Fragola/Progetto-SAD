@@ -1,5 +1,6 @@
 package it.unina.picus.richieste.interno.persistenza;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -31,6 +32,15 @@ public interface ContattoDisponibilitaRepository extends JpaRepository<ContattoD
      */
     @EntityGraph(attributePaths = "richiesta")
     Optional<ContattoDisponibilitaJpa> findOneById(UUID id);
+
+    /**
+     * Carica più contatti insieme alle rispettive richieste in una sola query.
+     *
+     * @param ids identificativi dei contatti
+     * @return i contatti trovati con la richiesta già caricata
+     */
+    @EntityGraph(attributePaths = "richiesta")
+    List<ContattoDisponibilitaJpa> findAllByIdIn(Collection<UUID> ids);
 
     /**
      * Legge i riferimenti necessari per verificare il destinatario e bloccare la richiesta.

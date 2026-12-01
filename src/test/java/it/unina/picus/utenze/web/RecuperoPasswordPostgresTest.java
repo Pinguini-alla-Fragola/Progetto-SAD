@@ -58,6 +58,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.TestPropertySource;
@@ -538,7 +539,7 @@ class RecuperoPasswordPostgresTest extends IntegrazionePostgresBase {
     /** Form ed elementi che recupero.js cerca per id nella pagina di richiesta e in quella di cambio password. */
     private static final List<String> ID_PAGINA_RICHIESTA = List.of("richiesta-recupero", "esito");
     private static final List<String> ID_PAGINA_CAMBIO =
-            List.of("cambio-password", "esito", "errore-password", "vai-al-login", "nuova-richiesta");
+            List.of("cambio-password", "esito", "errore-password", "errore-conferma-password", "nuova-richiesta");
 
     @Test
     @DisplayName("recupero.js è servito come JavaScript, come richiede il browser per un modulo")
@@ -591,9 +592,13 @@ class RecuperoPasswordPostgresTest extends IntegrazionePostgresBase {
         assertContiene(modulo, ID_PAGINA_CAMBIO);
         assertEquals(1, elementi(modulo, "fieldset").size(), "lo script disattiva il fieldset del modulo");
         assertPulsanteDiInvio(modulo);
-        assertEquals(Set.of("token", "nuovaPassword"), Set.copyOf(nomiDeiCampi(modulo)));
+        assertEquals(Set.of("token", "nuovaPassword", "confermaPassword"), Set.copyOf(nomiDeiCampi(modulo)));
         assertEquals("hidden", campo(modulo, "token").getAttributeValue("type"));
         assertEquals(token, campo(modulo, "token").getAttributeValue("value"));
+        for (String nome : List.of("nuovaPassword", "confermaPassword")) {
+            assertEquals("password", campo(modulo, nome).getAttributeValue("type"));
+            assertEquals("new-password", campo(modulo, nome).getAttributeValue("autocomplete"));
+        }
 
         // Invio come fa lo script: endpoint e token letti dal documento
         MvcResult invio = mvc.perform(post(endpoint(modulo)).with(csrf())
@@ -602,6 +607,14 @@ class RecuperoPasswordPostgresTest extends IntegrazionePostgresBase {
                                 + "\",\"nuovaPassword\":\"" + PASSWORD_NUOVA + "\"}"))
                 .andReturn();
         assertEquals(200, invio.getResponse().getStatus());
+        var sessione = (MockHttpSession) invio.getRequest().getSession(false);
+        assertNotNull(sessione);
+        String htmlLogin = mvc.perform(get("/login").session(sessione))
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertTrue(testo(documento(htmlLogin)).contains(RecuperoPasswordController.MESSAGGIO_PASSWORD_CAMBIATA));
+        String htmlRicaricato = mvc.perform(get("/login").session(sessione))
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertFalse(testo(documento(htmlRicaricato)).contains(RecuperoPasswordController.MESSAGGIO_PASSWORD_CAMBIATA));
         assertEquals(204, statoLogin(account.email(), PASSWORD_NUOVA));
     }
 
@@ -793,7 +806,7 @@ class RecuperoPasswordPostgresTest extends IntegrazionePostgresBase {
         return endpoint;
     }
 
-    /** Nomi dei campi del modulo, in ordine: sono le chiavi del JSON che lo script invia. */
+    /** Nomi dei campi del modulo, inclusi quelli usati solo per la verifica nel browser. */
     private static List<String> nomiDeiCampi(Element modulo) {
         return elementi(modulo, "input").stream().map(e -> e.getAttributeValue("name")).toList();
     }

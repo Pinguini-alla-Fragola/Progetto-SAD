@@ -1,11 +1,12 @@
 package it.unina.picus.utenze.interno.applicazione;
 
+import java.io.BufferedReader;
 import java.io.FilterReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.io.PushbackReader;
 import java.io.Reader;
+import java.io.StringReader;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -28,6 +29,7 @@ final class LettoreCsvOpt {
     private static final String COMUNE = "comune";
     private static final String CODICE_FISCALE = "codice_fiscale";
     private static final String EMAIL = "email";
+    private static final int MASSIMO_INTESTAZIONE = 1024 * 1024 + 1;
     private static final List<String> COLONNE_OBBLIGATORIE = List.of(CODICE, NOME, COMUNE, CODICE_FISCALE, EMAIL);
     private static final CSVFormat FORMATO = CSVFormat.RFC4180.builder()
             .setHeader()
@@ -41,18 +43,20 @@ final class LettoreCsvOpt {
      * Legge e chiude il file prima che il chiamante possa applicare gli aggiornamenti.
      * Accetta il BOM UTF-8 facoltativo e numera le righe fisiche a partire dall'intestazione.
      *
-     * @param file contenuto UTF-8 del CSV con campi separati da virgola
+     * @param file contenuto UTF-8 del CSV con campi separati da virgola o punto e virgola
      * @return righe nell'ordine originale, comprese quelle da scartare
      * @throws CsvOptNonValidoException se il file o le intestazioni non sono leggibili
      */
     static List<Riga> leggi(InputStream file) {
-        try (var lettore = new PushbackReader(new InputStreamReader(file, StandardCharsets.UTF_8.newDecoder()))) {
-            int primo = lettore.read();
-            if (primo != -1 && primo != '\uFEFF') {
-                lettore.unread(primo);
+        try (var lettore = new BufferedReader(new InputStreamReader(file, StandardCharsets.UTF_8.newDecoder()))) {
+            lettore.mark(1);
+            if (lettore.read() != '\uFEFF') {
+                lettore.reset();
             }
 
-            try (var parser = FORMATO.parse(new LettoreVirgolette(lettore))) {
+            char separatore = separatoreIntestazione(lettore);
+            var formato = FORMATO.builder().setDelimiter(separatore).get();
+            try (var parser = formato.parse(new LettoreVirgolette(lettore, separatore))) {
                 var intestazioni = parser.getHeaderMap();
                 var mancanti = COLONNE_OBBLIGATORIE.stream()
                         .filter(colonna -> !intestazioni.containsKey(colonna))
@@ -73,6 +77,36 @@ final class LettoreCsvOpt {
             throw new CsvOptNonValidoException("L'intestazione contiene colonne senza nome o duplicate.");
         } catch (IOException | UncheckedIOException ex) {
             throw new CsvOptNonValidoException(ex);
+        }
+    }
+
+    private static char separatoreIntestazione(BufferedReader lettore) throws IOException {
+        lettore.mark(MASSIMO_INTESTAZIONE);
+        StringBuilder intestazione = new StringBuilder();
+        boolean traVirgolette = false;
+        int carattere;
+        while ((carattere = lettore.read()) != -1) {
+            if (carattere == '"') {
+                traVirgolette = !traVirgolette;
+            }
+            if (!traVirgolette && (carattere == '\r' || carattere == '\n')) {
+                break;
+            }
+            intestazione.append((char) carattere);
+        }
+        lettore.reset();
+        // Un delimitatore può comparire nel nome di una colonna facoltativa dell'altro formato.
+        String primaRiga = intestazione.toString();
+        return colonneRiconosciute(primaRiga, ';') > colonneRiconosciute(primaRiga, ',') ? ';' : ',';
+    }
+
+    private static long colonneRiconosciute(String intestazione, char separatore) {
+        var formato = FORMATO.builder().setDelimiter(separatore).get();
+        try (var parser = formato.parse(new StringReader(intestazione))) {
+            var colonne = parser.getHeaderMap();
+            return COLONNE_OBBLIGATORIE.stream().filter(colonne::containsKey).count();
+        } catch (IOException | IllegalArgumentException ex) {
+            return -1;
         }
     }
 
@@ -135,9 +169,11 @@ final class LettoreCsvOpt {
         }
 
         private Stato stato = Stato.INIZIO_CAMPO;
+        private final char delimitatore;
 
-        LettoreVirgolette(Reader lettore) {
+        LettoreVirgolette(Reader lettore, char delimitatore) {
             super(lettore);
+            this.delimitatore = delimitatore;
         }
 
         @Override
@@ -159,7 +195,7 @@ final class LettoreCsvOpt {
         }
 
         private void verifica(int carattere) throws IOException {
-            boolean separatore = carattere == ',' || carattere == '\r' || carattere == '\n';
+            boolean separatore = carattere == delimitatore || carattere == '\r' || carattere == '\n';
             boolean virgolette = carattere == '"';
             stato = switch (stato) {
                 case INIZIO_CAMPO -> {

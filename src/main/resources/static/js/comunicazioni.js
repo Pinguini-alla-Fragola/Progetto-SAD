@@ -1,17 +1,29 @@
 import { api, ErroreHttp } from './area-client.js';
 import { ElencoComunicazioni, ultimaRichiesta } from './elenco-comunicazioni.js';
+import { ultimoTrimestreConcluso } from './periodo-monitoraggio.js';
 
 const MESSAGGIO_RETE = 'Connessione non disponibile. Riprova tra poco.';
 const MASSIMO_ALLEGATI = 5;
 const DIMENSIONE_MASSIMA = 5 * 1024 * 1024;
-const TIPI_GRUPPO = new Set(['GRUPPO_OPT', 'GRUPPO_OPERATORI']);
-/** Modello per l'avviso di scadenza della scheda trimestrale: stesso canale delle altre comunicazioni. */
-const MODELLO_SCADENZA = {
-    titolo: 'Scadenza della scheda trimestrale',
-    contenuto: 'Vi ricordiamo di compilare e inviare la scheda trimestrale entro la scadenza prevista.\n'
-        + 'Per qualsiasi dubbio potete rispondere a questa comunicazione contattando il Banco.',
-    destinatariTipo: 'TUTTI_GLI_OPERATORI'
+/** Scelta della pagina: all’invio diventa un normale gruppo di operatori. */
+const SENZA_SCHEDA = 'SENZA_SCHEDA';
+const TIPI_GRUPPO = new Set(['GRUPPO_OPT', 'GRUPPO_OPERATORI', SENZA_SCHEDA]);
+const PROMEMORIA = {
+    SCHEDE: {
+        titolo: 'Promemoria scheda trimestrale',
+        azione: periodo => `compilare e inviare la scheda del ${periodo}`,
+        destinatari: [['TUTTI_GLI_OPERATORI', 'Tutti gli operatori'], [SENZA_SCHEDA, 'Chi non ha inviato la scheda'],
+            ['GRUPPO_OPERATORI', 'Un gruppo di operatori']],
+        scelta: 'Scegli gli operatori'
+    },
+    CONTEGGI: {
+        titolo: 'Promemoria conteggi trimestrali',
+        azione: periodo => `registrare i conteggi del ${periodo}`,
+        destinatari: [['TUTTE_LE_OPT', 'Tutte le OPT'], ['GRUPPO_OPT', 'Un gruppo di OPT']],
+        scelta: 'Scegli le OPT'
+    }
 };
+const FORMATO_SCADENZA = new Intl.DateTimeFormat('it-IT', { dateStyle: 'long', timeZone: 'UTC' });
 
 function messaggioErrore(causa) {
     return causa instanceof ErroreHttp ? causa.message : MESSAGGIO_RETE;
@@ -44,7 +56,7 @@ function mostraErrori(form, campi) {
         errore.className = 'picus-errore';
         errore.setAttribute('role', 'alert');
         errore.textContent = messaggio;
-        (controllo.closest('label') ?? controllo).append(errore);
+        (controllo.closest('label, .campo') ?? controllo).append(errore);
         if (controllo.matches('input, select, textarea')) controllo.setAttribute('aria-invalid', 'true');
     }
 }
@@ -54,6 +66,17 @@ function problemaAllegati(files) {
     if (files.length > MASSIMO_ALLEGATI) return 'Si possono allegare al massimo ' + MASSIMO_ALLEGATI + ' file';
     if ([...files].some(file => file.size > DIMENSIONE_MASSIMA)) return 'Ogni allegato può pesare al massimo 5 MB';
     return null;
+}
+
+/** Operatori attivi che non hanno ancora inviato la scheda del trimestre scelto. */
+async function operatoriSenzaScheda(form) {
+    const periodo = new URLSearchParams({ anno: form.elements.anno.value, trimestre: form.elements.trimestre.value });
+    const [operatori, schede] = await Promise.all([
+        api('/api/comunicazioni/destinatari?tipo=GRUPPO_OPERATORI'),
+        api('/api/monitoraggio/schede-operatore/ricevute?' + periodo)
+    ]);
+    const inviate = new Set(schede.map(scheda => scheda.operatoreId));
+    return operatori.filter(operatore => !inviate.has(operatore.id));
 }
 
 /**
@@ -72,9 +95,14 @@ function creaScelteGruppo(form) {
         const perGruppo = TIPI_GRUPPO.has(tipo);
         gruppo.hidden = !perGruppo;
         gruppo.disabled = !perGruppo;
-        if (!perGruppo) return;
+        if (!perGruppo) {
+            gruppo.removeAttribute('aria-busy');
+            return;
+        }
+        gruppo.setAttribute('aria-busy', 'true');
         try {
-            const account = await api('/api/comunicazioni/destinatari?tipo=' + encodeURIComponent(tipo));
+            const account = tipo === SENZA_SCHEDA ? await operatoriSenzaScheda(form)
+                : await api('/api/comunicazioni/destinatari?tipo=' + encodeURIComponent(tipo));
             if (!attuale()) return;
             scelte.replaceChildren(...account.map(voce => {
                 const etichetta = document.createElement('label');
@@ -83,53 +111,123 @@ function creaScelteGruppo(form) {
                 scelta.type = 'checkbox';
                 scelta.name = 'gruppo';
                 scelta.value = voce.id;
+                scelta.checked = tipo === SENZA_SCHEDA;
                 etichetta.append(scelta, ' ' + voce.nome);
                 return etichetta;
             }));
-            if (!account.length) mostraProblema(scelte, 'Non ci sono account attivi da scegliere.');
+            if (!account.length) {
+                mostraProblema(scelte, tipo === SENZA_SCHEDA
+                    ? 'Tutti gli operatori attivi hanno inviato la scheda.' : 'Non ci sono account attivi da scegliere.');
+            }
         } catch (causa) {
             if (attuale()) mostraProblema(scelte, messaggioErrore(causa));
+        } finally {
+            if (attuale()) gruppo.removeAttribute('aria-busy');
         }
     };
+}
+
+function avviaModelloPromemoria(form) {
+    const { anno, trimestre, scadenza, datiRichiesti } = form.elements;
+    const messaggio = form.querySelector('[data-promemoria-messaggio]');
+    const oggetto = messaggio.querySelector('[data-promemoria-titolo]');
+    const testo = messaggio.querySelector('[data-promemoria-testo]');
+
+    function aggiornaMessaggio() {
+        const annoScelto = Number(anno.value);
+        const data = new Date(scadenza.value + 'T00:00:00Z');
+        const valido = Number.isInteger(annoScelto) && annoScelto >= 2000 && annoScelto <= 9999
+            && /^[1-4]$/.test(trimestre.value) && /^\d{4}-\d{2}-\d{2}$/.test(scadenza.value)
+            && !Number.isNaN(data.getTime());
+        messaggio.hidden = !valido;
+        if (!valido) {
+            oggetto.textContent = testo.textContent = '';
+            return null;
+        }
+        const periodo = `${trimestre.value}º trimestre ${annoScelto}`;
+        const modello = PROMEMORIA[datiRichiesti.value];
+        const titolo = `${modello.titolo} – ${periodo}`;
+        const contenuto = `Vi ricordiamo di ${modello.azione(periodo)} entro il ${FORMATO_SCADENZA.format(data)}.\n\n`
+            + 'Per assistenza, contattate il Banco.';
+        oggetto.textContent = titolo;
+        testo.textContent = contenuto;
+        return { titolo, contenuto };
+    }
+
+    function ripristinaPeriodo() {
+        const periodo = ultimoTrimestreConcluso();
+        anno.value = String(periodo.anno);
+        trimestre.value = String(periodo.trimestre);
+        aggiornaMessaggio();
+    }
+
+    /** I destinatari dipendono dai dati da ricordare: operatori per le schede, OPT per i conteggi. */
+    function aggiornaDestinatari() {
+        const { destinatari, scelta } = PROMEMORIA[datiRichiesti.value];
+        const tipo = form.elements.destinatariTipo;
+        tipo.replaceChildren(...destinatari.map(([valore, nome]) => new Option(nome, valore)));
+        tipo.value = destinatari[0][0];
+        form.querySelector('[data-gruppo-titolo]').textContent = scelta;
+        tipo.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+
+    for (const campo of [anno, trimestre, scadenza]) campo.addEventListener('input', aggiornaMessaggio);
+    datiRichiesti.addEventListener('change', () => {
+        aggiornaDestinatari();
+        aggiornaMessaggio();
+    });
+    // Cambiando trimestre cambia anche chi non ha ancora inviato la scheda.
+    for (const campo of [anno, trimestre]) {
+        campo.addEventListener('change', () => {
+            if (form.elements.destinatariTipo.value === SENZA_SCHEDA) {
+                form.elements.destinatariTipo.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+        });
+    }
+    ripristinaPeriodo();
+    return { aggiornaMessaggio, ripristinaPeriodo, aggiornaDestinatari };
 }
 
 /**
  * Tutti i campi viaggiano in una sola parte JSON, «dati», con la stessa forma dell'invio senza allegati: anche un
  * gruppo di 1000 account resta una parte sola. Ogni file è una parte «files».
  */
-function datiModulo(form) {
-    const gruppo = form.querySelector('[data-destinatari]');
+function datiModulo(form, messaggio, files) {
+    const destinatariTipo = form.elements.destinatariTipo.value;
     const dati = {
-        titolo: form.elements.titolo.value,
-        contenuto: form.elements.contenuto.value,
-        destinatariTipo: form.elements.destinatariTipo.value,
-        gruppo: gruppo.disabled ? null
-            : [...gruppo.querySelectorAll('input[name="gruppo"]:checked')].map(scelta => scelta.value)
+        ...messaggio,
+        destinatariTipo: destinatariTipo === SENZA_SCHEDA ? 'GRUPPO_OPERATORI' : destinatariTipo,
+        gruppo: TIPI_GRUPPO.has(destinatariTipo)
+            ? [...form.querySelectorAll('[data-destinatari] input[name="gruppo"]:checked')].map(scelta => scelta.value)
+            : null
     };
     const corpo = new FormData();
     corpo.append('dati', new Blob([JSON.stringify(dati)], { type: 'application/json' }));
-    for (const file of form.elements.files.files) corpo.append('files', file, file.name);
+    for (const file of files) corpo.append('files', file, file.name);
     return corpo;
 }
 
-async function inviaComunicazione(form, { esito, bottone, aggiornaGruppo, elenco }) {
+async function inviaComunicazione(form, { esito, campi, modello, aggiornaGruppo, elenco }) {
+    if (campi.disabled) return;
     pulisciErrori(form);
-    const problema = problemaAllegati(form.elements.files.files);
+    esito.textContent = '';
+    const messaggio = modello ? modello.aggiornaMessaggio()
+        : { titolo: form.elements.titolo.value, contenuto: form.elements.contenuto.value };
+    if (!messaggio) return;
+    const files = form.elements.files?.files ?? [];
+    const problema = problemaAllegati(files);
     if (problema) {
         mostraErrori(form, { files: problema });
         return;
     }
-    const corpo = datiModulo(form);
-    bottone.disabled = true;
+    const corpo = datiModulo(form, messaggio, files);
+    campi.disabled = true;
     esito.textContent = 'Invio in corso…';
     try {
-        const { headerName, token } = await api('/api/auth/csrf');
-        const risposta = await fetch('/api/comunicazioni', {
-            method: 'POST', headers: { Accept: 'application/json', [headerName]: token }, body: corpo
-        });
-        const dati = await risposta.json().catch(() => null);
-        if (!risposta.ok) throw new ErroreHttp(risposta.status, dati);
+        const dati = await api('/api/comunicazioni', { method: 'POST', body: corpo });
         form.reset();
+        modello?.ripristinaPeriodo();
+        modello?.aggiornaDestinatari();
         await aggiornaGruppo();
         esito.textContent = dati.destinatari === 1
             ? 'Comunicazione inviata a 1 destinatario.'
@@ -139,7 +237,7 @@ async function inviaComunicazione(form, { esito, bottone, aggiornaGruppo, elenco
         esito.textContent = messaggioErrore(causa);
         mostraErrori(form, causa.campi ?? {});
     } finally {
-        bottone.disabled = false;
+        campi.disabled = false;
     }
 }
 
@@ -147,11 +245,12 @@ async function inviaComunicazione(form, { esito, bottone, aggiornaGruppo, elenco
  * Il modulo arriva disattivato dalla pagina: il gestore di invio viene agganciato per primo, così il browser non
  * usa mai l'invio predefinito, e i campi si attivano solo quando tutto è pronto.
  */
-function avviaModulo(form, elenco) {
+function avviaModulo(form, elenco, modello) {
     const campi = form.querySelector('fieldset.campi-form');
     const parti = {
-        esito: form.querySelector('.picus-esito'),
-        bottone: form.querySelector('button[type="submit"]'),
+        esito: form.querySelector('.form-submit .picus-esito'),
+        campi,
+        modello,
         aggiornaGruppo: creaScelteGruppo(form),
         elenco
     };
@@ -160,13 +259,6 @@ function avviaModulo(form, elenco) {
         inviaComunicazione(form, parti);
     });
     form.elements.destinatariTipo.addEventListener('change', parti.aggiornaGruppo);
-    form.querySelector('[data-modello-scadenza]')?.addEventListener('click', () => {
-        form.elements.titolo.value = MODELLO_SCADENZA.titolo;
-        form.elements.contenuto.value = MODELLO_SCADENZA.contenuto;
-        form.elements.destinatariTipo.value = MODELLO_SCADENZA.destinatariTipo;
-        parti.aggiornaGruppo();
-        form.elements.contenuto.focus();
-    });
     parti.aggiornaGruppo();
     campi.disabled = false;
     parti.esito.textContent = '';
@@ -177,10 +269,20 @@ function avviaModulo(form, elenco) {
 const contenitore = document.getElementById('messaggi');
 if (contenitore) {
     const banco = document.body.dataset.area === 'banco';
-    const elenco = new ElencoComunicazioni(contenitore, { banco });
-    elenco.carica();
+    const elenco = new ElencoComunicazioni(contenitore, { banco, genere: banco ? 'comunicazioni' : '' });
+    const contenitorePromemoria = document.getElementById('promemoria-inviati');
+    const elencoPromemoria = contenitorePromemoria
+        && new ElencoComunicazioni(contenitorePromemoria, { banco, genere: 'promemoria' });
+    const elenchi = [elenco, elencoPromemoria].filter(Boolean);
+    for (const voce of elenchi) void voce.carica();
     // Chi apre la sezione vede subito anche le comunicazioni arrivate dopo il caricamento della pagina.
-    document.querySelector('.area-nav a[href="#comunicazioni"]')?.addEventListener('click', () => elenco.carica());
-    const form = document.getElementById('comunicazione');
-    if (banco && form) avviaModulo(form, elenco);
+    document.querySelector('.area-nav a[href="#comunicazioni"]')?.addEventListener('click', () => {
+        for (const voce of elenchi) void voce.carica();
+    });
+    if (banco) {
+        const form = document.getElementById('comunicazione');
+        const promemoria = document.getElementById('comunicazione-promemoria');
+        if (form) avviaModulo(form, elenco);
+        if (promemoria) avviaModulo(promemoria, elencoPromemoria ?? elenco, avviaModelloPromemoria(promemoria));
+    }
 }

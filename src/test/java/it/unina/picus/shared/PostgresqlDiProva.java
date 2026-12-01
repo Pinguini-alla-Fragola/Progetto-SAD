@@ -3,7 +3,10 @@ package it.unina.picus.shared;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
 import org.testcontainers.postgresql.PostgreSQLContainer;
+
+import it.unina.picus.utenze.interno.applicazione.Geocodificatore;
 
 /**
  * PostgreSQL 17 avviato in Docker con Testcontainers per i test di integrazione.
@@ -23,5 +26,15 @@ public class PostgresqlDiProva {
     @ServiceConnection
     PostgreSQLContainer postgresql() {
         return new PostgreSQLContainer(IMMAGINE);
+    }
+
+    /**
+     * Le prove non chiamano mai il servizio di localizzazione vero: rispondono solo gli indirizzi di
+     * {@link GeocodificatoreDiProva}.
+     */
+    @Bean
+    @Primary
+    Geocodificatore geocodificatoreDiProva() {
+        return new GeocodificatoreDiProva();
     }
 }

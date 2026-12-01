@@ -14,6 +14,15 @@ spring:
       max-request-size: 26MB
       # Lettura al momento dell'uso: un file troppo grande diventa un errore sul campo, non una pagina di errore.
       resolve-lazily: true
+  web:
+    resources:
+      cache:
+        # Senza una politica esplicita le risorse statiche ereditano "no-store" dagli header di sicurezza
+        # e vengono riscaricate per intero a ogni pagina. I moduli JS non hanno nomi con hash, quindi
+        # il browser li conserva ma li riconvalida (304 grazie a Last-Modified) prima di usarli.
+        cachecontrol:
+          no-cache: true
+        use-last-modified: true
   jpa:
     open-in-view: false
     hibernate:
@@ -34,6 +43,10 @@ spring:
             enable: true
 
 server:
+  compression:
+    enabled: true
+    min-response-size: 1KB
+    mime-types: text/html,text/css,text/javascript,application/javascript,application/json,image/svg+xml
   tomcat:
     # Il modulo delle comunicazioni (#141) ha una parte con i campi più una per file (al massimo 5): con 10 un file
     # in più riceve ancora il messaggio sul numero di allegati, e nessuna richiesta può arrivare con centinaia di parti.

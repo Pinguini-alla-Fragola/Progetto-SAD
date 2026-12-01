@@ -15,10 +15,15 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.net.URI;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Espone gli endpoint REST del modulo Catalogo per consultazione e gestione delle misure persistenti.
@@ -74,6 +79,26 @@ public class CatalogoController {
      * @return dettaglio della misura trovata
      * @throws MisuraNonTrovataException se l'identificativo non corrisponde ad alcuna misura
      */
+    /** Limite di misure per consultazione in blocco. */
+    private static final int MASSIMO_MISURE_IN_BLOCCO = 200;
+
+    /**
+     * Restituisce in una sola richiesta più misure, anche disattivate, per consultazione storica.
+     * Gli identificativi sconosciuti sono omessi.
+     *
+     * @param attore identità autenticata corrente
+     * @param ids identificativi stabili delle misure
+     * @return misure trovate, nell'ordine richiesto
+     */
+    @GetMapping(value = "/misure", params = "ids")
+    public List<Misura> consultaMisure(IdentitaAutenticata attore, @RequestParam List<Long> ids) {
+        if (ids.size() > MASSIMO_MISURE_IN_BLOCCO) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Troppe misure in una sola consultazione");
+        }
+        var trovate = catalogo.cercaMisure(ids);
+        return ids.stream().distinct().map(trovate::get).filter(Objects::nonNull).toList();
+    }
+
     @GetMapping("/misure/{id}")
     public Misura consultaMisura(IdentitaAutenticata attore, @PathVariable long id) {
         return catalogo.cercaMisura(id).orElseThrow(MisuraNonTrovataException::new);

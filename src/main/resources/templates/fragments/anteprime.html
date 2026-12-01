@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head><title>Anteprime delle funzioni in arrivo</title></head>
+<body>
+<!--/* Anteprime di funzioni senza backend: visibili, disattivate e segnate «In arrivo». */-->
+<div th:fragment="impostazioniBanco" class="workspace-tabs" data-tabs>
+    <div class="tab-list" role="tablist" aria-label="Impostazioni">
+        <span class="tab-gruppo" role="presentation">Rendicontazione</span>
+        <button type="button" role="tab" id="impostazioni-tab-categorie" aria-controls="impostazioni-categorie" aria-selected="true" tabindex="0">Categorie</button>
+        <button type="button" role="tab" id="impostazioni-tab-rettifiche" aria-controls="impostazioni-rettifiche" aria-selected="false" tabindex="-1">Rettifiche</button>
+        <span class="tab-gruppo" role="presentation">Sicurezza</span>
+        <button type="button" role="tab" id="impostazioni-tab-sicurezza" aria-controls="impostazioni-sicurezza" aria-selected="false" tabindex="-1">Accesso all’account</button>
+    </div>
+    <section class="anteprima" id="impostazioni-categorie" role="tabpanel" aria-labelledby="impostazioni-tab-categorie" tabindex="0" data-funzione-inattiva>
+        <header class="vista-testata"><h2>Categorie della scheda <span class="badge-anteprima">In arrivo</span></h2></header>
+        <div class="impostazione">
+            <div class="impostazione-testo"><h3>Versioni</h3><p>Ogni trimestre usa una versione pubblicata.</p></div>
+            <div class="report-table-wrap">
+                <table class="report-table">
+                    <thead><tr><th scope="col">Versione</th><th scope="col">Stato</th><th scope="col">Trimestre</th></tr></thead>
+                    <tbody><tr><td colspan="3">Nessuna versione.</td></tr></tbody>
+                </table>
+            </div>
+        </div>
+        <div class="impostazione">
+            <div class="impostazione-testo"><h3>Nuova categoria</h3><p>Resta in bozza finché non la pubblichi.</p></div>
+            <div class="modulo-campi modulo-campi-uno">
+                <label class="campo">Nome<input class="form-control" type="text" name="nomeCategoria" disabled></label>
+                <label class="campo">Descrizione<textarea class="form-control" name="descrizioneCategoria" rows="2" disabled></textarea></label>
+                <div><button class="btn btn-primary" type="button" disabled>Salva bozza</button></div>
+            </div>
+        </div>
+        <div class="impostazione">
+            <div class="impostazione-testo"><h3>Pubblicazione</h3><p>Scegli da quale trimestre vale.</p></div>
+            <div class="modulo-campi">
+                <label class="campo campo-esteso">Versione<select class="form-control" name="versione" disabled><option value="">Seleziona</option></select></label>
+                <label class="campo">Trimestre<select class="form-control" name="trimestre" disabled>
+                    <option value="">Seleziona</option>
+                    <option value="1">1º trimestre</option><option value="2">2º trimestre</option>
+                    <option value="3">3º trimestre</option><option value="4">4º trimestre</option>
+                </select></label>
+                <label class="campo">Anno<input class="form-control" type="number" name="anno" disabled></label>
+                <div class="campo-esteso"><button class="btn btn-primary" type="button" disabled>Pubblica</button></div>
+            </div>
+        </div>
+    </section>
+    <section class="anteprima" id="impostazioni-rettifiche" role="tabpanel" aria-labelledby="impostazioni-tab-rettifiche" tabindex="0" hidden data-funzione-inattiva>
+        <header class="vista-testata"><h2>Rettifiche <span class="badge-anteprima">In arrivo</span></h2></header>
+        <div class="impostazione">
+            <div class="impostazione-testo"><h3>Finestra di rettifica</h3><p>Fino a quando si può correggere un invio.</p></div>
+            <div class="modulo-campi">
+                <label class="campo">Tipo di invio<select class="form-control" name="tipoInvio" disabled>
+                    <option value="schede">Schede operatori</option><option value="conteggi">Conteggi OPT</option>
+                </select></label>
+                <label class="campo">Scadenza<input class="form-control" type="date" name="scadenza" disabled></label>
+                <label class="picus-check interruttore campo-esteso"><input type="checkbox" name="abilitate" disabled><span>Abilita le rettifiche</span></label>
+                <div class="campo-esteso"><button class="btn btn-primary" type="button" disabled>Salva</button></div>
+            </div>
+        </div>
+    </section>
+    <section id="impostazioni-sicurezza" role="tabpanel" aria-labelledby="impostazioni-tab-sicurezza" tabindex="0" hidden>
+        <header class="vista-testata"><h2>Accesso all’account</h2></header>
+        <section th:replace="~{fragments/anteprime :: sicurezzaAccount}"></section>
+    </section>
+</div>
+
+<div th:fragment="profiloOpt(utente, profilo, comune)" class="workspace-tabs" data-tabs>
+    <div class="tab-list" role="tablist" aria-label="Profilo">
+        <span class="tab-gruppo" role="presentation">Organizzazione</span>
+        <button type="button" role="tab" id="profilo-tab-dati" aria-controls="profilo-dati" aria-selected="true" tabindex="0">Dati e sede</button>
+        <button type="button" role="tab" id="profilo-tab-referente" aria-controls="profilo-referente" aria-selected="false" tabindex="-1">Referente</button>
+        <span class="tab-gruppo" role="presentation">Sicurezza</span>
+        <button type="button" role="tab" id="profilo-tab-sicurezza" aria-controls="profilo-sicurezza" aria-selected="false" tabindex="-1">Accesso all’account</button>
+    </div>
+    <section id="profilo-dati" role="tabpanel" aria-labelledby="profilo-tab-dati" tabindex="0">
+        <!-- La foto è il segno dell'organizzazione: si cambia toccandola, accanto al nome, come sulla mappa del Banco. -->
+        <form id="modulo-foto-opt" class="profilo-copertina" novalidate th:if="${utente != null}">
+            <label class="profilo-foto-anteprima" th:if="${profilo != null}" title="Cambia foto profilo">
+                <img alt="Foto profilo attuale" width="96" height="96" hidden>
+                <svg class="icon profilo-foto-vuota" aria-hidden="true"><use href="/img/icons.svg#people"></use></svg>
+                <span class="profilo-foto-modifica" aria-hidden="true"><svg class="icon"><use href="/img/icons.svg#camera"></use></svg></span>
+                <input class="sr-only" id="foto-opt-file" type="file" name="foto" accept="image/png,image/jpeg" aria-label="Cambia foto profilo">
+            </label>
+            <span class="profilo-segno" th:if="${profilo == null}"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#building"></use></svg></span>
+            <div class="profilo-copertina-testi">
+                <h2 th:text="${utente.nomeVisualizzato}"></h2>
+                <p>Organizzazione partner<th:block th:if="${profilo != null}"> · <span th:text="${profilo.codiceStruttura}"></span></th:block></p>
+                <th:block th:if="${profilo != null}">
+                    <div class="profilo-foto-azioni">
+                        <label class="btn btn-secondary btn-sm" for="foto-opt-file"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#camera"></use></svg><span>Cambia foto</span></label>
+                        <button class="btn btn-ghost btn-sm" type="button" data-rimuovi-foto hidden>Rimuovi foto</button>
+                    </div>
+                    <p class="profilo-foto-nota">La foto è la tua icona sulla mappa del Banco. PNG o JPEG fino a 2 MB, ritagliata al centro.</p>
+                    <p class="picus-esito" role="status" aria-live="polite"></p>
+                </th:block>
+            </div>
+        </form>
+        <div class="impostazione" th:if="${profilo != null}">
+            <div class="impostazione-testo"><h3>Dati dell’organizzazione</h3><p>Li gestisce il Banco: per correggerli contattalo.</p></div>
+            <dl class="profilo-dati">
+                <div><dt>Codice struttura</dt><dd th:text="${profilo.codiceStruttura}"></dd></div>
+                <div th:if="${profilo.codiceFiscale != null}"><dt>Codice fiscale</dt><dd th:text="${profilo.codiceFiscale}"></dd></div>
+                <div><dt>Email di accesso</dt><dd th:text="${profilo.email}"></dd></div>
+                <div th:if="${comune != null}"><dt>Comune</dt><dd th:text="${comune}"></dd></div>
+            </dl>
+        </div>
+        <div class="impostazione" th:if="${comune != null}">
+            <div class="impostazione-testo"><h3>Sede</h3><p>Il Banco vede la tua organizzazione sulla mappa degli erogatori, in questo punto.</p></div>
+            <form id="modulo-sede-opt" class="modulo-campi modulo-campi-uno" novalidate th:attr="data-opt-id=${utente != null ? utente.id : ''}">
+                <label class="campo">Via e numero civico<input class="form-control" type="text" name="indirizzo"
+                       minlength="5" maxlength="160" autocomplete="street-address" placeholder="Per esempio: Via Roma 12" required></label>
+                <div><button class="btn btn-primary" type="submit">Salva sede</button></div>
+                <p class="picus-esito" role="status" aria-live="polite"></p>
+            </form>
+        </div>
+    </section>
+    <section class="anteprima" id="profilo-referente" role="tabpanel" aria-labelledby="profilo-tab-referente" tabindex="0" hidden data-funzione-inattiva>
+        <header class="vista-testata"><h2>Referente <span class="badge-anteprima">In arrivo</span></h2></header>
+        <div class="impostazione">
+            <div class="impostazione-testo"><h3>Persona di riferimento</h3><p>Chi il Banco può contattare.</p></div>
+            <div class="modulo-campi modulo-campi-uno">
+                <label class="campo">Nome e cognome<input class="form-control" type="text" name="referente" disabled></label>
+                <div><button class="btn btn-primary" type="button" disabled>Salva</button></div>
+            </div>
+        </div>
+    </section>
+    <section id="profilo-sicurezza" role="tabpanel" aria-labelledby="profilo-tab-sicurezza" tabindex="0" hidden>
+        <header class="vista-testata"><h2>Accesso all’account</h2></header>
+        <section th:replace="~{fragments/anteprime :: sicurezzaAccount}"></section>
+    </section>
+</div>
+
+<section th:fragment="archivioEsiti" class="funzione-panel anteprima" data-funzione-inattiva>
+    <div class="funzione-filtri">
+        <label class="campo">Cerca<input class="form-control" type="search" name="ricercaArchivio" placeholder="Misura o organizzazione" disabled></label>
+        <label class="campo">Esito<select class="form-control" name="esitoArchivio" disabled>
+            <option value="">Tutti</option><option value="CONFERMATA">Confermata</option>
+            <option value="RIFIUTATA">Rifiutata</option><option value="ANNULLATA">Annullata</option>
+        </select></label>
+        <label class="campo">Da<input class="form-control" type="date" name="archivioDa" disabled></label>
+        <label class="campo">A<input class="form-control" type="date" name="archivioA" disabled></label>
+        <button class="btn btn-secondary" type="button" disabled>Cerca</button>
+    </div>
+    <div class="report-table-wrap">
+        <table class="report-table">
+            <thead><tr><th scope="col">Misura</th><th scope="col">Organizzazione</th><th scope="col">Esito</th><th scope="col">Data</th></tr></thead>
+            <tbody><tr><td colspan="4">Nessun esito.</td></tr></tbody>
+        </table>
+    </div>
+</section>
+
+<section th:fragment="calendarioOpt" class="funzione-panel anteprima" data-funzione-inattiva>
+    <h3>Fasce di disponibilità <span class="badge-anteprima">In arrivo</span></h3>
+    <div class="report-table-wrap">
+        <table class="report-table">
+            <thead><tr><th scope="col">Giorno</th><th scope="col">Orario</th><th scope="col">Cadenza</th><th scope="col">Modalità</th></tr></thead>
+            <tbody><tr><td colspan="4">Nessuna fascia.</td></tr></tbody>
+        </table>
+    </div>
+    <h3>Aggiungi fascia</h3>
+    <div class="funzione-griglia funzione-pianificazione">
+        <label class="campo">Cadenza<select class="form-control" name="cadenza" disabled>
+            <option value="giornaliera">Giornaliera</option><option value="settimanale" selected>Settimanale</option>
+            <option value="mensile">Mensile</option><option value="trimestrale">Trimestrale</option>
+        </select></label>
+        <label class="campo" data-giorno-settimanale>Giorno<select class="form-control" name="giorno" disabled>
+            <option value="">Seleziona</option><option value="1">Lunedì</option><option value="2">Martedì</option>
+            <option value="3">Mercoledì</option><option value="4">Giovedì</option>
+            <option value="5">Venerdì</option><option value="6">Sabato</option><option value="7">Domenica</option>
+        </select></label>
+        <label class="campo" data-data-ricorrenza>Dal giorno<input class="form-control" type="date" name="dataInizio" disabled></label>
+        <label class="campo">Dalle<input class="form-control" type="time" name="inizio" disabled></label>
+        <label class="campo">Alle<input class="form-control" type="time" name="fine" disabled></label>
+        <label class="campo">Modalità<select class="form-control" name="modalita" disabled><option value="IN_PRESENZA">In presenza</option></select></label>
+    </div>
+    <div class="funzione-azioni"><button class="btn btn-primary" type="button" disabled>Salva fascia</button></div>
+</section>
+
+<section th:fragment="calendarioBanco" class="funzione-panel anteprima" data-funzione-inattiva>
+    <h4>Disponibilità dell’OPT <span class="badge-anteprima">In arrivo</span></h4>
+    <p class="form-text">Inserisci data e ora qui sotto.</p>
+</section>
+
+<div th:fragment="ritiroRichiesta" class="funzione-azioni anteprima" data-funzione-inattiva>
+    <button type="button" class="btn btn-secondary btn-sm" disabled>Ritira contatto</button>
+    <span class="badge-anteprima">In arrivo</span>
+</div>
+
+<section th:fragment="proposteAppuntamento(banco)" class="funzione-panel anteprima" data-funzione-inattiva>
+    <h3>Proposte di appuntamento <span class="badge-anteprima">In arrivo</span></h3>
+    <div th:if="${banco}" class="funzione-griglia">
+        <label class="campo">Modalità<select class="form-control" name="modalitaProposta" disabled>
+            <option value="IN_PRESENZA">In presenza</option><option value="A_DISTANZA">A distanza</option>
+        </select></label>
+        <label class="campo">Data e ora<input class="form-control" type="datetime-local" name="dataProposta" disabled></label>
+        <label class="campo funzione-larga">Luogo o link<input class="form-control" type="text" name="luogoProposta" disabled></label>
+    </div>
+    <div class="funzione-azioni">
+        <button th:if="${banco}" type="button" class="btn btn-primary" disabled>Invia proposta</button>
+        <button th:unless="${banco}" type="button" class="btn btn-secondary" disabled>Rispondi</button>
+    </div>
+</section>
+
+<section th:fragment="sicurezzaAccount" class="impostazione anteprima" data-funzione-inattiva>
+    <div class="impostazione-testo"><h3>Passkey <span class="badge-anteprima">In arrivo</span></h3><p>Accedi con impronta, volto o PIN del dispositivo.</p></div>
+    <div><button class="btn btn-primary" type="button" disabled><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#shield"></use></svg>Aggiungi passkey</button></div>
+</section>
+
+<div th:fragment="rettificaTrimestrale" class="funzione-azioni anteprima" data-funzione-inattiva>
+    <button class="btn btn-secondary btn-sm" type="button" disabled>Correggi invio</button>
+    <span class="badge-anteprima">In arrivo</span>
+</div>
+</body>
+</html>

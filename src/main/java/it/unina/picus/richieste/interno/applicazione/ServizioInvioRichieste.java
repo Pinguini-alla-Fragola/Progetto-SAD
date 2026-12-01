@@ -17,10 +17,12 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.annotation.Isolation;
 
 import java.time.Clock;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import it.unina.picus.richieste.api.ConflittoRichiestaException;
 import it.unina.picus.richieste.api.RisorsaRichiesteNonTrovataException;
@@ -75,7 +77,12 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public RichiestaSintesi invia(IdentitaAutenticata attore, DatiInvio dati, UUID riferimentoInvio) {
         richiediRuolo(attore, RuoloUtente.OPT);
-        DatiInvio normalizzati = validaENormalizza(dati);
+        DatiInvio validati = validaENormalizza(dati);
+        var comuneCatalogo = catalogo.cercaComune(validati.comuneCodice());
+        DatiInvio normalizzati = comuneCatalogo
+                .map(comune -> new DatiInvio(validati.misuraId(), validati.tipoDestinatario(),
+                        comune.codice(), validati.description()))
+                .orElse(validati);
         var precedente = repository.cercaPerInvio(attore.accountId(), riferimentoInvio);
         if (precedente.isPresent()) {
             return confermaInvio(precedente.get(), normalizzati);
@@ -89,7 +96,7 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
             }
             errori.put("misuraId", ERRORE_MISURA);
         }
-        if (catalogo.cercaComune(normalizzati.comuneCodice()).isEmpty()) {
+        if (comuneCatalogo.isEmpty()) {
             errori.put("comuneCodice", "Seleziona un comune del catalogo");
         }
         if (!errori.isEmpty()) {
@@ -135,6 +142,16 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
     }
 
     @Override
+    public List<VoceCodaBanco> codaBancoConRiferimenti(IdentitaAutenticata attore) {
+        richiediRuolo(attore, RuoloUtente.BANCO);
+        List<RichiestaDiMisura> coda = repository.codaBanco();
+        Map<Long, String> nomiMisure = nomiMisure(coda);
+        return coda.stream()
+                .map(r -> new VoceCodaBanco(sintesi(r, nomiMisure), r.titolareId(), r.comuneCodice()))
+                .toList();
+    }
+
+    @Override
     public RichiestaDettaglio consultaRichiesta(IdentitaAutenticata attore, UUID richiestaId) {
         richiediIdentita(attore);
         if (richiestaId == null) {
@@ -142,22 +159,64 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
         }
         var richiesta = repository.cercaPerId(richiestaId)
                 .orElseThrow(() -> new RisorsaRichiesteNonTrovataException());
+        ControlloAccesso.richiedi(consultabile(attore, richiesta), "Accesso alla richiesta non consentito");
+        return dettaglio(attore, richiesta, new HashMap<>());
+    }
+
+    /** Limite di pratiche per consultazione in blocco, pari al massimo di avvisi mostrati insieme. */
+    static final int MASSIMO_CONSULTAZIONE_IN_BLOCCO = 200;
+
+    @Override
+    public List<RichiestaDettaglio> consultaRichieste(IdentitaAutenticata attore, Collection<UUID> richiestaIds) {
+        richiediIdentita(attore);
+        List<UUID> ordinati = richiestaIds == null ? List.of()
+                : richiestaIds.stream().filter(Objects::nonNull).distinct().toList();
+        if (ordinati.size() > MASSIMO_CONSULTAZIONE_IN_BLOCCO) {
+            throw new DatiRichiestaNonValidiException(Map.of("ids", "Troppe richieste in una sola consultazione"));
+        }
+        if (ordinati.isEmpty()) {
+            return List.of();
+        }
+        Map<UUID, RichiestaDiMisura> trovate = new HashMap<>();
+        repository.cercaPerIds(ordinati).forEach(r -> trovate.put(r.id(), r));
+        List<RichiestaDiMisura> consultabili = ordinati.stream().map(trovate::get)
+                .filter(r -> r != null && consultabile(attore, r)).toList();
+        Map<Long, String> nomiMisure = nomiMisure(consultabili);
+        return consultabili.stream().map(r -> dettaglio(attore, r, nomiMisure)).toList();
+    }
+
+    private static boolean consultabile(IdentitaAutenticata attore, RichiestaDiMisura richiesta) {
         boolean banco = attore.ruolo() == RuoloUtente.BANCO;
         boolean titolare = attore.ruolo() == RuoloUtente.OPT
                 && attore.accountId().equals(richiesta.titolareId());
         boolean assegnato = (attore.ruolo() == RuoloUtente.OPT || attore.ruolo() == RuoloUtente.OPERATORE)
                 && attore.accountId().equals(richiesta.erogatoreId());
-        ControlloAccesso.richiedi(banco || titolare || assegnato, "Accesso alla richiesta non consentito");
-        return new RichiestaDettaglio(sintesi(richiesta, new HashMap<>()),
-                banco || titolare ? richiesta.titolareId() : null,
+        return banco || titolare || assegnato;
+    }
+
+    private RichiestaDettaglio dettaglio(IdentitaAutenticata attore, RichiestaDiMisura richiesta,
+            Map<Long, String> nomiMisure) {
+        boolean riservati = attore.ruolo() == RuoloUtente.BANCO
+                || (attore.ruolo() == RuoloUtente.OPT && attore.accountId().equals(richiesta.titolareId()));
+        return new RichiestaDettaglio(sintesi(richiesta, nomiMisure),
+                riservati ? richiesta.titolareId() : null,
                 richiesta.tipoDestinatario(), richiesta.comuneCodice(),
-                banco || titolare ? richiesta.description() : null,
-                richiesta.erogatoreId(), richiesta.accordo());
+                riservati ? richiesta.description() : null,
+                richiesta.erogatoreId(), richiesta.accordo(),
+                riservati ? richiesta.motivoAnnullamento() : null, richiesta.statoPrimaAnnullamento(), null);
     }
 
     private List<RichiestaSintesi> sintesi(List<RichiestaDiMisura> richieste) {
-        Map<Long, String> nomiMisure = new HashMap<>();
+        Map<Long, String> nomiMisure = nomiMisure(richieste);
         return richieste.stream().map(r -> sintesi(r, nomiMisure)).toList();
+    }
+
+    /** Legge in blocco i nomi delle misure citate, invece di una lettura per ogni misura distinta. */
+    private Map<Long, String> nomiMisure(List<RichiestaDiMisura> richieste) {
+        Map<Long, String> nomi = new HashMap<>();
+        catalogo.cercaMisure(richieste.stream().map(RichiestaDiMisura::misuraId).toList())
+                .forEach((id, misura) -> nomi.put(id, misura.dati().nome()));
+        return nomi;
     }
 
     private RichiestaSintesi sintesi(RichiestaDiMisura richiesta, Map<Long, String> nomiMisure) {

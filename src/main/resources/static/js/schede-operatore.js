@@ -1,423 +1,426 @@
-import { api } from './area-client.js';
+import { api, ErroreHttp } from './area-client.js';
 import { renderList, listRow } from './list-view.js';
+import { ultimoTrimestreConcluso } from './periodo-monitoraggio.js';
+import { recordScheda } from './scheda-dettaglio.js';
+import { el } from './dom.js';
+import { mostraEsito, pulisciErroriForm, mostraErroreSuControllo } from './esiti-form.js';
 
-const PERCORSO = '/api/monitoraggio/schede-operatore';
-const MASSIMO_CONTEGGIO = 9_223_372_036_854_775_807n;
+const MASSIMO_CONTEGGIO_SCHEDA = 9_223_372_036_854_775_807n;
 
-const MESSAGGI = {
-    conteggioNonValido: 'Il conteggio deve essere un numero intero maggiore o uguale a 0.',
-    conteggioTroppoGrande: 'Il conteggio supera il valore massimo consentito (9223372036854775807).',
-    voceMancante: 'Seleziona la voce di ogni conteggio.',
-    oreCostoMancanti: 'Ore lavorate e costo orario lordo sono obbligatori.',
-    moduloInCaricamento: 'Caricamento delle categorie in corso.',
-    nessunaCategoria: 'Per il trimestre selezionato non risultano categorie. Inserisci il codice della voce.',
-    invioNonDisponibile: 'Non è possibile inviare la scheda: le categorie del trimestre non sono state caricate.',
-    invioRiuscito: 'Scheda inviata.',
-    listaInCaricamento: 'Caricamento delle schede in corso.',
-    listaVuota: 'Nessuna scheda inviata.',
-    dettaglioInCaricamento: 'Caricamento del dettaglio in corso.',
-    dettaglioSenzaConteggi: 'La scheda non contiene conteggi.'
-};
-
-function el(tag, text, className) {
-    const node = document.createElement(tag);
-    if (text != null) node.textContent = String(text);
-    if (className) node.className = className;
-    return node;
-}
-
-function voceRipetuta(voce) {
-    return `La voce «${voce}» è presente più volte.`;
-}
-
-function messaggio(err) {
-    const dettagli = Object.values(err.campi || {}).join(' ');
-    const base = err.stato === 409 && err.messaggioServer ? err.messaggioServer : err.message;
-    return dettagli ? `${base} ${dettagli}` : base;
-}
-
-function estraiCategorie(configurazione) {
-    const lista = Array.isArray(configurazione) ? configurazione
-        : configurazione?.categorie ?? configurazione?.voci ?? [];
-    return lista.filter(c => c?.codice).map(c => ({ codice: c.codice, descrizione: c.descrizione || c.codice }));
-}
-
-function decodificaDettaglio(testo) {
-    const token = /"(?:[^"\\]|\\[\s\S])*"|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/g;
-    return JSON.parse(testo.replace(token, t => t.startsWith('"') ? t : '"' + t + '"'));
-}
-
-function testoOpzionale(valore) {
-    const t = String(valore ?? '').trim();
-    return t === '' ? null : t;
-}
-
-function numero(valore) {
-    const t = String(valore ?? '').trim().replace(',', '.');
-    return t === '' || Number.isNaN(Number(t)) ? null : Number(t);
-}
-
+/**
+ * Normalizza e valida un conteggio intero non negativo fino a Long.MAX_VALUE (#172, #179)
+ * evitando perdita di precisione oltre Number.MAX_SAFE_INTEGER.
+ */
 export function valoreConteggioScheda(testo) {
-    if (!/^[0-9]{1,19}$/.test(testo)) {
-        throw new Error(MESSAGGI.conteggioNonValido);
+    const pulito = String(testo ?? '').trim();
+    if (!/^[0-9]{1,19}$/.test(pulito)) {
+        throw new Error('Inserisci un conteggio intero non negativo');
     }
-    const valore = BigInt(testo);
-    if (valore > MASSIMO_CONTEGGIO) {
-        throw new Error(MESSAGGI.conteggioTroppoGrande);
+    const valore = BigInt(pulito);
+    if (valore > MASSIMO_CONTEGGIO_SCHEDA) {
+        throw new Error('Il conteggio supera il valore massimo consentito (9223372036854775807)');
     }
-    return valore.toString();
+    return valore <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(valore) : valore.toString();
 }
 
-function serializzaSchedaJson(datiBase, conteggiExact) {
-    const base = JSON.stringify(datiBase);
-    const vociJson = Object.entries(conteggiExact)
-        .map(([k, v]) => `${JSON.stringify(k)}:${v}`)
+/**
+ * Normalizza e valida un decimale non negativo entro 13 cifre intere e 6 decimali
+ * conservandolo come testo esatto per evitare perdita di precisione in IEEE-754.
+ */
+export function normalizzaDecimaleScheda(testo, etichetta) {
+    const pulito = String(testo ?? '').trim().replace(',', '.');
+    if (!/^[0-9]+(?:\.[0-9]+)?$/.test(pulito)) {
+        throw new Error(`Usa un numero non negativo valido per ${etichetta}`);
+    }
+    const [interaGrezza, decimale = ''] = pulito.split('.');
+    const intera = interaGrezza.replace(/^0+(?=[0-9])/, '');
+    const cifreIntere = intera === '0' ? 0 : intera.length;
+    if (cifreIntere > 13 || decimale.length > 6) {
+        throw new Error('Usa un numero non negativo con al massimo 13 cifre intere e 6 decimali');
+    }
+    return pulito.includes('.') ? `${intera}.${decimale}` : intera;
+}
+
+/**
+ * Serializza l'oggetto di invio preservando i token numerici esatti per {@code ore} e
+ * {@code costoOrarioLordo}, lasciando a {@code JSON.stringify} la serializzazione dei campi restanti.
+ */
+export function serializzaInvioScheda(dati) {
+    const campiBase = JSON.stringify({
+        nome: dati.nome,
+        cognome: dati.cognome,
+        luogoNascita: dati.luogoNascita,
+        dataNascita: dati.dataNascita,
+        codiceFiscale: dati.codiceFiscale,
+        qualifica: dati.qualifica,
+        tipologiaContratto: dati.tipologiaContratto,
+        areaLivello: dati.areaLivello
+    });
+    const vociJson = Object.entries(dati.conteggi || {})
+        .map(([codice, valore]) => {
+            const token = (typeof valore === 'number' && Number.isSafeInteger(valore) && valore >= 0)
+                ? String(valore)
+                : (typeof valore === 'string' && /^[0-9]+$/.test(valore) ? valore : JSON.stringify(valore));
+            return `${JSON.stringify(codice)}:${token}`;
+        })
         .join(',');
-    return `${base.slice(0, -1)},"conteggi":{${vociJson}}}`;
+    return `${campiBase.slice(0, -1)},"ore":${dati.ore},"costoOrarioLordo":${dati.costoOrarioLordo},"conteggi":{${vociJson}}}`;
 }
 
-function renderDettaglio(contenitore, scheda) {
-    contenitore.replaceChildren();
-    const dati = scheda?.dati || {};
-    const dl = el('dl', null, 'picus-dati');
-    const campi = [
-        ['Nome', dati.nome], ['Cognome', dati.cognome], ['Codice fiscale', dati.codiceFiscale],
-        ['Luogo di nascita', dati.luogoNascita], ['Data di nascita', dati.dataNascita],
-        ['Qualifica', dati.qualifica], ['Tipologia contratto', dati.tipologiaContratto],
-        ['Area e livello', dati.areaLivello], ['Ore lavorate', dati.ore],
-        ['Costo orario lordo', dati.costoOrarioLordo != null ? `${dati.costoOrarioLordo} €` : null]
-    ];
-    for (const [etichetta, valore] of campi) {
-        if (valore == null || valore === '') continue;
-        dl.append(el('dt', etichetta), el('dd', valore));
-    }
-    contenitore.append(dl);
-    const voci = Object.entries(dati.conteggi || {}).sort(([a], [b]) => a.localeCompare(b, 'it'));
-    if (voci.length === 0) {
-        contenitore.append(el('p', MESSAGGI.dettaglioSenzaConteggi, 'picus-meta'));
-        return;
-    }
-    const wrap = el('div', null, 'report-table-wrap');
-    const table = el('table', null, 'report-table');
-    const head = el('tr');
-    for (const t of ['Voce', 'Conteggio dichiarato']) {
-        const th = el('th', t);
-        th.scope = 'col';
-        head.append(th);
-    }
-    const thead = el('thead');
-    thead.append(head);
-    const tbody = el('tbody');
-    for (const [voce, valore] of voci) {
-        const tr = el('tr');
-        tr.append(el('td', voce), el('td', valore));
-        tbody.append(tr);
-    }
-    table.append(thead, tbody);
-    wrap.append(table);
-    contenitore.append(wrap);
-}
-
+/** Collega compilazione e consultazione delle schede personali trimestrali dell'Operatore (#179). */
 export function initSchedeOperatore() {
     const form = document.getElementById('scheda');
-    if (!form || form.dataset.schedeOperatoreAttivo === 'true') return;
-    form.dataset.schedeOperatoreAttivo = 'true';
+    const vociContenitore = document.getElementById('voci-scheda');
+    const storicoEl = document.getElementById('schede-mie');
+    if (!form || !vociContenitore || !storicoEl) return;
+    if (form.dataset?.schedeOperatoreAttivo === 'true') return;
+    if (form.dataset) form.dataset.schedeOperatoreAttivo = 'true';
 
-    const contenitoreVoci = document.getElementById('voci-scheda');
-    const btnAggiungi = document.getElementById('altra-voce');
-    const avviso = document.getElementById('scheda-categorie-avviso');
-    const esito = form.querySelector('.form-submit .picus-esito');
+    const campiInvioFieldset = document.getElementById('scheda-campi-invio');
+    const infoConfigEl = document.getElementById('scheda-configurazione-info');
+    const esitoFormEl = document.getElementById('scheda-esito') || form.querySelector('.picus-esito');
+    const esitoStoricoEl = document.getElementById('schede-mie-esito');
+    const btnAggiornaStorico = document.getElementById('schede-mie-aggiorna');
     const submitBtn = form.querySelector('button[type="submit"]');
-    const lista = document.getElementById('schede-mie');
-    const esitoLista = document.getElementById('schede-mie-esito');
-    const btnAggiorna = document.getElementById('schede-mie-aggiorna');
+    const inputAnno = form.elements.anno;
+    const selectTrimestre = form.elements.trimestre;
 
-    let categorie = [];
-    let moduloDisponibile = false;
-    let invioInCorso = false;
+    if (document.body?.dataset?.skeleton === 'true') {
+        if (campiInvioFieldset) campiInvioFieldset.disabled = true;
+        if (inputAnno) inputAnno.disabled = true;
+        if (selectTrimestre) selectTrimestre.disabled = true;
+        if (btnAggiornaStorico) btnAggiornaStorico.disabled = true;
+        mostraEsito(esitoFormEl, 'Compilazione scheda trimestrale non disponibile nel profilo skeleton.');
+        mostraEsito(esitoStoricoEl, 'Storico schede non disponibile nel profilo skeleton.');
+        return;
+    }
+
+    const periodoIniziale = ultimoTrimestreConcluso();
+    if (inputAnno) inputAnno.value = String(periodoIniziale.anno);
+    if (selectTrimestre) selectTrimestre.value = String(periodoIniziale.trimestre);
+
+    let moduloCorrente = null;
+    let periodoModuloCaricato = '';
     let progressivoModulo = 0;
-    let progressivoLista = 0;
-    let idDettaglio = 0;
+    let progressivoStorico = 0;
+    let invioInCorso = false;
+    const dettagliCache = new Map();
 
-    const aggiornaStatoControlli = () => {
-        if (submitBtn) {
-            submitBtn.disabled = invioInCorso || !moduloDisponibile;
+    const leggiPeriodoForm = () => ({
+        annoRaw: String(inputAnno?.value ?? '').trim(),
+        trimestreRaw: String(selectTrimestre?.value ?? '').trim()
+    });
+
+    const renderVociCategorie = categorie => {
+        vociContenitore.replaceChildren();
+        if (!Array.isArray(categorie) || categorie.length === 0) {
+            vociContenitore.append(el(
+                'p',
+                'Per questo trimestre puoi inviare la scheda senza conteggi.',
+                'picus-meta'
+            ));
+            return;
         }
-        if (form.elements.anno) {
-            form.elements.anno.disabled = invioInCorso;
-        }
-        if (form.elements.trimestre) {
-            form.elements.trimestre.disabled = invioInCorso;
-        }
-    };
+        const ordinate = [...categorie].sort((a, b) => (a.ordine ?? 0) - (b.ordine ?? 0));
+        for (const cat of ordinate) {
+            const riga = el('div', null, 'count-row');
+            const infoBox = el('div');
+            infoBox.append(el('strong', cat.descrizione || cat.codice));
+            if (cat.definizione) infoBox.append(el('p', cat.definizione, 'picus-meta'));
 
-    const mostraAvviso = testo => {
-        avviso.textContent = testo || '';
-        avviso.hidden = !testo;
-    };
-
-    const aggiornaRimozione = () => {
-        const unica = contenitoreVoci.childElementCount <= 1;
-        for (const b of contenitoreVoci.querySelectorAll('.rimuovi-voce')) b.hidden = unica;
-    };
-
-    const creaCampoVoce = (valoreCorrente = '') => {
-        const label = el('label', null, 'campo');
-        label.append(el('span', 'Voce'));
-        if (categorie.length > 0) {
-            const select = el('select', null, 'form-control');
-            select.name = 'voce';
-            select.required = true;
-            const vuota = document.createElement('option');
-            vuota.value = '';
-            vuota.textContent = 'Seleziona una voce';
-            select.append(vuota);
-            for (const c of categorie) {
-                const opt = document.createElement('option');
-                opt.value = c.codice;
-                opt.textContent = c.descrizione;
-                select.append(opt);
-            }
-            select.value = categorie.some(c => c.codice === valoreCorrente) ? valoreCorrente : '';
-            label.append(select);
-        } else {
-            const input = el('input', null, 'form-control');
+            const labelVal = el('label', null, 'campo');
+            labelVal.append(el('span', `Conteggio per ${cat.descrizione || cat.codice}`, 'sr-only'));
+            const input = document.createElement('input');
+            input.className = 'form-control';
             input.type = 'text';
-            input.name = 'voce';
-            input.required = true;
-            input.maxLength = 64;
-            input.value = valoreCorrente;
-            label.append(input);
-        }
-        return label;
-    };
+            input.inputMode = 'numeric';
+            input.pattern = '[0-9]+';
+            input.placeholder = '0';
+            input.dataset.categoria = cat.codice;
+            input.name = `conteggio_${cat.codice}`;
+            labelVal.append(input);
 
-    const aggiungiRiga = () => {
-        const riga = el('div', null, 'count-row');
-        const labelVal = el('label', null, 'campo');
-        const input = el('input', null, 'form-control');
-        input.type = 'text';
-        input.name = 'valore';
-        input.inputMode = 'numeric';
-        input.pattern = '[0-9]+';
-        input.required = true;
-        labelVal.append(el('span', 'Conteggio'), input);
-        const rimuovi = el('button', 'Rimuovi', 'btn btn-secondary btn-sm rimuovi-voce');
-        rimuovi.type = 'button';
-        rimuovi.addEventListener('click', () => {
-            if (contenitoreVoci.childElementCount <= 1) return;
-            riga.remove();
-            aggiornaRimozione();
-        });
-        riga.append(creaCampoVoce(), labelVal, rimuovi);
-        contenitoreVoci.append(riga);
-        aggiornaRimozione();
-        return riga.querySelector('[name="voce"]');
-    };
-
-    const ripristinaRighe = () => {
-        contenitoreVoci.replaceChildren();
-        aggiungiRiga();
-    };
-
-    const aggiornaCampiVoce = () => {
-        for (const riga of contenitoreVoci.querySelectorAll('.count-row')) {
-            const attuale = riga.querySelector('[name="voce"]')?.value;
-            const vecchio = riga.querySelector('label');
-            vecchio.replaceWith(creaCampoVoce(attuale));
+            riga.append(infoBox, labelVal);
+            vociContenitore.append(riga);
         }
     };
 
-    const caricaModulo = async () => {
+    const sincronizzaCampiDaModulo = campiModulo => {
+        if (!Array.isArray(campiModulo)) return;
+        for (const campo of campiModulo) {
+            const controllo = form.elements?.[campo.nome];
+            if (controllo && 'required' in controllo) {
+                controllo.required = Boolean(campo.obbligatorio);
+            }
+        }
+    };
+
+    const caricaModuloPeriodo = async () => {
+        const { annoRaw, trimestreRaw } = leggiPeriodoForm();
         const richiesta = ++progressivoModulo;
-        const anno = form.elements.anno.value;
-        const trimestre = form.elements.trimestre.value;
-        if (!anno || !trimestre) return;
-        moduloDisponibile = false;
-        aggiornaStatoControlli();
-        mostraAvviso(MESSAGGI.moduloInCaricamento);
+        moduloCorrente = null;
+        periodoModuloCaricato = '';
+        pulisciErroriForm(form);
+        mostraEsito(esitoFormEl, '');
+
+        if (!/^[1-9][0-9]*$/.test(annoRaw) || !['1', '2', '3', '4'].includes(trimestreRaw)) {
+            if (campiInvioFieldset) campiInvioFieldset.disabled = true;
+            if (infoConfigEl) infoConfigEl.textContent = 'Indica anno positivo e trimestre da 1 a 4.';
+            vociContenitore.replaceChildren();
+            return false;
+        }
+
+        if (campiInvioFieldset) campiInvioFieldset.disabled = true;
+        if (infoConfigEl) infoConfigEl.textContent = 'Caricamento del modulo…';
+
         try {
-            const params = new URLSearchParams({ anno, trimestre });
-            const modulo = await api(`${PERCORSO}/modulo?${params}`);
-            if (richiesta !== progressivoModulo) return;
-            categorie = estraiCategorie(modulo?.configurazioneCategorie);
-            aggiornaCampiVoce();
-            moduloDisponibile = true;
-            aggiornaStatoControlli();
-            mostraAvviso(categorie.length === 0 ? MESSAGGI.nessunaCategoria : '');
-        } catch (err) {
-            if (richiesta !== progressivoModulo) return;
-            categorie = [];
-            aggiornaCampiVoce();
-            aggiornaStatoControlli();
-            mostraAvviso(messaggio(err));
+            const params = new URLSearchParams({ anno: annoRaw, trimestre: trimestreRaw });
+            const modulo = await api(`/api/monitoraggio/schede-operatore/modulo?${params}`);
+            if (richiesta !== progressivoModulo) return false;
+
+            moduloCorrente = modulo;
+            periodoModuloCaricato = `${annoRaw}-${trimestreRaw}`;
+            sincronizzaCampiDaModulo(modulo.campi);
+
+            const conf = modulo.configurazioneCategorie || {};
+            if (infoConfigEl) infoConfigEl.textContent = '';
+            renderVociCategorie(conf.categorie || []);
+            if (campiInvioFieldset) campiInvioFieldset.disabled = false;
+            return true;
+        } catch (causa) {
+            if (richiesta !== progressivoModulo) return false;
+            if (campiInvioFieldset) campiInvioFieldset.disabled = true;
+            vociContenitore.replaceChildren();
+            if (causa instanceof ErroreHttp && causa.stato === 409) {
+                const msg409 = causa.messaggioServer || causa.message;
+                if (infoConfigEl) infoConfigEl.textContent = msg409;
+                mostraEsito(esitoFormEl, msg409, { errore: true });
+            } else {
+                const msg = causa?.message || 'Impossibile caricare il modulo del trimestre selezionato.';
+                if (infoConfigEl) infoConfigEl.textContent = msg;
+                mostraEsito(esitoFormEl, msg, { errore: true, mostraLogin: causa?.stato === 401 });
+            }
+            if (causa?.campi) {
+                for (const [campo, testo] of Object.entries(causa.campi)) {
+                    mostraErroreSuControllo(form.elements?.[campo], testo);
+                }
+            }
+            return false;
         }
     };
 
-    ripristinaRighe();
-    btnAggiungi?.addEventListener('click', () => aggiungiRiga()?.focus());
-    form.elements.anno.addEventListener('change', () => {
-        if (!invioInCorso) void caricaModulo();
-    });
-    form.elements.trimestre.addEventListener('change', () => {
-        if (!invioInCorso) void caricaModulo();
-    });
+    const caricaStorico = async () => {
+        const richiesta = ++progressivoStorico;
+        dettagliCache.clear();
+        if (btnAggiornaStorico) btnAggiornaStorico.disabled = true;
+        storicoEl.setAttribute('aria-busy', 'true');
+        mostraEsito(esitoStoricoEl, 'Caricamento schede inviate…');
 
-    const costruisciCorpoJson = () => {
-        const conteggi = {};
-        for (const riga of contenitoreVoci.querySelectorAll('.count-row')) {
-            const voce = riga.querySelector('[name="voce"]').value.trim();
-            const testo = riga.querySelector('[name="valore"]').value.trim();
-            if (!voce) throw new Error(MESSAGGI.voceMancante);
-            const valoreEsatto = valoreConteggioScheda(testo);
-            if (Object.hasOwn(conteggi, voce)) throw new Error(voceRipetuta(voce));
-            conteggi[voce] = valoreEsatto;
+        try {
+            const schede = await api('/api/monitoraggio/schede-operatore/mie');
+            if (richiesta !== progressivoStorico) return;
+            const elenco = Array.isArray(schede) ? schede : [];
+            const ordinate = [...elenco].sort((a, b) =>
+                new Date(b.inviataIl || 0) - new Date(a.inviataIl || 0) || String(a.id).localeCompare(String(b.id))
+            );
+            const righe = ordinate.map(sintesi => {
+                const periodoTesto = `${sintesi.trimestre?.anno ?? '—'} · ${sintesi.trimestre?.numero ?? '—'}º trimestre`;
+                const nodo = recordScheda({
+                    sintesi,
+                    titolo: `Scheda ${periodoTesto}`,
+                    meta: `ID ${sintesi.id}`,
+                    etichetta: `scheda ${periodoTesto}`,
+                    cache: dettagliCache,
+                    attuale: () => richiesta === progressivoStorico,
+                    conRettifica: true,
+                    messaggioErrore: 'Impossibile aprire il dettaglio della scheda.'
+                });
+                return listRow(nodo, {
+                    text: `${periodoTesto} ${sintesi.id}`,
+                    filters: { anno: String(sintesi.trimestre?.anno ?? '') },
+                    data: sintesi
+                });
+            });
+
+            renderList(storicoEl, righe, {
+                searchLabel: 'Cerca tra le schede inviate',
+                placeholder: 'Anno o identificativo',
+                filters: [{ key: 'anno', label: 'Anno' }],
+                empty: 'Non hai ancora inviato schede personali trimestrali.'
+            });
+            mostraEsito(esitoStoricoEl, '');
+        } catch (causa) {
+            if (richiesta !== progressivoStorico) return;
+            mostraEsito(esitoStoricoEl, causa?.message || 'Impossibile caricare le schede inviate.', {
+                errore: true,
+                mostraLogin: causa?.stato === 401
+            });
+        } finally {
+            if (richiesta === progressivoStorico) {
+                storicoEl.setAttribute('aria-busy', 'false');
+                if (btnAggiornaStorico) btnAggiornaStorico.disabled = false;
+            }
         }
-        const f = form.elements;
-        const ore = numero(f.ore.value);
-        const costo = numero(f.costoOrarioLordo.value);
-        if (ore == null || costo == null) throw new Error(MESSAGGI.oreCostoMancanti);
-        const base = {
-            nome: testoOpzionale(f.nome.value),
-            cognome: testoOpzionale(f.cognome.value),
-            luogoNascita: testoOpzionale(f.luogoNascita.value),
-            dataNascita: testoOpzionale(f.dataNascita.value),
-            codiceFiscale: testoOpzionale(f.codiceFiscale.value),
-            qualifica: testoOpzionale(f.qualifica.value),
-            tipologiaContratto: testoOpzionale(f.tipologiaContratto.value),
-            areaLivello: testoOpzionale(f.areaLivello.value),
-            ore,
-            costoOrarioLordo: costo
-        };
-        return serializzaSchedaJson(base, conteggi);
+    };
+
+    inputAnno?.addEventListener('input', () => {
+        if (invioInCorso) return;
+        if (/^[1-9][0-9]{3}$/.test(String(inputAnno.value ?? '').trim())) {
+            void caricaModuloPeriodo();
+        } else {
+            pulisciErroriForm(form);
+            mostraEsito(esitoFormEl, '');
+            if (campiInvioFieldset) campiInvioFieldset.disabled = true;
+        }
+    });
+    inputAnno?.addEventListener('change', () => {
+        if (!invioInCorso) void caricaModuloPeriodo();
+    });
+    selectTrimestre?.addEventListener('change', () => {
+        if (!invioInCorso) void caricaModuloPeriodo();
+    });
+    btnAggiornaStorico?.addEventListener('click', () => caricaStorico());
+    document.getElementById('scheda-tab-inviate')?.addEventListener('click', () => caricaStorico());
+
+    const testoFacoltativo = nome => {
+        const valore = String(form.elements?.[nome]?.value ?? '').trim();
+        return valore === '' ? null : valore;
+    };
+
+    const impostaBloccoInvio = bloccato => {
+        if (submitBtn) submitBtn.disabled = bloccato;
+        if (inputAnno) inputAnno.disabled = bloccato;
+        if (selectTrimestre) selectTrimestre.disabled = bloccato;
+        if (campiInvioFieldset) campiInvioFieldset.disabled = bloccato || !moduloCorrente;
+        if (form.elements) {
+            for (const ctrl of Object.values(form.elements)) {
+                if (ctrl && typeof ctrl === 'object' && ctrl !== campiInvioFieldset && 'disabled' in ctrl) {
+                    ctrl.disabled = bloccato;
+                }
+            }
+        }
+        for (const input of vociContenitore.querySelectorAll('input[data-categoria]')) {
+            input.disabled = bloccato;
+        }
     };
 
     form.addEventListener('submit', async event => {
         event.preventDefault();
         if (invioInCorso) return;
-        esito.textContent = '';
-        if (!moduloDisponibile) {
-            esito.textContent = MESSAGGI.invioNonDisponibile;
-            return;
+
+        const { annoRaw, trimestreRaw } = leggiPeriodoForm();
+        if (periodoModuloCaricato !== `${annoRaw}-${trimestreRaw}` || !moduloCorrente) {
+            const ok = await caricaModuloPeriodo();
+            if (!ok) return;
         }
-        let corpoJson;
+
+        pulisciErroriForm(form);
+        mostraEsito(esitoFormEl, '');
+
+        const erroriLocali = [];
+        let ore;
         try {
-            corpoJson = costruisciCorpoJson();
+            ore = normalizzaDecimaleScheda(form.elements.ore?.value, 'le ore lavorate');
         } catch (err) {
-            esito.textContent = err.message;
+            erroriLocali.push([form.elements.ore, err.message]);
+        }
+        let costoOrarioLordo;
+        try {
+            costoOrarioLordo = normalizzaDecimaleScheda(form.elements.costoOrarioLordo?.value, 'il costo orario lordo');
+        } catch (err) {
+            erroriLocali.push([form.elements.costoOrarioLordo, err.message]);
+        }
+
+        const dataNascitaRaw = String(form.elements.dataNascita?.value ?? '').trim();
+        if (dataNascitaRaw && !/^\d{4}-\d{2}-\d{2}$/.test(dataNascitaRaw)) {
+            erroriLocali.push([form.elements.dataNascita, 'Indica una data valida (AAAA-MM-GG)']);
+        }
+
+        const conteggi = {};
+        const ammesse = new Set((moduloCorrente?.configurazioneCategorie?.categorie || []).map(c => c.codice));
+        for (const input of vociContenitore.querySelectorAll('input[data-categoria]')) {
+            const codice = input.dataset.categoria;
+            if (!ammesse.has(codice)) continue;
+            const raw = String(input.value ?? '').trim();
+            if (raw === '') continue;
+            try {
+                conteggi[codice] = valoreConteggioScheda(raw);
+            } catch (err) {
+                erroriLocali.push([input, err.message]);
+            }
+        }
+
+        if (erroriLocali.length > 0) {
+            for (const [ctrl, msg] of erroriLocali) mostraErroreSuControllo(ctrl, msg);
+            mostraEsito(esitoFormEl, 'Controlla i campi evidenziati della scheda.', { errore: true });
+            erroriLocali[0][0]?.focus?.();
             return;
         }
-        const annoInvio = form.elements.anno.value;
-        const trimestreInvio = form.elements.trimestre.value;
-        const params = new URLSearchParams({
-            anno: annoInvio,
-            trimestre: trimestreInvio
+
+        const corpoJson = serializzaInvioScheda({
+            nome: testoFacoltativo('nome'),
+            cognome: testoFacoltativo('cognome'),
+            luogoNascita: testoFacoltativo('luogoNascita'),
+            dataNascita: dataNascitaRaw || null,
+            codiceFiscale: testoFacoltativo('codiceFiscale'),
+            qualifica: testoFacoltativo('qualifica'),
+            tipologiaContratto: testoFacoltativo('tipologiaContratto'),
+            areaLivello: testoFacoltativo('areaLivello'),
+            ore,
+            costoOrarioLordo,
+            conteggi
         });
+
         invioInCorso = true;
-        aggiornaStatoControlli();
+        impostaBloccoInvio(true);
+        mostraEsito(esitoFormEl, 'Invio della scheda in corso…');
+
         try {
-            await api(`${PERCORSO}?${params}`, {
+            const params = new URLSearchParams({ anno: annoRaw, trimestre: trimestreRaw });
+            const ricevuta = await api(`/api/monitoraggio/schede-operatore?${params}`, {
                 method: 'POST',
                 body: corpoJson,
-                bodyJsonSerializzato: true
+                bodyJson: true
             });
-            esito.textContent = MESSAGGI.invioRiuscito;
-            if (form.elements.anno.value === annoInvio && form.elements.trimestre.value === trimestreInvio) {
-                form.reset();
-                form.elements.anno.value = annoInvio;
-                form.elements.trimestre.value = trimestreInvio;
-                ripristinaRighe();
+            const periodoCorrente = leggiPeriodoForm();
+            if (`${periodoCorrente.annoRaw}-${periodoCorrente.trimestreRaw}` === `${annoRaw}-${trimestreRaw}`) {
+                for (const input of vociContenitore.querySelectorAll('input[data-categoria]')) {
+                    input.value = '';
+                }
             }
-            await caricaLista();
-        } catch (err) {
-            esito.textContent = messaggio(err);
+            const trimReg = ricevuta?.trimestre;
+            mostraEsito(
+                esitoFormEl,
+                `Scheda registrata per ${trimReg?.anno ?? annoRaw} · ${trimReg?.numero ?? trimestreRaw}º trimestre (ID ${ricevuta?.id ?? '—'}).`
+            );
+            await caricaStorico();
+        } catch (causa) {
+            if (causa instanceof ErroreHttp && causa.stato === 409) {
+                mostraEsito(esitoFormEl, causa.messaggioServer || causa.message, { errore: true });
+            } else {
+                mostraEsito(esitoFormEl, causa?.message || 'Impossibile inviare la scheda.', {
+                    errore: true,
+                    mostraLogin: causa?.stato === 401
+                });
+            }
+            if (causa?.campi) {
+                let primo = null;
+                for (const [campo, testo] of Object.entries(causa.campi)) {
+                    const controllo = form.elements?.[campo];
+                    if (controllo) {
+                        mostraErroreSuControllo(controllo, testo);
+                        if (!primo) primo = controllo;
+                    } else if (campo === 'conteggi') {
+                        mostraEsito(esitoFormEl, testo, { errore: true });
+                    }
+                }
+                primo?.focus?.();
+            }
         } finally {
             invioInCorso = false;
-            aggiornaStatoControlli();
+            impostaBloccoInvio(false);
         }
     });
 
-    const riga = sintesi => {
-        const articolo = el('article', null, 'report-record');
-        const heading = el('div', null, 'report-heading');
-        const identita = el('div', null, 'report-identity');
-        const periodo = `${sintesi.trimestre?.anno ?? ''} · ${sintesi.trimestre?.numero ?? ''}º trimestre`;
-        identita.append(el('h3', periodo));
-        const metriche = el('dl', null, 'report-metrics');
-        const coppia = el('div');
-        const time = el('time', sintesi.inviataIl
-            ? new Date(sintesi.inviataIl).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Rome' })
-            : '—');
-        if (sintesi.inviataIl) time.dateTime = sintesi.inviataIl;
-        const dd = el('dd');
-        dd.append(time);
-        coppia.append(el('dt', 'Inviata il'), dd);
-        metriche.append(coppia);
-
-        const toggle = el('button', 'Apri scheda', 'btn btn-secondary btn-sm');
-        toggle.type = 'button';
-        const dettaglio = el('div', null, 'record-details');
-        dettaglio.id = `scheda-mia-dettaglio-${++idDettaglio}`;
-        dettaglio.hidden = true;
-        toggle.setAttribute('aria-controls', dettaglio.id);
-        toggle.setAttribute('aria-expanded', 'false');
-
-        let caricata = false;
-        let inCorso = false;
-        const carica = async () => {
-            if (inCorso || caricata) return;
-            inCorso = true;
-            dettaglio.replaceChildren(el('p', MESSAGGI.dettaglioInCaricamento, 'picus-meta'));
-            try {
-                const dati = await api(`${PERCORSO}/${encodeURIComponent(sintesi.id)}`, { decodificaJson: decodificaDettaglio });
-                renderDettaglio(dettaglio, dati);
-                caricata = true;
-            } catch (err) {
-                const p = el('p', messaggio(err), 'picus-errore');
-                p.setAttribute('role', 'alert');
-                dettaglio.replaceChildren(p);
-            } finally {
-                inCorso = false;
-            }
-        };
-        toggle.addEventListener('click', () => {
-            dettaglio.hidden = !dettaglio.hidden;
-            toggle.textContent = dettaglio.hidden ? 'Apri scheda' : 'Chiudi scheda';
-            toggle.setAttribute('aria-expanded', String(!dettaglio.hidden));
-            if (!dettaglio.hidden) void carica();
-        });
-
-        heading.append(identita, metriche, toggle);
-        articolo.append(heading, dettaglio);
-        return listRow(articolo, { text: `${periodo} ${sintesi.id}`, data: sintesi });
-    };
-
-    const caricaLista = async () => {
-        if (!lista) return;
-        const richiesta = ++progressivoLista;
-        esitoLista.textContent = MESSAGGI.listaInCaricamento;
-        try {
-            const elenco = await api(`${PERCORSO}/mie`);
-            if (richiesta !== progressivoLista) return;
-            esitoLista.textContent = '';
-            renderList(lista, (Array.isArray(elenco) ? elenco : []).map(riga), {
-                searchLabel: 'Cerca tra le schede inviate',
-                placeholder: 'Anno, trimestre o identificativo',
-                empty: MESSAGGI.listaVuota
-            });
-        } catch (err) {
-            if (richiesta !== progressivoLista) return;
-            esitoLista.textContent = messaggio(err);
-        }
-    };
-
-    btnAggiorna?.addEventListener('click', caricaLista);
-    document.getElementById('scheda-tab-inviate')?.addEventListener('click', caricaLista);
-
-    void caricaModulo();
-    void caricaLista();
-}
-
-if (typeof document !== 'undefined' && document.getElementById('scheda')) {
-    initSchedeOperatore();
+    return Promise.all([caricaModuloPeriodo(), caricaStorico()]);
 }

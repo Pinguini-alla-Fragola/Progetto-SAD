@@ -1,15 +1,12 @@
 import { filterItems, paginate } from './list-state.js';
+import { el } from './dom.js';
 
 const views = new WeakMap();
 const collator = new Intl.Collator('it', { numeric: true, sensitivity: 'base' });
+const pageSizes = [10, 25, 50];
+/** Con pochi elementi ricerca e filtri sono rumore: l'elenco si legge a colpo d'occhio. */
+const SOGLIA_STRUMENTI = 5;
 let nextId = 0;
-
-function el(tag, text, className) {
-    const node = document.createElement(tag);
-    if (text != null) node.textContent = text;
-    if (className) node.className = className;
-    return node;
-}
 
 function button(text, action) {
     const node = el('button', text, 'btn btn-secondary btn-sm');
@@ -18,16 +15,22 @@ function button(text, action) {
     return node;
 }
 
+function readState(key) {
+    if (!key) return null;
+    try { return JSON.parse(sessionStorage.getItem(key)); }
+    catch { return null; }
+}
+
 class ListView {
     constructor(container) {
         this.container = container;
         this.id = container.id || 'lista-' + ++nextId;
         this.page = 1;
-        this.pageSize = 10;
+        this.pageSize = pageSizes[0];
         this.filterControls = new Map();
         this.tools = el('div', null, 'list-tools');
         const searchLabel = el('label', null, 'list-search campo');
-        this.searchText = el('span');
+        this.searchText = el('span', null, 'sr-only');
         this.search = el('input', null, 'form-control');
         this.search.type = 'search';
         this.search.autocomplete = 'off';
@@ -47,13 +50,16 @@ class ListView {
             if (event.key === 'Enter') event.preventDefault();
         });
 
-        this.summary = el('p', null, 'list-summary');
+        this.summary = el('p', null, 'list-summary sr-only');
         this.summary.setAttribute('role', 'status');
         this.summary.setAttribute('aria-live', 'polite');
         this.reset = button('Cancella filtri', () => this.clearFilters());
         this.reset.classList.add('btn-quiet');
-        const state = el('div', null, 'list-state');
-        state.append(this.summary, this.reset);
+        this.state = el('div', null, 'list-state');
+        this.state.append(this.summary);
+        this.tools.append(this.reset);
+        // Il numero degli elementi sta accanto al titolo della vista, non isolato sopra l’elenco.
+        this.count = this.id && document.querySelector?.(`[data-conteggio="${this.id}"]`);
         this.selection = el('div', null, 'selection-tools');
         this.selectedCount = el('strong');
         this.selectedCount.setAttribute('role', 'status');
@@ -83,7 +89,7 @@ class ListView {
         this.pageLabel = el('span', null, 'picus-meta');
         const pageSizeLabel = el('label', null, 'page-size');
         this.size = el('select', null, 'form-control');
-        [10, 25, 50].forEach(size => this.size.add(new Option(String(size), String(size))));
+        pageSizes.forEach(size => this.size.add(new Option(String(size), String(size))));
         this.size.addEventListener('change', () => { this.pageSize = Number(this.size.value); this.page = 1; this.render(); });
         pageSizeLabel.append(el('span', 'Per pagina'), this.size);
         this.pageButtons = el('div', null, 'page-buttons');
@@ -91,9 +97,9 @@ class ListView {
         this.pager.append(pageSizeLabel, this.pageButtons);
         container.removeAttribute('aria-live');
         container.classList.add('list-view');
-        container.replaceChildren(this.tools, this.selection, state, this.columns, this.items, this.empty, this.pager);
+        container.replaceChildren(this.tools, this.selection, this.state, this.columns, this.items, this.empty, this.pager);
         container.closest('form')?.addEventListener('reset', () => queueMicrotask(() => {
-            this.pageSize = Number(this.size.value) || 10;
+            this.pageSize = Number(this.size.value) || pageSizes[0];
             this.page = 1;
             this.render();
         }));
@@ -102,6 +108,15 @@ class ListView {
     checkbox(row) { return row.querySelector('input[type=checkbox]'); }
 
     update(rows, options) {
+        const saved = this.options ? null : readState(options.stateKey);
+        if (saved) {
+            this.search.value = typeof saved.query === 'string' ? saved.query : '';
+            this.page = Number(saved.page) || 1;
+            if (pageSizes.includes(saved.pageSize)) {
+                this.pageSize = saved.pageSize;
+                this.size.value = String(this.pageSize);
+            }
+        }
         this.options = options;
         this.entries = rows.map(row => ({ row, text: row.listText ?? row.textContent, data: row.listData,
             filters: row.listFilters || { ...row.dataset } }));
@@ -109,9 +124,13 @@ class ListView {
         this.items.replaceChildren(...rows);
         this.searchText.textContent = options.searchLabel || 'Cerca nell’elenco';
         this.search.placeholder = options.placeholder || 'Nome o parola chiave';
-        this.selection.hidden = !options.selectable;
+        const pochi = !this.count && rows.length <= SOGLIA_STRUMENTI && !options.selectable && !options.alwaysShowTools;
+        this.tools.hidden = !rows.length || pochi;
+        this.selection.hidden = !rows.length || !options.selectable;
+        this.state.hidden = !rows.length;
+        this.items.hidden = !rows.length;
         this.columns.replaceChildren(...(options.columns || []).map(text => el('span', text)));
-        this.columns.hidden = !options.columns?.length;
+        this.columns.hidden = !rows.length || !options.columns?.length;
         const activeKeys = new Set();
         for (const definition of options.filters || []) {
             activeKeys.add(definition.key);
@@ -125,7 +144,7 @@ class ListView {
                 this.filterControls.set(definition.key, control);
                 control.addEventListener('change', () => { this.page = 1; this.render(); });
             }
-            const selected = control.value;
+            const selected = saved?.filters?.[definition.key] ?? control.value;
             const values = [...new Set(this.entries.flatMap(entry => {
                 const value = entry.filters[definition.key];
                 return Array.isArray(value) ? value : [value];
@@ -138,7 +157,11 @@ class ListView {
         for (const [key, control] of this.filterControls) {
             if (!activeKeys.has(key)) { control.parentElement.remove(); this.filterControls.delete(key); }
         }
-        const selectedOrder = this.sort.value;
+        if (pochi) {
+            this.search.value = '';
+            this.filterControls.forEach(control => { control.value = ''; });
+        }
+        const selectedOrder = saved?.order ?? this.sort.value;
         this.sort.replaceChildren(...(options.sort?.options || []).map(option => new Option(option.label, option.value)));
         if (options.sort) {
             this.sort.value = options.sort.options.some(option => option.value === selectedOrder) ? selectedOrder : options.sort.initial;
@@ -173,21 +196,27 @@ class ListView {
         if (!this.entries) return;
         const matching = this.matching();
         if (this.options.sort) this.items.append(...matching.map(entry => entry.row));
-        const slice = paginate(matching, this.page, this.pageSize);
+        const slice = paginate(matching, this.page, this.options.showAll ? matching.length : this.pageSize);
         const focusedRow = this.entries.find(entry => entry.row.contains(document.activeElement));
         this.page = slice.page;
         const visible = new Set(slice.items);
         this.entries.forEach(entry => { entry.row.hidden = !visible.has(entry); });
         this.empty.hidden = slice.total > 0;
         this.empty.textContent = this.entries.length ? 'Nessun risultato con questi filtri.' : this.options.empty || 'Nessun elemento disponibile.';
-        this.summary.textContent = slice.total
-            ? `${slice.start}–${slice.end} di ${slice.total} ${slice.total === 1 ? 'risultato' : 'risultati'}${matching.length !== this.entries.length ? ' · ' + this.entries.length + ' totali' : ''}`
-            : `0 risultati${this.entries.length ? ' · ' + this.entries.length + ' totali' : ''}`;
+        const [singular, plural] = this.options.countLabels ?? [this.container.dataset?.listName || 'risultato',
+            this.container.dataset?.listNamePlural || 'risultati'];
+        const count = `${slice.total} ${slice.total === 1 ? singular : plural}`;
+        const range = slice.pages > 1 ? `${slice.start}–${slice.end} di ` : '';
+        const total = slice.total < this.entries.length ? ` · ${this.entries.length} totali` : '';
+        this.summary.textContent = range + count + total;
+        if (this.count) {
+            this.count.textContent = slice.total < this.entries.length ? `${slice.total} di ${this.entries.length}` : String(slice.total);
+        }
         this.reset.hidden = !this.search.value && !Object.values(this.filters).some(Boolean) && !this.onlySelected.checked;
         this.previous.disabled = slice.page === 1;
         this.next.disabled = slice.page === slice.pages;
         this.pageLabel.textContent = `Pagina ${slice.page} di ${slice.pages}`;
-        this.pager.hidden = this.entries.length <= 10;
+        this.pager.hidden = this.options.showAll || slice.total <= pageSizes[0];
         this.pageButtons.hidden = slice.pages === 1;
         if (this.options.selectable) {
             const selected = this.entries.filter(entry => this.checkbox(entry.row).checked).length;
@@ -196,6 +225,14 @@ class ListView {
             this.clearSelection.disabled = selected === 0;
         }
         this.options.onFilter?.(matching.map(entry => entry.row), this.filters);
+        if (this.options.stateKey && this.entries.length) {
+            try {
+                sessionStorage.setItem(this.options.stateKey, JSON.stringify({
+                    query: this.search.value, page: this.page, pageSize: this.pageSize,
+                    order: this.sort.value, filters: this.filters
+                }));
+            } catch { /* Optional session state. */ }
+        }
         if (focusedRow?.row.hidden) {
             this.search.focus({ preventScroll: true });
         }

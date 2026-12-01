@@ -323,6 +323,33 @@ class RevocaManualeOptPostgresTest extends IntegrazionePostgresBase {
         assertEquals(opt.email(), voce.email());
     }
 
+    @Test
+    @DisplayName("Il frammento Account del Banco riporta la OPT revocata senza la sua azione di revoca")
+    void frammentoAccount_mostraLaOptRevocataSenzaRevoca() throws Exception {
+        Opt opt = optAttiva();
+        revocaDalBanco(opt.id()).andExpect(status().isOk());
+
+        String html = mvc.perform(get("/banco/dashboard/account").session(sessioneBanco))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        assertTrue(html.startsWith("<div class=\"picus-list\" id=\"account\""), "atteso il solo elenco Account");
+        int riga = html.indexOf("data-id=\"" + opt.id() + "\"");
+        assertTrue(riga >= 0, "OPT revocata assente dal frammento");
+        String articolo = html.substring(riga, html.indexOf("</article>", riga));
+        assertTrue(articolo.contains("data-stato=\"REVOCATO\""));
+        assertFalse(articolo.contains("data-revoca-opt"), "una OPT revocata non deve offrire la revoca");
+        assertFalse(html.contains("account-dettaglio-nome"), "il frammento non deve includere il resto della pagina");
+    }
+
+    @Test
+    @DisplayName("Il frammento Account del Banco è riservato al Banco")
+    void frammentoAccount_riservatoAlBanco() throws Exception {
+        Opt opt = optAttiva();
+        mvc.perform(get("/banco/dashboard/account").session(accedi(opt.email())))
+                .andExpect(status().isForbidden());
+    }
+
     //AC4 – revoca negata senza permesso Banco, senza modifiche
 
     @Test
