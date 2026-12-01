@@ -290,7 +290,8 @@ textarea.testo-messaggio { max-height: 24rem; }
 
 /* Ricerca negli elenchi di caselle */
 .scelte-cerca { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem 1rem; clear: both; margin-bottom: .625rem; }
-.scelte-cerca .list-search { flex: 1 1 12rem; }
+.scelte-cerca .list-search { flex: 1 1 12rem; min-width: 0; max-width: 100%; }
+.scelte-cerca .scelte-conteggio { flex: none; white-space: nowrap; }
 .scelte-conteggio, .scelte-vuoto { color: var(--color-slate-600); font-size: .875rem; font-variant-numeric: tabular-nums; }
 .scelte-vuoto { padding: .75rem 0; }
 .scelte-misure { max-height: 20rem; overflow-y: auto; }
