@@ -20,7 +20,7 @@ import java.util.UUID;
  *
  * @see StatoRichiesta
  */
-public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteApi {
+public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteApi, AnnullamentoRevocaErogatoreApi {
 
     /**
      * Registra una richiesta della OPT autenticata. Il modulo attribuisce ID, data, titolare
@@ -37,6 +37,7 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
      *                                  o il comune è sconosciuto
      * @throws IllegalStateException se il riferimento di invio della OPT è già associato a dati diversi
      */
+    @Override
     RichiestaSintesi invia(IdentitaAutenticata attore, DatiInvio dati, UUID riferimentoInvio);
 
     /**
@@ -47,7 +48,9 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
      * @param erogatoreId identificativo dell'account OPT o Operatore revocato
      * @return numero di richieste annullate
      */
+    @Override
     int annullaRichiestePerRevocaErogatore(UUID erogatoreId);
+
     /**
      * Elenca le richieste inviate dalla OPT autenticata.
      *
@@ -55,6 +58,7 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
      * @return richieste proprie, eventualmente nessuna
      * @throws SecurityException se l'attore non è una OPT autorizzata
      */
+    @Override
     List<RichiestaSintesi> elencoRichiesteOpt(IdentitaAutenticata attore);
 
     /**
@@ -64,6 +68,7 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
      * @return coda con richieste Creata, Presa in carico e In programmazione
      * @throws SecurityException se l'attore non è il Banco
      */
+    @Override
     List<RichiestaSintesi> codaBanco(IdentitaAutenticata attore);
 
     /**
@@ -94,6 +99,7 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
      * @throws SecurityException se l'attore non ha accesso alla pratica
      * @throws NoSuchElementException se la pratica non esiste
      */
+    @Override
     RichiestaDettaglio consultaRichiesta(IdentitaAutenticata attore, UUID richiestaId);
 
     /**
@@ -138,7 +144,7 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
      * @throws IllegalStateException se la richiesta non è Presa in carico o un contatto è già in attesa
      */
     ContattoDisponibilita interpellaErogatore(
-            IdentitaAutenticata attore, UUID richiestaId, UUID erogatoreId, AmbitoErogazione ambito);
+        IdentitaAutenticata attore, UUID richiestaId, UUID erogatoreId, AmbitoErogazione ambito);
 
     /**
      * Elenca per il Banco i contatti di una richiesta, comprese le risposte già acquisite.
@@ -269,13 +275,13 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
      * @param accordo dettagli della conferma, se acquisiti, anche dopo annullamento, altrimenti {@code null}
      */
     record RichiestaDettaglio(
-            RichiestaSintesi richiesta,
-            UUID titolareId,
-            TipoDestinatario tipoDestinatario,
-            String comuneCodice,
-            String description,
-            UUID erogatoreAssegnatoId,
-            DettagliAccordo accordo) {}
+        RichiestaSintesi richiesta,
+        UUID titolareId,
+        TipoDestinatario tipoDestinatario,
+        String comuneCodice,
+        String description,
+        UUID erogatoreAssegnatoId,
+        DettagliAccordo accordo) {}
 
     /**
      * Candidato presentato al Banco per una specifica opzione compatibile.
@@ -295,7 +301,7 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
      * @param esito esito del contatto, distinto dallo stato della richiesta
      */
     record ContattoDisponibilita(
-            UUID id, UUID richiestaId, UUID erogatoreId, AmbitoErogazione ambito, EsitoContatto esito) {}
+        UUID id, UUID richiestaId, UUID erogatoreId, AmbitoErogazione ambito, EsitoContatto esito) {}
 
     /**
      * Proiezione minima della richiesta per verificare la disponibilità.
@@ -307,11 +313,11 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
      * @param comuneCodice comune della richiesta
      */
     record DettaglioContatto(
-            ContattoDisponibilita contatto,
-            long misuraId,
-            String nomeMisura,
-            TipoDestinatario tipoDestinatario,
-            String comuneCodice) {}
+        ContattoDisponibilita contatto,
+        long misuraId,
+        String nomeMisura,
+        TipoDestinatario tipoDestinatario,
+        String comuneCodice) {}
 
     /** Dettagli dell'accordo organizzati per modalità di erogazione. */
     sealed interface DettagliAccordo permits AccordoInPresenza, AccordoADistanza {}
@@ -327,8 +333,8 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
      * @param telefonoReferente recapito telefonico del referente
      */
     record AccordoInPresenza(
-            Instant dataOra, String luogo, String nomeReferente, String cognomeReferente, String telefonoReferente)
-            implements DettagliAccordo {}
+        Instant dataOra, String luogo, String nomeReferente, String cognomeReferente, String telefonoReferente)
+        implements DettagliAccordo {}
 
     /**
      * Accordo per un appuntamento a distanza.
