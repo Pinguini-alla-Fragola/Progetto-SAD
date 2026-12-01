@@ -77,7 +77,12 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public RichiestaSintesi invia(IdentitaAutenticata attore, DatiInvio dati, UUID riferimentoInvio) {
         richiediRuolo(attore, RuoloUtente.OPT);
-        DatiInvio normalizzati = validaENormalizza(dati);
+        DatiInvio validati = validaENormalizza(dati);
+        var comuneCatalogo = catalogo.cercaComune(validati.comuneCodice());
+        DatiInvio normalizzati = comuneCatalogo
+                .map(comune -> new DatiInvio(validati.misuraId(), validati.tipoDestinatario(),
+                        comune.codice(), validati.description()))
+                .orElse(validati);
         var precedente = repository.cercaPerInvio(attore.accountId(), riferimentoInvio);
         if (precedente.isPresent()) {
             return confermaInvio(precedente.get(), normalizzati);
@@ -91,12 +96,8 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
             }
             errori.put("misuraId", ERRORE_MISURA);
         }
-        var comuneCatalogo = catalogo.cercaComune(normalizzati.comuneCodice());
         if (comuneCatalogo.isEmpty()) {
             errori.put("comuneCodice", "Seleziona un comune del catalogo");
-        } else if (!comuneCatalogo.get().codice().equals(normalizzati.comuneCodice())) {
-            normalizzati = new DatiInvio(normalizzati.misuraId(), normalizzati.tipoDestinatario(),
-                    comuneCatalogo.get().codice(), normalizzati.description());
         }
         if (!errori.isEmpty()) {
             throw new DatiRichiestaNonValidiException(errori);

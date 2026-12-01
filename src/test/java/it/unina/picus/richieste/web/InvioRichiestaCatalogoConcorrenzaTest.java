@@ -107,7 +107,7 @@ class InvioRichiestaCatalogoConcorrenzaTest {
     void invioPrimaCompletaERestaIdempotenteDopoDisattivazione() throws Exception {
         long misuraId = gestione.creaMisura(banco, new DatiMisura("T164B", "Misura storica", "Descrizione", false)).id();
         UUID chiave = UUID.randomUUID();
-        var payload = new DatiInvio(misuraId, TipoDestinatario.PERSONA, "napoli", "nota concorrente #164");
+        var payload = new DatiInvio(misuraId, TipoDestinatario.PERSONA, "063049", "nota concorrente #164");
 
         var risultato = eseguiConSecondoInCoda(
                 () -> invio.invia(opt, payload, chiave),
@@ -133,7 +133,7 @@ class InvioRichiestaCatalogoConcorrenzaTest {
                         .header("Idempotency-Key", chiave.toString())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"misuraId":%d,"tipoDestinatario":"PERSONA","comuneCodice":"napoli","description":"nota concorrente #164"}
+                                {"misuraId":%d,"tipoDestinatario":"PERSONA","comuneCodice":"063049","description":"nota concorrente #164"}
                                 """.formatted(misuraId)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(creata.id().toString()));
