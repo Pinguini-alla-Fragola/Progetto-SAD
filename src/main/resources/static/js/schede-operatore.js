@@ -296,8 +296,8 @@ export function initSchedeOperatore() {
         try {
             await api(`${PERCORSO}?${params}`, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: corpoJson
+                body: corpoJson,
+                bodyJsonSerializzato: true
             });
             esito.textContent = MESSAGGI.invioRiuscito;
             const anno = form.elements.anno.value;
@@ -361,7 +361,7 @@ export function initSchedeOperatore() {
             dettaglio.hidden = !dettaglio.hidden;
             toggle.textContent = dettaglio.hidden ? 'Apri scheda' : 'Chiudi scheda';
             toggle.setAttribute('aria-expanded', String(!dettaglio.hidden));
-            if (!dettaglio.hidden) carica();
+            if (!dettaglio.hidden) void carica();
         });
 
         heading.append(identita, metriche, toggle);
@@ -391,8 +391,8 @@ export function initSchedeOperatore() {
     btnAggiorna?.addEventListener('click', caricaLista);
     document.getElementById('scheda-tab-inviate')?.addEventListener('click', caricaLista);
 
-    caricaModulo();
-    caricaLista();
+    void caricaModulo();
+    void caricaLista();
 }
 
 if (typeof document !== 'undefined' && document.getElementById('scheda')) {

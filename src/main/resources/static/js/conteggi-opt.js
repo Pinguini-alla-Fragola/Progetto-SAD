@@ -3,6 +3,7 @@ import { renderList } from './list-view.js';
 import { leggiRubricaAccount } from './rubrica-banco.js';
 
 const MASSIMO_CONTEGGIO = 9_223_372_036_854_775_807n;
+const MASSIMO_TRIMESTRI_ETICHETTE = 12;
 
 export function valoreConteggio(testo) {
     if (!/^[0-9]{1,19}$/.test(testo)) {
@@ -336,20 +337,12 @@ export async function initConteggiOpt(area) {
         categorieValidePerPeriodo = false;
     }
 
-    const risolviEtichettePeriodo = async periodo => {
-        const trimestri = trimestriNellIntervallo(periodo);
-        if (trimestri.length === 0) return new Map();
-        const risposte = await Promise.all(
-            trimestri.map(({ anno, trimestre }) =>
-                api(`/api/monitoraggio/categorie?anno=${encodeURIComponent(anno)}&trimestre=${encodeURIComponent(trimestre)}`)
-                    .catch(() => null)
-            )
-        );
+    const costruisciMappaEtichetteDaListe = (liste, codiciRichiesti) => {
         const descrizioniPerCodice = new Map();
-        for (const lista of risposte) {
+        for (const lista of liste) {
             if (!Array.isArray(lista)) continue;
             for (const cat of lista) {
-                if (!cat?.codice) continue;
+                if (!cat?.codice || !codiciRichiesti.has(cat.codice)) continue;
                 const set = descrizioniPerCodice.get(cat.codice) ?? new Set();
                 set.add(cat.descrizione || cat.codice);
                 descrizioniPerCodice.set(cat.codice, set);
@@ -365,6 +358,26 @@ export async function initConteggiOpt(area) {
             }
         }
         return etichette;
+    };
+
+    const risolviEtichettePeriodo = async (periodo, dati) => {
+        const codiciRichiesti = new Set(
+            (dati || []).map(item => item?.conteggio?.voce).filter(Boolean)
+        );
+        if (codiciRichiesti.size === 0) return new Map();
+
+        const trimestri = trimestriNellIntervallo(periodo);
+        if (trimestri.length === 0 || trimestri.length > MASSIMO_TRIMESTRI_ETICHETTE) {
+            return costruisciMappaEtichetteDaListe([categorie], codiciRichiesti);
+        }
+
+        const risposte = await Promise.all(
+            trimestri.map(({ anno, trimestre }) =>
+                api(`/api/monitoraggio/categorie?anno=${encodeURIComponent(anno)}&trimestre=${encodeURIComponent(trimestre)}`)
+                    .catch(() => null)
+            )
+        );
+        return costruisciMappaEtichetteDaListe(risposte, codiciRichiesti);
     };
 
     const risolviMisureMancanti = async dati => {
@@ -522,26 +535,31 @@ export async function initConteggiOpt(area) {
             try {
                 let catalogoNonAggiornato = false;
                 const versioneCat = ++versioneCatalogo;
-                const [dati, misRes, rubricaRes, etichettePeriodo] = await Promise.all([
+                const [dati, misRes, rubricaRes] = await Promise.all([
                     api(`/api/monitoraggio/conteggi-opt?${params}`),
                     fetchCatalogoArea().catch(() => {
                         catalogoNonAggiornato = true;
                         return null;
                     }),
-                    mostraOpt ? api('/api/utenze/rubrica?ruolo=OPT').catch(() => null) : Promise.resolve(null),
-                    risolviEtichettePeriodo(periodo)
+                    mostraOpt ? api('/api/utenze/rubrica?ruolo=OPT').catch(() => null) : Promise.resolve(null)
                 ]);
                 if (richiesta !== progressivo) return;
                 if (versioneCat === versioneCatalogo && misRes) aggiornaMappaCatalogo(misRes);
                 if (mostraOpt) optRubrica = leggiRubricaAccount('OPT', rubricaRes);
                 const misureNonRisolte = await risolviMisureMancanti(dati);
                 if (richiesta !== progressivo) return;
-                renderRigheConteggi(lista, dati, mostraOpt, periodo, {
-                    catalogoNonAggiornato,
-                    misureNonRisolte,
-                    etichettePeriodo
-                });
+
+                const avvisiBase = { catalogoNonAggiornato, misureNonRisolte };
+                renderRigheConteggi(lista, dati, mostraOpt, periodo, avvisiBase);
                 lista.hidden = false;
+
+                void risolviEtichettePeriodo(periodo, dati).then(etichettePeriodo => {
+                    if (richiesta !== progressivo || lista.hidden || etichettePeriodo.size === 0) return;
+                    renderRigheConteggi(lista, dati, mostraOpt, periodo, {
+                        ...avvisiBase,
+                        etichettePeriodo
+                    });
+                });
             } catch (err) {
                 if (richiesta !== progressivo) return;
                 esito.textContent = err.message;
@@ -747,12 +765,12 @@ export async function initConteggiOpt(area) {
         });
 
         document.getElementById('conteggi-tab-compila')?.addEventListener?.('click', () => {
-            ricaricaCatalogoOpt();
-            aggiornaCategoriePerPeriodo();
+            void ricaricaCatalogoOpt();
+            void aggiornaCategoriePerPeriodo();
         });
         document.querySelector?.('#workspace-sidebar a[href="#monitoraggio"]')?.addEventListener?.('click', () => {
-            ricaricaCatalogoOpt();
-            aggiornaCategoriePerPeriodo();
+            void ricaricaCatalogoOpt();
+            void aggiornaCategoriePerPeriodo();
         });
         globalThis.window?.addEventListener?.('hashchange', () => {
             if (globalThis.location?.hash === '#monitoraggio') {
@@ -901,7 +919,7 @@ export async function initConteggiOpt(area) {
             } catch (err) {
                 const dettagliCampi = Object.values(err.campi || {}).join(' ');
                 esito.textContent = dettagliCampi ? `${err.message} ${dettagliCampi}` : err.message;
-                ricaricaCatalogoOpt();
+                void ricaricaCatalogoOpt();
                 return;
             } finally {
                 submitBtn.disabled = false;
@@ -1198,8 +1216,8 @@ async function initConfigurazioneTmOptBanco() {
 
     btnAggiornaVersioni?.addEventListener('click', () => caricaVersioni());
     document.getElementById('monitoraggio-tab-config-opt')?.addEventListener('click', () => {
-        caricaCorrezioni();
-        caricaVersioni();
+        void caricaCorrezioni();
+        void caricaVersioni();
     });
 
     await Promise.all([caricaCorrezioni(), caricaVersioni()]);

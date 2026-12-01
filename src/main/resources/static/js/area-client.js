@@ -15,7 +15,7 @@ export class ErroreHttp extends Error {
     }
 }
 
-export async function api(url, { method = 'GET', body, contentType = 'application/json', headers: aggiuntive = {}, csrf, decodificaJson } = {}) {
+export async function api(url, { method = 'GET', body, bodyJsonSerializzato = false, contentType = 'application/json', headers: aggiuntive = {}, csrf, decodificaJson } = {}) {
     const headers = { ...aggiuntive, Accept: 'application/json' };
     if (!['GET', 'HEAD', 'OPTIONS', 'TRACE'].includes(method)) {
         const { headerName, token } = csrf ?? await api('/api/auth/csrf');
@@ -24,9 +24,13 @@ export async function api(url, { method = 'GET', body, contentType = 'applicatio
     if (body !== undefined) {
         headers['Content-Type'] = contentType;
     }
+    const payload = body !== undefined && contentType === 'application/json' && !bodyJsonSerializzato
+        ? JSON.stringify(body)
+        : body;
     const res = await fetch(url, {
-        method, headers,
-        body: body !== undefined && contentType === 'application/json' ? JSON.stringify(body) : body
+        method,
+        headers,
+        body: payload
     });
     if (res.status === 204) return null;
     const dati = await (decodificaJson ? res.text().then(decodificaJson) : res.json()).catch(() => null);
