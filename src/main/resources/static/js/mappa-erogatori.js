@@ -1247,9 +1247,12 @@ export async function avviaMappaErogatori({
 
         avviaStradeVista();
         viewBoxZona = calcolaViewBoxZona(boundsEvidenza);
-        applicaViewBox(boundsEvidenza.length ? viewBoxZona : VIEWBOX_COMPLETO, boundsEvidenza.length ? 'zona' : 'regione');
         if (quadro) quadro.hidden = false;
         if (controlli) controlli.hidden = false;
+        // Si parte già sul comune della richiesta, con le strade visibili, come dopo il mirino.
+        const vistaIniziale = metaPerChiave.get(riepilogo.chiaveRichiesta)?.bounds ? vistaComuneRichiesta() : null;
+        if (vistaIniziale) applicaViewBox(vistaIniziale, 'zona');
+        else applicaViewBox(boundsEvidenza.length ? viewBoxZona : VIEWBOX_COMPLETO, boundsEvidenza.length ? 'zona' : 'regione');
         collegaSchermoIntero(sezione, document.getElementById('mappa-toggle-schermo-intero'),
             document.getElementById('mappa-dialogo'), signal);
         if (erroreEl) {
