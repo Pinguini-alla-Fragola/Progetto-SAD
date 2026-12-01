@@ -1,0 +1,494 @@
+/**
+ * #168, criterio 2: verifica da interfaccia dell'offerta OPT (US #47, viste collegate con la #167).
+ *
+ * - Lato OPT (offerte-lato-opt.js): la OPT vede l'offerta corrente, dichiara una misura attiva con la
+ *   modalità scelta, cambia la modalità dalla riga e ritira una misura solo dopo la conferma; gli errori
+ *   del server sono mostrati senza perdere il modulo.
+ * - Lato Banco (offerte-lato-banco.js): il Banco consulta in sola lettura l'offerta corrente di
+ *   un'organizzazione, anche dopo un ritiro, e una risposta tardiva non sovrascrive la scelta più recente.
+ *
+ * I moduli girano su un DOM minimo; fetch è sostituito da un piccolo server finto con lo stato
+ * dell'offerta, e ogni chiamata viene registrata, così ogni caso verifica anche che cosa parte verso
+ * il server. Le pagine generate dal server sono verificate in OffertaOptVisteTest.
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { NodoFinto } from './supporto/dom-finto.mjs';
+import { dimenticaElenchi } from '../../main/resources/static/js/catalogo-condiviso.js';
+import { dimenticaTokenCsrf } from '../../main/resources/static/js/area-client.js';
+
+const CSRF = { headerName: 'X-CSRF-TOKEN', token: 'csrf-168' };
+const MISURE = [
+    { id: 1, dati: { codice: 'M01', nome: 'Accoglienza e ascolto' }, attiva: true },
+    { id: 2, dati: { codice: 'M02', nome: 'Informazione consulenza e orientamento' }, attiva: true },
+    { id: 3, dati: { codice: 'M03', nome: 'Accompagnamento ai servizi' }, attiva: false }
+];
+
+/** Select con options e selectedIndex, come quelli del browser. */
+class SelectFinto extends NodoFinto {
+    get options() { return this.children; }
+    get selectedIndex() { return this.children.findIndex(opzione => String(opzione.value) === String(this.value)); }
+}
+
+class OpzioneFinta extends NodoFinto {
+    constructor(testo = '', valore = '') {
+        super('option');
+        this.textContent = testo;
+        this.value = String(valore);
+    }
+}
+
+/** Attende che le promesse avviate senza attesa (gestori di change) abbiano finito. */
+async function attendiCoda(giri = 10) {
+    for (let i = 0; i < giri; i++) await new Promise(resolve => setImmediate(resolve));
+}
+
+/**
+ * Server finto dell'offerta: risponde alle letture e ai comandi delle viste sullo stato indicato.
+ * Le misure con attiva=false sono rifiutate come dal server reale.
+ */
+function serverFinto({ misure = MISURE, offerte = {} } = {}) {
+    const stato = {
+        misure: misure.map(m => structuredClone(m)),
+        offerte: Object.fromEntries(Object.entries(offerte).map(([opt, voci]) => [opt, new Map(
+            voci.map(v => [String(v.misuraId), { ...v }]))])),
+        chiamate: [],
+        trattieni: new Map()
+    };
+    const json = (dati, status = 200) => Response.json(dati, { status });
+    stato.fetch = async (url, opzioni = {}) => {
+        const metodo = opzioni.method ?? 'GET';
+        if (url === '/api/auth/csrf') return json(CSRF);
+        stato.chiamate.push({ url, metodo, headers: opzioni.headers ?? {}, body: opzioni.body });
+        const attesa = stato.trattieni.get(url);
+        if (attesa) await attesa;
+
+        if (metodo === 'GET' && url === '/api/catalogo/misure') {
+            return json(stato.misure.filter(m => m.attiva));
+        }
+        if (metodo === 'GET' && url === '/api/catalogo/misure/tutte') return json(stato.misure);
+        if (metodo === 'GET' && url.startsWith('/api/catalogo/misure?ids=')) {
+            const ids = decodeURIComponent(url.split('=')[1]).split(',');
+            return json(stato.misure.filter(m => ids.includes(String(m.id))));
+        }
+        const lettura = url.match(/^\/api\/catalogo\/offerte-opt\/([^/]+)$/);
+        if (metodo === 'GET' && lettura) {
+            if (stato.vietata === lettura[1]) return new Response(null, { status: 403 });
+            // Voci in ordine di inserimento, non per misura: così l'ordinamento fatto dalla vista è decisivo.
+            return json([...(stato.offerte[lettura[1]]?.values() ?? [])]);
+        }
+        const comando = url.match(/^\/api\/catalogo\/offerte-opt\/misure\/(\d+)$/);
+        if (comando) {
+            const offerta = (stato.offerte['opt-a'] ??= new Map());
+            const id = comando[1];
+            if (metodo === 'PUT') {
+                const misura = stato.misure.find(m => String(m.id) === id);
+                if (!misura?.attiva) {
+                    return json({ codice: 'BAD_REQUEST', messaggio: 'Misura non selezionabile',
+                        campi: { misuraId: 'Seleziona una misura attiva del catalogo' } }, 400);
+                }
+                const { tramiteProfessionista } = JSON.parse(opzioni.body);
+                offerta.set(id, { misuraId: Number(id), tramiteProfessionista });
+                return new Response(null, { status: 204 });
+            }
+            if (metodo === 'DELETE') {
+                if (!offerta.delete(id)) {
+                    return json({ codice: 'NOT_FOUND', messaggio: 'Offerta corrente non trovata', campi: {} }, 404);
+                }
+                return new Response(null, { status: 204 });
+            }
+        }
+        throw new Error(`Chiamata imprevista: ${metodo} ${url}`);
+    };
+    stato.comandi = () => stato.chiamate.filter(c => c.metodo !== 'GET');
+    stato.letture = url => stato.chiamate.filter(c => c.metodo === 'GET' && c.url === url).length;
+    return stato;
+}
+
+/** Installa document, Option e fetch per la durata del test e ripristina tutto alla fine. */
+function installaAmbiente(t, { body, nodi, server }) {
+    const doc = {
+        body,
+        activeElement: null,
+        addEventListener() {},
+        getElementById: id => nodi.get(id) ?? null,
+        querySelector: () => null,
+        querySelectorAll: selettore => body.querySelectorAll(selettore),
+        createElement: tag => new NodoFinto(tag),
+        createTextNode: testo => Object.assign(new NodoFinto('#text'), { textContent: String(testo) })
+    };
+    const precedenti = ['document', 'Option'].map(nome => [nome, Object.getOwnPropertyDescriptor(globalThis, nome)]);
+    Object.defineProperty(globalThis, 'document', { value: doc, configurable: true });
+    Object.defineProperty(globalThis, 'Option', { value: OpzioneFinta, configurable: true });
+    t.after(() => {
+        for (const [nome, descrittore] of precedenti) {
+            if (descrittore) Object.defineProperty(globalThis, nome, descrittore);
+            else delete globalThis[nome];
+        }
+    });
+    t.mock.method(globalThis, 'fetch', server.fetch);
+    // Elenchi e token sono memorizzati dai moduli condivisi: ogni test parte da una pagina nuova.
+    dimenticaElenchi();
+    dimenticaTokenCsrf();
+    return doc;
+}
+
+// -------------------------------------------------------------------------------------------------
+// Lato OPT
+// -------------------------------------------------------------------------------------------------
+
+async function preparaVistaOpt(t, server) {
+    const body = new NodoFinto('body');
+    body.dataset = { utente: 'opt-a', area: 'opt' };
+    const lista = new NodoFinto('div', { id: 'offerta-opt' });
+    const esitoLista = new NodoFinto('p', { id: 'offerta-opt-esito', classe: 'picus-esito' });
+    const aggiorna = new NodoFinto('button', { id: 'offerta-opt-aggiorna' });
+
+    const form = new NodoFinto('form', { id: 'dichiara-offerta' });
+    const campi = new NodoFinto('fieldset', { classe: 'campi-form modulo' });
+    campi.disabled = true;
+    const etichettaMisura = new NodoFinto('div', { classe: 'campo' });
+    const misura = new SelectFinto('select');
+    misura.name = 'misuraId';
+    etichettaMisura.append(misura);
+    const etichettaModalita = new NodoFinto('div', { classe: 'campo' });
+    const modalita = new SelectFinto('select');
+    modalita.name = 'tramiteProfessionista';
+    modalita.append(new OpzioneFinta('La vostra organizzazione', 'false'), new OpzioneFinta('Un professionista esterno', 'true'));
+    modalita.value = 'false';
+    etichettaModalita.append(modalita);
+    const invio = new NodoFinto('div', { classe: 'form-submit' });
+    const salva = new NodoFinto('button');
+    salva.type = 'submit';
+    const esitoForm = new NodoFinto('p', { classe: 'picus-esito' });
+    invio.append(salva, esitoForm);
+    campi.append(etichettaMisura, etichettaModalita, invio);
+    form.append(campi);
+    form.elements = { misuraId: misura, tramiteProfessionista: modalita };
+    body.append(esitoLista, aggiorna, lista, form);
+
+    const nodi = new Map([[lista.id, lista], [esitoLista.id, esitoLista], [aggiorna.id, aggiorna], [form.id, form]]);
+    const doc = installaAmbiente(t, { body, nodi, server });
+
+    const { initOfferteLatoOpt } = await import(
+        '../../main/resources/static/js/offerte-lato-opt.js?test168=' + Math.random()
+    );
+    await initOfferteLatoOpt();
+
+    const righe = () => lista.querySelectorAll('article.record');
+    const riga = id => righe().find(r => r.dataset.misuraId === String(id));
+    const pulsante = (id, testo) => riga(id)?.querySelectorAll('button').find(b => b.textContent === testo);
+    return {
+        doc, body, lista, esitoLista, form, campi, misura, modalita, salva, esitoForm,
+        righe, riga, pulsante,
+        ordineRighe: () => righe().map(r => r.dataset.misuraId),
+        opzioniMisura: () => misura.options.map(o => [o.value, o.textContent]),
+        invia: () => form.dispatch('submit', { preventDefault() {} }),
+        /** Clic su «Ritira» e risposta alla finestra di conferma con il valore indicato. */
+        ritira: async (id, risposta) => {
+            const clic = pulsante(id, 'Ritira').dispatch('click');
+            const dialog = doc._dialog;
+            assert.ok(dialog?.open, 'la conferma del ritiro deve aprirsi prima di qualsiasi comando');
+            const testoDialog = dialog.textContent;
+            doc._dialog = null;
+            dialog.returnValue = risposta;
+            await dialog.dispatch('close');
+            await clic;
+            return testoDialog;
+        }
+    };
+}
+
+const offerteIniziali = () => ({ 'opt-a': [
+    { misuraId: 3, tramiteProfessionista: true },
+    { misuraId: 1, tramiteProfessionista: false }
+] });
+
+test('lato OPT: mostra l’offerta corrente e abilita il modulo con le sole misure attive', async t => {
+    const server = serverFinto({ offerte: offerteIniziali() });
+    const ui = await preparaVistaOpt(t, server);
+
+    assert.equal(ui.campi.disabled, false, 'il modulo si abilita dopo il caricamento');
+    assert.equal(server.letture('/api/catalogo/offerte-opt/opt-a'), 1, 'la vista legge l’offerta della OPT autenticata');
+    assert.deepEqual(ui.ordineRighe(), ['1', '3']);
+    assert.match(ui.riga(1).textContent, /Accoglienza e ascolto/);
+    assert.match(ui.riga(1).textContent, /Attiva/);
+    // La misura disattivata resta nell'offerta con il suo nome, letto per identificativo.
+    assert.equal(server.letture('/api/catalogo/misure?ids=3'), 1);
+    assert.match(ui.riga(3).textContent, /Accompagnamento ai servizi/);
+    assert.match(ui.riga(3).textContent, /Disattivata/);
+    assert.match(ui.riga(3).textContent, /Tramite professionista esterno/);
+
+    assert.deepEqual(ui.opzioniMisura(), [
+        ['1', 'M01 · Accoglienza e ascolto (già dichiarata)'],
+        ['2', 'M02 · Informazione consulenza e orientamento']
+    ], 'nel modulo compaiono solo le misure attive, con quelle già dichiarate segnalate');
+    assert.deepEqual(server.comandi(), [], 'il caricamento non modifica l’offerta');
+});
+
+test('lato OPT: dichiara una misura attiva con la modalità scelta e la mostra nell’offerta', async t => {
+    const server = serverFinto({ offerte: offerteIniziali() });
+    const ui = await preparaVistaOpt(t, server);
+
+    ui.misura.value = '2';
+    ui.modalita.value = 'true';
+    await ui.invia();
+
+    assert.deepEqual(server.comandi().map(c => [c.metodo, c.url, c.body]), [
+        ['PUT', '/api/catalogo/offerte-opt/misure/2', '{"tramiteProfessionista":true}']
+    ]);
+    assert.equal(server.comandi()[0].headers['X-CSRF-TOKEN'], 'csrf-168');
+    assert.equal(ui.esitoForm.textContent,
+        'Offerta salvata per M02 · Informazione consulenza e orientamento (Tramite professionista esterno).');
+    assert.equal(ui.esitoForm.classList.contains('picus-errore'), false);
+    assert.equal(server.letture('/api/catalogo/offerte-opt/opt-a'), 2, 'dopo il salvataggio l’offerta viene riletta');
+    assert.deepEqual(ui.ordineRighe(), ['1', '2', '3']);
+    assert.equal(ui.pulsante(2, 'Professionista esterno').getAttribute('aria-pressed'), 'true');
+    assert.equal(ui.pulsante(2, 'Diretta').getAttribute('aria-pressed'), 'false');
+    assert.match(ui.opzioniMisura().find(([id]) => id === '2')[1], /\(già dichiarata\)$/);
+});
+
+test('lato OPT: senza misura selezionata non parte nessun comando e il campo è segnalato', async t => {
+    const server = serverFinto({ offerte: offerteIniziali() });
+    const ui = await preparaVistaOpt(t, server);
+
+    ui.misura.value = '';
+    await ui.invia();
+
+    assert.deepEqual(server.comandi(), []);
+    assert.equal(ui.misura.getAttribute('aria-invalid'), 'true');
+    const errore = ui.misura.parentElement.querySelector('.picus-errore');
+    assert.equal(errore?.textContent, 'Seleziona una misura attiva da dichiarare.');
+    assert.equal(errore.getAttribute('role'), 'alert');
+});
+
+test('lato OPT: il rifiuto del server su una misura non più attiva è mostrato e l’offerta non cambia', async t => {
+    const server = serverFinto({ offerte: offerteIniziali() });
+    const ui = await preparaVistaOpt(t, server);
+    // Il Banco disattiva la misura dopo che la OPT ha aperto il modulo.
+    server.misure.find(m => m.id === 2).attiva = false;
+
+    ui.misura.value = '2';
+    await ui.invia();
+
+    assert.deepEqual(server.comandi().map(c => [c.metodo, c.url]), [['PUT', '/api/catalogo/offerte-opt/misure/2']]);
+    assert.equal(ui.esitoForm.textContent, 'Misura non selezionabile');
+    assert.equal(ui.esitoForm.classList.contains('picus-errore'), true);
+    assert.equal(ui.misura.getAttribute('aria-invalid'), 'true');
+    assert.equal(ui.misura.parentElement.querySelector('.picus-errore')?.textContent,
+        'Seleziona una misura attiva del catalogo');
+    assert.equal(server.letture('/api/catalogo/offerte-opt/opt-a'), 2, 'dopo l’errore sul campo l’offerta viene riletta');
+    assert.deepEqual(ui.ordineRighe(), ['1', '3']);
+    assert.equal(ui.salva.disabled, false, 'il modulo resta utilizzabile');
+});
+
+test('lato OPT: cambiare la modalità dalla riga invia la nuova modalità per quella misura', async t => {
+    const server = serverFinto({ offerte: offerteIniziali() });
+    const ui = await preparaVistaOpt(t, server);
+    assert.equal(ui.pulsante(1, 'Diretta').getAttribute('aria-pressed'), 'true');
+
+    await ui.pulsante(1, 'Professionista esterno').dispatch('click');
+
+    assert.deepEqual(server.comandi().map(c => [c.metodo, c.url, c.body]), [
+        ['PUT', '/api/catalogo/offerte-opt/misure/1', '{"tramiteProfessionista":true}']
+    ]);
+    assert.equal(ui.pulsante(1, 'Professionista esterno').getAttribute('aria-pressed'), 'true');
+    assert.equal(ui.esitoLista.textContent, 'M01 · Accoglienza e ascolto: Tramite professionista esterno.');
+});
+
+test('lato OPT: annullando la conferma il ritiro non parte e la misura resta nell’offerta', async t => {
+    const server = serverFinto({ offerte: offerteIniziali() });
+    const ui = await preparaVistaOpt(t, server);
+
+    const testo = await ui.ritira(1, 'annulla');
+
+    assert.match(testo, /Ritirare questa misura dall’offerta\?/);
+    assert.match(testo, /M01 · Accoglienza e ascolto/);
+    assert.deepEqual(server.comandi(), [], 'senza conferma non parte la DELETE');
+    assert.deepEqual(ui.ordineRighe(), ['1', '3']);
+    assert.equal(ui.pulsante(1, 'Ritira').disabled, false, 'i pulsanti della riga tornano utilizzabili');
+    assert.equal(ui.body.children.some(n => n.tagName === 'DIALOG'), false, 'la finestra di conferma viene rimossa');
+});
+
+test('lato OPT: confermando il ritiro la misura esce dall’offerta corrente', async t => {
+    const server = serverFinto({ offerte: offerteIniziali() });
+    const ui = await preparaVistaOpt(t, server);
+
+    await ui.ritira(1, 'conferma');
+
+    assert.deepEqual(server.comandi().map(c => [c.metodo, c.url, c.body]), [
+        ['DELETE', '/api/catalogo/offerte-opt/misure/1', undefined]
+    ]);
+    assert.equal(server.comandi()[0].headers['X-CSRF-TOKEN'], 'csrf-168');
+    assert.deepEqual(ui.ordineRighe(), ['3']);
+    assert.equal(ui.esitoLista.textContent, 'M01 · Accoglienza e ascolto ritirata dall’offerta.');
+    assert.equal(ui.opzioniMisura().find(([id]) => id === '1')[1], 'M01 · Accoglienza e ascolto',
+        'la misura ritirata si può dichiarare di nuovo');
+});
+
+test('lato OPT: una misura disattivata non offre il cambio di modalità ma si può ritirare', async t => {
+    const server = serverFinto({ offerte: offerteIniziali() });
+    const ui = await preparaVistaOpt(t, server);
+
+    assert.equal(ui.pulsante(3, 'Diretta'), undefined);
+    assert.equal(ui.pulsante(3, 'Professionista esterno'), undefined);
+    await ui.ritira(3, 'conferma');
+
+    assert.deepEqual(server.comandi().map(c => [c.metodo, c.url]), [['DELETE', '/api/catalogo/offerte-opt/misure/3']]);
+    assert.deepEqual(ui.ordineRighe(), ['1']);
+});
+
+test('lato OPT: se il server rifiuta il ritiro l’errore compare sulla riga e i pulsanti tornano attivi', async t => {
+    const server = serverFinto({ offerte: offerteIniziali() });
+    const ui = await preparaVistaOpt(t, server);
+    // La misura è già stata ritirata da un'altra sessione della stessa OPT.
+    server.offerte['opt-a'].delete('1');
+
+    await ui.ritira(1, 'conferma');
+
+    const esitoRiga = ui.riga(1).querySelector('p.picus-esito');
+    assert.equal(esitoRiga.textContent, 'La risorsa richiesta non è disponibile.');
+    assert.equal(esitoRiga.classList.contains('picus-errore'), true);
+    assert.equal(ui.pulsante(1, 'Ritira').disabled, false);
+});
+
+// -------------------------------------------------------------------------------------------------
+// Lato Banco
+// -------------------------------------------------------------------------------------------------
+
+async function preparaVistaBanco(t, server) {
+    const body = new NodoFinto('body');
+    body.dataset = { utente: 'banco-1', area: 'banco' };
+    const form = new NodoFinto('form', { id: 'consulta-offerta' });
+    const campi = new NodoFinto('fieldset', { classe: 'campi-form' });
+    const etichetta = new NodoFinto('label', { classe: 'campo' });
+    const select = new SelectFinto('select');
+    select.name = 'optId';
+    // Opzioni come le scrive il server in banco/dashboard.html.
+    select.append(new OpzioneFinta('Seleziona un’organizzazione', ''),
+        new OpzioneFinta('OPT Alfa', 'opt-a'), new OpzioneFinta('OPT Beta', 'opt-b'));
+    etichetta.append(select);
+    const consulta = new NodoFinto('button');
+    consulta.type = 'submit';
+    campi.append(etichetta, consulta);
+    const esito = new NodoFinto('p', { classe: 'picus-esito' });
+    form.append(campi, esito);
+    form.elements = { optId: select };
+    const lista = new NodoFinto('div', { id: 'offerta-banco' });
+    lista.hidden = true;
+    body.append(form, lista);
+
+    const nodi = new Map([[form.id, form], [lista.id, lista]]);
+    installaAmbiente(t, { body, nodi, server });
+    const { initOfferteLatoBanco } = await import(
+        '../../main/resources/static/js/offerte-lato-banco.js?test168=' + Math.random()
+    );
+    initOfferteLatoBanco();
+
+    const voci = () => lista.querySelectorAll('article.offerta-voce').filter(v => !v.hidden);
+    return {
+        form, select, esito, lista, voci,
+        testoVoci: () => voci().map(v => v.textContent),
+        scegli: async valore => {
+            select.value = valore;
+            await select.dispatch('change');
+            await attendiCoda();
+        },
+        consulta: () => form.dispatch('submit', { preventDefault() {} })
+    };
+}
+
+test('lato Banco: consulta in sola lettura l’offerta corrente di un’organizzazione', async t => {
+    const server = serverFinto({ offerte: { 'opt-a': [
+        { misuraId: 1, tramiteProfessionista: false },
+        { misuraId: 3, tramiteProfessionista: true }
+    ] } });
+    const ui = await preparaVistaBanco(t, server);
+
+    await ui.scegli('opt-a');
+
+    assert.equal(server.letture('/api/catalogo/offerte-opt/opt-a'), 1);
+    assert.equal(ui.lista.hidden, false);
+    assert.deepEqual(ui.testoVoci(), [
+        'M01Accoglienza e ascoltoModalità dichiarataDirettamente dall’organizzazioneStato in catalogoAttiva',
+        'M03Accompagnamento ai serviziModalità dichiarataTramite professionista esternoStato in catalogoDisattivata'
+    ]);
+    assert.equal(ui.esito.textContent, 'OPT Alfa: 2 misure dichiarate.');
+    assert.equal(ui.lista.querySelectorAll('article.offerta-voce button').length, 0, 'nessuna azione sull’offerta');
+    assert.deepEqual(server.comandi(), [], 'la consultazione non invia comandi');
+    // Nessuna disponibilità preventiva: le voci riportano solo misura, modalità e stato.
+    assert.doesNotMatch(ui.testoVoci().join(' '), /Disponibilità|Giorno|Orario|Fascia/i);
+});
+
+test('lato Banco: dopo il ritiro della OPT la nuova consultazione mostra solo l’offerta corrente', async t => {
+    const server = serverFinto({ offerte: { 'opt-a': [
+        { misuraId: 1, tramiteProfessionista: false },
+        { misuraId: 2, tramiteProfessionista: true }
+    ] } });
+    const ui = await preparaVistaBanco(t, server);
+    await ui.scegli('opt-a');
+    assert.equal(ui.voci().length, 2);
+
+    server.offerte['opt-a'].delete('1');
+    await ui.consulta();
+
+    assert.equal(server.letture('/api/catalogo/offerte-opt/opt-a'), 2, 'ogni consultazione rilegge l’offerta dal server');
+    assert.deepEqual(ui.voci().map(v => v.querySelector('.misura-codice').textContent), ['M02']);
+    assert.equal(ui.esito.textContent, 'OPT Alfa: 1 misura dichiarata.');
+});
+
+test('lato Banco: un’organizzazione senza misure ha un’offerta vuota dichiarata', async t => {
+    const server = serverFinto();
+    const ui = await preparaVistaBanco(t, server);
+
+    await ui.scegli('opt-b');
+
+    assert.equal(ui.esito.textContent, 'Nessuna misura dichiarata da OPT Beta.');
+    assert.equal(ui.voci().length, 0);
+    assert.match(ui.lista.textContent, /Nessuna misura attualmente dichiarata dall’organizzazione selezionata\./);
+});
+
+test('lato Banco: senza organizzazione scelta non parte la lettura e il campo è segnalato', async t => {
+    const server = serverFinto();
+    const ui = await preparaVistaBanco(t, server);
+
+    ui.select.value = '';
+    await ui.consulta();
+
+    assert.equal(server.chiamate.filter(c => c.url.startsWith('/api/catalogo/offerte-opt/')).length, 0);
+    assert.equal(ui.select.getAttribute('aria-invalid'), 'true');
+    assert.equal(ui.select.parentElement.querySelector('.picus-errore')?.textContent,
+        'Seleziona un’organizzazione per consultarne l’offerta.');
+});
+
+test('lato Banco: una risposta tardiva non sostituisce l’offerta dell’organizzazione scelta dopo', async t => {
+    const server = serverFinto({ offerte: {
+        'opt-a': [{ misuraId: 1, tramiteProfessionista: false }],
+        'opt-b': [{ misuraId: 2, tramiteProfessionista: true }]
+    } });
+    let rilascia;
+    server.trattieni.set('/api/catalogo/offerte-opt/opt-a', new Promise(resolve => { rilascia = resolve; }));
+    const ui = await preparaVistaBanco(t, server);
+
+    ui.select.value = 'opt-a';
+    await ui.select.dispatch('change');
+    await ui.scegli('opt-b');
+    rilascia();
+    await attendiCoda();
+
+    assert.deepEqual(ui.voci().map(v => v.querySelector('.misura-codice').textContent), ['M02']);
+    assert.equal(ui.esito.textContent, 'OPT Beta: 1 misura dichiarata.');
+});
+
+test('lato Banco: un rifiuto del server è mostrato come errore senza voci', async t => {
+    const server = serverFinto({ offerte: { 'opt-a': [{ misuraId: 1, tramiteProfessionista: false }] } });
+    server.vietata = 'opt-a';
+    const ui = await preparaVistaBanco(t, server);
+
+    await ui.scegli('opt-a');
+
+    assert.equal(ui.esito.classList.contains('picus-errore'), true);
+    assert.match(ui.esito.textContent, /Non hai il permesso/);
+    assert.equal(ui.voci().length, 0);
+    assert.equal(ui.lista.hidden, true);
+});
