@@ -58,6 +58,14 @@ export function collegaElencoAccountBanco(
         campoProfilo('azioni').hidden = ruolo !== 'OPT' && stato !== 'REVOCATO';
     };
 
+    // Il pannello si chiude anche toccando lo sfondo: un clic fuori dal suo riquadro arriva al dialog stesso.
+    dettaglio?.addEventListener('click', event => {
+        if (event.target !== dettaglio) return;
+        const r = dettaglio.getBoundingClientRect();
+        const dentro = event.clientX >= r.left && event.clientX <= r.right && event.clientY >= r.top && event.clientY <= r.bottom;
+        if (!dentro) dettaglio.close();
+    });
+
     dettaglio?.addEventListener('close', () => {
         const riga = trovaRigaPerId(idProfilo);
         const ritorno = riga && !riga.hidden ? riga.querySelector('button[data-dettaglio-account]') : null;
