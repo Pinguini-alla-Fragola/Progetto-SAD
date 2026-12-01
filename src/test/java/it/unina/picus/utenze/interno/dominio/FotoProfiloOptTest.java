@@ -14,9 +14,23 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import it.unina.picus.utenze.api.SedeOptNonValidaException;
+import it.unina.picus.utenze.api.SediOptApi.FotoOpt;
 
 @DisplayName("Foto profilo dell'OPT: controllo e ricodifica")
 class FotoProfiloOptTest {
+
+    @Test
+    void fotoConGliStessiByteHannoLoStessoValore() {
+        var foto = new FotoProfiloOpt.Foto("image/png", new byte[] {1, 2});
+        var copia = new FotoProfiloOpt.Foto("image/png", new byte[] {1, 2});
+        assertThat(foto).isEqualTo(copia).hasSameHashCodeAs(copia);
+        assertThat(foto).isNotEqualTo(new FotoProfiloOpt.Foto("image/png", new byte[] {2, 1}));
+
+        var pubblica = new FotoOpt("image/png", new byte[] {1, 2}, 1);
+        var copiaPubblica = new FotoOpt("image/png", new byte[] {1, 2}, 1);
+        assertThat(pubblica).isEqualTo(copiaPubblica).hasSameHashCodeAs(copiaPubblica);
+        assertThat(pubblica).isNotEqualTo(new FotoOpt("image/png", new byte[] {1, 2}, 2));
+    }
 
     @Test
     @DisplayName("Un JPEG rettangolare diventa un quadrato JPEG di 192 pixel")

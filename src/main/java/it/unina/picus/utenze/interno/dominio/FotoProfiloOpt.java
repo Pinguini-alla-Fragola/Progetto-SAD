@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.Arrays;
 import java.util.Iterator;
+import java.util.Objects;
 
 import javax.imageio.IIOImage;
 import javax.imageio.ImageIO;
@@ -50,7 +51,23 @@ public final class FotoProfiloOpt {
      * @param tipoMime {@code image/png} se l'originale ha parti trasparenti, altrimenti {@code image/jpeg}
      * @param contenuto byte dell'immagine ricodificata
      */
-    public record Foto(String tipoMime, byte[] contenuto) {}
+    public record Foto(String tipoMime, byte[] contenuto) {
+        @Override
+        public boolean equals(Object altro) {
+            return altro instanceof Foto foto && Objects.equals(tipoMime, foto.tipoMime)
+                    && Arrays.equals(contenuto, foto.contenuto);
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(tipoMime, Arrays.hashCode(contenuto));
+        }
+
+        @Override
+        public String toString() {
+            return "Foto[tipoMime=" + tipoMime + ", byte=" + (contenuto == null ? 0 : contenuto.length) + "]";
+        }
+    }
 
     /**
      * Controlla il file e lo trasforma nella foto da salvare.

@@ -2,6 +2,7 @@ package it.unina.picus.utenze.api;
 
 /** Sede o foto dell'OPT da correggere: indica il campo e il motivo, mai il valore inserito. */
 public class SedeOptNonValidaException extends RuntimeException {
+    /** Nome del campo da correggere, senza il valore inserito. */
     private final String campo;
 
     /**

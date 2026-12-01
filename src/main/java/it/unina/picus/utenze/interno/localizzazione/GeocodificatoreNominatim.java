@@ -11,6 +11,7 @@ import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -112,9 +113,13 @@ class GeocodificatoreNominatim implements Geocodificatore {
 
     /** Distanzia le richieste di almeno un secondo, anche quando più OPT salvano la sede insieme. */
     private synchronized void attendiTurno() throws InterruptedException {
-        long attesa = ultimaRichiesta + INTERVALLO_MINIMO_NANOS - System.nanoTime();
-        if (ultimaRichiesta != 0 && attesa > 0) {
-            Thread.sleep(Duration.ofNanos(attesa));
+        while (ultimaRichiesta != 0) {
+            long attesa = INTERVALLO_MINIMO_NANOS - (System.nanoTime() - ultimaRichiesta);
+            if (attesa <= 0) {
+                break;
+            }
+            // Il monitor viene rilasciato durante l'attesa, quindi al risveglio serve un nuovo controllo.
+            TimeUnit.NANOSECONDS.timedWait(this, attesa);
         }
         ultimaRichiesta = System.nanoTime();
     }

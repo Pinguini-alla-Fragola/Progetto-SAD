@@ -30,6 +30,8 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.jayway.jsonpath.JsonPath;
+
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.GeocodificatoreDiProva;
 import it.unina.picus.shared.IntegrazionePostgresql;
@@ -128,7 +130,7 @@ class SedeOptControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.fotoVersione").isNumber())
                 .andReturn().getResponse().getContentAsString();
-        long versione = Long.parseLong(risposta.replaceAll(".*\"fotoVersione\":(\\d+).*", "$1"));
+        long versione = JsonPath.parse(risposta).read("$.fotoVersione", Long.class);
 
         byte[] salvata = mvc.perform(get("/api/erogatori/opt/" + opt + "/foto").param("v", String.valueOf(versione))
                         .with(user(banco.toString()).roles("BANCO")))
