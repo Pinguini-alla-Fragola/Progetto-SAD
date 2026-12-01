@@ -436,6 +436,11 @@ oppure restituisce vuoto se il database rileva un conflitto concorrente di unici
 <dd>
 <div class="block">Annulla la richiesta, conserva i dati già registrati e fa avvisare i soggetti coinvolti.</div>
 </dd>
+<dt><a href="it/unina/picus/richieste/api/AnnullamentoRevocaErogatoreApi.html" class="type-name-link" title="interface in it.unina.picus.richieste.api">AnnullamentoRevocaErogatoreApi</a> - Interface in <a href="it/unina/picus/richieste/api/package-summary.html">it.unina.picus.richieste.api</a></dt>
+<dd>
+<div class="block">Porta pubblica del modulo richieste per annullare automaticamente le pratiche assegnate
+a un erogatore (OPT o Operatore) al momento della revoca dell'utenza (#67).</div>
+</dd>
 <dt><a href="it/unina/picus/richieste/web/AnnullamentoRichiesteController.html" class="type-name-link" title="class in it.unina.picus.richieste.web">AnnullamentoRichiesteController</a> - Class in <a href="it/unina/picus/richieste/web/package-summary.html">it.unina.picus.richieste.web</a></dt>
 <dd>
 <div class="block">Adattatore REST del comando di annullamento per i soggetti coinvolti nella richiesta.</div>
@@ -452,6 +457,21 @@ oppure restituisce vuoto se il database rileva un conflitto concorrente di unici
 <dd>
 <div class="block">Annulla la richiesta dopo aver verificato i permessi sulla pratica bloccata.</div>
 </dd>
+<dt><a href="it/unina/picus/richieste/api/AnnullamentoRevocaErogatoreApi.html#annullaRichiestePerRevocaErogatore(java.util.UUID)" class="member-name-link">annullaRichiestePerRevocaErogatore(UUID)</a> - Method in interface it.unina.picus.richieste.api.<a href="it/unina/picus/richieste/api/AnnullamentoRevocaErogatoreApi.html" title="interface in it.unina.picus.richieste.api">AnnullamentoRevocaErogatoreApi</a></dt>
+<dd>
+<div class="block">Annulla automaticamente le richieste <a href="it/unina/picus/richieste/api/RichiesteApi.StatoRichiesta.html#IN_PROGRAMMAZIONE"><code>RichiesteApi.StatoRichiesta.IN_PROGRAMMAZIONE</code></a> o
+<a href="it/unina/picus/richieste/api/RichiesteApi.StatoRichiesta.html#CONFERMATA"><code>RichiesteApi.StatoRichiesta.CONFERMATA</code></a> assegnate all'erogatore revocato, registra la
+revoca come motivo e avvisa i soggetti coinvolti (Banco, OPT titolare ed erogatore assegnato)
+nella transazione corrente del chiamante.</div>
+</dd>
+<dt><a href="it/unina/picus/richieste/api/RichiesteApi.html#annullaRichiestePerRevocaErogatore(java.util.UUID)" class="member-name-link">annullaRichiestePerRevocaErogatore(UUID)</a> - Method in interface it.unina.picus.richieste.api.<a href="it/unina/picus/richieste/api/RichiesteApi.html" title="interface in it.unina.picus.richieste.api">RichiesteApi</a></dt>
+<dd>
+<div class="block">Annulla automaticamente le richieste <a href="it/unina/picus/richieste/api/RichiesteApi.StatoRichiesta.html#IN_PROGRAMMAZIONE"><code>RichiesteApi.StatoRichiesta.IN_PROGRAMMAZIONE</code></a> o
+<a href="it/unina/picus/richieste/api/RichiesteApi.StatoRichiesta.html#CONFERMATA"><code>RichiesteApi.StatoRichiesta.CONFERMATA</code></a> assegnate all'erogatore revocato, registra la revoca
+come motivo e avvisa i soggetti coinvolti (Banco, OPT titolare ed erogatore assegnato).</div>
+</dd>
+<dt><a href="it/unina/picus/richieste/interno/applicazione/ServizioAnnullamentoRevocaErogatore.html#annullaRichiestePerRevocaErogatore(java.util.UUID)" class="member-name-link">annullaRichiestePerRevocaErogatore(UUID)</a> - Method in class it.unina.picus.richieste.interno.applicazione.<a href="it/unina/picus/richieste/interno/applicazione/ServizioAnnullamentoRevocaErogatore.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioAnnullamentoRevocaErogatore</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/richieste/api/RichiesteApi.StatoRichiesta.html#ANNULLATA" class="member-name-link">ANNULLATA</a> - Enum constant in enum class it.unina.picus.richieste.api.<a href="it/unina/picus/richieste/api/RichiesteApi.StatoRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.StatoRichiesta</a></dt>
 <dd>
 <div class="block">Richiesta chiusa da un account coinvolto e autorizzato.</div>
@@ -1078,6 +1098,13 @@ anche quando la misura non è più attiva.</div>
 <div class="block">Rilegge e blocca la pratica fino alla fine della transazione chiamante.</div>
 </dd>
 <dt><a href="it/unina/picus/richieste/interno/persistenza/RichiestaRepositoryJpa.html#cercaPerAggiornamento(java.util.UUID)" class="member-name-link">cercaPerAggiornamento(UUID)</a> - Method in class it.unina.picus.richieste.interno.persistenza.<a href="it/unina/picus/richieste/interno/persistenza/RichiestaRepositoryJpa.html" title="class in it.unina.picus.richieste.interno.persistenza">RichiestaRepositoryJpa</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/richieste/interno/dominio/RichiestaRepository.html#cercaPerAggiornamentoDaErogatore(java.util.UUID)" class="member-name-link">cercaPerAggiornamentoDaErogatore(UUID)</a> - Method in interface it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/RichiestaRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">RichiestaRepository</a></dt>
+<dd>
+<div class="block">Cerca e blocca in scrittura le richieste In programmazione o Confermate assegnate
+all'erogatore indicato, ordinate per id per prevenire deadlock.</div>
+</dd>
+<dt><a href="it/unina/picus/richieste/interno/persistenza/RichiestaRepositoryJpa.html#cercaPerAggiornamentoDaErogatore(java.util.UUID)" class="member-name-link">cercaPerAggiornamentoDaErogatore(UUID)</a> - Method in class it.unina.picus.richieste.interno.persistenza.<a href="it/unina/picus/richieste/interno/persistenza/RichiestaRepositoryJpa.html" title="class in it.unina.picus.richieste.interno.persistenza">RichiestaRepositoryJpa</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/richieste/interno/dominio/RichiestaRepository.html#cercaPerId(java.util.UUID)" class="member-name-link">cercaPerId(UUID)</a> - Method in interface it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/RichiestaRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">RichiestaRepository</a></dt>
 <dd>
@@ -6068,6 +6095,14 @@ applicando allow-list esplicite sui campi e controlli di tipo prima del dominio.
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/utenze/interno/applicazione/ReportImportazioneOpt.RisultatoRiga.html#param-motivi"><code>motivi</code></a> record component.</div>
 </dd>
+<dt><a href="it/unina/picus/richieste/interno/applicazione/ServizioAnnullamentoRevocaErogatore.html#MOTIVO_REVOCA_EROGATORE" class="member-name-link">MOTIVO_REVOCA_EROGATORE</a> - Static variable in class it.unina.picus.richieste.interno.applicazione.<a href="it/unina/picus/richieste/interno/applicazione/ServizioAnnullamentoRevocaErogatore.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioAnnullamentoRevocaErogatore</a></dt>
+<dd>
+<div class="block">Motivo registrato automaticamente quando il Banco revoca l'utenza dell'erogatore assegnato (#67).</div>
+</dd>
+<dt><a href="it/unina/picus/richieste/interno/applicazione/ServizioAnnullamentoRichieste.html#MOTIVO_REVOCA_EROGATORE" class="member-name-link">MOTIVO_REVOCA_EROGATORE</a> - Static variable in class it.unina.picus.richieste.interno.applicazione.<a href="it/unina/picus/richieste/interno/applicazione/ServizioAnnullamentoRichieste.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioAnnullamentoRichieste</a></dt>
+<dd>
+<div class="block">Motivo registrato automaticamente quando il Banco revoca l'utenza dell'erogatore assegnato (#67).</div>
+</dd>
 <dt><a href="it/unina/picus/richieste/interno/dominio/RichiestaDiMisura.html#motivoAnnullamento()" class="member-name-link">motivoAnnullamento()</a> - Method in record class it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a></dt>
 <dd>
 <div class="block">Returns the value of the <code>motivoAnnullamento</code> record component.</div>
@@ -8080,6 +8115,15 @@ quelli di prima, che l'utente può ancora usare.</div>
 <dt><a href="it/unina/picus/comunicazioni/api/PromemoriaApi.Selezione.html#SENZA_SCHEDA" class="member-name-link">SENZA_SCHEDA</a> - Enum constant in enum class it.unina.picus.comunicazioni.api.<a href="it/unina/picus/comunicazioni/api/PromemoriaApi.Selezione.html" title="enum class in it.unina.picus.comunicazioni.api">PromemoriaApi.Selezione</a></dt>
 <dd>
 <div class="block">Operatori attivi che non hanno inviato la scheda del periodo.</div>
+</dd>
+<dt><a href="it/unina/picus/richieste/interno/applicazione/ServizioAnnullamentoRevocaErogatore.html" class="type-name-link" title="class in it.unina.picus.richieste.interno.applicazione">ServizioAnnullamentoRevocaErogatore</a> - Class in <a href="it/unina/picus/richieste/interno/applicazione/package-summary.html">it.unina.picus.richieste.interno.applicazione</a></dt>
+<dd>
+<div class="block">Implementazione pubblica della porta di annullamento automatico delle pratiche
+al momento della revoca dell'account dell'erogatore assegnato (#67).</div>
+</dd>
+<dt><a href="it/unina/picus/richieste/interno/applicazione/ServizioAnnullamentoRevocaErogatore.html#%3Cinit%3E(it.unina.picus.richieste.interno.dominio.RichiestaRepository,org.springframework.beans.factory.ObjectProvider,it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi)" class="member-name-link">ServizioAnnullamentoRevocaErogatore(RichiestaRepository, ObjectProvider, AvvisiAnnullamentoApi)</a> - Constructor for class it.unina.picus.richieste.interno.applicazione.<a href="it/unina/picus/richieste/interno/applicazione/ServizioAnnullamentoRevocaErogatore.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioAnnullamentoRevocaErogatore</a></dt>
+<dd>
+<div class="block">Collega il comando alle porte di persistenza, notifica e risoluzione degli account del Banco.</div>
 </dd>
 <dt><a href="it/unina/picus/richieste/interno/applicazione/ServizioAnnullamentoRichieste.html" class="type-name-link" title="class in it.unina.picus.richieste.interno.applicazione">ServizioAnnullamentoRichieste</a> - Class in <a href="it/unina/picus/richieste/interno/applicazione/package-summary.html">it.unina.picus.richieste.interno.applicazione</a></dt>
 <dd>

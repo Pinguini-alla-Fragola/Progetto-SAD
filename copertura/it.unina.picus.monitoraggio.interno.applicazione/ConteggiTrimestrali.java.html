@@ -28,7 +28,7 @@ final class ConteggiTrimestrali {
 
     static void validaPeriodo(Trimestre periodo, String campoAnno, String campoTrimestre) {
 <span class="fc" id="L30">        Map&lt;String, String&gt; errori = new LinkedHashMap&lt;&gt;();</span>
-<span class="pc bpc" id="L31" title="1 of 4 branches missed.">        if (periodo.anno() &lt; ANNO_MINIMO || periodo.anno() &gt; ANNO_MASSIMO) {</span>
+<span class="fc bfc" id="L31" title="All 4 branches covered.">        if (periodo.anno() &lt; ANNO_MINIMO || periodo.anno() &gt; ANNO_MASSIMO) {</span>
 <span class="fc" id="L32">            errori.put(campoAnno, &quot;L'anno deve essere compreso tra &quot; + ANNO_MINIMO + &quot; e &quot; + ANNO_MASSIMO + &quot;.&quot;);</span>
         }
 <span class="pc bpc" id="L34" title="2 of 4 branches missed.">        if (periodo.numero() &lt; 1 || periodo.numero() &gt; 4) {</span>

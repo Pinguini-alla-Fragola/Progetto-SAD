@@ -20,7 +20,7 @@ import java.util.UUID;
  *
  * @see StatoRichiesta
  */
-public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteApi {
+public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteApi, AnnullamentoRevocaErogatoreApi {
 
     /**
      * Registra una richiesta della OPT autenticata. Il modulo attribuisce ID, data, titolare
@@ -42,7 +42,19 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
      *                                  o il comune è sconosciuto
      * @throws IllegalStateException se il riferimento di invio della OPT è già associato a dati diversi
      */
+    @Override
     RichiestaSintesi invia(IdentitaAutenticata attore, DatiInvio dati, UUID riferimentoInvio);
+
+    /**
+     * Annulla automaticamente le richieste {@link StatoRichiesta#IN_PROGRAMMAZIONE} o
+     * {@link StatoRichiesta#CONFERMATA} assegnate all'erogatore revocato, registra la revoca
+     * come motivo e avvisa i soggetti coinvolti (Banco, OPT titolare ed erogatore assegnato).
+     *
+     * @param erogatoreId identificativo dell'account OPT o Operatore revocato
+     * @return numero di richieste annullate
+     */
+    @Override
+    int annullaRichiestePerRevocaErogatore(UUID erogatoreId);
 
     /**
      * Elenca le richieste inviate dalla OPT autenticata.
@@ -51,6 +63,7 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
      * @return richieste proprie, eventualmente nessuna
      * @throws SecurityException se l'attore non è una OPT autorizzata
      */
+    @Override
     List&lt;RichiestaSintesi&gt; elencoRichiesteOpt(IdentitaAutenticata attore);
 
     /**
@@ -60,6 +73,7 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
      * @return coda con richieste Creata, Presa in carico e In programmazione
      * @throws SecurityException se l'attore non è il Banco
      */
+    @Override
     List&lt;RichiestaSintesi&gt; codaBanco(IdentitaAutenticata attore);
 
     /**
@@ -93,6 +107,7 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
      * @throws SecurityException se l'attore non ha accesso alla pratica
      * @throws NoSuchElementException se la pratica non esiste
      */
+    @Override
     RichiestaDettaglio consultaRichiesta(IdentitaAutenticata attore, UUID richiestaId);
 
     /**
@@ -137,7 +152,7 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
      * @throws IllegalStateException se la richiesta non è Presa in carico o un contatto è già in attesa
      */
     ContattoDisponibilita interpellaErogatore(
-            IdentitaAutenticata attore, UUID richiestaId, UUID erogatoreId, AmbitoErogazione ambito);
+        IdentitaAutenticata attore, UUID richiestaId, UUID erogatoreId, AmbitoErogazione ambito);
 
     /**
      * Elenca per il Banco i contatti di una richiesta, comprese le risposte già acquisite.
@@ -243,7 +258,7 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
      * @param description testo semplice senza identificativi degli assistiti, oppure {@code null}
      * @param personeNucleo conteggio facoltativo riservato a BE-06, attualmente ignorato
      */
-<span class="fc" id="L246">    record DatiInvio(long misuraId, TipoDestinatario tipoDestinatario, String comuneCodice,</span>
+<span class="fc" id="L261">    record DatiInvio(long misuraId, TipoDestinatario tipoDestinatario, String comuneCodice,</span>
                      String description, Integer personeNucleo) {
         /**
          * Dati di invio senza conteggio del nucleo.
@@ -254,8 +269,8 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
          * @param description eventuale descrizione del bisogno
          */
         public DatiInvio(long misuraId, TipoDestinatario tipoDestinatario, String comuneCodice, String description) {
-<span class="fc" id="L257">            this(misuraId, tipoDestinatario, comuneCodice, description, null);</span>
-<span class="fc" id="L258">        }</span>
+<span class="fc" id="L272">            this(misuraId, tipoDestinatario, comuneCodice, description, null);</span>
+<span class="fc" id="L273">        }</span>
     }
 
     /**
@@ -267,7 +282,7 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
      * @param nomeMisura denominazione della misura
      * @param stato stato corrente della richiesta
      */
-<span class="fc" id="L270">    record RichiestaSintesi(UUID id, Instant inviataIl, long misuraId, String nomeMisura, StatoRichiesta stato) {}</span>
+<span class="fc" id="L285">    record RichiestaSintesi(UUID id, Instant inviataIl, long misuraId, String nomeMisura, StatoRichiesta stato) {}</span>
 
     /**
      * Dati della pratica visibili al Banco, alla OPT titolare o all'erogatore assegnato.
@@ -282,15 +297,15 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
      * @param accordo dettagli della conferma, se acquisiti, anche dopo annullamento, altrimenti {@code null}
      * @param personeNucleo conteggio riservato a BE-06, attualmente {@code null} nei dettagli restituiti dal servizio
      */
-<span class="fc" id="L285">    record RichiestaDettaglio(</span>
-            RichiestaSintesi richiesta,
-            UUID titolareId,
-            TipoDestinatario tipoDestinatario,
-            String comuneCodice,
-            String description,
-            UUID erogatoreAssegnatoId,
-            DettagliAccordo accordo,
-            Integer personeNucleo) {
+<span class="fc" id="L300">    record RichiestaDettaglio(</span>
+        RichiestaSintesi richiesta,
+        UUID titolareId,
+        TipoDestinatario tipoDestinatario,
+        String comuneCodice,
+        String description,
+        UUID erogatoreAssegnatoId,
+        DettagliAccordo accordo,
+        Integer personeNucleo) {
         /**
          * Dettaglio di una pratica senza conteggio del nucleo.
          *
@@ -303,10 +318,10 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
          * @param accordo eventuali dettagli della conferma
          */
         public RichiestaDettaglio(RichiestaSintesi richiesta, UUID titolareId, TipoDestinatario tipoDestinatario,
-                                 String comuneCodice, String description, UUID erogatoreAssegnatoId,
-                                 DettagliAccordo accordo) {
-<span class="fc" id="L308">            this(richiesta, titolareId, tipoDestinatario, comuneCodice, description, erogatoreAssegnatoId, accordo, null);</span>
-<span class="fc" id="L309">        }</span>
+                                  String comuneCodice, String description, UUID erogatoreAssegnatoId,
+                                  DettagliAccordo accordo) {
+<span class="fc" id="L323">            this(richiesta, titolareId, tipoDestinatario, comuneCodice, description, erogatoreAssegnatoId, accordo, null);</span>
+<span class="fc" id="L324">        }</span>
     }
 
     /**
@@ -315,7 +330,7 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
      * @param erogatore opzione compatibile restituita da Catalogo
      * @param caricoAppuntamenti conteggio degli appuntamenti assegnati usato per l'ordinamento
      */
-<span class="fc" id="L318">    record Candidato(ErogatoreCompatibile erogatore, int caricoAppuntamenti) {}</span>
+<span class="fc" id="L333">    record Candidato(ErogatoreCompatibile erogatore, int caricoAppuntamenti) {}</span>
 
     /**
      * Contatto con un singolo erogatore e relativo esito.
@@ -326,8 +341,8 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
      * @param ambito opzione per cui è stato interpellato
      * @param esito esito del contatto, distinto dallo stato della richiesta
      */
-<span class="fc" id="L329">    record ContattoDisponibilita(</span>
-            UUID id, UUID richiestaId, UUID erogatoreId, AmbitoErogazione ambito, EsitoContatto esito) {}
+<span class="fc" id="L344">    record ContattoDisponibilita(</span>
+        UUID id, UUID richiestaId, UUID erogatoreId, AmbitoErogazione ambito, EsitoContatto esito) {}
 
     /**
      * Proiezione minima della richiesta per verificare la disponibilità.
@@ -338,12 +353,12 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
      * @param tipoDestinatario persona o nucleo
      * @param comuneCodice comune della richiesta
      */
-<span class="fc" id="L341">    record DettaglioContatto(</span>
-            ContattoDisponibilita contatto,
-            long misuraId,
-            String nomeMisura,
-            TipoDestinatario tipoDestinatario,
-            String comuneCodice) {}
+<span class="fc" id="L356">    record DettaglioContatto(</span>
+        ContattoDisponibilita contatto,
+        long misuraId,
+        String nomeMisura,
+        TipoDestinatario tipoDestinatario,
+        String comuneCodice) {}
 
     /** Dettagli dell'accordo organizzati per modalità di erogazione. */
     sealed interface DettagliAccordo permits AccordoInPresenza, AccordoADistanza {}
@@ -358,9 +373,9 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
      * @param cognomeReferente cognome del referente
      * @param telefonoReferente recapito telefonico del referente
      */
-<span class="fc" id="L361">    record AccordoInPresenza(</span>
-            Instant dataOra, String luogo, String nomeReferente, String cognomeReferente, String telefonoReferente)
-            implements DettagliAccordo {}
+<span class="fc" id="L376">    record AccordoInPresenza(</span>
+        Instant dataOra, String luogo, String nomeReferente, String cognomeReferente, String telefonoReferente)
+        implements DettagliAccordo {}
 
     /**
      * Accordo per un appuntamento a distanza.
@@ -368,42 +383,42 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
      * @param dataOra istante concordato
      * @param link collegamento per l'appuntamento
      */
-<span class="fc" id="L371">    record AccordoADistanza(Instant dataOra, URI link) implements DettagliAccordo {}</span>
+<span class="fc" id="L386">    record AccordoADistanza(Instant dataOra, URI link) implements DettagliAccordo {}</span>
 
     /** Stati funzionali dell'unico ciclo della richiesta. */
-<span class="fc" id="L374">    enum StatoRichiesta {</span>
+<span class="fc" id="L389">    enum StatoRichiesta {</span>
         /** Ricevuta e in attesa della presa in carico del Banco. */
-<span class="fc" id="L376">        CREATA,</span>
+<span class="fc" id="L391">        CREATA,</span>
         /** In lavorazione e in ricerca di un erogatore disponibile. */
-<span class="fc" id="L378">        PRESA_IN_CARICO,</span>
+<span class="fc" id="L393">        PRESA_IN_CARICO,</span>
         /** Erogatore assegnato e dettagli in via di definizione. */
-<span class="fc" id="L380">        IN_PROGRAMMAZIONE,</span>
+<span class="fc" id="L395">        IN_PROGRAMMAZIONE,</span>
         /** Accordo confermato dal Banco. */
-<span class="fc" id="L382">        CONFERMATA,</span>
+<span class="fc" id="L397">        CONFERMATA,</span>
         /** Ricerca chiusa dal Banco per assenza di soluzioni praticabili. */
-<span class="fc" id="L384">        RIFIUTATA,</span>
+<span class="fc" id="L399">        RIFIUTATA,</span>
         /** Richiesta chiusa da un account coinvolto e autorizzato. */
-<span class="fc" id="L386">        ANNULLATA</span>
+<span class="fc" id="L401">        ANNULLATA</span>
     }
 
     /** Tipo di destinatario della misura, senza identificativi personali. */
-<span class="fc" id="L390">    enum TipoDestinatario {</span>
+<span class="fc" id="L405">    enum TipoDestinatario {</span>
         /** Singola persona. */
-<span class="fc" id="L392">        PERSONA,</span>
+<span class="fc" id="L407">        PERSONA,</span>
         /** Nucleo familiare. */
-<span class="fc" id="L394">        NUCLEO</span>
+<span class="fc" id="L409">        NUCLEO</span>
     }
 
     /** Esiti del contatto di disponibilità. */
-<span class="fc" id="L398">    enum EsitoContatto {</span>
+<span class="fc" id="L413">    enum EsitoContatto {</span>
         /** Il contatto è stato inviato e nessuna risposta è stata acquisita. */
-<span class="fc" id="L400">        IN_ATTESA,</span>
+<span class="fc" id="L415">        IN_ATTESA,</span>
         /** L'erogatore ha dato disponibilità. */
-<span class="fc" id="L402">        DISPONIBILE,</span>
+<span class="fc" id="L417">        DISPONIBILE,</span>
         /** L'erogatore ha declinato il contatto. */
-<span class="fc" id="L404">        NON_DISPONIBILE,</span>
+<span class="fc" id="L419">        NON_DISPONIBILE,</span>
         /** Esito previsto per il ritiro del contatto prima della risposta. */
-<span class="fc" id="L406">        RITIRATO</span>
+<span class="fc" id="L421">        RITIRATO</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

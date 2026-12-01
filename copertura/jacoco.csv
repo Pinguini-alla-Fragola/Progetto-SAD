@@ -153,7 +153,7 @@ PICUS - Copertura dei test,it.unina.picus.monitoraggio.web,RegistrazioneConteggi
 PICUS - Copertura dei test,it.unina.picus.monitoraggio.web,SchedeOperatoreController.Modulo,0,18,0,0,0,1,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.monitoraggio.web,SchedeOperatoreController.Errore,0,12,0,0,0,1,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.monitoraggio.web,LettoreSchedaJson,8,121,2,6,2,23,2,7,0,5
-PICUS - Copertura dei test,it.unina.picus.monitoraggio.interno.applicazione,ConteggiTrimestrali,17,178,6,18,4,38,6,15,0,9
+PICUS - Copertura dei test,it.unina.picus.monitoraggio.interno.applicazione,ConteggiTrimestrali,17,178,5,19,4,38,5,16,0,9
 PICUS - Copertura dei test,it.unina.picus.monitoraggio.interno.applicazione,ServizioRiepilogoSchede,14,182,6,13,3,42,7,10,1,6
 PICUS - Copertura dei test,it.unina.picus.monitoraggio.interno.applicazione,ConsultazioneConteggiOpt.ConteggioEsatto,0,15,0,0,0,1,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.monitoraggio.interno.applicazione,MonitoraggioOptService,46,337,6,34,9,71,9,23,3,9
@@ -245,7 +245,7 @@ PICUS - Copertura dei test,it.unina.picus.utenze.interno.persistenza,RegistroOpe
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.persistenza,UtenzeDemo,113,0,0,0,18,0,4,0,4,0
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.persistenza,OperatoreMisuraJpa,0,13,0,0,0,4,0,2,0,2
 PICUS - Copertura dei test,it.unina.picus.richieste.interno.persistenza,AccordoJpa,7,102,2,7,2,22,2,6,0,3
-PICUS - Copertura dei test,it.unina.picus.richieste.interno.persistenza,RichiestaRepositoryJpa,11,222,3,9,1,46,4,14,1,11
+PICUS - Copertura dei test,it.unina.picus.richieste.interno.persistenza,RichiestaRepositoryJpa,48,222,5,9,10,46,7,14,3,11
 PICUS - Copertura dei test,it.unina.picus.richieste.interno.persistenza,PreflightMigrazioniRichieste,12,64,2,12,4,14,4,8,2,3
 PICUS - Copertura dei test,it.unina.picus.richieste.interno.persistenza,RichiestaJpa,0,78,0,2,0,15,0,8,0,7
 PICUS - Copertura dei test,it.unina.picus.richieste.interno.persistenza,ContattiRepositoryJpa,0,119,0,0,0,20,0,11,0,11
@@ -320,6 +320,7 @@ PICUS - Copertura dei test,it.unina.picus.monitoraggio.interno.persistenza,Confi
 PICUS - Copertura dei test,it.unina.picus.monitoraggio.interno.persistenza,ConfigurazioneMonitoraggioJpa,0,9,0,0,0,3,0,3,0,3
 PICUS - Copertura dei test,it.unina.picus.richieste.interno.applicazione,ServizioAnnullamentoRichieste,0,110,0,4,0,24,0,7,0,5
 PICUS - Copertura dei test,it.unina.picus.richieste.interno.applicazione,DestinatariDisponibilita,1,29,2,2,0,5,2,3,0,3
+PICUS - Copertura dei test,it.unina.picus.richieste.interno.applicazione,ServizioAnnullamentoRevocaErogatore,107,12,12,0,26,5,10,1,4,1
 PICUS - Copertura dei test,it.unina.picus.richieste.interno.applicazione,ServizioInvioRichieste,12,484,1,93,1,81,2,64,1,18
 PICUS - Copertura dei test,it.unina.picus.richieste.interno.applicazione,ServizioCoordinamentoRichieste.Opzione,0,9,0,0,0,1,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.richieste.interno.applicazione,DisponibilitaService,6,128,7,13,1,29,7,9,0,6
