@@ -83,6 +83,24 @@ export function calcolaViewBoxZona(boundsList) {
     return vincolaViewBox({ x: cx - spanW / 2, y: cy - spanH / 2, width: spanW, height: spanH });
 }
 
+/**
+ * Vista sul comune abbastanza ravvicinata da mostrarne le strade: se il comune intero starebbe sotto lo zoom
+ * indicato, la vista si stringe sul suo centro fino a raggiungerlo.
+ *
+ * @param {number[][]} bounds riquadro del comune in unità della mappa
+ * @param {number[]|null} centro punto su cui stringere, di solito il centro della parte più grande del comune
+ * @param {number} latoUtilePx lato utile della mappa sullo schermo, già ridotto al rapporto d'aspetto della vista
+ * @param {number} zoom livello di zoom minimo da raggiungere
+ */
+export function calcolaViewBoxStradeComune(bounds, centro, latoUtilePx, zoom) {
+    const comune = calcolaViewBoxComune(bounds);
+    const larghezzaMassima = latoUtilePx / 2 ** (zoom - 8.319);
+    if (!(larghezzaMassima > 0) || comune.width <= larghezzaMassima) return comune;
+    const [cx, cy] = centro ?? [comune.x + comune.width / 2, comune.y + comune.height / 2];
+    const altezza = larghezzaMassima * RAPPORTO_ASPETTO;
+    return vincolaViewBox({ x: cx - larghezzaMassima / 2, y: cy - altezza / 2, width: larghezzaMassima, height: altezza });
+}
+
 export function calcolaViewBoxComune(bounds) {
     if (!bounds) return { ...VIEWBOX_COMPLETO };
     const [[x0, y0], [x1, y1]] = bounds;

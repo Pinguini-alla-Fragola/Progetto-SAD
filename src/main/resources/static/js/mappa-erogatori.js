@@ -6,7 +6,7 @@ import { URL_MUNICIPI, raggruppaSedi, raggruppaOptVicine, distanziaSovrapposti, 
 import { creaPannelloSede } from './mappa-pannello.js';
 import {
     VIEWBOX_COMPLETO, RAPPORTO_ASPETTO, LARGHEZZA_MIN_VIEWBOX, calcolaZoomMappa, interpolaLineare, vincolaViewBox,
-    metricaViewportSvg, puntoClientInSvg, calcolaViewBoxZoomSuPunto, calcolaViewBoxZona, calcolaViewBoxComune,
+    metricaViewportSvg, puntoClientInSvg, calcolaViewBoxZoomSuPunto, calcolaViewBoxZona, calcolaViewBoxComune, calcolaViewBoxStradeComune,
     estraiSegmentoEtichetta, centroMaggiore, formatViewBox
 } from './mappa-vista.js';
 import {
@@ -31,6 +31,8 @@ const MAX_ETICHETTE_VISIBILI = 22;
  * quando la mappa si sposta. Restano disegnate finché non si supera il limite: si tolgono prima le più lontane.
  */
 const ZOOM_STRADE_VISTA = 11.2;
+/** Il mirino porta qui: si vedono le strade principali e quelle urbane del comune della richiesta. */
+const ZOOM_COMUNE_RICHIESTA = 12.6;
 const FASCIA_VISTA = 0.5;
 const MASSIMO_COMUNI_VISTA = 80;
 const MASSIMO_COMUNI_DISEGNATI = 140;
@@ -1056,6 +1058,15 @@ export async function avviaMappaErogatori({
         vaiA({ x: cx - w / 2, y: cy - h / 2, width: w, height: h }, '');
     };
 
+    /** Vista del mirino: il comune della richiesta, con lo zoom che basta a mostrarne le strade. */
+    const vistaComuneRichiesta = () => {
+        const meta = metaPerChiave.get(riepilogo.chiaveRichiesta);
+        if (!meta?.bounds || !svg) return viewBoxZona;
+        const rect = svg.getBoundingClientRect?.();
+        const lato = rect?.width > 0 ? Math.min(rect.width, rect.height / RAPPORTO_ASPETTO) : VIEWBOX_COMPLETO.width;
+        return calcolaViewBoxStradeComune(meta.bounds, meta.centro, lato, ZOOM_COMUNE_RICHIESTA);
+    };
+
     const collegaInterazionePuntatore = () => {
         if (!svg) return;
         collegaGestiMappa(svg, {
@@ -1074,7 +1085,7 @@ export async function avviaMappaErogatori({
         for (const btn of controlli.querySelectorAll('button[data-mappa-azione]')) {
             btn.addEventListener('click', () => {
                 const azione = btn.dataset.mappaAzione;
-                if (azione === 'zona') vaiA(viewBoxZona, 'zona');
+                if (azione === 'zona') vaiA(vistaComuneRichiesta(), 'zona');
                 else if (azione === 'regione') {
                     if (comuneSelezionato) selezionaComune(null, { ripristinaVista: false });
                     else pulisciDettaglioStradale();
