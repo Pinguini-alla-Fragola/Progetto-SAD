@@ -26,6 +26,7 @@
   <symbol id="video" viewBox="0 0 24 24"><rect x="3" y="6" width="12" height="12" rx="2"/><path d="m15 11 6-3.500v9L15 13"/></symbol>
   <symbol id="home" viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4Z"/></symbol>
   <symbol id="history" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.5-5.800L4 8m0-4v4h4m4 0v4l3 2"/></symbol>
+  <symbol id="camera" viewBox="0 0 24 24"><path d="M4 8h3.2l1.8-2.5h6L16.8 8H20v11H4Z"/><circle cx="12" cy="13.2" r="3.4"/></symbol>
   <symbol id="upload" viewBox="0 0 24 24"><path d="M12 16V5m-4 4 4-4 4 4M5 15v4h14v-4"/></symbol>
   <symbol id="download" viewBox="0 0 24 24"><path d="M12 5v11m-4-4 4 4 4-4M5 15v4h14v-4"/></symbol>
   <symbol id="clip" viewBox="0 0 24 24"><path d="m20 11-8 8a5 5 0 0 1-7-7l8-8a3.3 3.3 0 0 1 4.7 4.700l-8 8a1.7 1.7 0 0 1-2.4-2.400l7.2-7.2"/></symbol>
