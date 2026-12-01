@@ -5,8 +5,8 @@
 <!--/* Blocchi usati sia dalla vista della richiesta confermata sia da quella in lavorazione: definirli una volta
        evita markup e identificativi duplicati nel template principale. */-->
 <dl th:fragment="datiRiepilogo" class="request-facts-grid">
-    <div th:if="${nomeOptRichiedente != null}"><dt>OPT richiedente</dt><dd th:text="${nomeOptRichiedente}"></dd></div>
-    <div><dt>Data e ora di invio</dt><dd><time th:datetime="${richiesta.inviataIl}" th:text="${dataInvio}"></time></dd></div>
+    <div th:if="${nomeOptRichiedente != null and !vistaTitolare}"><dt>OPT richiedente</dt><dd th:text="${nomeOptRichiedente}"></dd></div>
+    <div th:unless="${vistaTitolare}"><dt>Data e ora di invio</dt><dd><time th:datetime="${richiesta.inviataIl}" th:text="${dataInvio}"></time></dd></div>
     <div><dt>Comune di intervento</dt><dd><span th:text="${comune}"></span><span class="picus-meta dettaglio-territorio" th:if="${comuneTerritorio != null and !comuneTerritorio.isEmpty()}" th:text="${comuneTerritorio}"></span></dd></div>
     <div><dt>Destinatario della misura</dt><dd th:text="${dettaglio.tipoDestinatario.name() == 'NUCLEO' ? 'Nucleo familiare' : 'Persona'}"></dd></div>
     <div th:if="${nomeErogatore != null}"><dt>Erogatore assegnato</dt><dd th:text="${nomeErogatore}"></dd></div>
@@ -47,5 +47,21 @@
             <p id="esito-annullamento" class="picus-esito" role="status" tabindex="-1"></p>
         </form>
 </details>
+
+        <aside th:fragment="riepilogoPratica" class="pratica-riepilogo" aria-labelledby="titolo-riepilogo-pratica">
+            <h2 id="titolo-riepilogo-pratica" th:text="${vistaTitolare ? 'La tua richiesta' : 'Riepilogo'}">Riepilogo</h2>
+                <dl th:replace="~{richieste/dettaglio-parti :: datiRiepilogo}"></dl>
+            <th:block th:if="${dettaglio.titolareId != null}"><section th:replace="~{richieste/dettaglio-parti :: bisogno}"></section></th:block>
+            <section class="request-section" id="storico-recente" th:if="${banco}" hidden aria-labelledby="titolo-storico">
+                <div class="storico-testata"><h2 id="titolo-storico">Contatti</h2><a th:href="@{/banco/richieste/{id}/contatti(id=${richiestaId},da=${ritornoVista})}">Storico completo</a></div>
+                <ol class="storico-voci"></ol>
+            </section>
+            <details class="pratica-riferimenti">
+                <summary>Riferimenti della pratica</summary>
+                <p>Identificativo</p>
+                <code th:text="${richiesta.id}"></code>
+            </details>
+        <th:block th:if="${annullamentoDisponibile}"><details th:replace="~{richieste/dettaglio-parti :: annullamento(4)}"></details></th:block>
+        </aside>
 </body>
 </html>

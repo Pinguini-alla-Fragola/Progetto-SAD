@@ -367,3 +367,43 @@
 .biglietto-annullato .biglietto-data strong, .biglietto-annullato .appointment-date, .biglietto-annullato dd { text-decoration: line-through; text-decoration-color: rgb(156 56 68 / .6); }
 .biglietto-annullato #titolo-appuntamento-pratica { color: var(--color-danger); }
 .biglietto-avviso { margin: .25rem 0 .75rem; color: var(--color-danger); font-size: .875rem; font-weight: 600; }
+
+/* Vista della OPT che ha inviato la richiesta: una colonna centrale che racconta lo stato, poi la richiesta. */
+.request-page:has(.pratica-titolare) { background: var(--color-ground); }
+.pratica-titolare { --colonna-titolare: 54rem; padding-block: 2rem 3rem; }
+.pratica-titolare .pratica-testata { flex-direction: column; align-items: stretch; gap: 1.5rem; max-width: var(--colonna-titolare); margin: 0 auto 1.5rem; }
+.pratica-titolare .pratica-titolo h1 { font-size: 2.25rem; }
+.pratica-titolare .tappe { flex-basis: auto; }
+.pratica-titolare .badge-stato { align-self: flex-start; }
+.pratica-titolare .pratica-corpo { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; max-width: var(--colonna-titolare); margin-inline: auto; }
+.pratica-titolare .pratica-lavoro { gap: 1.25rem; }
+.pratica-passo-titolare { display: block; min-height: 0; padding: 0; background: none; color: var(--color-deep); }
+.stato-titolare { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 1rem 1.25rem; padding: 1.25rem 1.5rem; border: 1px solid var(--color-line); border-left: .375rem solid var(--stato-colore, var(--color-primary)); border-radius: var(--radius-panel); background: var(--color-white); }
+.stato-titolare[data-stato-titolare="CREATA"] { --stato-colore: var(--color-slate-600); --stato-sfondo: var(--color-slate-100); }
+.stato-titolare[data-stato-titolare="PRESA_IN_CARICO"] { --stato-colore: var(--color-primary); --stato-sfondo: var(--color-mist); }
+.stato-titolare[data-stato-titolare="IN_PROGRAMMAZIONE"] { --stato-colore: var(--color-warning); --stato-sfondo: var(--color-warning-bg); }
+.stato-titolare[data-stato-titolare="CONFERMATA"] { --stato-colore: var(--color-success); --stato-sfondo: var(--color-success-bg); }
+.stato-titolare[data-stato-titolare="RIFIUTATA"] { --stato-colore: var(--color-danger); --stato-sfondo: var(--color-danger-bg); }
+.stato-segno { display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 50%; background: var(--stato-sfondo, var(--color-mist)); color: var(--stato-colore, var(--color-primary)); }
+.stato-segno .icon { width: 1.5rem; height: 1.5rem; }
+.pratica-passo-titolare .stato-titolo { margin: 0; color: var(--color-deep); font: 400 1.375rem/1.25 var(--font-display); }
+.pratica-passo-titolare .stato-testo { margin: .25rem 0 0; color: var(--color-slate-700); font-size: .9375rem; font-weight: 400; line-height: 1.55; }
+.pratica-passo-titolare .stato-testo strong { color: var(--color-deep); font-weight: 650; }
+.pratica-passo-titolare .btn { min-height: 2.5rem; }
+.pratica-titolare .biglietto-confermato { max-width: none; }
+.pratica-titolare .anteprima { margin: 0; }
+.pratica-titolare .pratica-riepilogo { padding: 1.5rem; border: 1px solid var(--color-line); background: var(--color-white); }
+.pratica-titolare .pratica-riepilogo .request-facts-grid { grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 1rem 1.5rem; margin-top: 1rem; }
+.pratica-titolare .pratica-riepilogo .request-facts-grid dt { color: var(--color-slate-600); }
+.pratica-titolare .pratica-riepilogo .request-facts-grid dd { font-weight: 600; }
+.pratica-titolare .pratica-riepilogo .request-section { margin-top: 1.25rem; padding: 1rem 1.25rem; border: 0; border-radius: .5rem; background: var(--color-ground); }
+.pratica-titolare .pratica-riepilogo .request-section h2 { font-size: 1.0625rem; }
+@media (max-width: 660px) {
+    .pratica-titolare { padding-block: 1.25rem 2rem; }
+    .pratica-titolare .pratica-titolo h1 { font-size: 1.75rem; }
+    .stato-titolare { grid-template-columns: auto minmax(0, 1fr); padding: 1rem; }
+    .stato-titolare > .btn { grid-column: 1 / -1; justify-self: start; }
+    .stato-segno { width: 2.5rem; height: 2.5rem; }
+    .pratica-titolare .pratica-riepilogo { padding: 1.125rem; }
+}
+.pratica-titolare .funzione-panel.anteprima { padding: 1.25rem 1.5rem; border: 1px dashed var(--color-line); border-radius: var(--radius-panel); background: var(--color-white); }

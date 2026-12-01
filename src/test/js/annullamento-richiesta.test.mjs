@@ -9,9 +9,11 @@ const MOTIVO_SEGRETO = 'Motivo riservato di verifica 123';
 
 
 test('il template di annullamento usa method=post e controlli disabilitati prima del JS', () => {
-    // Il form è definito una volta nelle parti condivise e incluso da entrambe le viste del dettaglio.
-    assert.equal(readFileSync(TEMPLATE_DETTAGLIO, 'utf8').match(/dettaglio-parti :: annullamento\(/g)?.length, 2);
+    // Il form è definito una volta nelle parti condivise e incluso dalla vista confermata del Banco e dal
+    // riepilogo della pratica, che a sua volta è una parte condivisa.
     const html = readFileSync(TEMPLATE_PARTI_DETTAGLIO, 'utf8');
+    assert.equal(readFileSync(TEMPLATE_DETTAGLIO, 'utf8').match(/dettaglio-parti :: annullamento\(/g)?.length, 1);
+    assert.equal(html.match(/dettaglio-parti :: annullamento\(/g)?.length, 1);
     const sezione = html.match(/<form id="form-annullamento"[\s\S]*?<\/form>/)?.[0];
     assert.ok(sezione, 'form #form-annullamento presente in dettaglio-parti.html');
     assert.match(sezione, /<form id="form-annullamento"[^>]*method="post"/);

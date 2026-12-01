@@ -99,6 +99,9 @@ class ContattiViewController {
                 .map(c -> c.codiceIstat() != null ? c.codiceIstat() : "").orElse(""));
         modello.addAttribute("dataInvio", DATA.format(dettaglio.richiesta().inviataIl()));
         modello.addAttribute("banco", identita.ruolo() == RuoloUtente.BANCO);
+        // La OPT che ha inviato la richiesta ne segue l'andamento in una vista a colonna unica.
+        modello.addAttribute("vistaTitolare", identita.ruolo() == RuoloUtente.OPT
+                && identita.accountId().equals(dettaglio.titolareId()));
         if (dettaglio.titolareId() != null) {
             modello.addAttribute("nomeOptRichiedente", utenze.cercaAccount(dettaglio.titolareId())
                     .map(UtenzeApi.AccountSintetico::nomeVisualizzato).orElse("OPT non disponibile"));
