@@ -1,2 +1,2 @@
-codice_struttura,nome_opt,comune,codice_fiscale,email
-OPT-ESEMPIO,Organizzazione di esempio,061005,12345678901,referente@example.invalid
+﻿codice_struttura;nome_opt;comune;codice_fiscale;email
+OPT-ESEMPIO;Organizzazione di esempio;061005;12345678901;referente@example.invalid

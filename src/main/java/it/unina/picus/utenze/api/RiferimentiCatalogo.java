@@ -17,6 +17,14 @@ public interface RiferimentiCatalogo {
     boolean comuneEsiste(String codice);
 
     /**
+     * Risolve un riferimento al comune nel codice usato dalla persistenza.
+     *
+     * @param codice codice interno o codice ISTAT del comune
+     * @return codice canonico del comune, se esiste
+     */
+    Optional<String> codiceComuneCanonico(String codice);
+
+    /**
      * Verifica che la misura scelta esista e sia attiva. Una misura disattivata resta solo per lo storico.
      *
      * @param misuraId identificativo della misura scelta

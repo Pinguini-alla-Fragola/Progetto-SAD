@@ -4,6 +4,7 @@ import java.util.Optional;
 
 import org.springframework.stereotype.Component;
 
+import it.unina.picus.catalogo.api.CatalogoApi.Comune;
 import it.unina.picus.catalogo.api.CatalogoApi.Misura;
 import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
 import it.unina.picus.utenze.api.RiferimentiCatalogo;
@@ -24,6 +25,11 @@ class VerificaRiferimentiCatalogo implements RiferimentiCatalogo {
     @Override
     public boolean comuneEsiste(String codice) {
         return catalogo.cercaComune(codice).isPresent();
+    }
+
+    @Override
+    public Optional<String> codiceComuneCanonico(String codice) {
+        return catalogo.cercaComune(codice).map(Comune::codice);
     }
 
     /** {@code cercaMisura} trova anche le misure disattivate, che restano per lo storico: conta solo se è attiva. */
