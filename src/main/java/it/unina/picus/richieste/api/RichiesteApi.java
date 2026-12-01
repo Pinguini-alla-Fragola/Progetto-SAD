@@ -273,6 +273,7 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
      * @param description descrizione riservata a titolare e Banco, oppure {@code null} se assente o riservata
      * @param erogatoreAssegnatoId account assegnato, oppure {@code null} prima dell'assegnazione
      * @param accordo dettagli della conferma, se acquisiti, anche dopo annullamento, altrimenti {@code null}
+     * @param personeNucleo conteggio riservato a BE-06, attualmente {@code null} nei dettagli restituiti dal servizio
      */
     record RichiestaDettaglio(
         RichiestaSintesi richiesta,
@@ -281,7 +282,25 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
         String comuneCodice,
         String description,
         UUID erogatoreAssegnatoId,
-        DettagliAccordo accordo) {}
+        DettagliAccordo accordo,
+        Integer personeNucleo) {
+        /**
+         * Dettaglio di una pratica senza conteggio del nucleo.
+         *
+         * @param richiesta dati di sintesi
+         * @param titolareId account della OPT richiedente, quando visibile
+         * @param tipoDestinatario persona o nucleo
+         * @param comuneCodice comune del bisogno
+         * @param description eventuale descrizione visibile all'attore
+         * @param erogatoreAssegnatoId eventuale account assegnato
+         * @param accordo eventuali dettagli della conferma
+         */
+        public RichiestaDettaglio(RichiestaSintesi richiesta, UUID titolareId, TipoDestinatario tipoDestinatario,
+                                  String comuneCodice, String description, UUID erogatoreAssegnatoId,
+                                  DettagliAccordo accordo) {
+            this(richiesta, titolareId, tipoDestinatario, comuneCodice, description, erogatoreAssegnatoId, accordo, null);
+        }
+    }
 
     /**
      * Candidato presentato al Banco per una specifica opzione compatibile.
@@ -375,6 +394,8 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
         /** L'erogatore ha dato disponibilità. */
         DISPONIBILE,
         /** L'erogatore ha declinato il contatto. */
-        NON_DISPONIBILE
+        NON_DISPONIBILE,
+        /** Esito previsto per il ritiro del contatto prima della risposta. */
+        RITIRATO
     }
 }
