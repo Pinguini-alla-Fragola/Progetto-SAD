@@ -81,7 +81,7 @@ PICUS - Copertura dei test,it.unina.picus.comunicazioni.interno.applicazione,Nor
 PICUS - Copertura dei test,it.unina.picus.comunicazioni.interno.applicazione,ServizioConsultazioneComunicazioni,0,119,0,0,0,27,0,7,0,7
 PICUS - Copertura dei test,it.unina.picus.comunicazioni.interno.applicazione,ServizioNotificheComunicazioni,0,14,0,0,0,5,0,2,0,2
 PICUS - Copertura dei test,it.unina.picus.comunicazioni.interno.applicazione,ComunicazioneInviata,0,18,0,0,0,1,0,1,0,1
-PICUS - Copertura dei test,it.unina.picus.shared,InvioEmail,2,0,0,0,1,0,1,0,1,0
+PICUS - Copertura dei test,it.unina.picus.shared,InvioEmail,0,2,0,0,0,1,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.shared,LoginJsonConfigurer.Credenziali,0,9,0,0,0,1,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.shared,InvioEmailLogAdapter,6,18,0,0,2,7,1,4,1,4
 PICUS - Copertura dei test,it.unina.picus.shared,SecurityConfig,0,765,2,14,0,90,2,22,0,16
@@ -363,7 +363,7 @@ PICUS - Copertura dei test,it.unina.picus.utenze.web,PrincipalePicus,0,13,0,0,0,
 PICUS - Copertura dei test,it.unina.picus.utenze.web,TokenCsrfController,0,5,0,0,0,2,0,2,0,2
 PICUS - Copertura dei test,it.unina.picus.utenze.web,OperatoriController.NuovoOperatoreJson,0,88,0,0,0,14,0,2,0,2
 PICUS - Copertura dei test,it.unina.picus.utenze.web,InvitiOperatoriController,0,70,0,6,0,12,0,6,0,3
-PICUS - Copertura dei test,it.unina.picus.utenze.web,RevocaOperatoriController,18,20,0,0,6,6,0,2,0,2
+PICUS - Copertura dei test,it.unina.picus.utenze.web,RevocaOperatoriController,0,38,0,0,0,12,0,2,0,2
 PICUS - Copertura dei test,it.unina.picus.richieste.web,ContattiDisponibilitaController,0,27,0,0,0,6,0,4,0,4
 PICUS - Copertura dei test,it.unina.picus.richieste.web,ConfigurazioneJsonRichieste,7,75,1,5,2,15,1,6,0,4
 PICUS - Copertura dei test,it.unina.picus.richieste.web,CorpoJson,0,6,0,0,0,1,0,1,0,1

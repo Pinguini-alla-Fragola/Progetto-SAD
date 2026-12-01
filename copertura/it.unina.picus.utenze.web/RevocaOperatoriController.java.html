@@ -33,12 +33,12 @@ class RevocaOperatoriController {
 <span class="fc" id="L33">                    &quot;stato&quot;, UtenzeApi.StatoUtenza.REVOCATO.name(),</span>
                     &quot;messaggio&quot;, &quot;Accesso dell'operatore revocato.&quot;
             ));
-<span class="nc" id="L36">        } catch (UtenzaNonTrovataException ex) {</span>
-<span class="nc" id="L37">            return ResponseEntity.status(HttpStatus.NOT_FOUND)</span>
-<span class="nc" id="L38">                    .body(Map.of(&quot;messaggio&quot;, ex.getMessage()));</span>
-<span class="nc" id="L39">        } catch (OperazioneUtenzaNonConsentitaException ex) {</span>
-<span class="nc" id="L40">            return ResponseEntity.status(HttpStatus.CONFLICT)</span>
-<span class="nc" id="L41">                    .body(Map.of(&quot;messaggio&quot;, ex.getMessage()));</span>
+<span class="fc" id="L36">        } catch (UtenzaNonTrovataException ex) {</span>
+<span class="fc" id="L37">            return ResponseEntity.status(HttpStatus.NOT_FOUND)</span>
+<span class="fc" id="L38">                    .body(Map.of(&quot;messaggio&quot;, ex.getMessage()));</span>
+<span class="fc" id="L39">        } catch (OperazioneUtenzaNonConsentitaException ex) {</span>
+<span class="fc" id="L40">            return ResponseEntity.status(HttpStatus.CONFLICT)</span>
+<span class="fc" id="L41">                    .body(Map.of(&quot;messaggio&quot;, ex.getMessage()));</span>
         }
     }
 }
