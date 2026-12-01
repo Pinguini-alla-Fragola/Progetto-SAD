@@ -197,11 +197,17 @@ function rigaDisponibilita({ avviso, dettaglio, errore }, comuni) {
     const intestazione = elemento('div', null, 'availability-heading');
     const stato = elemento('span', etichetta(esito), 'badge-stato');
     stato.dataset.esito = esito;
-    intestazione.append(elemento('strong', titolo), stato);
+    const href = '/richieste/contatti/' + encodeURIComponent(contatto.id) + '?da=assegnazioni';
+    // Tutta la riga apre il contatto; resta in vista solo «Rispondi», quando c'è ancora da rispondere.
+    intestazione.append(titoloApribile(titolo, href), stato);
     riepilogo.append(intestazione, elemento('p', [comune, etichetta(contatto.ambito)].filter(Boolean).join(' · '), 'picus-meta'),
         oraAvviso(avviso));
-    nodo.append(riepilogo, link(rispondibile ? 'Rispondi' : 'Apri contatto',
-        '/richieste/contatti/' + encodeURIComponent(contatto.id) + '?da=assegnazioni'));
+    nodo.append(riepilogo);
+    if (rispondibile) {
+        const azioni = elemento('div', null, 'picus-actions');
+        azioni.append(link('Rispondi', href));
+        nodo.append(azioni);
+    }
     return listRow(nodo, {
         text: [titolo, comune, dettaglio.comuneCodice, etichetta(esito), etichetta(contatto.ambito), data(avviso.registratoIl), contatto.richiestaId].join(' '),
         filters: { stato: esito, ambito: contatto.ambito }
