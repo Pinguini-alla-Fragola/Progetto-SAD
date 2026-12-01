@@ -259,6 +259,8 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
      * @param erogatoreAssegnatoId account assegnato, oppure {@code null} prima dell'assegnazione
      * @param accordo dettagli della conferma, se acquisiti, anche dopo annullamento, altrimenti {@code null}
      * @param motivoAnnullamento motivo indicato all'annullamento, visibile a titolare e Banco, altrimenti {@code null}
+     * @param statoPrimaAnnullamento stato da cui la pratica è stata annullata, oppure {@code null} se non è annullata
+     *                               o se l'annullamento è precedente alla registrazione di questo dato
      */
     record RichiestaDettaglio(
             RichiestaSintesi richiesta,
@@ -268,7 +270,8 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
             String description,
             UUID erogatoreAssegnatoId,
             DettagliAccordo accordo,
-            String motivoAnnullamento) {}
+            String motivoAnnullamento,
+            StatoRichiesta statoPrimaAnnullamento) {}
 
     /**
      * Candidato presentato al Banco per una specifica opzione compatibile.

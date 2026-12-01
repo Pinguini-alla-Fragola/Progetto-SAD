@@ -105,7 +105,7 @@
         </aside>
 
         <div class="pratica-lavoro">
-            <div class="pratica-passo" th:classappend="${tappaAnnullamento != null ? 'pratica-passo-annullata' : null}">
+            <div class="pratica-passo" th:classappend="${richiesta.stato.name() == 'ANNULLATA' ? 'pratica-passo-annullata' : null}">
                 <div>
                     <p id="coordinamento-esito" class="picus-esito" role="status" th:if="${banco and (richiesta.stato.name() == 'CREATA' or richiesta.stato.name() == 'PRESA_IN_CARICO' or richiesta.stato.name() == 'IN_PROGRAMMAZIONE')}"></p>
                     <th:block th:switch="${richiesta.stato.name()}">
@@ -116,7 +116,7 @@
                         <p th:case="'RIFIUTATA'">Nessun erogatore disponibile.</p>
                         <th:block th:case="'ANNULLATA'">
                             <p class="pratica-annullata-titolo"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#close"></use></svg>
-                                <span>Richiesta annullata <th:block th:text="${'mentre era «' + {'Creata', 'Presa in carico', 'In programmazione', 'Confermata'}[tappaAnnullamento] + '»'}"></th:block></span></p>
+                                <span>Richiesta annullata<th:block th:if="${statoPrimaAnnullamento != null}" th:text="${' mentre era «' + statoPrimaAnnullamento + '»'}"></th:block></span></p>
                             <p class="pratica-annullata-motivo" th:if="${motivoAnnullamento != null and !#strings.isEmpty(motivoAnnullamento)}">Motivo: <span th:text="${motivoAnnullamento}"></span></p>
                             <p class="pratica-annullata-nota">La pratica è chiusa: non si possono più fare passi, ma lo storico resta consultabile.</p>
                         </th:block>
@@ -129,13 +129,13 @@
             </div>
             <a id="esito-recupero" th:if="${banco}" class="btn btn-secondary btn-sm" th:href="@{/richieste/{id}(id=${richiestaId},da=${ritornoVista})}" hidden>Verifica l’esito e aggiorna la pratica</a>
 
-            <section class="biglietto biglietto-confermato" th:classappend="${tappaAnnullamento != null ? 'biglietto-annullato' : null}" th:if="${accordoPresenza != null || accordoRemoto != null}" aria-labelledby="titolo-appuntamento-pratica">
+            <section class="biglietto biglietto-confermato" th:classappend="${richiesta.stato.name() == 'ANNULLATA' ? 'biglietto-annullato' : null}" th:if="${accordoPresenza != null || accordoRemoto != null}" aria-labelledby="titolo-appuntamento-pratica">
                 <div class="biglietto-data" th:with="quando=${accordoPresenza != null ? accordoPresenza.dataOra : accordoRemoto.dataOra}" th:attr="data-istante=${quando}">
                     <span data-parte="mese"></span><strong data-parte="giorno"></strong><span data-parte="ora"></span>
                 </div>
                 <div class="biglietto-corpo">
-                    <h2 id="titolo-appuntamento-pratica" th:text="${tappaAnnullamento != null ? 'Appuntamento annullato' : 'Appuntamento confermato'}">Appuntamento confermato</h2>
-                    <p class="biglietto-avviso" th:if="${tappaAnnullamento != null}">Non è più valido: la richiesta è stata annullata.</p>
+                    <h2 id="titolo-appuntamento-pratica" th:text="${richiesta.stato.name() == 'ANNULLATA' ? 'Appuntamento annullato' : 'Appuntamento confermato'}">Appuntamento confermato</h2>
+                    <p class="biglietto-avviso" th:if="${richiesta.stato.name() == 'ANNULLATA'}">Non è più valido: la richiesta è stata annullata.</p>
                     <p class="appointment-date" th:text="${dataAccordo}"></p>
                     <dl th:if="${accordoPresenza != null}">
                         <div><dt>Luogo</dt><dd th:text="${accordoPresenza.luogo}"></dd></div>

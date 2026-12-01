@@ -173,7 +173,7 @@ class AnnullamentoDettaglioVistaTest {
         }
 
         @ParameterizedTest(name = "pratica Annullata partendo da {0}")
-        @EnumSource(value = Partenza.class, names = {"CREATA", "CONFERMATA"})
+        @EnumSource(Partenza.class)
         @DisplayName("Su una pratica già Annullata nessuno vede il form; la pagina mostra la pratica chiusa")
         void praticaAnnullata(Partenza partenza) throws Exception {
             UUID id = richiesta(partenza, optErogatrice);
@@ -187,13 +187,42 @@ class AnnullamentoDettaglioVistaTest {
                 String pagina = pagina(lettore, id);
                 assertThat(pagina).contains("data-stato=\"ANNULLATA\"")
                         .contains("Richiesta annullata")
-                        .contains("mentre era «" + (partenza == Partenza.CREATA ? "Creata" : "Confermata") + "»")
-                        .contains("Annullata qui")
+                        .contains("mentre era «" + etichetta(partenza) + "»")
                         .contains("La pratica è chiusa")
                         .doesNotContain("id=\"sezione-annullamento\"")
                         .doesNotContain("id=\"form-annullamento\"")
                         .doesNotContain("id=\"annulla-richiesta\"");
+                if (partenza.stato.equals("RIFIUTATA")) {
+                    assertThat(pagina).doesNotContain("Annullata qui");
+                } else {
+                    assertThat(pagina).contains("Annullata qui");
+                }
             }
+        }
+
+        @Test
+        @DisplayName("Un annullamento registrato prima che si salvasse lo stato precedente mostra solo «Richiesta annullata»")
+        void annullataSenzaStatoPrecedente() throws Exception {
+            UUID id = richiesta(Partenza.CONFERMATA, optErogatrice);
+            annulla(new Attore(banco, "BANCO"), id, "{\"motivo\":\"Motivo sintetico\"}").andExpect(status().isOk());
+            jdbc.update("update richieste set stato_prima_annullamento = null where id = ?", id);
+
+            assertThat(pagina(new Attore(banco, "BANCO"), id))
+                    .contains("Richiesta annullata")
+                    .doesNotContain("mentre era")
+                    .doesNotContain("Annullata qui")
+                    .contains("Appuntamento annullato")
+                    .contains("La pratica è chiusa");
+        }
+
+        private static String etichetta(Partenza partenza) {
+            return switch (partenza.stato) {
+                case "CREATA" -> "Creata";
+                case "PRESA_IN_CARICO" -> "Presa in carico";
+                case "IN_PROGRAMMAZIONE" -> "In programmazione";
+                case "CONFERMATA" -> "Confermata";
+                default -> "Rifiutata";
+            };
         }
 
         @Test

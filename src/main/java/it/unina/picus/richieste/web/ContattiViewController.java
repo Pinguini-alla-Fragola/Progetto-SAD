@@ -4,6 +4,7 @@ import java.util.UUID;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -45,6 +46,10 @@ class ContattiViewController {
     private final UtenzeApi utenze;
     private final ServizioAnnullamentoRichieste annullamento;
     private volatile Set<String> percorsiRegistrati;
+    private static final Map<StatoRichiesta, String> ETICHETTE_STATO = Map.of(
+            StatoRichiesta.CREATA, "Creata", StatoRichiesta.PRESA_IN_CARICO, "Presa in carico",
+            StatoRichiesta.IN_PROGRAMMAZIONE, "In programmazione", StatoRichiesta.CONFERMATA, "Confermata",
+            StatoRichiesta.RIFIUTATA, "Rifiutata", StatoRichiesta.ANNULLATA, "Annullata");
     private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern("d MMM uuuu, HH:mm", Locale.ITALIAN)
             .withZone(ZoneId.of("Europe/Rome"));
 
@@ -115,10 +120,14 @@ class ContattiViewController {
         }
         boolean giaAnnullata = dettaglio.richiesta().stato() == StatoRichiesta.ANNULLATA;
         if (giaAnnullata) {
-            // Lo stato precedente non è salvato: lo dicono i dati rimasti. Con l'accordo era confermata, con
-            // l'erogatore in programmazione, altrimenti la pratica non era andata oltre la creazione.
-            int tappa = dettaglio.accordo() != null ? 3 : dettaglio.erogatoreAssegnatoId() != null ? 2 : 0;
-            modello.addAttribute("tappaAnnullamento", tappa);
+            // Le quattro tappe della barra; Rifiutata e gli annullamenti senza stato registrato non ne hanno una.
+            var prima = dettaglio.statoPrimaAnnullamento();
+            if (prima != null && prima.ordinal() <= StatoRichiesta.CONFERMATA.ordinal()) {
+                modello.addAttribute("tappaAnnullamento", prima.ordinal());
+            }
+            if (prima != null) {
+                modello.addAttribute("statoPrimaAnnullamento", ETICHETTE_STATO.get(prima));
+            }
             modello.addAttribute("motivoAnnullamento", dettaglio.motivoAnnullamento());
         }
         boolean annullamentoDisponibile = !giaAnnullata
