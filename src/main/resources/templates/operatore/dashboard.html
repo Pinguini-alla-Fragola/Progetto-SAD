@@ -97,7 +97,11 @@
 </div>
 </div>
 </section>
-<section class="area-panel" id="sicurezza" tabindex="-1" aria-label="Sicurezza account" hidden>
+<section class="area-panel" id="sicurezza" tabindex="-1" aria-label="Profilo" hidden>
+    <div class="profilo-copertina">
+        <span class="profilo-segno"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#profile"></use></svg></span>
+        <div class="profilo-copertina-testi"><h2 th:text="${utente.nomeVisualizzato}">Operatore</h2><p>Operatore</p></div>
+    </div>
     <section th:replace="~{fragments/anteprime :: sicurezzaAccount}"></section>
 </section>
     </div>
