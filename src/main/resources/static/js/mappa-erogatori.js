@@ -240,11 +240,14 @@ export async function avviaMappaErogatori({
 
     let sedi = [];
     let sedeAttiva = null;
+    /** Larghezza della vista quando si è aperto il pannello: allontanandosi parecchio il pannello si chiude. */
+    let larghezzaApertura = null;
     const pannello = quadro ? creaPannelloSede(quadro, {
         descriviVoce: descriviCandidato,
         azioniVoce: azioniCandidato,
         onChiudi: () => {
             sedeAttiva = null;
+            larghezzaApertura = null;
             programmaNomi();
         },
         signal
@@ -291,6 +294,7 @@ export async function avviaMappaErogatori({
             return;
         }
         sedeAttiva = sede.id;
+        larghezzaApertura = viewBoxCorrente.width;
         pannello?.apri(sede, origine);
         programmaNomi();
     };
@@ -299,6 +303,8 @@ export async function avviaMappaErogatori({
     const aggiornaSedi = (scale, occupati, adattabili) => {
         if (!stratoSedi) return;
         const visibili = raggruppaOptVicine(sedi, scale, 34);
+        // Se allontanandosi l'icona aperta confluisce in un gruppo, il pannello non descrive più nulla di visibile.
+        if (sedeAttiva && !visibili.some(sede => sede.id === sedeAttiva)) pannello?.chiudi({ restituisciFocus: false });
         const spostamenti = distanziaSovrapposti(visibili.map(sede => ({ x: sede.punto[0] * scale, y: sede.punto[1] * scale })), 40);
         const nodi = visibili.map((sede, indice) => {
             const { dx, dy } = spostamenti[indice];
@@ -851,6 +857,8 @@ export async function avviaMappaErogatori({
         const notifica = opts.notifica !== false;
         const ripristinaVista = opts.ripristinaVista !== false;
         const normalizzata = chiave ? normalizzaChiaveComune(chiave) : null;
+        // Toccare un altro comune chiude il pannello dell'icona aperta.
+        pannello?.chiudi({ restituisciFocus: false });
         comuneSelezionato = normalizzata && comuneSelezionato === normalizzata ? null : normalizzata;
         aggiornaStatoVisualeSelezione();
 
@@ -970,6 +978,7 @@ export async function avviaMappaErogatori({
 
     const applicaViewBox = (vb, attivaAzione) => {
         viewBoxCorrente = vincolaViewBox(vb);
+        if (larghezzaApertura && viewBoxCorrente.width > larghezzaApertura * 1.25) pannello?.chiudi({ restituisciFocus: false });
         if (controlli) {
             for (const b of controlli.querySelectorAll('[data-mappa-azione="zona"], [data-mappa-azione="regione"]')) {
                 b.setAttribute('aria-pressed', b.dataset.mappaAzione === attivaAzione ? 'true' : 'false');
