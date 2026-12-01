@@ -203,7 +203,7 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
                 richiesta.tipoDestinatario(), richiesta.comuneCodice(),
                 riservati ? richiesta.description() : null,
                 richiesta.erogatoreId(), richiesta.accordo(),
-                riservati ? richiesta.motivoAnnullamento() : null, richiesta.statoPrimaAnnullamento());
+                riservati ? richiesta.motivoAnnullamento() : null, richiesta.statoPrimaAnnullamento(), null);
     }
 
     private List<RichiestaSintesi> sintesi(List<RichiestaDiMisura> richieste) {
