@@ -16,12 +16,17 @@ handle {
 		method POST
 		path /api/comunicazioni
 	}
-	@standard not {
-		method POST
-		path /api/comunicazioni
+	@fotoOpt {
+		method PUT
+		path /api/opt/profilo/foto
 	}
+	@standard expression `!((method('POST') && path('/api/comunicazioni')) || (method('PUT') && path('/api/opt/profilo/foto')))`
+
 	request_body @allegati {
 		max_size 26MiB
+	}
+	request_body @fotoOpt {
+		max_size 3MiB
 	}
 	request_body @standard {
 		max_size 1MB
