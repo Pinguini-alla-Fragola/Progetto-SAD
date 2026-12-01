@@ -220,7 +220,14 @@
     .cerca-erogatori .pratica-rifiuto .btn { flex: none; width: 7rem; min-height: 2.5rem; padding: .25rem .5rem; }
     .cerca .mappa-attribuzione { max-width: 45%; }
 }
-@media (max-width: 660px) { .pratica-passo { flex-wrap: nowrap; } }
+/* Sul telefono il messaggio occupa tutta la riga e le azioni vanno a capo sotto, senza spezzare le parole. */
+@media (max-width: 660px) {
+    .pratica-passo { align-items: flex-start; padding-block: .75rem; }
+    .pratica-passo > :first-child { flex: 1 1 100%; min-width: 0; }
+    .pratica-passo #anteprima-ritiro-contatto { margin-left: 0; }
+    .pratica-passo #anteprima-ritiro-contatto .funzione-azioni { flex-wrap: wrap; }
+    .pratica-passo #coordinamento-azioni { margin-left: auto; }
+}
 #anteprima-ritiro-contatto { margin-left: auto; }
 #anteprima-ritiro-contatto .funzione-azioni { flex-wrap: nowrap; margin: 0; }
 
