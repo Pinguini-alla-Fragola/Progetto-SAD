@@ -23,14 +23,21 @@ jobs:
     name: Build e test Java
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
     env:
       COVERAGE: ${{ github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && inputs.coverage) }}
+      SONAR_ANALYSIS: >-
+        ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+            (github.event_name == 'pull_request' && github.base_ref == 'main' &&
+             github.event.pull_request.head.repo.full_name == github.repository) }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # Il checkout di una PR usa il merge di prova. Serve anche il suo genitore base.
-          fetch-depth: 2
+          # Sonar usa tutta la cronologia. Per il diff della PR basta il genitore base.
+          fetch-depth: ${{ env.SONAR_ANALYSIS == 'true' && '0' || '2' }}
           persist-credentials: false
 
       - name: Riconosci le PR di sola documentazione
@@ -90,10 +97,39 @@ jobs:
         shell: bash
         run: |
           args=(--batch-mode --no-transfer-progress)
-          if [[ "$COVERAGE" == 'true' ]]; then
+          if [[ "$COVERAGE" == 'true' || "$SONAR_ANALYSIS" == 'true' ]]; then
             args+=(-Pcoverage)
           fi
           bash ./mvnw "${args[@]}" verify
+
+      - name: Autenticati a SonarQube Cloud
+        id: sonar-auth
+        if: env.SONAR_ANALYSIS == 'true' && steps.maven.outcome == 'success'
+        continue-on-error: true
+        uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad # v1.2
+        with:
+          project-key: Pinguini-alla-Fragola_Progetto-SAD
+          export-env: false
+
+      - name: Analizza con SonarQube Cloud
+        id: sonar
+        if: steps.sonar-auth.outcome == 'success'
+        continue-on-error: true
+        env:
+          SONAR_TOKEN: ${{ steps.sonar-auth.outputs.sonar-token }}
+          SONAR_ORGANIZATION: ${{ steps.sonar-auth.outputs.organization }}
+          SONAR_PROJECT_KEY: ${{ steps.sonar-auth.outputs.project-key }}
+        shell: bash
+        run: |
+          bash ./mvnw --batch-mode --no-transfer-progress -Pcoverage \
+            org.sonarsource.scanner.maven:sonar-maven-plugin:5.9.0.7382:sonar \
+            "-Dsonar.organization=$SONAR_ORGANIZATION" \
+            "-Dsonar.projectKey=$SONAR_PROJECT_KEY" \
+            "-Dsonar.java.jdkHome=$JAVA_HOME"
+
+      - name: Riepiloga gli errori di SonarQube Cloud
+        if: steps.sonar-auth.outcome == 'failure' || steps.sonar.outcome == 'failure'
+        run: echo "Analisi SonarQube Cloud non completata. Consulta i log degli step Sonar." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Applica il tema PICUS al report di copertura
         if: env.COVERAGE == 'true' && steps.maven.outcome == 'success'

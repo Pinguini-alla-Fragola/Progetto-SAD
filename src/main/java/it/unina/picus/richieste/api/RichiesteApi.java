@@ -27,8 +27,13 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
      * e stato iniziale {@link StatoRichiesta#CREATA}. Un ritento dello stesso invio della stessa OPT
      * con uguale riferimento e dati restituisce la richiesta già registrata.
      *
+     * <p>Il supporto di {@code personeNucleo} è previsto da BE-06 (#256). L'implementazione
+     * attuale ignora il conteggio. BE-06 lo renderà facoltativo per un nucleo e lo includerà
+     * nel confronto dei ritenti. Un valore inferiore a 1 o un valore fornito per una persona
+     * saranno respinti con {@link IllegalArgumentException}.</p>
+     *
      * @param attore identità verificata della OPT richiedente
-     * @param dati misura, persona o nucleo, comune ed eventuale descrizione
+     * @param dati misura, destinatario, comune ed eventuale descrizione
      * @param riferimentoInvio identificativo del tentativo logico, oppure {@code null}
      *                        se il chiamante non richiede il riconoscimento dei ritenti
      * @return richiesta presente negli elenchi della OPT e del Banco
@@ -92,6 +97,9 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
     /**
      * Consulta la pratica con i soli dati visibili al Banco, alla OPT titolare o all'erogatore
      * assegnato. Una consultazione conserva lo stato corrente.
+     *
+     * <p>L'implementazione attuale restituisce {@code null} come conteggio del nucleo.
+     * BE-06 (#256) renderà il conteggio, quando registrato, visibile al Banco e alla OPT titolare.</p>
      *
      * @param attore identità verificata del richiedente
      * @param richiestaId identificativo della pratica
@@ -248,8 +256,22 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
      * @param tipoDestinatario distingue una persona da un nucleo
      * @param comuneCodice codice del comune della richiesta
      * @param description testo semplice senza identificativi degli assistiti, oppure {@code null}
+     * @param personeNucleo conteggio facoltativo riservato a BE-06, attualmente ignorato
      */
-    record DatiInvio(long misuraId, TipoDestinatario tipoDestinatario, String comuneCodice, String description) {}
+    record DatiInvio(long misuraId, TipoDestinatario tipoDestinatario, String comuneCodice,
+                     String description, Integer personeNucleo) {
+        /**
+         * Dati di invio senza conteggio del nucleo.
+         *
+         * @param misuraId identificativo della misura attiva
+         * @param tipoDestinatario distingue una persona da un nucleo
+         * @param comuneCodice codice del comune della richiesta
+         * @param description eventuale descrizione del bisogno
+         */
+        public DatiInvio(long misuraId, TipoDestinatario tipoDestinatario, String comuneCodice, String description) {
+            this(misuraId, tipoDestinatario, comuneCodice, description, null);
+        }
+    }
 
     /**
      * Riga della coda o degli elenchi delle richieste.
