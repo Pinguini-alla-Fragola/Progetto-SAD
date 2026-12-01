@@ -334,6 +334,28 @@ textarea.testo-messaggio { max-height: 24rem; }
 .receipt-row { display: grid; gap: .125rem; padding-block: .5rem; border-bottom: 0; font-size: .875rem; }
 .receipt-state::before { display: inline-block; width: .5rem; height: .5rem; margin-right: .5rem; border-radius: 50%; background: var(--color-accent); content: ""; }
 .receipt-state[data-confermata="true"]::before { background: var(--color-success); }
+/* Ricezioni del Banco: riquadro a tutta larghezza con avanzamento, conteggi e destinatari su più colonne. */
+.message-details-receipts > .receipt-panel { grid-column: 1 / -1; min-width: 0; margin: 0; padding: 1.25rem; border: 1px solid var(--color-line); border-radius: var(--radius-panel); background: var(--color-white); }
+.receipt-panel .receipt-heading { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+.receipt-panel .receipt-heading h4 { font-size: 1rem; }
+.receipt-summary { margin: 0; color: var(--color-slate-700); font-size: .875rem; }
+.receipt-counts { display: flex; flex-wrap: wrap; gap: .375rem; margin-left: auto; }
+.receipt-counts:empty { display: none; }
+.receipt-count { padding: .125rem .625rem; border-radius: 999px; font-size: .8125rem; font-weight: 650; white-space: nowrap; }
+.receipt-count-ok { background: var(--color-success-bg); color: var(--color-success); }
+.receipt-count-wait { background: var(--color-warning-bg); color: var(--color-warning); }
+.receipt-progress { flex: 1 0 100%; height: .5rem; overflow: hidden; border-radius: 999px; background: var(--color-warning-bg); }
+.receipt-progress > span { display: block; width: 0; height: 100%; border-radius: inherit; background: var(--color-success); transition: width .3s ease; }
+.receipt-panel .list-view { margin-top: 1rem; }
+.receipt-panel .list-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: .5rem; border: 0; }
+.receipt-panel .receipt-row { display: grid; gap: .25rem; padding: .625rem .75rem; border: 1px solid var(--color-line); border-radius: var(--radius-sm); background: var(--color-white); }
+.receipt-panel .receipt-row strong { font-size: .9375rem; overflow-wrap: anywhere; }
+.receipt-panel .receipt-row:has(.receipt-state[data-confermata="false"]) { border-color: var(--color-warning-bg); background: #fffcf6; }
+@media (max-width: 660px) {
+    .message-details-receipts > .receipt-panel { padding: .875rem; }
+    .message-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .receipt-counts { margin-left: 0; }
+}
 .promemoria-anteprima { min-width: 0; padding: 1.5rem; border-radius: var(--radius-panel); background: var(--color-ground); }
 .promemoria-anteprima .communication-template { margin: 0; padding: 0; border: 0; }
 .promemoria-anteprima .communication-template-subject { margin-bottom: 1rem; font: 400 1.375rem/1.3 var(--font-display); }

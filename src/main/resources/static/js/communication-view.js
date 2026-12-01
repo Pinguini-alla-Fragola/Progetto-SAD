@@ -71,9 +71,16 @@ function receiptRows(data, formatDate) {
 
 function receiptPanel(message, formatDate) {
     const panel = el('section', null, 'receipt-panel');
+    panel.setAttribute('aria-label', 'Ricezione');
     const heading = el('div', null, 'receipt-heading');
-    const summary = el('p', null, 'picus-meta');
-    heading.append(el('h4', 'Ricezione'), summary);
+    const summary = el('p', null, 'receipt-summary');
+    // Barra di avanzamento e conteggi: si capisce a colpo d'occhio quanti hanno confermato.
+    const progress = el('div', null, 'receipt-progress');
+    progress.setAttribute('aria-hidden', 'true');
+    const progressBar = el('span');
+    progress.append(progressBar);
+    const counts = el('div', null, 'receipt-counts');
+    heading.append(el('h4', 'Ricezione'), summary, progress, counts);
     const status = el('p', null, 'picus-esito');
     status.setAttribute('role', 'status');
     const receipts = el('div');
@@ -90,6 +97,10 @@ function receiptPanel(message, formatDate) {
             const data = await api('/api/comunicazioni/' + message.id + '/riscontri');
             const confirmed = data.filter(receipt => receipt.confermataIl).length;
             summary.textContent = `${confirmed} di ${data.length} ricezioni confermate`;
+            if (progressBar.style) progressBar.style.width = (data.length ? Math.round(confirmed * 100 / data.length) : 0) + '%';
+            counts.replaceChildren(
+                el('span', confirmed + ' confermate', 'receipt-count receipt-count-ok'),
+                el('span', (data.length - confirmed) + ' in attesa', 'receipt-count receipt-count-wait'));
             renderList(receipts, receiptRows(data, formatDate), {
                 searchLabel: 'Cerca destinatari', filters: [{ key: 'stato', label: 'Ricezione' }],
                 empty: 'Nessun destinatario.'
@@ -173,10 +184,14 @@ export function communicationCards(messages, { banco, formatDate, onConfirm, con
             const email = el('section', null, 'message-email');
             email.append(el('h4', 'Avvisi email'), el('p', 'Stato di consegna non disponibile.', 'picus-meta'));
             receipts = receiptPanel(message, formatDate);
-            side.append(receipts.panel, email);
+            // Le ricezioni hanno tutta la larghezza sotto il testo: nella colonna laterale diventavano un elenco infinito.
+            side.append(email);
+            details.classList.add('message-details-receipts');
+            card.dataset.receipts = 'true';
         } else if (!banco && conConferma && !message.confermataIl) {
             side.append(confirmation(message, onConfirm));
         }
+        if (receipts) details.append(receipts.panel);
         card.append(header, details);
         return card;
     });
