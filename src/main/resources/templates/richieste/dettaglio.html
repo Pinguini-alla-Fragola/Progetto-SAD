@@ -109,8 +109,8 @@
                             <p class="stato-testo" th:switch="${s}">
                                 <th:block th:case="'CREATA'">È in attesa della presa in carico: il prossimo passo è la ricerca di chi può erogare la misura.</th:block>
                                 <th:block th:case="'PRESA_IN_CARICO'">Sta verificando chi può erogare la misura a <span th:text="${comune}"></span> e nei comuni vicini.</th:block>
-                                <th:block th:case="'IN_PROGRAMMAZIONE'"><strong th:text="${nomeErogatore}">Erogatore</strong> seguirà la richiesta. Il Banco sta concordando data e luogo dell’appuntamento.</th:block>
-                                <th:block th:case="'CONFERMATA'">Il Banco ha confermato l’incontro: data, luogo e referente sono qui sotto.</th:block>
+                                <th:block th:case="'IN_PROGRAMMAZIONE'"><strong th:text="${nomeErogatore}">Erogatore</strong> seguirà la richiesta. Il Banco sta concordando l’appuntamento.</th:block>
+                                <th:block th:case="'CONFERMATA'">Il Banco ha confermato l’incontro: data e dettagli sono qui sotto.</th:block>
                                 <th:block th:case="'RIFIUTATA'">Il Banco non ha trovato chi possa erogare la misura per questa richiesta. La pratica è chiusa.</th:block>
                             </p>
                         </div>
