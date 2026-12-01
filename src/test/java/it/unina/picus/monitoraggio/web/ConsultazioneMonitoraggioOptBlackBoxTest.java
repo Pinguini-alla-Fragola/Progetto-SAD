@@ -49,20 +49,8 @@ import tools.jackson.databind.json.JsonMapper;
  * #69 Consultazione del monitoraggio OPT per trimestre e periodo: test black box (#177) degli
  * Acceptance Criteria della story e dei task #175 e #176, sulle rotte HTTP reali.
  *
- * Nei nomi CA-nn indica l'n-esimo criterio di accettazione della #69: CA-01 vista trimestrale per
- * organizzazione, misura e voce; CA-02 vista cumulativa sullo stesso dato; CA-03 categorie
- * sovrapponibili distinte e conteggi dichiarati; CA-04 dato mancante diverso da zero dichiarato;
- * CA-05 correzione ammessa contata una sola volta; CA-06 nessun dato senza il permesso del Banco.
+ * Nei nomi dei test (CA-nn) si indica l'n-esimo criterio di accettazione della #69.
  * I casi marcati #176 verificano i dati con cui la vista Banco mostra organizzazione e misura.
- *
- * Conteggi, misure, disattivazioni e revoche passano dalle API. Il database si usa solo per gli
- * account della fixture e per la finestra delle correzioni ({@code monitoraggio_configurazione}),
- * che il Banco non può ancora impostare dall'applicazione (#172); la finestra torna disattivata
- * dopo ogni test.
- *
- * La consultazione del Banco senza {@code optId} restituisce i conteggi di tutte le OPT: per questo
- * ogni caso, riga parametrica compresa, usa trimestri riservati solo a lui (anni 2000 e 2001-2100,
- * mai usati da altre classi black box), così il risultato contiene soltanto i dati del caso.
  *
  * Tecniche: partizioni e valori di confine sul periodo (anni 2000 e 2100, trimestri 1-4, intervallo
  * con inizio uguale alla fine, a cavallo d'anno, invertito o incompleto), valori distinti per
@@ -70,7 +58,7 @@ import tools.jackson.databind.json.JsonMapper;
  * {@code long} (CA-02), tabella di decisione sulla finestra delle correzioni (CA-05), tabella di
  * decisione attore x risorsa con controllo positivo del Banco (CA-06).
  *
- * Esecuzione: {@code ./mvnw test -Dgroups=US-69}; serve Docker.
+ * Esecuzione: {@code ./mvnw test -Dgroups=US-69}.
  */
 @Tag("US-69")
 @DisplayName("#69 · Consultazione del monitoraggio OPT per trimestre e periodo")
