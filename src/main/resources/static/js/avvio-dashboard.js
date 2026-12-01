@@ -11,6 +11,7 @@ import { initSchedeOperatore } from './schede-operatore.js';
 import { collegaElencoAccountBanco } from './account-banco.js';
 import { collegaModuloNuovaOpt } from './nuova-opt.js';
 import { collegaNavigazioneSezioni } from './navigazione.js';
+import { collegaProfiloOpt } from './profilo-opt.js';
 
 /** Avvia la dashboard del ruolo indicato da body[data-area]. Importare il modulo non ha effetti. */
 export function avviaDashboard() {
@@ -64,7 +65,7 @@ export function avviaDashboard() {
     else {
         lavori.push(caricaAvvisi());
         if (area === 'opt') {
-            lavori.push(initConteggiOpt(area), caricaRichieste(area), initOfferteOpt('opt'));
+            lavori.push(initConteggiOpt(area), caricaRichieste(area), initOfferteOpt('opt'), collegaProfiloOpt());
             avviaAggiornamentoDisponibilita();
         }
         if (area === 'operatore') lavori.push(initSchedeOperatore());

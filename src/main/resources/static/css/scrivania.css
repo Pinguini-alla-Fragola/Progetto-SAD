@@ -489,3 +489,16 @@ textarea.testo-messaggio { max-height: 24rem; }
 @media (max-width: 900px) {
     .tab-gruppo-separato { display: block; flex: none; align-self: center; width: 1px; height: 1.5rem; padding: 0; background: var(--color-slate-300); overflow: hidden; color: transparent; font-size: 0; }
 }
+
+/* Sede e foto dell'OPT nel profilo */
+.profilo-segno { overflow: hidden; }
+.profilo-segno-foto { border-radius: 50%; }
+.profilo-segno-foto img { width: 100%; height: 100%; object-fit: cover; }
+.profilo-segno-foto .icon { display: none; }
+.profilo-foto { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+.profilo-foto-anteprima { display: grid; flex: none; place-items: center; width: 4rem; height: 4rem; border-radius: 50%; background: var(--color-focus); color: var(--color-white); overflow: hidden; }
+.profilo-foto-anteprima img { width: 100%; height: 100%; object-fit: cover; }
+.profilo-foto-anteprima img:not([hidden]) + .icon { display: none; }
+.profilo-foto-azioni { display: flex; flex-wrap: wrap; gap: .5rem; }
+.profilo-foto-azioni label.btn:focus-within { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.profilo-foto .picus-esito { flex-basis: 100%; margin-top: 0; }

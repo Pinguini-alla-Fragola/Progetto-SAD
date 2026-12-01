@@ -74,7 +74,7 @@
     </div>
     <section id="profilo-dati" role="tabpanel" aria-labelledby="profilo-tab-dati" tabindex="0">
         <div class="profilo-testata" th:if="${utente != null}">
-            <span class="profilo-segno"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#building"></use></svg></span>
+            <span class="profilo-segno" id="profilo-segno-opt"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#building"></use></svg></span>
             <div><h2 th:text="${utente.nomeVisualizzato}"></h2><p>Organizzazione partner</p></div>
         </div>
         <div class="impostazione" th:if="${profilo != null}">
@@ -85,8 +85,25 @@
             </dl>
         </div>
         <div class="impostazione" th:if="${comune != null}">
-            <div class="impostazione-testo"><h3>Sede</h3></div>
-            <dl class="profilo-dati"><div><dt>Comune</dt><dd th:text="${comune}"></dd></div></dl>
+            <div class="impostazione-testo"><h3>Sede</h3><p>Il Banco vede la tua organizzazione sulla mappa degli erogatori, in questo punto.</p></div>
+            <form id="modulo-sede-opt" class="modulo-campi modulo-campi-uno" novalidate th:attr="data-opt-id=${utente != null ? utente.id : ''}">
+                <dl class="profilo-dati"><div><dt>Comune</dt><dd th:text="${comune}"></dd></div></dl>
+                <label class="campo">Via e numero civico<input class="form-control" type="text" name="indirizzo"
+                       minlength="5" maxlength="160" autocomplete="street-address" placeholder="Per esempio: Via Roma 12" required></label>
+                <div><button class="btn btn-primary" type="submit">Salva sede</button></div>
+                <p class="picus-esito" role="status" aria-live="polite"></p>
+            </form>
+        </div>
+        <div class="impostazione" th:if="${profilo != null}">
+            <div class="impostazione-testo"><h3>Foto profilo</h3><p>Diventa la tua icona sulla mappa del Banco. PNG o JPEG fino a 2 MB: la ritagliamo al centro in un quadrato.</p></div>
+            <form id="modulo-foto-opt" class="profilo-foto" novalidate>
+                <span class="profilo-foto-anteprima"><img alt="Foto profilo attuale" width="64" height="64" hidden><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#people"></use></svg></span>
+                <div class="profilo-foto-azioni">
+                    <label class="btn btn-secondary">Scegli immagine<input class="sr-only" type="file" name="foto" accept="image/png,image/jpeg"></label>
+                    <button class="btn btn-ghost" type="button" data-rimuovi-foto hidden>Rimuovi foto</button>
+                </div>
+                <p class="picus-esito" role="status" aria-live="polite"></p>
+            </form>
         </div>
         <div class="impostazione" th:if="${profilo != null}">
             <div class="impostazione-testo"><h3>Accesso</h3></div>
