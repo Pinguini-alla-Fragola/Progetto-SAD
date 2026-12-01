@@ -6,6 +6,12 @@
  *   del server sono mostrati senza perdere il modulo.
  * - Lato Banco (offerte-lato-banco.js): il Banco consulta in sola lettura l'offerta corrente di
  *   un'organizzazione, anche dopo un ritiro, e una risposta tardiva non sovrascrive la scelta più recente.
+ * - Avvio dalle dashboard (avvio-dashboard.js): le due viste si collegano con l'avvio normale della
+ *   pagina, non solo chiamando direttamente i moduli.
+ *
+ * La finestra di conferma del ritiro è un dialog nativo: il test verifica che i pulsanti siano submit
+ * di un form method="dialog" con i valori attesi e li preme come farebbe il browser, cioè impostando
+ * returnValue al valore del pulsante e chiudendo il dialog.
  *
  * I moduli girano su un DOM minimo; fetch è sostituito da un piccolo server finto con lo stato
  * dell'offerta, e ogni chiamata viene registrata, così ogni caso verifica anche che cosa parte verso
@@ -47,7 +53,7 @@ async function attendiCoda(giri = 10) {
  * Server finto dell'offerta: risponde alle letture e ai comandi delle viste sullo stato indicato.
  * Le misure con attiva=false sono rifiutate come dal server reale.
  */
-function serverFinto({ misure = MISURE, offerte = {} } = {}) {
+function serverFinto({ misure = MISURE, offerte = {}, altreLetture = false } = {}) {
     const stato = {
         misure: misure.map(m => structuredClone(m)),
         offerte: Object.fromEntries(Object.entries(offerte).map(([opt, voci]) => [opt, new Map(
@@ -98,6 +104,8 @@ function serverFinto({ misure = MISURE, offerte = {} } = {}) {
                 return new Response(null, { status: 204 });
             }
         }
+        // All'avvio di una dashboard partono anche le letture delle altre sezioni: qui restano vuote.
+        if (altreLetture && metodo === 'GET') return json([]);
         throw new Error(`Chiamata imprevista: ${metodo} ${url}`);
     };
     stato.comandi = () => stato.chiamate.filter(c => c.metodo !== 'GET');
@@ -111,8 +119,8 @@ function installaAmbiente(t, { body, nodi, server }) {
         body,
         activeElement: null,
         addEventListener() {},
-        getElementById: id => nodi.get(id) ?? null,
-        querySelector: () => null,
+        getElementById: id => nodi.get(id) ?? body.querySelector('#' + id),
+        querySelector: selettore => body.querySelector(selettore),
         querySelectorAll: selettore => body.querySelectorAll(selettore),
         createElement: tag => new NodoFinto(tag),
         createTextNode: testo => Object.assign(new NodoFinto('#text'), { textContent: String(testo) })
@@ -137,7 +145,8 @@ function installaAmbiente(t, { body, nodi, server }) {
 // Lato OPT
 // -------------------------------------------------------------------------------------------------
 
-async function preparaVistaOpt(t, server) {
+/** Nodi della vista OPT come in opt/dashboard.html: elenco dell'offerta e modulo di dichiarazione. */
+function costruisciVistaOpt() {
     const body = new NodoFinto('body');
     body.dataset = { utente: 'opt-a', area: 'opt' };
     const lista = new NodoFinto('div', { id: 'offerta-opt' });
@@ -168,35 +177,63 @@ async function preparaVistaOpt(t, server) {
     body.append(esitoLista, aggiorna, lista, form);
 
     const nodi = new Map([[lista.id, lista], [esitoLista.id, esitoLista], [aggiorna.id, aggiorna], [form.id, form]]);
-    const doc = installaAmbiente(t, { body, nodi, server });
+    return { body, nodi, lista, esitoLista, form, campi, misura, modalita, salva, esitoForm };
+}
 
-    const { initOfferteLatoOpt } = await import(
-        '../../main/resources/static/js/offerte-lato-opt.js?test168=' + Math.random()
-    );
-    await initOfferteLatoOpt();
+/**
+ * Preme un pulsante della finestra di conferma come il browser: il pulsante deve essere un submit di un
+ * form method="dialog", che imposta returnValue al valore del pulsante e chiude il dialog.
+ */
+async function premiNelDialog(dialog, valore) {
+    const moduli = dialog.querySelectorAll('form');
+    assert.equal(moduli.length, 1, 'la conferma ha un solo modulo');
+    assert.equal(moduli[0].method, 'dialog', 'solo un form method="dialog" chiude il dialog nativo con il valore premuto');
+    const pulsanti = moduli[0].querySelectorAll('button');
+    assert.deepEqual(pulsanti.map(p => [p.type, p.value, p.textContent]), [
+        ['submit', 'annulla', 'Annulla'],
+        ['submit', 'conferma', 'Ritira misura']
+    ]);
+    const premuto = pulsanti.find(p => p.value === valore);
+    assert.ok(premuto, `pulsante con valore ${valore}`);
+    dialog.returnValue = premuto.value;
+    dialog.open = false;
+    await dialog.dispatch('close');
+}
 
+/** Comandi e letture sulla vista OPT già avviata. */
+function interfacciaOpt(dom, doc) {
+    const { lista, form, misura } = dom;
     const righe = () => lista.querySelectorAll('article.record');
     const riga = id => righe().find(r => r.dataset.misuraId === String(id));
     const pulsante = (id, testo) => riga(id)?.querySelectorAll('button').find(b => b.textContent === testo);
     return {
-        doc, body, lista, esitoLista, form, campi, misura, modalita, salva, esitoForm,
+        ...dom, doc,
         righe, riga, pulsante,
         ordineRighe: () => righe().map(r => r.dataset.misuraId),
         opzioniMisura: () => misura.options.map(o => [o.value, o.textContent]),
         invia: () => form.dispatch('submit', { preventDefault() {} }),
-        /** Clic su «Ritira» e risposta alla finestra di conferma con il valore indicato. */
-        ritira: async (id, risposta) => {
+        /** Clic su «Ritira» e pressione del pulsante della conferma con il valore indicato. */
+        ritira: async (id, scelta) => {
             const clic = pulsante(id, 'Ritira').dispatch('click');
             const dialog = doc._dialog;
             assert.ok(dialog?.open, 'la conferma del ritiro deve aprirsi prima di qualsiasi comando');
             const testoDialog = dialog.textContent;
             doc._dialog = null;
-            dialog.returnValue = risposta;
-            await dialog.dispatch('close');
+            await premiNelDialog(dialog, scelta);
             await clic;
             return testoDialog;
         }
     };
+}
+
+async function preparaVistaOpt(t, server) {
+    const dom = costruisciVistaOpt();
+    const doc = installaAmbiente(t, { body: dom.body, nodi: dom.nodi, server });
+    const { initOfferteLatoOpt } = await import(
+        '../../main/resources/static/js/offerte-lato-opt.js?test168=' + Math.random()
+    );
+    await initOfferteLatoOpt();
+    return interfacciaOpt(dom, doc);
 }
 
 const offerteIniziali = () => ({ 'opt-a': [
@@ -356,7 +393,8 @@ test('lato OPT: se il server rifiuta il ritiro l’errore compare sulla riga e i
 // Lato Banco
 // -------------------------------------------------------------------------------------------------
 
-async function preparaVistaBanco(t, server) {
+/** Nodi della vista Banco come in banco/dashboard.html: scelta dell'organizzazione e offerta. */
+function costruisciVistaBanco() {
     const body = new NodoFinto('body');
     body.dataset = { utente: 'banco-1', area: 'banco' };
     const form = new NodoFinto('form', { id: 'consulta-offerta' });
@@ -377,18 +415,18 @@ async function preparaVistaBanco(t, server) {
     const lista = new NodoFinto('div', { id: 'offerta-banco' });
     lista.hidden = true;
     body.append(form, lista);
-
     const nodi = new Map([[form.id, form], [lista.id, lista]]);
-    installaAmbiente(t, { body, nodi, server });
-    const { initOfferteLatoBanco } = await import(
-        '../../main/resources/static/js/offerte-lato-banco.js?test168=' + Math.random()
-    );
-    initOfferteLatoBanco();
+    return { body, nodi, form, select, esito, lista };
+}
 
+/** Comandi e letture sulla vista Banco già avviata. */
+function interfacciaBanco(dom) {
+    const { form, select, lista } = dom;
     const voci = () => lista.querySelectorAll('article.offerta-voce').filter(v => !v.hidden);
     return {
-        form, select, esito, lista, voci,
+        ...dom, voci,
         testoVoci: () => voci().map(v => v.textContent),
+        codiciVoci: () => voci().map(v => v.querySelector('.misura-codice').textContent),
         scegli: async valore => {
             select.value = valore;
             await select.dispatch('change');
@@ -396,6 +434,16 @@ async function preparaVistaBanco(t, server) {
         },
         consulta: () => form.dispatch('submit', { preventDefault() {} })
     };
+}
+
+async function preparaVistaBanco(t, server) {
+    const dom = costruisciVistaBanco();
+    installaAmbiente(t, { body: dom.body, nodi: dom.nodi, server });
+    const { initOfferteLatoBanco } = await import(
+        '../../main/resources/static/js/offerte-lato-banco.js?test168=' + Math.random()
+    );
+    initOfferteLatoBanco();
+    return interfacciaBanco(dom);
 }
 
 test('lato Banco: consulta in sola lettura l’offerta corrente di un’organizzazione', async t => {
@@ -433,7 +481,7 @@ test('lato Banco: dopo il ritiro della OPT la nuova consultazione mostra solo l�
     await ui.consulta();
 
     assert.equal(server.letture('/api/catalogo/offerte-opt/opt-a'), 2, 'ogni consultazione rilegge l’offerta dal server');
-    assert.deepEqual(ui.voci().map(v => v.querySelector('.misura-codice').textContent), ['M02']);
+    assert.deepEqual(ui.codiciVoci(), ['M02']);
     assert.equal(ui.esito.textContent, 'OPT Alfa: 1 misura dichiarata.');
 });
 
@@ -476,7 +524,7 @@ test('lato Banco: una risposta tardiva non sostituisce l’offerta dell’organi
     rilascia();
     await attendiCoda();
 
-    assert.deepEqual(ui.voci().map(v => v.querySelector('.misura-codice').textContent), ['M02']);
+    assert.deepEqual(ui.codiciVoci(), ['M02']);
     assert.equal(ui.esito.textContent, 'OPT Beta: 1 misura dichiarata.');
 });
 
@@ -491,4 +539,94 @@ test('lato Banco: un rifiuto del server è mostrato come errore senza voci', asy
     assert.match(ui.esito.textContent, /Non hai il permesso/);
     assert.equal(ui.voci().length, 0);
     assert.equal(ui.lista.hidden, true);
+});
+
+// -------------------------------------------------------------------------------------------------
+// Avvio dalle dashboard
+// -------------------------------------------------------------------------------------------------
+
+/** Aggiunge la cornice che avvio-dashboard.js si aspetta: uscita, esito, menu e pannello della sezione. */
+function aggiungiCorniceDashboard(body, area, sezione) {
+    body.dataset.area = area;
+    const voce = new NodoFinto('a');
+    voce.hash = '#' + sezione;
+    const menu = new NodoFinto('nav', { classe: 'area-nav' });
+    menu.append(voce);
+    body.append(
+        new NodoFinto('button', { id: 'logout' }),
+        new NodoFinto('p', { id: 'area-esito' }),
+        new NodoFinto('a', { classe: 'skip-link' }),
+        new NodoFinto('main', { id: 'contenuto' }),
+        menu,
+        new NodoFinto('section', { id: sezione })
+    );
+}
+
+/** window, location e history minimi per la navigazione; il promemoria periodico non parte davvero. */
+function installaBrowser(t) {
+    const valori = {
+        window: { addEventListener() {}, matchMedia: () => ({ matches: false, addEventListener() {} }), scrollTo() {} },
+        location: { hash: '' },
+        history: { pushState() {} }
+    };
+    const precedenti = Object.keys(valori).map(nome => [nome, Object.getOwnPropertyDescriptor(globalThis, nome)]);
+    for (const [nome, valore] of Object.entries(valori)) {
+        Object.defineProperty(globalThis, nome, { value: valore, configurable: true });
+    }
+    t.after(() => {
+        for (const [nome, descrittore] of precedenti) {
+            if (descrittore) Object.defineProperty(globalThis, nome, descrittore);
+            else delete globalThis[nome];
+        }
+    });
+    t.mock.timers.enable({ apis: ['setInterval'] });
+}
+
+async function avviaDashboardDi(t, dom, server, area, sezione) {
+    aggiungiCorniceDashboard(dom.body, area, sezione);
+    const doc = installaAmbiente(t, { body: dom.body, nodi: dom.nodi, server });
+    installaBrowser(t);
+    const { avviaDashboard } = await import('../../main/resources/static/js/avvio-dashboard.js');
+    avviaDashboard();
+    await attendiCoda(20);
+    return doc;
+}
+
+test('avvio della dashboard OPT: il modulo dell’offerta si attiva e la dichiarazione raggiunge il server', async t => {
+    const server = serverFinto({ offerte: { 'opt-a': [] }, altreLetture: true });
+    const dom = costruisciVistaOpt();
+    const doc = await avviaDashboardDi(t, dom, server, 'opt', 'offerta');
+    const ui = interfacciaOpt(dom, doc);
+
+    assert.equal(ui.campi.disabled, false, 'l’avvio della dashboard abilita il modulo dell’offerta');
+    assert.equal(server.letture('/api/catalogo/offerte-opt/opt-a'), 1);
+    assert.deepEqual(ui.opzioniMisura(), [
+        ['1', 'M01 · Accoglienza e ascolto'],
+        ['2', 'M02 · Informazione consulenza e orientamento']
+    ]);
+
+    ui.misura.value = '1';
+    ui.modalita.value = 'false';
+    await ui.invia();
+
+    assert.deepEqual(server.comandi().map(c => [c.metodo, c.url, c.body]), [
+        ['PUT', '/api/catalogo/offerte-opt/misure/1', '{"tramiteProfessionista":false}']
+    ]);
+    assert.deepEqual(ui.ordineRighe(), ['1']);
+});
+
+test('avvio della dashboard Banco: la consultazione dell’offerta di un’organizzazione è collegata', async t => {
+    const server = serverFinto({ offerte: { 'opt-a': [{ misuraId: 1, tramiteProfessionista: true }] }, altreLetture: true });
+    const dom = costruisciVistaBanco();
+    await avviaDashboardDi(t, dom, server, 'banco', 'catalogo');
+    const ui = interfacciaBanco(dom);
+
+    await ui.scegli('opt-a');
+
+    assert.equal(server.letture('/api/catalogo/offerte-opt/opt-a'), 1);
+    assert.equal(ui.lista.hidden, false);
+    assert.deepEqual(ui.codiciVoci(), ['M01']);
+    assert.match(ui.testoVoci()[0], /Tramite professionista esterno/);
+    assert.equal(ui.esito.textContent, 'OPT Alfa: 1 misura dichiarata.');
+    assert.deepEqual(server.comandi(), []);
 });
