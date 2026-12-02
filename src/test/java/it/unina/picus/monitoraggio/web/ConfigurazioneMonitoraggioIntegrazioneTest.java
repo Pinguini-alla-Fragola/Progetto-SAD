@@ -160,6 +160,24 @@ class ConfigurazioneMonitoraggioIntegrazioneTest {
     }
 
     @Test
+    void primaDellaPrimaPubblicazioneLOperatoreDichiaraIConteggiProvvisoriAncheAZero() throws Exception {
+        comeOperatore(get(SCHEDE + "/modulo?anno=2024&trimestre=1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.configurazioneCategorie.categorie[?(@.codice == 'MINORI')]").exists());
+        comeOperatore(json(post(SCHEDE + "?anno=2024&trimestre=1"),
+                SCHEDA_VALIDA.replace("\"MINORI\":9", "\"MINORI\":0")).with(csrf()))
+                .andExpect(status().isCreated());
+        comeBanco(get(SCHEDE + "/ricevute/riepilogo?anno=2024&trimestre=1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.conteggi.MINORI").value("0"));
+
+        String id = nuovaBozza(OPERATORE, "prova-246-regime");
+        comeBanco(json(post(OPERATORE + "/versioni/" + id + "/pubblica"),
+                "{\"anno\":2024,\"trimestre\":2}").with(csrf())).andExpect(status().isOk());
+        comeOperatore(get(SCHEDE + "/modulo?anno=2024&trimestre=3")).andExpect(status().isConflict());
+    }
+
+    @Test
     void laPubblicazioneOperatoreNonPuoEscludereCategorieGiaDichiarateNelTrimestre() throws Exception {
         comeOperatore(json(post(SCHEDE + "?anno=2024&trimestre=1"), SCHEDA_VALIDA).with(csrf()))
                 .andExpect(status().isCreated());

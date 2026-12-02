@@ -26,6 +26,7 @@ import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.IntStream;
 
 /** Coordina l'invio, la consultazione e il riepilogo delle schede personali. */
 @Service
@@ -104,12 +105,24 @@ public class ServizioSchedeOperatore implements MonitoraggioApi {
             case ConfigurazioneTrimestre.NonConfigurata n -> {
                 if (n.transitorioSenzaPubblicazioni()) {
                     yield new ConfigurazioneModulo(
-                            TracciatoSchedaOperatore.VERSIONE, StatoVersioneCategorie.LEGACY, List.of());
+                            TracciatoSchedaOperatore.VERSIONE, StatoVersioneCategorie.LEGACY, vociProvvisorie());
                 }
                 throw new ConfigurazioneTrimestreAssenteException(
                         "Configurazione delle categorie non ancora pubblicata dal Banco per il trimestre selezionato");
             }
         };
+    }
+
+    /**
+     * Voci compilabili nel regime provvisorio {@code v0.1}, prima di ogni pubblicazione del Banco:
+     * le categorie attive del monitoraggio, nello stesso ordine esposto alle OPT.
+     */
+    private List<VoceCategoriaVersione> vociProvvisorie() {
+        var attive = conteggiOpt.elencoCategorieAttive();
+        return IntStream.range(0, attive.size())
+                .mapToObj(i -> new VoceCategoriaVersione(attive.get(i).codice(), attive.get(i).descrizione(),
+                        "Categoria provvisoria del tracciato v0.1.", i))
+                .toList();
     }
 
     /** {@inheritDoc} */
