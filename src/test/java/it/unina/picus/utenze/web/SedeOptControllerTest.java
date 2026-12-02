@@ -191,6 +191,23 @@ class SedeOptControllerTest {
                 .andExpect(status().isForbidden());
     }
 
+    @Test
+    @DisplayName("Oltre dieci caricamenti della foto in cinque minuti l'OPT riceve 429, le altre OPT no")
+    void caricamentiDellaFotoLimitatiPerAccount() throws Exception {
+        byte[] immagine = png(64, 64, false);
+        for (int i = 0; i < 10; i++) {
+            mvc.perform(caricaFoto(new MockMultipartFile("foto", "logo.png", "image/png", immagine)))
+                    .andExpect(status().isOk());
+        }
+        mvc.perform(caricaFoto(new MockMultipartFile("foto", "logo.png", "image/png", immagine)))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.campi.foto").exists());
+        mvc.perform(multipart(HttpMethod.PUT, "/api/opt/profilo/foto")
+                        .file(new MockMultipartFile("foto", "logo.png", "image/png", immagine))
+                        .with(user(altraOpt.toString()).roles("OPT")).with(csrf()))
+                .andExpect(status().isOk());
+    }
+
     private org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder caricaFoto(MockMultipartFile file) {
         var richiesta = multipart(HttpMethod.PUT, "/api/opt/profilo/foto").file(file);
         richiesta.with(user(opt.toString()).roles("OPT")).with(csrf());

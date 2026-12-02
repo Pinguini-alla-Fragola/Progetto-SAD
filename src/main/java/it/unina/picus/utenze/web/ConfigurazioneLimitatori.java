@@ -3,6 +3,7 @@ package it.unina.picus.utenze.web;
 import java.time.Clock;
 import java.time.Duration;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -11,14 +12,39 @@ import org.springframework.context.annotation.Configuration;
 class ConfigurazioneLimitatori {
 
     static final String RECUPERO_PASSWORD = "limitatoreRecuperoPassword";
+    static final String USO_LINK_RECUPERO = "limitatoreUsoLinkRecupero";
+    static final String FOTO_PROFILO = "limitatoreFotoProfilo";
 
     static final int RECUPERI_MAX_RICHIESTE = 3;
     static final Duration RECUPERI_FINESTRA = Duration.ofMinutes(5);
     static final int MAX_INDIRIZZI_RICORDATI = 10_000;
+    static final Duration USO_LINK_FINESTRA = Duration.ofMinutes(5);
+    static final Duration FOTO_FINESTRA = Duration.ofMinutes(5);
 
     /** Al massimo 3 richieste di recupero ogni 5 minuti per indirizzo (soglia da validare con il PO). */
     @Bean(RECUPERO_PASSWORD)
     LimitatoreRichieste limitatoreRecuperoPassword(Clock clock) {
         return new LimitatoreRichieste(clock, RECUPERI_MAX_RICHIESTE, RECUPERI_FINESTRA, MAX_INDIRIZZI_RICORDATI);
+    }
+
+    /**
+     * Apertura del link di recupero e scelta della nuova password: al massimo {@code maxRichieste} ogni 5 minuti
+     * per indirizzo IP. Il token non si indovina, ma il limite rende uniforme il comportamento delle pagine senza
+     * sessione.
+     */
+    @Bean(USO_LINK_RECUPERO)
+    LimitatoreRichieste limitatoreUsoLinkRecupero(Clock clock,
+            @Value("${picus.utenze.recupero.link.max-richieste:30}") int maxRichieste) {
+        return new LimitatoreRichieste(clock, maxRichieste, USO_LINK_FINESTRA, MAX_INDIRIZZI_RICORDATI);
+    }
+
+    /**
+     * Caricamento della foto del profilo: al massimo {@code maxRichieste} ogni 5 minuti per account, perché ogni
+     * caricamento decodifica e ricodifica un'immagine.
+     */
+    @Bean(FOTO_PROFILO)
+    LimitatoreRichieste limitatoreFotoProfilo(Clock clock,
+            @Value("${picus.utenze.foto.max-richieste:10}") int maxRichieste) {
+        return new LimitatoreRichieste(clock, maxRichieste, FOTO_FINESTRA, MAX_INDIRIZZI_RICORDATI);
     }
 }

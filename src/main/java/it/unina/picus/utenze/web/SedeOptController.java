@@ -3,6 +3,7 @@ package it.unina.picus.utenze.web;
 import java.io.IOException;
 import java.util.Map;
 
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -34,10 +35,15 @@ import it.unina.picus.utenze.web.ErroriUtenze.Errore;
 @RequestMapping(value = "/api/opt/profilo", produces = MediaType.APPLICATION_JSON_VALUE)
 class SedeOptController {
 
-    private final SediOptApi sedi;
+    static final String MESSAGGIO_TROPPI_CARICAMENTI = "Hai caricato troppe immagini di seguito. Riprova tra qualche minuto";
 
-    SedeOptController(SediOptApi sedi) {
+    private final SediOptApi sedi;
+    private final LimitatoreRichieste limitatoreFoto;
+
+    SedeOptController(SediOptApi sedi,
+            @Qualifier(ConfigurazioneLimitatori.FOTO_PROFILO) LimitatoreRichieste limitatoreFoto) {
         this.sedi = sedi;
+        this.limitatoreFoto = limitatoreFoto;
     }
 
     @GetMapping("/sede")
@@ -59,6 +65,10 @@ class SedeOptController {
 
     @PutMapping(value = "/foto", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     SedeOpt aggiornaFoto(IdentitaAutenticata opt, @RequestPart(FotoProfiloOpt.CAMPO) MultipartFile file) {
+        // Ogni caricamento decodifica e ricodifica l'immagine: un limite per account evita molte decodifiche di fila.
+        if (limitatoreFoto.ammetti(opt.accountId().toString()).isEmpty()) {
+            throw new TroppiCaricamentiException();
+        }
         if (file.getSize() > FotoProfiloOpt.MASSIMO_BYTE) {
             throw new SedeOptNonValidaException(FotoProfiloOpt.CAMPO, "L'immagine supera i 2 MB");
         }
@@ -90,6 +100,21 @@ class SedeOptController {
     ResponseEntity<Errore> localizzazioneNonDisponibile() {
         String messaggio = "Non riusciamo a localizzare l'indirizzo in questo momento: riprova tra qualche minuto";
         return errore(HttpStatus.SERVICE_UNAVAILABLE, messaggio, Map.of(IndirizzoSede.CAMPO, messaggio));
+    }
+
+    /** Caricamenti della foto oltre il limite per account. */
+    static final class TroppiCaricamentiException extends RuntimeException {
+        private static final long serialVersionUID = 1L;
+
+        TroppiCaricamentiException() {
+            super(MESSAGGIO_TROPPI_CARICAMENTI, null, false, false);
+        }
+    }
+
+    @ExceptionHandler(TroppiCaricamentiException.class)
+    ResponseEntity<Errore> troppiCaricamenti() {
+        return errore(HttpStatus.TOO_MANY_REQUESTS, MESSAGGIO_TROPPI_CARICAMENTI,
+                Map.of(FotoProfiloOpt.CAMPO, MESSAGGIO_TROPPI_CARICAMENTI));
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
