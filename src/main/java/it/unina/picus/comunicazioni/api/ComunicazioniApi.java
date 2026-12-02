@@ -195,8 +195,11 @@ public interface ComunicazioniApi extends AvvisiOperativiApi, AvvisiAnnullamento
      * @param richiestaId riferimento alla richiesta
      * @param contattoId riferimento al contatto per gli avvisi di disponibilità, altrimenti {@code null}
      * @param registratoIl istante di registrazione dell'avviso
+     * @param nomeMisura misura della richiesta annullata, {@code null} per gli altri avvisi
+     * @param comuneCodice comune della richiesta annullata, {@code null} per gli altri avvisi
      */
-    record AvvisoOperativo(UUID id, TipoAvviso tipo, UUID richiestaId, UUID contattoId, Instant registratoIl) {}
+    record AvvisoOperativo(UUID id, TipoAvviso tipo, UUID richiestaId, UUID contattoId, Instant registratoIl,
+            String nomeMisura, String comuneCodice) {}
 
     /** Selezioni previste per una comunicazione del Banco. */
     enum TipoDestinatari {

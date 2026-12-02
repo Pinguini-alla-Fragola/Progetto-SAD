@@ -310,7 +310,8 @@ function rigaAnnullamento({ avviso, dettaglio, errore, differito }, comuni, vist
     segno.append(icona('close'));
     const corpo = elemento('div', null, 'avviso-corpo');
     const testa = elemento('div', null, 'avviso-testa');
-    const titolo = dettaglio?.richiesta.nomeMisura || 'Richiesta annullata';
+    // Misura e comune arrivano con l'avviso: la riga resta ricercabile anche prima di leggerne il dettaglio.
+    const titolo = dettaglio?.richiesta.nomeMisura || avviso.nomeMisura || 'Richiesta annullata';
     testa.append(dettaglio ? titoloApribile(titolo, linkRichiesta(avviso.richiestaId, 'avvisi')) : elemento('strong', titolo),
         elemento('span', 'Annullata', 'badge-stato badge-annullata'));
     if (nuovo) testa.append(elemento('span', 'Nuovo', 'avviso-nuovo'));
@@ -337,6 +338,15 @@ function rigaAnnullamento({ avviso, dettaglio, errore, differito }, comuni, vist
         }
     } else if (differito) {
         // Avviso meno recente: il dettaglio si legge solo se serve, così la lista compare subito.
+        const comune = avviso.comuneCodice && nomeComune(avviso.comuneCodice, comuni);
+        if (comune) {
+            const fatti = elemento('ul', null, 'avviso-fatti');
+            const voce = elemento('li');
+            voce.append(icona('pin'), elemento('span', comune));
+            fatti.append(voce);
+            corpo.append(fatti);
+            testi.push(comune);
+        }
         const esito = elemento('p', null, 'picus-meta');
         esito.setAttribute('role', 'status');
         const mostra = elemento('button', 'Mostra dettaglio', 'btn btn-secondary btn-sm');

@@ -19,10 +19,13 @@ public class AvvisoOperativoJpa {
     private UUID destinatarioId;
     private String tipo;
     private Instant registratoIl;
+    private String nomeMisura;
+    private String comuneCodice;
 
     protected AvvisoOperativoJpa() {}
 
     AvvisoOperativo aDto() {
-        return new AvvisoOperativo(id, TipoAvviso.valueOf(tipo), richiestaId, contattoId, registratoIl);
+        return new AvvisoOperativo(id, TipoAvviso.valueOf(tipo), richiestaId, contattoId, registratoIl,
+                nomeMisura, comuneCodice);
     }
 }
