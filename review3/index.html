@@ -271,16 +271,13 @@
         /* collegamento al burndown dello Sprint 3, al posto del segnaposto */
         .burn {
             position: absolute; left: calc(var(--x) * 1px); top: calc(var(--y) * 1px);
-            width: calc(var(--w) * 1px); height: calc(var(--h) * 1px);
-            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
-            text-align: center; text-decoration: none; color: var(--ink);
-            background: var(--cream); border: 2px solid var(--line); border-radius: 14px;
+            width: calc(var(--w) * 1px);
+            display: block; overflow: hidden;
+            background: #f3f4f6; border: 2px solid var(--line); border-radius: 14px;
             transition: border-color .2s ease, transform .2s ease;
         }
         .burn:hover, .burn:focus-visible { border-color: var(--red); transform: translateY(-3px); outline: none; }
-        .burn .big { font-size: calc(46 * var(--sc) * 1px); font-weight: 700; line-height: 1.15; }
-        .burn .sub { font-size: calc(28 * var(--sc) * 1px); color: var(--muted); }
-        .burn .go  { font-size: calc(28 * var(--sc) * 1px); font-weight: 700; color: var(--red); }
+        .burn img { display: block; width: 100%; height: auto; }
 
         /* ---------- Mascotte ---------- */
         .mascot { position: absolute; left: calc(var(--x) * 1px); top: calc(var(--y) * 1px); width: calc(var(--w) * 1px); }
@@ -518,7 +515,7 @@
             .box.deco { display: none; }
             .shot { position: static; width: 100%; max-width: var(--mw, 440px); margin-inline: auto; }
             .tbl.cmp .tr { grid-template-columns: 42% 58%; }
-            .burn { position: static; width: auto; height: auto; margin-top: 14px; padding: 26px 18px; }
+            .burn { position: static; width: auto; margin-top: 14px; }
             .appr { position: relative; left: auto; top: auto; width: 100%; max-width: 300px; margin-inline: auto; }
             .ui-bar { bottom: calc(14px + env(safe-area-inset-bottom)); }
             .ui button { min-width: 48px; height: 48px; }
@@ -591,11 +588,9 @@
             <h4 class="t strong" style="--x:555;--y:660;--fs:32;--t:3.4s" data-a="up">Rendicontazione</h4>
             <p class="t mu" style="--x:555;--y:706;--fs:25;--lh:1.3;--t:3.55s" data-a="up">Schede e conteggi OPT</p>
 
-            <p class="t hd mono" style="--x:1040;--y:196;--fs:22;--t:4.2s" data-a="up">BURNDOWN CHART</p>
-            <a class="burn" href="https://raw.githubusercontent.com/Pinguini-alla-Fragola/Progetto-SAD/burndown-data/burndown-s3-costruzione-2.svg" target="_blank" rel="noopener noreferrer" style="--x:1040;--y:250;--w:470;--h:440;--t:4.4s" data-a="fade">
-                <span class="big">Apri il grafico</span>
-                <span class="sub">Andamento dello Sprint 3</span>
-                <span class="go">burndown ↗</span>
+            <p class="t hd mono" style="--x:1010;--y:196;--fs:22;--t:4.2s" data-a="up">BURNDOWN CHART</p>
+            <a class="burn" href="https://raw.githubusercontent.com/Pinguini-alla-Fragola/Progetto-SAD/burndown-data/burndown-s3-costruzione-2.svg" target="_blank" rel="noopener noreferrer" style="--x:1010;--y:240;--w:500;--h:312;--t:4.4s" data-a="fade">
+                <img src="https://raw.githubusercontent.com/Pinguini-alla-Fragola/Progetto-SAD/burndown-data/burndown-s3-costruzione-2.svg" alt="Grafico burndown dello Sprint 3: punti rimasti giorno per giorno" width="960" height="600" referrerpolicy="no-referrer">
             </a>
 
             <p class="t mu" style="--x:95;--y:800;--fs:23;--t:5s" data-a="up">Storie del progetto su GitHub</p>
