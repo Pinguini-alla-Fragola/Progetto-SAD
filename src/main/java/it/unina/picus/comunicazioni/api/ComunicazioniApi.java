@@ -3,8 +3,10 @@ package it.unina.picus.comunicazioni.api;
 import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
 
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.List;
 import java.util.NoSuchElementException;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -128,6 +130,7 @@ public interface ComunicazioniApi extends AvvisiOperativiApi, AvvisiAnnullamento
 
     /**
      * File allegato per l'invio o lo scaricamento.
+     * L'uguaglianza comprende il nome, il tipo MIME e i byte del file.
      *
      * @param nomeFile nome del file
      * @param tipoMime tipo MIME del contenuto
@@ -147,6 +150,24 @@ public interface ComunicazioniApi extends AvvisiOperativiApi, AvvisiAnnullamento
         @Override
         public byte[] contenuto() {
             return contenuto.clone();
+        }
+
+        @Override
+        public boolean equals(Object altro) {
+            return altro instanceof FileAllegato file && Objects.equals(nomeFile, file.nomeFile)
+                    && Objects.equals(tipoMime, file.tipoMime) && Arrays.equals(contenuto, file.contenuto);
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(nomeFile, tipoMime, Arrays.hashCode(contenuto));
+        }
+
+        /** Riporta i metadati e la dimensione del file. */
+        @Override
+        public String toString() {
+            return "FileAllegato[nomeFile=" + nomeFile + ", tipoMime=" + tipoMime
+                    + ", dimensioneByte=" + contenuto.length + "]";
         }
     }
 

@@ -24,6 +24,7 @@ import it.unina.picus.utenze.api.NomiAccountApi;
 import it.unina.picus.utenze.api.OperazioneUtenzaNonConsentitaException;
 import it.unina.picus.utenze.api.UtenzaNonTrovataException;
 import it.unina.picus.utenze.api.UtenzeApi;
+import it.unina.picus.utenze.interno.dominio.FormatoEmail;
 import it.unina.picus.utenze.interno.persistenza.AccountJpa;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository.NomeAccount;
@@ -43,7 +44,6 @@ import jakarta.persistence.LockModeType;
 @Transactional
 class UtenzeService implements UtenzeApi, NomiAccountApi {
 
-    static final int LUNGHEZZA_MAX_EMAIL = 254;
     static final int LUNGHEZZA_MAX_PASSWORD_BYTE = 72;
 
     private final AccountRepository accounts;
@@ -358,7 +358,7 @@ class UtenzeService implements UtenzeApi, NomiAccountApi {
             return null;
         }
         String e = email.strip().toLowerCase(Locale.ROOT);
-        return e.isEmpty() || e.length() > LUNGHEZZA_MAX_EMAIL ? null : e;
+        return e.isEmpty() || e.length() > FormatoEmail.LUNGHEZZA_MASSIMA ? null : e;
     }
 
     private static boolean attivo(AccountJpa a) {
