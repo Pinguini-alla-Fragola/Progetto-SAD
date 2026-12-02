@@ -31,12 +31,23 @@ public class ProfiloOptJpa {
     }
 
     /**
-     * Aggiorna il comune del profilo OPT.
+     * Aggiorna il comune del profilo OPT. Se il comune cambia davvero, indirizzo e coordinate della sede non sono più
+     * validi: si cancellano insieme e l'OPT deve indicare di nuovo la sede. La foto resta.
      *
      * @param nuovoComune codice del comune nel catalogo
+     * @return {@code true} se una sede salvata è stata invalidata
      */
-    public void aggiornaComune(String nuovoComune) {
-        this.comuneCodice = Objects.requireNonNull(nuovoComune, "comuneCodice obbligatorio");
+    public boolean aggiornaComune(String nuovoComune) {
+        Objects.requireNonNull(nuovoComune, "comuneCodice obbligatorio");
+        if (nuovoComune.equals(comuneCodice)) {
+            return false;
+        }
+        this.comuneCodice = nuovoComune;
+        boolean avevaSede = sedeIndirizzo != null || sedeLatitudine != null || sedeLongitudine != null;
+        this.sedeIndirizzo = null;
+        this.sedeLatitudine = null;
+        this.sedeLongitudine = null;
+        return avevaSede;
     }
 
     /**
