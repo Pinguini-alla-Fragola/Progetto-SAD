@@ -131,6 +131,10 @@ public class VersioneCategorieJpa {
         return stato;
     }
 
+    long versioneRecord() {
+        return versioneRecord;
+    }
+
     VersioneCategorie aDominio() {
         List<VoceCategoriaVersione> vociDominio = voci.stream()
                 .map(VoceVersioneCategorieJpa::aDominio)
@@ -143,6 +147,7 @@ public class VersioneCategorieJpa {
                 descrizione,
                 creataIl,
                 pubblicataIl,
+                versioneRecord,
                 vociDominio);
     }
 }

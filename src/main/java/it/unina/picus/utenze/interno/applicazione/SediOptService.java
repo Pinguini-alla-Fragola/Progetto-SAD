@@ -81,7 +81,8 @@ class SediOptService implements SediOptApi {
                 .orElseThrow(() -> new SedeOptNonValidaException(IndirizzoSede.CAMPO,
                         "Non troviamo questo indirizzo a " + luogo.nome() + ": controlla via e numero civico"));
         return scrittura.execute(stato -> {
-            ProfiloOptJpa profilo = profiloAttivo(opt);
+            // Lo stesso lock dell'importazione CSV: un cambio di comune concorrente non può sovrapporsi al salvataggio.
+            ProfiloOptJpa profilo = profiloAttivoBloccato(opt);
             // Il comune può essere cambiato mentre si cercavano le coordinate: la sede deve stare nel comune attuale.
             if (!profilo.getComuneCodice().equals(comuneCodice)) {
                 throw new SedeOptNonValidaException(IndirizzoSede.CAMPO, "Il comune del profilo è cambiato: riprova");
@@ -96,7 +97,7 @@ class SediOptService implements SediOptApi {
         // La ricodifica dell'immagine richiede tempo di calcolo: si fa prima di aprire la transazione.
         var nuova = FotoProfiloOpt.normalizza(contenuto);
         return scrittura.execute(stato -> {
-            ProfiloOptJpa profilo = profiloAttivo(opt);
+            ProfiloOptJpa profilo = profiloAttivoBloccato(opt);
             foto.findById(profilo.getAccountId()).ifPresentOrElse(
                     esistente -> esistente.sostituisci(nuova.tipoMime(), nuova.contenuto()),
                     () -> foto.save(new FotoOptJpa(profilo.getAccountId(), nuova.tipoMime(), nuova.contenuto())));
@@ -108,7 +109,7 @@ class SediOptService implements SediOptApi {
     @Override
     public SedeOpt rimuoviFoto(IdentitaAutenticata opt) {
         return scrittura.execute(stato -> {
-            ProfiloOptJpa profilo = profiloAttivo(opt);
+            ProfiloOptJpa profilo = profiloAttivoBloccato(opt);
             foto.deleteById(profilo.getAccountId());
             profilo.rimuoviFoto();
             return sede(profilo);
@@ -137,6 +138,12 @@ class SediOptService implements SediOptApi {
                 .filter(profilo -> profilo.getFotoVersione() != null)
                 .flatMap(profilo -> foto.findById(optId).map(f ->
                         new FotoOpt(f.getTipoMime(), f.getContenuto(), profilo.getFotoVersione()))));
+    }
+
+    private ProfiloOptJpa profiloAttivoBloccato(IdentitaAutenticata opt) {
+        ControlloAccesso.richiedi(opt != null && opt.ruolo() == RuoloUtente.OPT, SOLO_OPT);
+        accounts.findByIdForUpdate(opt.accountId());
+        return profiloAttivo(opt);
     }
 
     private ProfiloOptJpa profiloAttivo(IdentitaAutenticata opt) {

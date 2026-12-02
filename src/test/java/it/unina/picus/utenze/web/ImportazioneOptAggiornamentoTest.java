@@ -68,6 +68,26 @@ class ImportazioneOptAggiornamentoTest extends ImportazioneOptBlackBox {
         }
     }
 
+    @ParameterizedTest(name = "modifica {0}")
+    @EnumSource(Modifica.class)
+    @DisplayName("CA-04 · se cambia il comune la sede salvata si cancella e la foto resta; col solo nome resta tutto")
+    void sedeInvalidataSoloSeCambiaIlComune(Modifica modifica) throws Exception {
+        scenario.banco();
+        Account opt = optRegistrata();
+        jdbc.update("update utenze_profili_opt set sede_indirizzo = 'Via Toledo 10', sede_latitudine = 40.8413, "
+                + "sede_longitudine = 14.2488, foto_versione = 7 where account_id = ?", opt.id());
+
+        importa(csv(modifica.applica(rigaDi(opt))));
+
+        Map<String, Object> profilo = jdbc.queryForMap("select sede_indirizzo, sede_latitudine, sede_longitudine, "
+                + "foto_versione from utenze_profili_opt where account_id = ?", opt.id());
+        boolean comuneCambiato = modifica == Modifica.COMUNE || modifica == Modifica.NOME_E_COMUNE;
+        assertEquals(comuneCambiato ? null : "Via Toledo 10", profilo.get("sede_indirizzo"));
+        assertEquals(comuneCambiato ? null : 40.8413, profilo.get("sede_latitudine"));
+        assertEquals(comuneCambiato ? null : 14.2488, profilo.get("sede_longitudine"));
+        assertEquals(7L, ((Number) profilo.get("foto_versione")).longValue(), "la foto non dipende dal comune");
+    }
+
     @ParameterizedTest(name = "{0}")
     @EnumSource(value = StatoUtenza.class, names = {"ATTIVO", "IN_ATTESA_DI_ATTIVAZIONE"})
     @DisplayName("CA-04 · email diversa: segnalata nel report e non applicata; nome e comune aggiornati")

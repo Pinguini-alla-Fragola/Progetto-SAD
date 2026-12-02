@@ -116,7 +116,11 @@ export async function collegaProfiloOpt(doc = document, { api: chiamata = api } 
     });
 
     try {
-        aggiorna(await chiamata(URL_SEDE));
+        const sede = await chiamata(URL_SEDE);
+        aggiorna(sede);
+        if (moduloSede && !sede?.indirizzo) {
+            mostraEsito(esitoSede, 'Indica via e numero civico della sede nel tuo comune: finché non la salvi, il Banco non ti vede sulla mappa.');
+        }
     } catch (causa) {
         mostraEsito(esitoSede, causa.message, { errore: true, mostraLogin: causa.stato === 401 });
     }

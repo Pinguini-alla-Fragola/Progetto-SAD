@@ -21,4 +21,16 @@ public interface CategorieSchedeRendicontabili {
      * @return stato della configurazione per il periodo richiesto
      */
     ConfigurazioneTrimestre configurazionePer(Trimestre trimestre);
+
+    /**
+     * Come {@link #configurazionePer(Trimestre)}, ma blocca in lettura la configurazione del
+     * monitoraggio fino al termine della transazione: una pubblicazione concorrente attende
+     * l'invio e ne vede le voci dichiarate.
+     *
+     * @param trimestre anno e numero del trimestre da risolvere
+     * @return stato della configurazione per il periodo richiesto
+     */
+    default ConfigurazioneTrimestre configurazionePerInvio(Trimestre trimestre) {
+        return configurazionePer(trimestre);
+    }
 }

@@ -22,6 +22,49 @@ export const urlFotoOpt = (id, versione) =>
 export const urlPosizioniOpt = ids =>
     URL_POSIZIONI_OPT + '?' + ids.map(id => 'id=' + encodeURIComponent(id)).join('&');
 
+/** Identificativi per richiesta: con 40 UUID l'URL resta sotto i 2 KB, lontano dai limiti di server e proxy. */
+export const OPT_PER_BLOCCO_POSIZIONI = 40;
+/** Richieste di posizioni aperte insieme, per non occupare tutte le connessioni del browser. */
+export const BLOCCHI_POSIZIONI_IN_PARALLELO = 3;
+export const AVVISO_SEDI_PARZIALI = 'Non siamo riusciti a leggere la sede di alcune OPT: sulla mappa compaiono '
+    + 'sul municipio del loro comune. Ricarica la pagina per riprovare.';
+
+/**
+ * Sedi delle OPT indicate, lette a blocchi con poche richieste alla volta e unite per identificativo. Un blocco che
+ * non risponde non cancella quelli già letti: il risultato dice solo che il dato è parziale.
+ *
+ * @param {string[]} ids identificativi delle OPT, anche ripetuti
+ * @param {(url: string) => Promise<object[]>} leggi esegue la richiesta e restituisce l'elenco JSON
+ * @param {{perBlocco?: number, inParallelo?: number}} [opzioni]
+ * @returns {Promise<{posizioni: Map<string, object>, parziale: boolean}>}
+ */
+export async function caricaPosizioniOpt(ids, leggi, {
+    perBlocco = OPT_PER_BLOCCO_POSIZIONI,
+    inParallelo = BLOCCHI_POSIZIONI_IN_PARALLELO
+} = {}) {
+    const unici = [...new Set(ids.filter(Boolean))];
+    const blocchi = [];
+    for (let inizio = 0; inizio < unici.length; inizio += perBlocco) blocchi.push(unici.slice(inizio, inizio + perBlocco));
+    const posizioni = new Map();
+    let prossimo = 0;
+    let parziale = false;
+    const lavoratore = async () => {
+        while (prossimo < blocchi.length) {
+            const blocco = blocchi[prossimo++];
+            try {
+                const elenco = await leggi(urlPosizioniOpt(blocco));
+                for (const posizione of Array.isArray(elenco) ? elenco : []) {
+                    if (posizione?.accountId) posizioni.set(posizione.accountId, posizione);
+                }
+            } catch {
+                parziale = true;
+            }
+        }
+    };
+    await Promise.all(Array.from({ length: Math.min(inParallelo, blocchi.length) }, lavoratore));
+    return { posizioni, parziale };
+}
+
 const ESITI_IN_ORDINE = ['DISPONIBILE', 'IN_ATTESA', 'NON_DISPONIBILE'];
 
 /**

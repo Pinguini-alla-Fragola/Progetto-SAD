@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { creaLetturaAvvisi, avviaPollingDisponibilita, mostraContatoreDisponibilita } from '../../main/resources/static/js/avvisi-operativi.js';
+import { creaLetturaAvvisi, ANNULLAMENTI_CON_DETTAGLIO, avviaPollingDisponibilita, mostraContatoreDisponibilita } from '../../main/resources/static/js/avvisi-operativi.js';
 
 const richiedi = (contattoId, richiestaId = 'r1') => ({
     id: 'a-' + contattoId, tipo: 'RICHIESTA_DISPONIBILITA', richiestaId, contattoId, registratoIl: '2026-10-02T08:00:00Z'
@@ -154,4 +154,64 @@ test('il badge ha un numero leggibile e annuncia anche il ritorno a zero', () =>
     mostraContatoreDisponibilita(badge, stato, 0);
     assert.equal(badge.hidden, true);
     assert.match(stato.textContent, /Nessuna richiesta.*in attesa/);
+});
+
+const dettaglioAnnullata = id => ({
+    richiesta: { id, inviataIl: '2026-10-02T08:00:00Z', misuraId: 1, nomeMisura: 'Ascolto ' + id, stato: 'ANNULLATA' },
+    titolareId: 'titolare', tipoDestinatario: 'PERSONA', comuneCodice: 'napoli',
+    description: null, erogatoreAssegnatoId: null, accordo: null
+});
+
+test('con più di 200 annullamenti la lista aspetta solo i dettagli dei più recenti e gli altri si leggono a richiesta', async () => {
+    const storico = Array.from({ length: 250 }, (_, i) => ({
+        ...annullata('r' + i), registratoIl: new Date(Date.UTC(2026, 9, 1) + i * 60000).toISOString()
+    }));
+    const interrogati = [];
+    const lettura = creaLetturaAvvisi(async url => {
+        interrogati.push(url);
+        if (url === '/api/avvisi') return storico;
+        if (url === '/api/catalogo/comuni') return catalogo;
+        return idsDa(url).map(dettaglioAnnullata);
+    });
+
+    const { avvisi } = await lettura.annullamenti();
+
+    const richieste = interrogati.filter(url => url.startsWith('/api/richieste'));
+    assert.equal(richieste.length, 1, 'una sola lettura per la prima pagina');
+    assert.equal(idsDa(richieste[0]).length, ANNULLAMENTI_CON_DETTAGLIO);
+    assert.equal(avvisi.length, 250, 'tutti gli avvisi restano nella lista');
+    assert.equal(avvisi[0].avviso.richiestaId, 'r249', 'dal più recente');
+    assert.ok(avvisi.slice(0, ANNULLAMENTI_CON_DETTAGLIO).every(({ dettaglio }) => dettaglio));
+    assert.ok(avvisi.slice(ANNULLAMENTI_CON_DETTAGLIO).every(({ dettaglio, differito }) => !dettaglio && differito));
+
+    const vecchio = await lettura.dettaglioAnnullamento(avvisi.at(-1).avviso);
+    assert.equal(vecchio.dettaglio.richiesta.nomeMisura, 'Ascolto r0');
+    assert.deepEqual(idsDa(interrogati.filter(url => url.startsWith('/api/richieste')).at(-1)), ['r0']);
+});
+
+test('se un blocco successivo fallisce i dettagli dei blocchi già letti restano e gli altri sono temporanei', async () => {
+    const contatti = Array.from({ length: 250 }, (_, i) => richiedi('c' + i));
+    const lettura = creaLetturaAvvisi(async url => {
+        if (url === '/api/avvisi') return contatti;
+        if (url === '/api/catalogo/comuni') return catalogo;
+        const ids = idsDa(url);
+        if (ids.includes('c200')) throw risorsaMancante(503);
+        return ids.map(id => dettaglioContatto(id, 'IN_ATTESA'));
+    });
+
+    const { contatti: letti, incompleta, inAttesa } = await lettura.disponibilita();
+
+    assert.equal(incompleta, true);
+    assert.equal(inAttesa, 200);
+    assert.ok(letti.slice(0, 200).every(({ dettaglio, errore }) => dettaglio && !errore));
+    assert.ok(letti.slice(200).every(({ dettaglio, errore }) => !dettaglio && errore === 'temporaneo'));
+});
+
+test('un dettaglio chiesto a richiesta che non risponde resta temporaneo', async () => {
+    const lettura = creaLetturaAvvisi(async url => {
+        if (url === '/api/catalogo/comuni') return catalogo;
+        throw risorsaMancante(503);
+    });
+    const esito = await lettura.dettaglioAnnullamento(annullata('r9'));
+    assert.equal(esito.errore, 'temporaneo');
 });

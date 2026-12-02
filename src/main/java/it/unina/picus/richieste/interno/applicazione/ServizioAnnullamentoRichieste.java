@@ -1,6 +1,7 @@
 package it.unina.picus.richieste.interno.applicazione;
 
 import it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi;
+import it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi.RichiestaAnnullata;
 import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
 import it.unina.picus.richieste.api.InvioRichiesteApi;
 import it.unina.picus.richieste.api.RichiesteApi;
@@ -117,7 +118,10 @@ public class ServizioAnnullamentoRichieste {
         var annullata = richiesta.annulla(motivo);
         if (!annullata.equals(richiesta)) {
             richieste.aggiorna(annullata);
-            avvisi.avvisaAnnullamento(richiestaId, destinatari(soggetti));
+            var dettaglio = consultazione.consultaRichiesta(attore, richiestaId);
+            avvisi.avvisaAnnullamento(new RichiestaAnnullata(
+                    richiestaId, dettaglio.richiesta().nomeMisura(), dettaglio.comuneCodice()), destinatari(soggetti));
+            return dettaglio.richiesta();
         }
         return consultazione.consultaRichiesta(attore, richiestaId).richiesta();
     }

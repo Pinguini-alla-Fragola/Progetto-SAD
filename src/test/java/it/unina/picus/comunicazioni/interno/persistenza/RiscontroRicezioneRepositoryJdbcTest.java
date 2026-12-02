@@ -181,8 +181,8 @@ class RiscontroRicezioneRepositoryJdbcTest {
     private UUID comunicazione(UUID... destinatari) {
         UUID id = UUID.randomUUID();
         jdbc.update("""
-                insert into comunicazioni (id, mittente_id, titolo, testo, tipo_destinatari, inviata_il)
-                values (?, ?, 'Avviso di prova', 'Testo sintetico', 'GRUPPO_OPT', ?)
+                insert into comunicazioni (id, mittente_id, titolo, testo, tipo_destinatari, inviata_il, genere)
+                values (?, ?, 'Avviso di prova', 'Testo sintetico', 'GRUPPO_OPT', ?, 'COMUNICAZIONE')
                 """, id, banco, Timestamp.from(Instant.parse("2026-11-22T08:00:00Z")));
         for (UUID destinatario : destinatari) {
             jdbc.update("insert into comunicazioni_destinatari (comunicazione_id, destinatario_id) values (?, ?)",

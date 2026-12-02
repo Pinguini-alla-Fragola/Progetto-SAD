@@ -9,6 +9,7 @@ import java.util.UUID;
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoDestinatari;
 import it.unina.picus.comunicazioni.interno.dominio.AllegatoRicevuto;
 import it.unina.picus.comunicazioni.interno.dominio.BozzaComunicazione;
+import it.unina.picus.comunicazioni.interno.dominio.GenereComunicazione;
 import it.unina.picus.comunicazioni.interno.dominio.LetturaGruppo;
 import it.unina.picus.comunicazioni.interno.dominio.RegolaDestinatari;
 
@@ -20,12 +21,13 @@ final class NormalizzatoreComunicazione {
 
     static BozzaComunicazione normalizza(ComandoInvioComunicazione comando) {
         if (comando == null) {
-            return new BozzaComunicazione(null, null, null, Set.of(), LetturaGruppo.LEGGIBILE, List.of());
+            return new BozzaComunicazione(null, null, null, Set.of(), LetturaGruppo.LEGGIBILE, List.of(),
+                    GenereComunicazione.COMUNICAZIONE);
         }
         Set<UUID> gruppo = new HashSet<>();
         LetturaGruppo lettura = leggiGruppo(comando.gruppo(), gruppo);
         return new BozzaComunicazione(testo(comando.titolo()), testo(comando.contenuto()),
-                tipo(comando.destinatariTipo()), gruppo, lettura, allegati(comando.allegati()));
+                tipo(comando.destinatariTipo()), gruppo, lettura, allegati(comando.allegati()), genere(comando.genere()));
     }
 
     /** Toglie gli spazi ai bordi, lasciando com'è il testo interno; un testo vuoto diventa {@code null}. */
@@ -35,6 +37,24 @@ final class NormalizzatoreComunicazione {
         }
         String ripulito = valore.strip();
         return ripulito.isEmpty() ? null : ripulito;
+    }
+
+    /**
+     * Converte il nome del genere. Un genere assente vale come comunicazione, così i client che non lo indicano
+     * continuano a inviare comunicazioni.
+     *
+     * @return il genere, oppure {@code null} se il nome non esiste
+     */
+    static GenereComunicazione genere(String valore) {
+        String nome = testo(valore);
+        if (nome == null) {
+            return GenereComunicazione.COMUNICAZIONE;
+        }
+        try {
+            return GenereComunicazione.valueOf(nome);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 
     /**

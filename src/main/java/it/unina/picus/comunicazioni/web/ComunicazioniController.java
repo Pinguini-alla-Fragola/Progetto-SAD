@@ -48,9 +48,10 @@ public class ComunicazioniController {
      * @param contenuto testo della comunicazione
      * @param destinatariTipo tipo di destinatari scelto
      * @param gruppo identificativi degli account scelti, solo per l'invio a un gruppo
+     * @param genere {@code COMUNICAZIONE} o {@code PROMEMORIA}; se manca è una comunicazione
      */
     public record NuovaComunicazioneJson(Object titolo, Object contenuto, Object destinatariTipo,
-            List<Object> gruppo) {
+            List<Object> gruppo, Object genere) {
 
         ComandoInvioComunicazione comando() {
             CampiJson campi = new CampiJson();
@@ -59,7 +60,8 @@ public class ComunicazioniController {
                     campi.testo(contenuto, CampoComunicazione.CONTENUTO),
                     campi.testo(destinatariTipo, CampoComunicazione.DESTINATARI_TIPO),
                     campi.testi(gruppo, CampoComunicazione.GRUPPO, RegolaDestinatari.MASSIMO_GRUPPO),
-                    List.of());
+                    List.of(),
+                    campi.testo(genere, CampoComunicazione.GENERE));
             campi.verifica();
             return comando;
         }

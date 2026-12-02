@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
 import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService.DatiInvioAttivazione;
+import it.unina.picus.utenze.interno.dominio.FormatoEmail;
 import it.unina.picus.utenze.interno.persistenza.AccountJpa;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
 import it.unina.picus.utenze.interno.persistenza.ProfiloOptJpa;
@@ -31,9 +32,6 @@ public class RegistrazioneOptService {
 
     private static final Pattern PATTERN_CODICE_FISCALE =
             Pattern.compile("^(?:[A-Z]{6}[0-9]{2}[A-Z][0-9]{2}[A-Z][0-9]{3}[A-Z]|[0-9]{11})$");
-
-    private static final Pattern PATTERN_EMAIL =
-            Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
 
     private final AccountRepository accounts;
     private final ProfiloOptRepository profiliOpt;
@@ -220,12 +218,8 @@ public class RegistrazioneOptService {
 
     private static String validaEmail(String emailRaw) {
         String normalizzata = UtenzeService.normalizzaEmail(emailRaw);
-        if (normalizzata == null || !PATTERN_EMAIL.matcher(normalizzata).matches()) {
+        if (!FormatoEmail.haFormatoBase(normalizzata)) {
             throw new DatiOptNonValidiException("email", "Inserisci un indirizzo email valido.");
-        }
-        if (normalizzata.length() > UtenzeService.LUNGHEZZA_MAX_EMAIL) {
-            throw new DatiOptNonValidiException("email",
-                    "L'indirizzo email non può superare " + UtenzeService.LUNGHEZZA_MAX_EMAIL + " caratteri.");
         }
         try {
             InternetAddress addr = new InternetAddress(normalizzata, true);

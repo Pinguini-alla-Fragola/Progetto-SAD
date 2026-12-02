@@ -2,7 +2,7 @@ import { geoMercator, geoPath } from './vendor/d3-geo.js';
 import { collegaSchermoIntero } from './mappa-schermo-intero.js';
 import { collegaGestiMappa } from './mappa-gesti.js';
 import { el as elementoHtml } from './dom.js';
-import { URL_MUNICIPI, raggruppaSedi, raggruppaOptVicine, distanziaSovrapposti, urlPosizioniOpt } from './mappa-sedi.js';
+import { URL_MUNICIPI, raggruppaSedi, raggruppaOptVicine, distanziaSovrapposti, caricaPosizioniOpt, AVVISO_SEDI_PARZIALI } from './mappa-sedi.js';
 import { creaPannelloSede } from './mappa-pannello.js';
 import {
     VIEWBOX_COMPLETO, RAPPORTO_ASPETTO, LARGHEZZA_MIN_VIEWBOX, calcolaZoomMappa, interpolaLineare, vincolaViewBox,
@@ -48,12 +48,10 @@ async function caricaJson(fetchFn, url, signal) {
     return risposta.json();
 }
 
-/** Sedi delle OPT candidate, lette con una sola richiesta per tutte. */
-async function caricaPosizioniOpt(fetchFn, candidati, signal) {
-    const ids = [...new Set(candidati.map(c => c?.erogatore).filter(e => e?.tipo === 'OPT').map(e => e.accountId))];
-    if (!ids.length) return new Map();
-    const posizioni = await caricaJson(fetchFn, urlPosizioniOpt(ids), signal);
-    return new Map((Array.isArray(posizioni) ? posizioni : []).map(p => [p.accountId, p]));
+/** Sedi delle OPT candidate, lette a blocchi. */
+function caricaPosizioniCandidati(fetchFn, candidati, signal) {
+    const ids = candidati.map(c => c?.erogatore).filter(e => e?.tipo === 'OPT').map(e => e.accountId);
+    return caricaPosizioniOpt(ids, url => caricaJson(fetchFn, url, signal));
 }
 
 export async function avviaMappaErogatori({
@@ -1123,7 +1121,8 @@ export async function avviaMappaErogatori({
         const [risposta, municipi, posizioniOpt] = await Promise.all([
             fetchFn(URL_CONFINI_CAMPANIA, { headers: { Accept: 'application/json' } }),
             caricaJson(fetchFn, URL_MUNICIPI, signal).then(dati => dati?.municipi || {}).catch(() => ({})),
-            (posizioniOptPronte ?? caricaPosizioniOpt(fetchFn, candidati, signal)).catch(() => new Map())
+            (posizioniOptPronte ?? caricaPosizioniCandidati(fetchFn, candidati, signal))
+                .catch(() => ({ posizioni: new Map(), parziale: true }))
         ]);
         if (!risposta?.ok) {
             throw new Error('HTTP ' + (risposta?.status ?? 'errore'));
@@ -1236,7 +1235,7 @@ export async function avviaMappaErogatori({
                 .map(classe => creaSvg('path', { class: 'mappa-costa ' + classe, d: costa })));
             stratoProvince?.replaceChildren(creaSvg('path', { class: 'mappa-provincia', d: generatorePath(confini.province) }));
         }
-        sedi = raggruppaSedi({ candidati, contatti, posizioniOpt, municipi, comune: chiave => metaPerChiave.get(chiave) });
+        sedi = raggruppaSedi({ candidati, contatti, posizioniOpt: posizioniOpt.posizioni, municipi, comune: chiave => metaPerChiave.get(chiave) });
         for (const sede of sedi) {
             const punto = sede.lonLat ? proiezione(sede.lonLat) : null;
             sede.punto = punto && punto.every(Number.isFinite) ? punto : null;
@@ -1256,8 +1255,8 @@ export async function avviaMappaErogatori({
         collegaSchermoIntero(sezione, document.getElementById('mappa-toggle-schermo-intero'),
             document.getElementById('mappa-dialogo'), signal);
         if (erroreEl) {
-            erroreEl.hidden = true;
-            erroreEl.textContent = '';
+            erroreEl.hidden = !posizioniOpt.parziale;
+            erroreEl.textContent = posizioniOpt.parziale ? AVVISO_SEDI_PARZIALI : '';
         }
         if (descrizioneSr) {
             descrizioneSr.textContent = `Mappa dei ${geojson.features.length} comuni campani. Evidenziati ${evidenzaPaths.length} comuni per questa richiesta.`;

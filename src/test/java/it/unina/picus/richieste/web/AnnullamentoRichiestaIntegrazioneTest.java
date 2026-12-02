@@ -1008,6 +1008,13 @@ class AnnullamentoRichiestaIntegrazioneTest {
         List<Map<String, Object>> avvisi = avvisiDiAnnullamentoVistiDa(destinatario, richiesta);
         assertThat(avvisi).as("avvisi di annullamento visti da %s", destinatario).hasSize(1);
         assertThat(avvisi.get(0).get("contattoId")).isNull();
+        // Misura e comune arrivano con l'avviso, così la ricerca li trova senza leggere il dettaglio.
+        Map<String, Object> pratica = jdbc.queryForMap("""
+                select m.nome, r.comune_codice from richieste r join catalogo_misure m on m.id = r.misura_id
+                where r.id = ?
+                """, richiesta);
+        assertThat(avvisi.get(0).get("nomeMisura")).isEqualTo(pratica.get("nome"));
+        assertThat(avvisi.get(0).get("comuneCodice")).isEqualTo(pratica.get("comune_codice"));
     }
 
     private void assertNessunAvvisoVisibile(UUID richiesta, Attore... attori) throws Exception {

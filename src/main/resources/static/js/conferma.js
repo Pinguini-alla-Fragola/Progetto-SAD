@@ -7,7 +7,7 @@ export function confermaPresaInCarico(misura, opt) {
     });
 }
 
-export function confermaOperazione({ titolo: intestazione, richiesta: riepilogo, testo: descrizione, azione, pericolo = false }) {
+export function confermaOperazione({ titolo: intestazione, richiesta: riepilogo, testo: descrizione, azione, dettagli, pericolo = false }) {
     const dialog = document.createElement('dialog');
     dialog.className = 'picus-dialog confirmation-dialog';
     dialog.setAttribute('aria-labelledby', 'titolo-conferma-presa');
@@ -33,7 +33,9 @@ export function confermaOperazione({ titolo: intestazione, richiesta: riepilogo,
         if (valore === 'annulla') button.autofocus = true;
         form.append(button);
     }
-    dialog.append(titolo, richiesta, testo, form);
+    dialog.append(titolo, richiesta, testo);
+    if (dettagli) dialog.append(dettagli);
+    dialog.append(form);
     document.body.append(dialog);
     return new Promise(resolve => {
         dialog.addEventListener('close', () => {

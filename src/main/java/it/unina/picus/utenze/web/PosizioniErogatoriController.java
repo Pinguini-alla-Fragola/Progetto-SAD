@@ -28,8 +28,11 @@ import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
 @RequestMapping("/api/erogatori/opt")
 class PosizioniErogatoriController {
 
-    /** Tetto alle OPT di una sola richiesta: i candidati di una pratica sono molti meno. */
-    static final int MASSIMO_ID = 500;
+    /**
+     * Tetto alle OPT di una sola richiesta. Cento UUID fanno un URL di circa 4 KB, entro il limite di 8 KB di Tomcat
+     * per riga e header; il browser ne chiede 40 alla volta e unisce i blocchi.
+     */
+    static final int MASSIMO_ID = 100;
 
     private final SediOptApi sedi;
 

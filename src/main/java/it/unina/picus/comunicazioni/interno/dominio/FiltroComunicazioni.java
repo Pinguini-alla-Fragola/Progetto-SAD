@@ -1,6 +1,5 @@
 package it.unina.picus.comunicazioni.interno.dominio;
 
-import java.util.List;
 import java.util.Objects;
 
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoDestinatari;
@@ -39,13 +38,6 @@ public record FiltroComunicazioni(String testo, TipoDestinatari destinatari, Fil
     public int primo() {
         return pagina * DIMENSIONE_PAGINA;
     }
-
-    /**
-     * Inizio dell'oggetto dei promemoria preparati dalla pagina del Banco. Un promemoria è una normale comunicazione
-     * e si riconosce da qui.
-     */
-    public static final List<String> OGGETTI_PROMEMORIA =
-            List.of("Promemoria scheda trimestrale", "Promemoria conteggi trimestrali");
 
     /** Filtro sul genere della comunicazione. */
     public enum FiltroGenere { QUALSIASI, COMUNICAZIONI, PROMEMORIA }

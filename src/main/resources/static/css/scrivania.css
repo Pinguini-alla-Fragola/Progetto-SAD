@@ -570,3 +570,88 @@ textarea.testo-messaggio { max-height: 24rem; }
     .profilo-copertina-testi h2 { font-size: 1.625rem; }
 }
 .profilo-copertina .profilo-segno { width: 4.5rem; height: 4.5rem; border-radius: 50%; background: var(--color-white); }
+
+/* Impostazioni di rendicontazione: Categorie e Rettifiche */
+.impostazioni-categorie, .impostazioni-rettifiche { max-width: 60rem; }
+.impostazioni-intro { margin-bottom: 1.5rem; }
+.impostazioni-intro h2 { margin: 0 0 .375rem; font: 400 1.5rem/1.25 var(--font-display); letter-spacing: -.01em; }
+.impostazioni-intro p { max-width: 44rem; margin: 0; color: var(--color-slate-600); }
+.campo-aiuto { color: var(--color-slate-600); font-size: .8125rem; font-weight: 400; }
+
+.categorie-filtri { display: flex; flex-wrap: wrap; gap: 1rem; align-items: end; }
+.categorie-filtri .campo { flex: 0 1 16rem; }
+.categorie-filtri .campo-anno { flex-basis: 8rem; }
+#categorie-esito:empty { display: none; }
+
+.trimestri-categorie { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .75rem; margin: 1.25rem 0 0; padding: 0; list-style: none; }
+.trimestre-scheda { --stato: var(--color-slate-300); display: grid; align-content: start; gap: .25rem; width: 100%; height: 100%; padding: .875rem 1rem 1rem; border: 1px solid var(--color-line); border-top: .25rem solid var(--stato); border-radius: var(--radius-panel); background: var(--color-white); color: var(--color-deep); text-align: left; cursor: pointer; transition: border-color .15s, box-shadow .15s, background-color .15s; }
+.trimestre-scheda:hover { border-color: var(--color-slate-300); border-top-color: var(--stato); background: var(--color-ground); }
+.trimestre-scheda[aria-pressed="true"] { border-color: var(--color-primary); border-top-color: var(--stato); background: var(--color-mist); box-shadow: 0 0 0 1px var(--color-primary); }
+.trimestre-scheda[data-stato="pubblicato"] { --stato: var(--color-success); }
+.trimestre-scheda[data-stato="da-configurare"] { --stato: var(--color-accent); }
+.trimestre-nome { font-size: 1rem; font-weight: 700; }
+.trimestre-mesi { color: var(--color-slate-600); font-size: .8125rem; }
+.trimestre-stato { display: inline-flex; align-items: center; gap: .375rem; margin-top: .5rem; font-size: .8125rem; font-weight: 650; }
+.trimestre-stato::before { width: .5rem; height: .5rem; border-radius: 50%; background: var(--stato); content: ""; }
+.trimestre-versione { color: var(--color-slate-700); font-size: .8125rem; line-height: 1.35; overflow-wrap: anywhere; }
+
+.periodo-categorie { margin-top: 1.25rem; padding: 1.25rem 1.5rem 1.5rem; border: 1px solid var(--color-line); border-radius: var(--radius-panel); background: var(--color-white); }
+.periodo-categorie-testa { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1rem; margin-bottom: 1rem; }
+.periodo-categorie-testa h3 { margin: 0; font-size: 1.125rem; }
+.periodo-categorie-testa h3:focus { outline: none; }
+.periodo-categorie-testa .picus-actions { margin: 0; }
+.versione-in-uso { display: grid; gap: .125rem; margin: 0 0 1rem; }
+.versione-in-uso span { color: var(--color-slate-600); font-size: .8125rem; }
+.categorie-in-uso { display: grid; gap: 0; margin: 0 0 1rem; padding: 0; border-top: 1px solid var(--color-line); list-style: none; counter-reset: categoria; }
+.categorie-in-uso li { display: grid; grid-template-columns: 2rem minmax(0, 1fr); column-gap: .5rem; padding-block: .75rem; border-bottom: 1px solid var(--color-line); counter-increment: categoria; }
+.categorie-in-uso li::before { grid-row: span 2; color: var(--color-slate-600); font-variant-numeric: tabular-nums; content: counter(categoria) "."; }
+.categorie-in-uso span { color: var(--color-slate-600); font-size: .875rem; }
+.categorie-vuoto { padding: 1rem 1.25rem; border: 1px dashed var(--color-slate-300); border-radius: var(--radius-sm); background: var(--color-ground); }
+.categorie-vuoto p { margin: .25rem 0 0; color: var(--color-slate-600); }
+
+.editor-categorie { display: grid; gap: 1rem; }
+.editor-categorie > .campo { max-width: 32rem; }
+.voci-categorie { display: grid; gap: .75rem; margin: 0; padding: 0; list-style: none; counter-reset: voce; }
+.categoria-bozza { display: grid; gap: .75rem; padding: 1rem 1.25rem; border: 1px solid var(--color-line); border-radius: var(--radius-sm); background: var(--color-ground); counter-increment: voce; }
+.categoria-bozza-testa { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.categoria-bozza-numero::before { color: var(--color-deep); font-weight: 700; content: "Categoria " counter(voce); }
+.categoria-bozza-campi { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 1rem; }
+.categoria-bozza .rimuovi-voce-bozza:disabled { visibility: hidden; }
+.categoria-codice > summary, .archivio-categorie > summary { color: var(--color-slate-600); font-size: .8125rem; cursor: pointer; }
+.categoria-codice .campo { max-width: 20rem; margin-top: .5rem; }
+.aggiungi-categoria { display: inline-flex; align-items: center; gap: .375rem; justify-self: start; }
+.aggiungi-categoria .icon { width: 1rem; height: 1rem; }
+
+.archivio-categorie { margin-top: 1.25rem; }
+.archivio-categorie > summary { display: inline-flex; align-items: center; gap: .5rem; padding-block: .5rem; font-size: .9375rem; font-weight: 650; }
+.archivio-categorie > summary .icon { width: 1rem; height: 1rem; }
+.archivio-categorie[open] > summary { margin-bottom: .5rem; }
+
+.stato-rettifiche { --stato: var(--color-slate-600); display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 1rem 1.25rem; padding: 1.25rem 1.5rem; border: 1px solid var(--color-line); border-left: .375rem solid var(--stato); border-radius: var(--radius-panel); background: var(--color-white); }
+.stato-rettifiche[data-stato="aperte"] { --stato: var(--color-success); }
+.stato-rettifiche[data-stato="scadute"] { --stato: var(--color-accent); }
+.stato-rettifiche-segno { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 50%; background: var(--color-slate-100); color: var(--stato); }
+.stato-rettifiche-testo strong { display: block; font-size: 1.0625rem; }
+.stato-rettifiche-testo p { margin: .25rem 0 0; color: var(--color-slate-600); }
+.stato-rettifiche .picus-actions { margin: 0; }
+.regole-rettifiche { margin-top: 1rem; padding: 1.25rem 1.5rem; border: 1px solid var(--color-line); border-radius: var(--radius-panel); background: var(--color-white); }
+.regole-rettifiche fieldset { display: grid; gap: 1.25rem; margin: 0; padding: 0; border: 0; }
+.regole-rettifiche .campo { max-width: 20rem; }
+.scelta-rettifiche { display: flex; align-items: flex-start; gap: .75rem; cursor: pointer; }
+.scelta-rettifiche input { flex: none; width: 1.25rem; height: 1.25rem; margin-top: .125rem; }
+.scelta-rettifiche > span { display: grid; gap: .125rem; }
+#config-correzioni-esito:empty { display: none; }
+
+@media (max-width: 900px) {
+    .trimestri-categorie { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .categoria-bozza-campi { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 660px) {
+    .categorie-filtri .campo { flex: 1 1 10rem; }
+    .periodo-categorie, .regole-rettifiche { padding: 1rem; }
+    .periodo-categorie-testa .picus-actions { width: 100%; }
+    .stato-rettifiche { grid-template-columns: auto minmax(0, 1fr); padding: 1rem; }
+    .stato-rettifiche .picus-actions { grid-column: 1 / -1; }
+}
+.dettagli-pubblicazione { margin-block: 1rem; }
+.dettagli-pubblicazione h3, .dettagli-pubblicazione h4 { margin-block: .75rem .25rem; }

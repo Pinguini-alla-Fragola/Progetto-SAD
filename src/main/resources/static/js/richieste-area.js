@@ -8,7 +8,7 @@ import {
     avviaPollingDisponibilita, caricaNomiComuni, contattoRispondibile, creaLetturaAvvisi, mostraContatoreDisponibilita, nomeComune
 } from './avvisi-operativi.js';
 import { el as elemento } from './dom.js';
-import { urlFotoOpt, urlPosizioniOpt } from './mappa-sedi.js';
+import { urlFotoOpt, caricaPosizioniOpt } from './mappa-sedi.js';
 
 const etichette = {
     CREATA: 'Creata', PRESA_IN_CARICO: 'Presa in carico', IN_PROGRAMMAZIONE: 'In programmazione',
@@ -302,7 +302,7 @@ function icona(nome) {
 }
 
 /** Avviso di annullamento: cosa è stato annullato, dove, e l'eventuale appuntamento che non vale più. */
-function rigaAnnullamento({ avviso, dettaglio, errore }, comuni, visti) {
+function rigaAnnullamento({ avviso, dettaglio, errore, differito }, comuni, visti) {
     const nodo = elemento('article', null, 'picus-list-row avviso-annullamento');
     const nuovo = Date.parse(avviso.registratoIl) > visti;
     if (nuovo) nodo.dataset.nuovo = 'true';
@@ -310,7 +310,8 @@ function rigaAnnullamento({ avviso, dettaglio, errore }, comuni, visti) {
     segno.append(icona('close'));
     const corpo = elemento('div', null, 'avviso-corpo');
     const testa = elemento('div', null, 'avviso-testa');
-    const titolo = dettaglio?.richiesta.nomeMisura || 'Richiesta annullata';
+    // Misura e comune arrivano con l'avviso: la riga resta ricercabile anche prima di leggerne il dettaglio.
+    const titolo = dettaglio?.richiesta.nomeMisura || avviso.nomeMisura || 'Richiesta annullata';
     testa.append(dettaglio ? titoloApribile(titolo, linkRichiesta(avviso.richiestaId, 'avvisi')) : elemento('strong', titolo),
         elemento('span', 'Annullata', 'badge-stato badge-annullata'));
     if (nuovo) testa.append(elemento('span', 'Nuovo', 'avviso-nuovo'));
@@ -335,6 +336,30 @@ function rigaAnnullamento({ avviso, dettaglio, errore }, comuni, visti) {
                 + (dettaglio.accordo.luogo ? ' · ' + dettaglio.accordo.luogo : '') + ' non più valido.'));
             corpo.append(accordo);
         }
+    } else if (differito) {
+        // Avviso meno recente: il dettaglio si legge solo se serve, così la lista compare subito.
+        const comune = avviso.comuneCodice && nomeComune(avviso.comuneCodice, comuni);
+        if (comune) {
+            const fatti = elemento('ul', null, 'avviso-fatti');
+            const voce = elemento('li');
+            voce.append(icona('pin'), elemento('span', comune));
+            fatti.append(voce);
+            corpo.append(fatti);
+            testi.push(comune);
+        }
+        const esito = elemento('p', null, 'picus-meta');
+        esito.setAttribute('role', 'status');
+        const mostra = elemento('button', 'Mostra dettaglio', 'btn btn-secondary btn-sm');
+        mostra.type = 'button';
+        mostra.addEventListener('click', async () => {
+            mostra.disabled = true;
+            esito.textContent = 'Caricamento del dettaglio…';
+            const letto = await letturaAvvisi.dettaglioAnnullamento(avviso);
+            const aggiornata = rigaAnnullamento(letto, comuni, visti);
+            nodo.replaceChildren(...aggiornata.childNodes);
+            nodo.listText = aggiornata.listText;
+        });
+        corpo.append(esito, mostra);
     } else {
         corpo.append(elemento('p', errore === 'temporaneo'
             ? 'Dettaglio temporaneamente non disponibile. Aggiorna gli avvisi per riprovare.'
@@ -481,10 +506,9 @@ export async function avviaCoordinamento(pagina) {
             return bottoni;
         };
         // Le sedi delle OPT servono sia alle foto dell'elenco sia alla mappa: si leggono una volta sola.
-        const idsOpt = [...new Set(candidati.map(c => c.erogatore).filter(e => e.tipo === 'OPT').map(e => e.accountId))];
-        const posizioniOpt = (idsOpt.length ? api(urlPosizioniOpt(idsOpt)) : Promise.resolve([]))
-            .then(elenco => new Map((Array.isArray(elenco) ? elenco : []).map(p => [p.accountId, p])));
-        const posizioni = await posizioniOpt.catch(() => new Map());
+        const idsOpt = candidati.map(c => c.erogatore).filter(e => e.tipo === 'OPT').map(e => e.accountId);
+        const posizioniOpt = caricaPosizioniOpt(idsOpt, url => api(url));
+        const { posizioni } = await posizioniOpt;
         await caricaLista('candidati', async () => {
             const costruite = candidati.map(c => {
                 const e = c.erogatore;

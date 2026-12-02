@@ -1,9 +1,7 @@
 package it.unina.picus.utenze.web;
 
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
-import java.util.regex.Pattern;
 
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
@@ -29,14 +27,10 @@ class ReinvioAttivazioneController {
 
     static final String MESSAGGIO_CONFERMA =
             "Se l'indirizzo corrisponde a un account in attesa di attivazione, riceverai un nuovo link via email.";
-    static final String MESSAGGIO_EMAIL_NON_VALIDA = "Inserisci un indirizzo email valido.";
     static final String MESSAGGIO_TROPPE_RICHIESTE =
             "Hai chiesto troppi link per questo indirizzo. Riprova tra qualche minuto.";
     static final String MESSAGGIO_SERVIZIO_OCCUPATO =
             "Il servizio è momentaneamente occupato. Riprova tra qualche minuto.";
-
-    private static final int LUNGHEZZA_MAX_EMAIL = 254;
-    private static final Pattern EMAIL = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
 
     /** L'email resta un valore JSON generico fino al controllo del tipo: un numero o un booleano non diventano testo. */
     record RichiestaReinvio(Object email) {}
@@ -51,13 +45,11 @@ class ReinvioAttivazioneController {
 
     @PostMapping("/api/auth/attiva/reinvio")
     ResponseEntity<Map<String, Object>> richiediNuovoLink(@RequestBody RichiestaReinvio corpo) {
-        if (!(corpo.email() instanceof String testo)) {
+        Optional<String> indirizzo = EmailDigitata.leggi(corpo.email());
+        if (indirizzo.isEmpty()) {
             return emailNonValida();
         }
-        String email = testo.strip().toLowerCase(Locale.ROOT);
-        if (email.length() > LUNGHEZZA_MAX_EMAIL || !EMAIL.matcher(email).matches()) {
-            return emailNonValida();
-        }
+        String email = indirizzo.orElseThrow();
         Optional<LimitatoreReinvii.Ammissione> ammissione = limitatore.ammetti(email);
         if (ammissione.isEmpty()) {
             return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
@@ -74,7 +66,7 @@ class ReinvioAttivazioneController {
 
     private static ResponseEntity<Map<String, Object>> emailNonValida() {
         return ResponseEntity.badRequest().body(Map.of(
-                "messaggio", MESSAGGIO_EMAIL_NON_VALIDA,
-                "campi", Map.of("email", MESSAGGIO_EMAIL_NON_VALIDA)));
+                "messaggio", EmailDigitata.MESSAGGIO_NON_VALIDA,
+                "campi", Map.of("email", EmailDigitata.MESSAGGIO_NON_VALIDA)));
     }
 }

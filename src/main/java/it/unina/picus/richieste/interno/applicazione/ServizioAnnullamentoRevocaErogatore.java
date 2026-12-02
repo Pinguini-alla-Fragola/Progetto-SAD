@@ -1,6 +1,8 @@
 package it.unina.picus.richieste.interno.applicazione;
 
+import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
 import it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi;
+import it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi.RichiestaAnnullata;
 import it.unina.picus.richieste.api.AnnullamentoRevocaErogatoreApi;
 import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta.Soggetti;
 import it.unina.picus.richieste.interno.dominio.RichiestaRepository;
@@ -26,6 +28,7 @@ public class ServizioAnnullamentoRevocaErogatore implements AnnullamentoRevocaEr
     private final RichiestaRepository richieste;
     private final ObjectProvider<UtenzeApi> utenzeProvider;
     private final AvvisiAnnullamentoApi avvisi;
+    private final ConsultazioneCatalogoApi catalogo;
 
     /**
      * Collega il comando alle porte di persistenza, notifica e risoluzione degli account del Banco.
@@ -33,14 +36,17 @@ public class ServizioAnnullamentoRevocaErogatore implements AnnullamentoRevocaEr
      * @param richieste accesso alle richieste assegnate sotto lock
      * @param utenzeProvider provider per risolvere gli account attivi del Banco senza cicli tra bean
      * @param avvisi scrittura degli avvisi operativi
+     * @param catalogo lettura dei nomi delle misure riportati negli avvisi
      */
     public ServizioAnnullamentoRevocaErogatore(
         RichiestaRepository richieste,
         ObjectProvider<UtenzeApi> utenzeProvider,
-        AvvisiAnnullamentoApi avvisi) {
+        AvvisiAnnullamentoApi avvisi,
+        ConsultazioneCatalogoApi catalogo) {
         this.richieste = richieste;
         this.utenzeProvider = utenzeProvider;
         this.avvisi = avvisi;
+        this.catalogo = catalogo;
     }
 
     @Override
@@ -54,13 +60,17 @@ public class ServizioAnnullamentoRevocaErogatore implements AnnullamentoRevocaEr
             return 0;
         }
         Set<UUID> destinatariBanco = caricaDestinatariBanco();
+        var misure = catalogo.cercaMisure(daAnnullare.stream().map(richiesta -> richiesta.misuraId()).toList());
         int annullate = 0;
         for (var richiesta : daAnnullare) {
             var annullata = richiesta.annulla(MOTIVO_REVOCA_EROGATORE);
             if (!annullata.equals(richiesta)) {
                 richieste.aggiorna(annullata);
                 var soggetti = new Soggetti(richiesta.titolareId(), richiesta.erogatoreId());
-                avvisi.avvisaAnnullamento(richiesta.id(), destinatariPerPratica(destinatariBanco, soggetti));
+                var misura = misure.get(richiesta.misuraId());
+                var riferimento = new RichiestaAnnullata(richiesta.id(),
+                        misura == null ? null : misura.dati().nome(), richiesta.comuneCodice());
+                avvisi.avvisaAnnullamento(riferimento, destinatariPerPratica(destinatariBanco, soggetti));
                 annullate++;
             }
         }
