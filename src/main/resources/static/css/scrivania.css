@@ -570,3 +570,12 @@ textarea.testo-messaggio { max-height: 24rem; }
     .profilo-copertina-testi h2 { font-size: 1.625rem; }
 }
 .profilo-copertina .profilo-segno { width: 4.5rem; height: 4.5rem; border-radius: 50%; background: var(--color-white); }
+
+/* Impostazioni di rendicontazione */
+.periodo-categorie, .archivio-categorie { margin-block: 1.25rem; }
+#categorie-trimestri button[aria-pressed="true"] { background: var(--color-mist); }
+.categoria-bozza { border-bottom: 1px solid var(--color-line); padding-block: .75rem; }
+.categoria-bozza summary, .archivio-categorie > summary { cursor: pointer; }
+.categoria-bozza .rimuovi-voce-bozza { justify-self: start; }
+.dettagli-pubblicazione { margin-block: 1rem; }
+.dettagli-pubblicazione h3, .dettagli-pubblicazione h4 { margin-block: .75rem .25rem; }

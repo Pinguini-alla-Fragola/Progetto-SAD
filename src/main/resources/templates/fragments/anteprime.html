@@ -12,50 +12,77 @@
     </div>
     <section id="impostazioni-categorie" role="tabpanel" aria-labelledby="impostazioni-tab-categorie" tabindex="0">
         <header class="vista-testata"><h2>Categorie di rendicontazione</h2></header>
-        <label class="campo">Tracciato delle categorie
-            <select class="form-control" id="tracciato-configurazione-categorie">
-                <option value="TM-OPT-01">Conteggi delle OPT (TM-OPT-01)</option>
-                <option value="TM-OP-01">Schede degli Operatori (TM-OP-01)</option>
-            </select>
-        </label>
-        <header class="vista-testata"><h3>Versioni del tracciato</h3><div class="picus-actions"><button type="button" class="btn btn-secondary btn-sm" id="aggiorna-versioni-tm-opt">Aggiorna elenco</button></div></header>
-        <div class="picus-list" id="versioni-tm-opt-lista" aria-live="polite"></div>
-        <form id="bozza-tm-opt" class="picus-form form-layout">
-            <input type="hidden" name="versioneId">
-            <fieldset class="modulo-riquadro"><legend>Bozza delle categorie</legend><div class="modulo-campi">
-                <label class="campo">Codice versione (es. 2026-t2)<input class="form-control" name="codiceVersione" type="text" maxlength="64" required></label>
-                <label class="campo">Descrizione versione<input class="form-control" name="descrizioneVersione" type="text" maxlength="255" required></label>
-            </div></fieldset>
-            <fieldset class="modulo-riquadro"><legend>Voci del tracciato</legend><div class="modulo-campi modulo-campi-uno">
-                <p id="origine-bozza-tracciato" class="picus-meta" role="status" hidden></p>
+        <div class="modulo-campi">
+            <label class="campo">Categorie per
+                <select class="form-control" id="tracciato-configurazione-categorie">
+                    <option value="TM-OPT-01">Conteggi OPT</option>
+                    <option value="TM-OP-01">Schede Operatori</option>
+                </select>
+            </label>
+            <label class="campo">Anno<input class="form-control" id="anno-configurazione-categorie" type="number" min="2000" max="2100"></label>
+        </div>
+        <p id="categorie-esito" class="picus-esito" role="status"></p>
+        <div class="report-table-wrap">
+            <table class="report-table" aria-label="Configurazione dei trimestri">
+                <thead><tr><th scope="col">Trimestre</th><th scope="col">Stato</th><th scope="col">Versione</th></tr></thead>
+                <tbody id="categorie-trimestri"></tbody>
+            </table>
+        </div>
+        <section class="modulo-riquadro periodo-categorie" id="categorie-periodo" aria-labelledby="categorie-periodo-titolo" hidden>
+            <h3 id="categorie-periodo-titolo" tabindex="-1"></h3>
+            <div id="categorie-versione-assegnata"></div>
+            <div class="picus-actions" id="categorie-azioni">
+                <button class="btn btn-primary" type="button" id="riusa-categorie">Riusa categorie</button>
+                <button class="btn btn-secondary" type="button" id="modifica-categorie">Modifica categorie</button>
+            </div>
+            <form id="bozza-tm-opt" class="picus-form form-layout" hidden>
+                <div class="modulo-campi">
+                    <label class="campo campo-esteso">Nome della versione<input class="form-control" name="descrizioneVersione" type="text" maxlength="255" required></label>
+                </div>
+                <p id="origine-bozza-tracciato" class="picus-meta" hidden></p>
                 <div id="voci-bozza-tm-opt" class="count-rows"></div>
                 <div class="picus-actions">
-                    <button type="button" class="btn btn-secondary btn-sm" id="aggiungi-voce-bozza-opt">Aggiungi categoria</button>
-                    <button type="button" class="btn btn-secondary btn-sm" id="annulla-modifica-bozza-opt" hidden>Nuova bozza</button>
+                    <button class="btn btn-secondary" type="button" id="aggiungi-voce-bozza-opt">Aggiungi categoria</button>
                 </div>
-            </div></fieldset>
-            <div class="form-submit"><button class="btn btn-primary" type="submit" id="salva-bozza-opt-btn">Salva bozza</button><p class="picus-esito" id="bozza-tm-opt-esito" role="status"></p></div>
-        </form>
-        <form id="pubblica-tm-opt" class="picus-form form-layout">
-            <fieldset class="modulo-riquadro"><legend>Pubblica versione su trimestre</legend><div class="modulo-campi">
-                <label class="campo campo-esteso">Versione da pubblicare<select class="form-control" name="versioneId" required></select></label>
-                <label class="campo">Anno<input class="form-control" name="anno" type="number" required min="2000" max="2100" data-anno></label>
-                <label class="campo">Trimestre<select class="form-control" name="trimestre" required><option value="1">1º trimestre</option><option value="2">2º trimestre</option><option value="3">3º trimestre</option><option value="4">4º trimestre</option></select></label>
-                <p class="form-text campo-esteso">La pubblicazione assegna in modo irreversibile la versione al trimestre scelto. Dopo la prima pubblicazione, i trimestri privi di configurazione restano chiusi ai nuovi invii finché il Banco non li configura. Le associazioni storiche restano valide.</p>
-            </div></fieldset>
-            <div class="form-submit"><button class="btn btn-primary" type="submit">Pubblica e assegna al trimestre</button><p class="picus-esito" id="pubblica-tm-opt-esito" role="status"></p></div>
-        </form>
+                <div class="form-submit">
+                    <button class="btn btn-primary" type="submit" id="salva-bozza-opt-btn">Salva bozza e continua</button>
+                    <button class="btn btn-secondary" type="button" id="annulla-modifica-bozza-opt">Annulla</button>
+                    <p class="picus-esito" id="bozza-tm-opt-esito" role="status"></p>
+                </div>
+            </form>
+            <form id="pubblica-tm-opt" class="picus-form form-layout" hidden>
+                <label class="campo">Versione da usare<select class="form-control" name="versioneId" required></select></label>
+                <div class="form-submit">
+                    <button class="btn btn-primary" type="submit">Controlla pubblicazione</button>
+                    <button class="btn btn-secondary" type="button" id="annulla-pubblicazione-categorie">Indietro</button>
+                    <p class="picus-esito" id="pubblica-tm-opt-esito" role="status"></p>
+                </div>
+            </form>
+        </section>
+        <details id="categorie-archivio" class="archivio-categorie" hidden>
+            <summary>Versioni e bozze</summary>
+            <div class="picus-list" id="versioni-tm-opt-lista" aria-live="polite"></div>
+        </details>
+        <button type="button" class="btn btn-secondary btn-sm" id="aggiorna-versioni-tm-opt" hidden>Riprova il caricamento</button>
     </section>
     <section id="impostazioni-rettifiche" role="tabpanel" aria-labelledby="impostazioni-tab-rettifiche" tabindex="0" hidden>
         <header class="vista-testata"><h2>Rettifiche dei conteggi OPT</h2></header>
-        <form id="config-correzioni-opt" class="picus-form form-layout">
-            <fieldset class="modulo-riquadro"><legend>Regole sulle correzioni dei conteggi OPT</legend><div class="modulo-campi modulo-campi-uno">
+        <p id="stato-correzioni-opt" role="status"></p>
+        <div class="picus-actions">
+            <button type="button" class="btn btn-primary" id="modifica-regole-correzioni-opt" aria-controls="config-correzioni-opt" aria-expanded="false" disabled>Modifica regole</button>
+            <button type="button" class="btn btn-secondary" id="riprova-regole-correzioni-opt" hidden>Riprova il caricamento</button>
+        </div>
+        <form id="config-correzioni-opt" class="picus-form form-layout" hidden>
+            <fieldset class="modulo-riquadro"><legend>Regole sulle rettifiche</legend><div class="modulo-campi modulo-campi-uno">
                 <label class="picus-check"><input name="correzioniAbilitate" type="checkbox"> Consenti alle OPT di correggere i conteggi già inviati</label>
-                <label class="campo">Scadenza correzioni (opzionale, ora locale)<input class="form-control" name="scadenzaCorrezioni" type="datetime-local"></label>
-                <p class="form-text">Predefinito: disattivato. Quando attivo ed entro la scadenza, un nuovo invio sostituisce il valore precedente nei riepiloghi.</p>
+                <label class="campo">Scadenza (facoltativa, ora locale)<input class="form-control" name="scadenzaCorrezioni" type="datetime-local"></label>
             </div></fieldset>
-            <div class="form-submit"><button class="btn btn-primary" type="submit">Salva regole correzioni</button><p class="picus-esito" id="config-correzioni-esito" role="status"></p></div>
+            <div class="form-submit">
+                <button class="btn btn-primary" type="submit">Salva regole</button>
+                <button class="btn btn-secondary" type="button" id="annulla-regole-correzioni-opt">Annulla</button>
+            </div>
         </form>
+        <p class="picus-esito" id="config-correzioni-esito" role="status"></p>
     </section>
     <section id="impostazioni-sicurezza" role="tabpanel" aria-labelledby="impostazioni-tab-sicurezza" tabindex="0" hidden>
         <header class="vista-testata"><h2>Accesso all’account</h2></header>

@@ -3,6 +3,7 @@ package it.unina.picus.monitoraggio.web;
 import it.unina.picus.monitoraggio.api.DatiConteggiNonValidiException;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
 import it.unina.picus.monitoraggio.interno.applicazione.ConfigurazioneOptService;
+import it.unina.picus.monitoraggio.interno.applicazione.ConfigurazioneOptService.PianoCategorie;
 import it.unina.picus.monitoraggio.interno.applicazione.ConfigurazioneOptService.StatoCorrezioniOpt;
 import it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio;
 import it.unina.picus.monitoraggio.interno.dominio.TracciatoSchedaOperatore;
@@ -21,12 +22,16 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.text.Normalizer;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -77,6 +82,11 @@ class ConfigurazioneMonitoraggioController {
             }
         }
         return configurazione.aggiornaConfigurazioneCorrezioni(attore, abilitate, scadenza);
+    }
+
+    @GetMapping("/tracciati/{tracciato}/configurazioni")
+    PianoCategorie leggiPianoCategorie(@PathVariable String tracciato, IdentitaAutenticata attore) {
+        return configurazione.leggiPianoCategorie(attore, TracciatoMonitoraggio.daCodice(tracciato));
     }
 
     @GetMapping("/tracciati/{tracciato}/versioni")
@@ -140,7 +150,7 @@ class ConfigurazioneMonitoraggioController {
                 "Anno di destinazione non valido.", Map.of("anno", "Indica un anno valido."));
         }
         Trimestre trimestre = new Trimestre(corpo.anno(), corpo.trimestre());
-        return configurazione.pubblicaVersione(attore, t, versioneId, trimestre);
+        return configurazione.pubblicaVersione(attore, t, versioneId, trimestre, corpo.versioneRecord());
     }
 
     private static List<VoceCategoriaVersione> mappaVoci(List<VoceBozzaJson> vociJson) {
@@ -154,6 +164,10 @@ class ConfigurazioneMonitoraggioController {
         if (!errori.isEmpty()) {
             throw new DatiConteggiNonValidiException("Dati della versione categorie non validi.", errori);
         }
+        Set<String> codiciUsati = new HashSet<>();
+        for (VoceBozzaJson voce : vociJson) {
+            if (voce.codice() != null && !voce.codice().isBlank()) codiciUsati.add(voce.codice());
+        }
         List<VoceCategoriaVersione> risultato = new ArrayList<>(vociJson.size());
         for (int i = 0; i < vociJson.size(); i++) {
             VoceBozzaJson v = vociJson.get(i);
@@ -161,9 +175,28 @@ class ConfigurazioneMonitoraggioController {
                 ? v.descrizione()
                 : v.definizione();
             int ordine = v.ordine() != null ? v.ordine() : i;
-            risultato.add(new VoceCategoriaVersione(v.codice(), v.descrizione(), definizione, ordine));
+            String codice = v.codice() == null || v.codice().isBlank()
+                    ? generaCodiceCategoria(v.descrizione(), codiciUsati)
+                    : v.codice();
+            risultato.add(new VoceCategoriaVersione(codice, v.descrizione(), definizione, ordine));
         }
         return List.copyOf(risultato);
+    }
+
+    private static String generaCodiceCategoria(String nome, Set<String> codiciUsati) {
+        String base = Normalizer.normalize(nome, Normalizer.Form.NFD)
+                .replaceAll("\\p{M}+", "")
+                .toUpperCase(Locale.ROOT)
+                .replaceAll("[^A-Z0-9]+", "_")
+                .replaceAll("^_|_$", "");
+        if (base.isEmpty()) base = "CATEGORIA";
+        if (base.length() > 48) base = base.substring(0, 48);
+        String candidato;
+        do {
+            // Una categoria nuova non deve riusare per errore il codice di una voce storica.
+            candidato = base + "_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+        } while (!codiciUsati.add(candidato));
+        return candidato;
     }
 
     /** Controlla la voce prima di costruire il record, così ogni errore indica la riga e il campo da correggere. */
@@ -172,7 +205,7 @@ class ConfigurazioneMonitoraggioController {
             errori.put(prefisso, "Oggetto categoria obbligatorio.");
             return;
         }
-        if (!TracciatoSchedaOperatore.codiceCategoriaValido(v.codice())) {
+        if (v.codice() != null && !v.codice().isBlank() && !TracciatoSchedaOperatore.codiceCategoriaValido(v.codice())) {
             errori.put(prefisso + ".codice", "Codice categoria non valido.");
         }
         if (v.descrizione() == null || v.descrizione().trim().isEmpty() || v.descrizione().trim().length() > MAX_DESCRIZIONE) {
@@ -193,5 +226,5 @@ class ConfigurazioneMonitoraggioController {
 
     record AggiornaBozzaJson(Long versioneRecord, String descrizione, List<VoceBozzaJson> voci) {}
 
-    record PubblicaVersioneJson(Integer anno, Integer trimestre) {}
+    record PubblicaVersioneJson(Integer anno, Integer trimestre, Long versioneRecord) {}
 }

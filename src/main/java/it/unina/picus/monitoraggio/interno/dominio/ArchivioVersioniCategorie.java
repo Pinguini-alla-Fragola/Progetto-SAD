@@ -13,6 +13,16 @@ import java.util.UUID;
  */
 public interface ArchivioVersioniCategorie {
 
+    /** Metadati della versione assegnata a un trimestre. */
+    record Assegnazione(Trimestre periodo, UUID versioneId, String codiceVersione, String descrizione,
+                        StatoVersioneCategorie stato) {}
+
+    /** {@return assegnazioni di questo tracciato, ordinate per periodo} */
+    List<Assegnazione> elencaAssegnazioni(TracciatoMonitoraggio tracciato);
+
+    /** {@return periodi per cui sono già presenti invii di questo tracciato} */
+    List<Trimestre> elencaPeriodiRendicontati(TracciatoMonitoraggio tracciato);
+
     List<VersioneCategorie> elencaVersioni(TracciatoMonitoraggio tracciato);
 
     /** {@return la versione se appartiene al tracciato richiesto} */
@@ -37,5 +47,6 @@ public interface ArchivioVersioniCategorie {
         TracciatoMonitoraggio tracciato,
         UUID versioneId,
         Trimestre trimestre,
+        Long versioneAttesa,
         Instant adesso);
 }

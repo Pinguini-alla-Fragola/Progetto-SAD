@@ -15,6 +15,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { initConteggiOpt } from '../../main/resources/static/js/conteggi-opt.js';
 import { initImpostazioniMonitoraggioBanco } from '../../main/resources/static/js/impostazioni-monitoraggio.js';
+import { ultimoTrimestreConcluso } from '../../main/resources/static/js/periodo-monitoraggio.js';
 import { dimenticaElenchi } from '../../main/resources/static/js/catalogo-condiviso.js';
 import { dimenticaTokenCsrf } from '../../main/resources/static/js/area-client.js';
 
@@ -89,6 +90,7 @@ class Nodo {
 
     querySelector(selettore) { return this.querySelectorAll(selettore)[0] ?? null; }
     querySelectorAll(selettore) {
+        if (selettore.includes(',')) return [...new Set(selettore.split(',').flatMap(parte => this.querySelectorAll(parte)))];
         let insieme = [this];
         for (const parte of selettore.trim().split(/\s+/)) {
             insieme = [...new Set(insieme.flatMap(nodo => nodo.discendenti().filter(d => corrisponde(d, parte))))];
@@ -877,7 +879,7 @@ prova('#176 · due aggiornamenti ravvicinati del catalogo condividono una richie
     assert.equal(ui.avviso.hidden, true);
 });
 
-// ------------------------------------------------------------------ #172 / #246 configurazione TM-OPT-01 del Banco
+// ------------------------------------------------------------------ Configurazione del monitoraggio nelle Impostazioni Banco
 
 const BOZZA_TM_OPT = {
     id: 'v-1', codiceVersione: '2027-t1', descrizione: 'Prima bozza', stato: 'BOZZA', versioneRecord: 3, voci: [
@@ -886,140 +888,172 @@ const BOZZA_TM_OPT = {
     ]
 };
 
-/** Apre Impostazioni › Categorie e registra le scritture inviate ai tracciati. */
-async function configurazioneTmOpt(t, versioni = [], versioniOperatore = []) {
+const PERCORSO_OPT = '/api/monitoraggio/tracciati/TM-OPT-01';
+const PERCORSO_OPERATORE = '/api/monitoraggio/tracciati/TM-OP-01';
+
+function assegnazioneDi(versione, anno, numero) {
+    return { periodo: { anno, numero }, versioneId: versione.id, descrizione: versione.descrizione, stato: versione.stato };
+}
+
+/** Apre Impostazioni › Categorie, mantenendo separati i dati di ciascun tracciato. */
+async function configurazioneTmOpt(t, { versioni = [], assegnazioni = [], periodiConInvii = [], versioniOperatore = [] } = {}) {
     const invii = [];
+    let versioniOpt = [...versioni];
     const ui = await monta(t, 'banco', {
         collegaImpostazioni: true,
         api: {
-            '/api/monitoraggio/configurazione-opt': () => Response.json({ correzioniAbilitate: false, scadenzaCorrezioni: null }),
-            '/api/monitoraggio/tracciati/TM-OPT-01/versioni': () => Response.json(versioni),
-            '/api/monitoraggio/tracciati/TM-OP-01/versioni': () => Response.json(versioniOperatore),
-            '/api/monitoraggio/tracciati/TM-OPT-01/versioni/v-1': () => Response.json(BOZZA_TM_OPT),
-            '/api/monitoraggio/tracciati/TM-OPT-01/*': (url, { method, body }) => {
-                invii.push({ percorso: url.pathname, metodo: method, corpo: JSON.parse(body) });
-                return Response.json(BOZZA_TM_OPT, { status: method === 'POST' && url.pathname.endsWith('/bozze') ? 201 : 200 });
+            [PERCORSO_OPT + '/configurazioni']: () => Response.json({ assegnazioni, periodiConInvii }),
+            [PERCORSO_OPT + '/versioni']: () => Response.json(versioniOpt),
+            [PERCORSO_OPERATORE + '/configurazioni']: () => Response.json({ assegnazioni: [], periodiConInvii: [] }),
+            [PERCORSO_OPERATORE + '/versioni']: () => Response.json(versioniOperatore),
+            [PERCORSO_OPT + '/*']: (url, { method, body }) => {
+                const parti = url.pathname.split('/');
+                const comando = parti.at(-1);
+                const id = comando === 'pubblica' ? parti.at(-2) : comando;
+                const esistente = versioniOpt.find(v => v.id === id);
+                if (method === 'GET') return Response.json(esistente);
+                const corpo = JSON.parse(body);
+                invii.push({ percorso: url.pathname, metodo: method, corpo });
+                if (comando === 'pubblica') return Response.json({ ...esistente, stato: 'PUBBLICATA' });
+                const salvata = { ...BOZZA_TM_OPT, ...esistente, descrizione: corpo.descrizione, voci: corpo.voci };
+                versioniOpt = [salvata, ...versioniOpt.filter(v => v.id !== salvata.id)];
+                return Response.json(salvata, { status: method === 'POST' ? 201 : 200 });
             }
         }
     });
     ui.el('impostazioni').hidden = false;
     await ui.quiete();
-    const bozza = ui.el('bozza-tm-opt');
     const righe = () => ui.el('voci-bozza-tm-opt').children;
-    const campo = (riga, nome) => riga.querySelector(`input[name="${nome}"]`);
-    const compila = (riga, codice, descrizione, definizione) => {
-        campo(riga, 'voceCodice').value = codice;
+    const campo = (riga, nome) => riga.querySelector('[name="' + nome + '"]');
+    const compila = (riga, descrizione, definizione) => {
         campo(riga, 'voceDescrizione').value = descrizione;
         campo(riga, 'voceDefinizione').value = definizione;
     };
-    return { ...ui, invii, bozza, righe, campo, compila, pubblica: ui.el('pubblica-tm-opt') };
+    const scegliPeriodo = async (anno, trimestre) => {
+        const input = ui.el('anno-configurazione-categorie');
+        input.value = String(anno);
+        await ui.agisci(input, 'change');
+        const pulsanti = ui.el('categorie-trimestri').querySelectorAll('button');
+        await ui.agisci(pulsanti[trimestre - 1], 'click');
+    };
+    const riprendiBozza = () => {
+        const bottone = ui.el('versioni-tm-opt-lista').querySelectorAll('button')
+            .find(b => b.textContent === 'Riprendi bozza');
+        return ui.agisci(bottone, 'click');
+    };
+    return { ...ui, invii, bozza: ui.el('bozza-tm-opt'), pubblica: ui.el('pubblica-tm-opt'),
+        righe, campo, compila, scegliPeriodo, riprendiBozza };
 }
 
-prova('#246 · il Banco crea una bozza TM-OPT-01 dal form e il server riceve descrizione della versione e voci', async t => {
+prova('#246 · crea le categorie dal trimestre e passa alla pubblicazione con la bozza salvata', async t => {
     const ui = await configurazioneTmOpt(t);
-    assert.equal(ui.righe().length, 1, 'il form parte con una categoria da compilare');
-
-    ui.bozza.elements.codiceVersione.value = '2027-t1';
+    const periodoPredefinito = ultimoTrimestreConcluso();
+    assert.match(ui.el('categorie-periodo-titolo').textContent,
+        new RegExp(periodoPredefinito.trimestre + 'º trimestre ' + periodoPredefinito.anno));
+    assert.equal(ui.el('riusa-categorie').hidden, true);
+    await ui.scegliPeriodo(2027, 1);
+    await ui.agisci(ui.el('modifica-categorie'), 'click');
+    assert.equal(ui.righe().length, 1);
+    assert.equal(ui.bozza.elements.descrizioneVersione.value, 'Categorie 1º trimestre 2027');
+    assert.equal(ui.campo(ui.righe()[0], 'voceCodice').readOnly, true);
     ui.bozza.elements.descrizioneVersione.value = '  Prima bozza  ';
-    ui.compila(ui.righe()[0], 'MINORI', 'Minori', 'Minori accolti');
+    ui.compila(ui.righe()[0], 'Minori', 'Minori accolti');
     await ui.agisci(ui.el('aggiungi-voce-bozza-opt'), 'click');
-    ui.compila(ui.righe()[1], 'ANZIANI', 'Anziani', 'Persone con più di 65 anni');
+    ui.compila(ui.righe()[1], 'Anziani', 'Persone con più di 65 anni');
     await ui.agisci(ui.bozza, 'submit');
 
     assert.deepEqual(ui.invii, [{
-        percorso: '/api/monitoraggio/tracciati/TM-OPT-01/bozze', metodo: 'POST',
-        corpo: {
-            codiceVersione: '2027-t1', descrizione: 'Prima bozza', voci: [
-                { codice: 'MINORI', descrizione: 'Minori', definizione: 'Minori accolti', ordine: 0 },
-                { codice: 'ANZIANI', descrizione: 'Anziani', definizione: 'Persone con più di 65 anni', ordine: 1 }
-            ]
-        }
+        percorso: PERCORSO_OPT + '/bozze', metodo: 'POST',
+        corpo: { descrizione: 'Prima bozza', voci: [
+            { descrizione: 'Minori', definizione: 'Minori accolti', ordine: 0 },
+            { descrizione: 'Anziani', definizione: 'Persone con più di 65 anni', ordine: 1 }
+        ] }
     }]);
-    assert.equal(ui.el('bozza-tm-opt-esito').textContent, 'Bozza creata.');
-    assert.equal(ui.bozza.elements.descrizioneVersione.value, '', 'dopo il salvataggio il form torna vuoto');
-    assert.equal(ui.righe().length, 1);
+    assert.equal(ui.bozza.hidden, true);
+    assert.equal(ui.pubblica.hidden, false);
+    assert.equal(ui.pubblica.elements.versioneId.value, 'v-1');
+    assert.equal(ui.el('pubblica-tm-opt-esito').textContent, 'Bozza salvata.');
 });
 
-prova('#246 · «Modifica bozza» carica la descrizione della versione e il salvataggio invia le modifiche', async t => {
-    const ui = await configurazioneTmOpt(t, [BOZZA_TM_OPT]);
-    const modifica = ui.el('versioni-tm-opt-lista').querySelectorAll('button')
-        .find(pulsante => pulsante.textContent === 'Modifica bozza');
-    assert.ok(modifica, 'la bozza elencata offre la modifica');
-    await ui.agisci(modifica, 'click');
+prova('#246 · riprende la bozza con le voci ordinate e invia la revisione letta dal server', async t => {
+    const ui = await configurazioneTmOpt(t, { versioni: [BOZZA_TM_OPT] });
+    await ui.riprendiBozza();
 
     assert.equal(ui.bozza.elements.descrizioneVersione.value, 'Prima bozza');
-    assert.equal(ui.bozza.elements.codiceVersione.value, '2027-t1');
-    assert.equal(ui.bozza.elements.codiceVersione.disabled, true, 'il codice della versione non cambia');
-    assert.deepEqual(ui.righe().map(riga => ui.campo(riga, 'voceCodice').value), ['MINORI', 'ANZIANI'], 'voci in ordine');
+    assert.deepEqual(ui.righe().map(riga => ui.campo(riga, 'voceCodice').value), ['MINORI', 'ANZIANI']);
 
     ui.bozza.elements.descrizioneVersione.value = 'Bozza rivista';
     ui.campo(ui.righe()[1], 'voceDescrizione').value = 'Anziani soli';
     await ui.agisci(ui.bozza, 'submit');
 
     assert.deepEqual(ui.invii, [{
-        percorso: '/api/monitoraggio/tracciati/TM-OPT-01/bozze/v-1', metodo: 'PUT',
-        corpo: {
-            versioneRecord: 3, descrizione: 'Bozza rivista', voci: [
-                { codice: 'MINORI', descrizione: 'Minori', definizione: 'Minori accolti', ordine: 0 },
-                { codice: 'ANZIANI', descrizione: 'Anziani soli', definizione: 'Persone con più di 65 anni', ordine: 1 }
-            ]
-        }
+        percorso: PERCORSO_OPT + '/bozze/v-1', metodo: 'PUT',
+        corpo: { versioneRecord: 3, descrizione: 'Bozza rivista', voci: [
+            { codice: 'MINORI', descrizione: 'Minori', definizione: 'Minori accolti', ordine: 0 },
+            { codice: 'ANZIANI', descrizione: 'Anziani soli', definizione: 'Persone con più di 65 anni', ordine: 1 }
+        ] }
     }]);
-    assert.equal(ui.el('bozza-tm-opt-esito').textContent, 'Bozza aggiornata.');
 });
 
-prova('#246 · la prima pubblicazione chiede conferma spiegando che i trimestri non configurati verranno rifiutati', async t => {
-    const ui = await configurazioneTmOpt(t, [BOZZA_TM_OPT]);
-    assert.match(ui.pubblica.textContent, /Dopo la prima pubblicazione, i trimestri privi di configurazione/);
-    ui.pubblica.elements.versioneId.value = 'v-1';
-    ui.pubblica.elements.anno.value = '2027';
-    ui.pubblica.elements.trimestre.value = '1';
-
-    const rispondi = async valore => {
-        document._dialog = undefined;
-        const invio = ui.pubblica.emetti('submit');
-        await ui.quiete();
-        const dialogo = document._dialog;
-        assert.ok(dialogo?.open, 'la pubblicazione attende la conferma del Banco');
-        dialogo.returnValue = valore;
-        await dialogo.emetti('close');
-        await invio;
-        await ui.quiete();
-        return dialogo;
-    };
-
-    const annullata = await rispondi('annulla');
-    assert.match(annullata.textContent, /Confermare la prima pubblicazione di TM-OPT-01\?/);
-    assert.match(annullata.textContent, /2027-t1 · 1º trimestre 2027/);
-    assert.match(annullata.textContent, /irreversibile/);
-    assert.match(annullata.textContent, /altri trimestri privi di configurazione rifiuteranno nuovi invii/);
-    assert.deepEqual(ui.invii, [], 'senza conferma non parte nessuna pubblicazione');
-
-    await rispondi('conferma');
-    assert.deepEqual(ui.invii, [{
-        percorso: '/api/monitoraggio/tracciati/TM-OPT-01/versioni/v-1/pubblica', metodo: 'POST',
-        corpo: { anno: 2027, trimestre: 1 }
-    }]);
-    assert.equal(ui.el('pubblica-tm-opt-esito').textContent, 'Versione pubblicata e assegnata al 1º trimestre 2027.');
-});
-
-prova('#246 · con una versione già pubblicata la conferma ricorda solo l’irreversibilità dell’assegnazione', async t => {
-    const pubblicata = { ...BOZZA_TM_OPT, id: 'v-0', codiceVersione: '2026-t4', stato: 'PUBBLICATA' };
-    const ui = await configurazioneTmOpt(t, [BOZZA_TM_OPT, pubblicata]);
-    ui.pubblica.elements.versioneId.value = 'v-0';
-    ui.pubblica.elements.anno.value = '2027';
-    ui.pubblica.elements.trimestre.value = '2';
-
+async function rispondiAllaPubblicazione(ui, risposta) {
     document._dialog = undefined;
     const invio = ui.pubblica.emetti('submit');
     await ui.quiete();
     const dialogo = document._dialog;
-    assert.match(dialogo.textContent, /Pubblicare la versione sul trimestre selezionato\?/);
-    assert.match(dialogo.textContent, /2026-t4 · 2º trimestre 2027/);
-    assert.doesNotMatch(dialogo.textContent, /prima pubblicazione/);
-    dialogo.returnValue = 'annulla';
+    assert.ok(dialogo?.open, 'la pubblicazione attende la conferma del Banco');
+    dialogo.returnValue = risposta;
     await dialogo.emetti('close');
     await invio;
+    await ui.quiete();
+    return dialogo;
+}
+
+prova('#246 · prima pubblicazione: mostra le differenze e i trimestri interessati prima di scrivere', async t => {
+    const legacy = { ...BOZZA_TM_OPT, id: 'storica', descrizione: 'Categorie iniziali', stato: 'LEGACY', voci: [
+        { codice: 'MINORI', descrizione: 'Minori assistiti', definizione: 'Definizione storica', ordine: 0 },
+        { codice: 'FAMIGLIE', descrizione: 'Famiglie', definizione: 'Nuclei', ordine: 1 }
+    ] };
+    const ui = await configurazioneTmOpt(t, {
+        versioni: [BOZZA_TM_OPT, legacy],
+        assegnazioni: [assegnazioneDi(legacy, 2027, 3)],
+        periodiConInvii: [{ anno: 2026, numero: 4 }]
+    });
+    await ui.scegliPeriodo(2027, 1);
+    await ui.riprendiBozza();
+    await ui.agisci(ui.bozza, 'submit');
+    ui.invii.length = 0;
+
+    const anteprima = await rispondiAllaPubblicazione(ui, 'annulla');
+    assert.match(anteprima.textContent, /Prima pubblicazione del tracciato/);
+    assert.match(anteprima.textContent, /Conteggi OPT · 1º trimestre 2027/);
+    assert.match(anteprima.textContent, /AggiunteAnzianiModificateMinoriRimosseFamiglie/);
+    assert.match(anteprima.textContent, /4º trimestre 2026 · con invii registrati/);
+    assert.match(anteprima.textContent, /2º trimestre 2027/);
+    assert.doesNotMatch(anteprima.textContent, /3º trimestre 2027/);
+    assert.deepEqual(ui.invii, []);
+
+    await rispondiAllaPubblicazione(ui, 'conferma');
+    assert.deepEqual(ui.invii, [{
+        percorso: PERCORSO_OPT + '/versioni/v-1/pubblica', metodo: 'POST',
+        corpo: { anno: 2027, trimestre: 1, versioneRecord: 3 }
+    }]);
+    assert.match(ui.el('categorie-trimestri').children[0].textContent, /Pubblicato/);
+    assert.match(ui.el('categorie-esito').textContent, /Categorie pubblicate/);
+    assert.equal(ui.el('categorie-azioni').hidden, true);
+});
+
+prova('#246 · il Banco riusa una versione pubblicata e il riepilogo indica che le categorie sono identiche', async t => {
+    const pubblicata = { ...BOZZA_TM_OPT, id: 'v-0', descrizione: 'Versione già attiva', stato: 'PUBBLICATA' };
+    const ui = await configurazioneTmOpt(t, {
+        versioni: [BOZZA_TM_OPT, pubblicata], assegnazioni: [assegnazioneDi(pubblicata, 2027, 1)]
+    });
+    await ui.scegliPeriodo(2027, 2);
+    await ui.agisci(ui.el('riusa-categorie'), 'click');
+    assert.equal(ui.pubblica.elements.versioneId.value, 'v-0');
+    const anteprima = await rispondiAllaPubblicazione(ui, 'annulla');
+    assert.match(anteprima.textContent, /Conteggi OPT · 2º trimestre 2027/);
+    assert.match(anteprima.textContent, /Nessuna variazione/);
+    assert.doesNotMatch(anteprima.textContent, /prima pubblicazione/i);
     assert.deepEqual(ui.invii, []);
 });
 
@@ -1037,36 +1071,40 @@ prova('#172 · il cumulativo mostra il codice se mancano le categorie di un trim
     assert.deepEqual(totali(ui).righe, [['Pacchi alimentari', 'MINORI', '9']]);
 });
 
-prova('#246 · una bozza parte dall’ultima versione pubblicata del tracciato selezionato', async t => {
-    const vecchia = { ...BOZZA_TM_OPT, id: 'vecchia', codiceVersione: 'v1', stato: 'PUBBLICATA',
-        pubblicataIl: '2026-01-01T10:00:00Z' };
-    const recente = { ...vecchia, id: 'recente', codiceVersione: 'v2', pubblicataIl: '2026-04-01T10:00:00Z',
-        voci: [{ codice: 'PERSONE', descrizione: 'Persone', definizione: 'Conteggio distinto', ordine: 0 }] };
-    const legacy = { ...vecchia, id: 'storica', codiceVersione: 'v0.1', stato: 'LEGACY',
+prova('#246 · la bozza copia il periodo precedente e la configurazione storica è distinta per tracciato', async t => {
+    const precedente = { ...BOZZA_TM_OPT, id: 'precedente', descrizione: 'Categorie del secondo trimestre',
+        stato: 'PUBBLICATA', voci: [{ codice: 'PERSONE', descrizione: 'Persone', definizione: 'Conteggio distinto', ordine: 0 }] };
+    const futuro = { ...BOZZA_TM_OPT, id: 'futuro', stato: 'PUBBLICATA' };
+    const legacy = { ...BOZZA_TM_OPT, id: 'storica', descrizione: 'Categorie storiche Operatore', stato: 'LEGACY',
         voci: [{ codice: 'FAMIGLIE', descrizione: 'Famiglie', definizione: 'Nuclei distinti', ordine: 0 }] };
-    const ui = await configurazioneTmOpt(t, [BOZZA_TM_OPT, vecchia, recente], [legacy]);
+    const ui = await configurazioneTmOpt(t, {
+        versioni: [futuro, precedente],
+        assegnazioni: [assegnazioneDi(precedente, 2026, 2), assegnazioneDi(futuro, 2027, 1)],
+        versioniOperatore: [legacy]
+    });
+    await ui.scegliPeriodo(2026, 3);
+    await ui.agisci(ui.el('modifica-categorie'), 'click');
     assert.deepEqual(ui.righe().map(riga => ui.campo(riga, 'voceCodice').value), ['PERSONE']);
     assert.equal(ui.campo(ui.righe()[0], 'voceDefinizione').value, 'Conteggio distinto');
-    assert.match(ui.el('origine-bozza-tracciato').textContent, /v2/);
-    assert.equal(ui.bozza.elements.codiceVersione.value, '');
+    assert.match(ui.el('origine-bozza-tracciato').textContent, /secondo trimestre/);
 
     const selezione = ui.el('tracciato-configurazione-categorie');
     selezione.value = 'TM-OP-01';
     await ui.agisci(selezione, 'change');
-
+    await ui.agisci(ui.el('modifica-categorie'), 'click');
     assert.deepEqual(ui.righe().map(riga => ui.campo(riga, 'voceCodice').value), ['FAMIGLIE']);
-    assert.match(ui.el('origine-bozza-tracciato').textContent, /v0\.1/);
-    assert.ok(ui.chiamate.some(c => c.url === '/api/monitoraggio/tracciati/TM-OP-01/versioni'));
-    assert.equal(ui.bozza.elements.versioneId.value, '');
+    assert.match(ui.el('origine-bozza-tracciato').textContent, /storiche Operatore/);
+    assert.ok(ui.chiamate.some(c => c.url === PERCORSO_OPERATORE + '/configurazioni'));
 });
 
-prova('#172 e #246 · Impostazioni apre Categorie e carica le regole solo nella scheda Rettifiche', async t => {
+prova('#172 · Rettifiche mostra lo stato e apre il form solo quando si modificano le regole', async t => {
     const invii = [];
     const rotta = '/api/monitoraggio/configurazione-opt';
     const ui = await monta(t, 'banco', {
         collegaImpostazioni: true,
         api: {
-            '/api/monitoraggio/tracciati/TM-OPT-01/versioni': () => Response.json([]),
+            [PERCORSO_OPT + '/configurazioni']: () => Response.json({ assegnazioni: [], periodiConInvii: [] }),
+            [PERCORSO_OPT + '/versioni']: () => Response.json([]),
             [rotta]: (_, { method, body }) => {
                 if (method === 'PUT') invii.push(JSON.parse(body));
                 return Response.json({ correzioniAbilitate: method === 'PUT', scadenzaCorrezioni: null });
@@ -1084,16 +1122,21 @@ prova('#172 e #246 · Impostazioni apre Categorie e carica le regole solo nella 
 
     ui.el('impostazioni').hidden = false;
     await ui.quiete();
-    assert.deepEqual(richiesteA(ui.chiamate, '/api/monitoraggio/tracciati'),
-        ['/api/monitoraggio/tracciati/TM-OPT-01/versioni']);
+    assert.deepEqual(richiesteA(ui.chiamate, PERCORSO_OPT), [PERCORSO_OPT + '/configurazioni', PERCORSO_OPT + '/versioni']);
     assert.deepEqual(richiesteA(ui.chiamate, rotta), []);
 
     categorie.hidden = true;
     rettifiche.hidden = false;
     await ui.quiete();
     assert.deepEqual(richiesteA(ui.chiamate, rotta), [rotta]);
+    assert.equal(form.hidden, true);
+    assert.match(ui.el('stato-correzioni-opt').textContent, /disattivate/);
+    await ui.agisci(ui.el('modifica-regole-correzioni-opt'), 'click');
+    assert.equal(form.hidden, false);
     assert.equal(form.elements.correzioniAbilitate.checked, false);
     form.elements.correzioniAbilitate.checked = true;
     await ui.agisci(form, 'submit');
     assert.deepEqual(invii, [{ correzioniAbilitate: true, scadenzaCorrezioni: null }]);
+    assert.equal(form.hidden, true);
+    assert.match(ui.el('stato-correzioni-opt').textContent, /correggibili senza scadenza/);
 });

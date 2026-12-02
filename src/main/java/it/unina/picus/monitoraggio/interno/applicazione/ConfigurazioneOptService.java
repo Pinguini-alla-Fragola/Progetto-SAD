@@ -37,6 +37,10 @@ public class ConfigurazioneOptService {
 
     public record StatoCorrezioniOpt(boolean correzioniAbilitate, Instant scadenzaCorrezioni) {}
 
+    /** Associazioni pubblicate o storiche e periodi con invii per la vista Banco. */
+    public record PianoCategorie(List<ArchivioVersioniCategorie.Assegnazione> assegnazioni,
+                                 List<Trimestre> periodiConInvii) {}
+
     private final ConfigurazioneMonitoraggioRepository configRepo;
     private final ArchivioVersioniCategorie archivioVersioni;
     private final Clock clock;
@@ -73,6 +77,14 @@ public class ConfigurazioneOptService {
         return new StatoCorrezioniOpt(config.isCorrezioniAbilitate(), config.getScadenzaCorrezioni());
     }
 
+    /** {@return configurazioni dei trimestri e periodi già rendicontati per il tracciato richiesto} */
+    @Transactional(readOnly = true)
+    public PianoCategorie leggiPianoCategorie(IdentitaAutenticata attore, TracciatoMonitoraggio tracciato) {
+        RegoleAccessoConteggi.verificaBanco(attore);
+        return new PianoCategorie(archivioVersioni.elencaAssegnazioni(tracciato),
+                archivioVersioni.elencaPeriodiRendicontati(tracciato));
+    }
+
     @Transactional(readOnly = true)
     public List<VersioneCategorie> elencaVersioni(IdentitaAutenticata attore, TracciatoMonitoraggio tracciato) {
         RegoleAccessoConteggi.verificaBanco(attore);
@@ -95,8 +107,11 @@ public class ConfigurazioneOptService {
         String descrizione,
         List<VoceCategoriaVersione> voci) {
         RegoleAccessoConteggi.verificaBanco(attore);
-        validaVersione(codiceVersione, descrizione, voci);
-        return archivioVersioni.creaBozza(tracciato, codiceVersione, descrizione, Instant.now(clock), voci);
+        String codice = codiceVersione == null || codiceVersione.isBlank()
+                ? "v-" + UUID.randomUUID()
+                : codiceVersione;
+        validaVersione(codice, descrizione, voci);
+        return archivioVersioni.creaBozza(tracciato, codice, descrizione, Instant.now(clock), voci);
     }
 
     @Transactional
@@ -124,7 +139,8 @@ public class ConfigurazioneOptService {
         IdentitaAutenticata attore,
         TracciatoMonitoraggio tracciato,
         UUID versioneId,
-        Trimestre trimestre) {
+        Trimestre trimestre,
+        Long versioneAttesa) {
         RegoleAccessoConteggi.verificaBanco(attore);
         if (versioneId == null) {
             throw new DatiConteggiNonValidiException("Identificativo versione obbligatorio.", Map.of("versioneId", "Obbligatorio."));
@@ -135,7 +151,11 @@ public class ConfigurazioneOptService {
                 Map.of("trimestre", "Anno e trimestre sono obbligatori."));
         }
         ConteggiTrimestrali.validaPeriodo(trimestre, "anno", "trimestre");
-        return archivioVersioni.pubblicaPerTrimestre(tracciato, versioneId, trimestre, Instant.now(clock));
+        if (versioneAttesa != null && versioneAttesa < 0) {
+            throw new DatiConteggiNonValidiException("Revisione della versione non valida.",
+                    Map.of("versioneRecord", "Indica una revisione non negativa."));
+        }
+        return archivioVersioni.pubblicaPerTrimestre(tracciato, versioneId, trimestre, versioneAttesa, Instant.now(clock));
     }
 
     private void validaVersione(String codiceVersione, String descrizione, List<VoceCategoriaVersione> voci) {

@@ -15,6 +15,7 @@ import it.unina.picus.monitoraggio.interno.dominio.VoceCategoriaVersione;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import jakarta.persistence.PersistenceException;
+import jakarta.persistence.Tuple;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Repository;
@@ -91,6 +92,43 @@ public class CategorieSchedeJpa implements CategorieSchedeRendicontabili,
             return new ConfigurazioneTrimestre.LegacyProvvisoria(trimestre, versione, riga.assegnataIl());
         }
         return new ConfigurazioneTrimestre.Pubblicata(trimestre, versione, riga.assegnataIl());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Assegnazione> elencaAssegnazioni(TracciatoMonitoraggio tracciato) {
+        return entita.createQuery("""
+                select c.id.anno as anno, c.id.trimestre as trimestre, v.id as versioneId,
+                       v.codiceVersione as codiceVersione, v.descrizione as descrizione, v.stato as stato
+                from ConfigurazioneTrimestreJpa c join c.versione v
+                where c.id.tracciato = :tracciato
+                order by c.id.anno, c.id.trimestre
+                """, Tuple.class)
+                .setParameter("tracciato", tracciato.codice())
+                .getResultList().stream()
+                .map(riga -> new Assegnazione(periodo(riga), riga.get("versioneId", UUID.class),
+                        riga.get("codiceVersione", String.class), riga.get("descrizione", String.class),
+                        riga.get("stato", StatoVersioneCategorie.class)))
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Trimestre> elencaPeriodiRendicontati(TracciatoMonitoraggio tracciato) {
+        String invii = switch (tracciato) {
+            case TM_OPT_01 -> "ConteggioOptJpa";
+            case TM_OP_01 -> "SchedaOperatoreJpa";
+        };
+        return entita.createQuery("""
+                select distinct r.anno as anno, r.trimestre as trimestre
+                from %s r order by r.anno, r.trimestre
+                """.formatted(invii), Tuple.class).getResultList().stream()
+                .map(CategorieSchedeJpa::periodo)
+                .toList();
+    }
+
+    private static Trimestre periodo(Tuple riga) {
+        return new Trimestre(riga.get("anno", Integer.class), riga.get("trimestre", Integer.class));
     }
 
     @Override
@@ -178,6 +216,7 @@ public class CategorieSchedeJpa implements CategorieSchedeRendicontabili,
         TracciatoMonitoraggio tracciato,
         UUID versioneId,
         Trimestre trimestre,
+        Long versioneAttesa,
         Instant adesso) {
         Objects.requireNonNull(trimestre, "trimestre");
         boolean tracciatoOpt = tracciato == TracciatoMonitoraggio.TM_OPT_01;
@@ -187,6 +226,9 @@ public class CategorieSchedeJpa implements CategorieSchedeRendicontabili,
                     .orElseThrow(() -> new IllegalStateException("Configurazione del monitoraggio assente."));
         }
         VersioneCategorieJpa versione = caricaVersionePerTracciatoConLock(tracciato, versioneId);
+        if (versioneAttesa != null && versione.versioneRecord() != versioneAttesa) {
+            throw new IllegalStateException("La versione è cambiata. Controllala di nuovo prima di pubblicarla.");
+        }
         ConfigurazioneTrimestreJpa.Id idTrimestre =
             new ConfigurazioneTrimestreJpa.Id(tracciato.codice(), trimestre.anno(), trimestre.numero());
         if (entita.find(ConfigurazioneTrimestreJpa.class, idTrimestre, LockModeType.PESSIMISTIC_WRITE) != null) {

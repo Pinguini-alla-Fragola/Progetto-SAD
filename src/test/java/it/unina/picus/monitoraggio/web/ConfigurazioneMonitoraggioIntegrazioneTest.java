@@ -19,6 +19,7 @@ import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.greaterThan;
 import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -139,11 +140,48 @@ class ConfigurazioneMonitoraggioIntegrazioneTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].codice").exists());
 
+        comeBanco(get(OPERATORE + "/configurazioni"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.assegnazioni[0].periodo.numero").value(2))
+                .andExpect(jsonPath("$.assegnazioni[0].stato").value("PUBBLICATA"))
+                .andExpect(jsonPath("$.periodiConInvii[0].numero").value(1))
+                .andExpect(jsonPath("$.periodiConInvii[1].numero").value(2));
+        comeBanco(get(OPT + "/configurazioni"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.assegnazioni").isEmpty())
+                .andExpect(jsonPath("$.periodiConInvii").isEmpty());
+        comeOpt(get(OPT + "/configurazioni")).andExpect(status().isForbidden());
+
         comeBanco(json(put(OPERATORE + "/bozze/" + id),
                 """
                 {"versioneRecord":1,"descrizione":"Immutabile",
                  "voci":[{"codice":"MINORI","descrizione":"Minori","definizione":"Regola"}]}
                 """).with(csrf())).andExpect(status().isConflict());
+    }
+
+    @Test
+    void generaICodiciEControllaLaRevisioneMostrataPrimaDiPubblicare() throws Exception {
+        String risposta = comeBanco(json(post(OPT + "/bozze"), """
+                {"descrizione":"Categorie per il trimestre",
+                 "voci":[{"descrizione":"Giovani già accolti","definizione":"Regola"}]}
+                """).with(csrf()))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.codiceVersione").value(startsWith("v-")))
+                .andExpect(jsonPath("$.voci[0].codice").value(startsWith("GIOVANI_GIA_ACCOLTI_")))
+                .andReturn().getResponse().getContentAsString();
+        String id = JsonPath.read(risposta, "$.id");
+        try {
+            String pubblica = OPT + "/versioni/" + id + "/pubblica";
+            comeBanco(json(post(pubblica), "{\"anno\":2024,\"trimestre\":2,\"versioneRecord\":1}").with(csrf()))
+                    .andExpect(status().isConflict());
+            comeBanco(json(post(pubblica), "{\"anno\":2024,\"trimestre\":2,\"versioneRecord\":0}").with(csrf()))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.stato").value("PUBBLICATA"));
+        } finally {
+            UUID versione = UUID.fromString(id);
+            jdbc.update("delete from monitoraggio_configurazioni_trimestre where versione_id = ?", versione);
+            jdbc.update("delete from monitoraggio_versioni_categorie where id = ?", versione);
+        }
     }
 
     @Test
