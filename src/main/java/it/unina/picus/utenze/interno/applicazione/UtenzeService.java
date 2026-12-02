@@ -181,6 +181,11 @@ class UtenzeService implements UtenzeApi, NomiAccountApi {
 
     @Override
     public Optional<IdentitaAutenticata> verificaCredenziali(String email, String password) {
+        return verificaAccesso(email, password).map(AccessoVerificato::identita);
+    }
+
+    @Override
+    public Optional<AccessoVerificato> verificaAccesso(String email, String password) {
         String chiave = normalizzaEmail(email);
         if (chiave == null || password == null || password.isEmpty()
                 || password.getBytes(StandardCharsets.UTF_8).length > LUNGHEZZA_MAX_PASSWORD_BYTE) {
@@ -210,7 +215,7 @@ class UtenzeService implements UtenzeApi, NomiAccountApi {
             // Solo se l'hash è ancora quello verificato: un cambio password concorrente non va annullato.
             accounts.aggiornaHashSeInvariato(account.getId(), passwordHash, encoder.encode(password));
         }
-        return Optional.of(identita(account));
+        return Optional.of(new AccessoVerificato(identita(account), account.getVersioneCredenziali()));
     }
 
     @Override
@@ -220,6 +225,18 @@ class UtenzeService implements UtenzeApi, NomiAccountApi {
             return Optional.empty();
         }
         return accounts.findById(accountId).filter(UtenzeService::attivo).map(UtenzeService::identita);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<IdentitaAutenticata> verificaAccountSessione(UUID accountId, long versioneCredenziali) {
+        if (accountId == null) {
+            return Optional.empty();
+        }
+        // Una password cambiata dopo l'accesso chiude la sessione, come una revoca.
+        return accounts.findById(accountId).filter(UtenzeService::attivo)
+                .filter(account -> account.getVersioneCredenziali() == versioneCredenziali)
+                .map(UtenzeService::identita);
     }
 
     @Override

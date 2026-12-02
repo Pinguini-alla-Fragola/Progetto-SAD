@@ -21,8 +21,8 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 
 /**
- * A ogni richiesta conferma che l'account della sessione esista ancora e sia attivo: una revoca
- * chiude la sessione alla richiesta successiva (302 al login per le pagine HTML, 401 per le API,
+ * A ogni richiesta conferma che l'account della sessione esista ancora, sia attivo e abbia la stessa password
+ * dell'accesso: una revoca o un cambio di password chiude la sessione alla richiesta successiva (302 al login per le pagine HTML, 401 per le API,
  * come in {@link RichiestaApi}). Fa parte della catena di Spring Security, subito dopo il caricamento
  * della sessione e prima di CSRF e dei permessi di ruolo: una sessione revocata riceve lo stesso esito
  * qualunque area o metodo la prima richiesta usi.
@@ -45,7 +45,7 @@ class VerificaSessioneFilter extends OncePerRequestFilter implements ControlloSe
             return;
         }
 
-        var corrente = utenze.verificaAccountSessione(principale.accountId());
+        var corrente = utenze.verificaAccountSessione(principale.accountId(), principale.versioneCredenziali());
         if (corrente.isEmpty()) {
             SecurityContextHolder.clearContext();
             HttpSession sessione = request.getSession(false);
@@ -63,7 +63,7 @@ class VerificaSessioneFilter extends OncePerRequestFilter implements ControlloSe
         request.setAttribute(IdentitaResolver.ATTRIBUTO_IDENTITA, identita);
         // I matcher di sicurezza devono vedere il ruolo corrente prima del binding HTTP.
         var aggiornata = UsernamePasswordAuthenticationToken.authenticated(
-                new PrincipalePicus(identita.accountId(), identita.ruolo()), null,
+                new PrincipalePicus(identita.accountId(), identita.ruolo(), principale.versioneCredenziali()), null,
                 List.of(new SimpleGrantedAuthority("ROLE_" + identita.ruolo().name())));
         aggiornata.setDetails(auth.getDetails());
         SecurityContextHolder.getContext().setAuthentication(aggiornata);

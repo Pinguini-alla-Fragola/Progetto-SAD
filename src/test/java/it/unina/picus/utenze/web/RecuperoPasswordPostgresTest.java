@@ -187,6 +187,22 @@ class RecuperoPasswordPostgresTest extends IntegrazionePostgresBase {
     }
 
     @Test
+    @DisplayName("Il cambio password con il link chiude le sessioni aperte prima, non quelle aperte dopo")
+    void cambioPasswordChiudeLeSessioniPrecedenti() throws Exception {
+        Account account = nuovoAccount("OPT", "ATTIVO");
+        MockHttpSession primaDelCambio = sessioneDi(account.email(), PASSWORD_VECCHIA);
+        assertEquals(200, statoAvvisi(primaDelCambio));
+
+        String token = richiediLinkValido(account);
+        assertEquals(200, conferma(token, PASSWORD_NUOVA).getResponse().getStatus());
+
+        assertEquals(401, statoAvvisi(primaDelCambio), "la sessione aperta con la vecchia password è chiusa");
+        MockHttpSession dopoIlCambio = sessioneDi(account.email(), PASSWORD_NUOVA);
+        assertEquals(200, statoAvvisi(dopoIlCambio));
+        assertEquals(200, statoAvvisi(dopoIlCambio), "la nuova sessione resta valida");
+    }
+
+    @Test
     @DisplayName("Il link vale 15 minuti dall'emissione e nel database c'è solo l'impronta del token")
     void linkSalvatoConScadenzaEImpronta() throws Exception {
         Account account = nuovoAccount("OPT", "ATTIVO");
@@ -707,6 +723,19 @@ class RecuperoPasswordPostgresTest extends IntegrazionePostgresBase {
         MvcResult esito = mvc.perform(richiesta).andReturn();
         assertEquals(200, esito.getResponse().getStatus());
         return esito.getResponse().getContentAsString(StandardCharsets.UTF_8);
+    }
+
+    private MockHttpSession sessioneDi(String email, String password) throws Exception {
+        MvcResult accesso = mvc.perform(post("/api/auth/login").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + email + "\",\"password\":\"" + password + "\"}"))
+                .andReturn();
+        assertEquals(204, accesso.getResponse().getStatus());
+        return (MockHttpSession) accesso.getRequest().getSession(false);
+    }
+
+    private int statoAvvisi(MockHttpSession sessione) throws Exception {
+        return mvc.perform(get("/api/avvisi").session(sessione)).andReturn().getResponse().getStatus();
     }
 
     private int statoLogin(String email, String password) throws Exception {
