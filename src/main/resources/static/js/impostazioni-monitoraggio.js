@@ -10,6 +10,12 @@ const NOMI_TRACCIATI = { 'TM-OPT-01': 'Conteggi OPT', 'TM-OP-01': 'Schede Operat
 const NUMERI_TRIMESTRE = [1, 2, 3, 4];
 const indicePeriodo = ({ anno, numero }) => anno * 4 + numero;
 const nomePeriodo = ({ anno, numero }) => numero + 'º trimestre ' + anno;
+const MESI_TRIMESTRE = ['gennaio – marzo', 'aprile – giugno', 'luglio – settembre', 'ottobre – dicembre'];
+const STATI_TRIMESTRE = {
+    LEGACY: { testo: 'Storico', classe: 'storico' },
+    PUBBLICATA: { testo: 'Pubblicato', classe: 'pubblicato' },
+    NESSUNA: { testo: 'Da configurare', classe: 'da-configurare' }
+};
 
 function pulsante(testo, classe = 'btn btn-secondary btn-sm') {
     const nodo = el('button', testo, classe);
@@ -26,19 +32,30 @@ function daIsoALocaleInput(iso) {
         + 'T' + [dueCifre(data.getHours()), dueCifre(data.getMinutes())].join(':');
 }
 
+/** Stato delle rettifiche come titolo breve, frase di spiegazione e tono del riquadro. */
 function descriviRettifiche({ correzioniAbilitate, scadenzaCorrezioni }) {
-    if (!correzioniAbilitate) return 'Rettifiche dei conteggi OPT disattivate.';
-    if (!scadenzaCorrezioni) return 'Conteggi OPT correggibili senza scadenza.';
+    if (!correzioniAbilitate) {
+        return { stato: 'chiuse', titolo: 'Rettifiche chiuse',
+            testo: 'Rettifiche dei conteggi OPT disattivate: i conteggi inviati non si possono correggere.' };
+    }
+    if (!scadenzaCorrezioni) {
+        return { stato: 'aperte', titolo: 'Rettifiche aperte',
+            testo: 'Conteggi OPT correggibili senza scadenza.' };
+    }
     const scadenza = formattaDataOra(scadenzaCorrezioni);
     return Date.parse(scadenzaCorrezioni) <= Date.now()
-        ? 'Finestra di rettifica scaduta il ' + scadenza + ' (ora di Roma).'
-        : 'Conteggi OPT correggibili fino al ' + scadenza + ' (ora di Roma).';
+        ? { stato: 'scadute', titolo: 'Finestra di rettifica scaduta',
+            testo: 'Finestra di rettifica scaduta il ' + scadenza + ' (ora di Roma).' }
+        : { stato: 'aperte', titolo: 'Rettifiche aperte fino al ' + scadenza,
+            testo: 'Conteggi OPT correggibili fino al ' + scadenza + ' (ora di Roma).' };
 }
 
 function collegaRettifiche() {
     const form = byId('config-correzioni-opt');
     const esito = byId('config-correzioni-esito');
     const stato = byId('stato-correzioni-opt');
+    const titolo = byId('titolo-correzioni-opt');
+    const riquadro = byId('riquadro-correzioni-opt');
     const modifica = byId('modifica-regole-correzioni-opt');
     const riprova = byId('riprova-regole-correzioni-opt');
     const annulla = byId('annulla-regole-correzioni-opt');
@@ -50,9 +67,17 @@ function collegaRettifiche() {
 
     const mostraRegole = aggiornate => {
         regole = aggiornate;
-        stato.textContent = descriviRettifiche(regole);
+        const descrizione = descriviRettifiche(regole);
+        stato.textContent = descrizione.testo;
+        if (titolo) titolo.textContent = descrizione.titolo;
+        if (riquadro) riquadro.dataset.stato = descrizione.stato;
         modifica.disabled = false;
     };
+    // La scadenza conta solo se le rettifiche sono consentite.
+    const aggiornaScadenza = () => {
+        form.elements.scadenzaCorrezioni.disabled = !form.elements.correzioniAbilitate.checked;
+    };
+    form.elements.correzioniAbilitate.addEventListener?.('change', aggiornaScadenza);
 
     const carica = async () => {
         if (inCorso) return;
@@ -86,6 +111,7 @@ function collegaRettifiche() {
         esito.textContent = '';
         form.elements.correzioniAbilitate.checked = regole.correzioniAbilitate;
         form.elements.scadenzaCorrezioni.value = daIsoALocaleInput(regole.scadenzaCorrezioni);
+        aggiornaScadenza();
         form.hidden = false;
         modifica.setAttribute('aria-expanded', 'true');
         form.elements.correzioniAbilitate.focus();
@@ -102,7 +128,7 @@ function collegaRettifiche() {
         campi.disabled = salva.disabled = annulla.disabled = true;
         esito.textContent = '';
         try {
-            const scadenza = form.elements.scadenzaCorrezioni.value;
+            const scadenza = form.elements.correzioniAbilitate.checked ? form.elements.scadenzaCorrezioni.value : '';
             mostraRegole(await api(endpoint, {
                 method: 'PUT',
                 body: {
@@ -116,6 +142,7 @@ function collegaRettifiche() {
             esito.textContent = errore.message;
         } finally {
             campi.disabled = salva.disabled = annulla.disabled = inCorso = false;
+            aggiornaScadenza();
         }
     });
 
@@ -253,21 +280,25 @@ function collegaCategorie() {
     }
 
     function aggiungiVoce(voce = {}) {
-        const riga = el('div', null, 'modulo-campi categoria-bozza');
-        const codice = el('details', null, 'campo-esteso');
+        const riga = el('li', null, 'categoria-bozza');
+        const testa = el('div', null, 'categoria-bozza-testa');
+        const codice = el('details', null, 'categoria-codice');
         const campoCodice = campoCategoria('Codice categoria', 'voceCodice', voce.codice, false);
         campoCodice.querySelector('input').readOnly = true;
         codice.append(el('summary', 'Codice tecnico'), campoCodice);
         if (!voce.codice) codice.append(el('p', 'Il codice viene assegnato al salvataggio.', 'picus-meta'));
-        const rimuovi = pulsante('Rimuovi categoria', 'btn btn-secondary btn-sm rimuovi-voce-bozza');
+        const rimuovi = pulsante('Rimuovi', 'btn btn-ghost btn-sm rimuovi-voce-bozza');
         rimuovi.addEventListener('click', () => {
             if (inCorso || vociBox.childElementCount <= 1) return;
             riga.remove();
             bozzaModificata = true;
             aggiornaRimozione();
         });
-        riga.append(campoCategoria('Nome', 'voceDescrizione', voce.descrizione),
-            campoCategoria('Definizione di conteggio', 'voceDefinizione', voce.definizione), codice, rimuovi);
+        testa.append(el('span', null, 'categoria-bozza-numero'), rimuovi);
+        const campi = el('div', null, 'categoria-bozza-campi');
+        campi.append(campoCategoria('Nome', 'voceDescrizione', voce.descrizione),
+            campoCategoria('Come si conta', 'voceDefinizione', voce.definizione));
+        riga.append(testa, campi, codice);
         vociBox.append(riga);
         aggiornaRimozione();
         return riga;
@@ -277,7 +308,7 @@ function collegaCategorie() {
         bozza = versione;
         bozzaModificata = false;
         formPubblica.hidden = true;
-        azioni.hidden = true;
+        azioni.hidden = assegnataEl.hidden = true;
         formBozza.hidden = false;
         esitoBozza.textContent = '';
         origineBozza.hidden = !sorgente?.voci.length;
@@ -335,10 +366,10 @@ function collegaCategorie() {
         for (const numero of NUMERI_TRIMESTRE) {
             const trimestre = { anno: periodo.anno, numero };
             const esistente = assegnazione(trimestre);
-            const riga = el('tr');
-            const cella = el('th');
-            cella.scope = 'row';
-            const scegli = pulsante(numero + 'º trimestre', 'btn btn-ghost btn-sm');
+            const stato = STATI_TRIMESTRE[esistente?.stato === 'LEGACY' ? 'LEGACY' : esistente ? 'PUBBLICATA' : 'NESSUNA'];
+            const voce = el('li');
+            const scegli = pulsante(null, 'trimestre-scheda');
+            scegli.dataset.stato = stato.classe;
             scegli.setAttribute('aria-pressed', String(numero === periodo.numero));
             scegli.addEventListener('click', async () => {
                 if (inCorso || numero === periodo.numero || !await lasciaBozza()) return;
@@ -346,24 +377,45 @@ function collegaCategorie() {
                 mostraPeriodo();
                 titoloPeriodo.focus();
             });
-            cella.append(scegli);
-            const stato = esistente?.stato === 'LEGACY' ? 'Storico' : esistente ? 'Pubblicato' : 'Da configurare';
-            riga.append(cella, el('td', stato), el('td', esistente?.descrizione ?? '—'));
-            tabella.append(riga);
+            scegli.append(el('span', numero + 'º trimestre', 'trimestre-nome'),
+                el('span', MESI_TRIMESTRE[numero - 1], 'trimestre-mesi'),
+                el('span', stato.testo, 'trimestre-stato'),
+                el('span', esistente?.descrizione ?? 'Nessuna versione scelta', 'trimestre-versione'));
+            voce.append(scegli);
+            tabella.append(voce);
         }
         titoloPeriodo.textContent = NOMI_TRACCIATI[tracciato] + ' · ' + nomePeriodo(periodo);
         assegnataEl.replaceChildren();
+        assegnataEl.hidden = false;
         if (assegnata) {
             const versione = versioni.find(v => v.id === assegnata.versioneId);
-            assegnataEl.append(el('p', 'Versione: ' + assegnata.descrizione));
+            const intestazione = el('p', null, 'versione-in-uso');
+            intestazione.append(el('span', 'Versione in uso'), el('strong', assegnata.descrizione));
+            assegnataEl.append(intestazione);
             if (versione?.voci.length) {
-                const lista = el('ul');
-                for (const voce of versione.voci) lista.append(el('li', voce.descrizione));
+                const lista = el('ol', null, 'categorie-in-uso');
+                for (const voce of [...versione.voci].sort((a, b) => a.ordine - b.ordine)) {
+                    const riga = el('li');
+                    riga.append(el('strong', voce.descrizione));
+                    if (voce.definizione && voce.definizione !== voce.descrizione) riga.append(el('span', voce.definizione));
+                    lista.append(riga);
+                }
                 assegnataEl.append(lista);
             }
+            assegnataEl.append(el('p', assegnata.stato === 'LEGACY'
+                ? 'Categorie del tracciato iniziale, valide per i trimestri già rendicontati.'
+                : 'Le categorie pubblicate per questo trimestre non si possono più cambiare.', 'picus-meta'));
+        } else {
+            const vuoto = el('div', null, 'categorie-vuoto');
+            vuoto.append(el('strong', 'Questo trimestre non ha ancora categorie.'),
+                el('p', versioni.some(v => v.stato === 'PUBBLICATA')
+                    ? 'Riusa una versione già pubblicata oppure modifica le categorie partendo dalle ultime usate.'
+                    : 'Crea le categorie partendo dalle ultime usate, poi pubblicale per il trimestre.'));
+            assegnataEl.append(vuoto);
         }
         riusa.hidden = !versioni.some(v => v.stato === 'PUBBLICATA');
         modifica.className = riusa.hidden ? 'btn btn-primary' : 'btn btn-secondary';
+        modifica.textContent = riusa.hidden ? 'Crea categorie' : 'Modifica categorie';
         azioni.hidden = Boolean(assegnata);
         formBozza.hidden = formPubblica.hidden = true;
         bozza = null;
@@ -413,7 +465,7 @@ function collegaCategorie() {
             return opzione;
         }));
         select.value = scelte.some(v => v.id === versioneId) ? versioneId : scelte[0]?.id ?? '';
-        azioni.hidden = formBozza.hidden = true;
+        azioni.hidden = formBozza.hidden = assegnataEl.hidden = true;
         formPubblica.hidden = false;
         esitoPubblica.textContent = includiBozza ? 'Bozza salvata.' : '';
         queueMicrotask(() => select.focus());

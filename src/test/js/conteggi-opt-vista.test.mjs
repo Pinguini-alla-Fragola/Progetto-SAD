@@ -159,7 +159,7 @@ const AGGANCI = {
         'section#impostazioni', 'button#impostazioni-tab-categorie', 'section#impostazioni-categorie',
         'button#impostazioni-tab-rettifiche', 'section#impostazioni-rettifiche', 'form#config-correzioni-opt',
         'select#tracciato-configurazione-categorie', 'p#origine-bozza-tracciato',
-        'form#bozza-tm-opt', 'div#voci-bozza-tm-opt', 'form#pubblica-tm-opt', 'div#versioni-tm-opt-lista'],
+        'form#bozza-tm-opt', 'ol#voci-bozza-tm-opt', 'form#pubblica-tm-opt', 'div#versioni-tm-opt-lista'],
     opt: ['button#conteggi-tab-compila', 'form#conteggi', 'p#conteggi-misura-avviso', 'div#conteggi-cambio-misura',
         'p#conteggi-cambio-misura-testo', 'button#conteggi-svuota-bozza', 'button#conteggi-annulla-cambio',
         'div#voci-conteggi', 'button#altra-voce-opt', 'form#filtro-conteggi-opt', 'p#conteggi-lettura-esito',
