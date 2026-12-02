@@ -19,6 +19,7 @@ import java.util.stream.Collectors;
  * @param descrizione descrizione della versione
  * @param creataIl istante di creazione
  * @param pubblicataIl istante di pubblicazione, o {@code null} finché resta bozza
+ * @param versioneRecord revisione persistita della versione
  * @param voci elenco ordinato delle voci configurate nella versione
  */
 public record VersioneCategorie(
@@ -29,6 +30,7 @@ public record VersioneCategorie(
         String descrizione,
         Instant creataIl,
         Instant pubblicataIl,
+        long versioneRecord,
         List<VoceCategoriaVersione> voci) {
 
     public VersioneCategorie {

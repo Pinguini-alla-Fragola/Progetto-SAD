@@ -2,7 +2,7 @@ package it.unina.picus.monitoraggio.interno.applicazione;
 
 import it.unina.picus.monitoraggio.api.DatiConteggiNonValidiException;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
-import it.unina.picus.monitoraggio.interno.dominio.GestioneCategorieTracciati;
+import it.unina.picus.monitoraggio.interno.dominio.ArchivioVersioniCategorie;
 import it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoConteggi;
 import it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio;
 import it.unina.picus.monitoraggio.interno.dominio.TracciatoSchedaOperatore;
@@ -22,6 +22,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -37,15 +38,15 @@ public class ConfigurazioneOptService {
     public record StatoCorrezioniOpt(boolean correzioniAbilitate, Instant scadenzaCorrezioni) {}
 
     private final ConfigurazioneMonitoraggioRepository configRepo;
-    private final GestioneCategorieTracciati gestioneCategorie;
+    private final ArchivioVersioniCategorie archivioVersioni;
     private final Clock clock;
 
     public ConfigurazioneOptService(
         ConfigurazioneMonitoraggioRepository configRepo,
-        GestioneCategorieTracciati gestioneCategorie,
+        ArchivioVersioniCategorie archivioVersioni,
         Optional<Clock> clock) {
         this.configRepo = configRepo;
-        this.gestioneCategorie = gestioneCategorie;
+        this.archivioVersioni = archivioVersioni;
         this.clock = clock.orElse(Clock.systemUTC());
     }
 
@@ -75,7 +76,15 @@ public class ConfigurazioneOptService {
     @Transactional(readOnly = true)
     public List<VersioneCategorie> elencaVersioni(IdentitaAutenticata attore, TracciatoMonitoraggio tracciato) {
         RegoleAccessoConteggi.verificaBanco(attore);
-        return gestioneCategorie.elencaVersioni(tracciato);
+        return archivioVersioni.elencaVersioni(tracciato);
+    }
+
+    @Transactional(readOnly = true)
+    public VersioneCategorie trovaVersione(IdentitaAutenticata attore, TracciatoMonitoraggio tracciato,
+            UUID versioneId) {
+        RegoleAccessoConteggi.verificaBanco(attore);
+        return archivioVersioni.trovaVersione(tracciato, versioneId)
+                .orElseThrow(() -> new NoSuchElementException("Versione categorie non trovata per il tracciato."));
     }
 
     @Transactional
@@ -87,7 +96,7 @@ public class ConfigurazioneOptService {
         List<VoceCategoriaVersione> voci) {
         RegoleAccessoConteggi.verificaBanco(attore);
         validaVersione(codiceVersione, descrizione, voci);
-        return gestioneCategorie.creaBozza(tracciato, codiceVersione, descrizione, Instant.now(clock), voci);
+        return archivioVersioni.creaBozza(tracciato, codiceVersione, descrizione, Instant.now(clock), voci);
     }
 
     @Transactional
@@ -95,14 +104,19 @@ public class ConfigurazioneOptService {
         IdentitaAutenticata attore,
         TracciatoMonitoraggio tracciato,
         UUID versioneId,
+        Long versioneAttesa,
         String descrizione,
         List<VoceCategoriaVersione> voci) {
         RegoleAccessoConteggi.verificaBanco(attore);
         if (versioneId == null) {
             throw new DatiConteggiNonValidiException("Identificativo versione obbligatorio.", Map.of("versioneId", "Obbligatorio."));
         }
+        if (versioneAttesa == null || versioneAttesa < 0) {
+            throw new DatiConteggiNonValidiException("Revisione della bozza obbligatoria.",
+                    Map.of("versioneRecord", "Indica una revisione non negativa."));
+        }
         validaDescrizioneEVoci(descrizione, voci, new LinkedHashMap<>());
-        return gestioneCategorie.aggiornaBozza(tracciato, versioneId, descrizione, voci);
+        return archivioVersioni.aggiornaBozza(tracciato, versioneId, versioneAttesa, descrizione, voci);
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -121,7 +135,7 @@ public class ConfigurazioneOptService {
                 Map.of("trimestre", "Anno e trimestre sono obbligatori."));
         }
         ConteggiTrimestrali.validaPeriodo(trimestre, "anno", "trimestre");
-        return gestioneCategorie.pubblicaEAssegna(tracciato, versioneId, trimestre, Instant.now(clock));
+        return archivioVersioni.pubblicaPerTrimestre(tracciato, versioneId, trimestre, Instant.now(clock));
     }
 
     private void validaVersione(String codiceVersione, String descrizione, List<VoceCategoriaVersione> voci) {

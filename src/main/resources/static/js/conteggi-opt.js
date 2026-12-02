@@ -380,7 +380,7 @@ export async function initConteggiOpt(area) {
                     .catch(() => null)
             )
         );
-        if (risposte.some(lista => !Array.isArray(lista))) {
+        if (risposte.some(lista => !Array.isArray(lista) || lista.length === 0)) {
             return new Map();
         }
         return costruisciMappaEtichetteDaListe(risposte, codiciRichiesti);
@@ -942,14 +942,16 @@ export async function initConteggiOpt(area) {
             true
         );
 
-        await initConfigurazioneTmOptBanco();
+        await initConfigurazioneMonitoraggioBanco();
     }
 }
 
-async function initConfigurazioneTmOptBanco() {
+async function initConfigurazioneMonitoraggioBanco() {
     const pannelloConfig = document.getElementById('monitoraggio-view-config-opt');
     const formCorrezioni = document.getElementById('config-correzioni-opt');
     const esitoCorrezioni = document.getElementById('config-correzioni-esito');
+    const selezioneTracciato = document.getElementById('tracciato-configurazione-categorie');
+    const origineBozza = document.getElementById('origine-bozza-tracciato');
     const formBozza = document.getElementById('bozza-tm-opt');
     const esitoBozza = document.getElementById('bozza-tm-opt-esito');
     const vociBozzaBox = document.getElementById('voci-bozza-tm-opt');
@@ -961,10 +963,30 @@ async function initConfigurazioneTmOptBanco() {
     const listaVersioniEl = document.getElementById('versioni-tm-opt-lista');
     const btnAggiornaVersioni = document.getElementById('aggiorna-versioni-tm-opt');
 
-    if (!formCorrezioni?.elements || !formBozza?.elements || !formPubblica?.elements || !listaVersioniEl) return;
+    if (!formCorrezioni?.elements || !formBozza?.elements || !vociBozzaBox
+            || !formPubblica?.elements || !listaVersioniEl) return;
 
+    let tracciato = selezioneTracciato?.value || 'TM-OPT-01';
     let versioniCaricate = [];
+    let versioniPronte = false;
     let caricamentoInizialeAvviato = false;
+    let progressivoElenco = 0;
+    let progressivoModifica = 0;
+    let revisioneBozza = null;
+    let bozzaModificata = false;
+    let mutazioneInCorso = false;
+
+    const percorsoTracciato = () => '/api/monitoraggio/tracciati/' + encodeURIComponent(tracciato);
+
+    const bloccaTracciato = bloccato => {
+        mutazioneInCorso = bloccato;
+        if (selezioneTracciato) selezioneTracciato.disabled = bloccato;
+    };
+
+    const segnalaModifica = () => {
+        progressivoModifica++;
+        bozzaModificata = true;
+    };
 
     const caricaCorrezioni = async () => {
         try {
@@ -1042,6 +1064,7 @@ async function initConfigurazioneTmOptBanco() {
         rimuovi.textContent = 'Rimuovi';
         rimuovi.addEventListener('click', () => {
             if (vociBozzaBox.childElementCount <= 1) return;
+            segnalaModifica();
             riga.remove();
             aggiornaRimozioneVociBozza();
         });
@@ -1056,36 +1079,67 @@ async function initConfigurazioneTmOptBanco() {
         aggiornaRimozioneVociBozza();
     };
 
+    const mostraVoci = voci => {
+        vociBozzaBox.replaceChildren();
+        const ordinate = [...(voci || [])].sort((a, b) => (a.ordine ?? 0) - (b.ordine ?? 0));
+        if (ordinate.length === 0) aggiungiRigaVoceBozza();
+        for (const voce of ordinate) aggiungiRigaVoceBozza(voce);
+    };
+
     const reimpostaFormBozza = () => {
+        progressivoModifica++;
+        revisioneBozza = null;
+        bozzaModificata = false;
         formBozza.elements.versioneId.value = '';
         formBozza.elements.codiceVersione.value = '';
         formBozza.elements.codiceVersione.disabled = false;
         formBozza.elements.descrizioneVersione.value = '';
-        vociBozzaBox?.replaceChildren();
-        aggiungiRigaVoceBozza();
-        if (btnSalvaBozza) btnSalvaBozza.textContent = 'Salva bozza TM-OPT-01';
+        const pubblicate = versioniCaricate.filter(v => v.stato === 'PUBBLICATA')
+            .sort((a, b) => Date.parse(b.pubblicataIl) - Date.parse(a.pubblicataIl));
+        const sorgente = pubblicate[0] ?? versioniCaricate.find(v => v.stato === 'LEGACY');
+        mostraVoci(sorgente?.voci);
+        if (origineBozza) {
+            origineBozza.hidden = !sorgente?.voci?.length;
+            origineBozza.textContent = sorgente?.voci?.length
+                ? `Categorie precompilate dalla versione ${sorgente.codiceVersione}.` : '';
+        }
+        if (btnSalvaBozza) btnSalvaBozza.textContent = 'Salva bozza';
         if (btnAnnullaModifica) btnAnnullaModifica.hidden = true;
     };
 
-    const caricaBozzaInForm = versione => {
-        formBozza.elements.versioneId.value = versione.id;
-        formBozza.elements.codiceVersione.value = versione.codiceVersione;
-        formBozza.elements.codiceVersione.disabled = true;
-        formBozza.elements.descrizioneVersione.value = versione.descrizione;
-        vociBozzaBox?.replaceChildren();
-        const vociOrdinate = [...(versione.voci || [])].sort((a, b) => (a.ordine ?? 0) - (b.ordine ?? 0));
-        if (vociOrdinate.length === 0) {
-            aggiungiRigaVoceBozza();
-        } else {
-            for (const v of vociOrdinate) aggiungiRigaVoceBozza(v);
+    const caricaBozzaInForm = async versioneId => {
+        if (mutazioneInCorso) return;
+        const richiesta = ++progressivoModifica;
+        if (esitoBozza) esitoBozza.textContent = '';
+        try {
+            const versione = await api(`${percorsoTracciato()}/versioni/${encodeURIComponent(versioneId)}`);
+            if (richiesta !== progressivoModifica || mutazioneInCorso) return;
+            if (versione.stato !== 'BOZZA') {
+                if (esitoBozza) esitoBozza.textContent = 'La versione è già pubblicata. Aggiorna l’elenco.';
+                return;
+            }
+            revisioneBozza = versione.versioneRecord;
+            bozzaModificata = false;
+            formBozza.elements.versioneId.value = versione.id;
+            formBozza.elements.codiceVersione.value = versione.codiceVersione;
+            formBozza.elements.codiceVersione.disabled = true;
+            formBozza.elements.descrizioneVersione.value = versione.descrizione;
+            mostraVoci(versione.voci);
+            if (origineBozza) origineBozza.hidden = true;
+            if (btnSalvaBozza) btnSalvaBozza.textContent = `Aggiorna bozza ${versione.codiceVersione}`;
+            if (btnAnnullaModifica) btnAnnullaModifica.hidden = false;
+            formBozza.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
+        } catch (err) {
+            if (richiesta === progressivoModifica && esitoBozza) esitoBozza.textContent = err.message;
         }
-        if (btnSalvaBozza) btnSalvaBozza.textContent = `Aggiorna bozza ${versione.codiceVersione}`;
-        if (btnAnnullaModifica) btnAnnullaModifica.hidden = false;
-        formBozza.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
     };
 
     reimpostaFormBozza();
-    btnAggiungiVoce?.addEventListener('click', () => aggiungiRigaVoceBozza());
+    formBozza.addEventListener('input', segnalaModifica);
+    btnAggiungiVoce?.addEventListener('click', () => {
+        segnalaModifica();
+        aggiungiRigaVoceBozza();
+    });
     btnAnnullaModifica?.addEventListener('click', () => {
         if (esitoBozza) esitoBozza.textContent = '';
         reimpostaFormBozza();
@@ -1137,10 +1191,7 @@ async function initConfigurazioneTmOptBanco() {
                 editBtn.type = 'button';
                 editBtn.className = 'btn btn-secondary btn-sm';
                 editBtn.textContent = 'Modifica bozza';
-                editBtn.addEventListener('click', () => {
-                    if (esitoBozza) esitoBozza.textContent = '';
-                    caricaBozzaInForm(v);
-                });
+                editBtn.addEventListener('click', () => caricaBozzaInForm(v.id));
                 actions.append(editBtn);
                 art.append(actions);
             }
@@ -1148,24 +1199,46 @@ async function initConfigurazioneTmOptBanco() {
         });
 
         renderList(listaVersioniEl, articoli, {
-            columns: ['Versione TM-OPT-01', 'Azioni'],
-            empty: 'Nessuna versione TM-OPT-01 presente.'
+            columns: ['Versione', 'Azioni'],
+            empty: 'Nessuna versione per il tracciato selezionato.'
         });
     };
 
     const caricaVersioni = async () => {
+        const richiesta = ++progressivoElenco;
         try {
-            const elenco = await api('/api/monitoraggio/tracciati/TM-OPT-01/versioni');
+            const elenco = await api(percorsoTracciato() + '/versioni');
+            if (richiesta !== progressivoElenco) return;
             renderVersioni(elenco);
+            const primoCaricamento = !versioniPronte;
+            versioniPronte = true;
+            if (primoCaricamento && !bozzaModificata && !formBozza.elements.versioneId.value) {
+                reimpostaFormBozza();
+            }
         } catch (err) {
-            if (esitoBozza) esitoBozza.textContent = err.message;
+            if (richiesta === progressivoElenco && esitoBozza) esitoBozza.textContent = err.message;
         }
     };
 
+    selezioneTracciato?.addEventListener('change', () => {
+        tracciato = selezioneTracciato.value;
+        versioniPronte = false;
+        renderVersioni([]);
+        reimpostaFormBozza();
+        if (esitoBozza) esitoBozza.textContent = '';
+        if (esitoPubblica) esitoPubblica.textContent = '';
+        return caricaVersioni();
+    });
+
     formBozza.addEventListener('submit', async event => {
         event.preventDefault();
+        if (mutazioneInCorso) return;
+        bloccaTracciato(true);
+        progressivoModifica++;
         if (esitoBozza) esitoBozza.textContent = '';
         if (btnSalvaBozza) btnSalvaBozza.disabled = true;
+        const fieldset = formBozza.querySelectorAll('fieldset');
+        for (const campi of fieldset) campi.disabled = true;
         try {
             const versioneId = formBozza.elements.versioneId.value.trim();
             const descrizione = formBozza.elements.descrizioneVersione.value.trim();
@@ -1176,33 +1249,35 @@ async function initConfigurazioneTmOptBanco() {
                 ordine
             }));
             if (versioneId) {
-                await api(`/api/monitoraggio/tracciati/TM-OPT-01/bozze/${encodeURIComponent(versioneId)}`, {
+                await api(`${percorsoTracciato()}/bozze/${encodeURIComponent(versioneId)}`, {
                     method: 'PUT',
-                    body: { descrizione, voci }
+                    body: { versioneRecord: revisioneBozza, descrizione, voci }
                 });
-                if (esitoBozza) esitoBozza.textContent = 'Bozza TM-OPT-01 aggiornata.';
+                if (esitoBozza) esitoBozza.textContent = 'Bozza aggiornata.';
             } else {
                 const codiceVersione = formBozza.elements.codiceVersione.value.trim();
-                await api('/api/monitoraggio/tracciati/TM-OPT-01/bozze', {
+                await api(percorsoTracciato() + '/bozze', {
                     method: 'POST',
                     body: { codiceVersione, descrizione, voci }
                 });
-                if (esitoBozza) esitoBozza.textContent = 'Bozza TM-OPT-01 creata.';
+                if (esitoBozza) esitoBozza.textContent = 'Bozza creata.';
             }
-            reimpostaFormBozza();
             await caricaVersioni();
+            reimpostaFormBozza();
         } catch (err) {
             const dettagli = Object.values(err.campi || {}).join(' ');
             if (esitoBozza) esitoBozza.textContent = dettagli ? `${err.message} ${dettagli}` : err.message;
         } finally {
+            for (const campi of fieldset) campi.disabled = false;
             if (btnSalvaBozza) btnSalvaBozza.disabled = false;
+            bloccaTracciato(false);
         }
     });
 
     formPubblica.addEventListener('submit', async event => {
         event.preventDefault();
         const btn = formPubblica.querySelector('button[type="submit"]');
-        if (btn?.disabled) return;
+        if (mutazioneInCorso || btn?.disabled) return;
         if (esitoPubblica) esitoPubblica.textContent = '';
         const versioneId = formPubblica.elements.versioneId.value;
         if (!versioneId) {
@@ -1216,34 +1291,39 @@ async function initConfigurazioneTmOptBanco() {
             return;
         }
         if (btn) btn.disabled = true;
+        bloccaTracciato(true);
         try {
             // La prima pubblicazione chiude il regime transitorio: i trimestri non configurati rifiutano gli invii (#246).
             const primaPubblicazione = !versioniCaricate.some(v => v.stato === 'PUBBLICATA');
             const codiceSelezionato = versioniCaricate.find(v => v.id === versioneId)?.codiceVersione ?? versioneId;
             const confermata = await confermaOperazione({
                 titolo: primaPubblicazione
-                    ? 'Confermare la prima pubblicazione di TM-OPT-01?'
+                    ? 'Confermare la prima pubblicazione di ' + tracciato + '?'
                     : 'Pubblicare la versione sul trimestre selezionato?',
                 richiesta: `${codiceSelezionato} · ${trimestre}º trimestre ${anno}`,
                 testo: primaPubblicazione
                     ? 'La pubblicazione è irreversibile. Con la prima versione pubblicata termina il regime transitorio: '
-                        + 'i conteggi già registrati restano invariati, ma tutti gli altri trimestri privi di versione '
-                        + 'pubblicata rifiuteranno nuovi invii delle OPT finché non saranno configurati.'
+                        + 'i dati già registrati restano invariati, ma gli altri trimestri privi di configurazione '
+                        + 'rifiuteranno nuovi invii finché non saranno configurati.'
                     : 'L’assegnazione della versione al trimestre è irreversibile e non potrà essere modificata dopo la pubblicazione.',
                 azione: 'Pubblica versione'
             });
             if (!confermata) return;
-            await api(`/api/monitoraggio/tracciati/TM-OPT-01/versioni/${encodeURIComponent(versioneId)}/pubblica`, {
+            await api(`${percorsoTracciato()}/versioni/${encodeURIComponent(versioneId)}/pubblica`, {
                 method: 'POST',
                 body: { anno, trimestre }
             });
             if (esitoPubblica) esitoPubblica.textContent = `Versione pubblicata e assegnata al ${trimestre}º trimestre ${anno}.`;
-            reimpostaFormBozza();
             await caricaVersioni();
+            if (formBozza.elements.versioneId.value === versioneId
+                    || (!formBozza.elements.versioneId.value && !bozzaModificata)) {
+                reimpostaFormBozza();
+            }
         } catch (err) {
             if (esitoPubblica) esitoPubblica.textContent = err.message;
         } finally {
             if (btn) btn.disabled = false;
+            bloccaTracciato(false);
         }
     });
 

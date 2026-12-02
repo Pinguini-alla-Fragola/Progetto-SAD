@@ -1,0 +1,182 @@
+package it.unina.picus.monitoraggio.web;
+
+import com.jayway.jsonpath.JsonPath;
+import it.unina.picus.shared.DatiSintetici;
+import it.unina.picus.shared.IntegrazionePostgresql;
+import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+import static org.hamcrest.Matchers.aMapWithSize;
+import static org.hamcrest.Matchers.greaterThan;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@IntegrazionePostgresql
+class ConfigurazioneMonitoraggioIntegrazioneTest {
+
+    private static final String OPT = "/api/monitoraggio/tracciati/TM-OPT-01";
+    private static final String OPERATORE = "/api/monitoraggio/tracciati/TM-OP-01";
+    private static final String REGOLE = "/api/monitoraggio/configurazione-opt";
+    private static final String CONTEGGI = "/api/monitoraggio/conteggi-opt";
+    private static final String SCHEDE = "/api/monitoraggio/schede-operatore";
+    private static final String SCHEDA_VALIDA = """
+            {"nome":"Nome sintetico","cognome":"Cognome sintetico","qualifica":"Educatore",
+             "ore":12.5,"costoOrarioLordo":20,"conteggi":{"MINORI":9}}
+            """;
+
+    @Autowired MockMvc mvc;
+    @Autowired JdbcTemplate jdbc;
+
+    private DatiSintetici dati;
+    private UUID banco;
+    private UUID opt;
+    private UUID operatore;
+    private long misura;
+
+    @BeforeEach
+    void prepara() {
+        dati = new DatiSintetici(jdbc);
+        dati.svuota();
+        banco = dati.banco("Banco di prova");
+        opt = dati.opt("OPT di prova", "napoli");
+        misura = dati.misura("M01");
+        operatore = dati.operatore("Operatore di prova", "INTERNO_BANCO", "napoli", false, misura);
+    }
+
+    @AfterEach
+    void ripristina() {
+        jdbc.update("""
+                delete from monitoraggio_conteggi_scheda where scheda_id in
+                (select id from monitoraggio_schede_operatore where operatore_id = ?)
+                """, operatore);
+        jdbc.update("delete from monitoraggio_schede_operatore where operatore_id = ?", operatore);
+        jdbc.update("""
+                delete from monitoraggio_configurazioni_trimestre where versione_id in
+                (select id from monitoraggio_versioni_categorie where codice_versione like 'prova-246-%')
+                """);
+        jdbc.update("delete from monitoraggio_versioni_categorie where codice_versione like 'prova-246-%'");
+        dati.svuota();
+    }
+
+    @Test
+    void rileggeLaBozzaEImpedisceDiSovrascrivereUnaRevisioneSuperata() throws Exception {
+        String id = nuovaBozza(OPT, "prova-246-revisione");
+        String dettaglio = OPT + "/versioni/" + id;
+        String modifica = OPT + "/bozze/" + id;
+        comeBanco(get(dettaglio))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.versioneRecord").value(0));
+        comeBanco(get(OPERATORE + "/versioni/" + id)).andExpect(status().isNotFound());
+
+        String nuovaBozza = """
+                {"versioneRecord":0,"descrizione":"Bozza di prova",
+                 "voci":[{"codice":"MINORI","descrizione":"Etichetta aggiornata","definizione":"Regola"}]}
+                """;
+        comeBanco(json(put(modifica), nuovaBozza).with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.versioneRecord").value(greaterThan(0)));
+        comeBanco(json(put(modifica), nuovaBozza.replace("aggiornata", "precedente")).with(csrf()))
+                .andExpect(status().isConflict());
+        comeBanco(get(dettaglio))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.voci[0].descrizione").value("Etichetta aggiornata"));
+
+        comeBanco(json(put(modifica), nuovaBozza.replace("\"versioneRecord\":0,", "")).with(csrf()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.campi.versioneRecord").exists());
+    }
+
+    @Test
+    void pubblicareLeCategorieOperatoreAttivaIlVincoloSoloSulProprioTracciato() throws Exception {
+        comeOperatore(json(post(SCHEDE + "?anno=2024&trimestre=1"), SCHEDA_VALIDA).with(csrf()))
+                .andExpect(status().isCreated());
+        String id = nuovaBozza(OPERATORE, "prova-246-operatore");
+        comeBanco(json(post(OPERATORE + "/versioni/" + id + "/pubblica"),
+                "{\"anno\":2024,\"trimestre\":2}").with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.stato").value("PUBBLICATA"));
+        comeOperatore(get(SCHEDE + "/modulo?anno=2024&trimestre=1")).andExpect(status().isConflict());
+        comeOperatore(json(post(SCHEDE + "?anno=2024&trimestre=1"), SCHEDA_VALIDA).with(csrf()))
+                .andExpect(status().isConflict());
+        comeBanco(get(SCHEDE + "/ricevute/riepilogo?anno=2024&trimestre=1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.conteggi").value(aMapWithSize(0)));
+        comeOperatore(get(SCHEDE + "/modulo?anno=2024&trimestre=2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.configurazioneCategorie.categorie[0].codice").value("MINORI"));
+        comeOperatore(json(post(SCHEDE + "?anno=2024&trimestre=2"), SCHEDA_VALIDA).with(csrf()))
+                .andExpect(status().isCreated());
+        comeOpt(get("/api/monitoraggio/categorie?anno=2024&trimestre=1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].codice").exists());
+
+        comeBanco(json(put(OPERATORE + "/bozze/" + id),
+                """
+                {"versioneRecord":1,"descrizione":"Immutabile",
+                 "voci":[{"codice":"MINORI","descrizione":"Minori","definizione":"Regola"}]}
+                """).with(csrf())).andExpect(status().isConflict());
+    }
+
+    @Test
+    void soloIlBancoConfiguraCorrezioniEIlValoreSostituisceIlPrecedente() throws Exception {
+        comeBanco(get(REGOLE)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.correzioniAbilitate").value(false));
+        comeOpt(json(post(OPT + "/bozze"), "{").with(csrf())).andExpect(status().isForbidden());
+        comeBanco(json(put(REGOLE), "{\"correzioniAbilitate\":true}")).andExpect(status().isForbidden());
+        comeOpt(json(put(REGOLE), "{").with(csrf())).andExpect(status().isForbidden());
+
+        comeOpt(json(post(CONTEGGI), conteggio(9)).with(csrf())).andExpect(status().isNoContent());
+        comeOpt(json(post(CONTEGGI), conteggio(12)).with(csrf())).andExpect(status().isConflict());
+        comeBanco(json(put(REGOLE), "{\"correzioniAbilitate\":true}").with(csrf()))
+                .andExpect(status().isOk());
+        comeOpt(json(post(CONTEGGI), conteggio(12)).with(csrf())).andExpect(status().isNoContent());
+        comeBanco(get(CONTEGGI + "?anno=2024&trimestre=1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].conteggio.valore").value(12));
+    }
+
+    private String nuovaBozza(String percorso, String codice) throws Exception {
+        String risposta = comeBanco(json(post(percorso + "/bozze"), """
+                {"codiceVersione":"%s","descrizione":"Bozza di prova",
+                 "voci":[{"codice":"MINORI","descrizione":"Minori","definizione":"Regola"}]}
+                """.formatted(codice)).with(csrf()))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        return JsonPath.read(risposta, "$.id");
+    }
+
+    private String conteggio(int valore) {
+        return """
+                {"anno":2024,"trimestre":1,"voci":[{"misuraId":%d,"voce":"MINORI","valore":%d}]}
+                """.formatted(misura, valore);
+    }
+
+    private ResultActions comeBanco(MockHttpServletRequestBuilder richiesta) throws Exception {
+        return mvc.perform(richiesta.with(user(banco.toString()).roles("BANCO")));
+    }
+
+    private ResultActions comeOpt(MockHttpServletRequestBuilder richiesta) throws Exception {
+        return mvc.perform(richiesta.with(user(opt.toString()).roles("OPT")));
+    }
+
+    private ResultActions comeOperatore(MockHttpServletRequestBuilder richiesta) throws Exception {
+        return mvc.perform(richiesta.with(user(operatore.toString()).roles("OPERATORE")));
+    }
+
+    private static MockHttpServletRequestBuilder json(MockHttpServletRequestBuilder richiesta, String corpo) {
+        return richiesta.contentType(MediaType.APPLICATION_JSON).content(corpo);
+    }
+}

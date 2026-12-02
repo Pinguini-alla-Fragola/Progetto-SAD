@@ -40,6 +40,7 @@ class ServizioRiepilogoSchedeTest {
                             "Categorie di prova",
                             ISTANTE,
                             ISTANTE,
+                            0,
                             List.of(
                                     new VoceCategoriaVersione("minori", "Minori", "Definizione", 0),
                                     new VoceCategoriaVersione("famiglie", "Famiglie", "Definizione", 1),

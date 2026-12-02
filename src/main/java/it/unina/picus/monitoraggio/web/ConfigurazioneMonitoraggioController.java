@@ -84,6 +84,12 @@ class ConfigurazioneMonitoraggioController {
         return configurazione.elencaVersioni(attore, TracciatoMonitoraggio.daCodice(tracciato));
     }
 
+    @GetMapping("/tracciati/{tracciato}/versioni/{versioneId}")
+    VersioneCategorie trovaVersione(@PathVariable String tracciato, @PathVariable UUID versioneId,
+            IdentitaAutenticata attore) {
+        return configurazione.trovaVersione(attore, TracciatoMonitoraggio.daCodice(tracciato), versioneId);
+    }
+
     @PostMapping(value = "/tracciati/{tracciato}/bozze", consumes = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity<VersioneCategorie> creaBozza(
         @PathVariable String tracciato,
@@ -109,7 +115,7 @@ class ConfigurazioneMonitoraggioController {
             throw new DatiConteggiNonValidiException("Corpo della richiesta obbligatorio.", Map.of());
         }
         return configurazione.aggiornaBozza(
-            attore, t, versioneId, corpo.descrizione(), mappaVoci(corpo.voci()));
+            attore, t, versioneId, corpo.versioneRecord(), corpo.descrizione(), mappaVoci(corpo.voci()));
     }
 
     @PostMapping(value = "/tracciati/{tracciato}/versioni/{versioneId}/pubblica", consumes = MediaType.APPLICATION_JSON_VALUE)
@@ -185,7 +191,7 @@ class ConfigurazioneMonitoraggioController {
 
     record BozzaJson(String codiceVersione, String descrizione, List<VoceBozzaJson> voci) {}
 
-    record AggiornaBozzaJson(String descrizione, List<VoceBozzaJson> voci) {}
+    record AggiornaBozzaJson(Long versioneRecord, String descrizione, List<VoceBozzaJson> voci) {}
 
     record PubblicaVersioneJson(Integer anno, Integer trimestre) {}
 }

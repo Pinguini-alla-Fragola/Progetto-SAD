@@ -4,15 +4,19 @@ import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
  * Porta applicativa per il ciclo di vita delle versioni di categorie (bozze e pubblicazione per trimestre)
  * dei tracciati di monitoraggio (#246, #172, #41).
  */
-public interface GestioneCategorieTracciati {
+public interface ArchivioVersioniCategorie {
 
     List<VersioneCategorie> elencaVersioni(TracciatoMonitoraggio tracciato);
+
+    /** {@return la versione se appartiene al tracciato richiesto} */
+    Optional<VersioneCategorie> trovaVersione(TracciatoMonitoraggio tracciato, UUID versioneId);
 
     VersioneCategorie creaBozza(
         TracciatoMonitoraggio tracciato,
@@ -21,13 +25,15 @@ public interface GestioneCategorieTracciati {
         Instant adesso,
         List<VoceCategoriaVersione> voci);
 
+    /** Aggiorna una bozza soltanto se la sua revisione coincide con quella attesa. */
     VersioneCategorie aggiornaBozza(
         TracciatoMonitoraggio tracciato,
         UUID versioneId,
+        long versioneAttesa,
         String descrizione,
         List<VoceCategoriaVersione> voci);
 
-    VersioneCategorie pubblicaEAssegna(
+    VersioneCategorie pubblicaPerTrimestre(
         TracciatoMonitoraggio tracciato,
         UUID versioneId,
         Trimestre trimestre,
