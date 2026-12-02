@@ -540,9 +540,12 @@ class ConfigurazioneConteggiOptIntegrazioneTest {
     @DisplayName("C1 - il piano del Banco elenca i trimestri assegnati e quelli già rendicontati, senza dati delle singole OPT")
     void c1_pianoDeiTrimestri() throws Exception {
         registra(optA, ANNO, 1, voce("MINORI", 8)).andExpect(status().isNoContent());
-        UUID versione = idDi(creaBozza("2026-t2", voceTracciato("PERSONE_RAGGIUNTE", 0)));
+        UUID versione = idDi(creaBozza("2026-t2", voceTracciato("PERSONE_RAGGIUNTE", 0), voceTracciato("MINORI", 1)));
         pubblica(versione, ANNO, 2).andExpect(status().isOk());
+        // nel 2º trimestre inviano entrambe le OPT, una con più voci: tre righe per lo stesso periodo
+        registra(optA, ANNO, 2, voce("PERSONE_RAGGIUNTE", 10), voce("MINORI", 4)).andExpect(status().isNoContent());
         registra(optB, ANNO, 2, voce("PERSONE_RAGGIUNTE", 5)).andExpect(status().isNoContent());
+        assertEquals(4, righe(), "quattro righe di conteggio in tutto");
 
         String json = sessione(banco).get(TRACCIATO + "/configurazioni")
             .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
@@ -555,7 +558,7 @@ class ConfigurazioneConteggiOptIntegrazioneTest {
             () -> assertEquals("PUBBLICATA", assegnazioni.get(0).get("stato")),
             () -> assertEquals(Map.of("anno", ANNO, "numero", 2), assegnazioni.get(0).get("periodo")),
             () -> assertEquals(List.of(Map.of("anno", ANNO, "numero", 1), Map.of("anno", ANNO, "numero", 2)), periodi,
-                "periodi distinti, una volta sola anche con più OPT"),
+                "ogni periodo una volta sola, anche con più OPT e più voci nello stesso trimestre"),
             () -> assertTrue(!json.contains(optA.toString()) && !json.contains(optB.toString()), "nessun identificativo di OPT"));
     }
 

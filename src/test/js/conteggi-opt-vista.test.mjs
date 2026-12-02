@@ -1159,11 +1159,20 @@ const oraLocale = iso => {
 const ROTTA_REGOLE = '/api/monitoraggio/configurazione-opt';
 
 /**
- * Apre Impostazioni › Rettifiche con le regole salvate indicate. lettura sostituisce la risposta
- * alla GET; ogni PUT è registrato e salvato decide la risposta (predefinita: le regole ricevute).
+ * Ora corrente dei casi sulle rettifiche: lo stato aperte/scadute si decide confrontando la
+ * scadenza con Date.now(), quindi i casi fissano l'orologio e non dipendono dalla data di esecuzione.
+ */
+const ADESSO_RETTIFICHE = '2026-12-02T12:00:00Z';
+
+/**
+ * Apre Impostazioni › Rettifiche con le regole salvate indicate e l'orologio fermo su adesso.
+ * lettura sostituisce la risposta alla GET; ogni PUT è registrato e salvato decide la risposta
+ * (predefinita: le regole ricevute).
  */
 async function pannelloRettifiche(t, { salvate = { correzioniAbilitate: false, scadenzaCorrezioni: null }, lettura,
-    salvato = corpo => Response.json(corpo) } = {}) {
+    salvato = corpo => Response.json(corpo), adesso = ADESSO_RETTIFICHE } = {}) {
+    const istante = Date.parse(adesso);
+    t.mock.method(Date, 'now', () => istante);
     const invii = [];
     const ui = await monta(t, 'banco', {
         collegaImpostazioni: true,
@@ -1263,16 +1272,35 @@ prova('#174 · togliendo il consenso la scadenza scritta non viene inviata e le 
 });
 
 prova('#177 · una scadenza già trascorsa è indicata come finestra scaduta, non come rettifiche aperte', async t => {
-    const ui = await pannelloRettifiche(t, { salvate: { correzioniAbilitate: true, scadenzaCorrezioni: '2020-01-01T08:00:00Z' } });
+    // il giorno prima dell'ora corrente fissata per questi casi
+    const ui = await pannelloRettifiche(t, { salvate: { correzioniAbilitate: true, scadenzaCorrezioni: '2026-12-01T08:00:00Z' } });
 
     assert.equal(ui.titolo.textContent, 'Finestra di rettifica scaduta');
-    assert.equal(ui.stato.textContent, 'Finestra di rettifica scaduta il 1 gen 2020, 09:00 (ora di Roma).');
+    assert.equal(ui.stato.textContent, 'Finestra di rettifica scaduta il 1 dic 2026, 09:00 (ora di Roma).');
     assert.equal(ui.riquadro.dataset.stato, 'scadute');
 
     await ui.apri();
     ui.scadenza.value = '2021-03-01T09:00';
     await ui.salva();
     assert.equal(ui.invii.length, 1, 'il Banco può comunque salvare una scadenza passata');
+    assert.equal(ui.riquadro.dataset.stato, 'scadute');
+});
+
+prova('#177 · la stessa scadenza risulta scaduta quando l’ora corrente la supera', async t => {
+    const scadenza = '2030-06-15T10:30:00Z';
+    const ui = await pannelloRettifiche(t, {
+        salvate: { correzioniAbilitate: true, scadenzaCorrezioni: scadenza }, adesso: '2031-07-01T00:00:00Z' });
+
+    assert.equal(ui.titolo.textContent, 'Finestra di rettifica scaduta');
+    assert.equal(ui.stato.textContent, 'Finestra di rettifica scaduta il 15 giu 2030, 12:30 (ora di Roma).');
+    assert.equal(ui.riquadro.dataset.stato, 'scadute');
+});
+
+prova('#177 · nell’istante esatto della scadenza le rettifiche risultano già scadute', async t => {
+    const scadenza = '2030-06-15T10:30:00Z';
+    const ui = await pannelloRettifiche(t, { salvate: { correzioniAbilitate: true, scadenzaCorrezioni: scadenza }, adesso: scadenza });
+
+    assert.equal(ui.titolo.textContent, 'Finestra di rettifica scaduta');
     assert.equal(ui.riquadro.dataset.stato, 'scadute');
 });
 
