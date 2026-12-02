@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { CENTRO_PICUS, raggruppaSedi, statoGruppo, distanziaSovrapposti, urlPosizioniOpt } from '../../main/resources/static/js/mappa-sedi.js';
+import { CENTRO_PICUS, raggruppaSedi, statoGruppo, distanziaSovrapposti, urlPosizioniOpt,
+    caricaPosizioniOpt, OPT_PER_BLOCCO_POSIZIONI, BLOCCHI_POSIZIONI_IN_PARALLELO } from '../../main/resources/static/js/mappa-sedi.js';
 
 const candidato = (accountId, tipo, comuneCodice, ambito = 'STESSO_COMUNE') => ({
     erogatore: { accountId, nomeVisualizzato: 'Erogatore ' + accountId, tipo, comuneCodice, ambito },
@@ -68,6 +69,44 @@ test('le icone sovrapposte si dispongono in cerchio, quelle lontane restano ferm
     assert.ok(Math.hypot(pa.x - pb.x, pa.y - pb.y) >= 39.9, 'dopo lo spostamento non si toccano');
 });
 
-test('le posizioni di tutte le OPT si chiedono in una sola richiesta', () => {
+test('le posizioni di un blocco di OPT si chiedono in una sola richiesta', () => {
     assert.equal(urlPosizioniOpt(['a', 'b c']), '/api/erogatori/opt/posizioni?id=a&id=b%20c');
+});
+
+test('le sedi di molte OPT si leggono a blocchi corti, poche richieste alla volta, unite per identificativo', async () => {
+    const ids = Array.from({ length: 205 }, (_, i) => '00000000-0000-4000-8000-' + String(i).padStart(12, '0'));
+    const url = [];
+    let aperte = 0;
+    let massimoAperte = 0;
+    const { posizioni, parziale } = await caricaPosizioniOpt([...ids, ids[0]], async indirizzo => {
+        url.push(indirizzo);
+        aperte++;
+        massimoAperte = Math.max(massimoAperte, aperte);
+        await new Promise(fine => setTimeout(fine, 1));
+        aperte--;
+        return new URLSearchParams(indirizzo.split('?')[1]).getAll('id').map(accountId => ({ accountId }));
+    });
+    assert.equal(parziale, false);
+    assert.equal(posizioni.size, 205);
+    assert.equal(url.length, Math.ceil(205 / OPT_PER_BLOCCO_POSIZIONI));
+    assert.ok(url.every(u => u.length < 2048), 'ogni URL resta sotto i 2 KB');
+    assert.ok(massimoAperte <= BLOCCHI_POSIZIONI_IN_PARALLELO);
+});
+
+test('se un blocco di sedi non risponde si tengono gli altri e il dato è segnalato come parziale', async () => {
+    const ids = Array.from({ length: 90 }, (_, i) => 'opt-' + i);
+    const { posizioni, parziale } = await caricaPosizioniOpt(ids, async indirizzo => {
+        const blocco = new URLSearchParams(indirizzo.split('?')[1]).getAll('id');
+        if (blocco.includes('opt-50')) throw new Error('HTTP 400');
+        return blocco.map(accountId => ({ accountId }));
+    });
+    assert.equal(parziale, true);
+    assert.equal(posizioni.size, 90 - OPT_PER_BLOCCO_POSIZIONI);
+    assert.ok(posizioni.has('opt-0') && posizioni.has('opt-89') && !posizioni.has('opt-50'));
+});
+
+test('senza OPT non parte nessuna richiesta di sedi', async () => {
+    const risultato = await caricaPosizioniOpt([], () => assert.fail('nessuna richiesta attesa'));
+    assert.deepEqual([...risultato.posizioni], []);
+    assert.equal(risultato.parziale, false);
 });

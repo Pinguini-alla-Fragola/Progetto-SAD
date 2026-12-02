@@ -8,7 +8,7 @@ import {
     avviaPollingDisponibilita, caricaNomiComuni, contattoRispondibile, creaLetturaAvvisi, mostraContatoreDisponibilita, nomeComune
 } from './avvisi-operativi.js';
 import { el as elemento } from './dom.js';
-import { urlFotoOpt, urlPosizioniOpt } from './mappa-sedi.js';
+import { urlFotoOpt, caricaPosizioniOpt } from './mappa-sedi.js';
 
 const etichette = {
     CREATA: 'Creata', PRESA_IN_CARICO: 'Presa in carico', IN_PROGRAMMAZIONE: 'In programmazione',
@@ -481,10 +481,9 @@ export async function avviaCoordinamento(pagina) {
             return bottoni;
         };
         // Le sedi delle OPT servono sia alle foto dell'elenco sia alla mappa: si leggono una volta sola.
-        const idsOpt = [...new Set(candidati.map(c => c.erogatore).filter(e => e.tipo === 'OPT').map(e => e.accountId))];
-        const posizioniOpt = (idsOpt.length ? api(urlPosizioniOpt(idsOpt)) : Promise.resolve([]))
-            .then(elenco => new Map((Array.isArray(elenco) ? elenco : []).map(p => [p.accountId, p])));
-        const posizioni = await posizioniOpt.catch(() => new Map());
+        const idsOpt = candidati.map(c => c.erogatore).filter(e => e.tipo === 'OPT').map(e => e.accountId);
+        const posizioniOpt = caricaPosizioniOpt(idsOpt, url => api(url));
+        const { posizioni } = await posizioniOpt;
         await caricaLista('candidati', async () => {
             const costruite = candidati.map(c => {
                 const e = c.erogatore;

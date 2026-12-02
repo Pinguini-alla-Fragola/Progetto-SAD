@@ -17,6 +17,8 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -97,6 +99,41 @@ class ImportazioneOptTomcatTest {
                 .POST(HttpRequest.BodyPublishers.ofString(
                         json.writeValueAsString(Map.of("email", email, "password", PASSWORD))));
         assertThat(invia(richiesta).statusCode()).isEqualTo(204);
+    }
+
+    @Test
+    void lePosizioniDiMolteOptSiLeggonoABlocchiEntroILimitiDiTomcat() throws Exception {
+        UUID conSede = UUID.randomUUID();
+        jdbc.update("""
+                insert into utenze_account (id, email, password_hash, nome, ruolo, stato)
+                values (?, ?, 'x', 'OPT con sede', 'OPT', 'ATTIVO')
+                """, conSede, conSede + "@picus.test");
+        jdbc.update("""
+                insert into utenze_profili_opt (account_id, codice_struttura, comune_codice, codice_fiscale,
+                        sede_indirizzo, sede_latitudine, sede_longitudine)
+                values (?, ?, 'napoli', '12345678901', 'Via Toledo 10', 40.8413, 14.2488)
+                """, conSede, "POS-" + conSede.toString().substring(0, 8));
+        var ids = new ArrayList<UUID>();
+        ids.add(conSede);
+        for (int i = 1; i < 205; i++) {
+            ids.add(UUID.randomUUID());
+        }
+
+        int trovate = 0;
+        for (int inizio = 0; inizio < ids.size(); inizio += 40) {
+            var risposta = invia(richiesta(urlPosizioni(ids.subList(inizio, Math.min(ids.size(), inizio + 40)))).GET());
+            assertThat(risposta.statusCode()).isEqualTo(200);
+            trovate += json.readTree(risposta.body()).size();
+        }
+        assertThat(trovate).isEqualTo(1);
+        assertThat(invia(richiesta(urlPosizioni(ids.subList(0, PosizioniErogatoriController.MASSIMO_ID))).GET())
+                .statusCode()).isEqualTo(200);
+        assertThat(invia(richiesta(urlPosizioni(ids.subList(0, PosizioniErogatoriController.MASSIMO_ID + 1))).GET())
+                .statusCode()).isEqualTo(400);
+    }
+
+    private static String urlPosizioni(List<UUID> ids) {
+        return "/api/erogatori/opt/posizioni?" + String.join("&", ids.stream().map(id -> "id=" + id).toList());
     }
 
     @Test
