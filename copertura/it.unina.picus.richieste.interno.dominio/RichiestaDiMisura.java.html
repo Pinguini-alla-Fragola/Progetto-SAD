@@ -24,7 +24,7 @@ import java.util.UUID;
         UUID id, UUID titolareId, long misuraId, TipoDestinatario tipoDestinatario,
         String comuneCodice, String description, Instant inviataIl, StatoRichiesta stato,
         UUID erogatoreId, DettagliAccordo accordo, UUID riferimentoInvio, AmbitoErogazione erogatoreAmbito,
-        String motivoAnnullamento) {
+        String motivoAnnullamento, StatoRichiesta statoPrimaAnnullamento) {
 
     /**
      * Rappresenta una pratica priva di motivo di annullamento registrato.
@@ -46,7 +46,7 @@ import java.util.UUID;
             String comuneCodice, String description, Instant inviataIl, StatoRichiesta stato,
             UUID erogatoreId, DettagliAccordo accordo, UUID riferimentoInvio, AmbitoErogazione erogatoreAmbito) {
 <span class="fc" id="L48">        this(id, titolareId, misuraId, tipoDestinatario, comuneCodice, description, inviataIl, stato,</span>
-                erogatoreId, accordo, riferimentoInvio, erogatoreAmbito, null);
+                erogatoreId, accordo, riferimentoInvio, erogatoreAmbito, null, null);
 <span class="fc" id="L50">    }</span>
 
     /** Crea la pratica nel solo stato ammesso all'invio. */
@@ -113,7 +113,8 @@ import java.util.UUID;
     }
 
     /**
-     * Applica un annullamento autorizzato conservando l'assegnazione e i dettagli dell'accordo.
+     * Applica un annullamento autorizzato conservando l'assegnazione, i dettagli dell'accordo e lo stato da cui
+     * si è annullato, così la pratica chiusa mostra fin dove era arrivata.
      *
      * @param motivo testo indicato da chi annulla, facoltativo da Creata
      * @return pratica Annullata, con il motivo originale in caso di ripetizione
@@ -121,25 +122,25 @@ import java.util.UUID;
      *         e assente, oppure contiene caratteri non ammessi
      */
     public RichiestaDiMisura annulla(String motivo) {
-<span class="fc bfc" id="L124" title="All 2 branches covered.">        if (RegoleAnnullamento.valuta(stato, motivo) == RegoleAnnullamento.Decisione.GIA_ANNULLATA) {</span>
-<span class="fc" id="L125">            return this;</span>
+<span class="fc bfc" id="L125" title="All 2 branches covered.">        if (RegoleAnnullamento.valuta(stato, motivo) == RegoleAnnullamento.Decisione.GIA_ANNULLATA) {</span>
+<span class="fc" id="L126">            return this;</span>
         }
-<span class="fc" id="L127">        return new RichiestaDiMisura(id, titolareId, misuraId, tipoDestinatario, comuneCodice, description,</span>
+<span class="fc" id="L128">        return new RichiestaDiMisura(id, titolareId, misuraId, tipoDestinatario, comuneCodice, description,</span>
                 inviataIl, StatoRichiesta.ANNULLATA, erogatoreId, accordo, riferimentoInvio, erogatoreAmbito,
-<span class="fc" id="L129">                RegoleAnnullamento.motivoDaRegistrare(motivo));</span>
+<span class="fc" id="L130">                RegoleAnnullamento.motivoDaRegistrare(motivo), stato);</span>
     }
 
     private RichiestaDiMisura transita(StatoRichiesta nuovoStato, UUID accountId,
             AmbitoErogazione ambito, DettagliAccordo dettagli) {
-<span class="fc" id="L134">        return new RichiestaDiMisura(id, titolareId, misuraId, tipoDestinatario, comuneCodice, description,</span>
+<span class="fc" id="L135">        return new RichiestaDiMisura(id, titolareId, misuraId, tipoDestinatario, comuneCodice, description,</span>
                 inviataIl, nuovoStato, accountId, dettagli, riferimentoInvio, ambito);
     }
 
     /** Confronta tutti i dati dell'invio, senza confondere richieste distinte con contenuto uguale. */
     public boolean stessoInvio(DatiInvio dati) {
-<span class="fc bfc" id="L140" title="All 4 branches covered.">        return misuraId == dati.misuraId() &amp;&amp; tipoDestinatario == dati.tipoDestinatario()</span>
-<span class="fc bfc" id="L141" title="All 2 branches covered.">                &amp;&amp; Objects.equals(comuneCodice, dati.comuneCodice())</span>
-<span class="fc bfc" id="L142" title="All 2 branches covered.">                &amp;&amp; Objects.equals(description, dati.description());</span>
+<span class="fc bfc" id="L141" title="All 4 branches covered.">        return misuraId == dati.misuraId() &amp;&amp; tipoDestinatario == dati.tipoDestinatario()</span>
+<span class="fc bfc" id="L142" title="All 2 branches covered.">                &amp;&amp; Objects.equals(comuneCodice, dati.comuneCodice())</span>
+<span class="fc bfc" id="L143" title="All 2 branches covered.">                &amp;&amp; Objects.equals(description, dati.description());</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

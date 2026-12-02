@@ -2,7 +2,8 @@
 
 import java.util.Locale;
 import java.util.Optional;
-import java.util.regex.Pattern;
+
+import it.unina.picus.utenze.interno.dominio.FormatoEmail;
 
 /**
  * Legge l'indirizzo scritto da un utente non autenticato in un modulo di richiesta (recupero, nuovo link). Il
@@ -13,8 +14,6 @@ final class EmailDigitata {
 
     static final String MESSAGGIO_NON_VALIDA = &quot;Inserisci un indirizzo email valido.&quot;;
 
-    private static final int LUNGHEZZA_MAX = 254;
-<span class="fc" id="L17">    private static final Pattern FORMA = Pattern.compile(&quot;^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$&quot;);</span>
 
     private EmailDigitata() {
     }
@@ -25,14 +24,11 @@ final class EmailDigitata {
      * @return l'indirizzo pulito e in minuscolo, oppure vuoto se non è un testo nella forma di un indirizzo
      */
     static Optional&lt;String&gt; leggi(Object valore) {
-<span class="fc bfc" id="L28" title="All 2 branches covered.">        if (!(valore instanceof String testo)) {</span>
-<span class="fc" id="L29">            return Optional.empty();</span>
+<span class="fc bfc" id="L27" title="All 2 branches covered.">        if (!(valore instanceof String testo)) {</span>
+<span class="fc" id="L28">            return Optional.empty();</span>
         }
-<span class="fc" id="L31">        String email = testo.strip().toLowerCase(Locale.ROOT);</span>
-<span class="pc bpc" id="L32" title="1 of 4 branches missed.">        if (email.length() &gt; LUNGHEZZA_MAX || !FORMA.matcher(email).matches()) {</span>
-<span class="fc" id="L33">            return Optional.empty();</span>
-        }
-<span class="fc" id="L35">        return Optional.of(email);</span>
+<span class="fc" id="L30">        String email = testo.strip().toLowerCase(Locale.ROOT);</span>
+<span class="fc bfc" id="L31" title="All 2 branches covered.">        return FormatoEmail.haFormatoBase(email) ? Optional.of(email) : Optional.empty();</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -89,9 +89,9 @@ public final class ServizioRiepilogoSchede {
             }
 <span class="nc" id="L90">            case ConfigurazioneTrimestre.LegacyProvvisoria ignored -&gt; TracciatoSchedaOperatore::codiceCategoriaValido;</span>
 <span class="fc" id="L91">            case ConfigurazioneTrimestre.NonConfigurata nonConfigurata -&gt;</span>
-<span class="pc bpc" id="L92" title="1 of 2 branches missed.">                    nonConfigurata.transitorioSenzaPubblicazioni()</span>
+<span class="fc bfc" id="L92" title="All 2 branches covered.">                    nonConfigurata.transitorioSenzaPubblicazioni()</span>
 <span class="fc" id="L93">                            ? TracciatoSchedaOperatore::codiceCategoriaValido</span>
-<span class="nc" id="L94">                            : codice -&gt; false;</span>
+<span class="fc" id="L94">                            : codice -&gt; false;</span>
 <span class="fc" id="L95">        };</span>
 
 <span class="fc" id="L97">        Map&lt;UUID, VersioneInviata&gt; ultimeVersioni = new HashMap&lt;&gt;();</span>
@@ -112,7 +112,7 @@ public final class ServizioRiepilogoSchede {
 <span class="fc" id="L112">        Map&lt;String, BigInteger&gt; totali = new HashMap&lt;&gt;();</span>
 <span class="fc bfc" id="L113" title="All 2 branches covered.">        for (VersioneInviata versione : ultimeVersioni.values()) {</span>
 <span class="fc" id="L114">            versione.conteggiDichiarati().forEach((categoria, valore) -&gt; {</span>
-<span class="pc bpc" id="L115" title="1 of 2 branches missed.">                if (ammessa.test(categoria)) {</span>
+<span class="fc bfc" id="L115" title="All 2 branches covered.">                if (ammessa.test(categoria)) {</span>
 <span class="fc" id="L116">                    totali.merge(categoria, BigInteger.valueOf(valore), BigInteger::add);</span>
                 }
 <span class="fc" id="L118">            });</span>

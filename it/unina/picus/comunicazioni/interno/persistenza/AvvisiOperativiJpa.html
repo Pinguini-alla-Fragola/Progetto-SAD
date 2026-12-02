@@ -57,6 +57,7 @@ loadScripts(document, 'script');</script>
 <div class="toc-header">Contents&nbsp;<input type="text" class="filter-input" disabled placeholder="Filter contents (type .)" aria-label="Filter table of contents" autocomplete="off" spellcheck="false"><input type="reset" class="reset-filter" disabled tabindex="-1" value="Reset"></div>
 <ol class="toc-list" tabindex="-1">
 <li><a href="#" tabindex="0">Description</a></li>
+<li><a href="#nested-class-summary" tabindex="0">Nested Class Summary</a></li>
 <li><a href="#constructor-summary" tabindex="0">Constructor Summary</a></li>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
@@ -67,7 +68,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#avvisaDisponibilita(java.util.UUID,java.util.UUID,java.util.UUID)" tabindex="0">avvisaDisponibilita(UUID, UUID, UUID)</a></li>
-<li><a href="#avvisaAnnullamento(java.util.UUID,java.util.Set)" tabindex="0">avvisaAnnullamento(UUID, Set)</a></li>
+<li><a href="#avvisaAnnullamento(it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi.RichiestaAnnullata,java.util.Set)" tabindex="0">avvisaAnnullamento(AvvisiAnnullamentoApi.RichiestaAnnullata, Set)</a></li>
 <li><a href="#elencoAvvisiOperativi(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" tabindex="0">elencoAvvisiOperativi(UtenzeApi.IdentitaAutenticata)</a></li>
 </ol>
 </li>
@@ -98,6 +99,15 @@ implements <a href="../../api/AvvisiOperativiApi.html" title="interface in it.un
 </section>
 <section class="summary">
 <ul class="summary-list">
+<!-- ======== NESTED CLASS SUMMARY ======== -->
+<li>
+<section class="nested-class-summary" id="nested-class-summary">
+<h2>Nested Class Summary</h2>
+<div class="inherited-list">
+<h3 id="nested-classes-inherited-from-class-it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi">Nested classes/interfaces inherited from interface&nbsp;<a href="../../api/AvvisiAnnullamentoApi.html#nested-class-summary" title="interface in it.unina.picus.comunicazioni.api">AvvisiAnnullamentoApi</a></h3>
+<code><a href="../../api/AvvisiAnnullamentoApi.RichiestaAnnullata.html" title="class in it.unina.picus.comunicazioni.api">AvvisiAnnullamentoApi.RichiestaAnnullata</a></code></div>
+</section>
+</li>
 <!-- ======== CONSTRUCTOR SUMMARY ======== -->
 <li>
 <section class="constructor-summary" id="constructor-summary">
@@ -125,7 +135,7 @@ implements <a href="../../api/AvvisiOperativiApi.html" title="interface in it.un
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#avvisaAnnullamento(java.util.UUID,java.util.Set)" class="member-name-link">avvisaAnnullamento</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#avvisaAnnullamento(it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi.RichiestaAnnullata,java.util.Set)" class="member-name-link">avvisaAnnullamento</a><wbr>(<a href="../../api/AvvisiAnnullamentoApi.RichiestaAnnullata.html" title="class in it.unina.picus.comunicazioni.api">AvvisiAnnullamentoApi.RichiestaAnnullata</a>&nbsp;richiesta,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;destinatari)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Registra un solo avviso per richiesta e destinatario nella transazione chiamante.</div>
@@ -205,18 +215,18 @@ implements <a href="../../api/AvvisiOperativiApi.html" title="interface in it.un
 </section>
 </li>
 <li>
-<section class="detail" id="avvisaAnnullamento(java.util.UUID,java.util.Set)">
+<section class="detail" id="avvisaAnnullamento(it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi.RichiestaAnnullata,java.util.Set)">
 <h3>avvisaAnnullamento</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Transactional(propagation=MANDATORY)
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">avvisaAnnullamento</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">avvisaAnnullamento</span><wbr><span class="parameters">(<a href="../../api/AvvisiAnnullamentoApi.RichiestaAnnullata.html" title="class in it.unina.picus.comunicazioni.api">AvvisiAnnullamentoApi.RichiestaAnnullata</a>&nbsp;richiesta,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;destinatari)</span></div>
 <div class="block">Registra un solo avviso per richiesta e destinatario nella transazione chiamante.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
-<dd><code><a href="../../api/AvvisiAnnullamentoApi.html#avvisaAnnullamento(java.util.UUID,java.util.Set)">avvisaAnnullamento</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/AvvisiAnnullamentoApi.html" title="interface in it.unina.picus.comunicazioni.api">AvvisiAnnullamentoApi</a></code></dd>
+<dd><code><a href="../../api/AvvisiAnnullamentoApi.html#avvisaAnnullamento(it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi.RichiestaAnnullata,java.util.Set)">avvisaAnnullamento</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/AvvisiAnnullamentoApi.html" title="interface in it.unina.picus.comunicazioni.api">AvvisiAnnullamentoApi</a></code></dd>
 <dt>Parameters:</dt>
-<dd><code>richiestaId</code> - identificativo della richiesta annullata</dd>
+<dd><code>richiesta</code> - richiesta annullata con i riferimenti da mostrare nell'avviso</dd>
 <dd><code>destinatari</code> - account coinvolti individuati dal modulo Richieste</dd>
 </dl>
 </div>

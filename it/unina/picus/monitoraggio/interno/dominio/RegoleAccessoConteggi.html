@@ -61,6 +61,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#verificaRegistrazione(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" tabindex="0">verificaRegistrazione(UtenzeApi.IdentitaAutenticata)</a></li>
+<li><a href="#verificaBanco(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" tabindex="0">verificaBanco(UtenzeApi.IdentitaAutenticata)</a></li>
 <li><a href="#verificaConsultazione(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)" tabindex="0">verificaConsultazione(UtenzeApi.IdentitaAutenticata, UUID)</a></li>
 </ol>
 </li>
@@ -89,7 +90,7 @@ livello web traduce in <code>403</code> senza restituire dati. Un'identità inco
 <dt>See Also:</dt>
 <dd>
 <ul class="tag-list">
-<li><a href="../../api/MonitoraggioApi.html" title="interface in it.unina.picus.monitoraggio.api"><code>MonitoraggioApi</code></a></li>
+<li><a href="../../api/ConteggiOptApi.html" title="interface in it.unina.picus.monitoraggio.api"><code>ConteggiOptApi</code></a></li>
 </ul>
 </dd>
 </dl>
@@ -109,14 +110,19 @@ livello web traduce in <code>403</code> senza restituire dati. Un'identità inco
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#verificaConsultazione(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)" class="member-name-link">verificaConsultazione</a><wbr>(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;optId)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#verificaBanco(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" class="member-name-link">verificaBanco</a><wbr>(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
-<div class="block">Consultazione dei conteggi: il Banco per una qualsiasi OPT o per tutte, una OPT solo per sé.</div>
+<div class="block">Riserva al Banco la gestione delle categorie e delle regole di correzione.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#verificaRegistrazione(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" class="member-name-link">verificaRegistrazione</a><wbr>(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#verificaConsultazione(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)" class="member-name-link">verificaConsultazione</a><wbr>(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;optId)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Consultazione dei conteggi: il Banco per una qualsiasi OPT o per tutte, una OPT solo per sé.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#verificaRegistrazione(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" class="member-name-link">verificaRegistrazione</a><wbr>(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Registrazione dei conteggi: riservata alla OPT, che dichiara i propri.</div>
 </div>
 </div>
@@ -150,9 +156,24 @@ livello web traduce in <code>403</code> senza restituire dati. Un'identità inco
 <dt>See Also:</dt>
 <dd>
 <ul class="tag-list-long">
-<li><a href="../../api/MonitoraggioApi.html#registraConteggiOpt(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre,java.util.List)"><code>MonitoraggioApi.registraConteggiOpt(UtenzeApi.IdentitaAutenticata, MonitoraggioApi.Trimestre, List)</code></a></li>
+<li><a href="../../api/ConteggiOptApi.html#registraConteggiOpt(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre,java.util.List)"><code>ConteggiOptApi.registraConteggiOpt(UtenzeApi.IdentitaAutenticata, MonitoraggioApi.Trimestre, List)</code></a></li>
 </ul>
 </dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="verificaBanco(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)">
+<h3>verificaBanco</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">verificaBanco</span><wbr><span class="parameters">(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore)</span></div>
+<div class="block">Riserva al Banco la gestione delle categorie e delle regole di correzione.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>attore</code> - identità verificata della sessione</dd>
+<dt>Throws:</dt>
+<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/SecurityException.html" title="class or interface in java.lang" class="external-link">SecurityException</a></code> - se l'identità è incompleta o l'attore non è il Banco</dd>
 </dl>
 </div>
 </section>
@@ -174,7 +195,7 @@ Una OPT che chiede «tutte le OPT» è negata, perché quella vista è riservata
 <dt>See Also:</dt>
 <dd>
 <ul class="tag-list-long">
-<li><a href="../../api/MonitoraggioApi.html#consultaConteggiOpt(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre)"><code>MonitoraggioApi.consultaConteggiOpt(UtenzeApi.IdentitaAutenticata, UUID, MonitoraggioApi.Trimestre, MonitoraggioApi.Trimestre)</code></a></li>
+<li><a href="../../api/ConteggiOptApi.html#consultaConteggiOpt(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre)"><code>ConteggiOptApi.consultaConteggiOpt(UtenzeApi.IdentitaAutenticata, UUID, MonitoraggioApi.Trimestre, MonitoraggioApi.Trimestre)</code></a></li>
 </ul>
 </dd>
 </dl>

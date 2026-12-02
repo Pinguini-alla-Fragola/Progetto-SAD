@@ -15,7 +15,7 @@ import java.io.Serializable;
 import java.util.Objects;
 import java.util.UUID;
 
-/** Voce configurata all'interno di una versione delle categorie (#41, #181). */
+/** Voce configurata all'interno di una versione delle categorie (#41, #181, #172). */
 @Entity
 @Table(name = &quot;monitoraggio_voci_versione_categorie&quot;)
 public class VoceVersioneCategorieJpa {
@@ -38,10 +38,19 @@ public class VoceVersioneCategorieJpa {
     private int ordine;
 
     /** Costruttore riservato a JPA. */
-<span class="nc" id="L41">    protected VoceVersioneCategorieJpa() {}</span>
+<span class="fc" id="L41">    protected VoceVersioneCategorieJpa() {}</span>
+
+<span class="fc" id="L43">    VoceVersioneCategorieJpa(VersioneCategorieJpa versione, VoceCategoriaVersione voce) {</span>
+<span class="fc" id="L44">        this.versione = Objects.requireNonNull(versione, &quot;versione&quot;);</span>
+<span class="fc" id="L45">        Objects.requireNonNull(voce, &quot;voce&quot;);</span>
+<span class="fc" id="L46">        this.id = new Id(versione.id(), voce.codice());</span>
+<span class="fc" id="L47">        this.descrizione = voce.descrizione();</span>
+<span class="fc" id="L48">        this.definizione = voce.definizione();</span>
+<span class="fc" id="L49">        this.ordine = voce.ordine();</span>
+<span class="fc" id="L50">    }</span>
 
     VoceCategoriaVersione aDominio() {
-<span class="nc" id="L44">        return new VoceCategoriaVersione(id.codice(), descrizione, definizione, ordine);</span>
+<span class="fc" id="L53">        return new VoceCategoriaVersione(id.codice(), descrizione, definizione, ordine);</span>
     }
 
     /** Chiave composta della voce per singola versione. */
@@ -55,23 +64,36 @@ public class VoceVersioneCategorieJpa {
         private String codice;
 
         /** Costruttore riservato a JPA. */
-<span class="nc" id="L58">        protected Id() {}</span>
+<span class="fc" id="L67">        protected Id() {}</span>
+
+<span class="fc" id="L69">        Id(UUID versioneId, String codice) {</span>
+<span class="fc" id="L70">            this.versioneId = Objects.requireNonNull(versioneId, &quot;versioneId&quot;);</span>
+<span class="fc" id="L71">            this.codice = Objects.requireNonNull(codice, &quot;codice&quot;);</span>
+<span class="fc" id="L72">        }</span>
 
         String codice() {
-<span class="nc" id="L61">            return codice;</span>
+<span class="fc" id="L75">            return codice;</span>
         }
 
         @Override
         public boolean equals(Object o) {
-<span class="nc bnc" id="L66" title="All 2 branches missed.">            if (this == o) return true;</span>
-<span class="nc bnc" id="L67" title="All 2 branches missed.">            if (!(o instanceof Id other)) return false;</span>
-<span class="nc bnc" id="L68" title="All 4 branches missed.">            return Objects.equals(versioneId, other.versioneId) &amp;&amp; Objects.equals(codice, other.codice);</span>
+<span class="nc bnc" id="L80" title="All 2 branches missed.">            if (this == o) return true;</span>
+<span class="nc bnc" id="L81" title="All 2 branches missed.">            if (!(o instanceof Id other)) return false;</span>
+<span class="nc bnc" id="L82" title="All 4 branches missed.">            return Objects.equals(versioneId, other.versioneId) &amp;&amp; Objects.equals(codice, other.codice);</span>
         }
 
         @Override
         public int hashCode() {
-<span class="nc" id="L73">            return Objects.hash(versioneId, codice);</span>
+<span class="nc" id="L87">            return Objects.hash(versioneId, codice);</span>
         }
     }
+
+    void aggiorna(VoceCategoriaVersione voce) {
+<span class="fc" id="L92">        Objects.requireNonNull(voce, &quot;voce&quot;);</span>
+<span class="fc" id="L93">        this.descrizione = voce.descrizione();</span>
+<span class="fc" id="L94">        this.definizione = voce.definizione();</span>
+<span class="fc" id="L95">        this.ordine = voce.ordine();</span>
+<span class="fc" id="L96">    }</span>
+
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

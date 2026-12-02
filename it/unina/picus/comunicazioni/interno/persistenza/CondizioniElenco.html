@@ -57,13 +57,17 @@ loadScripts(document, 'script');</script>
 <div class="toc-header">Contents&nbsp;<input type="text" class="filter-input" disabled placeholder="Filter contents (type .)" aria-label="Filter table of contents" autocomplete="off" spellcheck="false"><input type="reset" class="reset-filter" disabled tabindex="-1" value="Reset"></div>
 <ol class="toc-list" tabindex="-1">
 <li><a href="#" tabindex="0">Description</a></li>
+<li><a href="#constructor-summary" tabindex="0">Constructor Summary</a></li>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
+<li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
+<ol class="toc-list">
+<li><a href="#%3Cinit%3E(jakarta.persistence.criteria.CriteriaBuilder,it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni)" tabindex="0">CondizioniElenco(CriteriaBuilder, FiltroComunicazioni)</a></li>
+</ol>
+</li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#perInviate(it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni)" tabindex="0">perInviate(FiltroComunicazioni)</a></li>
-<li><a href="#perRicevute(java.util.UUID,it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni)" tabindex="0">perRicevute(UUID, FiltroComunicazioni)</a></li>
-<li><a href="#daDove()" tabindex="0">daDove()</a></li>
-<li><a href="#parametri(jakarta.persistence.TypedQuery)" tabindex="0">parametri(TypedQuery)</a></li>
+<li><a href="#perInviate(jakarta.persistence.criteria.CriteriaQuery)" tabindex="0">perInviate(CriteriaQuery)</a></li>
+<li><a href="#perRicevute(jakarta.persistence.criteria.CriteriaQuery,jakarta.persistence.criteria.Root,java.util.UUID)" tabindex="0">perRicevute(CriteriaQuery, Root, UUID)</a></li>
 </ol>
 </li>
 </ol>
@@ -81,45 +85,49 @@ loadScripts(document, 'script');</script>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="modifiers">final class </span><span class="element-name type-name-label">CondizioniElenco</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
-<div class="block">Traduce un filtro nella parte <code>from ... where ...</code> delle query sugli elenchi. La stessa parte serve per la
-pagina e per il conteggio, così i due risultati non possono mai divergere. I valori cercati arrivano alla query
-solo come parametri, mai dentro il testo della query; nel testo cercato <code>%</code> e <code>_</code> valgono come
-caratteri normali.</div>
+<div class="block">Traduce i filtri degli elenchi in predicati JPA Criteria, condivisi dalla pagina e dal conteggio.
+I valori cercati rimangono separati dalla struttura della query. Nella ricerca testuale, anche i caratteri
+speciali di <code>like</code> vengono cercati alla lettera.</div>
 </div>
 </section>
 <section class="summary">
 <ul class="summary-list">
+<!-- ======== CONSTRUCTOR SUMMARY ======== -->
+<li>
+<section class="constructor-summary" id="constructor-summary">
+<h2>Constructor Summary</h2>
+<div class="caption"><span>Constructors</span></div>
+<div class="summary-table two-column-summary">
+<div class="table-header col-first">Constructor</div>
+<div class="table-header col-last">Description</div>
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(jakarta.persistence.criteria.CriteriaBuilder,it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni)" class="member-name-link">CondizioniElenco</a><wbr>(jakarta.persistence.criteria.CriteriaBuilder&nbsp;criteri,
+ <a href="../dominio/FiltroComunicazioni.html" title="class in it.unina.picus.comunicazioni.interno.dominio">FiltroComunicazioni</a>&nbsp;filtro)</code></div>
+<div class="col-last even-row-color">&nbsp;</div>
+</div>
+</section>
+</li>
 <!-- ========== METHOD SUMMARY =========== -->
 <li>
 <section class="method-summary" id="method-summary">
 <h2>Method Summary</h2>
 <div id="method-summary-table">
-<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="method-summary-table-tab0" role="tab" aria-selected="true" aria-controls="method-summary-table.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table', 3)" class="active-table-tab">All Methods</button><button id="method-summary-table-tab1" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab1', 3)" class="table-tab">Static Methods</button><button id="method-summary-table-tab2" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab2', 3)" class="table-tab">Instance Methods</button><button id="method-summary-table-tab4" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab4', 3)" class="table-tab">Concrete Methods</button></div>
+<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="method-summary-table-tab0" role="tab" aria-selected="true" aria-controls="method-summary-table.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table', 3)" class="active-table-tab">All Methods</button><button id="method-summary-table-tab2" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab2', 3)" class="table-tab">Instance Methods</button><button id="method-summary-table-tab4" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab4', 3)" class="table-tab">Concrete Methods</button></div>
 <div id="method-summary-table.tabpanel" role="tabpanel" aria-labelledby="method-summary-table-tab0">
 <div class="summary-table three-column-summary">
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#daDove()" class="member-name-link">daDove</a>()</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) jakarta.persistence.criteria.Root<wbr>&lt;<a href="ComunicazioneJpa.html" title="class in it.unina.picus.comunicazioni.interno.persistenza">ComunicazioneJpa</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#perInviate(jakarta.persistence.criteria.CriteriaQuery)" class="member-name-link">perInviate</a><wbr>(jakarta.persistence.criteria.CriteriaQuery&lt;?&gt;&nbsp;query)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Parte <code>from ... where ...</code> della query.</div>
+<div class="block">Aggiunge alla query la radice delle comunicazioni e i filtri dell'elenco delle inviate.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) &lt;T&gt;&nbsp;jakarta.persistence.TypedQuery<wbr>&lt;T&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#parametri(jakarta.persistence.TypedQuery)" class="member-name-link">parametri</a><wbr>(jakarta.persistence.TypedQuery&lt;T&gt;&nbsp;query)</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) jakarta.persistence.criteria.Root<wbr>&lt;<a href="ComunicazioneJpa.html" title="class in it.unina.picus.comunicazioni.interno.persistenza">ComunicazioneJpa</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#perRicevute(jakarta.persistence.criteria.CriteriaQuery,jakarta.persistence.criteria.Root,java.util.UUID)" class="member-name-link">perRicevute</a><wbr>(jakarta.persistence.criteria.CriteriaQuery&lt;?&gt;&nbsp;query,
+ jakarta.persistence.criteria.Root&lt;<a href="DestinatarioComunicazioneJpa.html" title="class in it.unina.picus.comunicazioni.interno.persistenza">DestinatarioComunicazioneJpa</a>&gt;&nbsp;destinatario,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;destinatarioId)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Assegna alla query i valori cercati.</div>
-</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="CondizioniElenco.html" title="class in it.unina.picus.comunicazioni.interno.persistenza">CondizioniElenco</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#perInviate(it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni)" class="member-name-link">perInviate</a><wbr>(<a href="../dominio/FiltroComunicazioni.html" title="class in it.unina.picus.comunicazioni.interno.dominio">FiltroComunicazioni</a>&nbsp;filtro)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
-<div class="block">Comunicazioni inviate: il filtro sulla ricezione non vale.</div>
-</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="CondizioniElenco.html" title="class in it.unina.picus.comunicazioni.interno.persistenza">CondizioniElenco</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#perRicevute(java.util.UUID,it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni)" class="member-name-link">perRicevute</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;destinatarioId,
- <a href="../dominio/FiltroComunicazioni.html" title="class in it.unina.picus.comunicazioni.interno.dominio">FiltroComunicazioni</a>&nbsp;filtro)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
-<div class="block">Comunicazioni ricevute da un account, sempre filtrate per quell'account.</div>
+<div class="block">Collega alla query le comunicazioni del solo account destinatario e applica il filtro sulla conferma.</div>
 </div>
 </div>
 </div>
@@ -133,45 +141,45 @@ caratteri normali.</div>
 </section>
 <section class="details">
 <ul class="details-list">
+<!-- ========= CONSTRUCTOR DETAIL ======== -->
+<li>
+<section class="constructor-details" id="constructor-detail">
+<h2>Constructor Details</h2>
+<ul class="member-list">
+<li>
+<section class="detail" id="&lt;init&gt;(jakarta.persistence.criteria.CriteriaBuilder,it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni)">
+<h3>CondizioniElenco</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="element-name">CondizioniElenco</span><wbr><span class="parameters">(jakarta.persistence.criteria.CriteriaBuilder&nbsp;criteri,
+ <a href="../dominio/FiltroComunicazioni.html" title="class in it.unina.picus.comunicazioni.interno.dominio">FiltroComunicazioni</a>&nbsp;filtro)</span></div>
+</div>
+</section>
+</li>
+</ul>
+</section>
+</li>
 <!-- ============ METHOD DETAIL ========== -->
 <li>
 <section class="method-details" id="method-detail">
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="perInviate(it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni)">
+<section class="detail" id="perInviate(jakarta.persistence.criteria.CriteriaQuery)">
 <h3>perInviate</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type"><a href="CondizioniElenco.html" title="class in it.unina.picus.comunicazioni.interno.persistenza">CondizioniElenco</a></span>&nbsp;<span class="element-name">perInviate</span><wbr><span class="parameters">(<a href="../dominio/FiltroComunicazioni.html" title="class in it.unina.picus.comunicazioni.interno.dominio">FiltroComunicazioni</a>&nbsp;filtro)</span></div>
-<div class="block">Comunicazioni inviate: il filtro sulla ricezione non vale.</div>
+<div class="member-signature"><span class="return-type">jakarta.persistence.criteria.Root&lt;<a href="ComunicazioneJpa.html" title="class in it.unina.picus.comunicazioni.interno.persistenza">ComunicazioneJpa</a>&gt;</span>&nbsp;<span class="element-name">perInviate</span><wbr><span class="parameters">(jakarta.persistence.criteria.CriteriaQuery&lt;?&gt;&nbsp;query)</span></div>
+<div class="block">Aggiunge alla query la radice delle comunicazioni e i filtri dell'elenco delle inviate.</div>
 </div>
 </section>
 </li>
 <li>
-<section class="detail" id="perRicevute(java.util.UUID,it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni)">
+<section class="detail" id="perRicevute(jakarta.persistence.criteria.CriteriaQuery,jakarta.persistence.criteria.Root,java.util.UUID)">
 <h3>perRicevute</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type"><a href="CondizioniElenco.html" title="class in it.unina.picus.comunicazioni.interno.persistenza">CondizioniElenco</a></span>&nbsp;<span class="element-name">perRicevute</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;destinatarioId,
- <a href="../dominio/FiltroComunicazioni.html" title="class in it.unina.picus.comunicazioni.interno.dominio">FiltroComunicazioni</a>&nbsp;filtro)</span></div>
-<div class="block">Comunicazioni ricevute da un account, sempre filtrate per quell'account.</div>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="daDove()">
-<h3>daDove</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">daDove</span>()</div>
-<div class="block">Parte <code>from ... where ...</code> della query.</div>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="parametri(jakarta.persistence.TypedQuery)">
-<h3>parametri</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="type-parameters">&lt;T&gt;</span>&nbsp;<span class="return-type">jakarta.persistence.TypedQuery&lt;T&gt;</span>&nbsp;<span class="element-name">parametri</span><wbr><span class="parameters">(jakarta.persistence.TypedQuery&lt;T&gt;&nbsp;query)</span></div>
-<div class="block">Assegna alla query i valori cercati.</div>
+<div class="member-signature"><span class="return-type">jakarta.persistence.criteria.Root&lt;<a href="ComunicazioneJpa.html" title="class in it.unina.picus.comunicazioni.interno.persistenza">ComunicazioneJpa</a>&gt;</span>&nbsp;<span class="element-name">perRicevute</span><wbr><span class="parameters">(jakarta.persistence.criteria.CriteriaQuery&lt;?&gt;&nbsp;query,
+ jakarta.persistence.criteria.Root&lt;<a href="DestinatarioComunicazioneJpa.html" title="class in it.unina.picus.comunicazioni.interno.persistenza">DestinatarioComunicazioneJpa</a>&gt;&nbsp;destinatario,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;destinatarioId)</span></div>
+<div class="block">Collega alla query le comunicazioni del solo account destinatario e applica il filtro sulla conferma.</div>
 </div>
 </section>
 </li>

@@ -3,6 +3,7 @@
 import it.unina.picus.monitoraggio.interno.dominio.StatoVersioneCategorie;
 import it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio;
 import it.unina.picus.monitoraggio.interno.dominio.VersioneCategorie;
+import it.unina.picus.monitoraggio.interno.dominio.VersioneCategorieImmutabileException;
 import it.unina.picus.monitoraggio.interno.dominio.VoceCategoriaVersione;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -17,10 +18,14 @@ import jakarta.persistence.Version;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
-/** Versione delle categorie di un tracciato di monitoraggio (#41, #181). */
+/** Versione delle categorie di un tracciato di monitoraggio (#41, #181, #172). */
 @Entity
 @Table(name = &quot;monitoraggio_versioni_categorie&quot;)
 public class VersioneCategorieJpa {
@@ -51,25 +56,98 @@ public class VersioneCategorieJpa {
     @Column(name = &quot;versione_record&quot;, nullable = false)
     private long versioneRecord;
 
-<span class="fc" id="L54">    @OneToMany(mappedBy = &quot;versione&quot;, cascade = CascadeType.ALL, orphanRemoval = true)</span>
+<span class="fc" id="L59">    @OneToMany(mappedBy = &quot;versione&quot;, cascade = CascadeType.ALL, orphanRemoval = true)</span>
     @OrderBy(&quot;ordine asc, codice asc&quot;)
     private List&lt;VoceVersioneCategorieJpa&gt; voci = new ArrayList&lt;&gt;();
 
     /** Costruttore riservato a JPA. */
-<span class="fc" id="L59">    protected VersioneCategorieJpa() {}</span>
+<span class="fc" id="L64">    protected VersioneCategorieJpa() {}</span>
+
+    static VersioneCategorieJpa nuovaBozza(
+        UUID id,
+        TracciatoMonitoraggio tracciato,
+        String codiceVersione,
+        String descrizione,
+        Instant creataIl,
+        List&lt;VoceCategoriaVersione&gt; vociDominio) {
+<span class="fc" id="L73">        VersioneCategorieJpa entity = new VersioneCategorieJpa();</span>
+<span class="fc" id="L74">        entity.id = id;</span>
+<span class="fc" id="L75">        entity.tracciato = tracciato.codice();</span>
+<span class="fc" id="L76">        entity.codiceVersione = codiceVersione.trim();</span>
+<span class="fc" id="L77">        entity.stato = StatoVersioneCategorie.BOZZA;</span>
+<span class="fc" id="L78">        entity.descrizione = descrizione.trim();</span>
+<span class="fc" id="L79">        entity.creataIl = creataIl;</span>
+<span class="fc" id="L80">        entity.pubblicataIl = null;</span>
+<span class="fc" id="L81">        entity.sostituisciVoci(vociDominio);</span>
+<span class="fc" id="L82">        return entity;</span>
+    }
+
+    void aggiornaBozza(String nuovaDescrizione, List&lt;VoceCategoriaVersione&gt; nuoveVoci) {
+<span class="fc bfc" id="L86" title="All 2 branches covered.">        if (stato != StatoVersioneCategorie.BOZZA) {</span>
+<span class="fc" id="L87">            throw new VersioneCategorieImmutabileException(&quot;Solo una versione in BOZZA può essere modificata.&quot;);</span>
+        }
+<span class="fc" id="L89">        this.descrizione = nuovaDescrizione.trim();</span>
+<span class="fc" id="L90">        sostituisciVoci(nuoveVoci);</span>
+<span class="fc" id="L91">    }</span>
+
+    void pubblica(Instant pubblicataIl) {
+<span class="pc bpc" id="L94" title="1 of 2 branches missed.">        if (stato != StatoVersioneCategorie.BOZZA) {</span>
+<span class="nc" id="L95">            throw new VersioneCategorieImmutabileException(&quot;Solo una versione in BOZZA può essere pubblicata.&quot;);</span>
+        }
+<span class="pc bpc" id="L97" title="1 of 2 branches missed.">        if (voci.isEmpty()) {</span>
+<span class="nc" id="L98">            throw new IllegalStateException(&quot;Impossibile pubblicare una versione priva di categorie.&quot;);</span>
+        }
+<span class="fc" id="L100">        this.stato = StatoVersioneCategorie.PUBBLICATA;</span>
+<span class="fc" id="L101">        this.pubblicataIl = pubblicataIl;</span>
+<span class="fc" id="L102">    }</span>
+
+    private void sostituisciVoci(List&lt;VoceCategoriaVersione&gt; vociDominio) {
+<span class="fc" id="L105">        Map&lt;String, VoceVersioneCategorieJpa&gt; esistenti = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L106" title="All 2 branches covered.">        for (VoceVersioneCategorieJpa esistente : this.voci) {</span>
+<span class="fc" id="L107">            esistenti.put(esistente.aDominio().codice(), esistente);</span>
+<span class="fc" id="L108">        }</span>
+<span class="fc" id="L109">        Set&lt;String&gt; nuoviCodici = new HashSet&lt;&gt;();</span>
+<span class="fc bfc" id="L110" title="All 2 branches covered.">        for (VoceCategoriaVersione v : vociDominio) {</span>
+<span class="fc" id="L111">            nuoviCodici.add(v.codice());</span>
+<span class="fc" id="L112">            VoceVersioneCategorieJpa esistente = esistenti.get(v.codice());</span>
+<span class="fc bfc" id="L113" title="All 2 branches covered.">            if (esistente != null) {</span>
+<span class="fc" id="L114">                esistente.aggiorna(v);</span>
+            } else {
+<span class="fc" id="L116">                this.voci.add(new VoceVersioneCategorieJpa(this, v));</span>
+            }
+<span class="fc" id="L118">        }</span>
+<span class="fc bfc" id="L119" title="All 2 branches covered.">        this.voci.removeIf(v -&gt; !nuoviCodici.contains(v.aDominio().codice()));</span>
+<span class="fc" id="L120">    }</span>
+
+    UUID id() {
+<span class="fc" id="L123">        return id;</span>
+    }
+
+    String tracciato() {
+<span class="fc" id="L127">        return tracciato;</span>
+    }
+
+    StatoVersioneCategorie stato() {
+<span class="fc" id="L131">        return stato;</span>
+    }
+
+    long versioneRecord() {
+<span class="fc" id="L135">        return versioneRecord;</span>
+    }
 
     VersioneCategorie aDominio() {
-<span class="nc" id="L62">        List&lt;VoceCategoriaVersione&gt; vociDominio = voci.stream()</span>
-<span class="nc" id="L63">                .map(VoceVersioneCategorieJpa::aDominio)</span>
-<span class="nc" id="L64">                .toList();</span>
-<span class="nc" id="L65">        return new VersioneCategorie(</span>
+<span class="fc" id="L139">        List&lt;VoceCategoriaVersione&gt; vociDominio = voci.stream()</span>
+<span class="fc" id="L140">                .map(VoceVersioneCategorieJpa::aDominio)</span>
+<span class="fc" id="L141">                .toList();</span>
+<span class="fc" id="L142">        return new VersioneCategorie(</span>
                 id,
-<span class="nc" id="L67">                TracciatoMonitoraggio.daCodice(tracciato),</span>
+<span class="fc" id="L144">                TracciatoMonitoraggio.daCodice(tracciato),</span>
                 codiceVersione,
                 stato,
                 descrizione,
                 creataIl,
                 pubblicataIl,
+                versioneRecord,
                 vociDominio);
     }
 }

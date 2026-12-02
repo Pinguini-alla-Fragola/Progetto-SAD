@@ -73,6 +73,8 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#verificaAccesso(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)" tabindex="0">verificaAccesso(UtenzeApi.IdentitaAutenticata, UUID)</a></li>
+<li><a href="#puoAnnullare(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)" tabindex="0">puoAnnullare(UtenzeApi.IdentitaAutenticata, UUID)</a></li>
+<li><a href="#motivoObbligatorio(it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta)" tabindex="0">motivoObbligatorio(RichiesteApi.StatoRichiesta)</a></li>
 <li><a href="#annullaRichiesta(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID,java.lang.String)" tabindex="0">annullaRichiesta(UtenzeApi.IdentitaAutenticata, UUID, String)</a></li>
 </ol>
 </li>
@@ -149,6 +151,18 @@ loadScripts(document, 'script');</script>
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;motivo)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Annulla la richiesta dopo aver verificato i permessi sulla pratica bloccata.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#motivoObbligatorio(it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta)" class="member-name-link">motivoObbligatorio</a><wbr>(<a href="../../api/RichiesteApi.StatoRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.StatoRichiesta</a>&nbsp;stato)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Dice se dallo stato indicato è obbligatorio fornire un motivo di annullamento.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#puoAnnullare(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)" class="member-name-link">puoAnnullare</a><wbr>(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Dice alla vista se l'attore autenticato è autorizzato ad annullare la richiesta
+secondo le regole di dominio.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#verificaAccesso(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)" class="member-name-link">verificaAccesso</a><wbr>(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
@@ -238,6 +252,40 @@ Il comando ripete il controllo sulla richiesta bloccata prima di modificarla.</d
 <dt>Parameters:</dt>
 <dd><code>attore</code> - identità verificata dalla sessione</dd>
 <dd><code>richiestaId</code> - identificativo della richiesta</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="puoAnnullare(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)">
+<h3>puoAnnullare</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Transactional(readOnly=true)
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">puoAnnullare</span><wbr><span class="parameters">(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId)</span></div>
+<div class="block">Dice alla vista se l'attore autenticato è autorizzato ad annullare la richiesta
+secondo le regole di dominio.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>attore</code> - identità verificata dalla sessione</dd>
+<dd><code>richiestaId</code> - identificativo della richiesta</dd>
+<dt>Returns:</dt>
+<dd><code>true</code> se l'attore ha titolo per eseguire l'annullamento</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="motivoObbligatorio(it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta)">
+<h3>motivoObbligatorio</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">motivoObbligatorio</span><wbr><span class="parameters">(<a href="../../api/RichiesteApi.StatoRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.StatoRichiesta</a>&nbsp;stato)</span></div>
+<div class="block">Dice se dallo stato indicato è obbligatorio fornire un motivo di annullamento.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>stato</code> - stato corrente della richiesta</dd>
+<dt>Returns:</dt>
+<dd><code>false</code> in Creata o Annullata, <code>true</code> negli altri stati</dd>
 </dl>
 </div>
 </section>

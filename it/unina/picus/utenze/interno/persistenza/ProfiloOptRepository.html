@@ -64,6 +64,8 @@ loadScripts(document, 'script');</script>
 <li><a href="#existsByCodiceStrutturaIgnoreCase(java.lang.String)" tabindex="0">existsByCodiceStrutturaIgnoreCase(String)</a></li>
 <li><a href="#cercaAccountPerCodiceStruttura(java.lang.String)" tabindex="0">cercaAccountPerCodiceStruttura(String)</a></li>
 <li><a href="#attive(java.util.Set)" tabindex="0">attive(Set)</a></li>
+<li><a href="#attiveNeiComuni(java.util.Set,java.util.Set)" tabindex="0">attiveNeiComuni(Set, Set)</a></li>
+<li><a href="#sediAttive(java.util.Set)" tabindex="0">sediAttive(Set)</a></li>
 </ol>
 </li>
 </ol>
@@ -98,6 +100,9 @@ extends org.springframework.data.jpa.repository.JpaRepository&lt;<a href="Profil
 <div class="col-first even-row-color"><code>static interface&nbsp;</code></div>
 <div class="col-second even-row-color"><code><a href="ProfiloOptRepository.ProfiloAttivo.html" class="type-name-link" title="interface in it.unina.picus.utenze.interno.persistenza">ProfiloOptRepository.ProfiloAttivo</a></code></div>
 <div class="col-last even-row-color">&nbsp;</div>
+<div class="col-first odd-row-color"><code>static interface&nbsp;</code></div>
+<div class="col-second odd-row-color"><code><a href="ProfiloOptRepository.SedeAttiva.html" class="type-name-link" title="interface in it.unina.picus.utenze.interno.persistenza">ProfiloOptRepository.SedeAttiva</a></code></div>
+<div class="col-last odd-row-color">&nbsp;</div>
 </div>
 </section>
 </li>
@@ -115,14 +120,23 @@ extends org.springframework.data.jpa.repository.JpaRepository&lt;<a href="Profil
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="ProfiloOptRepository.ProfiloAttivo.html" title="interface in it.unina.picus.utenze.interno.persistenza">ProfiloOptRepository.ProfiloAttivo</a>&gt;</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#attive(java.util.Set)" class="member-name-link">attive</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;ids)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#cercaAccountPerCodiceStruttura(java.lang.String)" class="member-name-link">cercaAccountPerCodiceStruttura</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codiceStruttura)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="ProfiloOptRepository.ProfiloAttivo.html" title="interface in it.unina.picus.utenze.interno.persistenza">ProfiloOptRepository.ProfiloAttivo</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#attiveNeiComuni(java.util.Set,java.util.Set)" class="member-name-link">attiveNeiComuni</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;ids,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;comuni)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#cercaAccountPerCodiceStruttura(java.lang.String)" class="member-name-link">cercaAccountPerCodiceStruttura</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codiceStruttura)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Identifica l'utenza OPT tramite il codice struttura, indipendentemente dallo stato.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>boolean</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#existsByCodiceStrutturaIgnoreCase(java.lang.String)" class="member-name-link">existsByCodiceStrutturaIgnoreCase</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codiceStruttura)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>boolean</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#existsByCodiceStrutturaIgnoreCase(java.lang.String)" class="member-name-link">existsByCodiceStrutturaIgnoreCase</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codiceStruttura)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="ProfiloOptRepository.SedeAttiva.html" title="interface in it.unina.picus.utenze.interno.persistenza">ProfiloOptRepository.SedeAttiva</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#sediAttive(java.util.Set)" class="member-name-link">sediAttive</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;ids)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="block">Sedi delle OPT attive indicate, in una sola lettura e senza i byte delle foto.</div>
+</div>
 </div>
 </div>
 </div>
@@ -187,6 +201,35 @@ extends org.springframework.data.jpa.repository.JpaRepository&lt;<a href="Profil
 <div class="member-signature"><span class="annotations">@Query("select p.accountId as accountId, a.nome as nome, p.comuneCodice as comuneCodice\nfrom ProfiloOptJpa p, AccountJpa a\nwhere p.accountId = a.id and a.id in :ids and a.stato = 'ATTIVO' and a.ruolo = 'OPT'\n")
 </span><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="ProfiloOptRepository.ProfiloAttivo.html" title="interface in it.unina.picus.utenze.interno.persistenza">ProfiloOptRepository.ProfiloAttivo</a>&gt;</span>&nbsp;<span class="element-name">attive</span><wbr><span class="parameters">(@Param("ids")
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;ids)</span></div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="attiveNeiComuni(java.util.Set,java.util.Set)">
+<h3>attiveNeiComuni</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Query("select p.accountId as accountId, a.nome as nome, p.comuneCodice as comuneCodice\nfrom ProfiloOptJpa p, AccountJpa a\nwhere p.accountId = a.id and a.id in :ids and p.comuneCodice in :comuni\n  and a.stato = 'ATTIVO' and a.ruolo = 'OPT'\n")
+</span><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="ProfiloOptRepository.ProfiloAttivo.html" title="interface in it.unina.picus.utenze.interno.persistenza">ProfiloOptRepository.ProfiloAttivo</a>&gt;</span>&nbsp;<span class="element-name">attiveNeiComuni</span><wbr><span class="parameters">(@Param("ids")
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;ids,
+ @Param("comuni")
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;comuni)</span></div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="sediAttive(java.util.Set)">
+<h3>sediAttive</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Query("select p.accountId as accountId, p.sedeIndirizzo as indirizzo, p.sedeLatitudine as latitudine,\n       p.sedeLongitudine as longitudine, p.fotoVersione as fotoVersione\nfrom ProfiloOptJpa p, AccountJpa a\nwhere p.accountId = a.id and a.id in :ids and a.stato = 'ATTIVO' and a.ruolo = 'OPT'\n")
+</span><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="ProfiloOptRepository.SedeAttiva.html" title="interface in it.unina.picus.utenze.interno.persistenza">ProfiloOptRepository.SedeAttiva</a>&gt;</span>&nbsp;<span class="element-name">sediAttive</span><wbr><span class="parameters">(@Param("ids")
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;ids)</span></div>
+<div class="block">Sedi delle OPT attive indicate, in una sola lettura e senza i byte delle foto.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>ids</code> - OPT da collocare sulla mappa</dd>
+<dt>Returns:</dt>
+<dd>una voce per ogni OPT attiva tra quelle indicate</dd>
+</dl>
 </div>
 </section>
 </li>

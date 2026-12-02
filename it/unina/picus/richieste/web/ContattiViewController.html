@@ -61,13 +61,14 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(org.springframework.beans.factory.ObjectProvider,it.unina.picus.richieste.api.InvioRichiesteApi,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.utenze.api.UtenzeApi)" tabindex="0">ContattiViewController(ObjectProvider, InvioRichiesteApi, ConsultazioneCatalogoApi, UtenzeApi)</a></li>
+<li><a href="#%3Cinit%3E(org.springframework.beans.factory.ObjectProvider,it.unina.picus.richieste.api.InvioRichiesteApi,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.utenze.api.UtenzeApi,it.unina.picus.richieste.interno.applicazione.ServizioAnnullamentoRichieste)" tabindex="0">ContattiViewController(ObjectProvider, InvioRichiesteApi, ConsultazioneCatalogoApi, UtenzeApi, ServizioAnnullamentoRichieste)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
+<li><a href="#area(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" tabindex="0">area(UtenzeApi.IdentitaAutenticata)</a></li>
 <li><a href="#nuova(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,org.springframework.ui.Model)" tabindex="0">nuova(UtenzeApi.IdentitaAutenticata, Model)</a></li>
-<li><a href="#dettaglio(java.util.UUID,it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,org.springframework.ui.Model)" tabindex="0">dettaglio(UUID, UtenzeApi.IdentitaAutenticata, Model)</a></li>
+<li><a href="#dettaglio(java.util.UUID,java.lang.String,it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,org.springframework.ui.Model)" tabindex="0">dettaglio(UUID, String, UtenzeApi.IdentitaAutenticata, Model)</a></li>
 <li><a href="#risposta(java.util.UUID,it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,org.springframework.ui.Model)" tabindex="0">risposta(UUID, UtenzeApi.IdentitaAutenticata, Model)</a></li>
 <li><a href="#storico(java.util.UUID,org.springframework.ui.Model)" tabindex="0">storico(UUID, Model)</a></li>
 <li><a href="#richiestaNonTrovata()" tabindex="0">richiestaNonTrovata()</a></li>
@@ -103,10 +104,11 @@ destinatario, permessi ed esito prima di restituire dati o registrare risposte.<
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(org.springframework.beans.factory.ObjectProvider,it.unina.picus.richieste.api.InvioRichiesteApi,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.utenze.api.UtenzeApi)" class="member-name-link">ContattiViewController</a><wbr>(org.springframework.beans.factory.ObjectProvider&lt;org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping&gt;&nbsp;rotte,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(org.springframework.beans.factory.ObjectProvider,it.unina.picus.richieste.api.InvioRichiesteApi,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.utenze.api.UtenzeApi,it.unina.picus.richieste.interno.applicazione.ServizioAnnullamentoRichieste)" class="member-name-link">ContattiViewController</a><wbr>(org.springframework.beans.factory.ObjectProvider&lt;org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping&gt;&nbsp;rotte,
  <a href="../api/InvioRichiesteApi.html" title="interface in it.unina.picus.richieste.api">InvioRichiesteApi</a>&nbsp;richieste,
  <a href="../../catalogo/api/ConsultazioneCatalogoApi.html" title="interface in it.unina.picus.catalogo.api">ConsultazioneCatalogoApi</a>&nbsp;catalogo,
- <a href="../../utenze/api/UtenzeApi.html" title="interface in it.unina.picus.utenze.api">UtenzeApi</a>&nbsp;utenze)</code></div>
+ <a href="../../utenze/api/UtenzeApi.html" title="interface in it.unina.picus.utenze.api">UtenzeApi</a>&nbsp;utenze,
+ <a href="../interno/applicazione/ServizioAnnullamentoRichieste.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioAnnullamentoRichieste</a>&nbsp;annullamento)</code></div>
 <div class="col-last even-row-color">&nbsp;</div>
 </div>
 </section>
@@ -123,32 +125,38 @@ destinatario, permessi ed esito prima di restituire dati o registrare risposte.<
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#dettaglio(java.util.UUID,it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,org.springframework.ui.Model)" class="member-name-link">dettaglio</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
- <a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;identita,
- org.springframework.ui.Model&nbsp;modello)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#area(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" class="member-name-link">area</a><wbr>(<a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;identita)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Consulta tramite il caso d'uso, che filtra i dati e controlla il legame con la pratica.</div>
+<div class="block">Area dell'account, per mostrare in ogni vista il menu delle sue sezioni.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#nuova(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,org.springframework.ui.Model)" class="member-name-link">nuova</a><wbr>(<a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;identita,
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#dettaglio(java.util.UUID,java.lang.String,it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,org.springframework.ui.Model)" class="member-name-link">dettaglio</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;provenienza,
+ <a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;identita,
  org.springframework.ui.Model&nbsp;modello)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Consulta tramite il caso d'uso, che filtra i dati e controlla il legame con la pratica.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#nuova(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,org.springframework.ui.Model)" class="member-name-link">nuova</a><wbr>(<a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;identita,
+ org.springframework.ui.Model&nbsp;modello)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Carica i valori di catalogo ammessi per l'invio della OPT.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#richiestaNonTrovata()" class="member-name-link">richiestaNonTrovata</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#richiestaNonTrovata()" class="member-name-link">richiestaNonTrovata</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Le pagine mostrano un errore HTML; gli endpoint API conservano il proprio contratto JSON.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#risposta(java.util.UUID,it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,org.springframework.ui.Model)" class="member-name-link">risposta</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;contattoId,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#risposta(java.util.UUID,it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,org.springframework.ui.Model)" class="member-name-link">risposta</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;contattoId,
  <a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;identita,
  org.springframework.ui.Model&nbsp;modello)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#storico(java.util.UUID,org.springframework.ui.Model)" class="member-name-link">storico</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
- org.springframework.ui.Model&nbsp;modello)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#storico(java.util.UUID,org.springframework.ui.Model)" class="member-name-link">storico</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
+ org.springframework.ui.Model&nbsp;modello)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 </div>
 </div>
 </div>
@@ -167,14 +175,15 @@ destinatario, permessi ed esito prima di restituire dati o registrare risposte.<
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(org.springframework.beans.factory.ObjectProvider,it.unina.picus.richieste.api.InvioRichiesteApi,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.utenze.api.UtenzeApi)">
+<section class="detail" id="&lt;init&gt;(org.springframework.beans.factory.ObjectProvider,it.unina.picus.richieste.api.InvioRichiesteApi,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.utenze.api.UtenzeApi,it.unina.picus.richieste.interno.applicazione.ServizioAnnullamentoRichieste)">
 <h3>ContattiViewController</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="element-name">ContattiViewController</span><wbr><span class="parameters">(@Qualifier("requestMappingHandlerMapping")
  org.springframework.beans.factory.ObjectProvider&lt;org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping&gt;&nbsp;rotte,
  <a href="../api/InvioRichiesteApi.html" title="interface in it.unina.picus.richieste.api">InvioRichiesteApi</a>&nbsp;richieste,
  <a href="../../catalogo/api/ConsultazioneCatalogoApi.html" title="interface in it.unina.picus.catalogo.api">ConsultazioneCatalogoApi</a>&nbsp;catalogo,
- <a href="../../utenze/api/UtenzeApi.html" title="interface in it.unina.picus.utenze.api">UtenzeApi</a>&nbsp;utenze)</span></div>
+ <a href="../../utenze/api/UtenzeApi.html" title="interface in it.unina.picus.utenze.api">UtenzeApi</a>&nbsp;utenze,
+ <a href="../interno/applicazione/ServizioAnnullamentoRichieste.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioAnnullamentoRichieste</a>&nbsp;annullamento)</span></div>
 </div>
 </section>
 </li>
@@ -187,6 +196,16 @@ destinatario, permessi ed esito prima di restituire dati o registrare risposte.<
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
+<section class="detail" id="area(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)">
+<h3>area</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@ModelAttribute("area")
+</span><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">area</span><wbr><span class="parameters">(<a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;identita)</span></div>
+<div class="block">Area dell'account, per mostrare in ogni vista il menu delle sue sezioni.</div>
+</div>
+</section>
+</li>
+<li>
 <section class="detail" id="nuova(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,org.springframework.ui.Model)">
 <h3>nuova</h3>
 <div class="horizontal-scroll">
@@ -198,12 +217,14 @@ destinatario, permessi ed esito prima di restituire dati o registrare risposte.<
 </section>
 </li>
 <li>
-<section class="detail" id="dettaglio(java.util.UUID,it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,org.springframework.ui.Model)">
+<section class="detail" id="dettaglio(java.util.UUID,java.lang.String,it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,org.springframework.ui.Model)">
 <h3>dettaglio</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@GetMapping("/richieste/{richiestaId}")
 </span><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">dettaglio</span><wbr><span class="parameters">(@PathVariable
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
+ @RequestParam(name="da",defaultValue="")
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;provenienza,
  <a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;identita,
  org.springframework.ui.Model&nbsp;modello)</span></div>
 <div class="block">Consulta tramite il caso d'uso, che filtra i dati e controlla il legame con la pratica.</div>

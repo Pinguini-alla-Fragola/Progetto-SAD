@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>FotoProfiloOpt.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.utenze.interno.dominio</a> &gt; <span class="el_source">FotoProfiloOpt.java</span></div><h1>FotoProfiloOpt.java</h1><pre class="source lang-java linenums">package it.unina.picus.utenze.interno.dominio;
+
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.util.Arrays;
+import java.util.Iterator;
+import java.util.Objects;
+
+import javax.imageio.IIOImage;
+import javax.imageio.ImageIO;
+import javax.imageio.ImageReadParam;
+import javax.imageio.ImageReader;
+import javax.imageio.ImageWriteParam;
+import javax.imageio.ImageWriter;
+import javax.imageio.stream.ImageInputStream;
+import javax.imageio.stream.MemoryCacheImageInputStream;
+import javax.imageio.stream.MemoryCacheImageOutputStream;
+
+import it.unina.picus.utenze.api.SedeOptNonValidaException;
+
+/**
+ * Foto profilo di un'OPT. Il file caricato non si salva mai così com'è: si decodifica, si ritaglia al centro in un
+ * quadrato e si codifica di nuovo in piccolo. Così si scartano i metadati (posizione GPS compresa) e qualsiasi
+ * contenuto estraneo all'immagine, e la mappa scarica pochi kilobyte per icona.
+ */
+public final class FotoProfiloOpt {
+
+    /** Nome del campo del modulo, usato anche negli errori. */
+    public static final String CAMPO = &quot;foto&quot;;
+    /** Dimensione massima del file caricato. */
+    public static final int MASSIMO_BYTE = 2 * 1024 * 1024;
+    /** Lato del quadrato salvato, sufficiente per l'icona e per l'anteprima nel profilo. */
+    static final int LATO = 192;
+    /** Oltre questo numero di pixel il file è rifiutato prima di decodificarlo, contro le immagini &quot;bomba&quot;. */
+    static final long MASSIMO_PIXEL = 40_000_000L;
+    private static final float QUALITA_JPEG = 0.85f;
+<span class="fc" id="L42">    private static final byte[] FIRMA_PNG = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'};</span>
+<span class="fc" id="L43">    private static final byte[] FIRMA_JPEG = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF};</span>
+
+    private FotoProfiloOpt() {
+    }
+
+    /**
+     * Immagine pronta da salvare.
+     *
+     * @param tipoMime {@code image/png} se l'originale ha parti trasparenti, altrimenti {@code image/jpeg}
+     * @param contenuto byte dell'immagine ricodificata
+     */
+<span class="fc" id="L54">    public record Foto(String tipoMime, byte[] contenuto) {</span>
+        @Override
+        public boolean equals(Object altro) {
+<span class="pc bpc" id="L57" title="1 of 2 branches missed.">            return altro instanceof Foto foto &amp;&amp; Objects.equals(tipoMime, foto.tipoMime)</span>
+<span class="pc bpc" id="L58" title="1 of 4 branches missed.">                    &amp;&amp; Arrays.equals(contenuto, foto.contenuto);</span>
+        }
+
+        @Override
+        public int hashCode() {
+<span class="fc" id="L63">            return Objects.hash(tipoMime, Arrays.hashCode(contenuto));</span>
+        }
+
+        @Override
+        public String toString() {
+<span class="nc bnc" id="L68" title="All 2 branches missed.">            return &quot;Foto[tipoMime=&quot; + tipoMime + &quot;, byte=&quot; + (contenuto == null ? 0 : contenuto.length) + &quot;]&quot;;</span>
+        }
+    }
+
+    /**
+     * Controlla il file e lo trasforma nella foto da salvare.
+     *
+     * @param contenuto file caricato dall'OPT
+     * @return foto quadrata di {@value #LATO} pixel per lato
+     * @throws SedeOptNonValidaException se il file manca, è troppo grande o non è un'immagine PNG o JPEG integra
+     */
+    public static Foto normalizza(byte[] contenuto) {
+<span class="pc bpc" id="L80" title="1 of 4 branches missed.">        if (contenuto == null || contenuto.length == 0) {</span>
+<span class="fc" id="L81">            throw new SedeOptNonValidaException(CAMPO, &quot;Scegli un'immagine&quot;);</span>
+        }
+<span class="fc bfc" id="L83" title="All 2 branches covered.">        if (contenuto.length &gt; MASSIMO_BYTE) {</span>
+<span class="fc" id="L84">            throw new SedeOptNonValidaException(CAMPO, &quot;L'immagine supera i 2 MB&quot;);</span>
+        }
+<span class="fc bfc" id="L86" title="All 4 branches covered.">        String formato = iniziaCon(contenuto, FIRMA_PNG) ? &quot;png&quot; : iniziaCon(contenuto, FIRMA_JPEG) ? &quot;jpeg&quot; : null;</span>
+<span class="fc bfc" id="L87" title="All 2 branches covered.">        if (formato == null) {</span>
+<span class="fc" id="L88">            throw new SedeOptNonValidaException(CAMPO, &quot;Usa un'immagine PNG o JPEG&quot;);</span>
+        }
+<span class="fc" id="L90">        BufferedImage originale = leggi(contenuto, formato);</span>
+<span class="fc" id="L91">        boolean trasparente = originale.getColorModel().hasAlpha();</span>
+<span class="fc" id="L92">        BufferedImage quadrato = ritagliaERidimensiona(originale, trasparente);</span>
+<span class="fc bfc" id="L93" title="All 2 branches covered.">        return trasparente ? new Foto(&quot;image/png&quot;, scriviPng(quadrato)) : new Foto(&quot;image/jpeg&quot;, scriviJpeg(quadrato));</span>
+    }
+
+    private static BufferedImage leggi(byte[] contenuto, String formato) {
+<span class="fc" id="L97">        Iterator&lt;ImageReader&gt; lettori = ImageIO.getImageReadersByFormatName(formato);</span>
+<span class="pc bpc" id="L98" title="1 of 2 branches missed.">        if (!lettori.hasNext()) {</span>
+<span class="nc" id="L99">            throw new SedeOptNonValidaException(CAMPO, &quot;Usa un'immagine PNG o JPEG&quot;);</span>
+        }
+<span class="fc" id="L101">        ImageReader lettore = lettori.next();</span>
+<span class="fc" id="L102">        try (ImageInputStream ingresso = new MemoryCacheImageInputStream(new ByteArrayInputStream(contenuto))) {</span>
+<span class="fc" id="L103">            lettore.setInput(ingresso, true, true);</span>
+<span class="fc" id="L104">            long larghezza = lettore.getWidth(0);</span>
+<span class="fc" id="L105">            long altezza = lettore.getHeight(0);</span>
+<span class="pc bpc" id="L106" title="2 of 6 branches missed.">            if (larghezza &lt;= 0 || altezza &lt;= 0 || larghezza * altezza &gt; MASSIMO_PIXEL) {</span>
+<span class="fc" id="L107">                throw new SedeOptNonValidaException(CAMPO, &quot;L'immagine è troppo grande: usa al massimo 40 megapixel&quot;);</span>
+            }
+<span class="fc" id="L109">            ImageReadParam parametri = lettore.getDefaultReadParam();</span>
+            // Si legge già ridotta, saltando pixel: basta che il lato corto resti almeno il doppio del lato finale.
+<span class="fc" id="L111">            int passo = (int) Math.max(1, Math.min(larghezza, altezza) / (LATO * 2L));</span>
+<span class="fc" id="L112">            parametri.setSourceSubsampling(passo, passo, 0, 0);</span>
+<span class="fc" id="L113">            BufferedImage immagine = lettore.read(0, parametri);</span>
+<span class="pc bpc" id="L114" title="1 of 2 branches missed.">            if (immagine == null) {</span>
+<span class="nc" id="L115">                throw new SedeOptNonValidaException(CAMPO, &quot;L'immagine non si apre: prova con un altro file&quot;);</span>
+            }
+<span class="fc" id="L117">            return immagine;</span>
+<span class="fc" id="L118">        } catch (IOException | RuntimeException e) {</span>
+<span class="fc bfc" id="L119" title="All 2 branches covered.">            if (e instanceof SedeOptNonValidaException giaValida) {</span>
+<span class="fc" id="L120">                throw giaValida;</span>
+            }
+<span class="fc" id="L122">            throw new SedeOptNonValidaException(CAMPO, &quot;L'immagine non si apre: prova con un altro file&quot;);</span>
+        } finally {
+<span class="fc" id="L124">            lettore.dispose();</span>
+        }
+    }
+
+    private static BufferedImage ritagliaERidimensiona(BufferedImage originale, boolean trasparente) {
+<span class="fc" id="L129">        int lato = Math.min(originale.getWidth(), originale.getHeight());</span>
+<span class="fc" id="L130">        int x = (originale.getWidth() - lato) / 2;</span>
+<span class="fc" id="L131">        int y = (originale.getHeight() - lato) / 2;</span>
+<span class="fc" id="L132">        int finale = Math.min(LATO, lato);</span>
+<span class="fc bfc" id="L133" title="All 2 branches covered.">        var risultato = new BufferedImage(finale, finale, trasparente ? BufferedImage.TYPE_INT_ARGB : BufferedImage.TYPE_INT_RGB);</span>
+<span class="fc" id="L134">        Graphics2D grafica = risultato.createGraphics();</span>
+        try {
+<span class="fc" id="L136">            grafica.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);</span>
+<span class="fc" id="L137">            grafica.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);</span>
+<span class="fc" id="L138">            grafica.drawImage(originale, 0, 0, finale, finale, x, y, x + lato, y + lato, null);</span>
+        } finally {
+<span class="fc" id="L140">            grafica.dispose();</span>
+        }
+<span class="fc" id="L142">        return risultato;</span>
+    }
+
+    private static byte[] scriviPng(BufferedImage immagine) {
+<span class="fc" id="L146">        var uscita = new ByteArrayOutputStream();</span>
+        try {
+<span class="fc" id="L148">            ImageIO.write(immagine, &quot;png&quot;, uscita);</span>
+<span class="nc" id="L149">        } catch (IOException e) {</span>
+<span class="nc" id="L150">            throw new UncheckedIOException(e);</span>
+<span class="fc" id="L151">        }</span>
+<span class="fc" id="L152">        return uscita.toByteArray();</span>
+    }
+
+    private static byte[] scriviJpeg(BufferedImage immagine) {
+<span class="fc" id="L156">        ImageWriter scrittore = ImageIO.getImageWritersByFormatName(&quot;jpeg&quot;).next();</span>
+<span class="fc" id="L157">        var uscita = new ByteArrayOutputStream();</span>
+<span class="fc" id="L158">        try (var flusso = new MemoryCacheImageOutputStream(uscita)) {</span>
+<span class="fc" id="L159">            scrittore.setOutput(flusso);</span>
+<span class="fc" id="L160">            ImageWriteParam parametri = scrittore.getDefaultWriteParam();</span>
+<span class="fc" id="L161">            parametri.setCompressionMode(ImageWriteParam.MODE_EXPLICIT);</span>
+<span class="fc" id="L162">            parametri.setCompressionQuality(QUALITA_JPEG);</span>
+<span class="fc" id="L163">            scrittore.write(null, new IIOImage(immagine, null, null), parametri);</span>
+<span class="nc" id="L164">        } catch (IOException e) {</span>
+<span class="nc" id="L165">            throw new UncheckedIOException(e);</span>
+        } finally {
+<span class="fc" id="L167">            scrittore.dispose();</span>
+        }
+<span class="fc" id="L169">        return uscita.toByteArray();</span>
+    }
+
+    private static boolean iniziaCon(byte[] contenuto, byte[] firma) {
+<span class="fc bfc" id="L173" title="All 4 branches covered.">        return contenuto.length &gt;= firma.length &amp;&amp; Arrays.equals(contenuto, 0, firma.length, firma, 0, firma.length);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

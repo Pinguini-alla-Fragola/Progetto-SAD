@@ -9,7 +9,7 @@ import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoDestinatari;
 
 /**
  * Comunicazione che il Banco vuole inviare, con i campi già ripuliti. Un testo vuoto vale {@code null}, come un
- * tipo di destinatari sconosciuto; {@code letturaGruppo} dice se gli account del gruppo sono stati letti.
+ * tipo di destinatari o un genere sconosciuto; {@code letturaGruppo} dice se gli account del gruppo sono stati letti.
  *
  * @param titolo oggetto facoltativo
  * @param contenuto testo della comunicazione
@@ -17,14 +17,15 @@ import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoDestinatari;
  * @param gruppo account scelti dal Banco, senza ripetizioni
  * @param letturaGruppo esito della lettura del gruppo
  * @param allegati file allegati, ancora da controllare
+ * @param genere genere scelto; {@code null} se il nome ricevuto non esiste
  */
 public record BozzaComunicazione(String titolo, String contenuto, TipoDestinatari tipo, Set&lt;UUID&gt; gruppo,
-        LetturaGruppo letturaGruppo, List&lt;AllegatoRicevuto&gt; allegati) {
+        LetturaGruppo letturaGruppo, List&lt;AllegatoRicevuto&gt; allegati, GenereComunicazione genere) {
 
-<span class="fc" id="L24">    public BozzaComunicazione {</span>
-<span class="fc" id="L25">        gruppo = Set.copyOf(gruppo);</span>
-<span class="fc" id="L26">        Objects.requireNonNull(letturaGruppo, &quot;letturaGruppo&quot;);</span>
-<span class="fc" id="L27">        allegati = List.copyOf(allegati);</span>
-<span class="fc" id="L28">    }</span>
+<span class="fc" id="L25">    public BozzaComunicazione {</span>
+<span class="fc" id="L26">        gruppo = Set.copyOf(gruppo);</span>
+<span class="fc" id="L27">        Objects.requireNonNull(letturaGruppo, &quot;letturaGruppo&quot;);</span>
+<span class="fc" id="L28">        allegati = List.copyOf(allegati);</span>
+<span class="fc" id="L29">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

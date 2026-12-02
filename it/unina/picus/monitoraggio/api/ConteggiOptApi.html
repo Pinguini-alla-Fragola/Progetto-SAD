@@ -62,6 +62,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#elencoCategorieAttive()" tabindex="0">elencoCategorieAttive()</a></li>
+<li><a href="#elencoCategoriePerTrimestre(it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre)" tabindex="0">elencoCategoriePerTrimestre(MonitoraggioApi.Trimestre)</a></li>
 <li><a href="#registraConteggiOpt(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre,java.util.List)" tabindex="0">registraConteggiOpt(UtenzeApi.IdentitaAutenticata, MonitoraggioApi.Trimestre, List)</a></li>
 <li><a href="#consultaConteggiOpt(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre)" tabindex="0">consultaConteggiOpt(UtenzeApi.IdentitaAutenticata, UUID, MonitoraggioApi.Trimestre, MonitoraggioApi.Trimestre)</a></li>
 </ol>
@@ -128,11 +129,16 @@ cumulando i valori per OPT, misura e voce.</div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Restituisce l'elenco ordinato delle categorie di conteggio attive.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#registraConteggiOpt(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre,java.util.List)" class="member-name-link">registraConteggiOpt</a><wbr>(<a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="ConteggiOptApi.CategoriaVoce.html" title="class in it.unina.picus.monitoraggio.api">ConteggiOptApi.CategoriaVoce</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#elencoCategoriePerTrimestre(it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre)" class="member-name-link">elencoCategoriePerTrimestre</a><wbr>(<a href="MonitoraggioApi.Trimestre.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.Trimestre</a>&nbsp;trimestre)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="block">Restituisce le categorie TM-OPT-01 ammesse per il trimestre indicato, nell'ordine del modulo.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#registraConteggiOpt(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre,java.util.List)" class="member-name-link">registraConteggiOpt</a><wbr>(<a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
  <a href="MonitoraggioApi.Trimestre.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.Trimestre</a>&nbsp;trimestre,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="MonitoraggioApi.VoceMisura.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.VoceMisura</a>&gt;&nbsp;conteggi)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Registra i conteggi della OPT autenticata per il trimestre indicato.</div>
 </div>
 </div>
@@ -158,6 +164,27 @@ cumulando i valori per OPT, misura e voce.</div>
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>elenco delle categorie attive disponibili per la dichiarazione</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="elencoCategoriePerTrimestre(it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre)">
+<h3>elencoCategoriePerTrimestre</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="ConteggiOptApi.CategoriaVoce.html" title="class in it.unina.picus.monitoraggio.api">ConteggiOptApi.CategoriaVoce</a>&gt;</span>&nbsp;<span class="element-name">elencoCategoriePerTrimestre</span><wbr><span class="parameters">(<a href="MonitoraggioApi.Trimestre.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.Trimestre</a>&nbsp;trimestre)</span></div>
+<div class="block">Restituisce le categorie TM-OPT-01 ammesse per il trimestre indicato, nell'ordine del modulo.
+Un trimestre con una versione pubblicata o con l'associazione storica <code>v0.1</code> espone le
+voci di quella versione. Finché il Banco non ha pubblicato alcuna versione resta in vigore
+l'elenco transitorio delle categorie attive; dopo la prima pubblicazione un trimestre privo di
+configurazione restituisce un elenco vuoto e non accetta invii.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>trimestre</code> - periodo di riferimento</dd>
+<dt>Returns:</dt>
+<dd>categorie ammesse nel trimestre, eventualmente nessuna</dd>
+<dt>Throws:</dt>
+<dd><code><a href="DatiConteggiNonValidiException.html" title="class in it.unina.picus.monitoraggio.api">DatiConteggiNonValidiException</a></code> - se il periodo manca o è fuori dall'intervallo gestito</dd>
 </dl>
 </div>
 </section>

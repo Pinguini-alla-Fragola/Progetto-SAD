@@ -12,9 +12,24 @@ import it.unina.picus.comunicazioni.interno.dominio.AllegatoRicevuto;
  * @param destinatariTipo nome del tipo di destinatari scelto
  * @param gruppo identificativi degli account scelti, solo per l'invio a un gruppo
  * @param allegati file allegati; vuoto se non ce ne sono
+ * @param genere nome del genere scelto dal modulo; se manca è una comunicazione
  */
-<span class="fc" id="L16">public record ComandoInvioComunicazione(String titolo, String contenuto, String destinatariTipo, List&lt;String&gt; gruppo,</span>
-        List&lt;AllegatoRicevuto&gt; allegati) {
+<span class="fc" id="L17">public record ComandoInvioComunicazione(String titolo, String contenuto, String destinatariTipo, List&lt;String&gt; gruppo,</span>
+        List&lt;AllegatoRicevuto&gt; allegati, String genere) {
+
+    /**
+     * Comunicazione scritta liberamente, come la inviano i client che non indicano il genere.
+     *
+     * @param titolo oggetto facoltativo
+     * @param contenuto testo della comunicazione
+     * @param destinatariTipo nome del tipo di destinatari scelto
+     * @param gruppo identificativi degli account scelti, solo per l'invio a un gruppo
+     * @param allegati file allegati; vuoto se non ce ne sono
+     */
+    public ComandoInvioComunicazione(String titolo, String contenuto, String destinatariTipo, List&lt;String&gt; gruppo,
+            List&lt;AllegatoRicevuto&gt; allegati) {
+<span class="nc" id="L31">        this(titolo, contenuto, destinatariTipo, gruppo, allegati, null);</span>
+<span class="nc" id="L32">    }</span>
 
     /**
      * Stessa richiesta, con i file allegati.
@@ -23,7 +38,7 @@ import it.unina.picus.comunicazioni.interno.dominio.AllegatoRicevuto;
      * @return un nuovo comando con gli stessi campi e questi allegati
      */
     public ComandoInvioComunicazione conAllegati(List&lt;AllegatoRicevuto&gt; file) {
-<span class="fc" id="L26">        return new ComandoInvioComunicazione(titolo, contenuto, destinatariTipo, gruppo, file);</span>
+<span class="fc" id="L41">        return new ComandoInvioComunicazione(titolo, contenuto, destinatariTipo, gruppo, file, genere);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

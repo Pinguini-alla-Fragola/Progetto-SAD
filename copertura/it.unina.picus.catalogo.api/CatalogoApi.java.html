@@ -127,8 +127,54 @@ public interface CatalogoApi extends ConsultazioneCatalogoApi, RicercaErogatoriA
      *
      * @param codice identificativo usato nelle richieste e nei profili
      * @param nome denominazione visualizzata
+     * @param codiceIstat codice statistico ISTAT a sei cifre con eventuali zeri iniziali, oppure {@code null}
+     * @param provincia denominazione della provincia o città metropolitana, oppure {@code null}
+     * @param siglaProvincia sigla automobilistica a due lettere, oppure {@code null}
+     * @param cittaMetropolitana indica se l'ente sovracomunale è una città metropolitana
      */
-<span class="fc" id="L131">    record Comune(String codice, String nome) {}</span>
+<span class="fc" id="L135">    record Comune(</span>
+            String codice,
+            String nome,
+            String codiceIstat,
+            String provincia,
+            String siglaProvincia,
+            boolean cittaMetropolitana) {
+
+        /**
+         * Costruttore essenziale per i riferimenti privi di metadati provinciali.
+         *
+         * @param codice identificativo usato nelle richieste e nei profili
+         * @param nome denominazione visualizzata
+         */
+        public Comune(String codice, String nome) {
+<span class="fc" id="L150">            this(codice, nome, null, null, null, false);</span>
+<span class="fc" id="L151">        }</span>
+
+        /**
+         * Restituisce la descrizione della provincia o città metropolitana per distinguere eventuali omonimie.
+         *
+         * @return descrizione territoriale formattata oppure stringa vuota se assente
+         */
+        public String descrizioneTerritoriale() {
+<span class="pc bpc" id="L159" title="1 of 4 branches missed.">            if (provincia == null || provincia.isBlank()) {</span>
+<span class="fc" id="L160">                return &quot;&quot;;</span>
+            }
+<span class="fc bfc" id="L162" title="All 2 branches covered.">            String prefisso = cittaMetropolitana ? &quot;Città metropolitana di &quot; : &quot;Provincia di &quot;;</span>
+<span class="pc bpc" id="L163" title="2 of 4 branches missed.">            return siglaProvincia != null &amp;&amp; !siglaProvincia.isBlank()</span>
+<span class="fc" id="L164">                    ? prefisso + provincia + &quot; (&quot; + siglaProvincia + &quot;)&quot;</span>
+<span class="nc" id="L165">                    : prefisso + provincia;</span>
+        }
+
+        /**
+         * Restituisce la denominazione completa del comune affiancata dal riferimento provinciale.
+         *
+         * @return nome del comune con provincia o città metropolitana quando disponibile
+         */
+        public String etichettaCompleta() {
+<span class="fc" id="L174">            String territorio = descrizioneTerritoriale();</span>
+<span class="fc bfc" id="L175" title="All 2 branches covered.">            return territorio.isEmpty() ? nome : nome + &quot; — &quot; + territorio;</span>
+        }
+    }
 
     /**
      * Opzione di erogazione compatibile con la misura e il territorio.
@@ -139,7 +185,7 @@ public interface CatalogoApi extends ConsultazioneCatalogoApi, RicercaErogatoriA
      * @param comuneCodice comune o territorio di riferimento dell'erogatore
      * @param ambito relazione territoriale o opzione di erogazione a distanza
      */
-<span class="fc" id="L142">    record ErogatoreCompatibile(</span>
+<span class="fc" id="L188">    record ErogatoreCompatibile(</span>
             UUID accountId, String nomeVisualizzato, TipoErogatore tipo, String comuneCodice, AmbitoErogazione ambito) {}
 
     /**
@@ -148,16 +194,16 @@ public interface CatalogoApi extends ConsultazioneCatalogoApi, RicercaErogatoriA
      * @param misuraId identificativo stabile della misura offerta
      * @param tramiteProfessionista indica se la OPT si avvale di un professionista esterno
      */
-<span class="fc" id="L151">    record OffertaOpt(long misuraId, boolean tramiteProfessionista) {}</span>
+<span class="fc" id="L197">    record OffertaOpt(long misuraId, boolean tramiteProfessionista) {}</span>
 
     /** Opzioni di ricerca compatibili con il comune della richiesta. */
-<span class="fc" id="L154">    enum AmbitoErogazione {</span>
+<span class="fc" id="L200">    enum AmbitoErogazione {</span>
         /** Erogatore nello stesso comune. */
-<span class="fc" id="L156">        STESSO_COMUNE,</span>
+<span class="fc" id="L202">        STESSO_COMUNE,</span>
         /** Erogatore in un comune confinante. */
-<span class="fc" id="L158">        COMUNE_LIMITROFO,</span>
+<span class="fc" id="L204">        COMUNE_LIMITROFO,</span>
         /** Centro PICUS in modalità a distanza. */
-<span class="fc" id="L160">        CENTRO_PICUS_A_DISTANZA</span>
+<span class="fc" id="L206">        CENTRO_PICUS_A_DISTANZA</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

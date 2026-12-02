@@ -3,8 +3,10 @@
 import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
 
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.List;
 import java.util.NoSuchElementException;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -120,14 +122,15 @@ public interface ComunicazioniApi extends AvvisiOperativiApi, AvvisiAnnullamento
     record DatiComunicazione(
             String titolo, String testo, TipoDestinatari tipo, Set&lt;UUID&gt; gruppo, List&lt;FileAllegato&gt; allegati) {
         /** Crea una copia immutabile della selezione e della lista degli allegati. */
-<span class="nc" id="L123">        public DatiComunicazione {</span>
-<span class="nc" id="L124">            gruppo = Set.copyOf(gruppo);</span>
-<span class="nc" id="L125">            allegati = List.copyOf(allegati);</span>
-<span class="nc" id="L126">        }</span>
+<span class="nc" id="L125">        public DatiComunicazione {</span>
+<span class="nc" id="L126">            gruppo = Set.copyOf(gruppo);</span>
+<span class="nc" id="L127">            allegati = List.copyOf(allegati);</span>
+<span class="nc" id="L128">        }</span>
     }
 
     /**
      * File allegato per l'invio o lo scaricamento.
+     * L'uguaglianza comprende il nome, il tipo MIME e i byte del file.
      *
      * @param nomeFile nome del file
      * @param tipoMime tipo MIME del contenuto
@@ -135,9 +138,9 @@ public interface ComunicazioniApi extends AvvisiOperativiApi, AvvisiAnnullamento
      */
     record FileAllegato(String nomeFile, String tipoMime, byte[] contenuto) {
         /** Conserva una copia dei byte ricevuti. */
-<span class="nc" id="L138">        public FileAllegato {</span>
-<span class="nc" id="L139">            contenuto = contenuto.clone();</span>
-<span class="nc" id="L140">        }</span>
+<span class="nc" id="L141">        public FileAllegato {</span>
+<span class="nc" id="L142">            contenuto = contenuto.clone();</span>
+<span class="nc" id="L143">        }</span>
 
         /**
          * Restituisce una copia dei byte del file.
@@ -146,7 +149,25 @@ public interface ComunicazioniApi extends AvvisiOperativiApi, AvvisiAnnullamento
          */
         @Override
         public byte[] contenuto() {
-<span class="nc" id="L149">            return contenuto.clone();</span>
+<span class="nc" id="L152">            return contenuto.clone();</span>
+        }
+
+        @Override
+        public boolean equals(Object altro) {
+<span class="nc bnc" id="L157" title="All 2 branches missed.">            return altro instanceof FileAllegato file &amp;&amp; Objects.equals(nomeFile, file.nomeFile)</span>
+<span class="nc bnc" id="L158" title="All 6 branches missed.">                    &amp;&amp; Objects.equals(tipoMime, file.tipoMime) &amp;&amp; Arrays.equals(contenuto, file.contenuto);</span>
+        }
+
+        @Override
+        public int hashCode() {
+<span class="nc" id="L163">            return Objects.hash(nomeFile, tipoMime, Arrays.hashCode(contenuto));</span>
+        }
+
+        /** Riporta i metadati e la dimensione del file. */
+        @Override
+        public String toString() {
+<span class="nc" id="L169">            return &quot;FileAllegato[nomeFile=&quot; + nomeFile + &quot;, tipoMime=&quot; + tipoMime</span>
+                    + &quot;, dimensioneByte=&quot; + contenuto.length + &quot;]&quot;;
         }
     }
 
@@ -158,7 +179,7 @@ public interface ComunicazioniApi extends AvvisiOperativiApi, AvvisiAnnullamento
      * @param tipoMime tipo MIME del contenuto
      * @param dimensioneByte dimensione in byte
      */
-<span class="nc" id="L161">    record Allegato(UUID id, String nomeFile, String tipoMime, long dimensioneByte) {}</span>
+<span class="nc" id="L182">    record Allegato(UUID id, String nomeFile, String tipoMime, long dimensioneByte) {}</span>
 
     /**
      * Dati di una comunicazione visibile al Banco o all'account destinatario.
@@ -173,9 +194,9 @@ public interface ComunicazioniApi extends AvvisiOperativiApi, AvvisiAnnullamento
     record Comunicazione(
             UUID id, String titolo, String testo, Instant inviataIl, List&lt;Allegato&gt; allegati, Instant confermataIl) {
         /** Crea una copia immutabile della lista degli allegati. */
-<span class="nc" id="L176">        public Comunicazione {</span>
-<span class="nc" id="L177">            allegati = List.copyOf(allegati);</span>
-<span class="nc" id="L178">        }</span>
+<span class="nc" id="L197">        public Comunicazione {</span>
+<span class="nc" id="L198">            allegati = List.copyOf(allegati);</span>
+<span class="nc" id="L199">        }</span>
     }
 
     /**
@@ -185,7 +206,7 @@ public interface ComunicazioniApi extends AvvisiOperativiApi, AvvisiAnnullamento
      * @param nomeVisualizzato nome dell'organizzazione o dell'operatore
      * @param confermataIl istante della prima conferma, oppure {@code null} in assenza di riscontro
      */
-<span class="fc" id="L188">    record Riscontro(UUID destinatarioId, String nomeVisualizzato, Instant confermataIl) {}</span>
+<span class="fc" id="L209">    record Riscontro(UUID destinatarioId, String nomeVisualizzato, Instant confermataIl) {}</span>
 
     /**
      * Avviso di un evento operativo con i riferimenti da usare nel modulo Richieste.
@@ -195,33 +216,36 @@ public interface ComunicazioniApi extends AvvisiOperativiApi, AvvisiAnnullamento
      * @param richiestaId riferimento alla richiesta
      * @param contattoId riferimento al contatto per gli avvisi di disponibilità, altrimenti {@code null}
      * @param registratoIl istante di registrazione dell'avviso
+     * @param nomeMisura misura della richiesta annullata, {@code null} per gli altri avvisi
+     * @param comuneCodice comune della richiesta annullata, {@code null} per gli altri avvisi
      */
-<span class="fc" id="L199">    record AvvisoOperativo(UUID id, TipoAvviso tipo, UUID richiestaId, UUID contattoId, Instant registratoIl) {}</span>
+<span class="fc" id="L222">    record AvvisoOperativo(UUID id, TipoAvviso tipo, UUID richiestaId, UUID contattoId, Instant registratoIl,</span>
+            String nomeMisura, String comuneCodice) {}
 
     /** Selezioni previste per una comunicazione del Banco. */
-<span class="fc" id="L202">    enum TipoDestinatari {</span>
+<span class="fc" id="L226">    enum TipoDestinatari {</span>
         /** Tutti gli account organizzativi OPT attivi. */
-<span class="fc" id="L204">        TUTTE_LE_OPT,</span>
+<span class="fc" id="L228">        TUTTE_LE_OPT,</span>
         /** Account organizzativi OPT selezionati dal Banco. */
-<span class="fc" id="L206">        GRUPPO_OPT,</span>
+<span class="fc" id="L230">        GRUPPO_OPT,</span>
         /** Tutti gli account personali degli operatori attivi. */
-<span class="fc" id="L208">        TUTTI_GLI_OPERATORI,</span>
+<span class="fc" id="L232">        TUTTI_GLI_OPERATORI,</span>
         /** Account personali degli operatori selezionati dal Banco. */
-<span class="fc" id="L210">        GRUPPO_OPERATORI</span>
+<span class="fc" id="L234">        GRUPPO_OPERATORI</span>
     }
 
     /** Eventi operativi della pratica comunicati nell'app. */
-<span class="fc" id="L214">    enum TipoAvviso {</span>
+<span class="fc" id="L238">    enum TipoAvviso {</span>
         /** Disponibilità da valutare per il contatto ricevuto. */
-<span class="fc" id="L216">        RICHIESTA_DISPONIBILITA,</span>
+<span class="fc" id="L240">        RICHIESTA_DISPONIBILITA,</span>
         /** Annullamento della richiesta. */
-<span class="fc" id="L218">        RICHIESTA_ANNULLATA,</span>
+<span class="fc" id="L242">        RICHIESTA_ANNULLATA,</span>
         /** Avviso previsto quando il Banco ritira il contatto di disponibilità. */
-<span class="fc" id="L220">        CONTATTO_RITIRATO,</span>
+<span class="fc" id="L244">        CONTATTO_RITIRATO,</span>
         /** Avviso previsto quando il destinatario risponde a un contatto ritirato. */
-<span class="fc" id="L222">        RISPOSTA_TARDIVA,</span>
+<span class="fc" id="L246">        RISPOSTA_TARDIVA,</span>
         /** Avviso previsto quando una proposta di appuntamento è disponibile nella pratica. */
-<span class="fc" id="L224">        PROPOSTA_APPUNTAMENTO</span>
+<span class="fc" id="L248">        PROPOSTA_APPUNTAMENTO</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

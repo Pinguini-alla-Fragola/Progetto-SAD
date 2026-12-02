@@ -61,7 +61,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(java.util.UUID,it.unina.picus.utenze.api.UtenzeApi.RuoloUtente)" tabindex="0">PrincipalePicus(UUID, UtenzeApi.RuoloUtente)</a></li>
+<li><a href="#%3Cinit%3E(java.util.UUID,it.unina.picus.utenze.api.UtenzeApi.RuoloUtente,long)" tabindex="0">PrincipalePicus(UUID, UtenzeApi.RuoloUtente, long)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -72,6 +72,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#equals(java.lang.Object)" tabindex="0">equals(Object)</a></li>
 <li><a href="#accountId()" tabindex="0">accountId()</a></li>
 <li><a href="#ruolo()" tabindex="0">ruolo()</a></li>
+<li><a href="#versioneCredenziali()" tabindex="0">versioneCredenziali()</a></li>
 </ol>
 </li>
 </ol>
@@ -93,10 +94,11 @@ loadScripts(document, 'script');</script>
 </dl>
 <hr>
 <div class="horizontal-scroll">
-<div class="type-signature"><span class="modifiers">record </span><span class="element-name type-name-label">PrincipalePicus</span>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId, <a href="../api/UtenzeApi.RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">UtenzeApi.RuoloUtente</a>&nbsp;ruolo)
+<div class="type-signature"><span class="modifiers">record </span><span class="element-name type-name-label">PrincipalePicus</span>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId, <a href="../api/UtenzeApi.RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">UtenzeApi.RuoloUtente</a>&nbsp;ruolo, long&nbsp;versioneCredenziali)
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html" title="class or interface in java.lang" class="external-link">Record</a>
 implements <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/security/Principal.html" title="class or interface in java.security" class="external-link">Principal</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/Serializable.html" title="class or interface in java.io" class="external-link">Serializable</a></span></div>
-<div class="block">Identità conservata nella sessione HTTP: solo ID e ruolo, nessun dato personale né credenziale.</div>
+<div class="block">Identità conservata nella sessione HTTP: ID, ruolo e versione delle credenziali all'accesso, nessun dato
+personale né credenziale. Un cambio di password incrementa la versione e chiude le sessioni precedenti.</div>
 </div>
 </section>
 <section class="summary">
@@ -109,8 +111,9 @@ implements <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(java.util.UUID,it.unina.picus.utenze.api.UtenzeApi.RuoloUtente)" class="member-name-link">PrincipalePicus</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId,
- <a href="../api/UtenzeApi.RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">UtenzeApi.RuoloUtente</a>&nbsp;ruolo)</code></div>
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(java.util.UUID,it.unina.picus.utenze.api.UtenzeApi.RuoloUtente,long)" class="member-name-link">PrincipalePicus</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId,
+ <a href="../api/UtenzeApi.RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">UtenzeApi.RuoloUtente</a>&nbsp;ruolo,
+ long&nbsp;versioneCredenziali)</code></div>
 <div class="col-last even-row-color">
 <div class="block">Creates an instance of a <code>PrincipalePicus</code> record class.</div>
 </div>
@@ -156,6 +159,11 @@ implements <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns a string representation of this record class.</div>
 </div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>long</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#versioneCredenziali()" class="member-name-link">versioneCredenziali</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns the value of the <code>versioneCredenziali</code> record component.</div>
+</div>
 </div>
 </div>
 </div>
@@ -177,16 +185,18 @@ implements <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(java.util.UUID,it.unina.picus.utenze.api.UtenzeApi.RuoloUtente)">
+<section class="detail" id="&lt;init&gt;(java.util.UUID,it.unina.picus.utenze.api.UtenzeApi.RuoloUtente,long)">
 <h3>PrincipalePicus</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="element-name">PrincipalePicus</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId,
- <a href="../api/UtenzeApi.RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">UtenzeApi.RuoloUtente</a>&nbsp;ruolo)</span></div>
+ <a href="../api/UtenzeApi.RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">UtenzeApi.RuoloUtente</a>&nbsp;ruolo,
+ long&nbsp;versioneCredenziali)</span></div>
 <div class="block">Creates an instance of a <code>PrincipalePicus</code> record class.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>accountId</code> - the value for the <code>accountId</code> record component</dd>
 <dd><code>ruolo</code> - the value for the <code>ruolo</code> record component</dd>
+<dd><code>versioneCredenziali</code> - the value for the <code>versioneCredenziali</code> record component</dd>
 </dl>
 </div>
 </section>
@@ -250,7 +260,7 @@ implements <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base
 <h3>equals</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public final</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">equals</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&nbsp;o)</span></div>
-<div class="block">Indicates whether some other object is "equal to" this one. The objects are equal if the other object is of the same class and if all the record components are equal. All components in this record class are compared with <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Objects.html#equals(java.lang.Object,java.lang.Object)" title="class or interface in java.util" class="external-link"><code>Objects::equals(Object,Object)</code></a>.</div>
+<div class="block">Indicates whether some other object is "equal to" this one. The objects are equal if the other object is of the same class and if all the record components are equal. Reference components are compared with <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Objects.html#equals(java.lang.Object,java.lang.Object)" title="class or interface in java.util" class="external-link"><code>Objects::equals(Object,Object)</code></a>; primitive components are compared with the <code>compare</code> method from their corresponding wrapper classes.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
 <dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/security/Principal.html#equals(java.lang.Object)" title="class or interface in java.security" class="external-link">equals</a></code>&nbsp;in interface&nbsp;<code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/security/Principal.html" title="class or interface in java.security" class="external-link">Principal</a></code></dd>
@@ -286,6 +296,19 @@ implements <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>the value of the <code>ruolo</code> record component</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="versioneCredenziali()">
+<h3>versioneCredenziali</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">long</span>&nbsp;<span class="element-name">versioneCredenziali</span>()</div>
+<div class="block">Returns the value of the <code>versioneCredenziali</code> record component.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>the value of the <code>versioneCredenziali</code> record component</dd>
 </dl>
 </div>
 </section>

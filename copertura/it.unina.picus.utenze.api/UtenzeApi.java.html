@@ -29,12 +29,51 @@ public interface UtenzeApi {
     Optional&lt;IdentitaAutenticata&gt; verificaAccountSessione(UUID accountId);
 
     /**
+     * Verifica le credenziali e restituisce anche la versione delle credenziali con cui si apre la sessione.
+     *
+     * @param email indirizzo presentato per l'accesso
+     * @param password credenziale da verificare
+     * @return accesso verificato oppure vuoto per credenziali errate o account non attivo
+     */
+    default Optional&lt;AccessoVerificato&gt; verificaAccesso(String email, String password) {
+<span class="fc" id="L39">        return verificaCredenziali(email, password).map(identita -&gt; new AccessoVerificato(identita, 0));</span>
+    }
+
+    /**
+     * Conferma una sessione solo se l'account è attivo e la password non è cambiata dopo l'accesso.
+     *
+     * @param accountId identificativo ricavato dal server dalla sessione, dopo la sua verifica
+     * @param versioneCredenziali versione delle credenziali registrata all'apertura della sessione
+     * @return identità corrente oppure vuoto se l'account non è attivo o la password è cambiata
+     */
+    default Optional&lt;IdentitaAutenticata&gt; verificaAccountSessione(UUID accountId, long versioneCredenziali) {
+<span class="nc" id="L50">        return verificaAccountSessione(accountId);</span>
+    }
+
+    /**
+     * Esito di un accesso riuscito.
+     *
+     * @param identita identità verificata
+     * @param versioneCredenziali versione delle credenziali al momento dell'accesso
+     */
+<span class="fc" id="L59">    record AccessoVerificato(IdentitaAutenticata identita, long versioneCredenziali) {}</span>
+
+    /**
      * Cerca i dati minimi di un account anche per visualizzare un riferimento storico.
      *
      * @param accountId identificativo dell'account da consultare
      * @return account sintetico, oppure vuoto se l'identificativo è sconosciuto
      */
     Optional&lt;AccountSintetico&gt; cercaAccount(UUID accountId);
+
+    /**
+     * Legge l'anagrafica dell'OPT attiva associata all'identità autenticata.
+     * @param identita identità ricavata dal server, senza identificativi forniti dal client
+     * @return profilo dell'organizzazione corrente, se disponibile
+     */
+    default Optional&lt;ProfiloOrganizzazione&gt; consultaPropriaOpt(IdentitaAutenticata identita) {
+<span class="nc" id="L75">        return Optional.empty();</span>
+    }
 
     /**
      * Elenca gli account attivi di un ruolo per risolvere una selezione di destinatari.
@@ -58,6 +97,17 @@ public interface UtenzeApi {
      * @return soli profili OPT attivi trovati, eventualmente nessuno
      */
     List&lt;ProfiloErogatore&gt; elencoOptAttive(Set&lt;UUID&gt; accountIds);
+
+    /**
+     * Legge in blocco i profili delle OPT attive della selezione con sede in uno dei comuni indicati.
+     *
+     * @param accountIds selezione di account organizzativi
+     * @param comuni codici canonici dei comuni ammessi
+     * @return soli profili OPT attivi con sede nei comuni indicati
+     */
+    default List&lt;ProfiloErogatore&gt; elencoOptAttiveNeiComuni(Set&lt;UUID&gt; accountIds, Set&lt;String&gt; comuni) {
+<span class="nc" id="L109">        return elencoOptAttive(accountIds).stream().filter(p -&gt; comuni.contains(p.comuneCodice())).toList();</span>
+    }
 
     /**
      * Elenca gli account di un ruolo per la gestione amministrativa del Banco, in qualsiasi stato.
@@ -105,13 +155,29 @@ public interface UtenzeApi {
     List&lt;ProfiloErogatore&gt; elencoOperatoriAttiviPerMisura(long misuraId);
 
     /**
+     * Elenca gli operatori attivi compatibili con la misura che operano in uno dei comuni indicati,
+     * più i centri PICUS quando richiesto.
+     *
+     * @param misuraId identificativo della misura di Catalogo
+     * @param comuni codici canonici dei comuni ammessi
+     * @param includiCentriPicus include i centri PICUS indipendentemente dal comune
+     * @return profili compatibili, eventualmente nessuno
+     */
+    default List&lt;ProfiloErogatore&gt; elencoOperatoriAttiviPerMisura(
+            long misuraId, Set&lt;String&gt; comuni, boolean includiCentriPicus) {
+<span class="nc" id="L168">        return elencoOperatoriAttiviPerMisura(misuraId).stream()</span>
+<span class="nc bnc" id="L169" title="All 6 branches missed.">                .filter(p -&gt; comuni.contains(p.comuneCodice()) || (includiCentriPicus &amp;&amp; p.centroPicus()))</span>
+<span class="nc" id="L170">                .toList();</span>
+    }
+
+    /**
      * Identità di chi esegue un caso d'uso. Il server la ricava dall'autenticazione o dalla sessione
      * verificata. Il client può identificare una risorsa, mentre l'attore è stabilito dal server.
      *
      * @param accountId identificativo dell'account autenticato
      * @param ruolo ruolo verificato
      */
-<span class="fc" id="L114">    record IdentitaAutenticata(UUID accountId, RuoloUtente ruolo) {}</span>
+<span class="fc" id="L180">    record IdentitaAutenticata(UUID accountId, RuoloUtente ruolo) {}</span>
 
     /**
      * Riferimento minimo a un account, utilizzabile nelle selezioni e negli storici.
@@ -121,7 +187,16 @@ public interface UtenzeApi {
      * @param ruolo ruolo dell'account
      * @param stato stato corrente dell'utenza
      */
-<span class="fc" id="L124">    record AccountSintetico(UUID id, String nomeVisualizzato, RuoloUtente ruolo, StatoUtenza stato) {}</span>
+<span class="fc" id="L190">    record AccountSintetico(UUID id, String nomeVisualizzato, RuoloUtente ruolo, StatoUtenza stato) {}</span>
+
+    /**
+     * Anagrafica visibile alla sola OPT titolare nella propria area di lavoro.
+     * @param email indirizzo istituzionale di accesso
+     * @param codiceStruttura identificativo dell'organizzazione
+     * @param comuneCodice comune della sede
+     * @param codiceFiscale codice fiscale dell'organizzazione, se registrato
+     */
+<span class="fc" id="L199">    record ProfiloOrganizzazione(String email, String codiceStruttura, String comuneCodice, String codiceFiscale) {}</span>
 
     /**
      * Dati di un account per le operazioni amministrative del Banco.
@@ -134,7 +209,7 @@ public interface UtenzeApi {
      * @param ruolo ruolo dell'account
      * @param stato stato corrente dell'utenza
      */
-<span class="fc" id="L137">    record AccountAmministrativo(</span>
+<span class="fc" id="L212">    record AccountAmministrativo(</span>
             UUID id,
             String nomeVisualizzato,
             String email,
@@ -153,37 +228,37 @@ public interface UtenzeApi {
      * @param comuneCodice comune dell'OPT o territorio di riferimento dell'operatore
      * @param centroPicus indica l'appartenenza di un operatore al Centro PICUS
      */
-<span class="fc" id="L156">    record ProfiloErogatore(</span>
+<span class="fc" id="L231">    record ProfiloErogatore(</span>
             UUID accountId, String nomeVisualizzato, TipoErogatore tipo, String comuneCodice, boolean centroPicus) {}
 
     /** Ruoli di accesso a PICUS. */
-<span class="fc" id="L160">    enum RuoloUtente {</span>
+<span class="fc" id="L235">    enum RuoloUtente {</span>
         /** Account di coordinamento del Banco. */
-<span class="fc" id="L162">        BANCO,</span>
+<span class="fc" id="L237">        BANCO,</span>
         /** Account unico dell'organizzazione partner territoriale. */
-<span class="fc" id="L164">        OPT,</span>
+<span class="fc" id="L239">        OPT,</span>
         /** Account personale di un operatore interno o esterno pagato dal Banco. */
-<span class="fc" id="L166">        OPERATORE</span>
+<span class="fc" id="L241">        OPERATORE</span>
     }
 
     /** Stati di abilitazione dell'account, allineati alla persistenza di Utenze. */
-<span class="fc" id="L170">    enum StatoUtenza {</span>
+<span class="fc" id="L245">    enum StatoUtenza {</span>
         /** Utenza creata che deve ancora essere attivata. */
-<span class="fc" id="L172">        IN_ATTESA_DI_ATTIVAZIONE,</span>
+<span class="fc" id="L247">        IN_ATTESA_DI_ATTIVAZIONE,</span>
         /** Utenza abilitata all'accesso. */
-<span class="fc" id="L174">        ATTIVO,</span>
+<span class="fc" id="L249">        ATTIVO,</span>
         /** Utenza il cui accesso è stato revocato. */
-<span class="fc" id="L176">        REVOCATO</span>
+<span class="fc" id="L251">        REVOCATO</span>
     }
 
     /** Tipologie di erogatore rilevanti per la ricerca del Banco. */
-<span class="fc" id="L180">    enum TipoErogatore {</span>
+<span class="fc" id="L255">    enum TipoErogatore {</span>
         /** OPT, anche quando si avvale di un professionista. */
-<span class="fc" id="L182">        OPT,</span>
+<span class="fc" id="L257">        OPT,</span>
         /** Operatore interno del Banco. */
-<span class="fc" id="L184">        INTERNO_BANCO,</span>
+<span class="fc" id="L259">        INTERNO_BANCO,</span>
         /** Operatore esterno pagato dal Banco. */
-<span class="fc" id="L186">        ESTERNO_PAGATO_BANCO</span>
+<span class="fc" id="L261">        ESTERNO_PAGATO_BANCO</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

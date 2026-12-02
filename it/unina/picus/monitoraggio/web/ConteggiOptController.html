@@ -67,7 +67,7 @@ loadScripts(document, 'script');</script>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#categorieAttive()" tabindex="0">categorieAttive()</a></li>
+<li><a href="#categorieAttive(java.lang.Integer,java.lang.Integer)" tabindex="0">categorieAttive(Integer, Integer)</a></li>
 <li><a href="#registraConteggi(java.util.Map,it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" tabindex="0">registraConteggi(Map, UtenzeApi.IdentitaAutenticata)</a></li>
 <li><a href="#consultaConteggi(java.util.UUID,int,int,java.lang.Integer,java.lang.Integer,it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" tabindex="0">consultaConteggi(UUID, int, int, Integer, Integer, UtenzeApi.IdentitaAutenticata)</a></li>
 </ol>
@@ -139,8 +139,11 @@ loadScripts(document, 'script');</script>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../api/ConteggiOptApi.CategoriaVoce.html" title="class in it.unina.picus.monitoraggio.api">ConteggiOptApi.CategoriaVoce</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#categorieAttive()" class="member-name-link">categorieAttive</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#categorieAttive(java.lang.Integer,java.lang.Integer)" class="member-name-link">categorieAttive</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;anno,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;trimestre)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Legge le categorie del periodo o l'elenco attivo per i chiamanti senza periodo.</div>
+</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="ConteggiOptController.ConteggioJson.html" title="class in it.unina.picus.monitoraggio.web">ConteggiOptController.ConteggioJson</a>&gt;</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#consultaConteggi(java.util.UUID,int,int,java.lang.Integer,java.lang.Integer,it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" class="member-name-link">consultaConteggi</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;optId,
  int&nbsp;anno,
@@ -190,11 +193,15 @@ loadScripts(document, 'script');</script>
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="categorieAttive()">
+<section class="detail" id="categorieAttive(java.lang.Integer,java.lang.Integer)">
 <h3>categorieAttive</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@GetMapping("/categorie")
-</span><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../api/ConteggiOptApi.CategoriaVoce.html" title="class in it.unina.picus.monitoraggio.api">ConteggiOptApi.CategoriaVoce</a>&gt;</span>&nbsp;<span class="element-name">categorieAttive</span>()</div>
+</span><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../api/ConteggiOptApi.CategoriaVoce.html" title="class in it.unina.picus.monitoraggio.api">ConteggiOptApi.CategoriaVoce</a>&gt;</span>&nbsp;<span class="element-name">categorieAttive</span><wbr><span class="parameters">(@RequestParam(required=false)
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;anno,
+ @RequestParam(required=false)
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;trimestre)</span></div>
+<div class="block">Legge le categorie del periodo o l'elenco attivo per i chiamanti senza periodo.</div>
 </div>
 </section>
 </li>

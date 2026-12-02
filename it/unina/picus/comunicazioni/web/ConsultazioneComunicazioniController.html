@@ -67,7 +67,7 @@ loadScripts(document, 'script');</script>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#inviate(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.lang.String,java.lang.String,java.lang.String,java.lang.String)" tabindex="0">inviate(UtenzeApi.IdentitaAutenticata, String, String, String, String)</a></li>
+<li><a href="#inviate(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String)" tabindex="0">inviate(UtenzeApi.IdentitaAutenticata, String, String, String, String, String)</a></li>
 <li><a href="#ricevute(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String)" tabindex="0">ricevute(UtenzeApi.IdentitaAutenticata, String, String, String, String, String)</a></li>
 <li><a href="#consulta(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)" tabindex="0">consulta(UtenzeApi.IdentitaAutenticata, UUID)</a></li>
 <li><a href="#riscontri(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)" tabindex="0">riscontri(UtenzeApi.IdentitaAutenticata, UUID)</a></li>
@@ -154,10 +154,11 @@ suoi allegati a chi ha il permesso di vederli.</div>
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="ConsultazioneComunicazioniController.PaginaJson.html" title="class in it.unina.picus.comunicazioni.web">ConsultazioneComunicazioniController.PaginaJson</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#inviate(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.lang.String,java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">inviate</a><wbr>(<a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#inviate(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">inviate</a><wbr>(<a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;testo,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;destinatari,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;allegati,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;genere,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;pagina)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Pagina delle comunicazioni inviate.</div>
@@ -218,7 +219,7 @@ suoi allegati a chi ha il permesso di vederli.</div>
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="inviate(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.lang.String,java.lang.String,java.lang.String,java.lang.String)">
+<section class="detail" id="inviate(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String)">
 <h3>inviate</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@GetMapping("/inviate")
@@ -229,6 +230,8 @@ suoi allegati a chi ha il permesso di vederli.</div>
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;destinatari,
  @RequestParam(required=false)
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;allegati,
+ @RequestParam(required=false)
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;genere,
  @RequestParam(required=false)
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;pagina)</span></div>
 <div class="block">Pagina delle comunicazioni inviate. Ricerca e filtri valgono su tutto lo storico: ogni parametro è

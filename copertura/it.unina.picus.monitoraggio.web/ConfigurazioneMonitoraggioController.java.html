@@ -1,0 +1,231 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ConfigurazioneMonitoraggioController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.monitoraggio.web</a> &gt; <span class="el_source">ConfigurazioneMonitoraggioController.java</span></div><h1>ConfigurazioneMonitoraggioController.java</h1><pre class="source lang-java linenums">package it.unina.picus.monitoraggio.web;
+
+import it.unina.picus.monitoraggio.api.DatiConteggiNonValidiException;
+import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
+import it.unina.picus.monitoraggio.interno.applicazione.ConfigurazioneOptService;
+import it.unina.picus.monitoraggio.interno.applicazione.ConfigurazioneOptService.PianoCategorie;
+import it.unina.picus.monitoraggio.interno.applicazione.ConfigurazioneOptService.StatoCorrezioniOpt;
+import it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio;
+import it.unina.picus.monitoraggio.interno.dominio.TracciatoSchedaOperatore;
+import it.unina.picus.monitoraggio.interno.dominio.VersioneCategorie;
+import it.unina.picus.monitoraggio.interno.dominio.VoceCategoriaVersione;
+import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
+import org.springframework.context.annotation.Profile;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.text.Normalizer;
+import java.time.Instant;
+import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Endpoint HTTP riservati al Banco per la configurazione del monitoraggio (#172, #246, #41):
+ * - abilitazione e scadenza delle correzioni dei conteggi OPT;
+ * - ciclo di bozze e pubblicazione per trimestre delle categorie di tracciato (TM-OPT-01 e TM-OP-01).
+ */
+@RestController
+@Profile(&quot;!skeleton&quot;)
+@RequestMapping(value = &quot;/api/monitoraggio&quot;, produces = MediaType.APPLICATION_JSON_VALUE)
+class ConfigurazioneMonitoraggioController {
+
+    private static final int MAX_DESCRIZIONE = 255;
+    private static final int MAX_DEFINIZIONE = 1000;
+
+    private final ConfigurazioneOptService configurazione;
+
+<span class="fc" id="L52">    ConfigurazioneMonitoraggioController(ConfigurazioneOptService configurazione) {</span>
+<span class="fc" id="L53">        this.configurazione = configurazione;</span>
+<span class="fc" id="L54">    }</span>
+
+    @GetMapping(&quot;/configurazione-opt&quot;)
+    StatoCorrezioniOpt leggiCorrezioni(IdentitaAutenticata attore) {
+<span class="fc" id="L58">        return configurazione.leggiConfigurazioneCorrezioni(attore);</span>
+    }
+
+    @PutMapping(value = &quot;/configurazione-opt&quot;, consumes = MediaType.APPLICATION_JSON_VALUE)
+    StatoCorrezioniOpt aggiornaCorrezioni(@RequestBody Map&lt;String, Object&gt; corpo, IdentitaAutenticata attore) {
+<span class="pc bpc" id="L63" title="1 of 4 branches missed.">        if (corpo == null || !(corpo.get(&quot;correzioniAbilitate&quot;) instanceof Boolean abilitate)) {</span>
+<span class="fc" id="L64">            throw new DatiConteggiNonValidiException(</span>
+                &quot;Indica se le correzioni sono abilitate.&quot;,
+<span class="fc" id="L66">                Map.of(&quot;correzioniAbilitate&quot;, &quot;Campo booleano obbligatorio.&quot;));</span>
+        }
+<span class="fc" id="L68">        Instant scadenza = null;</span>
+<span class="fc" id="L69">        Object scadenzaObj = corpo.get(&quot;scadenzaCorrezioni&quot;);</span>
+<span class="fc bfc" id="L70" title="All 2 branches covered.">        if (scadenzaObj != null) {</span>
+<span class="fc bfc" id="L71" title="All 4 branches covered.">            if (!(scadenzaObj instanceof String testo) || testo.isBlank()) {</span>
+<span class="fc" id="L72">                throw new DatiConteggiNonValidiException(</span>
+                    &quot;Formato scadenza non valido.&quot;,
+<span class="fc" id="L74">                    Map.of(&quot;scadenzaCorrezioni&quot;, &quot;Usa un timestamp ISO-8601 valido oppure null.&quot;));</span>
+            }
+            try {
+<span class="fc" id="L77">                scadenza = Instant.parse(testo.trim());</span>
+<span class="fc" id="L78">            } catch (DateTimeParseException ex) {</span>
+<span class="fc" id="L79">                throw new DatiConteggiNonValidiException(</span>
+                    &quot;Formato scadenza non valido.&quot;,
+<span class="fc" id="L81">                    Map.of(&quot;scadenzaCorrezioni&quot;, &quot;Usa un timestamp ISO-8601 valido.&quot;));</span>
+<span class="fc" id="L82">            }</span>
+        }
+<span class="fc" id="L84">        return configurazione.aggiornaConfigurazioneCorrezioni(attore, abilitate, scadenza);</span>
+    }
+
+    @GetMapping(&quot;/tracciati/{tracciato}/configurazioni&quot;)
+    PianoCategorie leggiPianoCategorie(@PathVariable String tracciato, IdentitaAutenticata attore) {
+<span class="fc" id="L89">        return configurazione.leggiPianoCategorie(attore, TracciatoMonitoraggio.daCodice(tracciato));</span>
+    }
+
+    @GetMapping(&quot;/tracciati/{tracciato}/versioni&quot;)
+    List&lt;VersioneCategorie&gt; elencaVersioni(@PathVariable String tracciato, IdentitaAutenticata attore) {
+<span class="fc" id="L94">        return configurazione.elencaVersioni(attore, TracciatoMonitoraggio.daCodice(tracciato));</span>
+    }
+
+    @GetMapping(&quot;/tracciati/{tracciato}/versioni/{versioneId}&quot;)
+    VersioneCategorie trovaVersione(@PathVariable String tracciato, @PathVariable UUID versioneId,
+            IdentitaAutenticata attore) {
+<span class="fc" id="L100">        return configurazione.trovaVersione(attore, TracciatoMonitoraggio.daCodice(tracciato), versioneId);</span>
+    }
+
+    @PostMapping(value = &quot;/tracciati/{tracciato}/bozze&quot;, consumes = MediaType.APPLICATION_JSON_VALUE)
+    ResponseEntity&lt;VersioneCategorie&gt; creaBozza(
+        @PathVariable String tracciato,
+        @RequestBody BozzaJson corpo,
+        IdentitaAutenticata attore) {
+<span class="fc" id="L108">        TracciatoMonitoraggio t = TracciatoMonitoraggio.daCodice(tracciato);</span>
+<span class="pc bpc" id="L109" title="1 of 2 branches missed.">        if (corpo == null) {</span>
+<span class="nc" id="L110">            throw new DatiConteggiNonValidiException(&quot;Corpo della richiesta obbligatorio.&quot;, Map.of());</span>
+        }
+<span class="fc" id="L112">        VersioneCategorie creata = configurazione.creaBozza(</span>
+<span class="fc" id="L113">            attore, t, corpo.codiceVersione(), corpo.descrizione(), mappaVoci(corpo.voci()));</span>
+<span class="fc" id="L114">        return ResponseEntity.status(HttpStatus.CREATED).body(creata);</span>
+    }
+
+    @PutMapping(value = &quot;/tracciati/{tracciato}/bozze/{versioneId}&quot;, consumes = MediaType.APPLICATION_JSON_VALUE)
+    VersioneCategorie aggiornaBozza(
+        @PathVariable String tracciato,
+        @PathVariable UUID versioneId,
+        @RequestBody AggiornaBozzaJson corpo,
+        IdentitaAutenticata attore) {
+<span class="fc" id="L123">        TracciatoMonitoraggio t = TracciatoMonitoraggio.daCodice(tracciato);</span>
+<span class="pc bpc" id="L124" title="1 of 2 branches missed.">        if (corpo == null) {</span>
+<span class="nc" id="L125">            throw new DatiConteggiNonValidiException(&quot;Corpo della richiesta obbligatorio.&quot;, Map.of());</span>
+        }
+<span class="fc" id="L127">        return configurazione.aggiornaBozza(</span>
+<span class="fc" id="L128">            attore, t, versioneId, corpo.versioneRecord(), corpo.descrizione(), mappaVoci(corpo.voci()));</span>
+    }
+
+    @PostMapping(value = &quot;/tracciati/{tracciato}/versioni/{versioneId}/pubblica&quot;, consumes = MediaType.APPLICATION_JSON_VALUE)
+    VersioneCategorie pubblicaVersione(
+        @PathVariable String tracciato,
+        @PathVariable UUID versioneId,
+        @RequestBody(required = false) PubblicaVersioneJson corpo,
+        IdentitaAutenticata attore) {
+<span class="fc" id="L137">        TracciatoMonitoraggio t = TracciatoMonitoraggio.daCodice(tracciato);</span>
+<span class="fc bfc" id="L138" title="All 6 branches covered.">        if (corpo == null || corpo.anno() == null || corpo.trimestre() == null) {</span>
+<span class="fc" id="L139">            throw new DatiConteggiNonValidiException(</span>
+                &quot;Indica sia anno sia trimestre di destinazione.&quot;,
+<span class="fc" id="L141">                Map.of(&quot;trimestre&quot;, &quot;Anno e trimestre sono obbligatori per la pubblicazione.&quot;));</span>
+        }
+<span class="pc bpc" id="L143" title="1 of 4 branches missed.">        if (corpo.trimestre() &lt; 1 || corpo.trimestre() &gt; 4) {</span>
+<span class="fc" id="L144">            throw new DatiConteggiNonValidiException(</span>
+                &quot;Trimestre di destinazione non valido.&quot;,
+<span class="fc" id="L146">                Map.of(&quot;trimestre&quot;, &quot;Il trimestre deve essere compreso tra 1 e 4.&quot;));</span>
+        }
+<span class="fc bfc" id="L148" title="All 2 branches covered.">        if (corpo.anno() &lt; 1) {</span>
+<span class="fc" id="L149">            throw new DatiConteggiNonValidiException(</span>
+<span class="fc" id="L150">                &quot;Anno di destinazione non valido.&quot;, Map.of(&quot;anno&quot;, &quot;Indica un anno valido.&quot;));</span>
+        }
+<span class="fc" id="L152">        Trimestre trimestre = new Trimestre(corpo.anno(), corpo.trimestre());</span>
+<span class="fc" id="L153">        return configurazione.pubblicaVersione(attore, t, versioneId, trimestre, corpo.versioneRecord());</span>
+    }
+
+    private static List&lt;VoceCategoriaVersione&gt; mappaVoci(List&lt;VoceBozzaJson&gt; vociJson) {
+<span class="fc bfc" id="L157" title="All 2 branches covered.">        if (vociJson == null) {</span>
+<span class="fc" id="L158">            return List.of();</span>
+        }
+<span class="fc" id="L160">        Map&lt;String, String&gt; errori = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L161" title="All 2 branches covered.">        for (int i = 0; i &lt; vociJson.size(); i++) {</span>
+<span class="fc" id="L162">            validaVoce(vociJson.get(i), &quot;voci[&quot; + i + &quot;]&quot;, errori);</span>
+        }
+<span class="fc bfc" id="L164" title="All 2 branches covered.">        if (!errori.isEmpty()) {</span>
+<span class="fc" id="L165">            throw new DatiConteggiNonValidiException(&quot;Dati della versione categorie non validi.&quot;, errori);</span>
+        }
+<span class="fc" id="L167">        Set&lt;String&gt; codiciUsati = new HashSet&lt;&gt;();</span>
+<span class="fc bfc" id="L168" title="All 2 branches covered.">        for (VoceBozzaJson voce : vociJson) {</span>
+<span class="pc bpc" id="L169" title="1 of 4 branches missed.">            if (voce.codice() != null &amp;&amp; !voce.codice().isBlank()) codiciUsati.add(voce.codice());</span>
+<span class="fc" id="L170">        }</span>
+<span class="fc" id="L171">        List&lt;VoceCategoriaVersione&gt; risultato = new ArrayList&lt;&gt;(vociJson.size());</span>
+<span class="fc bfc" id="L172" title="All 2 branches covered.">        for (int i = 0; i &lt; vociJson.size(); i++) {</span>
+<span class="fc" id="L173">            VoceBozzaJson v = vociJson.get(i);</span>
+<span class="pc bpc" id="L174" title="1 of 4 branches missed.">            String definizione = (v.definizione() == null || v.definizione().trim().isBlank())</span>
+<span class="fc" id="L175">                ? v.descrizione()</span>
+<span class="fc" id="L176">                : v.definizione();</span>
+<span class="fc bfc" id="L177" title="All 2 branches covered.">            int ordine = v.ordine() != null ? v.ordine() : i;</span>
+<span class="pc bpc" id="L178" title="1 of 4 branches missed.">            String codice = v.codice() == null || v.codice().isBlank()</span>
+<span class="fc" id="L179">                    ? generaCodiceCategoria(v.descrizione(), codiciUsati)</span>
+<span class="fc" id="L180">                    : v.codice();</span>
+<span class="fc" id="L181">            risultato.add(new VoceCategoriaVersione(codice, v.descrizione(), definizione, ordine));</span>
+        }
+<span class="fc" id="L183">        return List.copyOf(risultato);</span>
+    }
+
+    private static String generaCodiceCategoria(String nome, Set&lt;String&gt; codiciUsati) {
+<span class="fc" id="L187">        String base = Normalizer.normalize(nome, Normalizer.Form.NFD)</span>
+<span class="fc" id="L188">                .replaceAll(&quot;\\p{M}+&quot;, &quot;&quot;)</span>
+<span class="fc" id="L189">                .toUpperCase(Locale.ROOT)</span>
+<span class="fc" id="L190">                .replaceAll(&quot;[^A-Z0-9]+&quot;, &quot;_&quot;)</span>
+<span class="fc" id="L191">                .replaceAll(&quot;(^_)|(_$)&quot;, &quot;&quot;);</span>
+<span class="pc bpc" id="L192" title="1 of 2 branches missed.">        if (base.isEmpty()) base = &quot;CATEGORIA&quot;;</span>
+<span class="pc bpc" id="L193" title="1 of 2 branches missed.">        if (base.length() &gt; 48) base = base.substring(0, 48);</span>
+        String candidato;
+        do {
+            // Una categoria nuova non deve riusare per errore il codice di una voce storica.
+<span class="fc" id="L197">            candidato = base + &quot;_&quot; + UUID.randomUUID().toString().replace(&quot;-&quot;, &quot;&quot;).substring(0, 12);</span>
+<span class="pc bpc" id="L198" title="1 of 2 branches missed.">        } while (!codiciUsati.add(candidato));</span>
+<span class="fc" id="L199">        return candidato;</span>
+    }
+
+    /** Controlla la voce prima di costruire il record, così ogni errore indica la riga e il campo da correggere. */
+    private static void validaVoce(VoceBozzaJson v, String prefisso, Map&lt;String, String&gt; errori) {
+<span class="fc bfc" id="L204" title="All 2 branches covered.">        if (v == null) {</span>
+<span class="fc" id="L205">            errori.put(prefisso, &quot;Oggetto categoria obbligatorio.&quot;);</span>
+<span class="fc" id="L206">            return;</span>
+        }
+<span class="pc bpc" id="L208" title="1 of 6 branches missed.">        if (v.codice() != null &amp;&amp; !v.codice().isBlank() &amp;&amp; !TracciatoSchedaOperatore.codiceCategoriaValido(v.codice())) {</span>
+<span class="fc" id="L209">            errori.put(prefisso + &quot;.codice&quot;, &quot;Codice categoria non valido.&quot;);</span>
+        }
+<span class="pc bpc" id="L211" title="2 of 6 branches missed.">        if (v.descrizione() == null || v.descrizione().trim().isEmpty() || v.descrizione().trim().length() &gt; MAX_DESCRIZIONE) {</span>
+<span class="fc" id="L212">            errori.put(prefisso + &quot;.descrizione&quot;, &quot;Descrizione della categoria obbligatoria (max 255 caratteri).&quot;);</span>
+        }
+<span class="pc bpc" id="L214" title="1 of 4 branches missed.">        if (v.definizione() != null &amp;&amp; !v.definizione().trim().isBlank()</span>
+<span class="fc bfc" id="L215" title="All 2 branches covered.">                &amp;&amp; v.definizione().trim().length() &gt; MAX_DEFINIZIONE) {</span>
+<span class="fc" id="L216">            errori.put(prefisso + &quot;.definizione&quot;, &quot;Definizione operativa troppo lunga (max 1000 caratteri).&quot;);</span>
+        }
+<span class="fc bfc" id="L218" title="All 4 branches covered.">        if (v.ordine() != null &amp;&amp; v.ordine() &lt; 0) {</span>
+<span class="fc" id="L219">            errori.put(prefisso + &quot;.ordine&quot;, &quot;Ordine della categoria non negativo richiesto.&quot;);</span>
+        }
+<span class="fc" id="L221">    }</span>
+
+<span class="fc" id="L223">    record VoceBozzaJson(String codice, String descrizione, String definizione, Integer ordine) {}</span>
+
+<span class="fc" id="L225">    record BozzaJson(String codiceVersione, String descrizione, List&lt;VoceBozzaJson&gt; voci) {}</span>
+
+<span class="fc" id="L227">    record AggiornaBozzaJson(Long versioneRecord, String descrizione, List&lt;VoceBozzaJson&gt; voci) {}</span>
+
+<span class="fc" id="L229">    record PubblicaVersioneJson(Integer anno, Integer trimestre, Long versioneRecord) {}</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

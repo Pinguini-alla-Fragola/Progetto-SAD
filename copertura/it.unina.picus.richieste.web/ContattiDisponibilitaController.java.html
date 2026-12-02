@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita;
@@ -39,9 +40,9 @@ class ContattiDisponibilitaController {
      *
      * @param disponibilita servizio dei casi d'uso di disponibilità
      */
-<span class="fc" id="L42">    ContattiDisponibilitaController(DisponibilitaService disponibilita) {</span>
-<span class="fc" id="L43">        this.disponibilita = disponibilita;</span>
-<span class="fc" id="L44">    }</span>
+<span class="fc" id="L43">    ContattiDisponibilitaController(DisponibilitaService disponibilita) {</span>
+<span class="fc" id="L44">        this.disponibilita = disponibilita;</span>
+<span class="fc" id="L45">    }</span>
 
     /**
      * Restituisce il dettaglio minimo all'erogatore destinatario.
@@ -50,9 +51,21 @@ class ContattiDisponibilitaController {
      * @param attore identita corrente verificata dal resolver Utenze
      * @return dettaglio del contatto
      */
+    /**
+     * Restituisce in una sola richiesta i contatti indicati che sono indirizzati all'account corrente.
+     *
+     * @param ids identificativi dei contatti
+     * @param attore identita corrente verificata dal resolver Utenze
+     * @return dettagli consultabili; gli altri sono omessi
+     */
+    @GetMapping(value = &quot;/contatti-disponibilita&quot;, params = &quot;ids&quot;)
+    List&lt;DettaglioContatto&gt; consultaContatti(@RequestParam List&lt;UUID&gt; ids, IdentitaAutenticata attore) {
+<span class="fc" id="L63">        return disponibilita.consultaContatti(attore, ids);</span>
+    }
+
     @GetMapping(&quot;/contatti-disponibilita/{contattoId}&quot;)
     DettaglioContatto consultaContatto(@PathVariable UUID contattoId, IdentitaAutenticata attore) {
-<span class="fc" id="L55">        return disponibilita.consultaContatto(attore, contattoId);</span>
+<span class="fc" id="L68">        return disponibilita.consultaContatto(attore, contattoId);</span>
     }
 
     /**
@@ -66,7 +79,7 @@ class ContattiDisponibilitaController {
     @PostMapping(&quot;/contatti-disponibilita/{contattoId}/risposta&quot;)
     ContattoDisponibilita rispondiDisponibilita(@PathVariable UUID contattoId,
             @Valid @RequestBody DatiRisposta dati, IdentitaAutenticata attore) {
-<span class="fc" id="L69">        return disponibilita.rispondiDisponibilita(attore, contattoId, dati.disponibile());</span>
+<span class="fc" id="L82">        return disponibilita.rispondiDisponibilita(attore, contattoId, dati.disponibile());</span>
     }
 
     /**
@@ -78,7 +91,7 @@ class ContattiDisponibilitaController {
      */
     @GetMapping(&quot;/richieste/{richiestaId}/contatti&quot;)
     List&lt;ContattoDisponibilita&gt; elencoContatti(@PathVariable UUID richiestaId, IdentitaAutenticata attore) {
-<span class="fc" id="L81">        return disponibilita.elencoContatti(attore, richiestaId);</span>
+<span class="fc" id="L94">        return disponibilita.elencoContatti(attore, richiestaId);</span>
     }
 
     /**
@@ -86,7 +99,7 @@ class ContattiDisponibilitaController {
      *
      * @param disponibile valore obbligatorio, {@code true} per confermare o {@code false} per rifiutare
      */
-<span class="fc" id="L89">    record DatiRisposta(@NotNull Boolean disponibile) {</span>
+<span class="fc" id="L102">    record DatiRisposta(@NotNull Boolean disponibile) {</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

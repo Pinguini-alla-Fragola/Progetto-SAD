@@ -30,6 +30,19 @@ public interface ConteggiOptApi {
     List&lt;CategoriaVoce&gt; elencoCategorieAttive();
 
     /**
+     * Restituisce le categorie TM-OPT-01 ammesse per il trimestre indicato, nell'ordine del modulo.
+     * Un trimestre con una versione pubblicata o con l'associazione storica {@code v0.1} espone le
+     * voci di quella versione. Finché il Banco non ha pubblicato alcuna versione resta in vigore
+     * l'elenco transitorio delle categorie attive; dopo la prima pubblicazione un trimestre privo di
+     * configurazione restituisce un elenco vuoto e non accetta invii.
+     *
+     * @param trimestre periodo di riferimento
+     * @return categorie ammesse nel trimestre, eventualmente nessuna
+     * @throws DatiConteggiNonValidiException se il periodo manca o è fuori dall'intervallo gestito
+     */
+    List&lt;CategoriaVoce&gt; elencoCategoriePerTrimestre(Trimestre trimestre);
+
+    /**
      * Registra i conteggi della OPT autenticata per il trimestre indicato.
      *
      * @param attore identità verificata della OPT titolare

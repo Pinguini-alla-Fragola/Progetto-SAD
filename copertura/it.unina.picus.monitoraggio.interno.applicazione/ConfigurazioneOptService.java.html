@@ -1,0 +1,196 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ConfigurazioneOptService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.monitoraggio.interno.applicazione</a> &gt; <span class="el_source">ConfigurazioneOptService.java</span></div><h1>ConfigurazioneOptService.java</h1><pre class="source lang-java linenums">package it.unina.picus.monitoraggio.interno.applicazione;
+
+import it.unina.picus.monitoraggio.api.DatiConteggiNonValidiException;
+import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
+import it.unina.picus.monitoraggio.interno.dominio.ArchivioVersioniCategorie;
+import it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoConteggi;
+import it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio;
+import it.unina.picus.monitoraggio.interno.dominio.TracciatoSchedaOperatore;
+import it.unina.picus.monitoraggio.interno.dominio.VersioneCategorie;
+import it.unina.picus.monitoraggio.interno.dominio.VoceCategoriaVersione;
+import it.unina.picus.monitoraggio.interno.persistenza.ConfigurazioneMonitoraggioJpa;
+import it.unina.picus.monitoraggio.interno.persistenza.ConfigurazioneMonitoraggioRepository;
+import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
+import org.springframework.context.annotation.Profile;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.NoSuchElementException;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Casi d'uso del Banco per la configurazione del monitoraggio (#172, #246, #41):
+ * gestione bozze/pubblicazione categorie per tracciato e abilitazione/scadenza correzioni OPT.
+ */
+@Service
+@Profile(&quot;!skeleton&quot;)
+public class ConfigurazioneOptService {
+
+<span class="fc" id="L38">    public record StatoCorrezioniOpt(boolean correzioniAbilitate, Instant scadenzaCorrezioni) {}</span>
+
+    /** Associazioni pubblicate o storiche e periodi con invii per la vista Banco. */
+<span class="fc" id="L41">    public record PianoCategorie(List&lt;ArchivioVersioniCategorie.Assegnazione&gt; assegnazioni,</span>
+                                 List&lt;Trimestre&gt; periodiConInvii) {}
+
+    private final ConfigurazioneMonitoraggioRepository configRepo;
+    private final ArchivioVersioniCategorie archivioVersioni;
+    private final Clock clock;
+
+    public ConfigurazioneOptService(
+        ConfigurazioneMonitoraggioRepository configRepo,
+        ArchivioVersioniCategorie archivioVersioni,
+<span class="fc" id="L51">        Optional&lt;Clock&gt; clock) {</span>
+<span class="fc" id="L52">        this.configRepo = configRepo;</span>
+<span class="fc" id="L53">        this.archivioVersioni = archivioVersioni;</span>
+<span class="fc" id="L54">        this.clock = clock.orElse(Clock.systemUTC());</span>
+<span class="fc" id="L55">    }</span>
+
+    @Transactional(readOnly = true)
+    public StatoCorrezioniOpt leggiConfigurazioneCorrezioni(IdentitaAutenticata attore) {
+<span class="fc" id="L59">        RegoleAccessoConteggi.verificaBanco(attore);</span>
+<span class="fc" id="L60">        ConfigurazioneMonitoraggioJpa config = configRepo.findById((short) 1).orElse(null);</span>
+<span class="pc bpc" id="L61" title="1 of 2 branches missed.">        if (config == null) {</span>
+<span class="nc" id="L62">            return new StatoCorrezioniOpt(false, null);</span>
+        }
+<span class="fc" id="L64">        return new StatoCorrezioniOpt(config.isCorrezioniAbilitate(), config.getScadenzaCorrezioni());</span>
+    }
+
+    @Transactional
+    public StatoCorrezioniOpt aggiornaConfigurazioneCorrezioni(
+        IdentitaAutenticata attore,
+        boolean correzioniAbilitate,
+        Instant scadenzaCorrezioni) {
+<span class="fc" id="L72">        RegoleAccessoConteggi.verificaBanco(attore);</span>
+<span class="fc" id="L73">        ConfigurazioneMonitoraggioJpa config = configRepo.findById((short) 1)</span>
+<span class="pc" id="L74">            .orElseGet(() -&gt; new ConfigurazioneMonitoraggioJpa((short) 1, false, null));</span>
+<span class="fc" id="L75">        config.aggiornaCorrezioni(correzioniAbilitate, scadenzaCorrezioni);</span>
+<span class="fc" id="L76">        configRepo.save(config);</span>
+<span class="fc" id="L77">        return new StatoCorrezioniOpt(config.isCorrezioniAbilitate(), config.getScadenzaCorrezioni());</span>
+    }
+
+    /** {@return configurazioni dei trimestri e periodi già rendicontati per il tracciato richiesto} */
+    @Transactional(readOnly = true)
+    public PianoCategorie leggiPianoCategorie(IdentitaAutenticata attore, TracciatoMonitoraggio tracciato) {
+<span class="fc" id="L83">        RegoleAccessoConteggi.verificaBanco(attore);</span>
+<span class="fc" id="L84">        return new PianoCategorie(archivioVersioni.elencaAssegnazioni(tracciato),</span>
+<span class="fc" id="L85">                archivioVersioni.elencaPeriodiRendicontati(tracciato));</span>
+    }
+
+    @Transactional(readOnly = true)
+    public List&lt;VersioneCategorie&gt; elencaVersioni(IdentitaAutenticata attore, TracciatoMonitoraggio tracciato) {
+<span class="fc" id="L90">        RegoleAccessoConteggi.verificaBanco(attore);</span>
+<span class="fc" id="L91">        return archivioVersioni.elencaVersioni(tracciato);</span>
+    }
+
+    @Transactional(readOnly = true)
+    public VersioneCategorie trovaVersione(IdentitaAutenticata attore, TracciatoMonitoraggio tracciato,
+            UUID versioneId) {
+<span class="fc" id="L97">        RegoleAccessoConteggi.verificaBanco(attore);</span>
+<span class="fc" id="L98">        return archivioVersioni.trovaVersione(tracciato, versioneId)</span>
+<span class="fc" id="L99">                .orElseThrow(() -&gt; new NoSuchElementException(&quot;Versione categorie non trovata per il tracciato.&quot;));</span>
+    }
+
+    @Transactional
+    public VersioneCategorie creaBozza(
+        IdentitaAutenticata attore,
+        TracciatoMonitoraggio tracciato,
+        String codiceVersione,
+        String descrizione,
+        List&lt;VoceCategoriaVersione&gt; voci) {
+<span class="fc" id="L109">        RegoleAccessoConteggi.verificaBanco(attore);</span>
+<span class="pc bpc" id="L110" title="1 of 4 branches missed.">        String codice = codiceVersione == null || codiceVersione.isBlank()</span>
+<span class="fc" id="L111">                ? &quot;v-&quot; + UUID.randomUUID()</span>
+<span class="fc" id="L112">                : codiceVersione;</span>
+<span class="fc" id="L113">        validaVersione(codice, descrizione, voci);</span>
+<span class="fc" id="L114">        return archivioVersioni.creaBozza(tracciato, codice, descrizione, Instant.now(clock), voci);</span>
+    }
+
+    @Transactional
+    public VersioneCategorie aggiornaBozza(
+        IdentitaAutenticata attore,
+        TracciatoMonitoraggio tracciato,
+        UUID versioneId,
+        Long versioneAttesa,
+        String descrizione,
+        List&lt;VoceCategoriaVersione&gt; voci) {
+<span class="fc" id="L125">        RegoleAccessoConteggi.verificaBanco(attore);</span>
+<span class="pc bpc" id="L126" title="1 of 2 branches missed.">        if (versioneId == null) {</span>
+<span class="nc" id="L127">            throw new DatiConteggiNonValidiException(&quot;Identificativo versione obbligatorio.&quot;, Map.of(&quot;versioneId&quot;, &quot;Obbligatorio.&quot;));</span>
+        }
+<span class="fc bfc" id="L129" title="All 4 branches covered.">        if (versioneAttesa == null || versioneAttesa &lt; 0) {</span>
+<span class="fc" id="L130">            throw new DatiConteggiNonValidiException(&quot;Revisione della bozza obbligatoria.&quot;,</span>
+<span class="fc" id="L131">                    Map.of(&quot;versioneRecord&quot;, &quot;Indica una revisione non negativa.&quot;));</span>
+        }
+<span class="fc" id="L133">        validaDescrizioneEVoci(descrizione, voci, new LinkedHashMap&lt;&gt;());</span>
+<span class="fc" id="L134">        return archivioVersioni.aggiornaBozza(tracciato, versioneId, versioneAttesa, descrizione, voci);</span>
+    }
+
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public VersioneCategorie pubblicaVersione(
+        IdentitaAutenticata attore,
+        TracciatoMonitoraggio tracciato,
+        UUID versioneId,
+        Trimestre trimestre,
+        Long versioneAttesa) {
+<span class="fc" id="L144">        RegoleAccessoConteggi.verificaBanco(attore);</span>
+<span class="pc bpc" id="L145" title="1 of 2 branches missed.">        if (versioneId == null) {</span>
+<span class="nc" id="L146">            throw new DatiConteggiNonValidiException(&quot;Identificativo versione obbligatorio.&quot;, Map.of(&quot;versioneId&quot;, &quot;Obbligatorio.&quot;));</span>
+        }
+<span class="pc bpc" id="L148" title="1 of 2 branches missed.">        if (trimestre == null) {</span>
+<span class="nc" id="L149">            throw new DatiConteggiNonValidiException(</span>
+                &quot;Indica anno e trimestre di destinazione prima di pubblicare.&quot;,
+<span class="nc" id="L151">                Map.of(&quot;trimestre&quot;, &quot;Anno e trimestre sono obbligatori.&quot;));</span>
+        }
+<span class="fc" id="L153">        ConteggiTrimestrali.validaPeriodo(trimestre, &quot;anno&quot;, &quot;trimestre&quot;);</span>
+<span class="fc bfc" id="L154" title="All 4 branches covered.">        if (versioneAttesa != null &amp;&amp; versioneAttesa &lt; 0) {</span>
+<span class="fc" id="L155">            throw new DatiConteggiNonValidiException(&quot;Revisione della versione non valida.&quot;,</span>
+<span class="fc" id="L156">                    Map.of(&quot;versioneRecord&quot;, &quot;Indica una revisione non negativa.&quot;));</span>
+        }
+<span class="fc" id="L158">        return archivioVersioni.pubblicaPerTrimestre(tracciato, versioneId, trimestre, versioneAttesa, Instant.now(clock));</span>
+    }
+
+    private void validaVersione(String codiceVersione, String descrizione, List&lt;VoceCategoriaVersione&gt; voci) {
+<span class="fc" id="L162">        Map&lt;String, String&gt; errori = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L163" title="All 2 branches covered.">        if (!TracciatoSchedaOperatore.codiceCategoriaValido(codiceVersione)) {</span>
+<span class="fc" id="L164">            errori.put(&quot;codiceVersione&quot;, &quot;Codice versione non valido.&quot;);</span>
+        }
+<span class="fc" id="L166">        validaDescrizioneEVoci(descrizione, voci, errori);</span>
+<span class="fc" id="L167">    }</span>
+
+    private void validaDescrizioneEVoci(
+        String descrizione,
+        List&lt;VoceCategoriaVersione&gt; voci,
+        Map&lt;String, String&gt; errori) {
+<span class="fc bfc" id="L173" title="All 6 branches covered.">        if (descrizione == null || descrizione.trim().isEmpty() || descrizione.trim().length() &gt; 255) {</span>
+<span class="fc" id="L174">            errori.put(&quot;descrizione&quot;, &quot;Descrizione della versione obbligatoria (max 255 caratteri).&quot;);</span>
+        }
+<span class="pc bpc" id="L176" title="1 of 4 branches missed.">        if (voci == null || voci.isEmpty()) {</span>
+<span class="fc" id="L177">            errori.put(&quot;voci&quot;, &quot;Inserisci almeno una categoria nel tracciato.&quot;);</span>
+        } else {
+<span class="fc" id="L179">            Set&lt;String&gt; codici = new HashSet&lt;&gt;();</span>
+<span class="fc bfc" id="L180" title="All 2 branches covered.">            for (int i = 0; i &lt; voci.size(); i++) {</span>
+<span class="fc" id="L181">                VoceCategoriaVersione v = voci.get(i);</span>
+<span class="pc bpc" id="L182" title="1 of 2 branches missed.">                if (v == null) {</span>
+<span class="nc" id="L183">                    errori.put(&quot;voci[&quot; + i + &quot;]&quot;, &quot;Categoria non valida.&quot;);</span>
+<span class="nc" id="L184">                    continue;</span>
+                }
+<span class="fc bfc" id="L186" title="All 2 branches covered.">                if (!codici.add(v.codice())) {</span>
+<span class="fc" id="L187">                    errori.put(&quot;voci[&quot; + i + &quot;].codice&quot;, &quot;Codice categoria duplicato nella stessa versione.&quot;);</span>
+                }
+            }
+        }
+<span class="fc bfc" id="L191" title="All 2 branches covered.">        if (!errori.isEmpty()) {</span>
+<span class="fc" id="L192">            throw new DatiConteggiNonValidiException(&quot;Dati della versione categorie non validi.&quot;, errori);</span>
+        }
+<span class="fc" id="L194">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

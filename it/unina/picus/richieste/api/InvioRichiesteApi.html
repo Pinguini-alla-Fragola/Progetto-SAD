@@ -57,13 +57,16 @@ loadScripts(document, 'script');</script>
 <div class="toc-header">Contents&nbsp;<input type="text" class="filter-input" disabled placeholder="Filter contents (type .)" aria-label="Filter table of contents" autocomplete="off" spellcheck="false"><input type="reset" class="reset-filter" disabled tabindex="-1" value="Reset"></div>
 <ol class="toc-list" tabindex="-1">
 <li><a href="#" tabindex="0">Description</a></li>
+<li><a href="#nested-class-summary" tabindex="0">Nested Class Summary</a></li>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#invia(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.richieste.api.RichiesteApi.DatiInvio,java.util.UUID)" tabindex="0">invia(UtenzeApi.IdentitaAutenticata, RichiesteApi.DatiInvio, UUID)</a></li>
 <li><a href="#elencoRichiesteOpt(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" tabindex="0">elencoRichiesteOpt(UtenzeApi.IdentitaAutenticata)</a></li>
 <li><a href="#codaBanco(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" tabindex="0">codaBanco(UtenzeApi.IdentitaAutenticata)</a></li>
+<li><a href="#codaBancoConRiferimenti(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" tabindex="0">codaBancoConRiferimenti(UtenzeApi.IdentitaAutenticata)</a></li>
 <li><a href="#consultaRichiesta(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)" tabindex="0">consultaRichiesta(UtenzeApi.IdentitaAutenticata, UUID)</a></li>
+<li><a href="#consultaRichieste(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.Collection)" tabindex="0">consultaRichieste(UtenzeApi.IdentitaAutenticata, Collection)</a></li>
 </ol>
 </li>
 </ol>
@@ -91,6 +94,23 @@ Le operazioni rispettano i contratti omonimi di <a href="RichiesteApi.html" titl
 </section>
 <section class="summary">
 <ul class="summary-list">
+<!-- ======== NESTED CLASS SUMMARY ======== -->
+<li>
+<section class="nested-class-summary" id="nested-class-summary">
+<h2>Nested Class Summary</h2>
+<div class="caption"><span>Nested Classes</span></div>
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Interface</div>
+<div class="table-header col-last">Description</div>
+<div class="col-first even-row-color"><code>static final record&nbsp;</code></div>
+<div class="col-second even-row-color"><code><a href="InvioRichiesteApi.VoceCodaBanco.html" class="type-name-link" title="class in it.unina.picus.richieste.api">InvioRichiesteApi.VoceCodaBanco</a></code></div>
+<div class="col-last even-row-color">
+<div class="block">Voce della coda del Banco con OPT titolare e comune della richiesta.</div>
+</div>
+</div>
+</section>
+</li>
 <!-- ========== METHOD SUMMARY =========== -->
 <li>
 <section class="method-summary" id="method-summary">
@@ -107,11 +127,24 @@ Le operazioni rispettano i contratti omonimi di <a href="RichiesteApi.html" titl
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Elenca le richieste aperte in ordine cronologico di arrivo.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="RichiesteApi.RichiestaDettaglio.html" title="class in it.unina.picus.richieste.api">RichiesteApi.RichiestaDettaglio</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#consultaRichiesta(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)" class="member-name-link">consultaRichiesta</a><wbr>(<a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId)</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="InvioRichiesteApi.VoceCodaBanco.html" title="class in it.unina.picus.richieste.api">InvioRichiesteApi.VoceCodaBanco</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#codaBancoConRiferimenti(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" class="member-name-link">codaBancoConRiferimenti</a><wbr>(<a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="block">Elenca la coda del Banco con i riferimenti necessari alla sua presentazione, letti nella stessa
+consultazione invece che con un dettaglio per riga.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="RichiesteApi.RichiestaDettaglio.html" title="class in it.unina.picus.richieste.api">RichiesteApi.RichiestaDettaglio</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#consultaRichiesta(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)" class="member-name-link">consultaRichiesta</a><wbr>(<a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Consulta la pratica senza transizioni, filtrando i dati per il richiedente.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="RichiesteApi.RichiestaDettaglio.html" title="class in it.unina.picus.richieste.api">RichiesteApi.RichiestaDettaglio</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#consultaRichieste(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.Collection)" class="member-name-link">consultaRichieste</a><wbr>(<a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Collection.html" title="class or interface in java.util" class="external-link">Collection</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;richiestaIds)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="block">Consulta più pratiche in una sola lettura, con le stesse regole di
+<a href="#consultaRichiesta(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)"><code>consultaRichiesta(IdentitaAutenticata, UUID)</code></a> applicate a ciascuna.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="RichiesteApi.RichiestaSintesi.html" title="class in it.unina.picus.richieste.api">RichiesteApi.RichiestaSintesi</a>&gt;</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#elencoRichiesteOpt(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" class="member-name-link">elencoRichiesteOpt</a><wbr>(<a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore)</code></div>
@@ -215,6 +248,24 @@ Le operazioni rispettano i contratti omonimi di <a href="RichiesteApi.html" titl
 </section>
 </li>
 <li>
+<section class="detail" id="codaBancoConRiferimenti(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)">
+<h3>codaBancoConRiferimenti</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="InvioRichiesteApi.VoceCodaBanco.html" title="class in it.unina.picus.richieste.api">InvioRichiesteApi.VoceCodaBanco</a>&gt;</span>&nbsp;<span class="element-name">codaBancoConRiferimenti</span><wbr><span class="parameters">(<a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore)</span></div>
+<div class="block">Elenca la coda del Banco con i riferimenti necessari alla sua presentazione, letti nella stessa
+consultazione invece che con un dettaglio per riga.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>attore</code> - identità verificata del Banco</dd>
+<dt>Returns:</dt>
+<dd>voci della coda nello stesso ordine di <a href="#codaBanco(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)"><code>codaBanco(IdentitaAutenticata)</code></a></dd>
+<dt>Throws:</dt>
+<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/SecurityException.html" title="class or interface in java.lang" class="external-link">SecurityException</a></code> - se l'attore non è il Banco</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
 <section class="detail" id="consultaRichiesta(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)">
 <h3>consultaRichiesta</h3>
 <div class="horizontal-scroll">
@@ -236,6 +287,25 @@ Le operazioni rispettano i contratti omonimi di <a href="RichiesteApi.html" titl
 <li><a href="RichiesteApi.html#consultaRichiesta(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)"><code>RichiesteApi.consultaRichiesta(IdentitaAutenticata, UUID)</code></a></li>
 </ul>
 </dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="consultaRichieste(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.Collection)">
+<h3>consultaRichieste</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="RichiesteApi.RichiestaDettaglio.html" title="class in it.unina.picus.richieste.api">RichiesteApi.RichiestaDettaglio</a>&gt;</span>&nbsp;<span class="element-name">consultaRichieste</span><wbr><span class="parameters">(<a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Collection.html" title="class or interface in java.util" class="external-link">Collection</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;richiestaIds)</span></div>
+<div class="block">Consulta più pratiche in una sola lettura, con le stesse regole di
+<a href="#consultaRichiesta(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)"><code>consultaRichiesta(IdentitaAutenticata, UUID)</code></a> applicate a ciascuna.
+Le pratiche inesistenti o non consultabili dall'attore sono omesse.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>attore</code> - identità verificata</dd>
+<dd><code>richiestaIds</code> - identificativi delle pratiche</dd>
+<dt>Returns:</dt>
+<dd>dettagli consultabili, nell'ordine degli identificativi richiesti</dd>
 </dl>
 </div>
 </section>

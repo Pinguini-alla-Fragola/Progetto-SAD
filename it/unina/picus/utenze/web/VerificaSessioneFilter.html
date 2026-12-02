@@ -95,8 +95,8 @@ loadScripts(document, 'script');</script>
 </span><span class="modifiers">class </span><span class="element-name type-name-label">VerificaSessioneFilter</span>
 <span class="extends-implements">extends org.springframework.web.filter.OncePerRequestFilter
 implements <a href="../../shared/ControlloSessione.html" title="interface in it.unina.picus.shared">ControlloSessione</a></span></div>
-<div class="block">A ogni richiesta conferma che l'account della sessione esista ancora e sia attivo: una revoca
-chiude la sessione alla richiesta successiva (302 al login per le pagine HTML, 401 per le API,
+<div class="block">A ogni richiesta conferma che l'account della sessione esista ancora, sia attivo e abbia la stessa password
+dell'accesso: una revoca o un cambio di password chiude la sessione alla richiesta successiva (302 al login per le pagine HTML, 401 per le API,
 come in <a href="../../shared/RichiestaApi.html" title="class in it.unina.picus.shared"><code>RichiestaApi</code></a>). Fa parte della catena di Spring Security, subito dopo il caricamento
 della sessione e prima di CSRF e dei permessi di ruolo: una sessione revocata riceve lo stesso esito
 qualunque area o metodo la prima richiesta usi.</div>

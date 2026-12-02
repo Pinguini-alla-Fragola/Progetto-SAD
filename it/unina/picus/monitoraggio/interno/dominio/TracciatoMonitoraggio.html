@@ -63,6 +63,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#enum-constant-detail" tabindex="0">Enum Constant Details</a>
 <ol class="toc-list">
 <li><a href="#TM_OP_01" tabindex="0">TM_OP_01</a></li>
+<li><a href="#TM_OPT_01" tabindex="0">TM_OPT_01</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -94,7 +95,7 @@ loadScripts(document, 'script');</script>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="modifiers">public enum </span><span class="element-name type-name-label">TracciatoMonitoraggio</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Enum.html" title="class or interface in java.lang" class="external-link">Enum</a>&lt;<a href="TracciatoMonitoraggio.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TracciatoMonitoraggio</a>&gt;</span></div>
-<div class="block">Tracciato di monitoraggio gestito con versioni immutabili per trimestre (#181, #41).</div>
+<div class="block">Tracciato di monitoraggio gestito con versioni immutabili per trimestre (#181, #41, #172).</div>
 </div>
 </section>
 <section class="summary">
@@ -120,6 +121,10 @@ loadScripts(document, 'script');</script>
 <div class="col-last even-row-color">
 <div class="block">Tracciato della scheda personale degli operatori del Banco.</div>
 </div>
+<div class="col-first odd-row-color"><code><a href="#TM_OPT_01" class="member-name-link">TM_OPT_01</a></code></div>
+<div class="col-last odd-row-color">
+<div class="block">Tracciato dei conteggi trimestrali delle Organizzazioni Partner Territoriali.</div>
+</div>
 </div>
 </section>
 </li>
@@ -142,7 +147,7 @@ loadScripts(document, 'script');</script>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="TracciatoMonitoraggio.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TracciatoMonitoraggio</a></code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#daCodice(java.lang.String)" class="member-name-link">daCodice</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codice)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
-<div class="block">Risolve il tracciato dal codice ufficiale <code>TM-OP-01</code>.</div>
+<div class="block">Risolve il tracciato dal codice ufficiale (<code>TM-OP-01</code> o <code>TM-OPT-01</code>).</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="TracciatoMonitoraggio.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TracciatoMonitoraggio</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#valueOf(java.lang.String)" class="member-name-link">valueOf</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;name)</code></div>
@@ -181,6 +186,15 @@ the order they are declared.</div>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public static final</span>&nbsp;<span class="return-type"><a href="TracciatoMonitoraggio.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TracciatoMonitoraggio</a></span>&nbsp;<span class="element-name">TM_OP_01</span></div>
 <div class="block">Tracciato della scheda personale degli operatori del Banco.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="TM_OPT_01">
+<h3>TM_OPT_01</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static final</span>&nbsp;<span class="return-type"><a href="TracciatoMonitoraggio.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TracciatoMonitoraggio</a></span>&nbsp;<span class="element-name">TM_OPT_01</span></div>
+<div class="block">Tracciato dei conteggi trimestrali delle Organizzazioni Partner Territoriali.</div>
 </div>
 </section>
 </li>
@@ -245,7 +259,7 @@ not permitted.)</div>
 <h3>daCodice</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="TracciatoMonitoraggio.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TracciatoMonitoraggio</a></span>&nbsp;<span class="element-name">daCodice</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codice)</span></div>
-<div class="block">Risolve il tracciato dal codice ufficiale <code>TM-OP-01</code>.</div>
+<div class="block">Risolve il tracciato dal codice ufficiale (<code>TM-OP-01</code> o <code>TM-OPT-01</code>).</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>codice</code> - codice testuale del tracciato</dd>

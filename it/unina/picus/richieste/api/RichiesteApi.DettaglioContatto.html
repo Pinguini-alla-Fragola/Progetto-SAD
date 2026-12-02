@@ -62,7 +62,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita,long,java.lang.String,it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario,java.lang.String)" tabindex="0">DettaglioContatto(RichiesteApi.ContattoDisponibilita, long, String, RichiesteApi.TipoDestinatario, String)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita,long,java.lang.String,it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario,java.lang.String,boolean)" tabindex="0">DettaglioContatto(RichiesteApi.ContattoDisponibilita, long, String, RichiesteApi.TipoDestinatario, String, boolean)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -75,6 +75,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#nomeMisura()" tabindex="0">nomeMisura()</a></li>
 <li><a href="#tipoDestinatario()" tabindex="0">tipoDestinatario()</a></li>
 <li><a href="#comuneCodice()" tabindex="0">comuneCodice()</a></li>
+<li><a href="#rispondibile()" tabindex="0">rispondibile()</a></li>
 </ol>
 </li>
 </ol>
@@ -97,6 +98,7 @@ loadScripts(document, 'script');</script>
 <dd><code><span id="param-nomeMisura">nomeMisura</span></code> - denominazione della misura</dd>
 <dd><code><span id="param-tipoDestinatario">tipoDestinatario</span></code> - persona o nucleo</dd>
 <dd><code><span id="param-comuneCodice">comuneCodice</span></code> - comune della richiesta</dd>
+<dd><code><span id="param-rispondibile">rispondibile</span></code> - contatto in attesa su una richiesta ancora in presa in carico</dd>
 </dl>
 <dl class="notes">
 <dt>Enclosing interface:</dt>
@@ -104,7 +106,7 @@ loadScripts(document, 'script');</script>
 </dl>
 <hr>
 <div class="horizontal-scroll">
-<div class="type-signature"><span class="modifiers">public static record </span><span class="element-name type-name-label">RichiesteApi.DettaglioContatto</span>(<a href="RichiesteApi.ContattoDisponibilita.html" title="class in it.unina.picus.richieste.api">RichiesteApi.ContattoDisponibilita</a>&nbsp;contatto, long&nbsp;misuraId, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nomeMisura, <a href="RichiesteApi.TipoDestinatario.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.TipoDestinatario</a>&nbsp;tipoDestinatario, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;comuneCodice)
+<div class="type-signature"><span class="modifiers">public static record </span><span class="element-name type-name-label">RichiesteApi.DettaglioContatto</span>(<a href="RichiesteApi.ContattoDisponibilita.html" title="class in it.unina.picus.richieste.api">RichiesteApi.ContattoDisponibilita</a>&nbsp;contatto, long&nbsp;misuraId, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nomeMisura, <a href="RichiesteApi.TipoDestinatario.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.TipoDestinatario</a>&nbsp;tipoDestinatario, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;comuneCodice, boolean&nbsp;rispondibile)
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html" title="class or interface in java.lang" class="external-link">Record</a></span></div>
 <div class="block">Proiezione minima della richiesta per verificare la disponibilità.</div>
 </div>
@@ -119,11 +121,12 @@ loadScripts(document, 'script');</script>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita,long,java.lang.String,it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario,java.lang.String)" class="member-name-link">DettaglioContatto</a><wbr>(<a href="RichiesteApi.ContattoDisponibilita.html" title="class in it.unina.picus.richieste.api">RichiesteApi.ContattoDisponibilita</a>&nbsp;contatto,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita,long,java.lang.String,it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario,java.lang.String,boolean)" class="member-name-link">DettaglioContatto</a><wbr>(<a href="RichiesteApi.ContattoDisponibilita.html" title="class in it.unina.picus.richieste.api">RichiesteApi.ContattoDisponibilita</a>&nbsp;contatto,
  long&nbsp;misuraId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nomeMisura,
  <a href="RichiesteApi.TipoDestinatario.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.TipoDestinatario</a>&nbsp;tipoDestinatario,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;comuneCodice)</code></div>
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;comuneCodice,
+ boolean&nbsp;rispondibile)</code></div>
 <div class="col-last even-row-color">
 <div class="block">Creates an instance of a <code>DettaglioContatto</code> record class.</div>
 </div>
@@ -171,14 +174,19 @@ loadScripts(document, 'script');</script>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-nomeMisura"><code>nomeMisura</code></a> record component.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="RichiesteApi.TipoDestinatario.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.TipoDestinatario</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#tipoDestinatario()" class="member-name-link">tipoDestinatario</a>()</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#rispondibile()" class="member-name-link">rispondibile</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns the value of the <a href="#param-rispondibile"><code>rispondibile</code></a> record component.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="RichiesteApi.TipoDestinatario.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.TipoDestinatario</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#tipoDestinatario()" class="member-name-link">tipoDestinatario</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-tipoDestinatario"><code>tipoDestinatario</code></a> record component.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#toString()" class="member-name-link">toString</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#toString()" class="member-name-link">toString</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns a string representation of this record class.</div>
 </div>
 </div>
@@ -199,14 +207,15 @@ loadScripts(document, 'script');</script>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita,long,java.lang.String,it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario,java.lang.String)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita,long,java.lang.String,it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario,java.lang.String,boolean)">
 <h3>DettaglioContatto</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">DettaglioContatto</span><wbr><span class="parameters">(<a href="RichiesteApi.ContattoDisponibilita.html" title="class in it.unina.picus.richieste.api">RichiesteApi.ContattoDisponibilita</a>&nbsp;contatto,
  long&nbsp;misuraId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nomeMisura,
  <a href="RichiesteApi.TipoDestinatario.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.TipoDestinatario</a>&nbsp;tipoDestinatario,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;comuneCodice)</span></div>
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;comuneCodice,
+ boolean&nbsp;rispondibile)</span></div>
 <div class="block">Creates an instance of a <code>DettaglioContatto</code> record class.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
@@ -215,6 +224,7 @@ loadScripts(document, 'script');</script>
 <dd><code>nomeMisura</code> - the value for the <a href="#param-nomeMisura"><code>nomeMisura</code></a> record component</dd>
 <dd><code>tipoDestinatario</code> - the value for the <a href="#param-tipoDestinatario"><code>tipoDestinatario</code></a> record component</dd>
 <dd><code>comuneCodice</code> - the value for the <a href="#param-comuneCodice"><code>comuneCodice</code></a> record component</dd>
+<dd><code>rispondibile</code> - the value for the <a href="#param-rispondibile"><code>rispondibile</code></a> record component</dd>
 </dl>
 </div>
 </section>
@@ -335,6 +345,19 @@ loadScripts(document, 'script');</script>
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>the value of the <a href="#param-comuneCodice"><code>comuneCodice</code></a> record component</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="rispondibile()">
+<h3>rispondibile</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">rispondibile</span>()</div>
+<div class="block">Returns the value of the <a href="#param-rispondibile"><code>rispondibile</code></a> record component.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>the value of the <a href="#param-rispondibile"><code>rispondibile</code></a> record component</dd>
 </dl>
 </div>
 </section>

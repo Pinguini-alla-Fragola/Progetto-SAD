@@ -57,16 +57,26 @@ loadScripts(document, 'script');</script>
 <div class="toc-header">Contents&nbsp;<input type="text" class="filter-input" disabled placeholder="Filter contents (type .)" aria-label="Filter table of contents" autocomplete="off" spellcheck="false"><input type="reset" class="reset-filter" disabled tabindex="-1" value="Reset"></div>
 <ol class="toc-list" tabindex="-1">
 <li><a href="#" tabindex="0">Description</a></li>
+<li><a href="#nested-class-summary" tabindex="0">Nested Class Summary</a></li>
 <li><a href="#constructor-summary" tabindex="0">Constructor Summary</a></li>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(jakarta.persistence.EntityManager)" tabindex="0">CategorieSchedeJpa(EntityManager)</a></li>
+<li><a href="#%3Cinit%3E(jakarta.persistence.EntityManager,it.unina.picus.monitoraggio.interno.persistenza.ConfigurazioneMonitoraggioRepository,it.unina.picus.monitoraggio.interno.persistenza.ConteggioOptRepository)" tabindex="0">CategorieSchedeJpa(EntityManager, ConfigurazioneMonitoraggioRepository, ConteggioOptRepository)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
+<li><a href="#configurazioneOptPer(it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre)" tabindex="0">configurazioneOptPer(MonitoraggioApi.Trimestre)</a></li>
+<li><a href="#configurazionePerInvio(it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre)" tabindex="0">configurazionePerInvio(MonitoraggioApi.Trimestre)</a></li>
 <li><a href="#configurazionePer(it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre)" tabindex="0">configurazionePer(MonitoraggioApi.Trimestre)</a></li>
+<li><a href="#elencaAssegnazioni(it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio)" tabindex="0">elencaAssegnazioni(TracciatoMonitoraggio)</a></li>
+<li><a href="#elencaPeriodiRendicontati(it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio)" tabindex="0">elencaPeriodiRendicontati(TracciatoMonitoraggio)</a></li>
+<li><a href="#elencaVersioni(it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio)" tabindex="0">elencaVersioni(TracciatoMonitoraggio)</a></li>
+<li><a href="#trovaVersione(it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio,java.util.UUID)" tabindex="0">trovaVersione(TracciatoMonitoraggio, UUID)</a></li>
+<li><a href="#creaBozza(it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio,java.lang.String,java.lang.String,java.time.Instant,java.util.List)" tabindex="0">creaBozza(TracciatoMonitoraggio, String, String, Instant, List)</a></li>
+<li><a href="#aggiornaBozza(it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio,java.util.UUID,long,java.lang.String,java.util.List)" tabindex="0">aggiornaBozza(TracciatoMonitoraggio, UUID, long, String, List)</a></li>
+<li><a href="#pubblicaPerTrimestre(it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio,java.util.UUID,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre,java.lang.Long,java.time.Instant)" tabindex="0">pubblicaPerTrimestre(TracciatoMonitoraggio, UUID, MonitoraggioApi.Trimestre, Long, Instant)</a></li>
 </ol>
 </li>
 </ol>
@@ -82,7 +92,7 @@ loadScripts(document, 'script');</script>
 <section class="class-description" id="class-description">
 <dl class="notes">
 <dt>All Implemented Interfaces:</dt>
-<dd><code><a href="../dominio/CategorieSchedeRendicontabili.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">CategorieSchedeRendicontabili</a></code></dd>
+<dd><code><a href="../dominio/ArchivioVersioniCategorie.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">ArchivioVersioniCategorie</a>, <a href="../dominio/CategorieOptRendicontabili.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">CategorieOptRendicontabili</a>, <a href="../dominio/CategorieSchedeRendicontabili.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">CategorieSchedeRendicontabili</a></code></dd>
 </dl>
 <hr>
 <div class="horizontal-scroll">
@@ -90,12 +100,22 @@ loadScripts(document, 'script');</script>
 @Profile("!skeleton")
 </span><span class="modifiers">public class </span><span class="element-name type-name-label">CategorieSchedeJpa</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>
-implements <a href="../dominio/CategorieSchedeRendicontabili.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">CategorieSchedeRendicontabili</a></span></div>
-<div class="block">Adattatore JPA di sola lettura per le versioni delle categorie e le associazioni per trimestre (#181, #41).</div>
+implements <a href="../dominio/CategorieSchedeRendicontabili.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">CategorieSchedeRendicontabili</a>, <a href="../dominio/CategorieOptRendicontabili.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">CategorieOptRendicontabili</a>, <a href="../dominio/ArchivioVersioniCategorie.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">ArchivioVersioniCategorie</a></span></div>
+<div class="block">Adattatore JPA per il ciclo bozze/pubblicazione e la risoluzione per trimestre
+delle categorie dei tracciati di monitoraggio (#246, #172, #41).</div>
 </div>
 </section>
 <section class="summary">
 <ul class="summary-list">
+<!-- ======== NESTED CLASS SUMMARY ======== -->
+<li>
+<section class="nested-class-summary" id="nested-class-summary">
+<h2>Nested Class Summary</h2>
+<div class="inherited-list">
+<h3 id="nested-classes-inherited-from-class-it.unina.picus.monitoraggio.interno.dominio.ArchivioVersioniCategorie">Nested classes/interfaces inherited from interface&nbsp;<a href="../dominio/ArchivioVersioniCategorie.html#nested-class-summary" title="interface in it.unina.picus.monitoraggio.interno.dominio">ArchivioVersioniCategorie</a></h3>
+<code><a href="../dominio/ArchivioVersioniCategorie.Assegnazione.html" title="class in it.unina.picus.monitoraggio.interno.dominio">ArchivioVersioniCategorie.Assegnazione</a></code></div>
+</section>
+</li>
 <!-- ======== CONSTRUCTOR SUMMARY ======== -->
 <li>
 <section class="constructor-summary" id="constructor-summary">
@@ -104,10 +124,10 @@ implements <a href="../dominio/CategorieSchedeRendicontabili.html" title="interf
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(jakarta.persistence.EntityManager)" class="member-name-link">CategorieSchedeJpa</a><wbr>(jakarta.persistence.EntityManager&nbsp;entita)</code></div>
-<div class="col-last even-row-color">
-<div class="block">Collega l'adattatore al contesto di persistenza condiviso.</div>
-</div>
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(jakarta.persistence.EntityManager,it.unina.picus.monitoraggio.interno.persistenza.ConfigurazioneMonitoraggioRepository,it.unina.picus.monitoraggio.interno.persistenza.ConteggioOptRepository)" class="member-name-link">CategorieSchedeJpa</a><wbr>(jakarta.persistence.EntityManager&nbsp;entita,
+ <a href="ConfigurazioneMonitoraggioRepository.html" title="interface in it.unina.picus.monitoraggio.interno.persistenza">ConfigurazioneMonitoraggioRepository</a>&nbsp;configurazioni,
+ <a href="ConteggioOptRepository.html" title="interface in it.unina.picus.monitoraggio.interno.persistenza">ConteggioOptRepository</a>&nbsp;conteggi)</code></div>
+<div class="col-last even-row-color">&nbsp;</div>
 </div>
 </section>
 </li>
@@ -122,11 +142,66 @@ implements <a href="../dominio/CategorieSchedeRendicontabili.html" title="interf
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../dominio/VersioneCategorie.html" title="class in it.unina.picus.monitoraggio.interno.dominio">VersioneCategorie</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#aggiornaBozza(it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio,java.util.UUID,long,java.lang.String,java.util.List)" class="member-name-link">aggiornaBozza</a><wbr>(<a href="../dominio/TracciatoMonitoraggio.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TracciatoMonitoraggio</a>&nbsp;tracciato,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;versioneId,
+ long&nbsp;versioneAttesa,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;descrizione,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../dominio/VoceCategoriaVersione.html" title="class in it.unina.picus.monitoraggio.interno.dominio">VoceCategoriaVersione</a>&gt;&nbsp;voci)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Aggiorna una bozza soltanto se la sua revisione coincide con quella attesa.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../dominio/ConfigurazioneTrimestre.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">ConfigurazioneTrimestre</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#configurazioneOptPer(it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre)" class="member-name-link">configurazioneOptPer</a><wbr>(<a href="../../api/MonitoraggioApi.Trimestre.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.Trimestre</a>&nbsp;trimestre)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Risolve la configurazione pubblicata o migrata per il trimestre richiesto
+del tracciato <a href="../dominio/TracciatoMonitoraggio.html#TM_OPT_01"><code>TracciatoMonitoraggio.TM_OPT_01</code></a>.</div>
+</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../dominio/ConfigurazioneTrimestre.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">ConfigurazioneTrimestre</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#configurazionePer(it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre)" class="member-name-link">configurazionePer</a><wbr>(<a href="../../api/MonitoraggioApi.Trimestre.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.Trimestre</a>&nbsp;trimestre)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Legge la configurazione effettivamente pubblicata o migrata per il trimestre richiesto
 del tracciato TM-OP-01.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../dominio/ConfigurazioneTrimestre.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">ConfigurazioneTrimestre</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#configurazionePerInvio(it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre)" class="member-name-link">configurazionePerInvio</a><wbr>(<a href="../../api/MonitoraggioApi.Trimestre.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.Trimestre</a>&nbsp;trimestre)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Come <a href="../dominio/CategorieSchedeRendicontabili.html#configurazionePer(it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre)"><code>CategorieSchedeRendicontabili.configurazionePer(Trimestre)</code></a>, ma blocca in lettura la configurazione del
+monitoraggio fino al termine della transazione: una pubblicazione concorrente attende
+l'invio e ne vede le voci dichiarate.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../dominio/VersioneCategorie.html" title="class in it.unina.picus.monitoraggio.interno.dominio">VersioneCategorie</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#creaBozza(it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio,java.lang.String,java.lang.String,java.time.Instant,java.util.List)" class="member-name-link">creaBozza</a><wbr>(<a href="../dominio/TracciatoMonitoraggio.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TracciatoMonitoraggio</a>&nbsp;tracciato,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codiceVersione,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;descrizione,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;adesso,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../dominio/VoceCategoriaVersione.html" title="class in it.unina.picus.monitoraggio.interno.dominio">VoceCategoriaVersione</a>&gt;&nbsp;voci)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../dominio/ArchivioVersioniCategorie.Assegnazione.html" title="class in it.unina.picus.monitoraggio.interno.dominio">ArchivioVersioniCategorie.Assegnazione</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elencaAssegnazioni(it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio)" class="member-name-link">elencaAssegnazioni</a><wbr>(<a href="../dominio/TracciatoMonitoraggio.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TracciatoMonitoraggio</a>&nbsp;tracciato)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns assegnazioni di questo tracciato, ordinate per periodo.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../../api/MonitoraggioApi.Trimestre.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.Trimestre</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elencaPeriodiRendicontati(it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio)" class="member-name-link">elencaPeriodiRendicontati</a><wbr>(<a href="../dominio/TracciatoMonitoraggio.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TracciatoMonitoraggio</a>&nbsp;tracciato)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns periodi per cui sono già presenti invii di questo tracciato.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../dominio/VersioneCategorie.html" title="class in it.unina.picus.monitoraggio.interno.dominio">VersioneCategorie</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elencaVersioni(it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio)" class="member-name-link">elencaVersioni</a><wbr>(<a href="../dominio/TracciatoMonitoraggio.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TracciatoMonitoraggio</a>&nbsp;tracciato)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../dominio/VersioneCategorie.html" title="class in it.unina.picus.monitoraggio.interno.dominio">VersioneCategorie</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#pubblicaPerTrimestre(it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio,java.util.UUID,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre,java.lang.Long,java.time.Instant)" class="member-name-link">pubblicaPerTrimestre</a><wbr>(<a href="../dominio/TracciatoMonitoraggio.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TracciatoMonitoraggio</a>&nbsp;tracciato,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;versioneId,
+ <a href="../../api/MonitoraggioApi.Trimestre.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.Trimestre</a>&nbsp;trimestre,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a>&nbsp;versioneAttesa,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;adesso)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="../dominio/VersioneCategorie.html" title="class in it.unina.picus.monitoraggio.interno.dominio">VersioneCategorie</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#trovaVersione(it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio,java.util.UUID)" class="member-name-link">trovaVersione</a><wbr>(<a href="../dominio/TracciatoMonitoraggio.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TracciatoMonitoraggio</a>&nbsp;tracciato,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;versioneId)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns la versione se appartiene al tracciato richiesto.</div>
 </div>
 </div>
 </div>
@@ -146,15 +221,12 @@ del tracciato TM-OP-01.</div>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(jakarta.persistence.EntityManager)">
+<section class="detail" id="&lt;init&gt;(jakarta.persistence.EntityManager,it.unina.picus.monitoraggio.interno.persistenza.ConfigurazioneMonitoraggioRepository,it.unina.picus.monitoraggio.interno.persistenza.ConteggioOptRepository)">
 <h3>CategorieSchedeJpa</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">CategorieSchedeJpa</span><wbr><span class="parameters">(jakarta.persistence.EntityManager&nbsp;entita)</span></div>
-<div class="block">Collega l'adattatore al contesto di persistenza condiviso.</div>
-<dl class="notes">
-<dt>Parameters:</dt>
-<dd><code>entita</code> - gestore JPA</dd>
-</dl>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">CategorieSchedeJpa</span><wbr><span class="parameters">(jakarta.persistence.EntityManager&nbsp;entita,
+ <a href="ConfigurazioneMonitoraggioRepository.html" title="interface in it.unina.picus.monitoraggio.interno.persistenza">ConfigurazioneMonitoraggioRepository</a>&nbsp;configurazioni,
+ <a href="ConteggioOptRepository.html" title="interface in it.unina.picus.monitoraggio.interno.persistenza">ConteggioOptRepository</a>&nbsp;conteggi)</span></div>
 </div>
 </section>
 </li>
@@ -167,11 +239,53 @@ del tracciato TM-OP-01.</div>
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
+<section class="detail" id="configurazioneOptPer(it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre)">
+<h3>configurazioneOptPer</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Transactional(readOnly=true)
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../dominio/ConfigurazioneTrimestre.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">ConfigurazioneTrimestre</a></span>&nbsp;<span class="element-name">configurazioneOptPer</span><wbr><span class="parameters">(<a href="../../api/MonitoraggioApi.Trimestre.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.Trimestre</a>&nbsp;trimestre)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../dominio/CategorieOptRendicontabili.html#configurazioneOptPer(it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre)">CategorieOptRendicontabili</a></code></span></div>
+<div class="block">Risolve la configurazione pubblicata o migrata per il trimestre richiesto
+del tracciato <a href="../dominio/TracciatoMonitoraggio.html#TM_OPT_01"><code>TracciatoMonitoraggio.TM_OPT_01</code></a>.</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../dominio/CategorieOptRendicontabili.html#configurazioneOptPer(it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre)">configurazioneOptPer</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/CategorieOptRendicontabili.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">CategorieOptRendicontabili</a></code></dd>
+<dt>Parameters:</dt>
+<dd><code>trimestre</code> - anno e numero del trimestre</dd>
+<dt>Returns:</dt>
+<dd>stato della configurazione per il periodo richiesto</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="configurazionePerInvio(it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre)">
+<h3>configurazionePerInvio</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Transactional
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../dominio/ConfigurazioneTrimestre.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">ConfigurazioneTrimestre</a></span>&nbsp;<span class="element-name">configurazionePerInvio</span><wbr><span class="parameters">(<a href="../../api/MonitoraggioApi.Trimestre.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.Trimestre</a>&nbsp;trimestre)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../dominio/CategorieSchedeRendicontabili.html#configurazionePerInvio(it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre)">CategorieSchedeRendicontabili</a></code></span></div>
+<div class="block">Come <a href="../dominio/CategorieSchedeRendicontabili.html#configurazionePer(it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre)"><code>CategorieSchedeRendicontabili.configurazionePer(Trimestre)</code></a>, ma blocca in lettura la configurazione del
+monitoraggio fino al termine della transazione: una pubblicazione concorrente attende
+l'invio e ne vede le voci dichiarate.</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../dominio/CategorieSchedeRendicontabili.html#configurazionePerInvio(it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre)">configurazionePerInvio</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/CategorieSchedeRendicontabili.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">CategorieSchedeRendicontabili</a></code></dd>
+<dt>Parameters:</dt>
+<dd><code>trimestre</code> - anno e numero del trimestre da risolvere</dd>
+<dt>Returns:</dt>
+<dd>stato della configurazione per il periodo richiesto</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
 <section class="detail" id="configurazionePer(it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre)">
 <h3>configurazionePer</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Transactional(readOnly=true)
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../dominio/ConfigurazioneTrimestre.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">ConfigurazioneTrimestre</a></span>&nbsp;<span class="element-name">configurazionePer</span><wbr><span class="parameters">(<a href="../../api/MonitoraggioApi.Trimestre.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.Trimestre</a>&nbsp;trimestre)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../dominio/CategorieSchedeRendicontabili.html#configurazionePer(it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre)">CategorieSchedeRendicontabili</a></code></span></div>
 <div class="block">Legge la configurazione effettivamente pubblicata o migrata per il trimestre richiesto
 del tracciato TM-OP-01.
 Distingue una configurazione <a href="../dominio/ConfigurazioneTrimestre.Pubblicata.html" title="class in it.unina.picus.monitoraggio.interno.dominio"><code>ConfigurazioneTrimestre.Pubblicata</code></a>, un'associazione
@@ -186,6 +300,124 @@ creare nuove associazioni <code>LEGACY</code> a runtime).</div>
 <dd><code>trimestre</code> - anno e numero del trimestre da risolvere</dd>
 <dt>Returns:</dt>
 <dd>stato della configurazione per il periodo richiesto</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="elencaAssegnazioni(it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio)">
+<h3>elencaAssegnazioni</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Transactional(readOnly=true)
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../dominio/ArchivioVersioniCategorie.Assegnazione.html" title="class in it.unina.picus.monitoraggio.interno.dominio">ArchivioVersioniCategorie.Assegnazione</a>&gt;</span>&nbsp;<span class="element-name">elencaAssegnazioni</span><wbr><span class="parameters">(<a href="../dominio/TracciatoMonitoraggio.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TracciatoMonitoraggio</a>&nbsp;tracciato)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../dominio/ArchivioVersioniCategorie.html#elencaAssegnazioni(it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio)">ArchivioVersioniCategorie</a></code></span></div>
+<div class="block">Returns assegnazioni di questo tracciato, ordinate per periodo.</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../dominio/ArchivioVersioniCategorie.html#elencaAssegnazioni(it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio)">elencaAssegnazioni</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioVersioniCategorie.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">ArchivioVersioniCategorie</a></code></dd>
+<dt>Returns:</dt>
+<dd>assegnazioni di questo tracciato, ordinate per periodo</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="elencaPeriodiRendicontati(it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio)">
+<h3>elencaPeriodiRendicontati</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Transactional(readOnly=true)
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../../api/MonitoraggioApi.Trimestre.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.Trimestre</a>&gt;</span>&nbsp;<span class="element-name">elencaPeriodiRendicontati</span><wbr><span class="parameters">(<a href="../dominio/TracciatoMonitoraggio.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TracciatoMonitoraggio</a>&nbsp;tracciato)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../dominio/ArchivioVersioniCategorie.html#elencaPeriodiRendicontati(it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio)">ArchivioVersioniCategorie</a></code></span></div>
+<div class="block">Returns periodi per cui sono già presenti invii di questo tracciato.</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../dominio/ArchivioVersioniCategorie.html#elencaPeriodiRendicontati(it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio)">elencaPeriodiRendicontati</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioVersioniCategorie.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">ArchivioVersioniCategorie</a></code></dd>
+<dt>Returns:</dt>
+<dd>periodi per cui sono già presenti invii di questo tracciato</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="elencaVersioni(it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio)">
+<h3>elencaVersioni</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Transactional(readOnly=true)
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../dominio/VersioneCategorie.html" title="class in it.unina.picus.monitoraggio.interno.dominio">VersioneCategorie</a>&gt;</span>&nbsp;<span class="element-name">elencaVersioni</span><wbr><span class="parameters">(<a href="../dominio/TracciatoMonitoraggio.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TracciatoMonitoraggio</a>&nbsp;tracciato)</span></div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../dominio/ArchivioVersioniCategorie.html#elencaVersioni(it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio)">elencaVersioni</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioVersioniCategorie.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">ArchivioVersioniCategorie</a></code></dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="trovaVersione(it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio,java.util.UUID)">
+<h3>trovaVersione</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Transactional(readOnly=true)
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="../dominio/VersioneCategorie.html" title="class in it.unina.picus.monitoraggio.interno.dominio">VersioneCategorie</a>&gt;</span>&nbsp;<span class="element-name">trovaVersione</span><wbr><span class="parameters">(<a href="../dominio/TracciatoMonitoraggio.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TracciatoMonitoraggio</a>&nbsp;tracciato,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;versioneId)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../dominio/ArchivioVersioniCategorie.html#trovaVersione(it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio,java.util.UUID)">ArchivioVersioniCategorie</a></code></span></div>
+<div class="block">Returns la versione se appartiene al tracciato richiesto.</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../dominio/ArchivioVersioniCategorie.html#trovaVersione(it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio,java.util.UUID)">trovaVersione</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioVersioniCategorie.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">ArchivioVersioniCategorie</a></code></dd>
+<dt>Returns:</dt>
+<dd>la versione se appartiene al tracciato richiesto</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="creaBozza(it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio,java.lang.String,java.lang.String,java.time.Instant,java.util.List)">
+<h3>creaBozza</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Transactional
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../dominio/VersioneCategorie.html" title="class in it.unina.picus.monitoraggio.interno.dominio">VersioneCategorie</a></span>&nbsp;<span class="element-name">creaBozza</span><wbr><span class="parameters">(<a href="../dominio/TracciatoMonitoraggio.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TracciatoMonitoraggio</a>&nbsp;tracciato,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codiceVersione,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;descrizione,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;adesso,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../dominio/VoceCategoriaVersione.html" title="class in it.unina.picus.monitoraggio.interno.dominio">VoceCategoriaVersione</a>&gt;&nbsp;voci)</span></div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../dominio/ArchivioVersioniCategorie.html#creaBozza(it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio,java.lang.String,java.lang.String,java.time.Instant,java.util.List)">creaBozza</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioVersioniCategorie.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">ArchivioVersioniCategorie</a></code></dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="aggiornaBozza(it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio,java.util.UUID,long,java.lang.String,java.util.List)">
+<h3>aggiornaBozza</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Transactional
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../dominio/VersioneCategorie.html" title="class in it.unina.picus.monitoraggio.interno.dominio">VersioneCategorie</a></span>&nbsp;<span class="element-name">aggiornaBozza</span><wbr><span class="parameters">(<a href="../dominio/TracciatoMonitoraggio.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TracciatoMonitoraggio</a>&nbsp;tracciato,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;versioneId,
+ long&nbsp;versioneAttesa,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;descrizione,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../dominio/VoceCategoriaVersione.html" title="class in it.unina.picus.monitoraggio.interno.dominio">VoceCategoriaVersione</a>&gt;&nbsp;voci)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../dominio/ArchivioVersioniCategorie.html#aggiornaBozza(it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio,java.util.UUID,long,java.lang.String,java.util.List)">ArchivioVersioniCategorie</a></code></span></div>
+<div class="block">Aggiorna una bozza soltanto se la sua revisione coincide con quella attesa.</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../dominio/ArchivioVersioniCategorie.html#aggiornaBozza(it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio,java.util.UUID,long,java.lang.String,java.util.List)">aggiornaBozza</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioVersioniCategorie.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">ArchivioVersioniCategorie</a></code></dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="pubblicaPerTrimestre(it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio,java.util.UUID,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre,java.lang.Long,java.time.Instant)">
+<h3>pubblicaPerTrimestre</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Transactional
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../dominio/VersioneCategorie.html" title="class in it.unina.picus.monitoraggio.interno.dominio">VersioneCategorie</a></span>&nbsp;<span class="element-name">pubblicaPerTrimestre</span><wbr><span class="parameters">(<a href="../dominio/TracciatoMonitoraggio.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TracciatoMonitoraggio</a>&nbsp;tracciato,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;versioneId,
+ <a href="../../api/MonitoraggioApi.Trimestre.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.Trimestre</a>&nbsp;trimestre,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a>&nbsp;versioneAttesa,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;adesso)</span></div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../dominio/ArchivioVersioniCategorie.html#pubblicaPerTrimestre(it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio,java.util.UUID,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre,java.lang.Long,java.time.Instant)">pubblicaPerTrimestre</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioVersioniCategorie.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">ArchivioVersioniCategorie</a></code></dd>
 </dl>
 </div>
 </section>

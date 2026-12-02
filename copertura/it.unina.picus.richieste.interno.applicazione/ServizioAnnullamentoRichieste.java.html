@@ -1,13 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ServizioAnnullamentoRichieste.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.richieste.interno.applicazione</a> &gt; <span class="el_source">ServizioAnnullamentoRichieste.java</span></div><h1>ServizioAnnullamentoRichieste.java</h1><pre class="source lang-java linenums">package it.unina.picus.richieste.interno.applicazione;
 
 import it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi;
+import it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi.RichiestaAnnullata;
 import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
 import it.unina.picus.richieste.api.InvioRichiesteApi;
 import it.unina.picus.richieste.api.RichiesteApi;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
+import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.richieste.api.RisorsaRichiesteNonTrovataException;
 import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta;
 import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta.Soggetti;
+import it.unina.picus.richieste.interno.dominio.RegoleAnnullamento;
 import it.unina.picus.richieste.interno.dominio.RichiestaRepository;
 import it.unina.picus.utenze.api.UtenzeApi;
 import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
@@ -38,12 +41,12 @@ public class ServizioAnnullamentoRichieste {
      * @param avvisi scrittura degli avvisi operativi
      */
     public ServizioAnnullamentoRichieste(RichiestaRepository richieste, InvioRichiesteApi consultazione,
-<span class="fc" id="L41">                                         UtenzeApi utenze, AvvisiAnnullamentoApi avvisi) {</span>
-<span class="fc" id="L42">        this.richieste = richieste;</span>
-<span class="fc" id="L43">        this.consultazione = consultazione;</span>
-<span class="fc" id="L44">        this.utenze = utenze;</span>
-<span class="fc" id="L45">        this.avvisi = avvisi;</span>
-<span class="fc" id="L46">    }</span>
+<span class="fc" id="L44">                                         UtenzeApi utenze, AvvisiAnnullamentoApi avvisi) {</span>
+<span class="fc" id="L45">        this.richieste = richieste;</span>
+<span class="fc" id="L46">        this.consultazione = consultazione;</span>
+<span class="fc" id="L47">        this.utenze = utenze;</span>
+<span class="fc" id="L48">        this.avvisi = avvisi;</span>
+<span class="fc" id="L49">    }</span>
 
     /**
      * Controlla l'accesso prima che il controller legga il corpo del comando.
@@ -54,9 +57,42 @@ public class ServizioAnnullamentoRichieste {
      */
     @Transactional(readOnly = true)
     public void verificaAccesso(IdentitaAutenticata attore, UUID richiestaId) {
-<span class="fc" id="L57">        var richiesta = richieste.cercaPerId(richiestaId).orElseThrow(RisorsaRichiesteNonTrovataException::new);</span>
-<span class="fc" id="L58">        RegoleAccessoRichiesta.verificaAnnullamento(attore, new Soggetti(richiesta.titolareId(), richiesta.erogatoreId()));</span>
-<span class="fc" id="L59">    }</span>
+<span class="fc" id="L60">        var richiesta = richieste.cercaPerId(richiestaId).orElseThrow(RisorsaRichiesteNonTrovataException::new);</span>
+<span class="fc" id="L61">        RegoleAccessoRichiesta.verificaAnnullamento(attore, new Soggetti(richiesta.titolareId(), richiesta.erogatoreId()));</span>
+<span class="fc" id="L62">    }</span>
+
+    /**
+     * Dice alla vista se l'attore autenticato è autorizzato ad annullare la richiesta
+     * secondo le regole di dominio.
+     *
+     * @param attore identità verificata dalla sessione
+     * @param richiestaId identificativo della richiesta
+     * @return {@code true} se l'attore ha titolo per eseguire l'annullamento
+     */
+    @Transactional(readOnly = true)
+    public boolean puoAnnullare(IdentitaAutenticata attore, UUID richiestaId) {
+<span class="fc" id="L74">        return richieste.cercaPerId(richiestaId)</span>
+<span class="fc" id="L75">                .map(richiesta -&gt; {</span>
+                    try {
+<span class="fc" id="L77">                        RegoleAccessoRichiesta.verificaAnnullamento(</span>
+<span class="fc" id="L78">                                attore, new Soggetti(richiesta.titolareId(), richiesta.erogatoreId()));</span>
+<span class="fc" id="L79">                        return true;</span>
+<span class="nc" id="L80">                    } catch (SecurityException ex) {</span>
+<span class="nc" id="L81">                        return false;</span>
+                    }
+                })
+<span class="fc" id="L84">                .orElse(false);</span>
+    }
+
+    /**
+     * Dice se dallo stato indicato è obbligatorio fornire un motivo di annullamento.
+     *
+     * @param stato stato corrente della richiesta
+     * @return {@code false} in Creata o Annullata, {@code true} negli altri stati
+     */
+    public boolean motivoObbligatorio(StatoRichiesta stato) {
+<span class="fc" id="L94">        return RegoleAnnullamento.motivoObbligatorio(stato);</span>
+    }
 
     /**
      * Annulla la richiesta dopo aver verificato i permessi sulla pratica bloccata.
@@ -74,28 +110,31 @@ public class ServizioAnnullamentoRichieste {
      */
     @Transactional
     public RichiestaSintesi annullaRichiesta(IdentitaAutenticata attore, UUID richiestaId, String motivo) {
-<span class="fc" id="L77">        var richiesta = richieste.cercaPerAggiornamento(richiestaId)</span>
-<span class="fc" id="L78">            .orElseThrow(RisorsaRichiesteNonTrovataException::new);</span>
-<span class="fc" id="L79">        var soggetti = new Soggetti(richiesta.titolareId(), richiesta.erogatoreId());</span>
-<span class="fc" id="L80">        RegoleAccessoRichiesta.verificaAnnullamento(attore, soggetti);</span>
+<span class="fc" id="L113">        var richiesta = richieste.cercaPerAggiornamento(richiestaId)</span>
+<span class="fc" id="L114">            .orElseThrow(RisorsaRichiesteNonTrovataException::new);</span>
+<span class="fc" id="L115">        var soggetti = new Soggetti(richiesta.titolareId(), richiesta.erogatoreId());</span>
+<span class="fc" id="L116">        RegoleAccessoRichiesta.verificaAnnullamento(attore, soggetti);</span>
 
-<span class="fc" id="L82">        var annullata = richiesta.annulla(motivo);</span>
-<span class="fc bfc" id="L83" title="All 2 branches covered.">        if (!annullata.equals(richiesta)) {</span>
-<span class="fc" id="L84">            richieste.aggiorna(annullata);</span>
-<span class="fc" id="L85">            avvisi.avvisaAnnullamento(richiestaId, destinatari(soggetti));</span>
+<span class="fc" id="L118">        var annullata = richiesta.annulla(motivo);</span>
+<span class="fc bfc" id="L119" title="All 2 branches covered.">        if (!annullata.equals(richiesta)) {</span>
+<span class="fc" id="L120">            richieste.aggiorna(annullata);</span>
+<span class="fc" id="L121">            var dettaglio = consultazione.consultaRichiesta(attore, richiestaId);</span>
+<span class="fc" id="L122">            avvisi.avvisaAnnullamento(new RichiestaAnnullata(</span>
+<span class="fc" id="L123">                    richiestaId, dettaglio.richiesta().nomeMisura(), dettaglio.comuneCodice()), destinatari(soggetti));</span>
+<span class="fc" id="L124">            return dettaglio.richiesta();</span>
         }
-<span class="fc" id="L87">        return consultazione.consultaRichiesta(attore, richiestaId).richiesta();</span>
+<span class="fc" id="L126">        return consultazione.consultaRichiesta(attore, richiestaId).richiesta();</span>
     }
 
     /** {@return account del Banco, della OPT titolare e dell'eventuale erogatore assegnato} */
     private Set&lt;UUID&gt; destinatari(Soggetti soggetti) {
-<span class="fc" id="L92">        Set&lt;UUID&gt; destinatari = new HashSet&lt;&gt;();</span>
-<span class="fc" id="L93">        utenze.elencoAccountAttivi(RuoloUtente.BANCO).forEach(banco -&gt; destinatari.add(banco.id()));</span>
-<span class="fc" id="L94">        destinatari.add(soggetti.titolareId());</span>
-<span class="fc bfc" id="L95" title="All 2 branches covered.">        if (soggetti.erogatoreId() != null) {</span>
-<span class="fc" id="L96">            destinatari.add(soggetti.erogatoreId());</span>
+<span class="fc" id="L131">        Set&lt;UUID&gt; destinatari = new HashSet&lt;&gt;();</span>
+<span class="fc" id="L132">        utenze.elencoAccountAttivi(RuoloUtente.BANCO).forEach(banco -&gt; destinatari.add(banco.id()));</span>
+<span class="fc" id="L133">        destinatari.add(soggetti.titolareId());</span>
+<span class="fc bfc" id="L134" title="All 2 branches covered.">        if (soggetti.erogatoreId() != null) {</span>
+<span class="fc" id="L135">            destinatari.add(soggetti.erogatoreId());</span>
         }
-<span class="fc" id="L98">        return destinatari;</span>
+<span class="fc" id="L137">        return destinatari;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

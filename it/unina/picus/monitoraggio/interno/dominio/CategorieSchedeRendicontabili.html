@@ -61,6 +61,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#configurazionePer(it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre)" tabindex="0">configurazionePer(MonitoraggioApi.Trimestre)</a></li>
+<li><a href="#configurazionePerInvio(it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre)" tabindex="0">configurazionePerInvio(MonitoraggioApi.Trimestre)</a></li>
 </ol>
 </li>
 </ol>
@@ -89,7 +90,7 @@ della scheda personale TM-OP-01 (#181, #41).</div>
 <section class="method-summary" id="method-summary">
 <h2>Method Summary</h2>
 <div id="method-summary-table">
-<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="method-summary-table-tab0" role="tab" aria-selected="true" aria-controls="method-summary-table.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table', 3)" class="active-table-tab">All Methods</button><button id="method-summary-table-tab2" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab2', 3)" class="table-tab">Instance Methods</button><button id="method-summary-table-tab3" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab3', 3)" class="table-tab">Abstract Methods</button></div>
+<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="method-summary-table-tab0" role="tab" aria-selected="true" aria-controls="method-summary-table.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table', 3)" class="active-table-tab">All Methods</button><button id="method-summary-table-tab2" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab2', 3)" class="table-tab">Instance Methods</button><button id="method-summary-table-tab3" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab3', 3)" class="table-tab">Abstract Methods</button><button id="method-summary-table-tab5" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab5', 3)" class="table-tab">Default Methods</button></div>
 <div id="method-summary-table.tabpanel" role="tabpanel" aria-labelledby="method-summary-table-tab0">
 <div class="summary-table three-column-summary">
 <div class="table-header col-first">Modifier and Type</div>
@@ -100,6 +101,13 @@ della scheda personale TM-OP-01 (#181, #41).</div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Legge la configurazione effettivamente pubblicata o migrata per il trimestre richiesto
 del tracciato TM-OP-01.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code>default <a href="ConfigurazioneTrimestre.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">ConfigurazioneTrimestre</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code><a href="#configurazionePerInvio(it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre)" class="member-name-link">configurazionePerInvio</a><wbr>(<a href="../../api/MonitoraggioApi.Trimestre.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.Trimestre</a>&nbsp;trimestre)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5">
+<div class="block">Come <a href="#configurazionePer(it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre)"><code>configurazionePer(Trimestre)</code></a>, ma blocca in lettura la configurazione del
+monitoraggio fino al termine della transazione: una pubblicazione concorrente attende
+l'invio e ne vede le voci dichiarate.</div>
 </div>
 </div>
 </div>
@@ -127,6 +135,23 @@ storica <a href="ConfigurazioneTrimestre.LegacyProvvisoria.html" title="class in
 rendicontati con <code>v0.1</code> prima della migrazione e un periodo
 <a href="ConfigurazioneTrimestre.NonConfigurata.html" title="class in it.unina.picus.monitoraggio.interno.dominio"><code>ConfigurazioneTrimestre.NonConfigurata</code></a> ancora privo di pubblicazione (senza mai
 creare nuove associazioni <code>LEGACY</code> a runtime).</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>trimestre</code> - anno e numero del trimestre da risolvere</dd>
+<dt>Returns:</dt>
+<dd>stato della configurazione per il periodo richiesto</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="configurazionePerInvio(it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre)">
+<h3>configurazionePerInvio</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">default</span>&nbsp;<span class="return-type"><a href="ConfigurazioneTrimestre.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">ConfigurazioneTrimestre</a></span>&nbsp;<span class="element-name">configurazionePerInvio</span><wbr><span class="parameters">(<a href="../../api/MonitoraggioApi.Trimestre.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.Trimestre</a>&nbsp;trimestre)</span></div>
+<div class="block">Come <a href="#configurazionePer(it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre)"><code>configurazionePer(Trimestre)</code></a>, ma blocca in lettura la configurazione del
+monitoraggio fino al termine della transazione: una pubblicazione concorrente attende
+l'invio e ne vede le voci dichiarate.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>trimestre</code> - anno e numero del trimestre da risolvere</dd>

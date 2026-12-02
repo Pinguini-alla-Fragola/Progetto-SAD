@@ -52,7 +52,7 @@ class ServizioInvioComunicazioni implements InvioComunicazioni {
 <span class="fc" id="L52">            throw new DatiComunicazioneNonValidiException(errori.perCampo());</span>
         }
 <span class="fc" id="L54">        NuovaComunicazione comunicazione = new NuovaComunicazione(UUID.randomUUID(), attore.accountId(),</span>
-<span class="fc" id="L55">                bozza.titolo(), bozza.contenuto(), bozza.tipo(), clock.instant(), account, allegati(bozza));</span>
+<span class="fc" id="L55">                bozza.titolo(), bozza.contenuto(), bozza.tipo(), clock.instant(), account, allegati(bozza), bozza.genere());</span>
 <span class="fc" id="L56">        archivio.registra(comunicazione);</span>
 <span class="fc" id="L57">        return new ComunicazioneInviata(comunicazione.id(), comunicazione.titolo(), comunicazione.inviataIl(),</span>
 <span class="fc" id="L58">                comunicazione.tipo(), comunicazione.destinatari().size());</span>

@@ -7,8 +7,15 @@ import jakarta.persistence.EntityManager;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /** Adattatore di lettura: restituisce DTO senza esporre le entità JPA. */
 @Repository
@@ -16,32 +23,80 @@ import java.util.Optional;
 public class ConsultazioneCatalogoJpa implements ConsultazioneCatalogoApi {
     private final EntityManager entityManager;
 
-<span class="fc" id="L19">    public ConsultazioneCatalogoJpa(EntityManager entityManager) {</span>
-<span class="fc" id="L20">        this.entityManager = entityManager;</span>
-<span class="fc" id="L21">    }</span>
+<span class="fc" id="L26">    public ConsultazioneCatalogoJpa(EntityManager entityManager) {</span>
+<span class="fc" id="L27">        this.entityManager = entityManager;</span>
+<span class="fc" id="L28">    }</span>
 
     @Override
     public List&lt;Misura&gt; elencoMisureAttive() {
-<span class="fc" id="L25">        return entityManager.createQuery(</span>
+<span class="fc" id="L32">        return entityManager.createQuery(</span>
                 &quot;select m from MisuraJpa m where m.attiva = true order by m.codice&quot;, MisuraJpa.class)
-<span class="fc" id="L27">                .getResultList().stream().map(MisuraJpa::aDto).toList();</span>
+<span class="fc" id="L34">                .getResultList().stream().map(MisuraJpa::aDto).toList();</span>
     }
 
     @Override
     public Optional&lt;Misura&gt; cercaMisura(long misuraId) {
-<span class="fc" id="L32">        return Optional.ofNullable(entityManager.find(MisuraJpa.class, misuraId)).map(MisuraJpa::aDto);</span>
+<span class="fc" id="L39">        return Optional.ofNullable(entityManager.find(MisuraJpa.class, misuraId)).map(MisuraJpa::aDto);</span>
     }
 
     @Override
     public List&lt;Comune&gt; elencoComuni() {
-<span class="fc" id="L37">        return entityManager.createQuery(&quot;select c from ComuneJpa c order by c.nome&quot;, ComuneJpa.class)</span>
-<span class="fc" id="L38">                .getResultList().stream().map(ComuneJpa::aDto).toList();</span>
+<span class="fc" id="L44">        return entityManager.createQuery(</span>
+                &quot;select c from ComuneJpa c order by lower(c.nome), c.siglaProvincia, c.codice&quot;, ComuneJpa.class)
+<span class="fc" id="L46">                .getResultList().stream().map(ComuneJpa::aDto).toList();</span>
     }
 
     @Override
     public Optional&lt;Comune&gt; cercaComune(String codice) {
-<span class="pc bpc" id="L43" title="1 of 2 branches missed.">        return codice == null ? Optional.empty()</span>
-<span class="fc" id="L44">                : Optional.ofNullable(entityManager.find(ComuneJpa.class, codice)).map(ComuneJpa::aDto);</span>
+<span class="pc bpc" id="L51" title="2 of 4 branches missed.">        if (codice == null || codice.isBlank()) {</span>
+<span class="nc" id="L52">            return Optional.empty();</span>
+        }
+<span class="fc" id="L54">        String pulito = codice.strip();</span>
+<span class="fc" id="L55">        ComuneJpa diretto = entityManager.find(ComuneJpa.class, pulito);</span>
+<span class="fc bfc" id="L56" title="All 2 branches covered.">        if (diretto != null) {</span>
+<span class="fc" id="L57">            return Optional.of(diretto.aDto());</span>
+        }
+<span class="pc bpc" id="L59" title="1 of 4 branches missed.">        if (pulito.length() == 6 &amp;&amp; pulito.chars().allMatch(Character::isDigit)) {</span>
+<span class="fc" id="L60">            return entityManager.createQuery(</span>
+                    &quot;select c from ComuneJpa c where c.codiceIstat = :codiceIstat&quot;, ComuneJpa.class)
+<span class="fc" id="L62">                    .setParameter(&quot;codiceIstat&quot;, pulito)</span>
+<span class="fc" id="L63">                    .getResultStream()</span>
+<span class="fc" id="L64">                    .findFirst()</span>
+<span class="fc" id="L65">                    .map(ComuneJpa::aDto);</span>
+        }
+<span class="fc" id="L67">        return Optional.empty();</span>
+    }
+
+    @Override
+    public Map&lt;Long, Misura&gt; cercaMisure(Collection&lt;Long&gt; misuraIds) {
+<span class="fc" id="L72">        Set&lt;Long&gt; ids = misuraIds.stream().filter(Objects::nonNull).collect(Collectors.toSet());</span>
+<span class="fc bfc" id="L73" title="All 2 branches covered.">        if (ids.isEmpty()) {</span>
+<span class="fc" id="L74">            return Map.of();</span>
+        }
+<span class="fc" id="L76">        return entityManager.createQuery(&quot;select m from MisuraJpa m where m.id in :ids&quot;, MisuraJpa.class)</span>
+<span class="fc" id="L77">                .setParameter(&quot;ids&quot;, ids)</span>
+<span class="fc" id="L78">                .getResultList().stream().map(MisuraJpa::aDto)</span>
+<span class="fc" id="L79">                .collect(Collectors.toUnmodifiableMap(Misura::id, misura -&gt; misura));</span>
+    }
+
+    @Override
+    public Map&lt;String, Comune&gt; cercaComuni(Collection&lt;String&gt; codici) {
+<span class="fc" id="L84">        Set&lt;String&gt; richiesti = codici.stream().filter(Objects::nonNull).collect(Collectors.toSet());</span>
+<span class="pc bpc" id="L85" title="1 of 2 branches missed.">        if (richiesti.isEmpty()) {</span>
+<span class="nc" id="L86">            return Map.of();</span>
+        }
+<span class="fc" id="L88">        Map&lt;String, Comune&gt; trovati = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L89">        entityManager.createQuery(&quot;select c from ComuneJpa c where c.codice in :codici&quot;, ComuneJpa.class)</span>
+<span class="fc" id="L90">                .setParameter(&quot;codici&quot;, richiesti)</span>
+<span class="fc" id="L91">                .getResultList().stream().map(ComuneJpa::aDto)</span>
+<span class="fc" id="L92">                .forEach(comune -&gt; trovati.put(comune.codice(), comune));</span>
+        // I codici non canonici (spazi, codice ISTAT) seguono la stessa risoluzione della ricerca singola.
+<span class="fc bfc" id="L94" title="All 2 branches covered.">        for (String codice : new HashSet&lt;&gt;(richiesti)) {</span>
+<span class="pc bpc" id="L95" title="1 of 2 branches missed.">            if (!trovati.containsKey(codice)) {</span>
+<span class="nc" id="L96">                cercaComune(codice).ifPresent(comune -&gt; trovati.put(codice, comune));</span>
+            }
+<span class="fc" id="L98">        }</span>
+<span class="fc" id="L99">        return trovati;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

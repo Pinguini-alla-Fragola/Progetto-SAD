@@ -8,7 +8,9 @@
  * @param destinatari nome del tipo di destinatari
  * @param allegati {@code con} o {@code senza}
  * @param ricezione {@code confermata} o {@code da-confermare}, solo per le comunicazioni ricevute
+ * @param genere {@code comunicazioni} o {@code promemoria}
  * @param pagina numero della pagina, da zero
  */
-<span class="fc" id="L13">public record RichiestaElenco(String testo, String destinatari, String allegati, String ricezione, String pagina) {}</span>
+<span class="fc" id="L14">public record RichiestaElenco(String testo, String destinatari, String allegati, String ricezione, String genere,</span>
+        String pagina) {}
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

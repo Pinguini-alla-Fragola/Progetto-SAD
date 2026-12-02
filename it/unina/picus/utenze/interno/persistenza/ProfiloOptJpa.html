@@ -68,10 +68,17 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#aggiornaComune(java.lang.String)" tabindex="0">aggiornaComune(String)</a></li>
+<li><a href="#aggiornaSede(java.lang.String,double,double)" tabindex="0">aggiornaSede(String, double, double)</a></li>
+<li><a href="#nuovaVersioneFoto(long)" tabindex="0">nuovaVersioneFoto(long)</a></li>
+<li><a href="#rimuoviFoto()" tabindex="0">rimuoviFoto()</a></li>
 <li><a href="#getAccountId()" tabindex="0">getAccountId()</a></li>
 <li><a href="#getCodiceStruttura()" tabindex="0">getCodiceStruttura()</a></li>
 <li><a href="#getComuneCodice()" tabindex="0">getComuneCodice()</a></li>
 <li><a href="#getCodiceFiscale()" tabindex="0">getCodiceFiscale()</a></li>
+<li><a href="#getSedeIndirizzo()" tabindex="0">getSedeIndirizzo()</a></li>
+<li><a href="#getSedeLatitudine()" tabindex="0">getSedeLatitudine()</a></li>
+<li><a href="#getSedeLongitudine()" tabindex="0">getSedeLongitudine()</a></li>
+<li><a href="#getFotoVersione()" tabindex="0">getFotoVersione()</a></li>
 </ol>
 </li>
 </ol>
@@ -126,23 +133,52 @@ loadScripts(document, 'script');</script>
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#aggiornaComune(java.lang.String)" class="member-name-link">aggiornaComune</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nuovoComune)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Aggiorna il comune del profilo OPT.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getAccountId()" class="member-name-link">getAccountId</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getCodiceFiscale()" class="member-name-link">getCodiceFiscale</a>()</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#aggiornaSede(java.lang.String,double,double)" class="member-name-link">aggiornaSede</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;indirizzo,
+ double&nbsp;latitudine,
+ double&nbsp;longitudine)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Sostituisce la sede con l'indirizzo indicato e le sue coordinate.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getAccountId()" class="member-name-link">getAccountId</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getCodiceStruttura()" class="member-name-link">getCodiceStruttura</a>()</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getCodiceFiscale()" class="member-name-link">getCodiceFiscale</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getComuneCodice()" class="member-name-link">getComuneCodice</a>()</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getCodiceStruttura()" class="member-name-link">getCodiceStruttura</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getComuneCodice()" class="member-name-link">getComuneCodice</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getFotoVersione()" class="member-name-link">getFotoVersione</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getSedeIndirizzo()" class="member-name-link">getSedeIndirizzo</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Double.html" title="class or interface in java.lang" class="external-link">Double</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getSedeLatitudine()" class="member-name-link">getSedeLatitudine</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Double.html" title="class or interface in java.lang" class="external-link">Double</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getSedeLongitudine()" class="member-name-link">getSedeLongitudine</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>long</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#nuovaVersioneFoto(long)" class="member-name-link">nuovaVersioneFoto</a><wbr>(long&nbsp;istante)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Registra una nuova versione della foto, sempre maggiore della precedente anche se l'orologio torna indietro.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#rimuoviFoto()" class="member-name-link">rimuoviFoto</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Toglie il riferimento alla foto.</div>
+</div>
 </div>
 </div>
 </div>
@@ -191,12 +227,56 @@ loadScripts(document, 'script');</script>
 <section class="detail" id="aggiornaComune(java.lang.String)">
 <h3>aggiornaComune</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">aggiornaComune</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nuovoComune)</span></div>
-<div class="block">Aggiorna il comune del profilo OPT.</div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">aggiornaComune</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nuovoComune)</span></div>
+<div class="block">Aggiorna il comune del profilo OPT. Se il comune cambia davvero, indirizzo e coordinate della sede non sono più
+validi: si cancellano insieme e l'OPT deve indicare di nuovo la sede. La foto resta.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>nuovoComune</code> - codice del comune nel catalogo</dd>
+<dt>Returns:</dt>
+<dd><code>true</code> se una sede salvata è stata invalidata</dd>
 </dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="aggiornaSede(java.lang.String,double,double)">
+<h3>aggiornaSede</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">aggiornaSede</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;indirizzo,
+ double&nbsp;latitudine,
+ double&nbsp;longitudine)</span></div>
+<div class="block">Sostituisce la sede con l'indirizzo indicato e le sue coordinate.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>indirizzo</code> - via e numero civico già normalizzati</dd>
+<dd><code>latitudine</code> - latitudine WGS84</dd>
+<dd><code>longitudine</code> - longitudine WGS84</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="nuovaVersioneFoto(long)">
+<h3>nuovaVersioneFoto</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">long</span>&nbsp;<span class="element-name">nuovaVersioneFoto</span><wbr><span class="parameters">(long&nbsp;istante)</span></div>
+<div class="block">Registra una nuova versione della foto, sempre maggiore della precedente anche se l'orologio torna indietro.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>istante</code> - millisecondi correnti</dd>
+<dt>Returns:</dt>
+<dd>versione assegnata</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="rimuoviFoto()">
+<h3>rimuoviFoto</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">rimuoviFoto</span>()</div>
+<div class="block">Toglie il riferimento alla foto.</div>
 </div>
 </section>
 </li>
@@ -229,6 +309,38 @@ loadScripts(document, 'script');</script>
 <h3>getCodiceFiscale</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">getCodiceFiscale</span>()</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="getSedeIndirizzo()">
+<h3>getSedeIndirizzo</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">getSedeIndirizzo</span>()</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="getSedeLatitudine()">
+<h3>getSedeLatitudine</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Double.html" title="class or interface in java.lang" class="external-link">Double</a></span>&nbsp;<span class="element-name">getSedeLatitudine</span>()</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="getSedeLongitudine()">
+<h3>getSedeLongitudine</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Double.html" title="class or interface in java.lang" class="external-link">Double</a></span>&nbsp;<span class="element-name">getSedeLongitudine</span>()</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="getFotoVersione()">
+<h3>getFotoVersione</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a></span>&nbsp;<span class="element-name">getFotoVersione</span>()</div>
 </div>
 </section>
 </li>

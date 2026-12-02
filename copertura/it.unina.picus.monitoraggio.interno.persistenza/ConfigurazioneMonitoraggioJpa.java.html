@@ -22,7 +22,18 @@ public class ConfigurazioneMonitoraggioJpa {
 
 <span class="fc" id="L23">    protected ConfigurazioneMonitoraggioJpa() {}</span>
 
-<span class="fc" id="L25">    public boolean isCorrezioniAbilitate() { return correzioniAbilitate; }</span>
-<span class="fc" id="L26">    public Instant getScadenzaCorrezioni() { return scadenzaCorrezioni; }</span>
+<span class="fc" id="L25">    public ConfigurazioneMonitoraggioJpa(Short id, boolean correzioniAbilitate, Instant scadenzaCorrezioni) {</span>
+<span class="fc" id="L26">        this.id = id;</span>
+<span class="fc" id="L27">        this.correzioniAbilitate = correzioniAbilitate;</span>
+<span class="fc" id="L28">        this.scadenzaCorrezioni = scadenzaCorrezioni;</span>
+<span class="fc" id="L29">    }</span>
+
+<span class="fc" id="L31">    public boolean isCorrezioniAbilitate() { return correzioniAbilitate; }</span>
+<span class="fc" id="L32">    public Instant getScadenzaCorrezioni() { return scadenzaCorrezioni; }</span>
+
+    public void aggiornaCorrezioni(boolean abilitate, Instant scadenza) {
+<span class="fc" id="L35">        this.correzioniAbilitate = abilitate;</span>
+<span class="fc" id="L36">        this.scadenzaCorrezioni = scadenza;</span>
+<span class="fc" id="L37">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

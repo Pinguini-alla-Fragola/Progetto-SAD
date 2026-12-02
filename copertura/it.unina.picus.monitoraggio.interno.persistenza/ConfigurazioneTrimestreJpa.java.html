@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ConfigurazioneTrimestreJpa.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.monitoraggio.interno.persistenza</a> &gt; <span class="el_source">ConfigurazioneTrimestreJpa.java</span></div><h1>ConfigurazioneTrimestreJpa.java</h1><pre class="source lang-java linenums">package it.unina.picus.monitoraggio.interno.persistenza;
 
+import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
+import it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 import jakarta.persistence.EmbeddedId;
@@ -14,7 +16,7 @@ import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
 
-/** Associazione immutabile di un trimestre a una versione pubblicata o legacy (#41, #181). */
+/** Associazione immutabile di un trimestre a una versione pubblicata o legacy (#41, #181, #172). */
 @Entity
 @Table(name = &quot;monitoraggio_configurazioni_trimestre&quot;)
 public class ConfigurazioneTrimestreJpa {
@@ -33,14 +35,27 @@ public class ConfigurazioneTrimestreJpa {
     private Instant assegnataIl;
 
     /** Costruttore riservato a JPA. */
-<span class="nc" id="L36">    protected ConfigurazioneTrimestreJpa() {}</span>
+<span class="fc" id="L38">    protected ConfigurazioneTrimestreJpa() {}</span>
+
+    static ConfigurazioneTrimestreJpa assegna(
+        TracciatoMonitoraggio tracciato,
+        Trimestre trimestre,
+        VersioneCategorieJpa versione,
+        Instant assegnataIl) {
+<span class="fc" id="L45">        ConfigurazioneTrimestreJpa riga = new ConfigurazioneTrimestreJpa();</span>
+<span class="fc" id="L46">        riga.id = new Id(tracciato.codice(), trimestre.anno(), trimestre.numero());</span>
+<span class="fc" id="L47">        riga.versioneId = versione.id();</span>
+<span class="fc" id="L48">        riga.versione = versione;</span>
+<span class="fc" id="L49">        riga.assegnataIl = Objects.requireNonNull(assegnataIl, &quot;assegnataIl&quot;);</span>
+<span class="fc" id="L50">        return riga;</span>
+    }
 
     VersioneCategorieJpa versione() {
-<span class="nc" id="L39">        return versione;</span>
+<span class="fc" id="L54">        return versione;</span>
     }
 
     Instant assegnataIl() {
-<span class="nc" id="L43">        return assegnataIl;</span>
+<span class="fc" id="L58">        return assegnataIl;</span>
     }
 
     /** Chiave primaria composta per tracciato e periodo. */
@@ -57,18 +72,24 @@ public class ConfigurazioneTrimestreJpa {
         private int trimestre;
 
         /** Costruttore riservato a JPA. */
-<span class="nc" id="L60">        protected Id() {}</span>
+<span class="fc" id="L75">        protected Id() {}</span>
+
+<span class="fc" id="L77">        Id(String tracciato, int anno, int trimestre) {</span>
+<span class="fc" id="L78">            this.tracciato = Objects.requireNonNull(tracciato, &quot;tracciato&quot;);</span>
+<span class="fc" id="L79">            this.anno = anno;</span>
+<span class="fc" id="L80">            this.trimestre = trimestre;</span>
+<span class="fc" id="L81">        }</span>
 
         @Override
         public boolean equals(Object o) {
-<span class="nc bnc" id="L64" title="All 2 branches missed.">            if (this == o) return true;</span>
-<span class="nc bnc" id="L65" title="All 2 branches missed.">            if (!(o instanceof Id other)) return false;</span>
-<span class="nc bnc" id="L66" title="All 6 branches missed.">            return anno == other.anno &amp;&amp; trimestre == other.trimestre &amp;&amp; Objects.equals(tracciato, other.tracciato);</span>
+<span class="nc bnc" id="L85" title="All 2 branches missed.">            if (this == o) return true;</span>
+<span class="nc bnc" id="L86" title="All 2 branches missed.">            if (!(o instanceof Id other)) return false;</span>
+<span class="nc bnc" id="L87" title="All 6 branches missed.">            return anno == other.anno &amp;&amp; trimestre == other.trimestre &amp;&amp; Objects.equals(tracciato, other.tracciato);</span>
         }
 
         @Override
         public int hashCode() {
-<span class="nc" id="L71">            return Objects.hash(tracciato, anno, trimestre);</span>
+<span class="nc" id="L92">            return Objects.hash(tracciato, anno, trimestre);</span>
         }
     }
 }

@@ -39,16 +39,25 @@ class ConteggiOptController {
 <span class="fc" id="L39">        this.consultazione = consultazione;</span>
 <span class="fc" id="L40">    }</span>
 
+    /** Legge le categorie del periodo o l'elenco attivo per i chiamanti senza periodo. */
     @GetMapping(&quot;/categorie&quot;)
-    List&lt;CategoriaVoce&gt; categorieAttive() {
-<span class="nc" id="L44">        return monitoraggio.elencoCategorieAttive();</span>
+    List&lt;CategoriaVoce&gt; categorieAttive(
+            @RequestParam(required = false) Integer anno,
+            @RequestParam(required = false) Integer trimestre) {
+<span class="fc bfc" id="L47" title="All 6 branches covered.">        if ((anno == null) != (trimestre == null)) {</span>
+<span class="fc" id="L48">            throw new DatiConteggiNonValidiException(&quot;Indica sia l'anno sia il trimestre.&quot;,</span>
+<span class="fc bfc" id="L49" title="All 2 branches covered.">                    anno == null ? Map.of(&quot;anno&quot;, &quot;Indica l'anno.&quot;) : Map.of(&quot;trimestre&quot;, &quot;Indica il trimestre.&quot;));</span>
+        }
+<span class="pc bpc" id="L51" title="1 of 2 branches missed.">        return anno == null</span>
+<span class="nc" id="L52">                ? monitoraggio.elencoCategorieAttive()</span>
+<span class="fc" id="L53">                : monitoraggio.elencoCategoriePerTrimestre(new Trimestre(anno, trimestre));</span>
     }
 
     @PostMapping(value = &quot;/conteggi-opt&quot;, consumes = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity&lt;Void&gt; registraConteggi(@RequestBody Map&lt;String, Object&gt; corpo, IdentitaAutenticata attore) {
-<span class="fc" id="L49">        var richiesta = RegistrazioneConteggiJson.leggi(corpo);</span>
-<span class="fc" id="L50">        monitoraggio.registraConteggiOpt(attore, richiesta.trimestre(), richiesta.voci());</span>
-<span class="fc" id="L51">        return ResponseEntity.status(HttpStatus.NO_CONTENT).build();</span>
+<span class="fc" id="L58">        var richiesta = RegistrazioneConteggiJson.leggi(corpo);</span>
+<span class="fc" id="L59">        monitoraggio.registraConteggiOpt(attore, richiesta.trimestre(), richiesta.voci());</span>
+<span class="fc" id="L60">        return ResponseEntity.status(HttpStatus.NO_CONTENT).build();</span>
     }
 
     /** Consulta il trimestre iniziale o l'intervallo inclusivo quando sono indicati entrambi i campi finali. */
@@ -61,29 +70,29 @@ class ConteggiOptController {
             @RequestParam(required = false) Integer trimestreFine,
             IdentitaAutenticata attore) {
 
-<span class="fc bfc" id="L64" title="All 6 branches covered.">        if ((annoFine == null) != (trimestreFine == null)) {</span>
-<span class="fc" id="L65">            throw new DatiConteggiNonValidiException(&quot;Indica sia l'anno sia il trimestre finale.&quot;,</span>
-<span class="fc bfc" id="L66" title="All 2 branches covered.">                    annoFine == null ? Map.of(&quot;annoFine&quot;, &quot;Indica l'anno finale.&quot;)</span>
-<span class="fc" id="L67">                            : Map.of(&quot;trimestreFine&quot;, &quot;Indica il trimestre finale.&quot;));</span>
+<span class="fc bfc" id="L73" title="All 6 branches covered.">        if ((annoFine == null) != (trimestreFine == null)) {</span>
+<span class="fc" id="L74">            throw new DatiConteggiNonValidiException(&quot;Indica sia l'anno sia il trimestre finale.&quot;,</span>
+<span class="fc bfc" id="L75" title="All 2 branches covered.">                    annoFine == null ? Map.of(&quot;annoFine&quot;, &quot;Indica l'anno finale.&quot;)</span>
+<span class="fc" id="L76">                            : Map.of(&quot;trimestreFine&quot;, &quot;Indica il trimestre finale.&quot;));</span>
         }
-<span class="fc" id="L69">        Trimestre da = new Trimestre(anno, trimestre);</span>
-<span class="fc bfc" id="L70" title="All 2 branches covered.">        Trimestre a = annoFine == null ? da : new Trimestre(annoFine, trimestreFine);</span>
+<span class="fc" id="L78">        Trimestre da = new Trimestre(anno, trimestre);</span>
+<span class="fc bfc" id="L79" title="All 2 branches covered.">        Trimestre a = annoFine == null ? da : new Trimestre(annoFine, trimestreFine);</span>
 
-<span class="fc" id="L72">        return consultazione.consultaConteggiEsatti(attore, optId, da, a).stream()</span>
-<span class="fc" id="L73">                .map(ConteggioJson::da)</span>
-<span class="fc" id="L74">                .toList();</span>
+<span class="fc" id="L81">        return consultazione.consultaConteggiEsatti(attore, optId, da, a).stream()</span>
+<span class="fc" id="L82">                .map(ConteggioJson::da)</span>
+<span class="fc" id="L83">                .toList();</span>
     }
 
-<span class="fc" id="L77">    record ConteggioJson(UUID optId, VoceJson conteggio) {</span>
+<span class="fc" id="L86">    record ConteggioJson(UUID optId, VoceJson conteggio) {</span>
         /** Mantiene i numeri JSON esatti in JavaScript e trasmette i totali più grandi come testo decimale. */
         private static ConteggioJson da(ConteggioEsatto risultato) {
-<span class="fc" id="L80">            BigInteger valore = risultato.valore();</span>
-<span class="fc bfc" id="L81" title="All 2 branches covered.">            Object valoreJson = valore.compareTo(MASSIMO_INTERO_SICURO_JS) &gt; 0</span>
-<span class="fc" id="L82">                    ? valore.toString() : valore.longValueExact();</span>
-<span class="fc" id="L83">            return new ConteggioJson(risultato.optId(), new VoceJson(risultato.misuraId(), risultato.voce(), valoreJson));</span>
+<span class="fc" id="L89">            BigInteger valore = risultato.valore();</span>
+<span class="fc bfc" id="L90" title="All 2 branches covered.">            Object valoreJson = valore.compareTo(MASSIMO_INTERO_SICURO_JS) &gt; 0</span>
+<span class="fc" id="L91">                    ? valore.toString() : valore.longValueExact();</span>
+<span class="fc" id="L92">            return new ConteggioJson(risultato.optId(), new VoceJson(risultato.misuraId(), risultato.voce(), valoreJson));</span>
         }
     }
 
-<span class="fc" id="L87">    record VoceJson(long misuraId, String voce, Object valore) {}</span>
+<span class="fc" id="L96">    record VoceJson(long misuraId, String voce, Object valore) {}</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

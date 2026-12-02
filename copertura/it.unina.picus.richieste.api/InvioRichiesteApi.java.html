@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>InvioRichiesteApi.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.richieste.api</a> &gt; <span class="el_source">InvioRichiesteApi.java</span></div><h1>InvioRichiesteApi.java</h1><pre class="source lang-java linenums">package it.unina.picus.richieste.api;
+
+import it.unina.picus.richieste.api.RichiesteApi.DatiInvio;
+import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
+import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
+import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
+
+import java.util.Collection;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Capacità di invio e consultazione della richiesta, indipendente dai comandi di coordinamento.
+ * Le operazioni rispettano i contratti omonimi di {@link RichiesteApi}.
+ */
+public interface InvioRichiesteApi {
+    /**
+     * Registra l'invio valido in Creata o riconosce un ritento della stessa OPT.
+     * @param attore identità verificata della OPT richiedente
+     * @param dati dati ammessi del modulo
+     * @param riferimentoInvio UUID dell'invio logico, oppure null
+     * @return sintesi della richiesta nuova o già registrata
+     * @throws SecurityException se l'attore non è una OPT
+     * @throws IllegalArgumentException se i dati non sono validi
+     * @throws IllegalStateException se il riferimento è associato a dati diversi
+     * @see RichiesteApi#invia(IdentitaAutenticata, DatiInvio, UUID)
+     */
+    RichiestaSintesi invia(IdentitaAutenticata attore, DatiInvio dati, UUID riferimentoInvio);
+
+    /**
+     * Elenca le sole richieste della OPT titolare.
+     * @param attore identità verificata della OPT
+     * @return sintesi ordinate per invio, eventualmente nessuna
+     * @throws SecurityException se l'attore non è una OPT
+     * @see RichiesteApi#elencoRichiesteOpt(IdentitaAutenticata)
+     */
+    List&lt;RichiestaSintesi&gt; elencoRichiesteOpt(IdentitaAutenticata attore);
+
+    /**
+     * Elenca le richieste aperte in ordine cronologico di arrivo.
+     * @param attore identità verificata del Banco
+     * @return richieste Creata, Presa in carico e In programmazione
+     * @throws SecurityException se l'attore non è il Banco
+     * @see RichiesteApi#codaBanco(IdentitaAutenticata)
+     */
+    List&lt;RichiestaSintesi&gt; codaBanco(IdentitaAutenticata attore);
+
+    /**
+     * Elenca la coda del Banco con i riferimenti necessari alla sua presentazione, letti nella stessa
+     * consultazione invece che con un dettaglio per riga.
+     * @param attore identità verificata del Banco
+     * @return voci della coda nello stesso ordine di {@link #codaBanco(IdentitaAutenticata)}
+     * @throws SecurityException se l'attore non è il Banco
+     */
+    List&lt;VoceCodaBanco&gt; codaBancoConRiferimenti(IdentitaAutenticata attore);
+
+    /**
+     * Voce della coda del Banco con OPT titolare e comune della richiesta.
+     * @param richiesta sintesi della richiesta
+     * @param titolareId account della OPT richiedente
+     * @param comuneCodice codice del comune indicato nella richiesta
+     */
+<span class="fc" id="L63">    record VoceCodaBanco(RichiestaSintesi richiesta, UUID titolareId, String comuneCodice) {}</span>
+
+    /**
+     * Consulta la pratica senza transizioni, filtrando i dati per il richiedente.
+     * @param attore identità verificata di titolare, Banco o assegnatario
+     * @param richiestaId identificativo della pratica
+     * @return dettaglio con i soli dati autorizzati
+     * @throws SecurityException se l'attore non è autorizzato sulla pratica
+     * @throws java.util.NoSuchElementException se la pratica non esiste
+     * @see RichiesteApi#consultaRichiesta(IdentitaAutenticata, UUID)
+     */
+    RichiestaDettaglio consultaRichiesta(IdentitaAutenticata attore, UUID richiestaId);
+
+    /**
+     * Consulta più pratiche in una sola lettura, con le stesse regole di
+     * {@link #consultaRichiesta(IdentitaAutenticata, UUID)} applicate a ciascuna.
+     * Le pratiche inesistenti o non consultabili dall'attore sono omesse.
+     * @param attore identità verificata
+     * @param richiestaIds identificativi delle pratiche
+     * @return dettagli consultabili, nell'ordine degli identificativi richiesti
+     */
+    List&lt;RichiestaDettaglio&gt; consultaRichieste(IdentitaAutenticata attore, Collection&lt;UUID&gt; richiestaIds);
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

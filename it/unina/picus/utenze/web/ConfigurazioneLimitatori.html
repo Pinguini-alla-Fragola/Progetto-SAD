@@ -63,9 +63,13 @@ loadScripts(document, 'script');</script>
 <li><a href="#field-detail" tabindex="0">Field Details</a>
 <ol class="toc-list">
 <li><a href="#RECUPERO_PASSWORD" tabindex="0">RECUPERO_PASSWORD</a></li>
+<li><a href="#USO_LINK_RECUPERO" tabindex="0">USO_LINK_RECUPERO</a></li>
+<li><a href="#FOTO_PROFILO" tabindex="0">FOTO_PROFILO</a></li>
 <li><a href="#RECUPERI_MAX_RICHIESTE" tabindex="0">RECUPERI_MAX_RICHIESTE</a></li>
 <li><a href="#RECUPERI_FINESTRA" tabindex="0">RECUPERI_FINESTRA</a></li>
 <li><a href="#MAX_INDIRIZZI_RICORDATI" tabindex="0">MAX_INDIRIZZI_RICORDATI</a></li>
+<li><a href="#USO_LINK_FINESTRA" tabindex="0">USO_LINK_FINESTRA</a></li>
+<li><a href="#FOTO_FINESTRA" tabindex="0">FOTO_FINESTRA</a></li>
 </ol>
 </li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
@@ -76,6 +80,8 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#limitatoreRecuperoPassword(java.time.Clock)" tabindex="0">limitatoreRecuperoPassword(Clock)</a></li>
+<li><a href="#limitatoreUsoLinkRecupero(java.time.Clock,int)" tabindex="0">limitatoreUsoLinkRecupero(Clock, int)</a></li>
+<li><a href="#limitatoreFotoProfilo(java.time.Clock,int)" tabindex="0">limitatoreFotoProfilo(Clock, int)</a></li>
 </ol>
 </li>
 </ol>
@@ -108,6 +114,12 @@ loadScripts(document, 'script');</script>
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Field</div>
 <div class="table-header col-last">Description</div>
+<div class="col-first even-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a></code></div>
+<div class="col-second even-row-color"><code><a href="#FOTO_FINESTRA" class="member-name-link">FOTO_FINESTRA</a></code></div>
+<div class="col-last even-row-color">&nbsp;</div>
+<div class="col-first odd-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color"><code><a href="#FOTO_PROFILO" class="member-name-link">FOTO_PROFILO</a></code></div>
+<div class="col-last odd-row-color">&nbsp;</div>
 <div class="col-first even-row-color"><code>(package private) static final int</code></div>
 <div class="col-second even-row-color"><code><a href="#MAX_INDIRIZZI_RICORDATI" class="member-name-link">MAX_INDIRIZZI_RICORDATI</a></code></div>
 <div class="col-last even-row-color">&nbsp;</div>
@@ -119,6 +131,12 @@ loadScripts(document, 'script');</script>
 <div class="col-last even-row-color">&nbsp;</div>
 <div class="col-first odd-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
 <div class="col-second odd-row-color"><code><a href="#RECUPERO_PASSWORD" class="member-name-link">RECUPERO_PASSWORD</a></code></div>
+<div class="col-last odd-row-color">&nbsp;</div>
+<div class="col-first even-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a></code></div>
+<div class="col-second even-row-color"><code><a href="#USO_LINK_FINESTRA" class="member-name-link">USO_LINK_FINESTRA</a></code></div>
+<div class="col-last even-row-color">&nbsp;</div>
+<div class="col-first odd-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color"><code><a href="#USO_LINK_RECUPERO" class="member-name-link">USO_LINK_RECUPERO</a></code></div>
 <div class="col-last odd-row-color">&nbsp;</div>
 </div>
 </section>
@@ -148,9 +166,23 @@ loadScripts(document, 'script');</script>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="LimitatoreRichieste.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#limitatoreRecuperoPassword(java.time.Clock)" class="member-name-link">limitatoreRecuperoPassword</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#limitatoreFotoProfilo(java.time.Clock,int)" class="member-name-link">limitatoreFotoProfilo</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock,
+ int&nbsp;maxRichieste)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Caricamento della foto del profilo: al massimo <code>maxRichieste</code> ogni 5 minuti per account, perché ogni
+caricamento decodifica e ricodifica un'immagine.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="LimitatoreRichieste.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#limitatoreRecuperoPassword(java.time.Clock)" class="member-name-link">limitatoreRecuperoPassword</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Al massimo 3 richieste di recupero ogni 5 minuti per indirizzo (soglia da validare con il PO).</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="LimitatoreRichieste.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#limitatoreUsoLinkRecupero(java.time.Clock,int)" class="member-name-link">limitatoreUsoLinkRecupero</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock,
+ int&nbsp;maxRichieste)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Apertura del link di recupero e scelta della nuova password: al massimo <code>maxRichieste</code> ogni 5 minuti
+per indirizzo IP.</div>
 </div>
 </div>
 </div>
@@ -179,6 +211,38 @@ loadScripts(document, 'script');</script>
 <dd>
 <ul class="tag-list">
 <li><a href="../../../../../constant-values.html#it.unina.picus.utenze.web.ConfigurazioneLimitatori.RECUPERO_PASSWORD">Constant Field Values</a></li>
+</ul>
+</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="USO_LINK_RECUPERO">
+<h3>USO_LINK_RECUPERO</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">USO_LINK_RECUPERO</span></div>
+<dl class="notes">
+<dt>See Also:</dt>
+<dd>
+<ul class="tag-list">
+<li><a href="../../../../../constant-values.html#it.unina.picus.utenze.web.ConfigurazioneLimitatori.USO_LINK_RECUPERO">Constant Field Values</a></li>
+</ul>
+</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="FOTO_PROFILO">
+<h3>FOTO_PROFILO</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">FOTO_PROFILO</span></div>
+<dl class="notes">
+<dt>See Also:</dt>
+<dd>
+<ul class="tag-list">
+<li><a href="../../../../../constant-values.html#it.unina.picus.utenze.web.ConfigurazioneLimitatori.FOTO_PROFILO">Constant Field Values</a></li>
 </ul>
 </dd>
 </dl>
@@ -225,6 +289,22 @@ loadScripts(document, 'script');</script>
 </div>
 </section>
 </li>
+<li>
+<section class="detail" id="USO_LINK_FINESTRA">
+<h3>USO_LINK_FINESTRA</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a></span>&nbsp;<span class="element-name">USO_LINK_FINESTRA</span></div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="FOTO_FINESTRA">
+<h3>FOTO_FINESTRA</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a></span>&nbsp;<span class="element-name">FOTO_FINESTRA</span></div>
+</div>
+</section>
+</li>
 </ul>
 </section>
 </li>
@@ -256,6 +336,33 @@ loadScripts(document, 'script');</script>
 <div class="member-signature"><span class="annotations">@Bean("limitatoreRecuperoPassword")
 </span><span class="return-type"><a href="LimitatoreRichieste.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste</a></span>&nbsp;<span class="element-name">limitatoreRecuperoPassword</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock)</span></div>
 <div class="block">Al massimo 3 richieste di recupero ogni 5 minuti per indirizzo (soglia da validare con il PO).</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="limitatoreUsoLinkRecupero(java.time.Clock,int)">
+<h3>limitatoreUsoLinkRecupero</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Bean("limitatoreUsoLinkRecupero")
+</span><span class="return-type"><a href="LimitatoreRichieste.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste</a></span>&nbsp;<span class="element-name">limitatoreUsoLinkRecupero</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock,
+ @Value("${picus.utenze.recupero.link.max-richieste:30}")
+ int&nbsp;maxRichieste)</span></div>
+<div class="block">Apertura del link di recupero e scelta della nuova password: al massimo <code>maxRichieste</code> ogni 5 minuti
+per indirizzo IP. Il token non si indovina, ma il limite rende uniforme il comportamento delle pagine senza
+sessione.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="limitatoreFotoProfilo(java.time.Clock,int)">
+<h3>limitatoreFotoProfilo</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Bean("limitatoreFotoProfilo")
+</span><span class="return-type"><a href="LimitatoreRichieste.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste</a></span>&nbsp;<span class="element-name">limitatoreFotoProfilo</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock,
+ @Value("${picus.utenze.foto.max-richieste:10}")
+ int&nbsp;maxRichieste)</span></div>
+<div class="block">Caricamento della foto del profilo: al massimo <code>maxRichieste</code> ogni 5 minuti per account, perché ogni
+caricamento decodifica e ricodifica un'immagine.</div>
 </div>
 </section>
 </li>

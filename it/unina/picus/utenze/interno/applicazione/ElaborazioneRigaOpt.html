@@ -61,7 +61,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository,it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService,it.unina.picus.utenze.interno.applicazione.CodaInvitiImportazioneOpt,it.unina.picus.shared.InvioEmail)" tabindex="0">ElaborazioneRigaOpt(AccountRepository, ProfiloOptRepository, RegistrazioneOptService, CodaInvitiImportazioneOpt, InvioEmail)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository,it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService,it.unina.picus.utenze.interno.applicazione.CodaInvitiImportazioneOpt,it.unina.picus.shared.InvioEmail,it.unina.picus.utenze.api.RiferimentiCatalogo)" tabindex="0">ElaborazioneRigaOpt(AccountRepository, ProfiloOptRepository, RegistrazioneOptService, CodaInvitiImportazioneOpt, InvioEmail, RiferimentiCatalogo)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -99,11 +99,12 @@ loadScripts(document, 'script');</script>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository,it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService,it.unina.picus.utenze.interno.applicazione.CodaInvitiImportazioneOpt,it.unina.picus.shared.InvioEmail)" class="member-name-link">ElaborazioneRigaOpt</a><wbr>(<a href="../persistenza/AccountRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository</a>&nbsp;accounts,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository,it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService,it.unina.picus.utenze.interno.applicazione.CodaInvitiImportazioneOpt,it.unina.picus.shared.InvioEmail,it.unina.picus.utenze.api.RiferimentiCatalogo)" class="member-name-link">ElaborazioneRigaOpt</a><wbr>(<a href="../persistenza/AccountRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository</a>&nbsp;accounts,
  <a href="../persistenza/ProfiloOptRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">ProfiloOptRepository</a>&nbsp;profili,
  <a href="RegistrazioneOptService.html" title="class in it.unina.picus.utenze.interno.applicazione">RegistrazioneOptService</a>&nbsp;registrazione,
  <a href="CodaInvitiImportazioneOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">CodaInvitiImportazioneOpt</a>&nbsp;codaInviti,
- <a href="../../../shared/InvioEmail.html" title="interface in it.unina.picus.shared">InvioEmail</a>&nbsp;invioEmail)</code></div>
+ <a href="../../../shared/InvioEmail.html" title="interface in it.unina.picus.shared">InvioEmail</a>&nbsp;invioEmail,
+ <a href="../../api/RiferimentiCatalogo.html" title="interface in it.unina.picus.utenze.api">RiferimentiCatalogo</a>&nbsp;catalogo)</code></div>
 <div class="col-last even-row-color">&nbsp;</div>
 </div>
 </section>
@@ -143,14 +144,15 @@ loadScripts(document, 'script');</script>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository,it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService,it.unina.picus.utenze.interno.applicazione.CodaInvitiImportazioneOpt,it.unina.picus.shared.InvioEmail)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository,it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService,it.unina.picus.utenze.interno.applicazione.CodaInvitiImportazioneOpt,it.unina.picus.shared.InvioEmail,it.unina.picus.utenze.api.RiferimentiCatalogo)">
 <h3>ElaborazioneRigaOpt</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="element-name">ElaborazioneRigaOpt</span><wbr><span class="parameters">(<a href="../persistenza/AccountRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository</a>&nbsp;accounts,
  <a href="../persistenza/ProfiloOptRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">ProfiloOptRepository</a>&nbsp;profili,
  <a href="RegistrazioneOptService.html" title="class in it.unina.picus.utenze.interno.applicazione">RegistrazioneOptService</a>&nbsp;registrazione,
  <a href="CodaInvitiImportazioneOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">CodaInvitiImportazioneOpt</a>&nbsp;codaInviti,
- <a href="../../../shared/InvioEmail.html" title="interface in it.unina.picus.shared">InvioEmail</a>&nbsp;invioEmail)</span></div>
+ <a href="../../../shared/InvioEmail.html" title="interface in it.unina.picus.shared">InvioEmail</a>&nbsp;invioEmail,
+ <a href="../../api/RiferimentiCatalogo.html" title="interface in it.unina.picus.utenze.api">RiferimentiCatalogo</a>&nbsp;catalogo)</span></div>
 </div>
 </section>
 </li>

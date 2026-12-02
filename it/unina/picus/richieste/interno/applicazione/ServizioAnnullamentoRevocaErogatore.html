@@ -67,7 +67,7 @@ loadScripts(document, 'script');</script>
 </li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.dominio.RichiestaRepository,org.springframework.beans.factory.ObjectProvider,it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi)" tabindex="0">ServizioAnnullamentoRevocaErogatore(RichiestaRepository, ObjectProvider, AvvisiAnnullamentoApi)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.dominio.RichiestaRepository,org.springframework.beans.factory.ObjectProvider,it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi)" tabindex="0">ServizioAnnullamentoRevocaErogatore(RichiestaRepository, ObjectProvider, AvvisiAnnullamentoApi, ConsultazioneCatalogoApi)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -127,9 +127,10 @@ al momento della revoca dell'account dell'erogatore assegnato (#67).</div>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.dominio.RichiestaRepository,org.springframework.beans.factory.ObjectProvider,it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi)" class="member-name-link">ServizioAnnullamentoRevocaErogatore</a><wbr>(<a href="../dominio/RichiestaRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">RichiestaRepository</a>&nbsp;richieste,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.dominio.RichiestaRepository,org.springframework.beans.factory.ObjectProvider,it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi)" class="member-name-link">ServizioAnnullamentoRevocaErogatore</a><wbr>(<a href="../dominio/RichiestaRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">RichiestaRepository</a>&nbsp;richieste,
  org.springframework.beans.factory.ObjectProvider&lt;<a href="../../../utenze/api/UtenzeApi.html" title="interface in it.unina.picus.utenze.api">UtenzeApi</a>&gt;&nbsp;utenzeProvider,
- <a href="../../../comunicazioni/api/AvvisiAnnullamentoApi.html" title="interface in it.unina.picus.comunicazioni.api">AvvisiAnnullamentoApi</a>&nbsp;avvisi)</code></div>
+ <a href="../../../comunicazioni/api/AvvisiAnnullamentoApi.html" title="interface in it.unina.picus.comunicazioni.api">AvvisiAnnullamentoApi</a>&nbsp;avvisi,
+ <a href="../../../catalogo/api/ConsultazioneCatalogoApi.html" title="interface in it.unina.picus.catalogo.api">ConsultazioneCatalogoApi</a>&nbsp;catalogo)</code></div>
 <div class="col-last even-row-color">
 <div class="block">Collega il comando alle porte di persistenza, notifica e risoluzione degli account del Banco.</div>
 </div>
@@ -198,18 +199,20 @@ nella transazione corrente del chiamante.</div>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.richieste.interno.dominio.RichiestaRepository,org.springframework.beans.factory.ObjectProvider,it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.richieste.interno.dominio.RichiestaRepository,org.springframework.beans.factory.ObjectProvider,it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi)">
 <h3>ServizioAnnullamentoRevocaErogatore</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">ServizioAnnullamentoRevocaErogatore</span><wbr><span class="parameters">(<a href="../dominio/RichiestaRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">RichiestaRepository</a>&nbsp;richieste,
  org.springframework.beans.factory.ObjectProvider&lt;<a href="../../../utenze/api/UtenzeApi.html" title="interface in it.unina.picus.utenze.api">UtenzeApi</a>&gt;&nbsp;utenzeProvider,
- <a href="../../../comunicazioni/api/AvvisiAnnullamentoApi.html" title="interface in it.unina.picus.comunicazioni.api">AvvisiAnnullamentoApi</a>&nbsp;avvisi)</span></div>
+ <a href="../../../comunicazioni/api/AvvisiAnnullamentoApi.html" title="interface in it.unina.picus.comunicazioni.api">AvvisiAnnullamentoApi</a>&nbsp;avvisi,
+ <a href="../../../catalogo/api/ConsultazioneCatalogoApi.html" title="interface in it.unina.picus.catalogo.api">ConsultazioneCatalogoApi</a>&nbsp;catalogo)</span></div>
 <div class="block">Collega il comando alle porte di persistenza, notifica e risoluzione degli account del Banco.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>richieste</code> - accesso alle richieste assegnate sotto lock</dd>
 <dd><code>utenzeProvider</code> - provider per risolvere gli account attivi del Banco senza cicli tra bean</dd>
 <dd><code>avvisi</code> - scrittura degli avvisi operativi</dd>
+<dd><code>catalogo</code> - lettura dei nomi delle misure riportati negli avvisi</dd>
 </dl>
 </div>
 </section>

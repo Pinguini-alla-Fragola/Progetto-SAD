@@ -163,6 +163,7 @@ dell'Environment e alla presenza di <code>spring.mail.host</code>.</div>
 <h3>invioEmailSmtpAdapter</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Bean
+@Primary
 @Profile("!dev &amp; !test")
 @ConditionalOnExpression("!'${spring.mail.host:}'.trim().isEmpty()")
 </span><span class="return-type"><a href="InvioEmailSmtpAdapter.html" title="class in it.unina.picus.shared">InvioEmailSmtpAdapter</a></span>&nbsp;<span class="element-name">invioEmailSmtpAdapter</span><wbr><span class="parameters">(org.springframework.mail.javamail.JavaMailSender&nbsp;mailSender,

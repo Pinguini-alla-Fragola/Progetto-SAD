@@ -45,14 +45,14 @@ public sealed interface ConfigurazioneTrimestre
      */
     record LegacyProvvisoria(Trimestre trimestre, VersioneCategorie versione, Instant assegnataIl)
             implements ConfigurazioneTrimestre {
-<span class="nc" id="L48">        public LegacyProvvisoria {</span>
-<span class="nc" id="L49">            Objects.requireNonNull(trimestre, &quot;trimestre&quot;);</span>
-<span class="nc" id="L50">            Objects.requireNonNull(versione, &quot;versione&quot;);</span>
-<span class="nc" id="L51">            Objects.requireNonNull(assegnataIl, &quot;assegnataIl&quot;);</span>
-<span class="nc bnc" id="L52" title="All 2 branches missed.">            if (versione.stato() != StatoVersioneCategorie.LEGACY) {</span>
+<span class="fc" id="L48">        public LegacyProvvisoria {</span>
+<span class="fc" id="L49">            Objects.requireNonNull(trimestre, &quot;trimestre&quot;);</span>
+<span class="fc" id="L50">            Objects.requireNonNull(versione, &quot;versione&quot;);</span>
+<span class="fc" id="L51">            Objects.requireNonNull(assegnataIl, &quot;assegnataIl&quot;);</span>
+<span class="pc bpc" id="L52" title="1 of 2 branches missed.">            if (versione.stato() != StatoVersioneCategorie.LEGACY) {</span>
 <span class="nc" id="L53">                throw new IllegalArgumentException(&quot;Un'associazione provvisoria richiede stato LEGACY&quot;);</span>
             }
-<span class="nc" id="L55">        }</span>
+<span class="fc" id="L55">        }</span>
     }
 
     /**

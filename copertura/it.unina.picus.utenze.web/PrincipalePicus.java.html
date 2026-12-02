@@ -6,12 +6,15 @@ import java.util.UUID;
 
 import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
 
-/** Identità conservata nella sessione HTTP: solo ID e ruolo, nessun dato personale né credenziale. */
-<span class="fc" id="L10">record PrincipalePicus(UUID accountId, RuoloUtente ruolo) implements Principal, Serializable {</span>
+/**
+ * Identità conservata nella sessione HTTP: ID, ruolo e versione delle credenziali all'accesso, nessun dato
+ * personale né credenziale. Un cambio di password incrementa la versione e chiude le sessioni precedenti.
+ */
+<span class="fc" id="L13">record PrincipalePicus(UUID accountId, RuoloUtente ruolo, long versioneCredenziali) implements Principal, Serializable {</span>
 
     @Override
     public String getName() {
-<span class="fc" id="L14">        return accountId.toString();</span>
+<span class="fc" id="L17">        return accountId.toString();</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

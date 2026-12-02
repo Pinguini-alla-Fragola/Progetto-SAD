@@ -20,21 +20,23 @@ import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoDestinatari;
  * @param inviataIl istante dell'invio
  * @param destinatari account che la ricevono, almeno uno
  * @param allegati allegati già controllati
+ * @param genere comunicazione libera o promemoria
  */
 public record NuovaComunicazione(UUID id, UUID mittenteId, String titolo, String contenuto, TipoDestinatari tipo,
-        Instant inviataIl, Set&lt;UUID&gt; destinatari, List&lt;NuovoAllegato&gt; allegati) {
+        Instant inviataIl, Set&lt;UUID&gt; destinatari, List&lt;NuovoAllegato&gt; allegati, GenereComunicazione genere) {
 
-<span class="fc" id="L27">    public NuovaComunicazione {</span>
-<span class="fc" id="L28">        Objects.requireNonNull(id, &quot;id&quot;);</span>
-<span class="fc" id="L29">        Objects.requireNonNull(mittenteId, &quot;mittenteId&quot;);</span>
-<span class="fc" id="L30">        Objects.requireNonNull(contenuto, &quot;contenuto&quot;);</span>
-<span class="fc" id="L31">        Objects.requireNonNull(tipo, &quot;tipo&quot;);</span>
-<span class="fc" id="L32">        Objects.requireNonNull(inviataIl, &quot;inviataIl&quot;);</span>
-<span class="fc" id="L33">        destinatari = Set.copyOf(destinatari);</span>
-<span class="pc bpc" id="L34" title="1 of 2 branches missed.">        if (destinatari.isEmpty()) {</span>
-<span class="nc" id="L35">            throw new IllegalArgumentException(&quot;Una comunicazione ha almeno un destinatario&quot;);</span>
+<span class="fc" id="L28">    public NuovaComunicazione {</span>
+<span class="fc" id="L29">        Objects.requireNonNull(id, &quot;id&quot;);</span>
+<span class="fc" id="L30">        Objects.requireNonNull(mittenteId, &quot;mittenteId&quot;);</span>
+<span class="fc" id="L31">        Objects.requireNonNull(contenuto, &quot;contenuto&quot;);</span>
+<span class="fc" id="L32">        Objects.requireNonNull(tipo, &quot;tipo&quot;);</span>
+<span class="fc" id="L33">        Objects.requireNonNull(inviataIl, &quot;inviataIl&quot;);</span>
+<span class="fc" id="L34">        Objects.requireNonNull(genere, &quot;genere&quot;);</span>
+<span class="fc" id="L35">        destinatari = Set.copyOf(destinatari);</span>
+<span class="pc bpc" id="L36" title="1 of 2 branches missed.">        if (destinatari.isEmpty()) {</span>
+<span class="nc" id="L37">            throw new IllegalArgumentException(&quot;Una comunicazione ha almeno un destinatario&quot;);</span>
         }
-<span class="fc" id="L37">        allegati = List.copyOf(allegati);</span>
-<span class="fc" id="L38">    }</span>
+<span class="fc" id="L39">        allegati = List.copyOf(allegati);</span>
+<span class="fc" id="L40">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -40,20 +40,21 @@ class AutenticazionePicus implements AuthenticationProvider {
 <span class="fc" id="L40">            throw new LockedException(&quot;Troppi tentativi&quot;); // gestita come messaggio generico di attesa</span>
         }
 
-<span class="fc" id="L43">        IdentitaAutenticata identita = utenze.verificaCredenziali(email, password)</span>
+<span class="fc" id="L43">        var accesso = utenze.verificaAccesso(email, password)</span>
 <span class="fc" id="L44">                .orElseThrow(() -&gt; new BadCredentialsException(&quot;Credenziali non valide&quot;));</span>
 <span class="fc" id="L45">        limitatore.azzera(chiave);</span>
 
-<span class="fc" id="L47">        var autenticata = UsernamePasswordAuthenticationToken.authenticated(</span>
-<span class="fc" id="L48">                new PrincipalePicus(identita.accountId(), identita.ruolo()), null,</span>
-<span class="fc" id="L49">                List.of(new SimpleGrantedAuthority(&quot;ROLE_&quot; + identita.ruolo().name())));</span>
-<span class="fc" id="L50">        autenticata.setDetails(richiesta.getDetails());</span>
-<span class="fc" id="L51">        return autenticata;</span>
+<span class="fc" id="L47">        IdentitaAutenticata identita = accesso.identita();</span>
+<span class="fc" id="L48">        var autenticata = UsernamePasswordAuthenticationToken.authenticated(</span>
+<span class="fc" id="L49">                new PrincipalePicus(identita.accountId(), identita.ruolo(), accesso.versioneCredenziali()), null,</span>
+<span class="fc" id="L50">                List.of(new SimpleGrantedAuthority(&quot;ROLE_&quot; + identita.ruolo().name())));</span>
+<span class="fc" id="L51">        autenticata.setDetails(richiesta.getDetails());</span>
+<span class="fc" id="L52">        return autenticata;</span>
     }
 
     @Override
     public boolean supports(Class&lt;?&gt; authentication) {
-<span class="fc" id="L56">        return UsernamePasswordAuthenticationToken.class.isAssignableFrom(authentication);</span>
+<span class="fc" id="L57">        return UsernamePasswordAuthenticationToken.class.isAssignableFrom(authentication);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

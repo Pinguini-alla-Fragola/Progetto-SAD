@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GeocodificatoreNominatim.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.utenze.interno.localizzazione</a> &gt; <span class="el_source">GeocodificatoreNominatim.java</span></div><h1>GeocodificatoreNominatim.java</h1><pre class="source lang-java linenums">package it.unina.picus.utenze.interno.localizzazione;
+
+import java.io.IOException;
+import java.net.URI;
+import java.net.URLEncoder;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
+import it.unina.picus.utenze.api.LocalizzazioneNonDisponibileException;
+import it.unina.picus.utenze.interno.applicazione.Geocodificatore;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * Converte gli indirizzi con Nominatim (OpenStreetMap). Si usa la ricerca strutturata, che vincola il risultato al
+ * comune del profilo, e si rispetta la politica d'uso del servizio: un'identità esplicita dell'applicazione e al
+ * massimo una richiesta al secondo. Le OPT salvano la sede di rado, quindi l'attesa non pesa.
+ */
+@Component
+class GeocodificatoreNominatim implements Geocodificatore {
+
+<span class="fc" id="L34">    private static final Duration TIMEOUT = Duration.ofSeconds(6);</span>
+<span class="fc" id="L35">    private static final long INTERVALLO_MINIMO_NANOS = Duration.ofMillis(1100).toNanos();</span>
+
+    private final HttpClient http;
+    private final JsonMapper json;
+    private final URI indirizzoServizio;
+    private final String userAgent;
+    private long ultimaRichiesta;
+
+    @Autowired
+    GeocodificatoreNominatim(
+            @Value(&quot;${picus.localizzazione.url:https://nominatim.openstreetmap.org/search}&quot;) String indirizzoServizio,
+            @Value(&quot;${picus.localizzazione.user-agent:PICUS/1.0}&quot;) String userAgent) {
+<span class="fc" id="L47">        this(HttpClient.newBuilder().connectTimeout(TIMEOUT).followRedirects(HttpClient.Redirect.NEVER).build(),</span>
+<span class="fc" id="L48">                JsonMapper.builder().build(), URI.create(indirizzoServizio), userAgent);</span>
+<span class="fc" id="L49">    }</span>
+
+<span class="fc" id="L51">    GeocodificatoreNominatim(HttpClient http, JsonMapper json, URI indirizzoServizio, String userAgent) {</span>
+<span class="fc" id="L52">        this.http = http;</span>
+<span class="fc" id="L53">        this.json = json;</span>
+<span class="fc" id="L54">        this.indirizzoServizio = indirizzoServizio;</span>
+<span class="fc" id="L55">        this.userAgent = userAgent;</span>
+<span class="fc" id="L56">    }</span>
+
+    @Override
+    public Optional&lt;Coordinate&gt; cerca(String indirizzo, String comune, String provincia) {
+<span class="fc" id="L60">        var parametri = new LinkedHashMap&lt;String, String&gt;();</span>
+<span class="fc" id="L61">        parametri.put(&quot;street&quot;, indirizzo);</span>
+<span class="fc" id="L62">        parametri.put(&quot;city&quot;, comune);</span>
+<span class="pc bpc" id="L63" title="1 of 4 branches missed.">        if (provincia != null &amp;&amp; !provincia.isBlank()) {</span>
+<span class="fc" id="L64">            parametri.put(&quot;county&quot;, provincia);</span>
+        }
+<span class="fc" id="L66">        parametri.put(&quot;state&quot;, &quot;Campania&quot;);</span>
+<span class="fc" id="L67">        parametri.put(&quot;country&quot;, &quot;Italia&quot;);</span>
+<span class="fc" id="L68">        parametri.put(&quot;countrycodes&quot;, &quot;it&quot;);</span>
+<span class="fc" id="L69">        parametri.put(&quot;format&quot;, &quot;jsonv2&quot;);</span>
+<span class="fc" id="L70">        parametri.put(&quot;limit&quot;, &quot;1&quot;);</span>
+<span class="fc" id="L71">        var richiesta = HttpRequest.newBuilder(URI.create(indirizzoServizio + &quot;?&quot; + query(parametri)))</span>
+<span class="fc" id="L72">                .timeout(TIMEOUT)</span>
+<span class="fc" id="L73">                .header(&quot;User-Agent&quot;, userAgent)</span>
+<span class="fc" id="L74">                .header(&quot;Accept&quot;, &quot;application/json&quot;)</span>
+<span class="fc" id="L75">                .header(&quot;Accept-Language&quot;, &quot;it&quot;)</span>
+<span class="fc" id="L76">                .GET()</span>
+<span class="fc" id="L77">                .build();</span>
+        try {
+<span class="fc" id="L79">            attendiTurno();</span>
+<span class="fc" id="L80">            HttpResponse&lt;String&gt; risposta = http.send(richiesta, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));</span>
+<span class="fc bfc" id="L81" title="All 2 branches covered.">            if (risposta.statusCode() != 200) {</span>
+<span class="fc" id="L82">                throw new LocalizzazioneNonDisponibileException(</span>
+<span class="fc" id="L83">                        new IOException(&quot;Risposta &quot; + risposta.statusCode() + &quot; dal servizio di localizzazione&quot;));</span>
+            }
+<span class="fc" id="L85">            return primoRisultato(risposta.body());</span>
+<span class="fc" id="L86">        } catch (IOException e) {</span>
+<span class="fc" id="L87">            throw new LocalizzazioneNonDisponibileException(e);</span>
+<span class="nc" id="L88">        } catch (InterruptedException e) {</span>
+<span class="nc" id="L89">            Thread.currentThread().interrupt();</span>
+<span class="nc" id="L90">            throw new LocalizzazioneNonDisponibileException(e);</span>
+        }
+    }
+
+    Optional&lt;Coordinate&gt; primoRisultato(String corpo) {
+        JsonNode risultati;
+        try {
+<span class="fc" id="L97">            risultati = json.readTree(corpo);</span>
+<span class="fc" id="L98">        } catch (RuntimeException e) {</span>
+<span class="fc" id="L99">            throw new LocalizzazioneNonDisponibileException(e);</span>
+<span class="fc" id="L100">        }</span>
+<span class="pc bpc" id="L101" title="1 of 4 branches missed.">        if (!risultati.isArray() || risultati.isEmpty()) {</span>
+<span class="fc" id="L102">            return Optional.empty();</span>
+        }
+<span class="fc" id="L104">        JsonNode primo = risultati.get(0);</span>
+        try {
+<span class="fc" id="L106">            var punto = new Coordinate(Double.parseDouble(primo.path(&quot;lat&quot;).asString()),</span>
+<span class="fc" id="L107">                    Double.parseDouble(primo.path(&quot;lon&quot;).asString()));</span>
+<span class="fc bfc" id="L108" title="All 2 branches covered.">            return punto.inCampania() ? Optional.of(punto) : Optional.empty();</span>
+<span class="fc" id="L109">        } catch (NumberFormatException e) {</span>
+<span class="fc" id="L110">            throw new LocalizzazioneNonDisponibileException(e);</span>
+        }
+    }
+
+    /** Distanzia le richieste di almeno un secondo, anche quando più OPT salvano la sede insieme. */
+    private synchronized void attendiTurno() throws InterruptedException {
+<span class="fc bfc" id="L116" title="All 2 branches covered.">        while (ultimaRichiesta != 0) {</span>
+<span class="fc" id="L117">            long attesa = INTERVALLO_MINIMO_NANOS - (System.nanoTime() - ultimaRichiesta);</span>
+<span class="fc bfc" id="L118" title="All 2 branches covered.">            if (attesa &lt;= 0) {</span>
+<span class="fc" id="L119">                break;</span>
+            }
+            // Il monitor viene rilasciato durante l'attesa, quindi al risveglio serve un nuovo controllo.
+<span class="fc" id="L122">            TimeUnit.NANOSECONDS.timedWait(this, attesa);</span>
+<span class="fc" id="L123">        }</span>
+<span class="fc" id="L124">        ultimaRichiesta = System.nanoTime();</span>
+<span class="fc" id="L125">    }</span>
+
+    private static String query(Map&lt;String, String&gt; parametri) {
+<span class="fc" id="L128">        return parametri.entrySet().stream()</span>
+<span class="fc" id="L129">                .map(voce -&gt; voce.getKey() + &quot;=&quot; + URLEncoder.encode(voce.getValue(), StandardCharsets.UTF_8))</span>
+<span class="fc" id="L130">                .collect(Collectors.joining(&quot;&amp;&quot;));</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

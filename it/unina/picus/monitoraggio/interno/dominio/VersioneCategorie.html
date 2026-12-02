@@ -61,7 +61,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(java.util.UUID,it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio,java.lang.String,it.unina.picus.monitoraggio.interno.dominio.StatoVersioneCategorie,java.lang.String,java.time.Instant,java.time.Instant,java.util.List)" tabindex="0">VersioneCategorie(UUID, TracciatoMonitoraggio, String, StatoVersioneCategorie, String, Instant, Instant, List)</a></li>
+<li><a href="#%3Cinit%3E(java.util.UUID,it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio,java.lang.String,it.unina.picus.monitoraggio.interno.dominio.StatoVersioneCategorie,java.lang.String,java.time.Instant,java.time.Instant,long,java.util.List)" tabindex="0">VersioneCategorie(UUID, TracciatoMonitoraggio, String, StatoVersioneCategorie, String, Instant, Instant, long, List)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -77,6 +77,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#descrizione()" tabindex="0">descrizione()</a></li>
 <li><a href="#creataIl()" tabindex="0">creataIl()</a></li>
 <li><a href="#pubblicataIl()" tabindex="0">pubblicataIl()</a></li>
+<li><a href="#versioneRecord()" tabindex="0">versioneRecord()</a></li>
 <li><a href="#voci()" tabindex="0">voci()</a></li>
 </ol>
 </li>
@@ -102,11 +103,12 @@ loadScripts(document, 'script');</script>
 <dd><code><span id="param-descrizione">descrizione</span></code> - descrizione della versione</dd>
 <dd><code><span id="param-creataIl">creataIl</span></code> - istante di creazione</dd>
 <dd><code><span id="param-pubblicataIl">pubblicataIl</span></code> - istante di pubblicazione, o <code>null</code> finché resta bozza</dd>
+<dd><code><span id="param-versioneRecord">versioneRecord</span></code> - revisione persistita della versione</dd>
 <dd><code><span id="param-voci">voci</span></code> - elenco ordinato delle voci configurate nella versione</dd>
 </dl>
 <hr>
 <div class="horizontal-scroll">
-<div class="type-signature"><span class="modifiers">public record </span><span class="element-name type-name-label">VersioneCategorie</span>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id, <a href="TracciatoMonitoraggio.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TracciatoMonitoraggio</a>&nbsp;tracciato, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codiceVersione, <a href="StatoVersioneCategorie.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">StatoVersioneCategorie</a>&nbsp;stato, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;descrizione, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;creataIl, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;pubblicataIl, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="VoceCategoriaVersione.html" title="class in it.unina.picus.monitoraggio.interno.dominio">VoceCategoriaVersione</a>&gt;&nbsp;voci)
+<div class="type-signature"><span class="modifiers">public record </span><span class="element-name type-name-label">VersioneCategorie</span>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id, <a href="TracciatoMonitoraggio.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TracciatoMonitoraggio</a>&nbsp;tracciato, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codiceVersione, <a href="StatoVersioneCategorie.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">StatoVersioneCategorie</a>&nbsp;stato, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;descrizione, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;creataIl, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;pubblicataIl, long&nbsp;versioneRecord, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="VoceCategoriaVersione.html" title="class in it.unina.picus.monitoraggio.interno.dominio">VoceCategoriaVersione</a>&gt;&nbsp;voci)
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html" title="class or interface in java.lang" class="external-link">Record</a></span></div>
 <div class="block">Versione delle categorie di un tracciato di monitoraggio (#41, #181).
 Le versioni in <a href="StatoVersioneCategorie.html#BOZZA"><code>StatoVersioneCategorie.BOZZA</code></a> sono modificabili dal Banco;
@@ -123,13 +125,14 @@ le versioni in <a href="StatoVersioneCategorie.html#PUBBLICATA"><code>StatoVersi
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(java.util.UUID,it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio,java.lang.String,it.unina.picus.monitoraggio.interno.dominio.StatoVersioneCategorie,java.lang.String,java.time.Instant,java.time.Instant,java.util.List)" class="member-name-link">VersioneCategorie</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(java.util.UUID,it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio,java.lang.String,it.unina.picus.monitoraggio.interno.dominio.StatoVersioneCategorie,java.lang.String,java.time.Instant,java.time.Instant,long,java.util.List)" class="member-name-link">VersioneCategorie</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id,
  <a href="TracciatoMonitoraggio.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TracciatoMonitoraggio</a>&nbsp;tracciato,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codiceVersione,
  <a href="StatoVersioneCategorie.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">StatoVersioneCategorie</a>&nbsp;stato,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;descrizione,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;creataIl,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;pubblicataIl,
+ long&nbsp;versioneRecord,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="VoceCategoriaVersione.html" title="class in it.unina.picus.monitoraggio.interno.dominio">VoceCategoriaVersione</a>&gt;&nbsp;voci)</code></div>
 <div class="col-last even-row-color">
 <div class="block">Creates an instance of a <code>VersioneCategorie</code> record class.</div>
@@ -203,9 +206,14 @@ le versioni in <a href="StatoVersioneCategorie.html#PUBBLICATA"><code>StatoVersi
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-tracciato"><code>tracciato</code></a> record component.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="VoceCategoriaVersione.html" title="class in it.unina.picus.monitoraggio.interno.dominio">VoceCategoriaVersione</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#voci()" class="member-name-link">voci</a>()</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>long</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#versioneRecord()" class="member-name-link">versioneRecord</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns the value of the <a href="#param-versioneRecord"><code>versioneRecord</code></a> record component.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="VoceCategoriaVersione.html" title="class in it.unina.picus.monitoraggio.interno.dominio">VoceCategoriaVersione</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#voci()" class="member-name-link">voci</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-voci"><code>voci</code></a> record component.</div>
 </div>
 </div>
@@ -226,7 +234,7 @@ le versioni in <a href="StatoVersioneCategorie.html#PUBBLICATA"><code>StatoVersi
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(java.util.UUID,it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio,java.lang.String,it.unina.picus.monitoraggio.interno.dominio.StatoVersioneCategorie,java.lang.String,java.time.Instant,java.time.Instant,java.util.List)">
+<section class="detail" id="&lt;init&gt;(java.util.UUID,it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio,java.lang.String,it.unina.picus.monitoraggio.interno.dominio.StatoVersioneCategorie,java.lang.String,java.time.Instant,java.time.Instant,long,java.util.List)">
 <h3>VersioneCategorie</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">VersioneCategorie</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id,
@@ -236,6 +244,7 @@ le versioni in <a href="StatoVersioneCategorie.html#PUBBLICATA"><code>StatoVersi
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;descrizione,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;creataIl,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;pubblicataIl,
+ long&nbsp;versioneRecord,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="VoceCategoriaVersione.html" title="class in it.unina.picus.monitoraggio.interno.dominio">VoceCategoriaVersione</a>&gt;&nbsp;voci)</span></div>
 <div class="block">Creates an instance of a <code>VersioneCategorie</code> record class.</div>
 <dl class="notes">
@@ -247,6 +256,7 @@ le versioni in <a href="StatoVersioneCategorie.html#PUBBLICATA"><code>StatoVersi
 <dd><code>descrizione</code> - the value for the <a href="#param-descrizione"><code>descrizione</code></a> record component</dd>
 <dd><code>creataIl</code> - the value for the <a href="#param-creataIl"><code>creataIl</code></a> record component</dd>
 <dd><code>pubblicataIl</code> - the value for the <a href="#param-pubblicataIl"><code>pubblicataIl</code></a> record component</dd>
+<dd><code>versioneRecord</code> - the value for the <a href="#param-versioneRecord"><code>versioneRecord</code></a> record component</dd>
 <dd><code>voci</code> - the value for the <a href="#param-voci"><code>voci</code></a> record component</dd>
 </dl>
 </div>
@@ -308,7 +318,7 @@ le versioni in <a href="StatoVersioneCategorie.html#PUBBLICATA"><code>StatoVersi
 <h3>equals</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public final</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">equals</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&nbsp;o)</span></div>
-<div class="block">Indicates whether some other object is "equal to" this one. The objects are equal if the other object is of the same class and if all the record components are equal. All components in this record class are compared with <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Objects.html#equals(java.lang.Object,java.lang.Object)" title="class or interface in java.util" class="external-link"><code>Objects::equals(Object,Object)</code></a>.</div>
+<div class="block">Indicates whether some other object is "equal to" this one. The objects are equal if the other object is of the same class and if all the record components are equal. Reference components are compared with <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Objects.html#equals(java.lang.Object,java.lang.Object)" title="class or interface in java.util" class="external-link"><code>Objects::equals(Object,Object)</code></a>; primitive components are compared with the <code>compare</code> method from their corresponding wrapper classes.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
 <dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html#equals(java.lang.Object)" title="class or interface in java.lang" class="external-link">equals</a></code>&nbsp;in class&nbsp;<code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html" title="class or interface in java.lang" class="external-link">Record</a></code></dd>
@@ -407,6 +417,19 @@ le versioni in <a href="StatoVersioneCategorie.html#PUBBLICATA"><code>StatoVersi
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>the value of the <a href="#param-pubblicataIl"><code>pubblicataIl</code></a> record component</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="versioneRecord()">
+<h3>versioneRecord</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">long</span>&nbsp;<span class="element-name">versioneRecord</span>()</div>
+<div class="block">Returns the value of the <a href="#param-versioneRecord"><code>versioneRecord</code></a> record component.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>the value of the <a href="#param-versioneRecord"><code>versioneRecord</code></a> record component</dd>
 </dl>
 </div>
 </section>

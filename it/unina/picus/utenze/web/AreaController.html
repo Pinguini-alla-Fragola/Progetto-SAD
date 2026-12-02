@@ -61,7 +61,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.utenze.api.UtenzeApi,org.springframework.core.env.Environment)" tabindex="0">AreaController(UtenzeApi, Environment)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.utenze.api.UtenzeApi,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,org.springframework.core.env.Environment)" tabindex="0">AreaController(UtenzeApi, ConsultazioneCatalogoApi, Environment)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -69,6 +69,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#login(it.unina.picus.utenze.web.PrincipalePicus,org.springframework.ui.Model)" tabindex="0">login(PrincipalePicus, Model)</a></li>
 <li><a href="#home(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" tabindex="0">home(UtenzeApi.IdentitaAutenticata)</a></li>
 <li><a href="#dashboard(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,org.springframework.ui.Model)" tabindex="0">dashboard(UtenzeApi.IdentitaAutenticata, Model)</a></li>
+<li><a href="#elencoAccount(org.springframework.ui.Model)" tabindex="0">elencoAccount(Model)</a></li>
 </ol>
 </li>
 </ol>
@@ -100,7 +101,8 @@ loadScripts(document, 'script');</script>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.api.UtenzeApi,org.springframework.core.env.Environment)" class="member-name-link">AreaController</a><wbr>(<a href="../api/UtenzeApi.html" title="interface in it.unina.picus.utenze.api">UtenzeApi</a>&nbsp;utenze,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.api.UtenzeApi,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,org.springframework.core.env.Environment)" class="member-name-link">AreaController</a><wbr>(<a href="../api/UtenzeApi.html" title="interface in it.unina.picus.utenze.api">UtenzeApi</a>&nbsp;utenze,
+ <a href="../../catalogo/api/ConsultazioneCatalogoApi.html" title="interface in it.unina.picus.catalogo.api">ConsultazioneCatalogoApi</a>&nbsp;catalogo,
  org.springframework.core.env.Environment&nbsp;ambiente)</code></div>
 <div class="col-last even-row-color">&nbsp;</div>
 </div>
@@ -122,12 +124,18 @@ loadScripts(document, 'script');</script>
  org.springframework.ui.Model&nbsp;modello)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#home(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" class="member-name-link">home</a><wbr>(<a href="../api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;identita)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elencoAccount(org.springframework.ui.Model)" class="member-name-link">elencoAccount</a><wbr>(org.springframework.ui.Model&nbsp;modello)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Restituisce soltanto l'elenco account del Banco, cosi' il refresh dopo revoche e reinvii
+non ricarica l'intera dashboard ne' l'elenco completo dei comuni.</div>
+</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#login(it.unina.picus.utenze.web.PrincipalePicus,org.springframework.ui.Model)" class="member-name-link">login</a><wbr>(<a href="PrincipalePicus.html" title="class in it.unina.picus.utenze.web">PrincipalePicus</a>&nbsp;principale,
- org.springframework.ui.Model&nbsp;modello)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#home(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" class="member-name-link">home</a><wbr>(<a href="../api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;identita)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#login(it.unina.picus.utenze.web.PrincipalePicus,org.springframework.ui.Model)" class="member-name-link">login</a><wbr>(<a href="PrincipalePicus.html" title="class in it.unina.picus.utenze.web">PrincipalePicus</a>&nbsp;principale,
+ org.springframework.ui.Model&nbsp;modello)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 </div>
 </div>
 </div>
@@ -146,10 +154,11 @@ loadScripts(document, 'script');</script>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.api.UtenzeApi,org.springframework.core.env.Environment)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.api.UtenzeApi,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,org.springframework.core.env.Environment)">
 <h3>AreaController</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="element-name">AreaController</span><wbr><span class="parameters">(<a href="../api/UtenzeApi.html" title="interface in it.unina.picus.utenze.api">UtenzeApi</a>&nbsp;utenze,
+ <a href="../../catalogo/api/ConsultazioneCatalogoApi.html" title="interface in it.unina.picus.catalogo.api">ConsultazioneCatalogoApi</a>&nbsp;catalogo,
  org.springframework.core.env.Environment&nbsp;ambiente)</span></div>
 </div>
 </section>
@@ -189,6 +198,17 @@ loadScripts(document, 'script');</script>
 <div class="member-signature"><span class="annotations">@GetMapping({"/banco/dashboard","/opt/dashboard","/operatore/dashboard"})
 </span><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">dashboard</span><wbr><span class="parameters">(<a href="../api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;identita,
  org.springframework.ui.Model&nbsp;modello)</span></div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="elencoAccount(org.springframework.ui.Model)">
+<h3>elencoAccount</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@GetMapping("/banco/dashboard/account")
+</span><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">elencoAccount</span><wbr><span class="parameters">(org.springframework.ui.Model&nbsp;modello)</span></div>
+<div class="block">Restituisce soltanto l'elenco account del Banco, cosi' il refresh dopo revoche e reinvii
+non ricarica l'intera dashboard ne' l'elenco completo dei comuni.</div>
 </div>
 </section>
 </li>

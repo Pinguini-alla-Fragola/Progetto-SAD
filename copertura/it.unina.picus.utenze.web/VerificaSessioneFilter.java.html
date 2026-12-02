@@ -3,8 +3,8 @@
 import java.io.IOException;
 import java.util.List;
 
-import org.springframework.security.core.Authentication;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
@@ -21,8 +21,8 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 
 /**
- * A ogni richiesta conferma che l'account della sessione esista ancora e sia attivo: una revoca
- * chiude la sessione alla richiesta successiva (302 al login per le pagine HTML, 401 per le API,
+ * A ogni richiesta conferma che l'account della sessione esista ancora, sia attivo e abbia la stessa password
+ * dell'accesso: una revoca o un cambio di password chiude la sessione alla richiesta successiva (302 al login per le pagine HTML, 401 per le API,
  * come in {@link RichiestaApi}). Fa parte della catena di Spring Security, subito dopo il caricamento
  * della sessione e prima di CSRF e dei permessi di ruolo: una sessione revocata riceve lo stesso esito
  * qualunque area o metodo la prima richiesta usi.
@@ -40,32 +40,34 @@ class VerificaSessioneFilter extends OncePerRequestFilter implements ControlloSe
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
             FilterChain chain) throws ServletException, IOException {
 <span class="fc" id="L42">        Authentication auth = SecurityContextHolder.getContext().getAuthentication();</span>
-<span class="fc bfc" id="L43" title="All 4 branches covered.">        var corrente = auth != null &amp;&amp; auth.getPrincipal() instanceof PrincipalePicus p</span>
-<span class="fc" id="L44">                ? utenze.verificaAccountSessione(p.accountId()) : null;</span>
-<span class="fc bfc" id="L45" title="All 4 branches covered.">        if (corrente != null &amp;&amp; corrente.isEmpty()) {</span>
-<span class="fc" id="L46">            SecurityContextHolder.clearContext();</span>
-<span class="fc" id="L47">            HttpSession sessione = request.getSession(false);</span>
-<span class="pc bpc" id="L48" title="1 of 2 branches missed.">            if (sessione != null) {</span>
-<span class="fc" id="L49">                sessione.invalidate();</span>
+<span class="fc bfc" id="L43" title="All 4 branches covered.">        if (auth == null || !(auth.getPrincipal() instanceof PrincipalePicus principale)) {</span>
+<span class="fc" id="L44">            chain.doFilter(request, response);</span>
+<span class="fc" id="L45">            return;</span>
+        }
+
+<span class="fc" id="L48">        var corrente = utenze.verificaAccountSessione(principale.accountId(), principale.versioneCredenziali());</span>
+<span class="fc bfc" id="L49" title="All 2 branches covered.">        if (corrente.isEmpty()) {</span>
+<span class="fc" id="L50">            SecurityContextHolder.clearContext();</span>
+<span class="fc" id="L51">            HttpSession sessione = request.getSession(false);</span>
+<span class="pc bpc" id="L52" title="1 of 2 branches missed.">            if (sessione != null) {</span>
+<span class="fc" id="L53">                sessione.invalidate();</span>
             }
-<span class="fc bfc" id="L51" title="All 2 branches covered.">            if (RichiestaApi.e(request)) {</span>
-<span class="fc" id="L52">                response.setStatus(HttpServletResponse.SC_UNAUTHORIZED); // API: 401, nessun redirect</span>
+<span class="fc bfc" id="L55" title="All 2 branches covered.">            if (RichiestaApi.e(request)) {</span>
+<span class="fc" id="L56">                response.setStatus(HttpServletResponse.SC_UNAUTHORIZED); // API: 401, nessun redirect</span>
             } else {
-<span class="fc" id="L54">                response.sendRedirect(request.getContextPath() + &quot;/login?error&quot;);</span>
+<span class="fc" id="L58">                response.sendRedirect(request.getContextPath() + &quot;/login?error&quot;);</span>
             }
-<span class="fc" id="L56">            return;</span>
+<span class="fc" id="L60">            return;</span>
         }
-<span class="fc bfc" id="L58" title="All 2 branches covered.">        if (corrente != null) {</span>
-<span class="fc" id="L59">            var identita = corrente.orElseThrow();</span>
-<span class="fc" id="L60">            request.setAttribute(IdentitaResolver.ATTRIBUTO_IDENTITA, identita);</span>
-            // I matcher di sicurezza devono vedere il ruolo corrente prima del binding HTTP.
-<span class="fc" id="L62">            var aggiornata = UsernamePasswordAuthenticationToken.authenticated(</span>
-<span class="fc" id="L63">                    new PrincipalePicus(identita.accountId(), identita.ruolo()), null,</span>
-<span class="fc" id="L64">                    List.of(new SimpleGrantedAuthority(&quot;ROLE_&quot; + identita.ruolo().name())));</span>
-<span class="fc" id="L65">            aggiornata.setDetails(auth.getDetails());</span>
-<span class="fc" id="L66">            SecurityContextHolder.getContext().setAuthentication(aggiornata);</span>
-        }
-<span class="fc" id="L68">        chain.doFilter(request, response);</span>
-<span class="fc" id="L69">    }</span>
+<span class="fc" id="L62">        var identita = corrente.orElseThrow();</span>
+<span class="fc" id="L63">        request.setAttribute(IdentitaResolver.ATTRIBUTO_IDENTITA, identita);</span>
+        // I matcher di sicurezza devono vedere il ruolo corrente prima del binding HTTP.
+<span class="fc" id="L65">        var aggiornata = UsernamePasswordAuthenticationToken.authenticated(</span>
+<span class="fc" id="L66">                new PrincipalePicus(identita.accountId(), identita.ruolo(), principale.versioneCredenziali()), null,</span>
+<span class="fc" id="L67">                List.of(new SimpleGrantedAuthority(&quot;ROLE_&quot; + identita.ruolo().name())));</span>
+<span class="fc" id="L68">        aggiornata.setDetails(auth.getDetails());</span>
+<span class="fc" id="L69">        SecurityContextHolder.getContext().setAuthentication(aggiornata);</span>
+<span class="fc" id="L70">        chain.doFilter(request, response);</span>
+<span class="fc" id="L71">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -100,81 +100,89 @@ import tools.jackson.databind.json.JsonMapper;
 <span class="fc" id="L100">                .with(new LoginJsonConfigurer(json), Customizer.withDefaults())</span>
 <span class="fc" id="L101">                .authorizeHttpRequests(auth -&gt; auth</span>
 <span class="fc" id="L102">                        .requestMatchers(HttpMethod.GET, &quot;/api/auth/csrf&quot;, &quot;/recupera&quot;, &quot;/attiva&quot;).permitAll()</span>
-<span class="fc" id="L103">                        .requestMatchers(HttpMethod.POST, &quot;/api/auth/login&quot;, &quot;/attiva&quot;, &quot;/api/auth/attiva/**&quot;, &quot;/api/auth/recupera&quot;,</span>
-<span class="fc" id="L104">                                &quot;/api/auth/recupera/conferma&quot;).permitAll()</span>
-<span class="fc" id="L105">                        .requestMatchers(&quot;/login&quot;, &quot;/error&quot;, &quot;/css/**&quot;, &quot;/js/**&quot;, &quot;/img/**&quot;, &quot;/fonts/**&quot;, &quot;/favicon.ico&quot;).permitAll()</span>
-<span class="fc" id="L106">                        .requestMatchers(HttpMethod.POST, &quot;/api/opt&quot;, &quot;/api/opt/*/revoca&quot;, &quot;/api/opt/*/reinvia-invito&quot;, &quot;/api/operatori/*/revoca&quot;,</span>
-<span class="fc" id="L107">                                &quot;/api/operatori/*/reinvia-invito&quot;).hasRole(&quot;BANCO&quot;)</span>
-<span class="fc" id="L108">                        .requestMatchers(HttpMethod.POST, &quot;/api/richieste&quot;).hasRole(&quot;OPT&quot;)</span>
-<span class="fc" id="L109">                        .requestMatchers(HttpMethod.GET, &quot;/api/richieste/mie&quot;).hasRole(&quot;OPT&quot;)</span>
-<span class="fc" id="L110">                        .requestMatchers(HttpMethod.POST, &quot;/api/opt/importazioni&quot;).hasRole(&quot;BANCO&quot;)</span>
-<span class="fc" id="L111">                        .requestMatchers(HttpMethod.GET, &quot;/api/contatti-disponibilita/*&quot;).hasAnyRole(&quot;OPT&quot;, &quot;OPERATORE&quot;)</span>
-<span class="fc" id="L112">                        .requestMatchers(HttpMethod.POST, &quot;/api/contatti-disponibilita/*/risposta&quot;).hasAnyRole(&quot;OPT&quot;, &quot;OPERATORE&quot;)</span>
-<span class="fc" id="L113">                        .requestMatchers(HttpMethod.POST, &quot;/api/richieste/*/presa-in-carico&quot;,</span>
+<span class="fc" id="L103">                        .requestMatchers(HttpMethod.GET, &quot;/dati/modello-opt.csv&quot;).permitAll()</span>
+<span class="fc" id="L104">                        .requestMatchers(HttpMethod.POST, &quot;/api/auth/login&quot;, &quot;/attiva&quot;, &quot;/api/auth/attiva/**&quot;, &quot;/api/auth/recupera&quot;,</span>
+<span class="fc" id="L105">                                &quot;/api/auth/recupera/conferma&quot;).permitAll()</span>
+<span class="fc" id="L106">                        .requestMatchers(&quot;/login&quot;, &quot;/error&quot;, &quot;/css/**&quot;, &quot;/js/**&quot;, &quot;/img/**&quot;, &quot;/fonts/**&quot;, &quot;/favicon.ico&quot;).permitAll()</span>
+<span class="fc" id="L107">                        .requestMatchers(HttpMethod.POST, &quot;/api/opt&quot;, &quot;/api/opt/*/revoca&quot;, &quot;/api/opt/*/reinvia-invito&quot;, &quot;/api/operatori/*/revoca&quot;,</span>
+<span class="fc" id="L108">                                &quot;/api/operatori/*/reinvia-invito&quot;).hasRole(&quot;BANCO&quot;)</span>
+<span class="fc" id="L109">                        .requestMatchers(HttpMethod.POST, &quot;/api/richieste&quot;).hasRole(&quot;OPT&quot;)</span>
+<span class="fc" id="L110">                        .requestMatchers(HttpMethod.GET, &quot;/api/richieste/mie&quot;).hasRole(&quot;OPT&quot;)</span>
+<span class="fc" id="L111">                        .requestMatchers(HttpMethod.POST, &quot;/api/opt/importazioni&quot;).hasRole(&quot;BANCO&quot;)</span>
+<span class="fc" id="L112">                        .requestMatchers(HttpMethod.GET, &quot;/api/contatti-disponibilita&quot;, &quot;/api/contatti-disponibilita/*&quot;)</span>
+<span class="fc" id="L113">                                .hasAnyRole(&quot;OPT&quot;, &quot;OPERATORE&quot;)</span>
+<span class="fc" id="L114">                        .requestMatchers(HttpMethod.POST, &quot;/api/contatti-disponibilita/*/risposta&quot;).hasAnyRole(&quot;OPT&quot;, &quot;OPERATORE&quot;)</span>
+<span class="fc" id="L115">                        .requestMatchers(HttpMethod.POST, &quot;/api/richieste/*/presa-in-carico&quot;,</span>
                                 &quot;/api/richieste/*/contatti&quot;, &quot;/api/contatti-disponibilita/*/assegnazione&quot;,
-<span class="fc" id="L115">                                &quot;/api/richieste/*/conferma&quot;, &quot;/api/richieste/*/rifiuta&quot;).hasRole(&quot;BANCO&quot;)</span>
-<span class="fc" id="L116">                        .requestMatchers(HttpMethod.GET, &quot;/api/richieste/coda&quot;, &quot;/api/richieste/*/candidati&quot;,</span>
-<span class="fc" id="L117">                                &quot;/api/richieste/*/contatti&quot;, &quot;/api/richieste/*/contatti/*&quot;).hasRole(&quot;BANCO&quot;)</span>
+<span class="fc" id="L117">                                &quot;/api/richieste/*/conferma&quot;, &quot;/api/richieste/*/rifiuta&quot;).hasRole(&quot;BANCO&quot;)</span>
+<span class="fc" id="L118">                        .requestMatchers(HttpMethod.GET, &quot;/api/richieste/coda&quot;, &quot;/api/richieste/*/candidati&quot;,</span>
+<span class="fc" id="L119">                                &quot;/api/richieste/*/contatti&quot;, &quot;/api/richieste/*/contatti/*&quot;).hasRole(&quot;BANCO&quot;)</span>
                         // Monitoraggio conteggi trimestrali OPT (#43)
-<span class="fc" id="L119">                        .requestMatchers(HttpMethod.POST, &quot;/api/monitoraggio/conteggi-opt&quot;).hasRole(&quot;OPT&quot;)</span>
-<span class="fc" id="L120">                        .requestMatchers(HttpMethod.GET, &quot;/api/monitoraggio/conteggi-opt&quot;).hasAnyRole(&quot;OPT&quot;, &quot;BANCO&quot;)</span>
-<span class="fc" id="L121">                        .requestMatchers(HttpMethod.GET, &quot;/api/monitoraggio/categorie&quot;).hasAnyRole(&quot;OPT&quot;, &quot;BANCO&quot;)</span>
-<span class="fc" id="L122">                        .requestMatchers(HttpMethod.POST, &quot;/api/utenze/operatori&quot;).hasRole(&quot;BANCO&quot;)</span>
-<span class="fc" id="L123">                        .requestMatchers(&quot;/api/utenze/rubrica&quot;).hasRole(&quot;BANCO&quot;)</span>
-<span class="fc" id="L124">                        .requestMatchers(HttpMethod.GET, &quot;/api/catalogo/offerte-opt/*&quot;).hasAnyRole(&quot;OPT&quot;, &quot;BANCO&quot;)</span>
-<span class="fc" id="L125">                        .requestMatchers(HttpMethod.HEAD, &quot;/api/catalogo/offerte-opt/*&quot;).hasAnyRole(&quot;OPT&quot;, &quot;BANCO&quot;)</span>
-<span class="fc" id="L126">                        .requestMatchers(&quot;/api/catalogo/offerte-opt/misure/*&quot;).hasRole(&quot;OPT&quot;)</span>
-<span class="fc" id="L127">                        .requestMatchers(HttpMethod.GET, &quot;/api/catalogo/misure/tutte&quot;).hasRole(&quot;BANCO&quot;)</span>
-<span class="fc" id="L128">                        .requestMatchers(HttpMethod.POST, &quot;/api/catalogo/misure&quot;,</span>
-<span class="fc" id="L129">                                &quot;/api/catalogo/misure/*/disattivazione&quot;).hasRole(&quot;BANCO&quot;)</span>
-<span class="fc" id="L130">                        .requestMatchers(HttpMethod.PUT, &quot;/api/catalogo/misure/*&quot;).hasRole(&quot;BANCO&quot;)</span>
+<span class="fc" id="L121">                        .requestMatchers(HttpMethod.POST, &quot;/api/monitoraggio/conteggi-opt&quot;).hasRole(&quot;OPT&quot;)</span>
+<span class="fc" id="L122">                        .requestMatchers(HttpMethod.GET, &quot;/api/monitoraggio/conteggi-opt&quot;).hasAnyRole(&quot;OPT&quot;, &quot;BANCO&quot;)</span>
+<span class="fc" id="L123">                        .requestMatchers(HttpMethod.GET, &quot;/api/monitoraggio/categorie&quot;).hasAnyRole(&quot;OPT&quot;, &quot;BANCO&quot;)</span>
+<span class="fc" id="L124">                        .requestMatchers(HttpMethod.POST, &quot;/api/utenze/operatori&quot;).hasRole(&quot;BANCO&quot;)</span>
+<span class="fc" id="L125">                        .requestMatchers(&quot;/api/utenze/rubrica&quot;).hasRole(&quot;BANCO&quot;)</span>
+                        // Sede e foto dell'OPT per la mappa degli erogatori
+<span class="fc" id="L127">                        .requestMatchers(&quot;/api/opt/profilo/**&quot;).hasRole(&quot;OPT&quot;)</span>
+<span class="fc" id="L128">                        .requestMatchers(HttpMethod.GET, &quot;/api/erogatori/opt/posizioni&quot;).hasRole(&quot;BANCO&quot;)</span>
+<span class="fc" id="L129">                        .requestMatchers(HttpMethod.GET, &quot;/api/erogatori/opt/*/foto&quot;).hasAnyRole(&quot;OPT&quot;, &quot;BANCO&quot;)</span>
+<span class="fc" id="L130">                        .requestMatchers(HttpMethod.GET, &quot;/api/catalogo/offerte-opt/*&quot;).hasAnyRole(&quot;OPT&quot;, &quot;BANCO&quot;)</span>
+<span class="fc" id="L131">                        .requestMatchers(HttpMethod.HEAD, &quot;/api/catalogo/offerte-opt/*&quot;).hasAnyRole(&quot;OPT&quot;, &quot;BANCO&quot;)</span>
+<span class="fc" id="L132">                        .requestMatchers(&quot;/api/catalogo/offerte-opt/misure/*&quot;).hasRole(&quot;OPT&quot;)</span>
+<span class="fc" id="L133">                        .requestMatchers(HttpMethod.GET, &quot;/api/catalogo/misure/tutte&quot;).hasRole(&quot;BANCO&quot;)</span>
+<span class="fc" id="L134">                        .requestMatchers(HttpMethod.POST, &quot;/api/catalogo/misure&quot;,</span>
+<span class="fc" id="L135">                                &quot;/api/catalogo/misure/*/disattivazione&quot;).hasRole(&quot;BANCO&quot;)</span>
+<span class="fc" id="L136">                        .requestMatchers(HttpMethod.PUT, &quot;/api/catalogo/misure/*&quot;).hasRole(&quot;BANCO&quot;)</span>
                         // Comunicazioni: il ruolo si controlla prima di leggere il modulo, allegati compresi.
-<span class="fc" id="L132">                        .requestMatchers(HttpMethod.POST, &quot;/api/comunicazioni&quot;).hasRole(&quot;BANCO&quot;)</span>
-<span class="fc" id="L133">                        .requestMatchers(HttpMethod.GET, &quot;/api/comunicazioni/inviate&quot;,</span>
+<span class="fc" id="L138">                        .requestMatchers(HttpMethod.POST, &quot;/api/comunicazioni&quot;).hasRole(&quot;BANCO&quot;)</span>
+<span class="fc" id="L139">                        .requestMatchers(HttpMethod.GET, &quot;/api/comunicazioni/inviate&quot;,</span>
                                 &quot;/api/comunicazioni/destinatari&quot;,
-<span class="fc" id="L135">                                &quot;/api/comunicazioni/*/riscontri&quot;).hasRole(&quot;BANCO&quot;)</span>
-<span class="fc" id="L136">                        .requestMatchers(HttpMethod.GET, &quot;/api/comunicazioni/ricevute&quot;).hasAnyRole(&quot;OPT&quot;, &quot;OPERATORE&quot;)</span>
+<span class="fc" id="L141">                                &quot;/api/comunicazioni/*/riscontri&quot;).hasRole(&quot;BANCO&quot;)</span>
+<span class="fc" id="L142">                        .requestMatchers(HttpMethod.GET, &quot;/api/comunicazioni/ricevute&quot;).hasAnyRole(&quot;OPT&quot;, &quot;OPERATORE&quot;)</span>
                         // ogni ruolo vede solo la propria area
-<span class="fc" id="L138">                        .requestMatchers(&quot;/banco/**&quot;).hasRole(&quot;BANCO&quot;)</span>
-<span class="fc" id="L139">                        .requestMatchers(&quot;/opt/**&quot;).hasRole(&quot;OPT&quot;)</span>
-<span class="fc" id="L140">                        .requestMatchers(&quot;/operatore/**&quot;).hasRole(&quot;OPERATORE&quot;)</span>
-<span class="fc" id="L141">                        .requestMatchers(&quot;/api/monitoraggio/schede-operatore&quot;,</span>
+<span class="fc" id="L144">                        .requestMatchers(&quot;/banco/**&quot;).hasRole(&quot;BANCO&quot;)</span>
+<span class="fc" id="L145">                        .requestMatchers(&quot;/opt/**&quot;).hasRole(&quot;OPT&quot;)</span>
+<span class="fc" id="L146">                        .requestMatchers(&quot;/operatore/**&quot;).hasRole(&quot;OPERATORE&quot;)</span>
+<span class="fc" id="L147">                        .requestMatchers(&quot;/api/monitoraggio/schede-operatore&quot;,</span>
                                 &quot;/api/monitoraggio/schede-operatore/modulo&quot;,
-<span class="fc" id="L143">                                &quot;/api/monitoraggio/schede-operatore/mie&quot;).hasRole(&quot;OPERATORE&quot;)</span>
-<span class="fc" id="L144">                        .requestMatchers(&quot;/api/monitoraggio/schede-operatore/ricevute&quot;,</span>
-<span class="fc" id="L145">                                &quot;/api/monitoraggio/schede-operatore/ricevute/riepilogo&quot;).hasRole(&quot;BANCO&quot;)</span>
-<span class="fc" id="L146">                        .requestMatchers(&quot;/api/monitoraggio/schede-operatore/*&quot;).hasAnyRole(&quot;BANCO&quot;, &quot;OPERATORE&quot;)</span>
-<span class="fc" id="L147">                        .anyRequest().authenticated())</span>
-<span class="fc" id="L148">                .exceptionHandling(eccezioni -&gt; eccezioni</span>
-<span class="fc" id="L149">                        .authenticationEntryPoint(NON_AUTENTICATO)</span>
-<span class="fc" id="L150">                        .accessDeniedHandler(ACCESSO_NEGATO))</span>
-<span class="fc" id="L151">                .formLogin(form -&gt; form</span>
-<span class="fc" id="L152">                        .loginPage(&quot;/login&quot;)</span>
-<span class="fc" id="L153">                        .failureHandler(ESITO_NEGATIVO)</span>
+<span class="fc" id="L149">                                &quot;/api/monitoraggio/schede-operatore/mie&quot;).hasRole(&quot;OPERATORE&quot;)</span>
+<span class="fc" id="L150">                        .requestMatchers(&quot;/api/monitoraggio/configurazione-opt&quot;).hasRole(&quot;BANCO&quot;)</span>
+<span class="fc" id="L151">                        .requestMatchers(&quot;/api/monitoraggio/tracciati/**&quot;).hasRole(&quot;BANCO&quot;)</span>
+<span class="fc" id="L152">                        .requestMatchers(&quot;/api/monitoraggio/schede-operatore/ricevute&quot;,</span>
+<span class="fc" id="L153">                                &quot;/api/monitoraggio/schede-operatore/ricevute/riepilogo&quot;).hasRole(&quot;BANCO&quot;)</span>
+<span class="fc" id="L154">                        .requestMatchers(&quot;/api/monitoraggio/schede-operatore/*&quot;).hasAnyRole(&quot;BANCO&quot;, &quot;OPERATORE&quot;)</span>
+<span class="fc" id="L155">                        .anyRequest().authenticated())</span>
+<span class="fc" id="L156">                .exceptionHandling(eccezioni -&gt; eccezioni</span>
+<span class="fc" id="L157">                        .authenticationEntryPoint(NON_AUTENTICATO)</span>
+<span class="fc" id="L158">                        .accessDeniedHandler(ACCESSO_NEGATO))</span>
+<span class="fc" id="L159">                .formLogin(form -&gt; form</span>
+<span class="fc" id="L160">                        .loginPage(&quot;/login&quot;)</span>
+<span class="fc" id="L161">                        .failureHandler(ESITO_NEGATIVO)</span>
                         // false: dopo il login torna alla pagina richiesta in origine, altrimenti &quot;/&quot;
-<span class="fc" id="L155">                        .defaultSuccessUrl(&quot;/&quot;, false)</span>
-<span class="fc" id="L156">                        .permitAll())</span>
-<span class="fc" id="L157">                .logout(logout -&gt; logout</span>
-<span class="fc" id="L158">                        .logoutRequestMatcher(new OrRequestMatcher(USCITA_API, USCITA_FORM))</span>
-<span class="fc" id="L159">                        .logoutSuccessHandler((request, response, authentication) -&gt; {</span>
-<span class="fc bfc" id="L160" title="All 2 branches covered.">                            if (USCITA_API.matches(request)) {</span>
-<span class="fc" id="L161">                                response.setStatus(HttpStatus.NO_CONTENT.value());</span>
+<span class="fc" id="L163">                        .defaultSuccessUrl(&quot;/&quot;, false)</span>
+<span class="fc" id="L164">                        .permitAll())</span>
+<span class="fc" id="L165">                .logout(logout -&gt; logout</span>
+<span class="fc" id="L166">                        .logoutRequestMatcher(new OrRequestMatcher(USCITA_API, USCITA_FORM))</span>
+<span class="fc" id="L167">                        .logoutSuccessHandler((request, response, authentication) -&gt; {</span>
+<span class="fc bfc" id="L168" title="All 2 branches covered.">                            if (USCITA_API.matches(request)) {</span>
+<span class="fc" id="L169">                                response.setStatus(HttpStatus.NO_CONTENT.value());</span>
                             } else {
-<span class="fc" id="L163">                                response.sendRedirect(request.getContextPath() + &quot;/login?logout&quot;);</span>
+<span class="fc" id="L171">                                response.sendRedirect(request.getContextPath() + &quot;/login?logout&quot;);</span>
                             }
-<span class="fc" id="L165">                        })</span>
-<span class="fc" id="L166">                        .invalidateHttpSession(true)</span>
-<span class="fc" id="L167">                        .deleteCookies(&quot;JSESSIONID&quot;))</span>
-<span class="fc" id="L168">                .headers(headers -&gt; headers</span>
-<span class="fc" id="L169">                        .contentSecurityPolicy(csp -&gt; csp.policyDirectives(CSP))</span>
-<span class="fc" id="L170">                        .referrerPolicy(ref -&gt; ref.policy(ReferrerPolicy.NO_REFERRER)));</span>
+<span class="fc" id="L173">                        })</span>
+<span class="fc" id="L174">                        .invalidateHttpSession(true)</span>
+<span class="fc" id="L175">                        .deleteCookies(&quot;JSESSIONID&quot;))</span>
+<span class="fc" id="L176">                .headers(headers -&gt; headers</span>
+<span class="fc" id="L177">                        .contentSecurityPolicy(csp -&gt; csp.policyDirectives(CSP))</span>
+<span class="fc" id="L178">                        .referrerPolicy(ref -&gt; ref.policy(ReferrerPolicy.NO_REFERRER)));</span>
         // CSRF attivo di default, session fixation: la sessione viene rigenerata dopo il login.
-<span class="fc" id="L172">        return http.build();</span>
+<span class="fc" id="L180">        return http.build();</span>
     }
 
     @Bean
     PasswordEncoder passwordEncoder() {
-<span class="fc" id="L177">        return new BCryptPasswordEncoder(12);</span>
+<span class="fc" id="L185">        return new BCryptPasswordEncoder(12);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

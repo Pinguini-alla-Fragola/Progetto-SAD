@@ -139,7 +139,7 @@ class SchedeOperatoreController {
     /** Segnala che il Banco non ha ancora pubblicato la configurazione di categorie per il trimestre. */
     @ExceptionHandler(ConfigurazioneTrimestreAssenteException.class)
     ResponseEntity&lt;Errore&gt; configurazioneAssente(ConfigurazioneTrimestreAssenteException ex) {
-<span class="nc" id="L142">        return errore(HttpStatus.CONFLICT, ex.getMessage(), Map.of());</span>
+<span class="fc" id="L142">        return errore(HttpStatus.CONFLICT, ex.getMessage(), Map.of());</span>
     }
 
     /** Segnala l'assenza della scheda richiesta. */

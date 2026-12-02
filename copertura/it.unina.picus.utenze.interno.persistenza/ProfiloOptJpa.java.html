@@ -15,29 +15,77 @@ public class ProfiloOptJpa {
     private String codiceStruttura;
     private String comuneCodice;
     private String codiceFiscale;
+    private String sedeIndirizzo;
+    private Double sedeLatitudine;
+    private Double sedeLongitudine;
+    private Long fotoVersione;
 
-<span class="fc" id="L19">    protected ProfiloOptJpa() {</span>
-<span class="fc" id="L20">    }</span>
+<span class="fc" id="L23">    protected ProfiloOptJpa() {</span>
+<span class="fc" id="L24">    }</span>
 
-<span class="fc" id="L22">    public ProfiloOptJpa(UUID accountId, String codiceStruttura, String comuneCodice, String codiceFiscale) {</span>
-<span class="fc" id="L23">        this.accountId = Objects.requireNonNull(accountId, &quot;accountId obbligatorio&quot;);</span>
-<span class="fc" id="L24">        this.codiceStruttura = Objects.requireNonNull(codiceStruttura, &quot;codiceStruttura obbligatorio&quot;);</span>
-<span class="fc" id="L25">        this.comuneCodice = Objects.requireNonNull(comuneCodice, &quot;comuneCodice obbligatorio&quot;);</span>
-<span class="fc" id="L26">        this.codiceFiscale = Objects.requireNonNull(codiceFiscale, &quot;codiceFiscale obbligatorio&quot;);</span>
-<span class="fc" id="L27">    }</span>
+<span class="fc" id="L26">    public ProfiloOptJpa(UUID accountId, String codiceStruttura, String comuneCodice, String codiceFiscale) {</span>
+<span class="fc" id="L27">        this.accountId = Objects.requireNonNull(accountId, &quot;accountId obbligatorio&quot;);</span>
+<span class="fc" id="L28">        this.codiceStruttura = Objects.requireNonNull(codiceStruttura, &quot;codiceStruttura obbligatorio&quot;);</span>
+<span class="fc" id="L29">        this.comuneCodice = Objects.requireNonNull(comuneCodice, &quot;comuneCodice obbligatorio&quot;);</span>
+<span class="fc" id="L30">        this.codiceFiscale = Objects.requireNonNull(codiceFiscale, &quot;codiceFiscale obbligatorio&quot;);</span>
+<span class="fc" id="L31">    }</span>
 
     /**
-     * Aggiorna il comune del profilo OPT.
+     * Aggiorna il comune del profilo OPT. Se il comune cambia davvero, indirizzo e coordinate della sede non sono più
+     * validi: si cancellano insieme e l'OPT deve indicare di nuovo la sede. La foto resta.
      *
      * @param nuovoComune codice del comune nel catalogo
+     * @return {@code true} se una sede salvata è stata invalidata
      */
-    public void aggiornaComune(String nuovoComune) {
-<span class="fc" id="L35">        this.comuneCodice = Objects.requireNonNull(nuovoComune, &quot;comuneCodice obbligatorio&quot;);</span>
-<span class="fc" id="L36">    }</span>
+    public boolean aggiornaComune(String nuovoComune) {
+<span class="fc" id="L41">        Objects.requireNonNull(nuovoComune, &quot;comuneCodice obbligatorio&quot;);</span>
+<span class="fc bfc" id="L42" title="All 2 branches covered.">        if (nuovoComune.equals(comuneCodice)) {</span>
+<span class="fc" id="L43">            return false;</span>
+        }
+<span class="fc" id="L45">        this.comuneCodice = nuovoComune;</span>
+<span class="pc bpc" id="L46" title="2 of 6 branches missed.">        boolean avevaSede = sedeIndirizzo != null || sedeLatitudine != null || sedeLongitudine != null;</span>
+<span class="fc" id="L47">        this.sedeIndirizzo = null;</span>
+<span class="fc" id="L48">        this.sedeLatitudine = null;</span>
+<span class="fc" id="L49">        this.sedeLongitudine = null;</span>
+<span class="fc" id="L50">        return avevaSede;</span>
+    }
 
-<span class="fc" id="L38">    public UUID getAccountId() { return accountId; }</span>
-<span class="fc" id="L39">    public String getCodiceStruttura() { return codiceStruttura; }</span>
-<span class="fc" id="L40">    public String getComuneCodice() { return comuneCodice; }</span>
-<span class="nc" id="L41">    public String getCodiceFiscale() { return codiceFiscale; }</span>
+    /**
+     * Sostituisce la sede con l'indirizzo indicato e le sue coordinate.
+     *
+     * @param indirizzo via e numero civico già normalizzati
+     * @param latitudine latitudine WGS84
+     * @param longitudine longitudine WGS84
+     */
+    public void aggiornaSede(String indirizzo, double latitudine, double longitudine) {
+<span class="fc" id="L61">        this.sedeIndirizzo = Objects.requireNonNull(indirizzo, &quot;indirizzo obbligatorio&quot;);</span>
+<span class="fc" id="L62">        this.sedeLatitudine = latitudine;</span>
+<span class="fc" id="L63">        this.sedeLongitudine = longitudine;</span>
+<span class="fc" id="L64">    }</span>
+
+    /**
+     * Registra una nuova versione della foto, sempre maggiore della precedente anche se l'orologio torna indietro.
+     *
+     * @param istante millisecondi correnti
+     * @return versione assegnata
+     */
+    public long nuovaVersioneFoto(long istante) {
+<span class="fc bfc" id="L73" title="All 2 branches covered.">        fotoVersione = fotoVersione == null ? istante : Math.max(istante, fotoVersione + 1);</span>
+<span class="fc" id="L74">        return fotoVersione;</span>
+    }
+
+    /** Toglie il riferimento alla foto. */
+    public void rimuoviFoto() {
+<span class="fc" id="L79">        fotoVersione = null;</span>
+<span class="fc" id="L80">    }</span>
+
+<span class="fc" id="L82">    public UUID getAccountId() { return accountId; }</span>
+<span class="fc" id="L83">    public String getCodiceStruttura() { return codiceStruttura; }</span>
+<span class="fc" id="L84">    public String getComuneCodice() { return comuneCodice; }</span>
+<span class="fc" id="L85">    public String getCodiceFiscale() { return codiceFiscale; }</span>
+<span class="fc" id="L86">    public String getSedeIndirizzo() { return sedeIndirizzo; }</span>
+<span class="fc" id="L87">    public Double getSedeLatitudine() { return sedeLatitudine; }</span>
+<span class="fc" id="L88">    public Double getSedeLongitudine() { return sedeLongitudine; }</span>
+<span class="fc" id="L89">    public Long getFotoVersione() { return fotoVersione; }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

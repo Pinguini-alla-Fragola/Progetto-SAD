@@ -3,23 +3,49 @@
 import java.time.Clock;
 import java.time.Duration;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /** Soglie dei limitatori delle richieste senza sessione: una istanza per ciascun uso, con valori propri. */
 @Configuration(proxyBeanMethods = false)
-<span class="fc" id="L11">class ConfigurazioneLimitatori {</span>
+<span class="fc" id="L12">class ConfigurazioneLimitatori {</span>
 
     static final String RECUPERO_PASSWORD = &quot;limitatoreRecuperoPassword&quot;;
+    static final String USO_LINK_RECUPERO = &quot;limitatoreUsoLinkRecupero&quot;;
+    static final String FOTO_PROFILO = &quot;limitatoreFotoProfilo&quot;;
 
     static final int RECUPERI_MAX_RICHIESTE = 3;
-<span class="fc" id="L16">    static final Duration RECUPERI_FINESTRA = Duration.ofMinutes(5);</span>
+<span class="fc" id="L19">    static final Duration RECUPERI_FINESTRA = Duration.ofMinutes(5);</span>
     static final int MAX_INDIRIZZI_RICORDATI = 10_000;
+<span class="fc" id="L21">    static final Duration USO_LINK_FINESTRA = Duration.ofMinutes(5);</span>
+<span class="fc" id="L22">    static final Duration FOTO_FINESTRA = Duration.ofMinutes(5);</span>
 
     /** Al massimo 3 richieste di recupero ogni 5 minuti per indirizzo (soglia da validare con il PO). */
     @Bean(RECUPERO_PASSWORD)
     LimitatoreRichieste limitatoreRecuperoPassword(Clock clock) {
-<span class="fc" id="L22">        return new LimitatoreRichieste(clock, RECUPERI_MAX_RICHIESTE, RECUPERI_FINESTRA, MAX_INDIRIZZI_RICORDATI);</span>
+<span class="fc" id="L27">        return new LimitatoreRichieste(clock, RECUPERI_MAX_RICHIESTE, RECUPERI_FINESTRA, MAX_INDIRIZZI_RICORDATI);</span>
+    }
+
+    /**
+     * Apertura del link di recupero e scelta della nuova password: al massimo {@code maxRichieste} ogni 5 minuti
+     * per indirizzo IP. Il token non si indovina, ma il limite rende uniforme il comportamento delle pagine senza
+     * sessione.
+     */
+    @Bean(USO_LINK_RECUPERO)
+    LimitatoreRichieste limitatoreUsoLinkRecupero(Clock clock,
+            @Value(&quot;${picus.utenze.recupero.link.max-richieste:30}&quot;) int maxRichieste) {
+<span class="fc" id="L38">        return new LimitatoreRichieste(clock, maxRichieste, USO_LINK_FINESTRA, MAX_INDIRIZZI_RICORDATI);</span>
+    }
+
+    /**
+     * Caricamento della foto del profilo: al massimo {@code maxRichieste} ogni 5 minuti per account, perché ogni
+     * caricamento decodifica e ricodifica un'immagine.
+     */
+    @Bean(FOTO_PROFILO)
+    LimitatoreRichieste limitatoreFotoProfilo(Clock clock,
+            @Value(&quot;${picus.utenze.foto.max-richieste:10}&quot;) int maxRichieste) {
+<span class="fc" id="L48">        return new LimitatoreRichieste(clock, maxRichieste, FOTO_FINESTRA, MAX_INDIRIZZI_RICORDATI);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>
