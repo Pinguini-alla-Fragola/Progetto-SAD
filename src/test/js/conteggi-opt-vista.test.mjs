@@ -476,10 +476,10 @@ prova('#176 · il Banco vede periodo, organizzazione, misura, voce e conteggio d
 
     assert.deepEqual(gruppi(ui.lista), [{
         opt: 'Mensa San Gennaro', dettaglio: undefined, etichetta: 'Conteggi di Mensa San Gennaro',
-        intestazioni: ['Misura', 'Voce', 'Conteggio'], righe: [['Pacchi alimentari', 'Minori raggiunti', '4']]
+        intestazioni: ['Misura', 'Voce', 'Conteggio dichiarato'], righe: [['Pacchi alimentari', 'Minori raggiunti', '4']]
     }]);
     assert.equal(ui.avvertenza.hidden, false);
-    assert.match(ui.avvertenza.textContent, /^1º trimestre 2025\./);
+    assert.match(ui.avvertenza.textContent, /^1º trimestre 2025 · Conteggi dichiarati/);
     const [lettura] = richiesteA(ui.chiamate, '/api/monitoraggio/conteggi-opt');
     assert.equal(new URL(lettura, 'http://picus.test').searchParams.get('optId'), null, 'il Banco legge tutte le OPT');
 });
@@ -494,7 +494,7 @@ prova('#176 · nel cumulativo la vista indica l’intervallo e invia entrambi i 
     const indirizzo = richiesteA(ui.chiamate, '/api/monitoraggio/conteggi-opt')[0];
     assert.deepEqual(Object.fromEntries(new URL(indirizzo, 'http://picus.test').searchParams),
         { anno: '2025', trimestre: '3', annoFine: '2026', trimestreFine: '2' });
-    assert.match(ui.avvertenza.textContent, /^Totale dal 3º trimestre 2025 al 2º trimestre 2026\./);
+    assert.match(ui.avvertenza.textContent, /^Totale dal 3º trimestre 2025 al 2º trimestre 2026 · Conteggi dichiarati/);
 });
 
 prova('#176 · ogni voce sovrapponibile resta una riga, lo 0 compare e la nota lo spiega', async t => {
@@ -512,8 +512,9 @@ prova('#176 · ogni voce sovrapponibile resta una riga, lo 0 compare e la nota l
             ['Pacchi alimentari', 'Anziani raggiunti', '0']]],
         ['OPT (opt-b)', [['Pacchi alimentari', 'Persone raggiunte', '18446744073709551614']]]
     ], 'una riga per voce, nessuna riga di somma tra voci, nessuna perdita di precisione');
+    assert.match(ui.avvertenza.textContent, /Conteggi dichiarati: le categorie sovrapponibili restano distinte \(non indicano persone uniche\)/);
     assert.match(ui.avvertenza.textContent, /Una persona può rientrare in più voci/);
-    assert.match(ui.avvertenza.textContent, /le voci non dichiarate non compaiono/);
+    assert.match(ui.avvertenza.textContent, /lo 0 è un valore dichiarato, le voci non dichiarate sono assenti/);
 });
 
 prova('#176 · i totali sommano tra le OPT la stessa misura e voce, mai voci diverse, in modo esatto', async t => {
@@ -630,7 +631,7 @@ prova('#176 · con il catalogo irraggiungibile l’avvertenza sul periodo segnal
 
     assert.deepEqual(gruppi(ui.lista)[0].righe.map(([misura]) => misura), ['Misura #1', 'Misura #5'],
         'le misure non risolte hanno un’etichetta neutra');
-    assert.match(ui.avvertenza.textContent, /^1º trimestre 2025\./);
+    assert.match(ui.avvertenza.textContent, /^1º trimestre 2025 · Conteggi dichiarati/);
     assert.match(ui.avvertenza.textContent, /alcuni nomi misura non sono stati aggiornati per un errore temporaneo \(#1, #5\)/);
 });
 
@@ -696,7 +697,7 @@ prova('#176 · la OPT legge solo i propri conteggi e non chiama mai l’elenco c
     assert.equal(new URL(indirizzo, 'http://picus.test').searchParams.get('optId'), 'opt-a');
     assert.deepEqual(righe(ui.lista), [{ Misura: 'Pacchi alimentari', Voce: 'Minori raggiunti', 'Conteggio dichiarato': '3' }],
         'nell’area OPT non c’è la colonna organizzazione');
-    assert.match(ui.avvertenza.textContent, /^1º trimestre 2025\. Una persona può rientrare in più voci/);
+    assert.match(ui.avvertenza.textContent, /^1º trimestre 2025 · Conteggi dichiarati: .*Una persona può rientrare in più voci/);
     assert.deepEqual(richiesteA(ui.chiamate, '/api/catalogo/misure/tutte'), []);
     assert.deepEqual(richiesteA(ui.chiamate, '/api/utenze/rubrica'), []);
 });

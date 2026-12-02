@@ -109,7 +109,8 @@ export function initSchedeBanco() {
         } else {
             const riquadro = el('section', null, 'report-summary');
             riquadro.append(
-                el('p', 'Totali per voce: una persona può rientrare in più voci.', 'picus-meta'),
+                el('p', 'Totali dichiarati per voce: le categorie sovrapponibili restano distinte (non indicano persone uniche). '
+                    + 'Una persona può rientrare in più voci; lo 0 è un valore dichiarato.', 'picus-meta'),
                 tabellaConteggi(['Voce dichiarata', 'Totale dichiarato'], vociTotali)
             );
             totali.append(riquadro);

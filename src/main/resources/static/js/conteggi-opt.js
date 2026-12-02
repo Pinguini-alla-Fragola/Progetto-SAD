@@ -432,7 +432,7 @@ export async function initConteggiOpt(area) {
         const testata = el('header');
         testata.append(el('h3', principale));
         if (dettaglio) testata.append(el('p', dettaglio, 'picus-meta'));
-        gruppo.append(testata, tabellaMisure(misure, 'Conteggi di ' + principale, 'Conteggio', undefined, etichettePeriodo));
+        gruppo.append(testata, tabellaMisure(misure, 'Conteggi di ' + principale, 'Conteggio dichiarato', undefined, etichettePeriodo));
         return listRow(gruppo, { filters: { misura: [...misure.keys()].map(formattaMisura) } });
     });
 
@@ -468,7 +468,7 @@ export async function initConteggiOpt(area) {
             return art;
         });
         renderList(listaEl, righe, {
-            columns: mostraOpt ? null : ['Misura', 'Voce', 'Conteggio'],
+            columns: mostraOpt ? null : ['Misura', 'Voce', 'Conteggio dichiarato'],
             alwaysShowTools: mostraOpt,
             searchLabel: mostraOpt ? 'Cerca organizzazioni' : 'Cerca nei conteggi',
             placeholder: mostraOpt ? 'Organizzazione, misura o voce' : 'Misura o voce',
@@ -479,7 +479,10 @@ export async function initConteggiOpt(area) {
             const rettifica = document.getElementById('rettifica-conteggi');
             if (rettifica) rettifica.hidden = righe.length === 0;
         }
-        let notaTesto = `${descriviPeriodo(periodo)}. Una persona può rientrare in più voci; le voci non dichiarate non compaiono.`;
+        // Criterio della #176: i valori sono dichiarati e le categorie sovrapponibili non indicano persone uniche.
+        let notaTesto = `${descriviPeriodo(periodo)} · Conteggi dichiarati: le categorie sovrapponibili restano distinte \
+(non indicano persone uniche). Una persona può rientrare in più voci; lo 0 è un valore dichiarato, le voci non dichiarate \
+sono assenti.`;
         if (avvisiFallback.catalogoNonAggiornato || (avvisiFallback.misureNonRisolte?.length ?? 0) > 0) {
             const elenco = avvisiFallback.misureNonRisolte?.length
                 ? ` (${avvisiFallback.misureNonRisolte.map(id => `#${id}`).join(', ')})`
