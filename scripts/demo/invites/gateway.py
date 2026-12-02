@@ -86,6 +86,13 @@ def initialize(path):
             )
         """)
         columns = {row["name"] for row in connection.execute("PRAGMA table_info(inviti)")}
+        if "condiviso" not in columns:
+            connection.execute("ALTER TABLE inviti ADD COLUMN condiviso INTEGER NOT NULL DEFAULT 0")
+        if "genitore" not in columns:
+            connection.execute("ALTER TABLE inviti ADD COLUMN genitore TEXT REFERENCES inviti(id)")
+        if "destinatario" not in columns:
+            connection.execute("ALTER TABLE inviti ADD COLUMN destinatario TEXT")
+        connection.execute("CREATE UNIQUE INDEX IF NOT EXISTS inviti_destinatario ON inviti(genitore, destinatario)")
         if "durata_ore" not in columns:
             connection.execute("ALTER TABLE inviti ADD COLUMN durata_ore INTEGER")
         if "hash_rientro" not in columns:
@@ -146,9 +153,19 @@ def invite_url(code):
     return f"{ORIGIN}/invito#{code}"
 
 
-def new_invite(path, label, hours, now):
+def new_invite(path, label, hours, now, shared=False):
     token = secrets.token_urlsafe(32)
     identifier = secrets.token_hex(8)
+    if shared:
+        deadline = now + hours * 3600
+        with database(path) as connection:
+            connection.execute("""
+                INSERT INTO inviti (id, etichetta, hash_token, scadenza, condiviso)
+                VALUES (?, ?, ?, ?, 1)
+            """, (identifier, label, digest(token), deadline))
+        return {"id": identifier, "codice": token, "url": invite_url(token),
+                "attiva_entro": timestamp(deadline), "scadenza": timestamp(deadline)}
+
     activate_by = now + ACTIVATION_SECONDS
     # La scadenza viene fissata solo alla prima conferma. Zero indica un invito inattivo.
     with database(path) as connection:
@@ -248,7 +265,21 @@ def start_registration(path, token, email, password, now, deliver):
     with database(path) as connection:
         connection.execute("BEGIN IMMEDIATE")
         invite = unbound_invite(connection, now, token_hash=token_hash)
-        identifier = invite["id"]
+        if invite["condiviso"]:
+            child = connection.execute("""
+                SELECT id FROM inviti WHERE genitore = ? AND destinatario = ?
+            """, (invite["id"], email)).fetchone()
+            if child is None:
+                identifier = secrets.token_hex(8)
+                connection.execute("""
+                    INSERT INTO inviti (id, etichetta, hash_token, scadenza, genitore, destinatario)
+                    VALUES (?, ?, ?, ?, ?, ?)
+                """, (identifier, invite["etichetta"], secrets.token_bytes(32),
+                      invite["scadenza"], invite["id"], email))
+            else:
+                identifier = unbound_invite(connection, now, identifier=child["id"])["id"]
+        else:
+            identifier = invite["id"]
         connection.execute("DELETE FROM registrazioni_demo WHERE scadenza <= ?", (now,))
         connection.execute("DELETE FROM invii_otp WHERE inviato <= ?", (now - 3600,))
         sends = list(connection.execute("SELECT * FROM invii_otp ORDER BY inviato"))
@@ -303,7 +334,9 @@ def complete_registration(path, challenge, code, now):
             connection.commit()
             raise AccessError(403, "Per un indirizzo già registrato, usa la password che hai scelto in precedenza.")
 
-        if invite["riscattato"] is None:
+        if invite["genitore"] is not None:
+            expires = invite["scadenza"]
+        elif invite["riscattato"] is None:
             seconds = LEGACY_SESSION_SECONDS if invite["durata_ore"] is None else invite["durata_ore"] * 3600
             expires = now + seconds
         else:
@@ -378,9 +411,9 @@ def valid_session(path, session, now):
 def revoke(path, identifier, now):
     with database(path) as connection:
         result = connection.execute("""
-            UPDATE inviti SET revocato = coalesce(revocato, ?) WHERE id = ?
-        """, (now, identifier))
-        return result.rowcount == 1
+            UPDATE inviti SET revocato = coalesce(revocato, ?) WHERE id = ? OR genitore = ?
+        """, (now, identifier, identifier))
+        return result.rowcount > 0
 
 
 def timestamp(seconds):
@@ -390,6 +423,8 @@ def timestamp(seconds):
 def invite_status(row, now):
     if row["revocato"] is not None:
         return "revocato"
+    if row["condiviso"] or row["genitore"] is not None:
+        return "attivo" if row["scadenza"] > now else "scaduto"
     if row["durata_ore"] is not None:
         if row["riscattato"] is None:
             return "da attivare" if row["attiva_entro"] > now else "scaduto"
@@ -608,6 +643,7 @@ def main():
     create = commands.add_parser("crea", help="crea un invito e mostra il link una sola volta")
     create.add_argument("--etichetta", required=True)
     create.add_argument("--ore", type=int, default=24, help="ore di validità dal primo accesso (predefinito: 24)")
+    create.add_argument("--condiviso", action="store_true", help="consente più registrazioni, con scadenza dal momento della creazione")
     create.add_argument("--json", action="store_true", help="stampa il risultato in formato JSON")
     commands.add_parser("elenca", help="elenca gli inviti e il loro stato, senza i link")
     cancel = commands.add_parser("revoca", help="revoca i codici e tutte le sessioni dell'invito")
@@ -630,8 +666,10 @@ def main():
         with Gateway(("127.0.0.1", 8787), DATABASE) as server:
             server.serve_forever()
     elif args.command == "crea":
-        invite = new_invite(DATABASE, args.etichetta, args.ore, now)
-        if args.json:
+        invite = new_invite(DATABASE, args.etichetta, args.ore, now, shared=args.condiviso)
+        if args.condiviso and not args.json:
+            print(f"ID {invite['id']}\nScadenza: {invite['scadenza']}\n{invite['url']}")
+        elif args.json:
             print(json.dumps(invite))
         else:
             print(f"ID {invite['id']}\nAttiva entro: {invite['attiva_entro']}\n"
