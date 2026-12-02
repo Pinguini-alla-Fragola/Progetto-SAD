@@ -33,7 +33,7 @@ services:
       - mail
 
   picus-smtp:
-    image: picus-demo/smtp:v2
+    image: picus-demo/smtp:v3
     restart: unless-stopped
     mem_limit: 192m
     ports:

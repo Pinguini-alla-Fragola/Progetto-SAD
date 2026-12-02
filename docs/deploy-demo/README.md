@@ -111,7 +111,7 @@ vi /opt/picus-demo/mail/destinatari.txt
 /opt/picus-demo/compose restart picus-smtp
 ```
 
-Dopo il riavvio, registra l'account di prova o reinvia il suo invito dal Banco. Controlla la ricezione e gli esiti di SPF, DKIM e DMARC nelle intestazioni del messaggio. La chiave privata, l'elenco reale e le credenziali restano nei file del VPS. Sulla rete Docker dedicata, la porta 25 di Postfix accetta i destinatari di collaudo configurati. Il gateway invia gli OTP dall’endpoint SMTP autenticato su 127.0.0.1:2525, utilizzabile solo con la credenziale locale del servizio.
+Dopo il riavvio, registra l'account di prova o reinvia il suo invito dal Banco. Controlla la ricezione e gli esiti di SPF, DKIM e DMARC nelle intestazioni del messaggio. La chiave privata, l'elenco reale e le credenziali restano nei file del VPS. Sulla rete Docker dedicata, la porta 25 di Postfix accetta tutti gli indirizzi dei domini studenti.unina.it e unina.it, i destinatari di collaudo configurati e gli indirizzi interni picus.test. Il gateway invia gli OTP dall’endpoint SMTP autenticato su 127.0.0.1:2525, utilizzabile solo con la credenziale locale del servizio.
 
 ### File di deploy versionati
 
@@ -131,7 +131,7 @@ apk add py3-bcrypt
 test -s /opt/picus-demo/mail/otp-smtp.password ||   openssl rand -hex 32 > /opt/picus-demo/mail/otp-smtp.password
 chmod 0400 /opt/picus-demo/mail/otp-smtp.password
 install -m 0400 -o picus-invites -g picus-invites /opt/picus-demo/mail/otp-smtp.password   /var/lib/picus-demo-invites/otp-smtp.password
-docker build -t picus-demo/smtp:v2 scripts/demo/vps/mail
+docker build -t picus-demo/smtp:v3 scripts/demo/vps/mail
 /opt/picus-demo/compose up -d --no-deps --no-build --pull never picus-smtp
 ```
 
