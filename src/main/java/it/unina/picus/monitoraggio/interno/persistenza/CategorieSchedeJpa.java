@@ -115,14 +115,18 @@ public class CategorieSchedeJpa implements CategorieSchedeRendicontabili,
     @Override
     @Transactional(readOnly = true)
     public List<Trimestre> elencaPeriodiRendicontati(TracciatoMonitoraggio tracciato) {
-        String invii = switch (tracciato) {
-            case TM_OPT_01 -> "ConteggioOptJpa";
-            case TM_OP_01 -> "SchedaOperatoreJpa";
+        // Due query fisse, una per tracciato: nessun testo JPQL composto a runtime.
+        String jpql = switch (tracciato) {
+            case TM_OPT_01 -> """
+                    select distinct r.anno as anno, r.trimestre as trimestre
+                    from ConteggioOptJpa r order by r.anno, r.trimestre
+                    """;
+            case TM_OP_01 -> """
+                    select distinct r.anno as anno, r.trimestre as trimestre
+                    from SchedaOperatoreJpa r order by r.anno, r.trimestre
+                    """;
         };
-        return entita.createQuery("""
-                select distinct r.anno as anno, r.trimestre as trimestre
-                from %s r order by r.anno, r.trimestre
-                """.formatted(invii), Tuple.class).getResultList().stream()
+        return entita.createQuery(jpql, Tuple.class).getResultList().stream()
                 .map(CategorieSchedeJpa::periodo)
                 .toList();
     }

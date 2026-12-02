@@ -188,7 +188,7 @@ class ConfigurazioneMonitoraggioController {
                 .replaceAll("\\p{M}+", "")
                 .toUpperCase(Locale.ROOT)
                 .replaceAll("[^A-Z0-9]+", "_")
-                .replaceAll("^_|_$", "");
+                .replaceAll("(^_)|(_$)", "");
         if (base.isEmpty()) base = "CATEGORIA";
         if (base.length() > 48) base = base.substring(0, 48);
         String candidato;
