@@ -1144,6 +1144,22 @@
                 }
             }
 
+            /* ---- barra spaziatrice: completa subito le animazioni della slide ---- */
+            // Ritorna true se qualche animazione era ancora in corso (o in attesa del suo ritardo).
+            // Le animazioni infinite, come il galleggiare della mascotte, e le transizioni non si toccano.
+            function skipAnimations() {
+                const slide = slides[current];
+                if (!slide || !slide.getAnimations) return false;
+                let skipped = false;
+                slide.getAnimations({ subtree: true }).forEach((a) => {
+                    if (typeof CSSAnimation !== 'undefined' && !(a instanceof CSSAnimation)) return;
+                    const t = a.effect && a.effect.getComputedTiming();
+                    if (!t || t.iterations === Infinity || a.playState === 'finished') return;
+                    try { a.finish(); skipped = true; } catch (err) { /* ignorato */ }
+                });
+                return skipped;
+            }
+
             /* ---- comandi e tastiera ---- */
             prevBtn.addEventListener('click', prev);
             nextBtn.addEventListener('click', next);
@@ -1161,6 +1177,8 @@
                 if (flow.matches && scrolls.includes(e.key)) return; // sul telefono questi tasti fanno scorrere la slide
                 switch (e.key) {
                     case 'ArrowRight': case 'ArrowDown': case 'PageDown': case ' ': case 'Enter':
+                        // la barra spaziatrice prima completa l'animazione in corso, poi passa alla slide successiva
+                        if (e.key === ' ' && skipAnimations()) { e.preventDefault(); break; }
                         if (e.target.closest && e.target.closest('button, a')) {
                             if (e.key === ' ' || e.key === 'Enter') return; // lascia agire il pulsante in focus
                         }
