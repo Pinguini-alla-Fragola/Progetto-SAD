@@ -36,7 +36,7 @@ public final class SessioneDiProva {
         SessioneDiProva nuova = new SessioneDiProva(mvc);
         nuova.leggiTokenCsrf();
         nuova.post("/api/auth/login", "{\"email\": \"" + email + "\", \"password\": \"" + password + "\"}")
-                .andExpect(status().isNoContent());
+            .andExpect(status().isNoContent());
         // dopo il login Spring Security rigenera il token: va richiesto di nuovo
         nuova.leggiTokenCsrf();
         return nuova;
@@ -56,7 +56,17 @@ public final class SessioneDiProva {
     /** POST con il token CSRF della sessione. Il corpo JSON è facoltativo: {@code null} per i comandi senza campi. */
     public ResultActions post(String percorso, String json, Object... variabili) throws Exception {
         MockHttpServletRequestBuilder richiesta =
-                MockMvcRequestBuilders.post(percorso, variabili).header(intestazioneCsrf, tokenCsrf);
+            MockMvcRequestBuilders.post(percorso, variabili).header(intestazioneCsrf, tokenCsrf);
+        if (json != null) {
+            richiesta.contentType(MediaType.APPLICATION_JSON).content(json);
+        }
+        return esegui(richiesta);
+    }
+
+    /** PUT con il token CSRF della sessione. Il corpo JSON è facoltativo: {@code null} per i comandi senza campi. */
+    public ResultActions put(String percorso, String json, Object... variabili) throws Exception {
+        MockHttpServletRequestBuilder richiesta =
+            MockMvcRequestBuilders.put(percorso, variabili).header(intestazioneCsrf, tokenCsrf);
         if (json != null) {
             richiesta.contentType(MediaType.APPLICATION_JSON).content(json);
         }
@@ -71,8 +81,8 @@ public final class SessioneDiProva {
 
     private void leggiTokenCsrf() throws Exception {
         String corpo = get("/api/auth/csrf")
-                .andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString();
+            .andExpect(status().isOk())
+            .andReturn().getResponse().getContentAsString();
         intestazioneCsrf = JsonPath.read(corpo, "$.headerName");
         tokenCsrf = JsonPath.read(corpo, "$.token");
     }

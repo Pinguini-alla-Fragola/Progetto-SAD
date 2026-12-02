@@ -7,12 +7,13 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
-import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -60,6 +61,12 @@ import tools.jackson.databind.json.JsonMapper;
  * {@code long} (CA-02), tabella di decisione sulla finestra delle correzioni (CA-05), tabella di
  * decisione attore x risorsa con controllo positivo del Banco (CA-06).
  *
+ * La finestra delle correzioni la configura il Banco con {@code PUT /api/monitoraggio/configurazione-opt}
+ * e le categorie di un trimestre con la pubblicazione di una versione TM-OPT-01 (#172), come in
+ * esercizio. Dopo ogni test la classe richiude le correzioni dallo stesso endpoint e cancella le
+ * versioni TM-OPT-01 pubblicate, perché il database è condiviso e i test non lo svuotano: dopo la
+ * prima pubblicazione un trimestre senza versione assegnata rifiuterebbe gli invii degli altri test.
+ *
  * Esecuzione: {@code ./mvnw test -Dgroups=US-69}.
  */
 @Tag("US-69")
@@ -73,11 +80,15 @@ class ConsultazioneMonitoraggioOptBlackBoxTest extends BlackBoxPostgresTest {
     private static final String DISATTIVA_MISURA = MISURA + "/disattivazione";
     private static final String RUBRICA_OPT = "/api/utenze/rubrica";
     private static final String REVOCA_OPT = "/api/opt/{id}/revoca";
+    private static final String CONFIGURAZIONE = "/api/monitoraggio/configurazione-opt";
+    private static final String BOZZE_OPT = "/api/monitoraggio/tracciati/TM-OPT-01/bozze";
+    private static final String PUBBLICA_OPT = "/api/monitoraggio/tracciati/TM-OPT-01/versioni/{id}/pubblica";
 
     private static final String PERSONE = "PERSONE_RAGGIUNTE";
     private static final String MINORI = "MINORI";
     private static final String ANZIANI = "ANZIANI";
     private static final String NUCLEI = "NUCLEI_FAMILIARI";
+    private static final String VOLONTARI = "VOLONTARI";
 
     /** 2^53 - 1: ultimo intero esatto in JavaScript, oltre il quale il server risponde con testo. */
     private static final long MASSIMO_SICURO_JS = 9_007_199_254_740_991L;
@@ -128,9 +139,17 @@ class ConsultazioneMonitoraggioOptBlackBoxTest extends BlackBoxPostgresTest {
         m2 = creaMisura("Misura 69 due");
     }
 
+    /** Riporta la configurazione del Banco allo stato iniziale: correzioni chiuse e nessuna versione TM-OPT-01 pubblicata. */
     @AfterEach
-    void ripristinaCorrezioni() {
-        configuraCorrezioni(false, null);
+    void ripristinaConfigurazione() throws Exception {
+        try {
+            if (banco != null) {
+                configuraCorrezioni(false, null);
+            }
+        } finally {
+            jdbc.update("delete from monitoraggio_configurazioni_trimestre where tracciato = 'TM-OPT-01'");
+            jdbc.update("delete from monitoraggio_versioni_categorie where tracciato = 'TM-OPT-01' and stato <> 'LEGACY'");
+        }
     }
 
     // ------------------------------------------------------------------ CA-01 vista trimestrale
@@ -410,6 +429,54 @@ class ConsultazioneMonitoraggioOptBlackBoxTest extends BlackBoxPostgresTest {
             letti(consulta(banco, t1, t2, null)));
     }
 
+    @Test
+    @DisplayName("CA-05 · il Banco richiude la finestra dopo una correzione: resta il valore corretto, contato una volta")
+    void finestraRichiusaDopoLaCorrezione() throws Exception {
+        Periodo t1 = new Periodo(2070, 1);
+        Periodo t2 = new Periodo(2070, 2);
+        registra(sessioneA, t1, new Voce(m1, PERSONE, 5));
+        registra(sessioneA, t2, new Voce(m1, PERSONE, 3));
+        configuraCorrezioni(true, null);
+        registra(sessioneA, t1, new Voce(m1, PERSONE, 7));
+
+        configuraCorrezioni(false, null);
+
+        errore(invia(sessioneA, t1, new Voce(m1, PERSONE, 9)), 409, "CONFLICT");
+        assertEquals(204, invia(sessioneA, t1, new Voce(m1, PERSONE, 7)).getStatus(),
+            "ritrasmettere il valore corretto resta ammesso");
+        assertEquals(mappa(chiave(a, m1, PERSONE), n(7)), letti(consulta(banco, t1, null, null)));
+        assertEquals(mappa(chiave(a, m1, PERSONE), n(7 + 3)), letti(consulta(banco, t1, t2, null)),
+            "nel cumulativo conta solo il valore corretto");
+        assertEquals(mappa(chiave(a, m1, PERSONE), n(7 + 3)), letti(consulta(sessioneA, t1, t2, a.id())),
+            "la OPT vede la stessa versione valida");
+    }
+
+    // ------------------------------------------------------------------ CA-02 / CA-03 categorie per trimestre (#172)
+
+    @Test
+    @DisplayName("CA-02 / CA-03 · con categorie diverse per trimestre il cumulativo somma solo la stessa voce e non inventa le voci assenti")
+    void cumulativoConCategorieDiversePerTrimestre() throws Exception {
+        Periodo t1 = new Periodo(2071, 1);
+        Periodo t2 = new Periodo(2071, 2);
+        // T1 inviato prima di ogni pubblicazione, con le voci iniziali
+        registra(sessioneA, t1, new Voce(m1, PERSONE, 10), new Voce(m1, MINORI, 4));
+        // per T2 il Banco pubblica una versione senza MINORI e con una voce nuova
+        pubblicaCategorie(t2, PERSONE, VOLONTARI);
+        registra(sessioneA, t2, new Voce(m1, PERSONE, 6), new Voce(m1, VOLONTARI, 2));
+        registra(sessioneB, t2, new Voce(m1, VOLONTARI, 5));
+        assertTrue(comeMappa(errore(invia(sessioneA, t2, new Voce(m1, MINORI, 1)), 400, "BAD_REQUEST").get("campi"))
+            .containsKey("voci[0].voce"), "MINORI non è tra le voci pubblicate per T2");
+
+        assertEquals(mappa(chiave(a, m1, PERSONE), n(10), chiave(a, m1, MINORI), n(4)),
+            letti(consulta(banco, t1, null, null)), "i conteggi di T1 non cambiano con la versione di T2");
+        assertEquals(mappa(chiave(a, m1, PERSONE), n(10 + 6), chiave(a, m1, MINORI), n(4),
+                chiave(a, m1, VOLONTARI), n(2), chiave(b, m1, VOLONTARI), n(5)),
+            letti(consulta(banco, t1, t2, null)),
+            "stessa voce sommata per OPT e misura; MINORI solo da T1, VOLONTARI solo da T2, nessun totale tra OPT");
+        assertEquals(mappa(chiave(a, m1, PERSONE), n(10 + 6), chiave(a, m1, MINORI), n(4), chiave(a, m1, VOLONTARI), n(2)),
+            letti(consulta(sessioneA, t1, t2, a.id())), "la OPT vede solo le proprie voci");
+    }
+
     // ------------------------------------------------------------------ CA-06 permessi
 
     private enum Attore { OPT_TITOLARE, ALTRA_OPT, OPERATORE, SESSIONE_ASSENTE }
@@ -624,10 +691,39 @@ class ConsultazioneMonitoraggioOptBlackBoxTest extends BlackBoxPostgresTest {
         return http.esegui(richiesta);
     }
 
-    /** Finestra delle correzioni preparata nel database finché manca la configurazione del Banco (#172). */
-    private void configuraCorrezioni(boolean abilitate, Instant scadenza) {
-        jdbc.update("update monitoraggio_configurazione set correzioni_abilitate = ?, scadenza_correzioni = ? "
-            + "where id = 1", abilitate, scadenza == null ? null : Timestamp.from(scadenza));
+    /** Passo preparatorio: il Banco configura la finestra delle correzioni (#172); {@code scadenza} è facoltativa. */
+    private void configuraCorrezioni(boolean abilitate, Instant scadenza) throws Exception {
+        Map<String, Object> campi = new LinkedHashMap<>();
+        campi.put("correzioniAbilitate", abilitate);
+        campi.put("scadenzaCorrezioni", scadenza == null ? null : scadenza.truncatedTo(ChronoUnit.SECONDS).toString());
+        Csrf csrf = http.csrf(banco);
+        MockHttpServletResponse risposta = esegui(put(CONFIGURAZIONE).session(banco).header(csrf.header(), csrf.token())
+            .contentType(MediaType.APPLICATION_JSON).content(JSON.writeValueAsString(campi))
+            .accept(MediaType.APPLICATION_JSON));
+        assertEquals(200, risposta.getStatus(), () -> "configurazione delle correzioni non accettata: " + testoSicuro(risposta));
+        assertEquals(abilitate, comeMappa(leggiJson(testo(risposta))).get("correzioniAbilitate"));
+    }
+
+    /** Passo preparatorio: il Banco crea una versione TM-OPT-01 con le voci indicate e la pubblica sul trimestre (#172). */
+    private void pubblicaCategorie(Periodo periodo, String... codici) throws Exception {
+        List<Map<String, Object>> voci = new ArrayList<>();
+        for (int i = 0; i < codici.length; i++) {
+            voci.add(Map.of("codice", codici[i], "descrizione", "Voce " + codici[i], "ordine", i));
+        }
+        Map<String, Object> bozza = Map.of("codiceVersione", "u69-" + periodo.anno() + "-t" + periodo.trimestre(),
+            "descrizione", "Categorie di prova della #69 per " + periodo, "voci", voci);
+        Csrf csrf = http.csrf(banco);
+        MockHttpServletResponse creata = esegui(post(BOZZE_OPT).session(banco).header(csrf.header(), csrf.token())
+            .contentType(MediaType.APPLICATION_JSON).content(JSON.writeValueAsString(bozza))
+            .accept(MediaType.APPLICATION_JSON));
+        assertEquals(201, creata.getStatus(), () -> "bozza preparatoria non accettata: " + testoSicuro(creata));
+        String id = (String) comeMappa(leggiJson(testo(creata))).get("id");
+
+        MockHttpServletResponse pubblicata = esegui(post(PUBBLICA_OPT, id).session(banco)
+            .header(csrf.header(), csrf.token()).contentType(MediaType.APPLICATION_JSON)
+            .content(JSON.writeValueAsString(Map.of("anno", periodo.anno(), "trimestre", periodo.trimestre())))
+            .accept(MediaType.APPLICATION_JSON));
+        assertEquals(200, pubblicata.getStatus(), () -> "pubblicazione preparatoria non accettata: " + testoSicuro(pubblicata));
     }
 
     // ------------------------------------------------------------------ lettura e verifiche
