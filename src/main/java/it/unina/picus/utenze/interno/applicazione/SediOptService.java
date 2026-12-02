@@ -97,7 +97,7 @@ class SediOptService implements SediOptApi {
         // La ricodifica dell'immagine richiede tempo di calcolo: si fa prima di aprire la transazione.
         var nuova = FotoProfiloOpt.normalizza(contenuto);
         return scrittura.execute(stato -> {
-            ProfiloOptJpa profilo = profiloAttivo(opt);
+            ProfiloOptJpa profilo = profiloAttivoBloccato(opt);
             foto.findById(profilo.getAccountId()).ifPresentOrElse(
                     esistente -> esistente.sostituisci(nuova.tipoMime(), nuova.contenuto()),
                     () -> foto.save(new FotoOptJpa(profilo.getAccountId(), nuova.tipoMime(), nuova.contenuto())));
@@ -109,7 +109,7 @@ class SediOptService implements SediOptApi {
     @Override
     public SedeOpt rimuoviFoto(IdentitaAutenticata opt) {
         return scrittura.execute(stato -> {
-            ProfiloOptJpa profilo = profiloAttivo(opt);
+            ProfiloOptJpa profilo = profiloAttivoBloccato(opt);
             foto.deleteById(profilo.getAccountId());
             profilo.rimuoviFoto();
             return sede(profilo);
