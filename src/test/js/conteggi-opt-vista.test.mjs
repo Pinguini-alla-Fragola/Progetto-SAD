@@ -10,6 +10,11 @@
 // iniziale, avvertenza sul periodo, bozza OPT con misura non più disponibile. Segue la vista della
 // #250: un riquadro per OPT con la tabella Misura / Voce / Conteggio, i totali per misura e voce,
 // i nomi delle misure storiche letti in blocco con GET /api/catalogo/misure?ids=.
+// Copre anche la configurazione della #172 vista dall'interfaccia: il pannello Rettifiche delle
+// Impostazioni Banco (#174, #177: stato delle regole in ora di Roma, scadenza inviata come istante ISO,
+// finestra scaduta, errori di lettura e di salvataggio) e le voci proposte alla OPT per anno e
+// trimestre (#174: ricarica al cambio di trimestre, trimestre senza versione pubblicata, errori e
+// risposte superate).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -387,8 +392,8 @@ async function monta(t, area, { api = {}, periodo = { anno: '2025', trimestre: '
             await quiete();
         } finally {
             ripristini.forEach(ripristina => ripristina());
-        dimenticaElenchi();
-        dimenticaTokenCsrf();
+            dimenticaElenchi();
+            dimenticaTokenCsrf();
         }
     });
 
@@ -965,9 +970,9 @@ prova('#246 · crea le categorie dal trimestre e passa alla pubblicazione con la
     assert.deepEqual(ui.invii, [{
         percorso: PERCORSO_OPT + '/bozze', metodo: 'POST',
         corpo: { descrizione: 'Prima bozza', voci: [
-            { descrizione: 'Minori', definizione: 'Minori accolti', ordine: 0 },
-            { descrizione: 'Anziani', definizione: 'Persone con più di 65 anni', ordine: 1 }
-        ] }
+                { descrizione: 'Minori', definizione: 'Minori accolti', ordine: 0 },
+                { descrizione: 'Anziani', definizione: 'Persone con più di 65 anni', ordine: 1 }
+            ] }
     }]);
     assert.equal(ui.bozza.hidden, true);
     assert.equal(ui.pubblica.hidden, false);
@@ -989,9 +994,9 @@ prova('#246 · riprende la bozza con le voci ordinate e invia la revisione letta
     assert.deepEqual(ui.invii, [{
         percorso: PERCORSO_OPT + '/bozze/v-1', metodo: 'PUT',
         corpo: { versioneRecord: 3, descrizione: 'Bozza rivista', voci: [
-            { codice: 'MINORI', descrizione: 'Minori', definizione: 'Minori accolti', ordine: 0 },
-            { codice: 'ANZIANI', descrizione: 'Anziani soli', definizione: 'Persone con più di 65 anni', ordine: 1 }
-        ] }
+                { codice: 'MINORI', descrizione: 'Minori', definizione: 'Minori accolti', ordine: 0 },
+                { codice: 'ANZIANI', descrizione: 'Anziani soli', definizione: 'Persone con più di 65 anni', ordine: 1 }
+            ] }
     }]);
 });
 
@@ -1010,9 +1015,9 @@ async function rispondiAllaPubblicazione(ui, risposta) {
 
 prova('#246 · prima pubblicazione: mostra le differenze e i trimestri interessati prima di scrivere', async t => {
     const legacy = { ...BOZZA_TM_OPT, id: 'storica', descrizione: 'Categorie iniziali', stato: 'LEGACY', voci: [
-        { codice: 'MINORI', descrizione: 'Minori assistiti', definizione: 'Definizione storica', ordine: 0 },
-        { codice: 'FAMIGLIE', descrizione: 'Famiglie', definizione: 'Nuclei', ordine: 1 }
-    ] };
+            { codice: 'MINORI', descrizione: 'Minori assistiti', definizione: 'Definizione storica', ordine: 0 },
+            { codice: 'FAMIGLIE', descrizione: 'Famiglie', definizione: 'Nuclei', ordine: 1 }
+        ] };
     const ui = await configurazioneTmOpt(t, {
         versioni: [BOZZA_TM_OPT, legacy],
         assegnazioni: [assegnazioneDi(legacy, 2027, 3)],
@@ -1139,4 +1144,332 @@ prova('#172 · Rettifiche mostra lo stato e apre il form solo quando si modifica
     assert.deepEqual(invii, [{ correzioniAbilitate: true, scadenzaCorrezioni: null }]);
     assert.equal(form.hidden, true);
     assert.match(ui.el('stato-correzioni-opt').textContent, /correggibili senza scadenza/);
+});
+
+// ------------------------------------------------------------------ #174 / #177 pannello Rettifiche (#172)
+
+/** Ora locale nel formato dei campi datetime-local, come la mostra il browser. */
+const oraLocale = iso => {
+    const d = new Date(iso);
+    const due = numero => String(numero).padStart(2, '0');
+    return `${d.getFullYear()}-${due(d.getMonth() + 1)}-${due(d.getDate())}T${due(d.getHours())}:${due(d.getMinutes())}`;
+};
+
+const ROTTA_REGOLE = '/api/monitoraggio/configurazione-opt';
+
+/**
+ * Apre Impostazioni › Rettifiche con le regole salvate indicate. lettura sostituisce la risposta
+ * alla GET; ogni PUT è registrato e salvato decide la risposta (predefinita: le regole ricevute).
+ */
+async function pannelloRettifiche(t, { salvate = { correzioniAbilitate: false, scadenzaCorrezioni: null }, lettura,
+    salvato = corpo => Response.json(corpo) } = {}) {
+    const invii = [];
+    const ui = await monta(t, 'banco', {
+        collegaImpostazioni: true,
+        api: {
+            [PERCORSO_OPT + '/configurazioni']: () => Response.json({ assegnazioni: [], periodiConInvii: [] }),
+            [PERCORSO_OPT + '/versioni']: () => Response.json([]),
+            [ROTTA_REGOLE]: (_url, { method = 'GET', body }) => {
+                if (method !== 'PUT') return lettura ? lettura() : Response.json(salvate);
+                const corpo = JSON.parse(body);
+                invii.push(corpo);
+                return salvato(corpo);
+            }
+        }
+    });
+    ui.el('impostazioni').hidden = false;
+    ui.el('impostazioni-categorie').hidden = true;
+    ui.el('impostazioni-rettifiche').hidden = false;
+    await ui.quiete();
+    const form = ui.el('config-correzioni-opt');
+    const modifica = ui.el('modifica-regole-correzioni-opt');
+    const abilitate = form.elements.correzioniAbilitate;
+    return {
+        ...ui, invii, form, modifica, abilitate,
+        scadenza: form.elements.scadenzaCorrezioni,
+        titolo: ui.el('titolo-correzioni-opt'),
+        stato: ui.el('stato-correzioni-opt'),
+        riquadro: ui.el('riquadro-correzioni-opt'),
+        esitoRegole: ui.el('config-correzioni-esito'),
+        riprova: ui.el('riprova-regole-correzioni-opt'),
+        pulsante: form.querySelector('button[type="submit"]'),
+        apri: () => ui.agisci(modifica, 'click'),
+        annulla: () => ui.agisci(ui.el('annulla-regole-correzioni-opt'), 'click'),
+        consenti: valore => { abilitate.checked = valore; return ui.agisci(abilitate, 'change'); },
+        salva: () => ui.agisci(form, 'submit')
+    };
+}
+
+prova('#177 · Rettifiche mostra le regole salvate: aperte fino alla scadenza, indicata in ora di Roma', async t => {
+    const scadenza = '2030-06-15T10:30:00Z';
+    const ui = await pannelloRettifiche(t, { salvate: { correzioniAbilitate: true, scadenzaCorrezioni: scadenza } });
+
+    assert.equal(ui.titolo.textContent, 'Rettifiche aperte fino al 15 giu 2030, 12:30');
+    assert.equal(ui.stato.textContent, 'Conteggi OPT correggibili fino al 15 giu 2030, 12:30 (ora di Roma).');
+    assert.equal(ui.riquadro.dataset.stato, 'aperte');
+    assert.equal(ui.form.hidden, true, 'il form si apre solo con «Modifica regole»');
+    assert.deepEqual(ui.invii, [], 'aprire il pannello non modifica le regole');
+
+    await ui.apri();
+    assert.equal(ui.abilitate.checked, true);
+    assert.equal(ui.scadenza.value, oraLocale(scadenza), 'nel campo la scadenza è nell’ora locale del browser');
+    assert.equal(ui.scadenza.disabled, false);
+});
+
+prova('#177 · predefinito: rettifiche chiuse e scadenza non modificabile finché non si consentono', async t => {
+    const ui = await pannelloRettifiche(t);
+
+    assert.equal(ui.titolo.textContent, 'Rettifiche chiuse');
+    assert.match(ui.stato.textContent, /disattivate: i conteggi inviati non si possono correggere/);
+    assert.equal(ui.riquadro.dataset.stato, 'chiuse');
+
+    await ui.apri();
+    assert.equal(Boolean(ui.abilitate.checked), false);
+    assert.equal(ui.scadenza.value, '');
+    assert.equal(ui.scadenza.disabled, true);
+    await ui.consenti(true);
+    assert.equal(ui.scadenza.disabled, false);
+});
+
+prova('#174 · rettifiche consentite con una scadenza: il server riceve l’istante ISO, il riquadro si aggiorna e il form si chiude', async t => {
+    const ui = await pannelloRettifiche(t);
+    await ui.apri();
+    await ui.consenti(true);
+    ui.scadenza.value = '2030-06-15T10:30';
+
+    await ui.salva();
+
+    assert.deepEqual(ui.invii, [{ correzioniAbilitate: true, scadenzaCorrezioni: new Date('2030-06-15T10:30').toISOString() }],
+        'la scadenza inserita in ora locale arriva al server come istante assoluto');
+    assert.equal(ui.form.hidden, true);
+    assert.equal(ui.esitoRegole.textContent, 'Regole aggiornate.');
+    assert.match(ui.titolo.textContent, /^Rettifiche aperte fino al /);
+    assert.match(ui.stato.textContent, /^Conteggi OPT correggibili fino al .+ \(ora di Roma\)\.$/);
+    assert.equal(ui.pulsante.disabled, false);
+});
+
+prova('#174 · togliendo il consenso la scadenza scritta non viene inviata e le rettifiche risultano chiuse', async t => {
+    const ui = await pannelloRettifiche(t, { salvate: { correzioniAbilitate: true, scadenzaCorrezioni: '2030-06-15T10:30:00Z' } });
+    await ui.apri();
+
+    await ui.consenti(false);
+    assert.equal(ui.scadenza.disabled, true);
+    await ui.salva();
+
+    assert.deepEqual(ui.invii, [{ correzioniAbilitate: false, scadenzaCorrezioni: null }]);
+    assert.equal(ui.titolo.textContent, 'Rettifiche chiuse');
+    assert.equal(ui.riquadro.dataset.stato, 'chiuse');
+});
+
+prova('#177 · una scadenza già trascorsa è indicata come finestra scaduta, non come rettifiche aperte', async t => {
+    const ui = await pannelloRettifiche(t, { salvate: { correzioniAbilitate: true, scadenzaCorrezioni: '2020-01-01T08:00:00Z' } });
+
+    assert.equal(ui.titolo.textContent, 'Finestra di rettifica scaduta');
+    assert.equal(ui.stato.textContent, 'Finestra di rettifica scaduta il 1 gen 2020, 09:00 (ora di Roma).');
+    assert.equal(ui.riquadro.dataset.stato, 'scadute');
+
+    await ui.apri();
+    ui.scadenza.value = '2021-03-01T09:00';
+    await ui.salva();
+    assert.equal(ui.invii.length, 1, 'il Banco può comunque salvare una scadenza passata');
+    assert.equal(ui.riquadro.dataset.stato, 'scadute');
+});
+
+prova('#174 · un rifiuto del server lascia il form aperto con i valori e il messaggio, e il riquadro invariato', async t => {
+    const ui = await pannelloRettifiche(t, {
+        salvato: () => Response.json({ codice: 'BAD_REQUEST', messaggio: 'Scadenza correzioni non valida.', campi: {} },
+            { status: 400 })
+    });
+    await ui.apri();
+    await ui.consenti(true);
+    ui.scadenza.value = '2030-06-15T10:30';
+
+    await ui.salva();
+
+    assert.equal(ui.esitoRegole.textContent, 'Scadenza correzioni non valida.');
+    assert.equal(ui.form.hidden, false);
+    assert.equal(ui.abilitate.checked, true);
+    assert.equal(ui.scadenza.value, '2030-06-15T10:30');
+    assert.equal(ui.pulsante.disabled, false);
+    assert.equal(ui.titolo.textContent, 'Rettifiche chiuse', 'le regole mostrate restano quelle salvate');
+});
+
+prova('#177 · regole non leggibili: errore, «Modifica regole» bloccato e «Riprova» le ricarica', async t => {
+    let letture = 0;
+    const ui = await pannelloRettifiche(t, {
+        lettura: () => (letture++ === 0
+            ? Response.json({ codice: 'ERRORE', messaggio: 'Servizio non disponibile.' }, { status: 500 })
+            : Response.json({ correzioniAbilitate: true, scadenzaCorrezioni: null }))
+    });
+
+    assert.equal(ui.esitoRegole.textContent, 'Servizio non disponibile.');
+    assert.equal(ui.riprova.hidden, false);
+    assert.equal(ui.modifica.disabled, true, 'senza regole lette non si modificano');
+
+    await ui.agisci(ui.riprova, 'click');
+
+    assert.equal(letture, 2);
+    assert.equal(ui.riprova.hidden, true);
+    assert.equal(ui.esitoRegole.textContent, '');
+    assert.equal(ui.stato.textContent, 'Conteggi OPT correggibili senza scadenza.');
+    assert.equal(ui.modifica.disabled, false);
+});
+
+prova('#174 · «Annulla» chiude il form senza inviare e la riapertura riparte dalle regole salvate', async t => {
+    const ui = await pannelloRettifiche(t);
+    await ui.apri();
+    await ui.consenti(true);
+    ui.scadenza.value = '2030-06-15T10:30';
+
+    await ui.annulla();
+    assert.equal(ui.form.hidden, true);
+    assert.deepEqual(ui.invii, []);
+
+    await ui.apri();
+    assert.equal(Boolean(ui.abilitate.checked), false);
+    assert.equal(ui.scadenza.value, '');
+    assert.equal(ui.scadenza.disabled, true);
+});
+
+// ------------------------------------------------------------------ #174 categorie della OPT per trimestre (#172)
+
+const VOCI_T2 = [
+    { codice: 'PERSONE_RAGGIUNTE', descrizione: 'Persone raggiunte' },
+    { codice: 'MINORI', descrizione: 'Minori raggiunti' }
+];
+const VOCI_T3 = [
+    { codice: 'PERSONE_RAGGIUNTE', descrizione: 'Persone raggiunte' },
+    { codice: 'VOLONTARI', descrizione: 'Volontari' }
+];
+
+/**
+ * Modulo di invio della OPT (periodo iniziale 2025, 2º trimestre). categoriePer(anno, trimestre)
+ * restituisce le categorie pubblicate per quel trimestre, oppure una Response o una Promise.
+ */
+async function moduloOpt(t, categoriePer) {
+    const periodi = [];
+    const invii = [];
+    const ui = await monta(t, 'opt', {
+        api: {
+            '/api/monitoraggio/categorie': url => {
+                const periodo = url.searchParams.has('anno')
+                    ? `${url.searchParams.get('anno')}-${url.searchParams.get('trimestre')}` : 'senza periodo';
+                periodi.push(periodo);
+                const risposta = categoriePer(url.searchParams.get('anno'), url.searchParams.get('trimestre'));
+                return risposta instanceof Response || risposta instanceof Promise ? risposta : Response.json(risposta);
+            },
+            '/api/monitoraggio/conteggi-opt': (_url, { method, body }) => {
+                if (method !== 'POST') return Response.json([]);
+                invii.push(JSON.parse(body));
+                return new Response(null, { status: 204 });
+            }
+        }
+    });
+    const form = ui.el('conteggi');
+    const voci = ui.el('voci-conteggi');
+    const selectVoce = () => voci.querySelector('select[name="voce"]');
+    return {
+        ...ui, periodi, invii, form,
+        esitoModulo: form.querySelector('.form-submit .picus-esito'),
+        pulsante: form.querySelector('.form-submit button[type="submit"]'),
+        selectVoce,
+        opzioniVoce: () => selectVoce().options.map(o => [o.value, o.textContent]),
+        compila: (voce, valore) => {
+            selectVoce().value = voce;
+            voci.querySelector('input[name="valore"]').value = String(valore);
+        },
+        /** Cambia trimestre senza attendere: per i casi con risposte tenute in sospeso. */
+        avviaCambio: trimestre => { form.elements.trimestre.value = trimestre; return form.elements.trimestre.emetti('change'); },
+        cambiaTrimestre: async trimestre => {
+            form.elements.trimestre.value = trimestre;
+            await ui.agisci(form.elements.trimestre, 'change');
+        },
+        salva: () => ui.agisci(form, 'submit')
+    };
+}
+
+const perTrimestre = mappa => (_anno, trimestre) => mappa[trimestre] ?? [];
+
+prova('#174 · le voci proposte alla OPT sono quelle pubblicate per l’anno e il trimestre del modulo', async t => {
+    const ui = await moduloOpt(t, perTrimestre({ 2: VOCI_T2, 3: VOCI_T3 }));
+
+    assert.deepEqual(ui.periodi, ['2025-2'], 'le categorie si chiedono per il periodo del modulo, mai senza');
+    assert.deepEqual(ui.opzioniVoce(), [
+        ['', 'Seleziona una voce'], ['PERSONE_RAGGIUNTE', 'Persone raggiunte'], ['MINORI', 'Minori raggiunti']]);
+
+    ui.compila('MINORI', 7);
+    await ui.salva();
+    assert.deepEqual(ui.invii, [{ anno: 2025, trimestre: 2, voci: [{ misuraId: 1, voce: 'MINORI', valore: 7 }] }]);
+});
+
+prova('#174 · cambiando trimestre le voci si ricaricano: una voce non più ammessa si deseleziona, una ancora ammessa resta', async t => {
+    const ui = await moduloOpt(t, perTrimestre({ 2: VOCI_T2, 3: VOCI_T3, 4: VOCI_T3 }));
+    ui.compila('MINORI', 7);
+
+    await ui.cambiaTrimestre('3');
+
+    assert.equal(ui.periodi.at(-1), '2025-3');
+    assert.deepEqual(ui.opzioniVoce(), [
+        ['', 'Seleziona una voce'], ['PERSONE_RAGGIUNTE', 'Persone raggiunte'], ['VOLONTARI', 'Volontari']]);
+    assert.equal(ui.selectVoce().value, '', 'MINORI non è pubblicata per il 3º trimestre');
+
+    ui.selectVoce().value = 'VOLONTARI';
+    await ui.cambiaTrimestre('4');
+    assert.equal(ui.selectVoce().value, 'VOLONTARI', 'la voce resta perché è pubblicata anche per il 4º trimestre');
+
+    await ui.salva();
+    assert.deepEqual(ui.invii, [{ anno: 2025, trimestre: 4, voci: [{ misuraId: 1, voce: 'VOLONTARI', valore: 7 }] }]);
+});
+
+prova('#174 · trimestre senza versione pubblicata: nessuna voce proposta, avviso e nessun invio', async t => {
+    const ui = await moduloOpt(t, perTrimestre({ 2: VOCI_T2 }));
+    ui.compila('MINORI', 7);
+
+    await ui.cambiaTrimestre('3');
+
+    assert.deepEqual(ui.opzioniVoce(), [['', 'Nessuna categoria disponibile per il trimestre']]);
+    assert.equal(ui.esitoModulo.textContent, 'Nessuna categoria pubblicata per il trimestre selezionato.');
+    await ui.salva();
+    assert.deepEqual(ui.invii, [], 'la voce del trimestre precedente non viene inviata sul 3º');
+});
+
+prova('#174 · categorie del trimestre non leggibili: errore, salvataggio bloccato e ripresa al cambio di trimestre', async t => {
+    const ui = await moduloOpt(t, (_anno, trimestre) => (trimestre === '3'
+        ? Response.json({ codice: 'ERRORE', messaggio: 'Servizio non disponibile.' }, { status: 500 })
+        : VOCI_T2));
+    ui.compila('MINORI', 7);
+
+    await ui.cambiaTrimestre('3');
+
+    assert.equal(ui.esitoModulo.textContent, 'Servizio non disponibile.');
+    assert.equal(ui.pulsante.disabled, true, 'senza categorie valide il salvataggio è bloccato');
+    await ui.salva();
+    assert.deepEqual(ui.invii, []);
+    assert.match(ui.esitoModulo.textContent, /Attendi il caricamento delle categorie valide/);
+
+    await ui.cambiaTrimestre('2');
+    assert.equal(ui.pulsante.disabled, false);
+    ui.compila('MINORI', 7);
+    await ui.salva();
+    assert.deepEqual(ui.invii, [{ anno: 2025, trimestre: 2, voci: [{ misuraId: 1, voce: 'MINORI', valore: 7 }] }]);
+});
+
+prova('#174 · una risposta superata non sostituisce le voci del trimestre scelto per ultimo', async t => {
+    let rispondiT3;
+    const ui = await moduloOpt(t, (_anno, trimestre) => {
+        if (trimestre === '3') return new Promise(risolvi => { rispondiT3 = () => risolvi(Response.json(VOCI_T2)); });
+        return trimestre === '4' ? VOCI_T3 : VOCI_T2;
+    });
+
+    const primo = ui.avviaCambio('3');
+    const secondo = ui.avviaCambio('4');
+    await attendi();
+    rispondiT3();
+    await Promise.all([primo, secondo]);
+    await ui.quiete();
+
+    assert.deepEqual(ui.opzioniVoce(), [
+            ['', 'Seleziona una voce'], ['PERSONE_RAGGIUNTE', 'Persone raggiunte'], ['VOLONTARI', 'Volontari']],
+        'restano le voci del 4º trimestre, non quelle arrivate in ritardo per il 3º');
+    assert.equal(ui.pulsante.disabled, false);
 });
