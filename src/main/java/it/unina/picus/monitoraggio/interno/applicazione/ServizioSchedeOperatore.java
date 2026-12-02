@@ -98,10 +98,12 @@ public class ServizioSchedeOperatore implements MonitoraggioApi {
                     p.versione().codiceVersione(),
                     StatoVersioneCategorie.PUBBLICATA,
                     p.versione().voci());
+            // La versione storica assegnata dalla migrazione non ha voci: chi non ha ancora rendicontato
+            // il trimestre compila le stesse categorie provvisorie del regime v0.1.
             case ConfigurazioneTrimestre.LegacyProvvisoria l -> new ConfigurazioneModulo(
                     l.versione().codiceVersione(),
                     StatoVersioneCategorie.LEGACY,
-                    l.versione().voci());
+                    l.versione().voci().isEmpty() ? vociProvvisorie() : l.versione().voci());
             case ConfigurazioneTrimestre.NonConfigurata n -> {
                 if (n.transitorioSenzaPubblicazioni()) {
                     yield new ConfigurazioneModulo(

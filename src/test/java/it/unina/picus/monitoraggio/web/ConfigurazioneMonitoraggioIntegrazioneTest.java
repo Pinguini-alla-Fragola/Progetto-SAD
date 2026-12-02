@@ -178,6 +178,40 @@ class ConfigurazioneMonitoraggioIntegrazioneTest {
     }
 
     @Test
+    void ilTrimestreStoricoSenzaVociOffreLeCategorieProvvisorieAncheDopoLaPrimaPubblicazione() throws Exception {
+        jdbc.update("""
+                insert into monitoraggio_configurazioni_trimestre (tracciato, anno, trimestre, versione_id, assegnata_il)
+                values ('TM-OP-01', 2023, 4, cast('00000000-0000-0000-0000-000000000001' as uuid), now())
+                """);
+        try {
+            comeOperatore(get(SCHEDE + "/modulo?anno=2023&trimestre=4"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.configurazioneCategorie.categorie[?(@.codice == 'MINORI')]").exists());
+
+            String id = nuovaBozza(OPERATORE, "prova-246-storico");
+            comeBanco(json(post(OPERATORE + "/versioni/" + id + "/pubblica"),
+                    "{\"anno\":2024,\"trimestre\":2}").with(csrf())).andExpect(status().isOk());
+
+            comeOperatore(get(SCHEDE + "/modulo?anno=2023&trimestre=4"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.configurazioneCategorie.categorie[?(@.codice == 'MINORI')]").exists());
+            comeOperatore(json(post(SCHEDE + "?anno=2023&trimestre=4"), SCHEDA_VALIDA).with(csrf()))
+                    .andExpect(status().isCreated());
+            comeOperatore(get(SCHEDE + "/modulo?anno=2023&trimestre=3")).andExpect(status().isConflict());
+        } finally {
+            jdbc.update("""
+                    delete from monitoraggio_conteggi_scheda where scheda_id in
+                    (select id from monitoraggio_schede_operatore where anno = 2023 and trimestre = 4)
+                    """);
+            jdbc.update("delete from monitoraggio_schede_operatore where anno = 2023 and trimestre = 4");
+            jdbc.update("""
+                    delete from monitoraggio_configurazioni_trimestre
+                    where tracciato = 'TM-OP-01' and anno = 2023 and trimestre = 4
+                    """);
+        }
+    }
+
+    @Test
     void laPubblicazioneOperatoreNonPuoEscludereCategorieGiaDichiarateNelTrimestre() throws Exception {
         comeOperatore(json(post(SCHEDE + "?anno=2024&trimestre=1"), SCHEDA_VALIDA).with(csrf()))
                 .andExpect(status().isCreated());
