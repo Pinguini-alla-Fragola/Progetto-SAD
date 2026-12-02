@@ -1,1 +1,2 @@
 /^[^@]+@(studenti[.])?unina[.]it$/ OK
+/^[^@]+@gmail[.]com$/ OK
