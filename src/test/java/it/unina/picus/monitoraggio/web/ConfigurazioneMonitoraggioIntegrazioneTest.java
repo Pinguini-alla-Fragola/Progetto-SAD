@@ -160,6 +160,33 @@ class ConfigurazioneMonitoraggioIntegrazioneTest {
     }
 
     @Test
+    void laPubblicazioneOperatoreNonPuoEscludereCategorieGiaDichiarateNelTrimestre() throws Exception {
+        comeOperatore(json(post(SCHEDE + "?anno=2024&trimestre=1"), SCHEDA_VALIDA).with(csrf()))
+                .andExpect(status().isCreated());
+        String senzaMinori = nuovaBozza(OPERATORE, "prova-246-senza-minori", "FAMIGLIE");
+
+        comeBanco(json(post(OPERATORE + "/versioni/" + senzaMinori + "/pubblica"),
+                "{\"anno\":2024,\"trimestre\":1}").with(csrf()))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.messaggio").value(containsString("MINORI")));
+        comeBanco(get(OPERATORE + "/configurazioni"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.assegnazioni").isEmpty());
+        comeBanco(get(SCHEDE + "/ricevute/riepilogo?anno=2024&trimestre=1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.conteggi.MINORI").value("9"));
+
+        String conMinori = nuovaBozza(OPERATORE, "prova-246-con-minori", "MINORI");
+        comeBanco(json(post(OPERATORE + "/versioni/" + conMinori + "/pubblica"),
+                "{\"anno\":2024,\"trimestre\":1}").with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.stato").value("PUBBLICATA"));
+        comeBanco(get(SCHEDE + "/ricevute/riepilogo?anno=2024&trimestre=1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.conteggi.MINORI").value("9"));
+    }
+
+    @Test
     void generaICodiciEControllaLaRevisioneMostrataPrimaDiPubblicare() throws Exception {
         String risposta = comeBanco(json(post(OPT + "/bozze"), """
                 {"descrizione":"Categorie per il trimestre",
@@ -204,10 +231,14 @@ class ConfigurazioneMonitoraggioIntegrazioneTest {
     }
 
     private String nuovaBozza(String percorso, String codice) throws Exception {
+        return nuovaBozza(percorso, codice, "MINORI");
+    }
+
+    private String nuovaBozza(String percorso, String codice, String voce) throws Exception {
         String risposta = comeBanco(json(post(percorso + "/bozze"), """
                 {"codiceVersione":"%s","descrizione":"Bozza di prova",
-                 "voci":[{"codice":"MINORI","descrizione":"Minori","definizione":"Regola"}]}
-                """.formatted(codice)).with(csrf()))
+                 "voci":[{"codice":"%s","descrizione":"Voce di prova","definizione":"Regola"}]}
+                """.formatted(codice, voce)).with(csrf()))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         return JsonPath.read(risposta, "$.id");
     }

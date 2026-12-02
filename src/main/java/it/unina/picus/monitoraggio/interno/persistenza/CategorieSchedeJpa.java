@@ -55,6 +55,14 @@ public class CategorieSchedeJpa implements CategorieSchedeRendicontabili,
     }
 
     @Override
+    @Transactional
+    public ConfigurazioneTrimestre configurazionePerInvio(Trimestre trimestre) {
+        configurazioni.bloccaPerRegistrazione()
+                .orElseThrow(() -> new IllegalStateException("Configurazione del monitoraggio assente."));
+        return configurazionePer(trimestre);
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public ConfigurazioneTrimestre configurazionePer(Trimestre trimestre) {
         return configurazionePer(TracciatoMonitoraggio.TM_OP_01, trimestre);
@@ -223,12 +231,10 @@ public class CategorieSchedeJpa implements CategorieSchedeRendicontabili,
         Long versioneAttesa,
         Instant adesso) {
         Objects.requireNonNull(trimestre, "trimestre");
-        boolean tracciatoOpt = tracciato == TracciatoMonitoraggio.TM_OPT_01;
-        if (tracciatoOpt) {
-            // Coordinamento per l'intero tracciato: la prima pubblicazione cambia il regime anche degli altri trimestri.
-            configurazioni.bloccaPerPubblicazione()
-                    .orElseThrow(() -> new IllegalStateException("Configurazione del monitoraggio assente."));
-        }
+        // Coordinamento con gli invii di entrambi i tracciati: la pubblicazione attende quelli in corso
+        // e ne vede le voci; la prima pubblicazione cambia inoltre il regime degli altri trimestri.
+        configurazioni.bloccaPerPubblicazione()
+                .orElseThrow(() -> new IllegalStateException("Configurazione del monitoraggio assente."));
         VersioneCategorieJpa versione = caricaVersionePerTracciatoConLock(tracciato, versioneId);
         if (versioneAttesa != null && versione.versioneRecord() != versioneAttesa) {
             throw new IllegalStateException("La versione è cambiata. Controllala di nuovo prima di pubblicarla.");
@@ -243,9 +249,7 @@ public class CategorieSchedeJpa implements CategorieSchedeRendicontabili,
         if (versione.stato() == StatoVersioneCategorie.LEGACY) {
             throw new VersioneCategorieImmutabileException("Una versione LEGACY non può essere pubblicata su un trimestre.");
         }
-        if (tracciatoOpt) {
-            verificaCoperturaConteggi(trimestre, versione);
-        }
+        verificaCoperturaConteggi(tracciato, trimestre, versione);
         if (versione.stato() == StatoVersioneCategorie.BOZZA) {
             versione.pubblica(adesso);
         }
@@ -265,8 +269,19 @@ public class CategorieSchedeJpa implements CategorieSchedeRendicontabili,
     }
 
     /** Verifica che la pubblicazione lasci valida ogni voce già dichiarata per il trimestre. */
-    private void verificaCoperturaConteggi(Trimestre trimestre, VersioneCategorieJpa versione) {
-        var codiciDichiarati = conteggi.cercaCodiciDichiarati(trimestre.anno(), trimestre.numero());
+    private void verificaCoperturaConteggi(
+            TracciatoMonitoraggio tracciato, Trimestre trimestre, VersioneCategorieJpa versione) {
+        var codiciDichiarati = switch (tracciato) {
+            case TM_OPT_01 -> conteggi.cercaCodiciDichiarati(trimestre.anno(), trimestre.numero());
+            case TM_OP_01 -> entita.createQuery("""
+                    select distinct key(c) from SchedaOperatoreJpa s join s.conteggi c
+                    where s.anno = :anno and s.trimestre = :trimestre
+                    order by key(c)
+                    """, String.class)
+                    .setParameter("anno", trimestre.anno())
+                    .setParameter("trimestre", trimestre.numero())
+                    .getResultList();
+        };
         if (codiciDichiarati.isEmpty()) return;
 
         var ammessi = versione.aDominio().codiciAmmessi();

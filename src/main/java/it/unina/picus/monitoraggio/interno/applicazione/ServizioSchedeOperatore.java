@@ -127,7 +127,8 @@ public class ServizioSchedeOperatore implements MonitoraggioApi {
             throw new DatiSchedaNonValidiException(Map.of("trimestre", "Scegli un trimestre concluso"));
         }
 
-        ConfigurazioneTrimestre conf = categorie.configurazionePer(trimestre);
+        // Il blocco in lettura fa attendere una pubblicazione concorrente fino al commit dell'invio.
+        ConfigurazioneTrimestre conf = categorie.configurazionePerInvio(trimestre);
         UUID versioneCategorieId;
         switch (conf) {
             case ConfigurazioneTrimestre.Pubblicata p -> {
