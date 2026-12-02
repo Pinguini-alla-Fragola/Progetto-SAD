@@ -42,7 +42,11 @@ class AreaController {
         }
         boolean skeleton = ambiente.acceptsProfiles(Profiles.of("skeleton"));
         modello.addAttribute("skeleton", skeleton);
-        modello.addAttribute("demo", skeleton || ambiente.acceptsProfiles(Profiles.of("demo")));
+        boolean demo = ambiente.acceptsProfiles(Profiles.of("demo"));
+        modello.addAttribute("demo", skeleton || demo);
+        if (demo) {
+            modello.addAttribute("passwordDemo", ambiente.getProperty("PICUS_DEMO_PASSWORD"));
+        }
         modello.addAttribute("emailOptDemo", skeleton ? "opt@picus.test" : "opt-a@picus.test");
         return "login";
     }

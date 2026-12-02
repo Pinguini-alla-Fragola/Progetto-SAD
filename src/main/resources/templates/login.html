@@ -46,7 +46,7 @@
             <a href="/attiva">Richiedi un link di attivazione</a>
         </div>
 
-        <section class="demo-selector" aria-labelledby="titolo-demo" th:if="${demo}">
+        <section class="demo-selector" aria-labelledby="titolo-demo" th:if="${demo}" th:data-password="${passwordDemo}">
             <h2 id="titolo-demo">Profili dimostrativi</h2>
             <div class="demo-profiles">
                 <button type="button" class="demo-pill-btn" data-email="banco@picus.test">Banco di coordinamento</button>

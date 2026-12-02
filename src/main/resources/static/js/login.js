@@ -6,6 +6,10 @@ const button = document.getElementById('btnLogin');
 for (const profilo of document.querySelectorAll('.demo-pill-btn[data-email]')) {
     profilo.addEventListener('click', () => {
         email.value = profilo.dataset.email;
+        const passwordDemo = profilo.closest('.demo-selector')?.dataset.password;
+        if (passwordDemo) {
+            password.value = passwordDemo;
+        }
         password.focus();
     });
 }
