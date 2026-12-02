@@ -209,7 +209,7 @@ class InvioComunicazioniTest extends ComunicazioniBlackBoxTest {
     }
 
     @Test
-    @DisplayName("CA-06 · la dashboard del Banco renderizzata carica comunicazioni.js e contiene il pulsante del modello")
+    @DisplayName("CA-06 · la dashboard del Banco renderizzata carica comunicazioni.js e contiene il modulo del promemoria")
     void dashboardConModuloEPulsante() throws Exception {
         Account banco = scenario.banco();
 
@@ -228,9 +228,12 @@ class InvioComunicazioniTest extends ComunicazioniBlackBoxTest {
         List<MatchResult> form = FORM.matcher(markup).results()
                 .filter(trovato -> "comunicazione".equals(attributi(trovato.group(1)).get("id"))).toList();
         assertEquals(1, form.size(), "un solo form id=comunicazione");
-        assertEquals(1, tag(form.get(0).group(2), "button").stream()
-                .filter(attributi -> attributi.containsKey("data-modello-scadenza")).count(),
-                "un pulsante del modello nel form delle comunicazioni");
+        List<MatchResult> promemoria = FORM.matcher(markup).results()
+                .filter(trovato -> "comunicazione-promemoria".equals(attributi(trovato.group(1)).get("id"))).toList();
+        assertEquals(1, promemoria.size(), "un solo form id=comunicazione-promemoria per l'avviso di scadenza");
+        assertEquals(1, tag(promemoria.get(0).group(2), "section").stream()
+                .filter(attributi -> attributi.containsKey("data-promemoria-messaggio")).count(),
+                "il form del promemoria mostra il testo del modello di scadenza");
 
         MockHttpServletResponse modulo = comunicazioni.risorsaStatica(banco, MODULO_COMUNICAZIONI);
         assertEquals(200, modulo.getStatus(), "il modulo caricato dalla pagina è disponibile");

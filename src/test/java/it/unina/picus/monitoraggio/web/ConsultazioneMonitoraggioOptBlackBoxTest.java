@@ -19,6 +19,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.LongStream;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.AfterEach;
@@ -535,6 +537,28 @@ class ConsultazioneMonitoraggioOptBlackBoxTest extends BlackBoxPostgresTest {
             get(MISURE_TUTTE)));
     }
 
+    @Test
+    @DisplayName("#176 · misura: la OPT legge in blocco i nomi storici, fino a 200 identificativi per richiesta")
+    void misureInBlocco() throws Exception {
+        Csrf csrf = http.csrf(banco);
+        esegui(post(DISATTIVA_MISURA, m2).session(banco).header(csrf.header(), csrf.token())
+            .accept(MediaType.APPLICATION_JSON));
+
+        List<Object> inBlocco = comeLista(corpo(leggi(sessioneA,
+            get(MISURE).queryParam("ids", m2 + "," + Long.MAX_VALUE + "," + m1))));
+        assertEquals(List.of(BigInteger.valueOf(m2), BigInteger.valueOf(m1)),
+            inBlocco.stream().map(m -> comeMappa(m).get("id")).toList(),
+            "nell'ordine chiesto, senza l'identificativo sconosciuto");
+        assertMisura(inBlocco, m2, false);
+        assertMisura(inBlocco, m1, true);
+
+        assertEquals(200, leggi(sessioneA, get(MISURE).queryParam("ids", identificativi(200))).getStatus(),
+            "200 identificativi sono ancora ammessi");
+        assertEquals(400, leggi(sessioneA, get(MISURE).queryParam("ids", identificativi(201))).getStatus(),
+            "oltre 200 identificativi la lettura in blocco è respinta");
+        ClientHttp.assertNonAutenticatoSenzaDati(leggi(null, get(MISURE).queryParam("ids", String.valueOf(m2))));
+    }
+
     // ------------------------------------------------------------------ chiamate HTTP
 
     /** Passo preparatorio: il Banco crea una misura attiva e ne restituisce l'identificativo. */
@@ -639,6 +663,11 @@ class ConsultazioneMonitoraggioOptBlackBoxTest extends BlackBoxPostgresTest {
             .orElseThrow(() -> new AssertionError("misura " + id + " assente"));
         assertEquals(attiva, misura.get("attiva"));
         assertFalse(((String) comeMappa(misura.get("dati")).get("nome")).isBlank(), "nome per l'etichetta della vista");
+    }
+
+    /** Elenco di identificativi 1..quanti separati da virgola, per i confini della lettura in blocco. */
+    private static String identificativi(int quanti) {
+        return LongStream.rangeClosed(1, quanti).mapToObj(String::valueOf).collect(Collectors.joining(","));
     }
 
     private static Chiave chiave(Account opt, long misura, String voce) {

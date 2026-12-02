@@ -1,8 +1,12 @@
 import { api } from './area-client.js';
-import { renderList } from './list-view.js';
+import { renderList, listRow } from './list-view.js';
 import { leggiRubricaAccount } from './rubrica-banco.js';
+import { leggiElenco, leggiMisurePerId, ricordaElenco } from './catalogo-condiviso.js';
+import { el } from './dom.js';
+import { creaCellaTesto, creaTabellaMisure, raggruppaPerOpt, sommaPerMisuraEVoce } from './conteggi-tabelle.js';
 
 const MASSIMO_CONTEGGIO = 9_223_372_036_854_775_807n;
+const MASSIMO_TRIMESTRI_ETICHETTE = 12;
 
 export function valoreConteggio(testo) {
     if (!/^[0-9]{1,19}$/.test(testo)) {
@@ -37,15 +41,42 @@ export function aggiungiFinePeriodo(params, annoFine, trimestreFine, annoInizio,
 function descriviPeriodo(periodo) {
     const { anno, trimestre, annoFine, trimestreFine } = periodo;
     if (annoFine && trimestreFine) {
-        return `Periodo consultato: dal ${trimestre}º trimestre ${anno} al ${trimestreFine}º trimestre ${annoFine} (cumulativo)`;
+        return `Totale dal ${trimestre}º trimestre ${anno} al ${trimestreFine}º trimestre ${annoFine}`;
     }
-    return `Periodo consultato: ${anno} · ${trimestre}º trimestre`;
+    return `${trimestre}º trimestre ${anno}`;
+}
+
+function trimestriNellIntervallo(periodo) {
+    const aInizio = Number(periodo.anno);
+    const tInizio = Number(periodo.trimestre);
+    const aFine = periodo.annoFine ? Number(periodo.annoFine) : aInizio;
+    const tFine = periodo.trimestreFine ? Number(periodo.trimestreFine) : tInizio;
+    if (!Number.isInteger(aInizio) || !Number.isInteger(tInizio)
+        || !Number.isInteger(aFine) || !Number.isInteger(tFine)
+        || aInizio > aFine || (aInizio === aFine && tInizio > tFine)) {
+        return [];
+    }
+    const elenco = [];
+    let a = aInizio;
+    let t = tInizio;
+    while (a < aFine || (a === aFine && t <= tFine)) {
+        elenco.push({ anno: a, trimestre: t });
+        t++;
+        if (t > 4) {
+            t = 1;
+            a++;
+        }
+    }
+    return elenco;
 }
 
 export async function initConteggiOpt(area) {
     const utenteId = document.body.dataset.utente;
     let optRubrica = area === 'banco' ? leggiRubricaAccount('OPT') : new Map();
     let categorie = [];
+    let categorieValidePerPeriodo = false;
+    let categorieAggiornamentoInCorso = false;
+    let progressivoCategorie = 0;
     const misureMap = new Map();
     const misureAttive = new Map();
     const misureNonTrovate = new Set();
@@ -62,7 +93,6 @@ export async function initConteggiOpt(area) {
     let transizioneInAttesa = null;
     let erroreRefreshCatalogo = false;
     let versioneCatalogo = 0;
-    const MASSIMA_CONCORRENZA_MISURE = 4;
 
     const formattaEtichettaMisura = (m, fallbackId) => {
         const nome = m.dati?.nome || m.nome || `Misura #${fallbackId ?? m.id}`;
@@ -260,16 +290,16 @@ export async function initConteggiOpt(area) {
         return true;
     };
 
-    const fetchCatalogoArea = () => (
-        area === 'banco'
-            ? api('/api/catalogo/misure/tutte')
-            : api('/api/catalogo/misure')
-    );
+    const urlCatalogoArea = area === 'banco' ? '/api/catalogo/misure/tutte' : '/api/catalogo/misure';
+    // Il catalogo è condiviso con gli altri pannelli; dopo un salvataggio rifiutato si rilegge dal server.
+    const fetchCatalogoArea = ({ fresco = false } = {}) => (fresco
+        ? api(urlCatalogoArea).then(dati => { ricordaElenco(urlCatalogoArea, dati); return dati; })
+        : leggiElenco(urlCatalogoArea));
 
     const ricaricaCatalogoOpt = async () => {
         if (area !== 'opt') return;
         const versione = ++versioneCatalogo;
-        const misRes = await fetchCatalogoArea().catch(() => null);
+        const misRes = await fetchCatalogoArea({ fresco: true }).catch(() => null);
         if (versione !== versioneCatalogo) return;
         if (Array.isArray(misRes)) {
             aggiornaMappaCatalogo(misRes);
@@ -281,17 +311,71 @@ export async function initConteggiOpt(area) {
 
     let misureIniziali = null;
     try {
+        const formIniziale = area === 'opt' ? document.getElementById('conteggi') : null;
+        const annoInit = formIniziale?.elements?.anno?.value;
+        const trimInit = formIniziale?.elements?.trimestre?.value;
+        const urlCat = (annoInit && trimInit)
+            ? `/api/monitoraggio/categorie?anno=${encodeURIComponent(annoInit)}&trimestre=${encodeURIComponent(trimInit)}`
+            : '/api/monitoraggio/categorie';
         const [catRes, misRes] = await Promise.all([
-            api('/api/monitoraggio/categorie'),
+            api(urlCat),
             fetchCatalogoArea().catch(() => null)
         ]);
         categorie = Array.isArray(catRes) ? catRes : [];
+        categorieValidePerPeriodo = Array.isArray(catRes);
         if (aggiornaMappaCatalogo(misRes)) {
             misureIniziali = misRes;
         }
     } catch {
         categorie = [];
+        categorieValidePerPeriodo = false;
     }
+
+    const costruisciMappaEtichetteDaListe = (liste, codiciRichiesti) => {
+        const descrizioniPerCodice = new Map();
+        for (const lista of liste) {
+            if (!Array.isArray(lista)) continue;
+            for (const cat of lista) {
+                if (!cat?.codice || !codiciRichiesti.has(cat.codice)) continue;
+                const set = descrizioniPerCodice.get(cat.codice) ?? new Set();
+                set.add(cat.descrizione || cat.codice);
+                descrizioniPerCodice.set(cat.codice, set);
+            }
+        }
+        const etichette = new Map();
+        for (const [codice, set] of descrizioniPerCodice.entries()) {
+            const distinte = [...set];
+            if (distinte.length === 1) {
+                etichette.set(codice, distinte[0]);
+            } else if (distinte.length > 1) {
+                etichette.set(codice, `${codice} (${distinte.join(' / ')})`);
+            }
+        }
+        return etichette;
+    };
+
+    const risolviEtichettePeriodo = async (periodo, dati) => {
+        const codiciRichiesti = new Set(
+            (dati || []).map(item => item?.conteggio?.voce).filter(Boolean)
+        );
+        if (codiciRichiesti.size === 0) return new Map();
+
+        const trimestri = trimestriNellIntervallo(periodo);
+        if (trimestri.length === 0 || trimestri.length > MASSIMO_TRIMESTRI_ETICHETTE) {
+            return new Map();
+        }
+
+        const risposte = await Promise.all(
+            trimestri.map(({ anno, trimestre }) =>
+                api(`/api/monitoraggio/categorie?anno=${encodeURIComponent(anno)}&trimestre=${encodeURIComponent(trimestre)}`)
+                    .catch(() => null)
+            )
+        );
+        if (risposte.some(lista => !Array.isArray(lista) || lista.length === 0)) {
+            return new Map();
+        }
+        return costruisciMappaEtichetteDaListe(risposte, codiciRichiesti);
+    };
 
     const risolviMisureMancanti = async dati => {
         const mancanti = [...new Set(
@@ -300,31 +384,14 @@ export async function initConteggiOpt(area) {
                 .filter(id => id && !misureMap.has(id) && !misureNonTrovate.has(id))
         )];
         if (mancanti.length === 0) return [];
-        const nonRisolte = [];
-        let indice = 0;
-        const worker = async () => {
-            while (indice < mancanti.length) {
-                const id = mancanti[indice++];
-                try {
-                    const m = await api(`/api/catalogo/misure/${encodeURIComponent(id)}`);
-                    if (m) {
-                        misureMap.set(id, formattaEtichettaMisura(m, id));
-                    } else {
-                        nonRisolte.push(id);
-                    }
-                } catch (err) {
-                    if (err?.stato === 404) {
-                        misureNonTrovate.add(id);
-                    } else {
-                        nonRisolte.push(id);
-                    }
-                }
-            }
-        };
-        await Promise.all(
-            Array.from({ length: Math.min(MASSIMA_CONCORRENZA_MISURE, mancanti.length) }, () => worker())
-        );
-        return nonRisolte;
+        try {
+            const { trovate, sconosciute } = await leggiMisurePerId(mancanti);
+            for (const [id, misura] of trovate) misureMap.set(id, formattaEtichettaMisura(misura, id));
+            for (const id of sconosciute) misureNonTrovate.add(id);
+            return [];
+        } catch {
+            return mancanti;
+        }
     };
 
     const formattaMisura = id => misureMap.get(String(id)) || `Misura #${id}`;
@@ -351,40 +418,48 @@ export async function initConteggiOpt(area) {
         };
     };
 
-    const creaCellaTesto = (etichetta, valore, inGrassetto = false, sottotitolo = '') => {
-        const cell = document.createElement('div');
-        cell.className = 'account-cell';
-
-        const labelEl = document.createElement('span');
-        labelEl.className = 'cell-label';
-        labelEl.textContent = etichetta;
-
-        const valEl = document.createElement(inGrassetto ? 'strong' : 'span');
-        valEl.textContent = String(valore ?? '');
-
-        cell.append(labelEl, valEl);
-        if (sottotitolo) {
-            const subEl = document.createElement('p');
-            subEl.className = 'picus-meta';
-            subEl.textContent = sottotitolo;
-            cell.append(subEl);
-        }
-        return cell;
-    };
-
     const nodoAvvertenza = mostraOpt => document.getElementById(mostraOpt ? 'riepilogo-opt-avvertenza' : 'conteggi-avvertenza');
 
-    const renderRigheConteggi = (listaEl, dati, mostraOpt, periodo, avvisiFallback = {}) => {
-        const righe = (dati || []).map(item => {
-            const art = document.createElement('article');
-            art.className = 'account-row';
-            const c = item.conteggio;
-            const labelVoce = categorie.find(cat => cat.codice === c.voce)?.descrizione || c.voce;
+    const nomeVoce = (codice, etichettePeriodo = null) => etichettePeriodo?.get(codice) || codice;
+    const tabellaMisure = (misure, etichetta, colonnaValore, classeMisura, etichettePeriodo = null) => creaTabellaMisure(misure, {
+        etichetta, colonnaValore, classeMisura, nomeMisura: formattaMisura, nomeVoce: codice => nomeVoce(codice, etichettePeriodo)
+    });
 
-            if (mostraOpt) {
-                const optInfo = formattaOpt(item.optId);
-                art.append(creaCellaTesto('OPT', optInfo.principale, false, optInfo.dettaglio));
-            }
+    /** Un riquadro per organizzazione. */
+    const costruisciGruppiOpt = (dati, etichettePeriodo = null) => [...raggruppaPerOpt(dati)].map(([optId, misure]) => {
+        const { principale, dettaglio } = formattaOpt(optId);
+        const gruppo = el('article', null, 'conteggi-gruppo');
+        const testata = el('header');
+        testata.append(el('h3', principale));
+        if (dettaglio) testata.append(el('p', dettaglio, 'picus-meta'));
+        gruppo.append(testata, tabellaMisure(misure, 'Conteggi di ' + principale, 'Conteggio dichiarato', undefined, etichettePeriodo));
+        return listRow(gruppo, { filters: { misura: [...misure.keys()].map(formattaMisura) } });
+    });
+
+    const renderTotaliOpt = (dati, etichettePeriodo = null) => {
+        const contenitore = document.getElementById('riepilogo-opt-totali');
+        if (!contenitore) return;
+        const misure = sommaPerMisuraEVoce(dati);
+        if (misure.size === 0) {
+            contenitore.replaceChildren(el('p', 'Nessun conteggio registrato per il periodo selezionato.', 'picus-empty'));
+        } else {
+            const ordinate = [...misure]
+                .sort(([a], [b]) => formattaMisura(a).localeCompare(formattaMisura(b), 'it'))
+                .map(([misuraId, voci]) => [misuraId, [...voci].map(([voce, valore]) => ({ voce, valore }))]);
+            const riquadro = el('div', null, 'conteggi-gruppo');
+            riquadro.append(tabellaMisure(ordinate, 'Totali per misura e voce', 'Totale', 'totali-misura', etichettePeriodo));
+            contenitore.replaceChildren(riquadro);
+        }
+        contenitore.hidden = false;
+    };
+
+    const renderRigheConteggi = (listaEl, dati, mostraOpt, periodo, avvisiFallback = {}) => {
+        const etichettePeriodo = avvisiFallback.etichettePeriodo ?? null;
+        const righe = mostraOpt ? costruisciGruppiOpt(dati, etichettePeriodo) : (dati || []).map(item => {
+            const art = el('article', null, 'account-row');
+            const c = item.conteggio;
+            const labelVoce = nomeVoce(c.voce, etichettePeriodo);
+
             art.append(
                 creaCellaTesto('Misura', formattaMisura(c.misuraId), true),
                 creaCellaTesto('Voce', labelVoce, false),
@@ -393,10 +468,21 @@ export async function initConteggiOpt(area) {
             return art;
         });
         renderList(listaEl, righe, {
-            columns: mostraOpt ? ['OPT', 'Misura', 'Voce', 'Conteggio dichiarato'] : ['Misura', 'Voce', 'Conteggio dichiarato'],
+            columns: mostraOpt ? null : ['Misura', 'Voce', 'Conteggio dichiarato'],
+            alwaysShowTools: mostraOpt,
+            searchLabel: mostraOpt ? 'Cerca organizzazioni' : 'Cerca nei conteggi',
+            placeholder: mostraOpt ? 'Organizzazione, misura o voce' : 'Misura o voce',
+            filters: mostraOpt && new Set((dati || []).map(voce => voce.conteggio.misuraId)).size > 1 ? [{ key: 'misura', label: 'Misura', all: 'Tutte' }] : [],
             empty: 'Nessun conteggio registrato per il periodo selezionato.'
         });
-        let notaTesto = `${descriviPeriodo(periodo)} · Conteggi dichiarati: le categorie sovrapponibili restano distinte (non indicano persone uniche); lo 0 è un valore dichiarato, le voci non dichiarate sono assenti.`;
+        if (!mostraOpt) {
+            const rettifica = document.getElementById('rettifica-conteggi');
+            if (rettifica) rettifica.hidden = righe.length === 0;
+        }
+        // Criterio della #176: i valori sono dichiarati e le categorie sovrapponibili non indicano persone uniche.
+        let notaTesto = `${descriviPeriodo(periodo)} · Conteggi dichiarati: le categorie sovrapponibili restano distinte \
+(non indicano persone uniche). Una persona può rientrare in più voci; lo 0 è un valore dichiarato, le voci non dichiarate \
+sono assenti.`;
         if (avvisiFallback.catalogoNonAggiornato || (avvisiFallback.misureNonRisolte?.length ?? 0) > 0) {
             const elenco = avvisiFallback.misureNonRisolte?.length
                 ? ` (${avvisiFallback.misureNonRisolte.map(id => `#${id}`).join(', ')})`
@@ -420,6 +506,13 @@ export async function initConteggiOpt(area) {
             esito.textContent = '';
             riprova.hidden = true;
             lista.hidden = true;
+            if (mostraOpt) {
+                const totali = document.getElementById('riepilogo-opt-totali');
+                if (totali) totali.hidden = true;
+            } else {
+                const rettifica = document.getElementById('rettifica-conteggi');
+                if (rettifica) rettifica.hidden = true;
+            }
             const avvertenza = nodoAvvertenza(mostraOpt);
             if (avvertenza) {
                 avvertenza.hidden = true;
@@ -453,15 +546,26 @@ export async function initConteggiOpt(area) {
                         catalogoNonAggiornato = true;
                         return null;
                     }),
-                    mostraOpt ? api('/api/utenze/rubrica?ruolo=OPT').catch(() => null) : Promise.resolve(null)
+                    mostraOpt ? leggiElenco('/api/utenze/rubrica?ruolo=OPT').catch(() => null) : Promise.resolve(null)
                 ]);
                 if (richiesta !== progressivo) return;
                 if (versioneCat === versioneCatalogo && misRes) aggiornaMappaCatalogo(misRes);
                 if (mostraOpt) optRubrica = leggiRubricaAccount('OPT', rubricaRes);
                 const misureNonRisolte = await risolviMisureMancanti(dati);
                 if (richiesta !== progressivo) return;
-                renderRigheConteggi(lista, dati, mostraOpt, periodo, { catalogoNonAggiornato, misureNonRisolte });
+                const avvisiBase = { catalogoNonAggiornato, misureNonRisolte };
+                renderRigheConteggi(lista, dati, mostraOpt, periodo, avvisiBase);
                 lista.hidden = false;
+                if (mostraOpt) renderTotaliOpt(dati);
+
+                void risolviEtichettePeriodo(periodo, dati).then(etichettePeriodo => {
+                    if (typeof document === 'undefined' || richiesta !== progressivo || lista.hidden || etichettePeriodo.size === 0) return;
+                    renderRigheConteggi(lista, dati, mostraOpt, periodo, {
+                        ...avvisiBase,
+                        etichettePeriodo
+                    });
+                    if (mostraOpt) renderTotaliOpt(dati, etichettePeriodo);
+                });
             } catch (err) {
                 if (richiesta !== progressivo) return;
                 esito.textContent = err.message;
@@ -513,6 +617,7 @@ export async function initConteggiOpt(area) {
         cambioMisuraTestoEl = document.getElementById('conteggi-cambio-misura-testo') ?? null;
         const btnSvuotaBozza = document.getElementById('conteggi-svuota-bozza') ?? null;
         const btnAnnullaCambio = document.getElementById('conteggi-annulla-cambio') ?? null;
+        const submitFormOpt = form?.querySelector?.('button[type="submit"]') ?? null;
 
         if (selectMisura && selectMisura.options.length === 0) {
             if (Array.isArray(misureIniziali)) {
@@ -522,6 +627,75 @@ export async function initConteggiOpt(area) {
                 aggiornaStatoMisuraUi();
             }
         }
+
+        const popolaSelectCategorie = (select, preservaValore = true) => {
+            const corrente = preservaValore ? String(select.value ?? '').trim() : '';
+            const opzioni = [];
+            if (categorie.length === 0) {
+                opzioni.push(costruisciOpzioneMisura('', 'Nessuna categoria disponibile per il trimestre'));
+            } else {
+                const presente = Boolean(corrente && categorie.some(c => c.codice === corrente));
+                if (!presente) {
+                    opzioni.push(costruisciOpzioneMisura('', 'Seleziona una voce'));
+                }
+                for (const cat of categorie) {
+                    opzioni.push(costruisciOpzioneMisura(cat.codice, cat.descrizione));
+                }
+            }
+            select.replaceChildren(...opzioni);
+            select.value = (corrente && categorie.some(c => c.codice === corrente)) ? corrente : '';
+        };
+
+        const aggiornaCategoriePerPeriodo = async () => {
+            const annoVal = form?.elements?.anno?.value;
+            const trimVal = form?.elements?.trimestre?.value;
+            if (!annoVal || !trimVal) return;
+            const richiesta = ++progressivoCategorie;
+            categorieAggiornamentoInCorso = true;
+            categorieValidePerPeriodo = false;
+            if (submitFormOpt) submitFormOpt.disabled = true;
+            const esito = form?.querySelector?.('.form-submit .picus-esito') || form?.querySelector?.('.picus-esito');
+            try {
+                const nuove = await api(
+                    `/api/monitoraggio/categorie?anno=${encodeURIComponent(annoVal)}&trimestre=${encodeURIComponent(trimVal)}`
+                );
+                if (richiesta !== progressivoCategorie) return;
+                if (Array.isArray(nuove)) {
+                    categorie = nuove;
+                    categorieValidePerPeriodo = true;
+                    if (contenitoreVoci?.querySelectorAll) {
+                        for (const sel of contenitoreVoci.querySelectorAll('select[name="voce"]')) {
+                            popolaSelectCategorie(sel, true);
+                        }
+                    }
+                    if (esito && categorie.length === 0) {
+                        esito.textContent = 'Nessuna categoria pubblicata per il trimestre selezionato.';
+                    } else if (esito) {
+                        esito.textContent = '';
+                    }
+                }
+            } catch (err) {
+                if (richiesta !== progressivoCategorie) return;
+                categorie = [];
+                categorieValidePerPeriodo = false;
+                if (contenitoreVoci?.querySelectorAll) {
+                    for (const sel of contenitoreVoci.querySelectorAll('select[name="voce"]')) {
+                        popolaSelectCategorie(sel, false);
+                    }
+                }
+                if (esito) {
+                    esito.textContent = err?.message || 'Impossibile caricare le categorie del trimestre selezionato.';
+                }
+            } finally {
+                if (richiesta === progressivoCategorie) {
+                    categorieAggiornamentoInCorso = false;
+                    if (submitFormOpt) submitFormOpt.disabled = !categorieValidePerPeriodo;
+                }
+            }
+        };
+
+        form?.elements?.anno?.addEventListener?.('change', aggiornaCategoriePerPeriodo);
+        form?.elements?.trimestre?.addEventListener?.('change', aggiornaCategoriePerPeriodo);
 
         const rimuoviOpzioneVuotaSeValida = valore => {
             if (!selectMisura || !valore) return;
@@ -596,8 +770,14 @@ export async function initConteggiOpt(area) {
             selectMisura?.focus?.();
         });
 
-        document.getElementById('conteggi-tab-compila')?.addEventListener?.('click', () => ricaricaCatalogoOpt());
-        document.querySelector?.('#workspace-sidebar a[href="#monitoraggio"]')?.addEventListener?.('click', () => ricaricaCatalogoOpt());
+        document.getElementById('conteggi-tab-compila')?.addEventListener?.('click', () => {
+            void ricaricaCatalogoOpt();
+            void aggiornaCategoriePerPeriodo();
+        });
+        document.querySelector?.('#workspace-sidebar a[href="#monitoraggio"]')?.addEventListener?.('click', () => {
+            void ricaricaCatalogoOpt();
+            void aggiornaCategoriePerPeriodo();
+        });
         globalThis.window?.addEventListener?.('hashchange', () => {
             if (globalThis.location?.hash === '#monitoraggio') {
                 return ricaricaCatalogoOpt();
@@ -629,12 +809,7 @@ export async function initConteggiOpt(area) {
             select.className = 'form-control';
             select.name = 'voce';
             select.required = true;
-            for (const cat of categorie) {
-                const opt = document.createElement('option');
-                opt.value = cat.codice;
-                opt.textContent = cat.descrizione;
-                select.append(opt);
-            }
+            popolaSelectCategorie(select, false);
             labelVoce.append(titoloVoce, select);
 
             const labelVal = document.createElement('label');
@@ -689,6 +864,11 @@ export async function initConteggiOpt(area) {
             const submitBtn = form.querySelector('button[type="submit"]');
             esito.textContent = '';
 
+            if (categorieAggiornamentoInCorso || !categorieValidePerPeriodo) {
+                esito.textContent = 'Attendi il caricamento delle categorie valide per il trimestre selezionato.';
+                return;
+            }
+
             if (bozzaOrfana || transizioneInAttesa) {
                 esito.textContent = bozzaOrfana
                     ? `I conteggi in bozza appartengono a «${bozzaOrfana.misuraNome}». Svuota i conteggi o annulla il cambio misura prima di salvare.`
@@ -719,11 +899,17 @@ export async function initConteggiOpt(area) {
             const misuraId = Number(misuraValore);
             submitBtn.disabled = true;
             try {
-                const righe = Array.from(contenitoreVoci.querySelectorAll('.count-row')).map(r => ({
-                    misuraId,
-                    voce: r.querySelector('select[name="voce"]').value,
-                    valore: valoreConteggio(r.querySelector('input[name="valore"]').value)
-                }));
+                const righe = Array.from(contenitoreVoci.querySelectorAll('.count-row')).map(r => {
+                    const voce = String(r.querySelector('select[name="voce"]').value ?? '').trim();
+                    if (!voce) {
+                        throw new Error('Seleziona la voce di ogni conteggio.');
+                    }
+                    return {
+                        misuraId,
+                        voce,
+                        valore: valoreConteggio(r.querySelector('input[name="valore"]').value)
+                    };
+                });
                 await api('/api/monitoraggio/conteggi-opt', {
                     method: 'POST',
                     body: { anno, trimestre, voci: righe }
@@ -749,5 +935,6 @@ export async function initConteggiOpt(area) {
             document.getElementById('riepilogo-opt-riprova'),
             true
         );
+
     }
 }

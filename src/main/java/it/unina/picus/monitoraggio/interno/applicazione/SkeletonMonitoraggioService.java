@@ -43,6 +43,16 @@ public class SkeletonMonitoraggioService implements ConteggiOptApi, Consultazion
     }
 
     @Override
+    public List<CategoriaVoce> elencoCategoriePerTrimestre(Trimestre trimestre) {
+        if (trimestre == null) {
+            throw new DatiConteggiNonValidiException("Trimestre obbligatorio.",
+                    Map.of("trimestre", "Seleziona anno e trimestre."));
+        }
+        ConteggiTrimestrali.validaPeriodo(trimestre, "anno", "trimestre");
+        return CATEGORIE;
+    }
+
+    @Override
     public synchronized void registraConteggiOpt(IdentitaAutenticata attore, Trimestre trimestre, List<VoceMisura> conteggi) {
         RegoleAccessoConteggi.verificaRegistrazione(attore);
         if (trimestre == null) {

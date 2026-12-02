@@ -35,8 +35,10 @@ import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.ConteggioOpt;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.VoceMisura;
+import it.unina.picus.monitoraggio.interno.dominio.ConfigurazioneTrimestre;
 import it.unina.picus.monitoraggio.interno.persistenza.CategoriaMonitoraggioJpa;
 import it.unina.picus.monitoraggio.interno.persistenza.CategoriaMonitoraggioRepository;
+import it.unina.picus.monitoraggio.interno.persistenza.ConfigurazioneMonitoraggioJpa;
 import it.unina.picus.monitoraggio.interno.persistenza.ConfigurazioneMonitoraggioRepository;
 import it.unina.picus.monitoraggio.interno.persistenza.ConteggioOptJpa;
 import it.unina.picus.monitoraggio.interno.persistenza.ConteggioOptRepository;
@@ -62,8 +64,12 @@ class MonitoraggioOptServiceTest {
     @BeforeEach
     void setUp() {
         Clock fixedClock = Clock.fixed(now, ZoneOffset.UTC);
+        lenient().when(configRepo.bloccaPerRegistrazione())
+                .thenReturn(Optional.of(new ConfigurazioneMonitoraggioJpa((short) 1, false, null)));
         service = new MonitoraggioOptService(
-                conteggiRepo, categorieRepo, configRepo, catalogo, utenze, Optional.of(fixedClock));
+                conteggiRepo, categorieRepo, configRepo,
+                trimestre -> new ConfigurazioneTrimestre.NonConfigurata(trimestre, true),
+                catalogo, utenze, Optional.of(fixedClock));
     }
 
     @Test

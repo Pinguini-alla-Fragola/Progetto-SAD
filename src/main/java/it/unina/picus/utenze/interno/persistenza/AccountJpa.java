@@ -22,6 +22,7 @@ public class AccountJpa {
     private String nome;
     private String ruolo;
     private String stato;
+    private long versioneCredenziali;
 
     protected AccountJpa() {
     }
@@ -76,4 +77,5 @@ public class AccountJpa {
     public String getNome() { return nome; }
     public String getRuolo() { return ruolo; }
     public String getStato() { return stato; }
+    public long getVersioneCredenziali() { return versioneCredenziali; }
 }

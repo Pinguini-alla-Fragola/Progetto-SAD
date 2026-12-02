@@ -15,7 +15,7 @@ import java.io.Serializable;
 import java.util.Objects;
 import java.util.UUID;
 
-/** Voce configurata all'interno di una versione delle categorie (#41, #181). */
+/** Voce configurata all'interno di una versione delle categorie (#41, #181, #172). */
 @Entity
 @Table(name = "monitoraggio_voci_versione_categorie")
 public class VoceVersioneCategorieJpa {
@@ -40,6 +40,15 @@ public class VoceVersioneCategorieJpa {
     /** Costruttore riservato a JPA. */
     protected VoceVersioneCategorieJpa() {}
 
+    VoceVersioneCategorieJpa(VersioneCategorieJpa versione, VoceCategoriaVersione voce) {
+        this.versione = Objects.requireNonNull(versione, "versione");
+        Objects.requireNonNull(voce, "voce");
+        this.id = new Id(versione.id(), voce.codice());
+        this.descrizione = voce.descrizione();
+        this.definizione = voce.definizione();
+        this.ordine = voce.ordine();
+    }
+
     VoceCategoriaVersione aDominio() {
         return new VoceCategoriaVersione(id.codice(), descrizione, definizione, ordine);
     }
@@ -57,6 +66,11 @@ public class VoceVersioneCategorieJpa {
         /** Costruttore riservato a JPA. */
         protected Id() {}
 
+        Id(UUID versioneId, String codice) {
+            this.versioneId = Objects.requireNonNull(versioneId, "versioneId");
+            this.codice = Objects.requireNonNull(codice, "codice");
+        }
+
         String codice() {
             return codice;
         }
@@ -73,4 +87,12 @@ public class VoceVersioneCategorieJpa {
             return Objects.hash(versioneId, codice);
         }
     }
+
+    void aggiorna(VoceCategoriaVersione voce) {
+        Objects.requireNonNull(voce, "voce");
+        this.descrizione = voce.descrizione();
+        this.definizione = voce.definizione();
+        this.ordine = voce.ordine();
+    }
+
 }

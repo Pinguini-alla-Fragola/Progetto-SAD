@@ -295,6 +295,9 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
      * @param description descrizione riservata a titolare e Banco, oppure {@code null} se assente o riservata
      * @param erogatoreAssegnatoId account assegnato, oppure {@code null} prima dell'assegnazione
      * @param accordo dettagli della conferma, se acquisiti, anche dopo annullamento, altrimenti {@code null}
+     * @param motivoAnnullamento motivo indicato all'annullamento, visibile a titolare e Banco, altrimenti {@code null}
+     * @param statoPrimaAnnullamento stato da cui la pratica è stata annullata, oppure {@code null} se non è annullata
+     *                               o se l'annullamento è precedente alla registrazione di questo dato
      * @param personeNucleo conteggio riservato a BE-06, attualmente {@code null} nei dettagli restituiti dal servizio
      */
     record RichiestaDettaglio(
@@ -305,9 +308,11 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
         String description,
         UUID erogatoreAssegnatoId,
         DettagliAccordo accordo,
+        String motivoAnnullamento,
+        StatoRichiesta statoPrimaAnnullamento,
         Integer personeNucleo) {
         /**
-         * Dettaglio di una pratica senza conteggio del nucleo.
+         * Dettaglio di una pratica senza annullamento né conteggio del nucleo.
          *
          * @param richiesta dati di sintesi
          * @param titolareId account della OPT richiedente, quando visibile
@@ -320,7 +325,8 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
         public RichiestaDettaglio(RichiestaSintesi richiesta, UUID titolareId, TipoDestinatario tipoDestinatario,
                                   String comuneCodice, String description, UUID erogatoreAssegnatoId,
                                   DettagliAccordo accordo) {
-            this(richiesta, titolareId, tipoDestinatario, comuneCodice, description, erogatoreAssegnatoId, accordo, null);
+            this(richiesta, titolareId, tipoDestinatario, comuneCodice, description, erogatoreAssegnatoId, accordo,
+                    null, null, null);
         }
     }
 
@@ -352,13 +358,15 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
      * @param nomeMisura denominazione della misura
      * @param tipoDestinatario persona o nucleo
      * @param comuneCodice comune della richiesta
+     * @param rispondibile contatto in attesa su una richiesta ancora in presa in carico
      */
     record DettaglioContatto(
         ContattoDisponibilita contatto,
         long misuraId,
         String nomeMisura,
         TipoDestinatario tipoDestinatario,
-        String comuneCodice) {}
+        String comuneCodice,
+        boolean rispondibile) {}
 
     /** Dettagli dell'accordo organizzati per modalità di erogazione. */
     sealed interface DettagliAccordo permits AccordoInPresenza, AccordoADistanza {}

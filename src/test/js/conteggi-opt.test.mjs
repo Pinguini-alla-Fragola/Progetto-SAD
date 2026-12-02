@@ -31,6 +31,7 @@ class Elemento {
     classList = { add() {} };
 
     constructor(tag = '') { this.tag = tag; }
+    get parentElement() { return this.padre ?? null; }
     get childElementCount() { return this.children.length; }
     get nextElementSibling() { return this.padre.children[this.padre.children.indexOf(this) + 1]; }
     get previousElementSibling() { return this.padre.children[this.padre.children.indexOf(this) - 1]; }
@@ -95,7 +96,7 @@ async function schermata(t, area, rispostaConteggi) {
         t.after(() => prima ? Object.defineProperty(globalThis, nome, prima) : delete globalThis[nome]);
     }
     t.mock.method(globalThis, 'fetch', (url, opzioni) => {
-        if (url === '/api/monitoraggio/categorie') {
+        if (url.startsWith('/api/monitoraggio/categorie')) {
             return Response.json([
                 { codice: 'MINORI', descrizione: 'Minori' },
                 { codice: 'ANZIANI', descrizione: 'Anziani' },
@@ -119,6 +120,7 @@ async function schermata(t, area, rispostaConteggi) {
         filtro, salva, righe, aggiungi: nodo('altra-voce-opt'),
         messaggioSalvataggio: dettagliSalvataggio.get('.picus-esito'),
         lista: nodo(area === 'opt' ? 'conteggi-lista' : 'riepilogo-opt-lista'),
+        totali: nodo('riepilogo-opt-totali'),
         esito: nodo(area === 'opt' ? 'conteggi-lettura-esito' : 'riepilogo-opt-esito'),
         riprova: nodo(area === 'opt' ? 'conteggi-riprova' : 'riepilogo-opt-riprova')
     };
@@ -168,6 +170,7 @@ test('un GET fallito lascia confermato il POST e il pulsante ripete solo la lett
     assert.equal(ui.lista.hidden, true);
 
     await ui.riprova.eventi.click();
+    await new Promise(r => setImmediate(r));
     assert.deepEqual(chiamate, [
         { method: 'POST', trimestre: null },
         { method: 'GET', trimestre: '2' },
@@ -190,6 +193,7 @@ for (const area of ['banco', 'opt']) {
         });
 
         await ui.filtro.invia();
+    await new Promise(r => setImmediate(r));
         assert.equal(ui.riprova.hidden, false);
 
         ui.filtro.elements.trimestre.value = '2';
@@ -197,9 +201,11 @@ for (const area of ['banco', 'opt']) {
         assert.equal(ui.riprova.hidden, true);
         assert.equal(ui.esito.textContent, '');
         await ui.riprova.eventi.click();
+    await new Promise(r => setImmediate(r));
         assert.deepEqual(trimestri, ['1']);
 
         await ui.filtro.invia();
+    await new Promise(r => setImmediate(r));
         assert.deepEqual(trimestri, ['1', '2']);
         assert.equal(ui.lista.hidden, false);
         assert.match(ui.lista.textContent, /222/);
@@ -255,6 +261,7 @@ test('il form OPT rimuove una voce e invia soltanto quelle rimaste', async t => 
     assert.equal(document.activeElement, terza.querySelector('select[name="voce"]'));
 
     await ui.salva.invia();
+    await new Promise(r => setImmediate(r));
     assert.equal(invii.length, 1);
     assert.deepEqual(invii[0].voci, [
         { misuraId: 1, voce: 'MINORI', valore: 7 },
@@ -264,4 +271,37 @@ test('il form OPT rimuove una voce e invia soltanto quelle rimaste', async t => 
     terza.querySelector('.rimuovi-voce').eventi.click();
     assert.deepEqual(ui.righe.children, [prima]);
     assert.equal(prima.querySelector('.rimuovi-voce').hidden, true);
+});
+
+test('i totali delle OPT sommano in modo esatto per misura e voce, senza unire voci o misure diverse', async t => {
+    const riga = (optId, misuraId, voce, valore) => ({ optId, conteggio: { misuraId, voce, valore } });
+    let dati = [
+        riga('opt-1', 1, 'MINORI', '9007199254740993'), riga('opt-2', 1, 'MINORI', 2),
+        riga('opt-1', 1, 'ANZIANI', 0), riga('opt-2', 2, 'MINORI', 40)
+    ];
+    const misureLette = [];
+    const ui = await schermata(t, 'banco', url => {
+        if (url.pathname !== '/api/catalogo/misure') return Response.json(dati);
+        misureLette.push(url.searchParams.get('ids'));
+        return Response.json([]);
+    });
+    await ui.filtro.invia();
+    await new Promise(r => setImmediate(r));
+
+    assert.equal(ui.esito.textContent, '');
+    assert.deepEqual(misureLette, ['2'], 'la misura sconosciuta si legge in una sola richiesta in blocco');
+    assert.equal(ui.totali.hidden, false);
+    const gruppi = ui.totali.querySelectorAll('.totali-misura').map(gruppo =>
+        gruppo.children.map(tr => tr.children.map(cella => cella.textContent)));
+    assert.equal(gruppi.length, 2);
+    assert.deepEqual(gruppi.flat().map(celle => celle.slice(-2)),
+        [['Minori', '40'], ['Minori', '9007199254740995'], ['Anziani', '0']]);
+    assert.doesNotMatch(ui.totali.textContent, /Nuclei familiari/);
+
+    ui.filtro.eventi.input();
+    assert.equal(ui.totali.hidden, true);
+    dati = [];
+    await ui.filtro.invia();
+    await new Promise(r => setImmediate(r));
+    assert.match(ui.totali.textContent, /Nessun conteggio registrato/);
 });

@@ -1,31 +1,24 @@
 import { api, ErroreHttp } from './area-client.js';
 import { renderList, listRow } from './list-view.js';
+import { leggiElenco, ricordaElenco } from './catalogo-condiviso.js';
 import { aggiornaScelteMisureOperatore } from './operatori.js';
+import { aggiornaCatalogoOfferteBanco } from './offerte-opt.js';
+import { el } from './dom.js';
+import { pulisciErroriForm } from './esiti-form.js';
+
+const URL_CATALOGO = '/api/catalogo/misure/tutte';
 
 const MAPPA_CAMPI_NUOVA = {
-    codice: 'codice',
     nome: 'titolo',
     descrizione: 'descrizione',
     erogabileADistanza: 'remoto'
 };
-
-function el(tag, text, className) {
-    const node = document.createElement(tag);
-    if (text != null) node.textContent = String(text);
-    if (className) node.className = className;
-    return node;
-}
 
 function messaggioErrore(causa, predefinito) {
     if (causa instanceof ErroreHttp) {
         return causa.stato === 409 && causa.messaggioServer ? causa.messaggioServer : causa.message;
     }
     return predefinito;
-}
-
-function pulisciErroriForm(form) {
-    for (const err of form.querySelectorAll('.picus-errore:not(.picus-esito)')) err.remove();
-    for (const inv of form.querySelectorAll('[aria-invalid]')) inv.removeAttribute('aria-invalid');
 }
 
 function mostraErroriForm(form, campi, mappaCampi = null) {
@@ -46,7 +39,7 @@ function mostraErroriForm(form, campi, mappaCampi = null) {
     primo?.focus?.();
 }
 
-function creaCampoInput(etichetta, nome, valore, tipo = 'text', esteso = false) {
+function creaCampoInput(etichetta, nome, valore, maxLength, tipo = 'text', esteso = false) {
     const label = el('label', etichetta, esteso ? 'campo campo-esteso' : 'campo');
     let control;
     if (tipo === 'textarea') {
@@ -58,6 +51,7 @@ function creaCampoInput(etichetta, nome, valore, tipo = 'text', esteso = false) 
     }
     control.className = 'form-control';
     control.name = nome;
+    control.maxLength = maxLength;
     control.value = valore ?? '';
     label.append(control);
     return { label, control };
@@ -76,6 +70,26 @@ function creaCheckbox(etichetta, nome, checked) {
 function confermaDisattivazione(codice) {
     const messaggio = `Disattivare la misura ${codice}? Non sarà più selezionabile per nuove richieste o nuovi operatori.`;
     return typeof globalThis.confirm === 'function' ? globalThis.confirm(messaggio) : true;
+}
+
+/** Il codice dopo il più alto della serie M01, M02…, contando anche le misure disattivate. */
+export function prossimoCodice(misure) {
+    const numeri = misure.map(misura => /^M(\d+)$/i.exec(misura.dati.codice)?.[1]).filter(Boolean).map(Number);
+    return 'M' + String(Math.max(0, ...numeri) + 1).padStart(2, '0');
+}
+
+const TENTATIVI_CODICE = 3;
+
+/** Crea la misura con il prossimo codice. Se un altro utente lo ha appena usato, rilegge il catalogo e riprova. */
+export async function creaMisuraConCodice(dati, chiama = api) {
+    for (let tentativo = 1; ; tentativo++) {
+        const codice = prossimoCodice(await chiama('/api/catalogo/misure/tutte'));
+        try {
+            return await chiama('/api/catalogo/misure', { method: 'POST', body: { codice, ...dati } });
+        } catch (causa) {
+            if (causa?.stato !== 409 || tentativo === TENTATIVI_CODICE) throw causa;
+        }
+    }
 }
 
 export function initCatalogoBanco() {
@@ -166,21 +180,18 @@ export function initCatalogoBanco() {
 
         const heading = el('div', null, 'record-heading');
         const identita = el('div');
-        const titolo = el('strong', `${misura.dati.codice} · ${misura.dati.nome}`);
+        const codice = el('span', misura.dati.codice, 'misura-codice');
+        const titolo = el('strong', misura.dati.nome);
         const badge = el(
             'span',
             misura.attiva ? 'Attiva' : 'Disattivata',
             'badge-stato ' + (misura.attiva ? 'badge-confermata' : 'badge-annullata')
         );
-        const testata = el('div', null, 'availability-heading');
-        testata.append(titolo, badge);
-
-        const dettagli = [
-            misura.dati.descrizione || 'Nessuna descrizione',
-            misura.dati.erogabileADistanza ? 'Disponibile anche a distanza' : 'Solo in presenza',
-            `ID ${misura.id}`
-        ];
-        identita.append(testata, el('p', dettagli.join(' · '), 'picus-meta'));
+        identita.className = 'misura-identita';
+        identita.append(titolo);
+        if (misura.dati.descrizione) identita.append(el('p', misura.dati.descrizione, 'misura-descrizione'));
+        const modalita = el('span', misura.dati.erogabileADistanza ? 'Anche a distanza' : 'In presenza', 'misura-modalita');
+        modalita.dataset.remota = String(Boolean(misura.dati.erogabileADistanza));
 
         const azioni = el('div', null, 'picus-actions');
         const btnModifica = el('button', modificaApertaId === misura.id ? 'Chiudi modifica' : 'Modifica', 'btn btn-secondary btn-sm');
@@ -200,9 +211,10 @@ export function initCatalogoBanco() {
             attiva: Boolean(misura.attiva)
         };
         const campiGrid = el('div', null, 'picus-fields fields-two');
-        const fCodice = creaCampoInput('Codice misura', 'codice', bozza.codice);
-        const fNome = creaCampoInput('Titolo', 'nome', bozza.nome);
-        const fDesc = creaCampoInput('Descrizione', 'descrizione', bozza.descrizione, 'textarea', true);
+        const fCodice = creaCampoInput('Codice misura', 'codice', bozza.codice, 10);
+        const fNome = creaCampoInput('Titolo', 'nome', bozza.nome, 255);
+        fNome.control.dataset.characterCount = '';
+        const fDesc = creaCampoInput('Descrizione', 'descrizione', bozza.descrizione, 255, 'textarea', true);
         const fRemoto = creaCheckbox('Compatibile con il remoto', 'erogabileADistanza', bozza.erogabileADistanza);
         const fAttiva = creaCheckbox('Misura attiva per nuove selezioni', 'attiva', bozza.attiva);
         campiGrid.append(fCodice.label, fNome.label, fDesc.label, fRemoto.label, fAttiva.label);
@@ -266,7 +278,7 @@ export function initCatalogoBanco() {
                 bozzeModifica.delete(misura.id);
                 modificaApertaId = null;
                 applicaAggiornamentoLocale(aggiornata, focusInternoOPage() ? { misuraId: aggiornata.id, azione: 'modifica' } : null);
-                await aggiornaDopoSalvataggio(`Misura ${aggiornata.dati.codice} aggiornata (ID ${aggiornata.id}).`);
+                await aggiornaDopoSalvataggio(`Misura ${aggiornata.dati.codice} aggiornata.`);
             } catch (causa) {
                 salvaBozza(misura.id, editor);
                 esitoEditor.classList.add('picus-errore');
@@ -281,7 +293,7 @@ export function initCatalogoBanco() {
 
         azioni.append(btnModifica);
         if (misura.attiva) {
-            const btnDisattiva = el('button', 'Disattiva', 'btn btn-danger btn-sm');
+            const btnDisattiva = el('button', 'Disattiva', 'btn btn-ghost btn-ghost-danger btn-sm');
             btnDisattiva.type = 'button';
             btnDisattiva.dataset.azione = 'disattiva';
             let disattivazioneInCorso = false;
@@ -316,13 +328,14 @@ export function initCatalogoBanco() {
             azioni.append(btnDisattiva);
         }
 
-        heading.append(identita, azioni);
+        heading.classList.add('misura-riga');
+        heading.append(codice, identita, modalita, badge, azioni);
         nodo.append(heading, editor);
 
         const statoEtichetta = misura.attiva ? 'Attiva' : 'Disattivata';
         return listRow(nodo, {
             text: [misura.dati.codice, misura.dati.nome, misura.dati.descrizione, statoEtichetta, String(misura.id)].join(' '),
-            filters: { stato: statoEtichetta },
+            filters: { stato: statoEtichetta, modalita: misura.dati.erogabileADistanza ? 'Anche a distanza' : 'In presenza' },
             data: misura
         });
     };
@@ -335,7 +348,9 @@ export function initCatalogoBanco() {
         renderList(lista, ordinate.map(costruisciRiga), {
             searchLabel: 'Cerca misura',
             placeholder: 'Codice, nome o descrizione',
-            filters: [{ key: 'stato', label: 'Stato' }],
+            filters: [{ key: 'modalita', label: 'Modalità', all: 'Tutte' }, { key: 'stato', label: 'Stato' }],
+            columns: ['Codice', 'Misura', 'Modalità', 'Stato', ''],
+            showAll: true,
             empty: 'Nessuna misura presente in catalogo.'
         });
         ripristinaTargetFocus(targetFocus);
@@ -348,6 +363,7 @@ export function initCatalogoBanco() {
         renderMisure(targetFocus);
     };
 
+    let primaLettura = true;
     const caricaMisure = async ({ messaggioSuccesso = '' } = {}) => {
         const richiesta = ++progressivoLista;
         lista.setAttribute('aria-busy', 'true');
@@ -356,9 +372,14 @@ export function initCatalogoBanco() {
             mostraEsitoLista('Caricamento del catalogo in corso…');
         }
         try {
-            const dati = await api('/api/catalogo/misure/tutte');
+            // La prima lettura condivide il catalogo già chiesto dagli altri pannelli; le successive sono esplicite.
+            const dati = primaLettura
+                ? await leggiElenco(URL_CATALOGO)
+                : await api(URL_CATALOGO).then(elenco => { ricordaElenco(URL_CATALOGO, elenco); return elenco; });
+            primaLettura = false;
             if (richiesta !== progressivoLista) return true;
             misureCorrenti = Array.isArray(dati) ? dati : [];
+            aggiornaCatalogoOfferteBanco(misureCorrenti);
             renderMisure();
             mostraEsitoLista(messaggioSuccesso);
             return true;
@@ -381,6 +402,7 @@ export function initCatalogoBanco() {
 
     const aggiornaDopoSalvataggio = async messaggioSalvataggio => {
         aggiornaScelteMisureOperatore(misureCorrenti);
+        aggiornaCatalogoOfferteBanco(misureCorrenti);
         const ok = await caricaMisure({ messaggioSuccesso: messaggioSalvataggio });
         if (!ok) {
             mostraEsitoLista(
@@ -392,6 +414,7 @@ export function initCatalogoBanco() {
             );
         } else {
             aggiornaScelteMisureOperatore(misureCorrenti);
+            aggiornaCatalogoOfferteBanco(misureCorrenti);
         }
     };
 
@@ -411,20 +434,16 @@ export function initCatalogoBanco() {
         }
 
         const payload = {
-            codice: formNuova.elements.codice.value,
             nome: formNuova.elements.titolo.value,
             descrizione: formNuova.elements.descrizione.value,
             erogabileADistanza: Boolean(formNuova.elements.remoto.checked)
         };
 
         try {
-            const creata = await api('/api/catalogo/misure', {
-                method: 'POST',
-                body: payload
-            });
+            const creata = await creaMisuraConCodice(payload);
             formNuova.reset();
             applicaAggiornamentoLocale(creata);
-            const msg = `Misura ${creata.dati.codice} · ${creata.dati.nome} creata (ID ${creata.id}).`;
+            const msg = `Misura ${creata.dati.codice} · ${creata.dati.nome} creata.`;
             if (esitoNuova) esitoNuova.textContent = msg;
             await aggiornaDopoSalvataggio(msg);
         } catch (causa) {

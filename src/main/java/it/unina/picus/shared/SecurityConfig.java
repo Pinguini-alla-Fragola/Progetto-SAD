@@ -100,6 +100,7 @@ class SecurityConfig {
                 .with(new LoginJsonConfigurer(json), Customizer.withDefaults())
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.GET, "/api/auth/csrf", "/recupera", "/attiva").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/dati/modello-opt.csv").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/login", "/attiva", "/api/auth/attiva/**", "/api/auth/recupera",
                                 "/api/auth/recupera/conferma").permitAll()
                         .requestMatchers("/login", "/error", "/css/**", "/js/**", "/img/**", "/fonts/**", "/favicon.ico").permitAll()
@@ -108,7 +109,8 @@ class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/richieste").hasRole("OPT")
                         .requestMatchers(HttpMethod.GET, "/api/richieste/mie").hasRole("OPT")
                         .requestMatchers(HttpMethod.POST, "/api/opt/importazioni").hasRole("BANCO")
-                        .requestMatchers(HttpMethod.GET, "/api/contatti-disponibilita/*").hasAnyRole("OPT", "OPERATORE")
+                        .requestMatchers(HttpMethod.GET, "/api/contatti-disponibilita", "/api/contatti-disponibilita/*")
+                                .hasAnyRole("OPT", "OPERATORE")
                         .requestMatchers(HttpMethod.POST, "/api/contatti-disponibilita/*/risposta").hasAnyRole("OPT", "OPERATORE")
                         .requestMatchers(HttpMethod.POST, "/api/richieste/*/presa-in-carico",
                                 "/api/richieste/*/contatti", "/api/contatti-disponibilita/*/assegnazione",
@@ -121,6 +123,10 @@ class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/monitoraggio/categorie").hasAnyRole("OPT", "BANCO")
                         .requestMatchers(HttpMethod.POST, "/api/utenze/operatori").hasRole("BANCO")
                         .requestMatchers("/api/utenze/rubrica").hasRole("BANCO")
+                        // Sede e foto dell'OPT per la mappa degli erogatori
+                        .requestMatchers("/api/opt/profilo/**").hasRole("OPT")
+                        .requestMatchers(HttpMethod.GET, "/api/erogatori/opt/posizioni").hasRole("BANCO")
+                        .requestMatchers(HttpMethod.GET, "/api/erogatori/opt/*/foto").hasAnyRole("OPT", "BANCO")
                         .requestMatchers(HttpMethod.GET, "/api/catalogo/offerte-opt/*").hasAnyRole("OPT", "BANCO")
                         .requestMatchers(HttpMethod.HEAD, "/api/catalogo/offerte-opt/*").hasAnyRole("OPT", "BANCO")
                         .requestMatchers("/api/catalogo/offerte-opt/misure/*").hasRole("OPT")
@@ -141,6 +147,8 @@ class SecurityConfig {
                         .requestMatchers("/api/monitoraggio/schede-operatore",
                                 "/api/monitoraggio/schede-operatore/modulo",
                                 "/api/monitoraggio/schede-operatore/mie").hasRole("OPERATORE")
+                        .requestMatchers("/api/monitoraggio/configurazione-opt").hasRole("BANCO")
+                        .requestMatchers("/api/monitoraggio/tracciati/**").hasRole("BANCO")
                         .requestMatchers("/api/monitoraggio/schede-operatore/ricevute",
                                 "/api/monitoraggio/schede-operatore/ricevute/riepilogo").hasRole("BANCO")
                         .requestMatchers("/api/monitoraggio/schede-operatore/*").hasAnyRole("BANCO", "OPERATORE")

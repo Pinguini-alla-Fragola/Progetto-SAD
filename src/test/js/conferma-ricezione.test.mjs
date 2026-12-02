@@ -69,6 +69,8 @@ test('aggiorna il contatore a zero solo dopo una conferma riuscita', async t => 
     }], {
         banco: false, conConferma: true, formatDate: () => '', onConfirm: () => { ricariche++; }
     });
+    const apri = scheda.querySelector('.message-heading').figli.find(nodo => nodo.textContent === 'Apri');
+    apri.clicca();
     const pulsante = scheda.querySelector('.message-actions').figli[0];
     await pulsante.clicca();
     assert.equal(pulsante.disabled, false);

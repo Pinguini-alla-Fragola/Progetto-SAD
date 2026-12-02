@@ -26,6 +26,7 @@ import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.IntStream;
 
 /** Coordina l'invio, la consultazione e il riepilogo delle schede personali. */
 @Service
@@ -97,19 +98,33 @@ public class ServizioSchedeOperatore implements MonitoraggioApi {
                     p.versione().codiceVersione(),
                     StatoVersioneCategorie.PUBBLICATA,
                     p.versione().voci());
+            // La versione storica assegnata dalla migrazione non ha voci: chi non ha ancora rendicontato
+            // il trimestre compila le stesse categorie provvisorie del regime v0.1.
             case ConfigurazioneTrimestre.LegacyProvvisoria l -> new ConfigurazioneModulo(
                     l.versione().codiceVersione(),
                     StatoVersioneCategorie.LEGACY,
-                    l.versione().voci());
+                    l.versione().voci().isEmpty() ? vociProvvisorie() : l.versione().voci());
             case ConfigurazioneTrimestre.NonConfigurata n -> {
                 if (n.transitorioSenzaPubblicazioni()) {
                     yield new ConfigurazioneModulo(
-                            TracciatoSchedaOperatore.VERSIONE, StatoVersioneCategorie.LEGACY, List.of());
+                            TracciatoSchedaOperatore.VERSIONE, StatoVersioneCategorie.LEGACY, vociProvvisorie());
                 }
                 throw new ConfigurazioneTrimestreAssenteException(
                         "Configurazione delle categorie non ancora pubblicata dal Banco per il trimestre selezionato");
             }
         };
+    }
+
+    /**
+     * Voci compilabili nel regime provvisorio {@code v0.1}, prima di ogni pubblicazione del Banco:
+     * le categorie attive del monitoraggio, nello stesso ordine esposto alle OPT.
+     */
+    private List<VoceCategoriaVersione> vociProvvisorie() {
+        var attive = conteggiOpt.elencoCategorieAttive();
+        return IntStream.range(0, attive.size())
+                .mapToObj(i -> new VoceCategoriaVersione(attive.get(i).codice(), attive.get(i).descrizione(),
+                        "Categoria provvisoria del tracciato v0.1.", i))
+                .toList();
     }
 
     /** {@inheritDoc} */
@@ -127,7 +142,8 @@ public class ServizioSchedeOperatore implements MonitoraggioApi {
             throw new DatiSchedaNonValidiException(Map.of("trimestre", "Scegli un trimestre concluso"));
         }
 
-        ConfigurazioneTrimestre conf = categorie.configurazionePer(trimestre);
+        // Il blocco in lettura fa attendere una pubblicazione concorrente fino al commit dell'invio.
+        ConfigurazioneTrimestre conf = categorie.configurazionePerInvio(trimestre);
         UUID versioneCategorieId;
         switch (conf) {
             case ConfigurazioneTrimestre.Pubblicata p -> {

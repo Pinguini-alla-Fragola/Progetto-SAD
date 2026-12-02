@@ -197,11 +197,14 @@ class ServizioInvioRichiesteTest {
             var dati = new DatiInvio(MISURA, TipoDestinatario.PERSONA, "napoli", null);
             var esistente = RichiestaDiMisura.inviata(opt.accountId(), dati, ORA.minusSeconds(60), riferimento);
             when(repository.cercaPerInvio(opt.accountId(), riferimento)).thenReturn(Optional.of(esistente));
-            when(catalogo.cercaMisura(MISURA)).thenReturn(Optional.of(misura(true)));
+            when(catalogo.cercaComune("063049")).thenReturn(Optional.of(new Comune("napoli", "Napoli")));
+            when(catalogo.cercaMisura(MISURA)).thenReturn(Optional.of(misura(false)));
 
-            var sintesi = servizio.invia(opt, dati, riferimento);
+            var sintesi = servizio.invia(opt, new DatiInvio(MISURA, TipoDestinatario.PERSONA, "063049", null),
+                    riferimento);
 
             assertThat(sintesi.id()).isEqualTo(esistente.id());
+            verify(selezioneMisure, never()).bloccaMisuraAttiva(MISURA);
             verify(repository, never()).registra(any());
         }
 

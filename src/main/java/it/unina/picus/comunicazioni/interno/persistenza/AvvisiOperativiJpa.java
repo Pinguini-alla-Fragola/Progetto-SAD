@@ -1,6 +1,7 @@
 package it.unina.picus.comunicazioni.interno.persistenza;
 
 import it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi;
+import it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi.RichiestaAnnullata;
 import it.unina.picus.comunicazioni.api.AvvisiOperativiApi;
 import it.unina.picus.comunicazioni.api.DestinatariAvvisi;
 import it.unina.picus.shared.ControlloAccesso;
@@ -51,16 +52,18 @@ public class AvvisiOperativiJpa implements AvvisiOperativiApi, AvvisiAnnullament
     /** {@inheritDoc} */
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
-    public void avvisaAnnullamento(UUID richiestaId, Set<UUID> destinatari) {
+    public void avvisaAnnullamento(RichiestaAnnullata richiesta, Set<UUID> destinatari) {
         var istante = clock.instant();
         for (UUID destinatarioId : destinatari) {
             entityManager.createNativeQuery("""
                     insert into comunicazioni_avvisi_operativi
-                        (id, richiesta_id, destinatario_id, tipo, registrato_il)
-                    values (:id, :richiesta, :destinatario, 'RICHIESTA_ANNULLATA', :istante)
+                        (id, richiesta_id, destinatario_id, tipo, registrato_il, nome_misura, comune_codice)
+                    values (:id, :richiesta, :destinatario, 'RICHIESTA_ANNULLATA', :istante, :misura, :comune)
                     on conflict (richiesta_id, destinatario_id) where tipo = 'RICHIESTA_ANNULLATA' do nothing
-                    """).setParameter("id", UUID.randomUUID()).setParameter("richiesta", richiestaId)
-                    .setParameter("destinatario", destinatarioId).setParameter("istante", istante).executeUpdate();
+                    """).setParameter("id", UUID.randomUUID()).setParameter("richiesta", richiesta.richiestaId())
+                    .setParameter("destinatario", destinatarioId).setParameter("istante", istante)
+                    .setParameter("misura", richiesta.nomeMisura()).setParameter("comune", richiesta.comuneCodice())
+                    .executeUpdate();
         }
     }
 

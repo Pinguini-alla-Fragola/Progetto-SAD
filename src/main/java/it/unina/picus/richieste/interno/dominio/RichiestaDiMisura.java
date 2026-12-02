@@ -24,7 +24,7 @@ public record RichiestaDiMisura(
         UUID id, UUID titolareId, long misuraId, TipoDestinatario tipoDestinatario,
         String comuneCodice, String description, Instant inviataIl, StatoRichiesta stato,
         UUID erogatoreId, DettagliAccordo accordo, UUID riferimentoInvio, AmbitoErogazione erogatoreAmbito,
-        String motivoAnnullamento) {
+        String motivoAnnullamento, StatoRichiesta statoPrimaAnnullamento) {
 
     /**
      * Rappresenta una pratica priva di motivo di annullamento registrato.
@@ -46,7 +46,7 @@ public record RichiestaDiMisura(
             String comuneCodice, String description, Instant inviataIl, StatoRichiesta stato,
             UUID erogatoreId, DettagliAccordo accordo, UUID riferimentoInvio, AmbitoErogazione erogatoreAmbito) {
         this(id, titolareId, misuraId, tipoDestinatario, comuneCodice, description, inviataIl, stato,
-                erogatoreId, accordo, riferimentoInvio, erogatoreAmbito, null);
+                erogatoreId, accordo, riferimentoInvio, erogatoreAmbito, null, null);
     }
 
     /** Crea la pratica nel solo stato ammesso all'invio. */
@@ -113,7 +113,8 @@ public record RichiestaDiMisura(
     }
 
     /**
-     * Applica un annullamento autorizzato conservando l'assegnazione e i dettagli dell'accordo.
+     * Applica un annullamento autorizzato conservando l'assegnazione, i dettagli dell'accordo e lo stato da cui
+     * si è annullato, così la pratica chiusa mostra fin dove era arrivata.
      *
      * @param motivo testo indicato da chi annulla, facoltativo da Creata
      * @return pratica Annullata, con il motivo originale in caso di ripetizione
@@ -126,7 +127,7 @@ public record RichiestaDiMisura(
         }
         return new RichiestaDiMisura(id, titolareId, misuraId, tipoDestinatario, comuneCodice, description,
                 inviataIl, StatoRichiesta.ANNULLATA, erogatoreId, accordo, riferimentoInvio, erogatoreAmbito,
-                RegoleAnnullamento.motivoDaRegistrare(motivo));
+                RegoleAnnullamento.motivoDaRegistrare(motivo), stato);
     }
 
     private RichiestaDiMisura transita(StatoRichiesta nuovoStato, UUID accountId,

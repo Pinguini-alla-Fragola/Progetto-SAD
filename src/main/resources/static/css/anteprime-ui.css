@@ -1,0 +1,95 @@
+.funzione-panel {
+    min-width: 0;
+}
+
+.funzione-panel > h3,
+.funzione-panel > h4 {
+    margin: 0 0 .75rem;
+    color: var(--color-deep);
+    font-size: 1rem;
+}
+
+.funzione-panel > * + h3 {
+    margin-top: 1.5rem;
+}
+
+.funzione-panel + .funzione-panel {
+    margin-top: 1.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--color-line);
+}
+
+.funzione-griglia {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+    align-items: start;
+    gap: .75rem 1rem;
+    max-width: 43rem;
+    margin: 0;
+}
+
+.funzione-larga {
+    grid-column: 1 / -1;
+}
+
+.funzione-pianificazione [data-data-ricorrenza] {
+    display: none;
+}
+
+.funzione-pianificazione:has(select[name="cadenza"] option:not([value="settimanale"]):checked) [data-giorno-settimanale] {
+    display: none;
+}
+
+.funzione-pianificazione:has(select[name="cadenza"] option:is([value="mensile"], [value="trimestrale"]):checked) [data-data-ricorrenza] {
+    display: grid;
+}
+
+.funzione-filtri {
+    display: flex;
+    align-items: end;
+    flex-wrap: wrap;
+    gap: .75rem;
+    margin-bottom: 1.25rem;
+}
+
+.funzione-filtri > .campo {
+    flex: 1 1 8.5rem;
+}
+
+.funzione-filtri > .campo:first-child {
+    flex-basis: 12rem;
+}
+
+.funzione-azioni {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem .75rem;
+    margin-block-start: .875rem;
+}
+
+.anteprima .form-control:disabled { border-style: dashed; }
+
+.funzione-panel .report-table td[colspan] {
+    color: var(--color-slate-700);
+    text-align: left;
+}
+
+@media (max-width: 540px) {
+    .funzione-filtri > .campo:first-child {
+        flex-basis: 100%;
+    }
+}
+
+/* Sul telefono i filtri vanno su due colonne: ricerca e pulsante occupano tutta la riga, così nulla si sovrappone. */
+@media (max-width: 660px) {
+    .funzione-filtri {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .funzione-filtri > .campo:first-child,
+    .funzione-filtri > .btn {
+        grid-column: 1 / -1;
+    }
+}

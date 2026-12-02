@@ -1,0 +1,125 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+const moduleUrl = new URL('../../main/resources/static/js/campi-testo.js', import.meta.url);
+
+class Elemento extends EventTarget {
+    attributes = new Map();
+    style = {};
+    dataset = {};
+    vicini = [];
+    value = '';
+    scrollTop = 0;
+    offsetWidth = 240;
+    parentElement = null;
+
+    constructor(tag, maxLength = -1) {
+        super();
+        this.tagName = tag;
+        this.maxLength = maxLength;
+    }
+
+    matches(selettore) {
+        return selettore.split(',').some(voce => {
+            const tag = voce.trim().split('[')[0].toUpperCase();
+            return this.tagName === tag && (!voce.includes('[maxlength]') || this.maxLength >= 0)
+                && (!voce.includes('[data-character-count]') || this.attributes.has('data-character-count'));
+        });
+    }
+
+    querySelectorAll() { return []; }
+    closest(tag) { return this.parentElement?.matches(tag) ? this.parentElement : null; }
+    insertAdjacentElement(_, nodo) { this.vicini.push(nodo); }
+    setAttribute(nome, valore) { this.attributes.set(nome, valore); }
+    getAttribute(nome) { return this.attributes.get(nome); }
+
+    get scrollHeight() {
+        return 60 + (this.value.match(/\n/g)?.length ?? 0) * 20;
+    }
+
+    get offsetHeight() { return 62; }
+    get clientHeight() { return 60; }
+}
+
+const finestra = new EventTarget();
+const documento = new EventTarget();
+const corpo = new Elemento('BODY');
+const descrizione = new Elemento('TEXTAREA', 40);
+const titolo = new Elemento('INPUT', 150);
+const login = new Elemento('INPUT', 254);
+const etichetta = new Elemento('LABEL');
+titolo.setAttribute('data-character-count', '');
+descrizione.setAttribute('aria-describedby', 'istruzioni errore');
+descrizione.parentElement = etichetta;
+documento.body = corpo;
+documento.querySelectorAll = selettore => [descrizione, titolo, login].filter(campo => campo.matches(selettore));
+documento.createElement = tag => new Elemento(tag.toUpperCase());
+finestra.getComputedStyle = () => ({ maxHeight: '140px' });
+
+let onMutation;
+globalThis.MutationObserver = class {
+    constructor(callback) { onMutation = callback; }
+    observe() {}
+};
+globalThis.ResizeObserver = class {
+    observe() {}
+    unobserve() {}
+};
+globalThis.document = documento;
+globalThis.window = finestra;
+await import(moduleUrl);
+
+function scrivi(campo, valore) {
+    campo.value = valore;
+    campo.dispatchEvent(new Event('input'));
+}
+
+test('il contatore affianca il campo e conserva le istruzioni accessibili esistenti', () => {
+    const contatore = descrizione.vicini.find(nodo => nodo.className === 'character-count');
+    assert.ok(contatore, 'manca il contatore visibile');
+    assert.equal(contatore.textContent, '40 caratteri disponibili');
+    const descrizioni = descrizione.getAttribute('aria-describedby').split(' ');
+    assert.deepEqual(descrizioni.slice(0, 2), ['istruzioni', 'errore']);
+    assert.ok(etichetta.vicini.some(nodo => nodo.id === descrizioni[2] && nodo.textContent === 'Massimo 40 caratteri.'));
+    assert.equal(contatore.getAttribute('aria-hidden'), 'true');
+});
+
+test('il contatore segue input e incolla entro il limite HTML, contando anche le coppie surrogate', () => {
+    scrivi(titolo, 'A😀');
+    assert.equal(titolo.vicini.find(nodo => nodo.className === 'character-count')?.textContent, '147 caratteri disponibili');
+    scrivi(titolo, 'a'.repeat(150));
+    assert.equal(titolo.vicini.find(nodo => nodo.className === 'character-count')?.textContent, '0 caratteri disponibili');
+    assert.equal(login.vicini.length, 0);
+});
+
+test('l’annuncio indica la prossimità al limite dopo la pausa di digitazione', async () => {
+    const stato = etichetta.vicini.find(nodo => nodo.getAttribute('aria-live') === 'polite');
+    assert.ok(stato, 'manca la regione live discreta');
+    scrivi(descrizione, 'abc');
+    assert.equal(stato.textContent ?? '', '');
+    scrivi(descrizione, 'a'.repeat(39));
+    assert.equal(stato.textContent ?? '', '');
+    await new Promise(resolve => setTimeout(resolve, 675));
+    assert.equal(stato.textContent, '1 carattere disponibile');
+});
+
+test('l’area cresce fino al limite e torna all’altezza iniziale al reset', async () => {
+    scrivi(descrizione, 'A\nB\nC');
+    assert.equal(descrizione.style.height, '102px');
+    scrivi(descrizione, 'A\nB\nC\nD\nE\nF');
+    assert.equal(descrizione.style.height, '140px');
+    const reset = new Event('reset');
+    Object.defineProperty(reset, 'target', { value: { querySelectorAll: () => [descrizione] } });
+    documento.dispatchEvent(reset);
+    descrizione.value = '';
+    await new Promise(resolve => setTimeout(resolve, 0));
+    assert.equal(descrizione.style.height, '62px');
+    assert.equal(descrizione.vicini.find(nodo => nodo.className === 'character-count')?.textContent, '40 caratteri disponibili');
+});
+
+test('il ridimensionamento comprende le aree di modifica inserite dopo il caricamento', () => {
+    const campo = new Elemento('TEXTAREA');
+    onMutation?.([{ addedNodes: [campo], removedNodes: [] }]);
+    scrivi(campo, 'A\nB');
+    assert.equal(campo.style.height, '82px');
+});

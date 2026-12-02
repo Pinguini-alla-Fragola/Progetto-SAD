@@ -247,7 +247,30 @@ async function apri(pulsante) {
 
 /* ---------------------------------------------------------------- casi: dall'elenco reale */
 
-test('AC2 · dall\'elenco del Banco «Mostra riscontri» distingue una conferma datata da un destinatario in attesa', async t => {
+test('Apri mostra il testo, gli allegati e i riscontri della comunicazione selezionata', async t => {
+    const { communicationCards } = await moduloVista(t);
+    const chiamate = simulaServer(t, []);
+    const [scheda] = communicationCards([{ ...COMUNICAZIONE, allegati: ['documento'],
+        dettagliAllegati: [{ id: 'documento', nomeFile: 'avviso.pdf', tipoMime: 'application/pdf', dimensione: 1024 }]
+    }], { banco: true, conRiscontri: true, formatDate });
+    const pulsante = scheda.trova('button', 'Apri');
+    assert.ok(pulsante, 'la riga ha un pulsante Apri');
+    assert.equal(scheda.trova('h3').textContent, 'Avviso di prova');
+    assert.equal(scheda.trova('time').dateTime, COMUNICAZIONE.inviataIl);
+    assert.equal(scheda.trova('p', COMUNICAZIONE.contenuto).visibile(), false);
+    assert.equal(scheda.trova('a').visibile(), false);
+    assert.equal(chiamate.length, 0);
+
+    await apri(pulsante);
+
+    assert.equal(scheda.trova('p', COMUNICAZIONE.contenuto).visibile(), true);
+    assert.equal(scheda.trova('a').href, '/api/comunicazioni/allegati/documento');
+    assert.equal(scheda.trova('a').visibile(), true);
+    assert.equal(pannello(scheda).visibile(), true);
+    assert.equal(chiamate.length, 1);
+});
+
+test('AC2 · dall\'elenco del Banco «Apri» distingue una conferma datata da un destinatario in attesa', async t => {
     const { ElencoComunicazioni } = await moduloElenco(t);
     const chiamate = simulaServer(t,
         { url: '/api/comunicazioni/inviate?pagina=0', corpo: paginaDi(COMUNICAZIONE) },
@@ -261,7 +284,7 @@ test('AC2 · dall\'elenco del Banco «Mostra riscontri» distingue una conferma 
     const [scheda] = contenitore.tutti('article');
     assert.ok(scheda, 'l\'elenco del Banco deve mostrare la comunicazione inviata');
     assert.equal(scheda.trova('button', 'Confermo la ricezione'), undefined);
-    const pulsante = scheda.trova('button', 'Mostra riscontri');
+    const pulsante = scheda.trova('button', 'Apri');
     assert.ok(pulsante, 'l\'elenco del Banco deve attivare il pannello dei riscontri');
     await apri(pulsante);
 
@@ -274,7 +297,7 @@ test('AC2 · dall\'elenco del Banco «Mostra riscontri» distingue una conferma 
     ]);
 });
 
-test('#145 · dall\'elenco del destinatario niente riscontri: solo il pulsante di conferma', async t => {
+test('#145 · il destinatario può confermare la ricezione dopo aver aperto la comunicazione', async t => {
     const { ElencoComunicazioni } = await moduloElenco(t);
     const chiamate = simulaServer(t,
         { url: '/api/comunicazioni/ricevute?pagina=0', corpo: paginaDi({ ...COMUNICAZIONE, confermataIl: null }) });
@@ -283,15 +306,17 @@ test('#145 · dall\'elenco del destinatario niente riscontri: solo il pulsante d
     await new ElencoComunicazioni(contenitore, { banco: false }).carica();
 
     const [scheda] = contenitore.tutti('article');
-    assert.ok(scheda.trova('button', 'Confermo la ricezione'));
-    assert.equal(scheda.trova('button', 'Mostra riscontri'), undefined);
+    const conferma = scheda.trova('button', 'Confermo la ricezione');
+    assert.equal(conferma.visibile(), false);
+    await apri(scheda.trova('button', 'Apri'));
+    assert.equal(conferma.visibile(), true);
     assert.equal(scheda.tutti('section', 'receipt-panel').length, 0);
     assert.equal(chiamate.length, 1);
 });
 
 /* ---------------------------------------------------------------- casi: singola scheda */
 
-test('#145 · il Banco vede «Mostra riscontri» e non il pulsante di conferma; il destinatario il contrario', async t => {
+test('#145 · il Banco ha i riscontri, il destinatario ha il pulsante di conferma', async t => {
     const { communicationCards } = await moduloVista(t);
 
     const banco = schedaBanco(communicationCards, { conConferma: true });
@@ -299,10 +324,9 @@ test('#145 · il Banco vede «Mostra riscontri» e non il pulsante di conferma; 
         banco: false, conRiscontri: true, conConferma: true, formatDate, onConfirm: () => {}
     });
 
-    assert.ok(banco.trova('button', 'Mostra riscontri'));
+    assert.ok(pannello(banco));
     assert.equal(banco.trova('button', 'Confermo la ricezione'), undefined);
     assert.ok(destinatario.trova('button', 'Confermo la ricezione'));
-    assert.equal(destinatario.trova('button', 'Mostra riscontri'), undefined);
     assert.equal(destinatario.tutti('section', 'receipt-panel').length, 0);
 });
 
@@ -311,11 +335,11 @@ test('#145 · il pannello resta chiuso e non chiede nulla al server finché il B
     const chiamate = simulaServer(t);
 
     const scheda = schedaBanco(communicationCards);
-    const pulsante = scheda.trova('button', 'Mostra riscontri');
+    const pulsante = scheda.trova('button', 'Apri');
 
-    assert.equal(pannello(scheda).hidden, true);
+    assert.equal(pannello(scheda).visibile(), false);
     assert.equal(pulsante.getAttribute('aria-expanded'), 'false');
-    assert.equal(pulsante.getAttribute('aria-controls'), pannello(scheda).id);
+    assert.equal(pulsante.getAttribute('aria-controls'), pannello(scheda).parentElement.id);
     assert.equal(chiamate.length, 0);
 });
 
@@ -326,15 +350,15 @@ test('AC2 · aperto il pannello, il Banco distingue la conferma con data e ora d
         { destinatarioId: OPT_B, nomeVisualizzato: 'OPT B', confermataIl: null }
     ]);
     const scheda = schedaBanco(communicationCards);
-    const pulsante = scheda.trova('button', 'Mostra riscontri');
+    const pulsante = scheda.trova('button', 'Apri');
 
     await apri(pulsante);
 
     assert.equal(chiamate.length, 1);
     assert.equal(chiamate[0].url, '/api/comunicazioni/comunicazione-sintetica/riscontri');
     assert.equal(chiamate[0].opzioni.method, 'GET');
-    assert.equal(pannello(scheda).hidden, false);
-    assert.equal(pulsante.textContent, 'Nascondi riscontri');
+    assert.equal(pannello(scheda).visibile(), true);
+    assert.equal(pulsante.textContent, 'Chiudi');
     assert.equal(pulsante.getAttribute('aria-expanded'), 'true');
     assert.equal(riepilogo(scheda), '1 di 2 ricezioni confermate');
     assert.deepEqual(righe(scheda).map(leggiRiga), [
@@ -353,7 +377,7 @@ test('AC3 · tutti in attesa: nessuna data e riepilogo a zero', async t => {
     ]);
     const scheda = schedaBanco(communicationCards);
 
-    await apri(scheda.trova('button', 'Mostra riscontri'));
+    await apri(scheda.trova('button', 'Apri'));
 
     assert.equal(riepilogo(scheda), '0 di 2 ricezioni confermate');
     assert.ok(righe(scheda).map(leggiRiga).every(riga => riga.stato === 'In attesa di conferma' && riga.data === null));
@@ -368,7 +392,7 @@ test('AC2 · omonimi: il riferimento all\'account compare solo per i nomi ripetu
     ]);
     const scheda = schedaBanco(communicationCards);
 
-    await apri(scheda.trova('button', 'Mostra riscontri'));
+    await apri(scheda.trova('button', 'Apri'));
 
     const [opt, primo, secondo] = righe(scheda).map(leggiRiga);
     assert.equal(opt.idAccount, null);
@@ -385,7 +409,7 @@ test('AC2 · il filtro «Ricezione» mostra solo i destinatari ancora in attesa'
         { destinatarioId: OPT_B, nomeVisualizzato: 'OPT B', confermataIl: null }
     ]);
     const scheda = schedaBanco(communicationCards);
-    await apri(scheda.trova('button', 'Mostra riscontri'));
+    await apri(scheda.trova('button', 'Apri'));
 
     const filtro = pannello(scheda).tutti('select').find(select => select.dataset.filter === 'stato');
     assert.deepEqual(filtro.figli.map(opzione => opzione.value), ['', 'Confermata', 'In attesa di conferma']);
@@ -403,7 +427,7 @@ test('#145 · comunicazione senza destinatari: riepilogo a zero e messaggio di e
     simulaServer(t, []);
     const scheda = schedaBanco(communicationCards);
 
-    await apri(scheda.trova('button', 'Mostra riscontri'));
+    await apri(scheda.trova('button', 'Apri'));
 
     assert.equal(riepilogo(scheda), '0 di 0 ricezioni confermate');
     assert.equal(righe(scheda).length, 0);
@@ -417,9 +441,9 @@ test('#145 · errore del server: messaggio con l\'invito a riprovare, nessuna ri
     simulaServer(t, 403);
     const scheda = schedaBanco(communicationCards);
 
-    await apri(scheda.trova('button', 'Mostra riscontri'));
+    await apri(scheda.trova('button', 'Apri'));
 
-    assert.match(esito(scheda).textContent, /Chiudi e riapri i riscontri per riprovare\.$/);
+    assert.match(esito(scheda).textContent, /Chiudi e riapri la comunicazione per riprovare\.$/);
     assert.ok(esito(scheda).classList.contains('picus-errore'));
     assert.equal(esito(scheda).getAttribute('role'), 'status');
     assert.equal(riepilogo(scheda), '');
@@ -438,14 +462,14 @@ test('#145 · chiudere non interroga il server; riaprire rilegge i riscontri agg
             { destinatarioId: OPT_B, nomeVisualizzato: 'OPT B', confermataIl: null }
         ]);
     const scheda = schedaBanco(communicationCards);
-    const pulsante = scheda.trova('button', 'Mostra riscontri');
+    const pulsante = scheda.trova('button', 'Apri');
 
     await apri(pulsante);
     assert.ok(esito(scheda).classList.contains('picus-errore'));
 
     await apri(pulsante);
-    assert.equal(pannello(scheda).hidden, true);
-    assert.equal(pulsante.textContent, 'Mostra riscontri');
+    assert.equal(pannello(scheda).visibile(), false);
+    assert.equal(pulsante.textContent, 'Apri');
     assert.equal(pulsante.getAttribute('aria-expanded'), 'false');
     assert.equal(chiamate.length, 1);
 

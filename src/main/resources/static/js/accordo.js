@@ -97,8 +97,6 @@ export function avviaEsitoRichiesta(pagina) {
     };
     modalita.addEventListener('change', aggiornaCampi);
     aggiornaCampi();
-    const fuso = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    document.getElementById('accordo-fuso').textContent = 'Data e ora nel fuso del dispositivo: ' + fuso + '.';
     form.addEventListener('submit', async event => {
         event.preventDefault();
         if (occupato) return;

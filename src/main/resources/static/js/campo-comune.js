@@ -1,0 +1,176 @@
+/**
+ * Un solo campo per il comune: si scrive e si sceglie nello stesso riquadro. Parte da <select data-campo-comune>, che
+ * resta nel modulo per nome, valore e validazione. Senza JavaScript si usa il <select>.
+ */
+let progressivo = 0;
+
+function normalizza(testo) {
+    return String(testo || '').normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('it').trim();
+}
+
+/** "Napoli — Provincia di Napoli (NA)" diventa nome e territorio, senza espressioni regolari costose. */
+function separaTerritorio(testo) {
+    const trattino = testo.search(/[—–]/);
+    if (trattino < 0) return [testo, ''];
+    return [testo.slice(0, trattino).trim(), testo.slice(trattino + 1).trim()];
+}
+
+function leggiOpzioni(select) {
+    return Array.from(select.options).filter(opzione => opzione.value).map(opzione => {
+        const [nome, territorio] = separaTerritorio(opzione.textContent.trim());
+        const voce = { codice: opzione.value, nome: opzione.dataset.nome || nome, territorio: opzione.dataset.territorio || territorio };
+        return { ...voce, testo: normalizza(voce.nome) };
+    });
+}
+
+export function collegaCampoComune(select) {
+    if (select.dataset.campoComuneAttivo) return;
+    select.dataset.campoComuneAttivo = 'true';
+    const id = select.id || 'comune-' + ++progressivo;
+    const etichetta = document.querySelector(`label[for="${id}"]`) ?? select.closest('label');
+
+    const box = document.createElement('div');
+    box.className = 'comune-box';
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.id = id + '-testo';
+    input.className = 'form-control';
+    input.placeholder = 'Scrivi o scegli il comune';
+    input.autocomplete = 'off';
+    input.setAttribute('role', 'combobox');
+    input.setAttribute('aria-autocomplete', 'list');
+    input.setAttribute('aria-expanded', 'false');
+    input.setAttribute('aria-controls', id + '-elenco');
+    if (select.required) input.setAttribute('aria-required', 'true');
+    if (select.hasAttribute('aria-describedby')) input.setAttribute('aria-describedby', select.getAttribute('aria-describedby'));
+    // Il testo digitato serve solo a cercare: nel modulo viaggia il codice scelto nel <select>.
+    input.setAttribute('form', '');
+    const elenco = document.createElement('ul');
+    elenco.id = id + '-elenco';
+    elenco.className = 'comune-elenco';
+    elenco.setAttribute('role', 'listbox');
+    elenco.setAttribute('aria-label', 'Comuni');
+    elenco.hidden = true;
+    const stato = document.createElement('span');
+    stato.className = 'sr-only';
+    stato.setAttribute('role', 'status');
+    box.append(input, elenco, stato);
+    select.before(box);
+    if (etichetta) etichetta.htmlFor = input.id;
+    select.classList.add('comune-origine');
+    select.tabIndex = -1;
+    select.setAttribute('aria-hidden', 'true');
+
+    let opzioni = [];
+    let visibili = [];
+    let attivo = -1;
+
+    function chiudi() {
+        elenco.hidden = true;
+        attivo = -1;
+        input.setAttribute('aria-expanded', 'false');
+        input.removeAttribute('aria-activedescendant');
+    }
+
+    function evidenzia(indice) {
+        if (!visibili.length) return;
+        attivo = (indice + visibili.length) % visibili.length;
+        for (const [i, nodo] of [...elenco.children].entries()) nodo.setAttribute('aria-selected', String(i === attivo));
+        const nodo = elenco.children[attivo];
+        input.setAttribute('aria-activedescendant', nodo.id);
+        nodo.scrollIntoView({ block: 'nearest' });
+    }
+
+    function scegli(voce, avvisa = true) {
+        select.value = voce?.codice ?? '';
+        input.value = voce?.nome ?? '';
+        input.title = voce ? [voce.nome, voce.territorio].filter(Boolean).join(' · ') : '';
+        chiudi();
+        if (avvisa) {
+            input.removeAttribute('aria-invalid');
+            select.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+    }
+
+    function apri(tutti = false) {
+        const ricerca = tutti ? '' : normalizza(input.value);
+        visibili = opzioni.filter(voce => voce.testo.includes(ricerca))
+            .sort((a, b) => Number(b.testo.startsWith(ricerca)) - Number(a.testo.startsWith(ricerca)));
+        elenco.replaceChildren(...visibili.map((voce, i) => {
+            const nodo = document.createElement('li');
+            nodo.id = `${elenco.id}-${i}`;
+            nodo.setAttribute('role', 'option');
+            nodo.setAttribute('aria-selected', 'false');
+            const nome = document.createElement('strong');
+            nome.textContent = voce.nome;
+            const territorio = document.createElement('span');
+            territorio.textContent = voce.territorio;
+            nodo.append(nome, territorio);
+            // pointerdown: la scelta arriva prima che il campo perda il focus.
+            nodo.addEventListener('pointerdown', evento => evento.preventDefault());
+            nodo.addEventListener('click', () => scegli(voce));
+            return nodo;
+        }));
+        if (!visibili.length) {
+            const vuoto = document.createElement('li');
+            vuoto.className = 'comune-vuoto';
+            vuoto.textContent = 'Nessun comune trovato';
+            elenco.append(vuoto);
+        }
+        stato.textContent = visibili.length === 1 ? '1 comune' : visibili.length + ' comuni';
+        elenco.hidden = false;
+        input.setAttribute('aria-expanded', 'true');
+        attivo = -1;
+        input.removeAttribute('aria-activedescendant');
+    }
+
+    function sincronizza() {
+        const voce = opzioni.find(opzione => opzione.codice === select.value);
+        if (voce || !select.value) scegli(voce, false);
+    }
+
+    input.addEventListener('input', evento => {
+        evento.stopPropagation();
+        if (select.value) {
+            select.value = '';
+            select.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        apri();
+        if (input.value.trim()) evidenzia(0);
+    });
+    input.addEventListener('change', evento => evento.stopPropagation());
+    input.addEventListener('click', () => { if (elenco.hidden) apri(Boolean(select.value)); });
+    input.addEventListener('focus', () => input.select());
+    input.addEventListener('keydown', evento => {
+        const aperto = !elenco.hidden;
+        if (evento.key === 'ArrowDown' || evento.key === 'ArrowUp') {
+            evento.preventDefault();
+            if (!aperto) apri(Boolean(select.value));
+            evidenzia(evento.key === 'ArrowDown' ? attivo + 1 : attivo - 1);
+        } else if (evento.key === 'Enter' && aperto) {
+            evento.preventDefault();
+            if (visibili[attivo]) scegli(visibili[attivo]);
+        } else if (evento.key === 'Escape' && aperto) {
+            evento.preventDefault();
+            evento.stopPropagation();
+            sincronizza();
+            chiudi();
+        }
+    });
+    input.addEventListener('blur', () => {
+        // Un nome scritto per intero vale come scelta, se non è ambiguo.
+        const uguali = opzioni.filter(voce => voce.testo === normalizza(input.value));
+        if (!select.value && uguali.length === 1) scegli(uguali[0]);
+        chiudi();
+    });
+    select.addEventListener('focus', () => input.focus());
+    select.addEventListener('change', sincronizza);
+    select.form?.addEventListener('reset', () => setTimeout(sincronizza));
+    new MutationObserver(() => input.toggleAttribute('aria-invalid', select.hasAttribute('aria-invalid')))
+        .observe(select, { attributes: true, attributeFilter: ['aria-invalid'] });
+    const rileggi = () => { opzioni = leggiOpzioni(select); sincronizza(); };
+    new MutationObserver(rileggi).observe(select, { childList: true });
+    rileggi();
+}
+
+for (const select of document.querySelectorAll('select[data-campo-comune]')) collegaCampoComune(select);

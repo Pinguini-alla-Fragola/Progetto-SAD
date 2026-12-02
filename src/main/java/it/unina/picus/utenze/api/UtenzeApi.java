@@ -29,12 +29,51 @@ public interface UtenzeApi {
     Optional<IdentitaAutenticata> verificaAccountSessione(UUID accountId);
 
     /**
+     * Verifica le credenziali e restituisce anche la versione delle credenziali con cui si apre la sessione.
+     *
+     * @param email indirizzo presentato per l'accesso
+     * @param password credenziale da verificare
+     * @return accesso verificato oppure vuoto per credenziali errate o account non attivo
+     */
+    default Optional<AccessoVerificato> verificaAccesso(String email, String password) {
+        return verificaCredenziali(email, password).map(identita -> new AccessoVerificato(identita, 0));
+    }
+
+    /**
+     * Conferma una sessione solo se l'account è attivo e la password non è cambiata dopo l'accesso.
+     *
+     * @param accountId identificativo ricavato dal server dalla sessione, dopo la sua verifica
+     * @param versioneCredenziali versione delle credenziali registrata all'apertura della sessione
+     * @return identità corrente oppure vuoto se l'account non è attivo o la password è cambiata
+     */
+    default Optional<IdentitaAutenticata> verificaAccountSessione(UUID accountId, long versioneCredenziali) {
+        return verificaAccountSessione(accountId);
+    }
+
+    /**
+     * Esito di un accesso riuscito.
+     *
+     * @param identita identità verificata
+     * @param versioneCredenziali versione delle credenziali al momento dell'accesso
+     */
+    record AccessoVerificato(IdentitaAutenticata identita, long versioneCredenziali) {}
+
+    /**
      * Cerca i dati minimi di un account anche per visualizzare un riferimento storico.
      *
      * @param accountId identificativo dell'account da consultare
      * @return account sintetico, oppure vuoto se l'identificativo è sconosciuto
      */
     Optional<AccountSintetico> cercaAccount(UUID accountId);
+
+    /**
+     * Legge l'anagrafica dell'OPT attiva associata all'identità autenticata.
+     * @param identita identità ricavata dal server, senza identificativi forniti dal client
+     * @return profilo dell'organizzazione corrente, se disponibile
+     */
+    default Optional<ProfiloOrganizzazione> consultaPropriaOpt(IdentitaAutenticata identita) {
+        return Optional.empty();
+    }
 
     /**
      * Elenca gli account attivi di un ruolo per risolvere una selezione di destinatari.
@@ -58,6 +97,17 @@ public interface UtenzeApi {
      * @return soli profili OPT attivi trovati, eventualmente nessuno
      */
     List<ProfiloErogatore> elencoOptAttive(Set<UUID> accountIds);
+
+    /**
+     * Legge in blocco i profili delle OPT attive della selezione con sede in uno dei comuni indicati.
+     *
+     * @param accountIds selezione di account organizzativi
+     * @param comuni codici canonici dei comuni ammessi
+     * @return soli profili OPT attivi con sede nei comuni indicati
+     */
+    default List<ProfiloErogatore> elencoOptAttiveNeiComuni(Set<UUID> accountIds, Set<String> comuni) {
+        return elencoOptAttive(accountIds).stream().filter(p -> comuni.contains(p.comuneCodice())).toList();
+    }
 
     /**
      * Elenca gli account di un ruolo per la gestione amministrativa del Banco, in qualsiasi stato.
@@ -105,6 +155,22 @@ public interface UtenzeApi {
     List<ProfiloErogatore> elencoOperatoriAttiviPerMisura(long misuraId);
 
     /**
+     * Elenca gli operatori attivi compatibili con la misura che operano in uno dei comuni indicati,
+     * più i centri PICUS quando richiesto.
+     *
+     * @param misuraId identificativo della misura di Catalogo
+     * @param comuni codici canonici dei comuni ammessi
+     * @param includiCentriPicus include i centri PICUS indipendentemente dal comune
+     * @return profili compatibili, eventualmente nessuno
+     */
+    default List<ProfiloErogatore> elencoOperatoriAttiviPerMisura(
+            long misuraId, Set<String> comuni, boolean includiCentriPicus) {
+        return elencoOperatoriAttiviPerMisura(misuraId).stream()
+                .filter(p -> comuni.contains(p.comuneCodice()) || (includiCentriPicus && p.centroPicus()))
+                .toList();
+    }
+
+    /**
      * Identità di chi esegue un caso d'uso. Il server la ricava dall'autenticazione o dalla sessione
      * verificata. Il client può identificare una risorsa, mentre l'attore è stabilito dal server.
      *
@@ -122,6 +188,15 @@ public interface UtenzeApi {
      * @param stato stato corrente dell'utenza
      */
     record AccountSintetico(UUID id, String nomeVisualizzato, RuoloUtente ruolo, StatoUtenza stato) {}
+
+    /**
+     * Anagrafica visibile alla sola OPT titolare nella propria area di lavoro.
+     * @param email indirizzo istituzionale di accesso
+     * @param codiceStruttura identificativo dell'organizzazione
+     * @param comuneCodice comune della sede
+     * @param codiceFiscale codice fiscale dell'organizzazione, se registrato
+     */
+    record ProfiloOrganizzazione(String email, String codiceStruttura, String comuneCodice, String codiceFiscale) {}
 
     /**
      * Dati di un account per le operazioni amministrative del Banco.

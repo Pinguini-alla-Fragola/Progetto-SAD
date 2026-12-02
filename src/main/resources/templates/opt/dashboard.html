@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="it" xmlns:th="http://www.thymeleaf.org">
 <head>
+    <script src="/js/avvio-area.js"></script>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Area Organizzazione partner · PICUS</title>
@@ -10,8 +11,11 @@
     <script src="/js/notifiche-comunicazioni.js" type="module"></script>
     <script src="/js/comunicazioni.js" type="module"></script>
     <link rel="stylesheet" href="/css/integrazione-ui.css">
+    <link rel="stylesheet" th:href="@{/css/anteprime-ui.css}" href="/css/anteprime-ui.css">
+    <link rel="stylesheet" href="/css/scrivania.css">
+    <script src="/js/scelte.js" type="module"></script>
 </head>
-<body data-area="opt" th:attr="data-utente=${utente.id}">
+<body data-area="opt" th:attr="data-utente=${utente.id},data-skeleton=${skeleton ? 'true' : null}">
 <a th:replace="~{fragments/layout :: skip}" href="#contenuto">Vai al contenuto</a>
 <header class="picus-navbar workspace-navbar">
     <div class="nav-inner">
@@ -26,24 +30,33 @@
 <button class="sidebar-backdrop" type="button" aria-label="Chiudi menu di navigazione" tabindex="-1" hidden></button>
 <main id="contenuto" class="picus-container area" tabindex="-1">
     <nav class="area-nav" id="workspace-sidebar" aria-label="Sezioni dell’area di lavoro">
-        <a href="#richieste"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#requests"></use></svg><span>Richieste</span></a>
-        <a href="#offerta"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#book"></use></svg><span>Offerta</span></a>
-        <a href="#comunicazioni"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#mail"></use></svg><span>Comunicazioni</span></a>
-        <a href="#monitoraggio"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#chart"></use></svg><span>Monitoraggio</span></a>
+        <p class="workspace-mobile-role">Area organizzazione partner</p>
+        <th:block th:replace="~{fragments/layout :: vociMenu('opt', '')}"></th:block>
     </nav>
+    <script src="/js/avvio-menu.js"></script>
     <div class="area-content">
         <header class="area-intro"><h1 id="workspace-title">Richieste</h1></header>
         <p id="area-esito" class="picus-esito" role="status"></p>
         <section class="area-panel" id="richieste" tabindex="-1" aria-label="Richieste">
             <div class="workspace-tabs" data-tabs><div class="tab-list" role="tablist" aria-label="Richieste organizzazione">
-                <button type="button" role="tab" id="richieste-tab-mie" aria-controls="richieste-view-mie" aria-selected="true" tabindex="0">Richieste inviate</button>
-                <button type="button" role="tab" id="richieste-tab-assegnazioni" aria-controls="richieste-view-assegnazioni" aria-selected="false" tabindex="-1">Richieste di disponibilità</button>
+                <button type="button" role="tab" id="richieste-tab-mie" aria-controls="richieste-view-mie" aria-selected="true" tabindex="0" data-vista="mie">Richieste inviate</button>
+                <button type="button" role="tab" id="richieste-tab-assegnazioni" aria-controls="richieste-view-assegnazioni" aria-describedby="attesa-disponibilita" aria-selected="false" tabindex="-1" data-vista="assegnazioni">
+                    Richieste di disponibilità <span class="contatore-notifiche" id="contatore-disponibilita" aria-hidden="true" hidden></span>
+                </button>
+                <button type="button" role="tab" id="richieste-tab-avvisi" aria-controls="richieste-view-avvisi" aria-selected="false" tabindex="-1" data-vista="avvisi">Avvisi <span class="contatore-notifiche" id="contatore-avvisi" hidden></span></button>
             </div>
+                <span class="sr-only" id="attesa-disponibilita" role="status"></span>
                 <div role="tabpanel" id="richieste-view-mie" aria-labelledby="richieste-tab-mie" tabindex="0">
-                    <div class="panel-heading"><h2 class="picus-card-title">Richieste dell’organizzazione</h2><div class="picus-actions"><button class="btn btn-secondary btn-sm" type="button" data-aggiorna="richieste">Aggiorna elenco</button><a class="btn btn-primary" href="/richieste/nuova">Nuova richiesta</a></div></div><div class="picus-list" id="richieste-mie" aria-live="polite"></div>
+                    <header class="vista-testata"><h2>Richieste inviate <span class="vista-conteggio" data-conteggio="richieste-mie"></span></h2><div class="picus-actions"><button class="btn btn-ghost btn-sm btn-aggiorna" type="button" data-aggiorna="richieste" aria-label="Aggiorna richieste" title="Aggiorna richieste"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#refresh"></use></svg></button><a class="btn btn-primary" href="/richieste/nuova">Nuova richiesta</a></div></header><div class="picus-list" id="richieste-mie" data-list-name="richiesta" data-list-name-plural="richieste" aria-live="polite"></div>
                 </div>
                 <div role="tabpanel" id="richieste-view-assegnazioni" aria-labelledby="richieste-tab-assegnazioni" tabindex="0" hidden>
-                    <div class="panel-heading"><h2 class="sr-only">Richieste di disponibilità</h2><button class="btn btn-secondary btn-sm" type="button" data-aggiorna="avvisi">Aggiorna contatti</button></div><div class="picus-list" id="assegnazioni" aria-live="polite"></div>
+                    <header class="vista-testata"><h2>Richieste di disponibilità <span class="vista-conteggio" data-conteggio="assegnazioni"></span></h2><div class="picus-actions"><button class="btn btn-ghost btn-sm btn-aggiorna" type="button" data-aggiorna="avvisi" aria-label="Aggiorna contatti" title="Aggiorna contatti"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#refresh"></use></svg></button></div></header>
+                    <p id="stato-disponibilita" class="picus-meta" role="status"></p>
+                    <div class="picus-list" id="assegnazioni" data-list-name="richiesta" data-list-name-plural="richieste"></div>
+                </div>
+                <div role="tabpanel" id="richieste-view-avvisi" aria-labelledby="richieste-tab-avvisi" tabindex="0" hidden>
+                    <header class="vista-testata"><h2>Avvisi di annullamento <span class="vista-conteggio" data-conteggio="avvisi-annullamento"></span></h2><div class="picus-actions"><button class="btn btn-ghost btn-sm btn-aggiorna" type="button" data-aggiorna="annullamenti" aria-label="Aggiorna avvisi" title="Aggiorna avvisi"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#refresh"></use></svg></button></div></header>
+                    <div class="picus-list" id="avvisi-annullamento" aria-live="polite"></div>
                 </div>
             </div>
         </section>
@@ -53,18 +66,39 @@
                 <button type="button" role="tab" id="offerta-tab-modifica" aria-controls="offerta-view-modifica" aria-selected="false" tabindex="-1">Dichiara misure</button>
             </div>
                 <div role="tabpanel" id="offerta-view-attuale" aria-labelledby="offerta-tab-attuale" tabindex="0">
-                    <h2 class="picus-card-title">Misure dichiarate</h2><div class="picus-list" id="offerta-opt" aria-live="polite" data-funzione-inattiva></div>
+                    <div id="offerta-opt-elenco">
+                        <header class="vista-testata"><h2 id="offerta-opt-titolo" tabindex="-1">Misure dichiarate <span class="vista-conteggio" data-conteggio="offerta-opt"></span></h2><div class="picus-actions"><button class="btn btn-ghost btn-sm btn-aggiorna" type="button" id="offerta-opt-aggiorna" aria-label="Aggiorna offerta" title="Aggiorna offerta"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#refresh"></use></svg></button></div></header>
+                        <p class="picus-esito" id="offerta-opt-esito" role="status"></p>
+                        <div class="picus-list" id="offerta-opt" aria-live="polite"></div>
+                    </div>
+                    <section class="offer-availability" id="offerta-opt-disponibilita" aria-labelledby="offerta-opt-disponibilita-titolo" hidden>
+                        <button class="btn btn-secondary btn-sm" type="button" id="offerta-opt-indietro">Torna alle misure dichiarate</button>
+                        <h2 class="picus-card-title" id="offerta-opt-disponibilita-titolo" tabindex="-1">Disponibilità</h2>
+                        <div id="offerta-opt-disponibilita-contenuto"></div>
+                    </section>
+                    <template id="anteprima-calendario-offerta">
+                        <section th:replace="~{fragments/anteprime :: calendarioOpt}"></section>
+                    </template>
                 </div>
                 <div role="tabpanel" id="offerta-view-modifica" aria-labelledby="offerta-tab-modifica" tabindex="0" hidden>
-                    <h2 class="sr-only">Dichiara le misure erogate</h2><form id="dichiara-offerta" class="picus-form form-layout" data-form-anteprima><fieldset class="campi-inattivi" disabled>
-                    <fieldset class="form-section"><legend>Misure erogate</legend><div class="form-section-content"><fieldset class="campo-scelte" data-misure ><legend class="sr-only">Misure</legend><div class="picus-choices"></div></fieldset></div></fieldset><fieldset class="form-section"><legend>Erogazione</legend><div class="form-section-content"><label class="picus-check"><input name="professionista" type="checkbox" > Tramite professionista</label></div></fieldset>
-                    <div class="form-submit"><span class="azione-inattiva" data-funzione-inattiva><button class="btn btn-primary" type="submit">Salva offerta</button></span><p class="picus-esito" role="status"></p></div>
-                </fieldset></form>
+                    <header class="vista-testata"><h2>Dichiara una misura</h2></header>
+                    <form id="dichiara-offerta" class="picus-form" novalidate><fieldset class="campi-form modulo modulo-messaggio" disabled>
+                        <fieldset class="modulo-riquadro"><legend>Quale misura offrite?</legend>
+                            <div class="campo"><label class="sr-only" for="offerta-misura">Misura</label><select id="offerta-misura" class="form-control" name="misuraId" required data-scelte="schede"></select></div>
+                        </fieldset>
+                        <fieldset class="modulo-riquadro"><legend>Chi la eroga?</legend>
+                            <div class="campo"><label class="sr-only" for="offerta-modalita">Erogazione</label><select id="offerta-modalita" class="form-control" name="tramiteProfessionista" required data-scelte="schede">
+                                <option value="false" data-descrizione="Con il vostro personale">La vostra organizzazione</option>
+                                <option value="true" data-descrizione="Con una persona incaricata da voi">Un professionista esterno</option>
+                            </select></div>
+                        </fieldset>
+                        <div class="form-submit"><button class="btn btn-primary" type="submit">Salva nell’offerta</button><p class="picus-esito" role="status"></p></div>
+                    </fieldset></form>
                 </div>
             </div>
         </section>
         <section class="area-panel" id="comunicazioni" tabindex="-1" aria-label="Comunicazioni">
-            <h2 class="sr-only">Comunicazioni ricevute</h2><div class="picus-list" id="messaggi" aria-live="polite"></div>
+            <header class="vista-testata"><h2>Ricevute <span class="vista-conteggio" data-conteggio="messaggi"></span></h2><div class="picus-actions"></div></header><div class="picus-list" id="messaggi" aria-live="polite"></div>
         </section>
         <section class="area-panel" id="monitoraggio" tabindex="-1" aria-label="Monitoraggio">
             <div class="workspace-tabs" data-tabs><div class="tab-list" role="tablist" aria-label="Conteggi trimestrali">
@@ -72,7 +106,7 @@
                 <button type="button" role="tab" id="conteggi-tab-inviati" aria-controls="conteggi-view-inviati" aria-selected="false" tabindex="-1">Invii registrati</button>
             </div>
                 <div role="tabpanel" id="conteggi-view-compila" aria-labelledby="conteggi-tab-compila" tabindex="0">
-                    <h2 class="picus-card-title">Conteggi trimestrali</h2><form id="conteggi" class="picus-form form-layout">
+                    <header class="vista-testata"><h2>Compila i conteggi</h2><div class="picus-actions"></div></header><form id="conteggi" class="picus-form form-layout">
                     <fieldset class="form-section"><legend>Periodo</legend><div class="form-section-content"><div class="picus-fields fields-period">
                         <label class="campo ">Anno<input class="form-control" name="anno" type="number" required min="2000" max="2100" data-anno></label>
                         <label class="campo ">Trimestre<select class="form-control" name="trimestre" required ><option value="1">1º trimestre</option><option value="2">2º trimestre</option><option value="3">3º trimestre</option><option value="4">4º trimestre</option></select></label>
@@ -83,25 +117,27 @@
                 </form>
                 </div>
                 <div role="tabpanel" id="conteggi-view-inviati" aria-labelledby="conteggi-tab-inviati" tabindex="0" hidden>
-                    <h2 class="sr-only">Invii registrati</h2><form id="filtro-conteggi-opt" class="picus-form form-layout">
-                    <div class="picus-fields fields-period">
-                        <label class="campo ">Anno inizio<input class="form-control" name="anno" type="number" required min="2000" max="2100" data-anno></label>
-                        <label class="campo ">Trimestre inizio<select class="form-control" name="trimestre" required ><option value="1">1º trimestre</option><option value="2">2º trimestre</option><option value="3">3º trimestre</option><option value="4">4º trimestre</option></select></label>
-                        <label class="campo ">Anno fine (opz.)<input class="form-control" name="annoFine" type="number" min="2000" max="2100"></label>
-                        <label class="campo ">Trimestre fine<select class="form-control" name="trimestreFine" ><option value="">Seleziona</option><option value="1">1º trimestre</option><option value="2">2º trimestre</option><option value="3">3º trimestre</option><option value="4">4º trimestre</option></select></label>
-                    </div>
-                    <p class="form-text">Per consultare un solo trimestre lascia vuoti entrambi i campi finali.</p>
-                    <div class="form-submit"><button class="btn btn-secondary btn-sm" type="submit">Consulta conteggi</button></div>
-                </form>
+                    <header class="vista-testata"><h2>Invii registrati</h2><div class="picus-actions"></div></header><form id="filtro-conteggi-opt" class="periodo">
+                        <fieldset class="periodo-gruppo"><legend>Da</legend><label class="campo">Trimestre<select class="form-control" name="trimestre" required><option value="1">1º trimestre</option><option value="2">2º trimestre</option><option value="3">3º trimestre</option><option value="4">4º trimestre</option></select></label>
+                        <label class="campo">Anno<input class="form-control" name="anno" type="number" required min="2000" max="2100" data-anno></label></fieldset>
+                        <fieldset class="periodo-gruppo"><legend>A <small>facoltativo</small></legend><label class="campo">Trimestre<select class="form-control" name="trimestreFine"><option value="">Nessuno</option><option value="1">1º trimestre</option><option value="2">2º trimestre</option><option value="3">3º trimestre</option><option value="4">4º trimestre</option></select></label>
+                        <label class="campo">Anno<input class="form-control" name="annoFine" type="number" min="2000" max="2100"></label></fieldset>
+                        <button class="btn btn-primary" type="submit">Mostra i conteggi</button>
+                    </form>
                 <p class="picus-esito" id="conteggi-lettura-esito" role="status"></p>
                 <button class="btn btn-secondary btn-sm" id="conteggi-riprova" type="button" aria-controls="conteggi-lista" hidden>Riprova la consultazione</button>
                 <p class="picus-meta conteggi-avvertenza" id="conteggi-avvertenza" role="status" hidden></p>
                 <div class="picus-list" id="conteggi-lista" aria-live="polite"></div>
+                <div id="rettifica-conteggi" hidden><div th:replace="~{fragments/anteprime :: rettificaTrimestrale}"></div></div>
                 </div>
             </div>
         </section>
+        <section class="area-panel" id="profilo" tabindex="-1" aria-label="Profilo" hidden>
+            <div th:replace="~{fragments/anteprime :: profiloOpt(${utente}, ${profiloOpt}, ${comuneProfiloOpt})}"></div>
+        </section>
     </div>
 </main>
+<script src="/js/prima-vista.js"></script>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>
 </html>

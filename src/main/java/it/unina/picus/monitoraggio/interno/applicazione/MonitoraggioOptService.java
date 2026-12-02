@@ -8,6 +8,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -15,6 +16,7 @@ import java.util.stream.Collectors;
 
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
@@ -23,7 +25,12 @@ import it.unina.picus.monitoraggio.api.DatiConteggiNonValidiException;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.ConteggioOpt;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.VoceMisura;
+import it.unina.picus.monitoraggio.interno.dominio.CategorieOptRendicontabili;
+import it.unina.picus.monitoraggio.interno.dominio.ConfigurazioneTrimestre;
+import it.unina.picus.monitoraggio.interno.dominio.ConfigurazioneTrimestreAssenteException;
 import it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoConteggi;
+import it.unina.picus.monitoraggio.interno.dominio.VersioneCategorie;
+import it.unina.picus.monitoraggio.interno.dominio.VoceCategoriaVersione;
 import it.unina.picus.monitoraggio.interno.persistenza.CategoriaMonitoraggioJpa;
 import it.unina.picus.monitoraggio.interno.persistenza.CategoriaMonitoraggioRepository;
 import it.unina.picus.monitoraggio.interno.persistenza.ConfigurazioneMonitoraggioJpa;
@@ -40,6 +47,7 @@ public class MonitoraggioOptService implements ConteggiOptApi, ConsultazioneCont
     private final ConteggioOptRepository conteggiRepo;
     private final CategoriaMonitoraggioRepository categorieRepo;
     private final ConfigurazioneMonitoraggioRepository configRepo;
+    private final CategorieOptRendicontabili categorieOpt;
     private final ConsultazioneCatalogoApi catalogo;
     private final UtenzeApi utenze;
     private final Clock clock;
@@ -48,12 +56,14 @@ public class MonitoraggioOptService implements ConteggiOptApi, ConsultazioneCont
             ConteggioOptRepository conteggiRepo,
             CategoriaMonitoraggioRepository categorieRepo,
             ConfigurazioneMonitoraggioRepository configRepo,
+            CategorieOptRendicontabili categorieOpt,
             ConsultazioneCatalogoApi catalogo,
             UtenzeApi utenze,
             Optional<Clock> clock) {
         this.conteggiRepo = conteggiRepo;
         this.categorieRepo = categorieRepo;
         this.configRepo = configRepo;
+        this.categorieOpt = Objects.requireNonNull(categorieOpt, "categorieOpt");
         this.catalogo = catalogo;
         this.utenze = utenze;
         this.clock = clock.orElse(Clock.systemUTC());
@@ -67,17 +77,26 @@ public class MonitoraggioOptService implements ConteggiOptApi, ConsultazioneCont
                 .toList();
     }
 
+    /** {@inheritDoc} */
     @Override
-    @Transactional
+    @Transactional(readOnly = true)
+    public List<CategoriaVoce> elencoCategoriePerTrimestre(Trimestre trimestre) {
+        validaTrimestre(trimestre);
+        return switch (categorieOpt.configurazioneOptPer(trimestre)) {
+            case ConfigurazioneTrimestre.Pubblicata pubblicata -> vociOrdinate(pubblicata.versione());
+            case ConfigurazioneTrimestre.LegacyProvvisoria legacy -> vociOrdinate(legacy.versione());
+            case ConfigurazioneTrimestre.NonConfigurata nonConfigurata -> nonConfigurata.transitorioSenzaPubblicazioni()
+                    ? elencoCategorieAttive()
+                    : List.of();
+        };
+    }
+
+    @Override
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void registraConteggiOpt(IdentitaAutenticata attore, Trimestre trimestre, List<VoceMisura> conteggi) {
         RegoleAccessoConteggi.verificaRegistrazione(attore);
 
-        if (trimestre == null) {
-            throw new DatiConteggiNonValidiException(
-                    "Trimestre obbligatorio.",
-                    Map.of("trimestre", "Seleziona anno e trimestre."));
-        }
-        ConteggiTrimestrali.validaPeriodo(trimestre, "anno", "trimestre");
+        validaTrimestre(trimestre);
 
         if (conteggi == null || conteggi.isEmpty()) {
             throw new DatiConteggiNonValidiException(
@@ -85,11 +104,13 @@ public class MonitoraggioOptService implements ConteggiOptApi, ConsultazioneCont
                     Map.of("voci", "Inserisci almeno una voce valida."));
         }
 
+        // La pubblicazione usa il lock esclusivo sulla stessa riga. I codici restano validi fino al commit.
+        var configurazione = configRepo.bloccaPerRegistrazione()
+                .orElseThrow(() -> new IllegalStateException("Configurazione del monitoraggio assente."));
+        Set<String> categorieAmmesse = codiciAmmessiPer(trimestre);
+
         Map<String, String> errori = new LinkedHashMap<>();
         Set<String> chiaviNelBatch = new HashSet<>();
-        Set<String> categorieAttive = categorieRepo.findByAttivaTrueOrderByCodiceAsc().stream()
-                .map(CategoriaMonitoraggioJpa::getCodice)
-                .collect(Collectors.toSet());
         Map<Long, Boolean> misureCache = new HashMap<>();
 
         for (int i = 0; i < conteggi.size(); i++) {
@@ -102,7 +123,7 @@ public class MonitoraggioOptService implements ConteggiOptApi, ConsultazioneCont
                 errori.put("misuraId", "La misura selezionata non è valida.");
             }
             String codiceVoce = item.voce() == null ? "" : item.voce().trim();
-            if (codiceVoce.isEmpty() || !categorieAttive.contains(codiceVoce)) {
+            if (codiceVoce.isEmpty() || !categorieAmmesse.contains(codiceVoce)) {
                 errori.put("voci[" + i + "].voce", "Voce del tracciato non valida o non attiva.");
             }
             if (item.valore() < 0) {
@@ -140,7 +161,7 @@ public class MonitoraggioOptService implements ConteggiOptApi, ConsultazioneCont
                 if (esistente.getValore() == item.valore()) {
                     continue;
                 }
-                verificaCorrezioneConsentita(adesso);
+                verificaCorrezioneConsentita(configurazione, adesso);
                 esistente.aggiornaValore(item.valore(), adesso);
                 conteggiRepo.save(esistente);
             }
@@ -172,13 +193,49 @@ public class MonitoraggioOptService implements ConteggiOptApi, ConsultazioneCont
         return ConteggiTrimestrali.cumula(righe);
     }
 
+    private static void validaTrimestre(Trimestre trimestre) {
+        if (trimestre == null) {
+            throw new DatiConteggiNonValidiException(
+                    "Trimestre obbligatorio.",
+                    Map.of("trimestre", "Seleziona anno e trimestre."));
+        }
+        ConteggiTrimestrali.validaPeriodo(trimestre, "anno", "trimestre");
+    }
+
+    private static List<CategoriaVoce> vociOrdinate(VersioneCategorie versione) {
+        return versione.voci().stream()
+                .sorted(Comparator.comparingInt(VoceCategoriaVersione::ordine).thenComparing(VoceCategoriaVersione::codice))
+                .map(v -> new CategoriaVoce(v.codice(), v.descrizione()))
+                .toList();
+    }
+
+    /**
+     * Codici ammessi dalla versione assegnata al trimestre (#246). Finché il Banco non ha pubblicato
+     * alcuna versione valgono le categorie attive; dopo la prima pubblicazione un trimestre non
+     * configurato rifiuta l'invio.
+     */
+    private Set<String> codiciAmmessiPer(Trimestre trimestre) {
+        return switch (categorieOpt.configurazioneOptPer(trimestre)) {
+            case ConfigurazioneTrimestre.Pubblicata pubblicata -> pubblicata.versione().codiciAmmessi();
+            case ConfigurazioneTrimestre.LegacyProvvisoria legacy -> legacy.versione().codiciAmmessi();
+            case ConfigurazioneTrimestre.NonConfigurata nonConfigurata -> {
+                if (!nonConfigurata.transitorioSenzaPubblicazioni()) {
+                    throw new ConfigurazioneTrimestreAssenteException(
+                            "Il Banco non ha ancora pubblicato le categorie TM-OPT-01 per il trimestre selezionato.");
+                }
+                yield categorieRepo.findByAttivaTrueOrderByCodiceAsc().stream()
+                        .map(CategoriaMonitoraggioJpa::getCodice)
+                        .collect(Collectors.toSet());
+            }
+        };
+    }
+
     private boolean misuraEsiste(long misuraId, Map<Long, Boolean> cache) {
         return cache.computeIfAbsent(misuraId, id -> catalogo.cercaMisura(id).isPresent());
     }
 
-    private void verificaCorrezioneConsentita(Instant adesso) {
-        ConfigurazioneMonitoraggioJpa config = configRepo.findById((short) 1).orElse(null);
-        if (config == null || !config.isCorrezioniAbilitate()) {
+    private static void verificaCorrezioneConsentita(ConfigurazioneMonitoraggioJpa config, Instant adesso) {
+        if (!config.isCorrezioniAbilitate()) {
             throw new IllegalStateException(
                     "I conteggi per questa voce risultano già registrati e le correzioni sono disattivate dal Banco.");
         }

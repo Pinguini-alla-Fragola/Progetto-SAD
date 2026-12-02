@@ -96,7 +96,19 @@ class ImportazioneOptCreazioneTest extends ImportazioneOptBlackBox {
                 .content("{\"token\":\"" + token + "\",\"nuovaPassword\":\"" + password + "\"}"));
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"063049", "63049", "napoli"})
+    void importaEAggiornaLaStessaOptConCodiciEquivalenti(String codiceComune) throws Exception {
+        Riga riga = nuovaRiga().conComune(codiceComune);
+        assertEsito("CREATA", importa(csv(riga)), 2);
+        assertEquals("napoli", optConCodice(riga.codice()).comuneCodice());
+
+        assertEsito("AGGIORNATA", importa(csv(riga.conNome("OPT aggiornata"))), 2);
+        assertEquals("napoli", optConCodice(riga.codice()).comuneCodice());
+    }
+
     // ------------------------------------------------------------------ CA-02
+
 
     static Stream<Arguments> fileNonValidi() {
         Riga riga = nuovaRiga();

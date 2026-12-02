@@ -24,6 +24,10 @@ import it.unina.picus.comunicazioni.interno.dominio.NuovoAllegato;
 import it.unina.picus.comunicazioni.interno.dominio.PaginaComunicazioni;
 import it.unina.picus.comunicazioni.interno.dominio.TipoAllegato;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.Tuple;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Root;
 
 /**
  * Salva e legge le comunicazioni, i destinatari e gli allegati nel database condiviso del monolite. Gli elenchi
@@ -34,9 +38,6 @@ import jakarta.persistence.EntityManager;
 @Transactional
 class ArchivioComunicazioniJpa implements ArchivioComunicazioni {
 
-    /** Ordine stabile: a parità di istante decide l'identificativo, così una pagina non ripete né salta righe. */
-    private static final String ORDINE = " order by c.inviataIl desc, c.id";
-
     private final EntityManager entityManager;
 
     ArchivioComunicazioniJpa(EntityManager entityManager) {
@@ -46,7 +47,8 @@ class ArchivioComunicazioniJpa implements ArchivioComunicazioni {
     @Override
     public void registra(NuovaComunicazione comunicazione) {
         entityManager.persist(new ComunicazioneJpa(comunicazione.id(), comunicazione.mittenteId(),
-                comunicazione.titolo(), comunicazione.contenuto(), comunicazione.tipo(), comunicazione.inviataIl()));
+                comunicazione.titolo(), comunicazione.contenuto(), comunicazione.tipo(), comunicazione.inviataIl(),
+                comunicazione.genere()));
         for (UUID destinatario : comunicazione.destinatari()) {
             entityManager.persist(new DestinatarioComunicazioneJpa(comunicazione.id(), destinatario));
         }
@@ -68,37 +70,54 @@ class ArchivioComunicazioniJpa implements ArchivioComunicazioni {
     @Override
     @Transactional(readOnly = true)
     public PaginaComunicazioni elencoInviate(FiltroComunicazioni filtro) {
-        CondizioniElenco condizioni = CondizioniElenco.perInviate(filtro);
-        List<ComunicazioneJpa> comunicazioni = condizioni.parametri(entityManager.createQuery(
-                "select c " + condizioni.daDove() + ORDINE, ComunicazioneJpa.class))
-                .setFirstResult(filtro.primo()).setMaxResults(FiltroComunicazioni.DIMENSIONE_PAGINA)
-                .getResultList();
-        return pagina(filtro, componi(comunicazioni, Map.of()), condizioni);
+        CriteriaBuilder criteri = entityManager.getCriteriaBuilder();
+        CondizioniElenco condizioni = new CondizioniElenco(criteri, filtro);
+        CriteriaQuery<ComunicazioneJpa> elenco = criteri.createQuery(ComunicazioneJpa.class);
+        Root<ComunicazioneJpa> comunicazione = condizioni.perInviate(elenco);
+        List<ComunicazioneJpa> comunicazioni = leggiPagina(elenco.select(comunicazione), comunicazione, filtro);
+
+        CriteriaQuery<Long> conteggio = criteri.createQuery(Long.class);
+        Root<ComunicazioneJpa> daContare = condizioni.perInviate(conteggio);
+        return pagina(filtro, componi(comunicazioni, Map.of()), conteggio.select(criteri.count(daContare)));
     }
 
     @Override
     @Transactional(readOnly = true)
     public PaginaComunicazioni elencoRicevute(UUID destinatarioId, FiltroComunicazioni filtro) {
-        CondizioniElenco condizioni = CondizioniElenco.perRicevute(destinatarioId, filtro);
-        List<Object[]> righe = condizioni.parametri(entityManager.createQuery(
-                "select c, d.confermataIl " + condizioni.daDove() + ORDINE, Object[].class))
-                .setFirstResult(filtro.primo()).setMaxResults(FiltroComunicazioni.DIMENSIONE_PAGINA)
-                .getResultList();
+        CriteriaBuilder criteri = entityManager.getCriteriaBuilder();
+        CondizioniElenco condizioni = new CondizioniElenco(criteri, filtro);
+        CriteriaQuery<Tuple> elenco = criteri.createTupleQuery();
+        Root<DestinatarioComunicazioneJpa> destinatario = elenco.from(DestinatarioComunicazioneJpa.class);
+        Root<ComunicazioneJpa> ricevuta = condizioni.perRicevute(elenco, destinatario, destinatarioId);
+        var confermataIl = destinatario.<Instant>get("confermataIl");
+        List<Tuple> righe = leggiPagina(elenco.select(criteri.tuple(ricevuta, confermataIl)), ricevuta, filtro);
         List<ComunicazioneJpa> comunicazioni = new ArrayList<>();
         Map<UUID, Instant> conferme = new HashMap<>();
-        for (Object[] riga : righe) {
-            ComunicazioneJpa comunicazione = (ComunicazioneJpa) riga[0];
+        for (Tuple riga : righe) {
+            ComunicazioneJpa comunicazione = riga.get(ricevuta);
             comunicazioni.add(comunicazione);
-            conferme.put(comunicazione.getId(), (Instant) riga[1]);
+            conferme.put(comunicazione.getId(), riga.get(confermataIl));
         }
-        return pagina(filtro, componi(comunicazioni, conferme), condizioni);
+
+        CriteriaQuery<Long> conteggio = criteri.createQuery(Long.class);
+        Root<DestinatarioComunicazioneJpa> destinatarioConteggio = conteggio.from(DestinatarioComunicazioneJpa.class);
+        Root<ComunicazioneJpa> daContare = condizioni.perRicevute(conteggio, destinatarioConteggio, destinatarioId);
+        return pagina(filtro, componi(comunicazioni, conferme), conteggio.select(criteri.count(daContare)));
+    }
+
+    /** A parità di istante ordina per identificativo, per mantenere lo stesso ordine tra le pagine. */
+    private <T> List<T> leggiPagina(CriteriaQuery<T> elenco, Root<ComunicazioneJpa> comunicazione,
+            FiltroComunicazioni filtro) {
+        CriteriaBuilder criteri = entityManager.getCriteriaBuilder();
+        elenco.orderBy(criteri.desc(comunicazione.get("inviataIl")), criteri.asc(comunicazione.get("id")));
+        return entityManager.createQuery(elenco)
+                .setFirstResult(filtro.primo()).setMaxResults(FiltroComunicazioni.DIMENSIONE_PAGINA).getResultList();
     }
 
     /** Il totale serve alla pagina per sapere se ci sono altre comunicazioni oltre quelle mostrate. */
     private PaginaComunicazioni pagina(FiltroComunicazioni filtro, List<ComunicazioneSalvata> elementi,
-            CondizioniElenco condizioni) {
-        long totale = condizioni.parametri(entityManager.createQuery(
-                "select count(c) " + condizioni.daDove(), Long.class)).getSingleResult();
+            CriteriaQuery<Long> conteggio) {
+        long totale = entityManager.createQuery(conteggio).getSingleResult();
         return new PaginaComunicazioni(elementi, filtro.pagina(), FiltroComunicazioni.DIMENSIONE_PAGINA, totale);
     }
 

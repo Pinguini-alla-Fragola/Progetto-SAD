@@ -47,6 +47,11 @@ public class RichiestaJpa {
     @Column(columnDefinition = "text")
     private String motivoAnnullamento;
 
+    /** Stato in cui si trovava la pratica quando è stata annullata; assente per gli annullamenti precedenti. */
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private StatoRichiesta statoPrimaAnnullamento;
+
     @Embedded
     private AccordoJpa accordo;
 
@@ -64,7 +69,8 @@ public class RichiestaJpa {
     RichiestaDiMisura aDominio() {
         return new RichiestaDiMisura(id, titolareId, misuraId, tipoDestinatario,
                 comuneCodice, description, inviataIl, stato, erogatoreId,
-                accordo == null ? null : accordo.aDto(), riferimentoInvio, erogatoreAmbito, motivoAnnullamento);
+                accordo == null ? null : accordo.aDto(), riferimentoInvio, erogatoreAmbito, motivoAnnullamento,
+                statoPrimaAnnullamento);
     }
 
     /** {@return identificativo della richiesta} */
@@ -87,11 +93,16 @@ public class RichiestaJpa {
         return tipoDestinatario;
     }
 
+    StatoRichiesta getStato() {
+        return stato;
+    }
+
     void aggiorna(RichiestaDiMisura richiesta) {
         stato = richiesta.stato();
         erogatoreId = richiesta.erogatoreId();
         erogatoreAmbito = richiesta.erogatoreAmbito();
         accordo = AccordoJpa.daDto(richiesta.accordo());
         motivoAnnullamento = richiesta.motivoAnnullamento();
+        statoPrimaAnnullamento = richiesta.statoPrimaAnnullamento();
     }
 }

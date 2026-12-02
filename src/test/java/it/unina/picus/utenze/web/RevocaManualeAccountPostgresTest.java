@@ -402,7 +402,7 @@ class RevocaManualeAccountPostgresTest extends IntegrazionePostgresBase {
             .andReturn();
         @SuppressWarnings("unchecked")
         List<AccountAmministrativo> elenco =
-            (List<AccountAmministrativo>) pagina.getModelAndView().getModel().get("operatoriElenco");
+            (List<AccountAmministrativo>) pagina.getModelAndView().getModel().get("accountElenco");
         AccountAmministrativo voce = elenco.stream()
             .filter(a -> a.id().equals(operatore.id()))
             .findFirst()

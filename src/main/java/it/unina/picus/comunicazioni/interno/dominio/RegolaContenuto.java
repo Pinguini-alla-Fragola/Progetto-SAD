@@ -1,6 +1,6 @@
 package it.unina.picus.comunicazioni.interno.dominio;
 
-/** Controlla oggetto e testo: l'oggetto è facoltativo, il testo è obbligatorio. */
+/** Controlla oggetto, testo e genere: l'oggetto è facoltativo, il testo è obbligatorio. */
 public final class RegolaContenuto implements RegolaComunicazione {
 
     static final int LUNGHEZZA_MAX_TITOLO = 150;
@@ -17,6 +17,9 @@ public final class RegolaContenuto implements RegolaComunicazione {
         } else if (bozza.contenuto().length() > LUNGHEZZA_MAX_CONTENUTO) {
             errori.aggiungi(CampoComunicazione.CONTENUTO,
                     "Il testo può avere al massimo " + LUNGHEZZA_MAX_CONTENUTO + " caratteri");
+        }
+        if (bozza.genere() == null) {
+            errori.aggiungi(CampoComunicazione.GENERE, "Scegli se inviare una comunicazione o un promemoria");
         }
     }
 }

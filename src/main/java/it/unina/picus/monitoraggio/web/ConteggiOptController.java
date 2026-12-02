@@ -39,9 +39,18 @@ class ConteggiOptController {
         this.consultazione = consultazione;
     }
 
+    /** Legge le categorie del periodo o l'elenco attivo per i chiamanti senza periodo. */
     @GetMapping("/categorie")
-    List<CategoriaVoce> categorieAttive() {
-        return monitoraggio.elencoCategorieAttive();
+    List<CategoriaVoce> categorieAttive(
+            @RequestParam(required = false) Integer anno,
+            @RequestParam(required = false) Integer trimestre) {
+        if ((anno == null) != (trimestre == null)) {
+            throw new DatiConteggiNonValidiException("Indica sia l'anno sia il trimestre.",
+                    anno == null ? Map.of("anno", "Indica l'anno.") : Map.of("trimestre", "Indica il trimestre."));
+        }
+        return anno == null
+                ? monitoraggio.elencoCategorieAttive()
+                : monitoraggio.elencoCategoriePerTrimestre(new Trimestre(anno, trimestre));
     }
 
     @PostMapping(value = "/conteggi-opt", consumes = MediaType.APPLICATION_JSON_VALUE)

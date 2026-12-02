@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="it" xmlns:th="http://www.thymeleaf.org">
 <head>
+    <script src="/js/avvio-area.js"></script>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Area Banco · PICUS</title>
@@ -10,9 +11,15 @@
     <script src="/js/schede-banco.js" type="module"></script>
     <script src="/js/operatori.js" type="module"></script>
     <link rel="stylesheet" href="/css/integrazione-ui.css">
+    <link rel="stylesheet" th:href="@{/css/anteprime-ui.css}" href="/css/anteprime-ui.css">
+    <link rel="stylesheet" href="/css/scrivania.css">
     <script src="/js/comunicazioni.js" type="module"></script>
+    <script src="/js/scelte.js" type="module"></script>
+    <script src="/js/campo-comune.js" type="module"></script>
+    <script src="/js/ricerca-scelte.js" type="module"></script>
+    <script src="/js/area-banco.js" type="module"></script>
 </head>
-<body data-area="banco" th:attr="data-utente=${utente.id}">
+<body data-area="banco" th:attr="data-utente=${utente.id},data-skeleton=${skeleton ? 'true' : null}">
 <a th:replace="~{fragments/layout :: skip}" href="#contenuto">Vai al contenuto</a>
 <header class="picus-navbar workspace-navbar">
     <div class="nav-inner">
@@ -27,25 +34,61 @@
 <button class="sidebar-backdrop" type="button" aria-label="Chiudi menu di navigazione" tabindex="-1" hidden></button>
 <main id="contenuto" class="picus-container area" tabindex="-1">
     <nav class="area-nav" id="workspace-sidebar" aria-label="Sezioni dell’area di lavoro">
-        <a href="#richieste"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#requests"></use></svg><span>Richieste</span></a>
-        <a href="#utenze"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#people"></use></svg><span>Utenze</span></a>
-        <a href="#catalogo"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#book"></use></svg><span>Catalogo</span></a>
-        <a href="#comunicazioni"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#mail"></use></svg><span>Comunicazioni</span></a>
-        <a href="#rendicontazione"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#chart"></use></svg><span>Monitoraggio</span></a>
+        <p class="workspace-mobile-role">Area Banco</p>
+        <th:block th:replace="~{fragments/layout :: vociMenu('banco', '')}"></th:block>
     </nav>
+    <script src="/js/avvio-menu.js"></script>
     <div class="area-content">
         <header class="area-intro"><h1 id="workspace-title">Richieste</h1></header>
         <p id="area-esito" class="picus-esito" role="status"></p>
+        <section class="area-panel" id="panoramica" tabindex="-1" aria-label="Panoramica">
+            <div class="panoramica">
+                <section class="pan-flusso" aria-label="Richieste in corso per stato">
+                    <div id="pan-stati" class="pan-stati" aria-live="polite"></div>
+                </section>
+                <section class="pan-riquadro pan-principale" aria-labelledby="pan-attesa">
+                    <header><h2 id="pan-attesa">In attesa da più tempo</h2><a href="#richieste" data-vai>Tutta la coda</a></header>
+                    <ol id="pan-lista" class="pan-lista"></ol>
+                </section>
+                <section class="pan-riquadro" aria-labelledby="pan-account">
+                    <header><h2 id="pan-account">Account</h2><a href="#utenze" data-vai>Utenze</a></header>
+                    <dl id="pan-utenze" class="pan-numeri"></dl>
+                </section>
+                <section class="pan-riquadro pan-principale" aria-labelledby="pan-ricezioni">
+                    <header><h2 id="pan-ricezioni">Comunicazioni confermate</h2><a href="#comunicazioni" data-vai>Comunicazioni</a></header>
+                    <div id="pan-comunicazioni"></div>
+                </section>
+                <section class="pan-riquadro anteprima" data-funzione-inattiva aria-labelledby="comunicazioni-metriche-titolo">
+                    <header><h2 id="comunicazioni-metriche-titolo">Aperture email</h2><span class="badge-anteprima">In arrivo</span></header>
+                    <div class="pan-filtri">
+                        <label class="campo">Dal<input class="form-control" disabled type="date"></label>
+                        <label class="campo">Al<input class="form-control" disabled type="date"></label>
+                        <label class="campo campo-esteso">Tipologia<select class="form-control" disabled>
+                            <option>Tutte le tipologie</option>
+                            <option>Avvisi di comunicazione</option>
+                        </select></label>
+                        <button class="btn btn-secondary btn-sm campo-esteso" type="button" disabled>Consulta le stime</button>
+                    </div>
+                </section>
+            </div>
+        </section>
         <section class="area-panel" id="richieste" tabindex="-1" aria-label="Richieste">
             <div class="workspace-tabs" data-tabs><div class="tab-list" role="tablist" aria-label="Richieste">
-                <button type="button" role="tab" id="richieste-tab-coda" aria-controls="richieste-view-coda" aria-selected="true" tabindex="0">Coda</button>
-                <button type="button" role="tab" id="richieste-tab-archivio" aria-controls="richieste-view-archivio" aria-selected="false" tabindex="-1">Archivio</button>
+                <button type="button" role="tab" id="richieste-tab-coda" aria-controls="richieste-view-coda" aria-selected="true" tabindex="0" data-vista="coda">Coda</button>
+                <button type="button" role="tab" id="richieste-tab-archivio" aria-controls="richieste-view-archivio" aria-selected="false" tabindex="-1" data-vista="archivio">Archivio</button>
+                <button type="button" role="tab" id="richieste-tab-avvisi" aria-controls="richieste-view-avvisi" aria-selected="false" tabindex="-1" data-vista="avvisi">Avvisi <span class="contatore-notifiche" id="contatore-avvisi" hidden></span></button>
             </div>
                 <div role="tabpanel" id="richieste-view-coda" aria-labelledby="richieste-tab-coda" tabindex="0">
-                    <div class="panel-heading"><h2 class="picus-card-title">Coda delle richieste</h2><button class="btn btn-secondary btn-sm" type="button" data-aggiorna="richieste">Aggiorna coda</button></div><div class="picus-list" id="coda" aria-live="polite"></div>
+                    <header class="vista-testata"><h2>Coda <span class="vista-conteggio" data-conteggio="coda"></span></h2><div class="picus-actions"><button class="btn btn-ghost btn-sm btn-aggiorna" type="button" data-aggiorna="richieste" aria-label="Aggiorna coda" title="Aggiorna coda"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#refresh"></use></svg></button></div></header>
+                    <div class="picus-list" id="coda" data-list-name="richiesta" data-list-name-plural="richieste" aria-live="polite"></div>
                 </div>
                 <div role="tabpanel" id="richieste-view-archivio" aria-labelledby="richieste-tab-archivio" tabindex="0" hidden>
-                    <h2 class="picus-card-title">Archivio degli esiti</h2><div class="picus-list" id="archivio" aria-live="polite" data-funzione-inattiva></div>
+                    <header class="vista-testata"><h2>Archivio degli esiti <span class="badge-anteprima">In arrivo</span></h2><div class="picus-actions"></div></header>
+                    <div th:replace="~{fragments/anteprime :: archivioEsiti}"></div>
+                </div>
+                <div role="tabpanel" id="richieste-view-avvisi" aria-labelledby="richieste-tab-avvisi" tabindex="0" hidden>
+                    <header class="vista-testata"><h2>Avvisi di annullamento <span class="vista-conteggio" data-conteggio="avvisi-annullamento"></span></h2><div class="picus-actions"><button class="btn btn-ghost btn-sm btn-aggiorna" type="button" data-aggiorna="annullamenti" aria-label="Aggiorna avvisi" title="Aggiorna avvisi"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#refresh"></use></svg></button></div></header>
+                    <div class="picus-list" id="avvisi-annullamento" aria-live="polite"></div>
                 </div>
             </div>
         </section>
@@ -57,86 +100,114 @@
                 <button type="button" role="tab" id="utenze-tab-csv" aria-controls="utenze-view-csv" aria-selected="false" tabindex="-1">Importa CSV</button>
             </div>
                 <div role="tabpanel" id="utenze-view-account" aria-labelledby="utenze-tab-account" tabindex="0">
-                    <h2 class="picus-card-title">Account registrati</h2><div class="picus-list" id="account" aria-live="polite">
-                    <article class="account-row" th:each="account : ${optElenco}"
-                             th:attr="data-id=${account.id},data-nome=${account.nomeVisualizzato},data-email=${account.email},data-riferimento=${account.riferimento},data-ruolo=${account.ruolo.name()},data-stato=${account.stato.name()}">
-                        <div class="account-identity"><strong th:text="${account.nomeVisualizzato}"></strong>
-                            <p class="picus-meta" th:text="${account.riferimento != null ? 'OPT · ' + account.riferimento : 'OPT'}">OPT</p></div>
+                    <header class="vista-testata"><h2 id="account-titolo" tabindex="-1">Account <span class="vista-conteggio" data-conteggio="account"></span></h2><div class="picus-actions"></div></header><div class="picus-list" id="account" aria-live="polite" th:fragment="elencoAccount">
+                    <article class="account-row" th:each="account : ${accountElenco}"
+                             th:with="comune=${account.comuneCodice == null ? null : (nomiComuni[account.comuneCodice] ?: account.comuneCodice)},opt=${account.ruolo.name() == 'OPT'}"
+                             th:attr="data-id=${account.id},data-nome=${account.nomeVisualizzato},data-email=${account.email},data-comune=${comune},data-riferimento=${account.riferimento},data-ruolo=${account.ruolo.name()},data-stato=${account.stato.name()}">
+                        <div class="account-identity"><button type="button" class="riga-apri" data-dettaglio-account aria-haspopup="dialog" aria-controls="account-dettaglio" th:text="${account.nomeVisualizzato}"></button>
+                            <p class="picus-meta" th:text="${opt ? 'OPT' : 'Operatore'}">OPT</p></div>
                         <div class="account-cell"><span class="cell-label">Email</span><span th:text="${account.email ?: '—'}">—</span></div>
-                        <div class="account-cell"><span class="cell-label">Comune</span><span th:text="${account.comuneCodice ?: '—'}">—</span></div>
+                        <div class="account-cell"><span class="cell-label">Comune</span><span th:text="${comune ?: '—'}">—</span></div>
                         <div class="account-cell"><span class="cell-label">Stato</span>
                             <span class="status-label"
                                   th:text="${account.stato.name() == 'ATTIVO' ? 'Attivo' : (account.stato.name() == 'IN_ATTESA_DI_ATTIVAZIONE' ? 'In attesa di attivazione' : 'Revocato')}">Attivo</span>
                         </div>
                         <div class="picus-actions">
-                            <button type="button" class="btn btn-secondary btn-sm"
+                            <button type="button" class="btn btn-ghost btn-sm"
                                     data-reinvia-invito
                                     th:if="${account.stato.name() == 'IN_ATTESA_DI_ATTIVAZIONE'}">Reinvia invito</button>
-                            <button type="button" class="btn btn-danger btn-sm"
-                                    data-revoca-opt
-                                    th:disabled="${account.stato.name() == 'REVOCATO'}"
-                                    th:text="${account.stato.name() == 'REVOCATO' ? 'Revocato' : 'Revoca'}">Revoca</button>
-                        </div>
-                    </article>
-                    <article class="account-row" th:each="account : ${operatoriElenco}"
-                             th:attr="data-id=${account.id},data-nome=${account.nomeVisualizzato},data-email=${account.email},data-riferimento=${account.riferimento},data-ruolo=${account.ruolo.name()},data-stato=${account.stato.name()}">
-                        <div class="account-identity"><strong th:text="${account.nomeVisualizzato}"></strong>
-                            <p class="picus-meta" th:text="${account.riferimento != null ? 'Operatore · ' + account.riferimento : 'Operatore'}">Operatore</p></div>
-                        <div class="account-cell"><span class="cell-label">Email</span><span th:text="${account.email ?: '—'}">—</span></div>
-                        <div class="account-cell"><span class="cell-label">Comune</span><span th:text="${account.comuneCodice ?: '—'}">—</span></div>
-                        <div class="account-cell"><span class="cell-label">Stato</span>
-                            <span class="status-label"
-                                  th:text="${account.stato.name() == 'ATTIVO' ? 'Attivo' : (account.stato.name() == 'IN_ATTESA_DI_ATTIVAZIONE' ? 'In attesa di attivazione' : 'Revocato')}">Attivo</span>
-                        </div>
-                        <div class="picus-actions">
-                            <button type="button" class="btn btn-secondary btn-sm"
-                                    data-reinvia-invito
-                                    th:if="${account.stato.name() == 'IN_ATTESA_DI_ATTIVAZIONE'}">Reinvia invito</button>
-                            <button type="button" class="btn btn-danger btn-sm"
-                                    data-revoca-operatore
-                                    th:disabled="${account.stato.name() == 'REVOCATO'}"
-                                    th:text="${account.stato.name() == 'REVOCATO' ? 'Revocato' : 'Revoca'}">Revoca</button>
+                            <button type="button" class="btn btn-ghost btn-ghost-danger btn-sm"
+                                    th:attr="data-revoca-opt=${opt ? '' : null},data-revoca-operatore=${opt ? null : ''}"
+                                    th:if="${account.stato.name() != 'REVOCATO'}">Revoca</button>
                         </div>
                     </article>
                 </div>
+                    <dialog class="picus-dialog account-detail scheda-laterale" id="account-dettaglio" aria-labelledby="account-dettaglio-nome">
+                        <div class="panel-heading">
+                            <h2 class="picus-card-title" id="account-dettaglio-nome" data-account-nome tabindex="-1" autofocus>Dettaglio account</h2>
+                            <form method="dialog"><button type="submit" class="btn btn-ghost btn-sm btn-icona" aria-label="Chiudi dettaglio"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#close"></use></svg></button></form>
+                        </div>
+                        <dl class="picus-dati">
+                            <dt>Ruolo</dt><dd data-account-ruolo></dd>
+                            <dt data-account-riferimento-label>Codice struttura</dt><dd data-account-riferimento></dd>
+                            <dt>Email di accesso</dt><dd data-account-email></dd>
+                            <dt>Comune</dt><dd data-account-comune></dd>
+                            <dt>Stato</dt><dd data-account-stato></dd>
+                        </dl>
+                        <div class="account-detail-actions" data-account-azioni hidden>
+                            <div data-account-modifica-email hidden>
+                                <button type="button" class="btn btn-secondary btn-sm" aria-describedby="account-email-stato" disabled>Modifica email</button>
+                                <span class="badge-anteprima" id="account-email-stato">In arrivo</span>
+                            </div>
+                            <div data-account-riattiva hidden>
+                                <button type="button" class="btn btn-secondary btn-sm" aria-describedby="account-riattiva-stato" disabled>Riattiva</button>
+                                <span class="badge-anteprima" id="account-riattiva-stato">In arrivo</span>
+                            </div>
+                        </div>
+                    </dialog>
                 </div>
                 <div role="tabpanel" id="utenze-view-opt" aria-labelledby="utenze-tab-opt" tabindex="0" hidden>
-                    <h2 class="picus-card-title">Nuova organizzazione partner</h2>
-                    <form id="nuova-opt" method="post" action="/api/opt" class="picus-form form-layout">
-                        <fieldset class="form-section"><legend>Organizzazione</legend><div class="form-section-content"><div class="picus-fields fields-two">
-                            <label class="campo ">Denominazione OPT<input class="form-control" name="nome" type="text" maxlength="200" required ></label>
-                            <label class="campo ">Codice struttura<input class="form-control" name="codiceStruttura" type="text" maxlength="32" required ></label>
-                            <label class="campo ">Comune<input class="form-control" name="comune" type="text" maxlength="64" required ></label>
-                            <label class="campo ">Codice fiscale<input class="form-control" name="codiceFiscale" type="text" maxlength="16" required ></label>
-                        </div></div></fieldset><fieldset class="form-section"><legend>Contatto</legend><div class="form-section-content"><div class="picus-fields fields-one">
-                        <label class="campo ">Email istituzionale<input class="form-control" name="email" type="email" maxlength="254" required ></label>
-                    </div></div></fieldset>
-                        <div class="form-submit"><button class="btn btn-primary" type="submit">Crea utenza OPT</button><p class="picus-esito" role="status"></p></div>
+                    <header class="vista-testata"><h2>Nuova organizzazione partner</h2><div class="picus-actions"></div></header>
+                    <form id="nuova-opt" method="post" action="/api/opt" class="picus-form modulo">
+                        <fieldset class="modulo-riquadro"><legend>Organizzazione</legend><div class="modulo-campi">
+                            <label class="campo campo-esteso">Denominazione<input class="form-control" name="nome" type="text" maxlength="200" required></label>
+                            <label class="campo">Codice struttura<input class="form-control" name="codiceStruttura" type="text" maxlength="32" required></label>
+                            <label class="campo">Codice fiscale<input class="form-control" name="codiceFiscale" type="text" maxlength="16" required></label>
+                        </div></fieldset>
+                        <fieldset class="modulo-riquadro"><legend>Sede e accesso</legend><div class="modulo-campi modulo-campi-uno">
+                            <div class="campo">
+                                <label for="nuova-opt-comune">Comune</label>
+                                <select id="nuova-opt-comune" class="form-control" name="comune" required data-campo-comune aria-describedby="nuova-opt-errore-comune">
+                                    <option value="">Seleziona un comune</option>
+                                    <option th:each="c : ${comuni}" th:value="${c.codice}"
+                                            th:attr="data-nome=${c.nome},data-territorio=${c.descrizioneTerritoriale()}"
+                                            th:text="${c.etichettaCompleta()}"></option>
+                                </select>
+                                <span id="nuova-opt-errore-comune" class="form-text picus-errore" role="status"></span>
+                            </div>
+                            <label class="campo">Email<input class="form-control" name="email" type="email" maxlength="254" required></label>
+                        </div><p class="modulo-nota"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#mail"></use></svg>Riceverà qui il link per attivare l’account.</p></fieldset>
+                        <div class="form-submit"><button class="btn btn-primary" type="submit" disabled>Crea organizzazione</button><p class="picus-esito" role="status"></p></div>
                     </form>
                 </div>
                 <div role="tabpanel" id="utenze-view-operatore" aria-labelledby="utenze-tab-operatore" tabindex="0" hidden>
-                    <h2 class="picus-card-title">Nuovo operatore del Banco</h2><form id="nuovo-operatore" class="picus-form form-layout" method="post" novalidate><fieldset class="campi-form" disabled>
-                    <fieldset class="form-section"><legend>Dati personali</legend><div class="form-section-content"><div class="picus-fields fields-two">
-                        <label class="campo ">Nome<input class="form-control" name="nome" type="text" required ></label>
-                        <label class="campo ">Cognome<input class="form-control" name="cognome" type="text" required ></label>
-                        <label class="campo ">Codice fiscale<input class="form-control" name="codiceFiscale" type="text" required ></label>
-                    </div></div></fieldset><fieldset class="form-section"><legend>Contatti</legend><div class="form-section-content"><div class="picus-fields fields-two">
-                    <label class="campo ">Email<input class="form-control" name="email" type="email" required ></label>
-                    <label class="campo ">Telefono<input class="form-control" name="telefono" type="tel" required ></label>
-                </div></div></fieldset><fieldset class="form-section"><legend>Inquadramento</legend><div class="form-section-content"><div class="picus-fields fields-two">
-                    <label class="campo ">Territorio (comune)<select class="form-control" name="comune" required ><option value="">Seleziona un comune</option></select></label>
-                    <label class="campo ">Tipologia<select class="form-control" name="tipo" required ><option value="INTERNO_BANCO">Interno del Banco</option><option value="ESTERNO_PAGATO_BANCO">Esterno pagato dal Banco</option></select></label>
-                </div></div></fieldset><fieldset class="form-section"><legend>Attività</legend><div class="form-section-content"><fieldset class="campo-scelte" data-misure ><legend>Misure</legend><div class="picus-choices"></div></fieldset><label class="picus-check"><input name="centroPicus" type="checkbox" > Operatore interno del Centro PICUS</label></div></fieldset>
-                    <div class="form-submit"><button class="btn btn-primary" type="submit">Crea operatore</button><p class="picus-esito" role="status">Il modulo si attiva dopo il caricamento del catalogo.</p></div>
-                </fieldset></form>
+                    <header class="vista-testata"><h2>Nuovo operatore</h2><div class="picus-actions"></div></header>
+                    <form id="nuovo-operatore" class="picus-form" method="post" novalidate><fieldset class="campi-form modulo" disabled>
+                        <fieldset class="modulo-riquadro"><legend>Persona</legend><div class="modulo-campi">
+                            <label class="campo">Nome<input class="form-control" name="nome" type="text" required></label>
+                            <label class="campo">Cognome<input class="form-control" name="cognome" type="text" required></label>
+                            <label class="campo campo-esteso">Codice fiscale<input class="form-control" name="codiceFiscale" type="text" required></label>
+                            <label class="campo">Email<input class="form-control" name="email" type="email" required></label>
+                            <label class="campo">Telefono<input class="form-control" name="telefono" type="tel" required></label>
+                        </div></fieldset>
+                        <fieldset class="modulo-riquadro"><legend>Incarico</legend><div class="modulo-campi modulo-campi-uno">
+                            <div class="campo"><label for="operatore-tipo">Tipologia</label><select id="operatore-tipo" class="form-control" name="tipo" required data-scelte="segmenti"><option value="INTERNO_BANCO">Interno</option><option value="ESTERNO_PAGATO_BANCO">Esterno pagato dal Banco</option></select></div>
+                            <div class="campo"><label for="operatore-comune">Comune</label><select id="operatore-comune" class="form-control" name="comune" required data-campo-comune><option value="">Seleziona un comune</option></select></div>
+                            <label class="picus-check interruttore"><input name="centroPicus" type="checkbox"><span>Può erogare misure a distanza</span></label>
+                        </div></fieldset>
+                        <fieldset class="modulo-riquadro modulo-largo" data-misure><legend>Misure che può erogare</legend><div class="picus-choices scelte-misure" data-cerca="Cerca una misura"></div></fieldset>
+                        <div class="form-submit"><button class="btn btn-primary" type="submit">Crea operatore</button><p class="picus-esito" role="status">Il modulo si attiva dopo il caricamento del catalogo.</p></div>
+                    </fieldset></form>
                 </div>
                 <div role="tabpanel" id="utenze-view-csv" aria-labelledby="utenze-tab-csv" tabindex="0" hidden>
-                    <h2 class="picus-card-title">Importa organizzazioni da CSV</h2><form id="csv" class="picus-form form-layout" data-form-anteprima><fieldset class="campi-inattivi" disabled>
-                    <div class="picus-fields fields-one">
-                        <label class="campo ">File CSV UTF-8<input class="form-control" name="csv" type="file" required accept=".csv,text/csv"></label>
-                    </div>
-                    <div class="form-submit"><span class="azione-inattiva" data-funzione-inattiva><button class="btn btn-primary" type="submit">Importa OPT</button></span><p class="picus-esito" role="status"></p></div>
-                </fieldset></form><div class="picus-list" id="rapporto-csv" aria-live="polite" data-funzione-inattiva></div>
+                    <header class="vista-testata"><h2>Importa organizzazioni</h2><div class="picus-actions"></div></header>
+                    <ol class="passi">
+                        <li class="modulo-riquadro">
+                            <h3>Compila il modello</h3>
+                            <p id="csv-istruzioni" class="form-text">File UTF-8, massimo 1 MB. Il comune va indicato con il codice ISTAT: per Aversa è <code>061005</code>.</p>
+                            <a class="btn btn-secondary btn-sm" href="/dati/modello-opt.csv" download><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#download"></use></svg>Scarica il modello</a>
+                        </li>
+                        <li class="modulo-riquadro">
+                            <h3>Carica il file</h3>
+                            <form id="csv" class="picus-form" method="post" enctype="multipart/form-data" novalidate><fieldset class="campi-form" disabled>
+                                <label class="area-file"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#upload"></use></svg><span><strong>Trascina qui il file CSV</strong> o fai clic per sceglierlo</span><input class="form-control" name="file" type="file"
+                                       required accept=".csv,text/csv" aria-describedby="csv-istruzioni"></label>
+                                <p id="csv-file-pronto" class="form-text" role="status"></p>
+                                <div class="form-submit"><button class="btn btn-primary" type="submit" disabled>Importa organizzazioni</button><p class="picus-esito" role="status"></p></div>
+                            </fieldset></form>
+                        </li>
+                    </ol>
+                    <div class="picus-list" id="rapporto-csv" aria-live="polite" hidden></div>
                 </div>
             </div>
         </section>
@@ -147,92 +218,188 @@
                 <button type="button" role="tab" id="catalogo-tab-offerte" aria-controls="catalogo-view-offerte" aria-selected="false" tabindex="-1">Offerte OPT</button>
             </div>
                 <div role="tabpanel" id="catalogo-view-misure" aria-labelledby="catalogo-tab-misure" tabindex="0">
-                    <div class="panel-heading"><h2 class="picus-card-title">Misure del catalogo</h2><button class="btn btn-secondary btn-sm" type="button" id="catalogo-aggiorna">Aggiorna elenco</button></div>
+                    <header class="vista-testata"><h2>Misure <span class="vista-conteggio" data-conteggio="catalogo-lista"></span></h2><div class="picus-actions"><button class="btn btn-ghost btn-sm btn-aggiorna" type="button" id="catalogo-aggiorna" aria-label="Aggiorna elenco" title="Aggiorna elenco"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#refresh"></use></svg></button></div></header>
                     <p class="picus-esito" id="catalogo-esito" role="status"></p>
                     <div class="picus-list" id="catalogo-lista" aria-live="polite"></div>
                 </div>
                 <div role="tabpanel" id="catalogo-view-nuova" aria-labelledby="catalogo-tab-nuova" tabindex="0" hidden>
-                    <h2 class="sr-only">Aggiungi una misura</h2><form id="nuova-misura" class="picus-form form-layout" novalidate><fieldset class="campi-form">
-                    <fieldset class="form-section"><legend>Misura</legend><div class="form-section-content"><div class="picus-fields fields-two">
-                        <label class="campo ">Codice misura<input class="form-control" name="codice" type="text" required ></label>
-                        <label class="campo ">Titolo<input class="form-control" name="titolo" type="text" required ></label>
-                        <label class="campo campo-esteso">Descrizione<textarea class="form-control" name="descrizione" rows="6" ></textarea></label>
-                        <label class="picus-check"><input name="remoto" type="checkbox" > Compatibile con il remoto</label>
-                    </div></div></fieldset>
-                    <div class="form-submit"><button class="btn btn-primary" type="submit">Salva misura</button><p class="picus-esito" id="nuova-misura-esito" role="status"></p></div>
-                </fieldset></form>
+                    <header class="vista-testata"><h2>Nuova misura</h2><div class="picus-actions"></div></header>
+                    <form id="nuova-misura" class="picus-form" novalidate><fieldset class="campi-form modulo modulo-singolo">
+                        <div class="modulo-riquadro"><div class="modulo-campi modulo-campi-uno">
+                            <label class="campo">Titolo<input class="form-control" name="titolo" type="text" maxlength="255" data-character-count required></label>
+                            <label class="campo">Descrizione<textarea class="form-control" name="descrizione" rows="4" maxlength="255"></textarea></label>
+                            <label class="picus-check interruttore"><input name="remoto" type="checkbox"><span>Si può erogare anche a distanza</span></label>
+                        </div></div>
+                        <div class="form-submit"><button class="btn btn-primary" type="submit">Salva misura</button><p class="picus-esito" id="nuova-misura-esito" role="status"></p></div>
+                    </fieldset></form>
                 </div>
                 <div role="tabpanel" id="catalogo-view-offerte" aria-labelledby="catalogo-tab-offerte" tabindex="0" hidden>
-                    <h2 class="sr-only">Offerte delle organizzazioni</h2><form id="consulta-offerta" class="picus-form form-layout" data-form-anteprima><fieldset class="campi-inattivi" disabled>
-                    <div class="picus-fields fields-one">
-                        <label class="campo ">Organizzazione<select class="form-control" name="optId" required ></select></label>
+                    <div class="offerte-esplora">
+                        <form id="consulta-offerta" class="offerte-opt" novalidate><fieldset class="campi-form">
+                            <div class="vista-testata"><h2>Organizzazioni <span class="vista-conteggio" id="offerte-opt-conteggio"></span></h2></div>
+                            <label class="campo campo-nativo">Organizzazione<select class="form-control" name="optId" required>
+                                <option value="">Seleziona un’organizzazione</option>
+                                <option th:each="opt : ${optElenco}"
+                                        th:value="${opt.id}"
+                                        th:attr="data-nome=${opt.nomeVisualizzato},data-riferimento=${opt.riferimento},data-stato=${opt.stato.name()}"
+                                        th:text="${opt.riferimento != null ? opt.nomeVisualizzato + ' (' + opt.riferimento + ')' : opt.nomeVisualizzato}"></option>
+                            </select></label>
+                            <div class="list-tools"><label class="list-search campo"><span class="sr-only">Cerca organizzazione</span><input class="form-control" id="offerte-opt-cerca" type="search" placeholder="Nome o codice" autocomplete="off"></label></div>
+                            <div id="offerte-opt-elenco" class="offerte-opt-elenco" role="group" aria-label="Organizzazioni"></div>
+                            <button class="btn btn-primary campo-nativo" type="submit">Consulta offerta</button>
+                        </fieldset><p class="picus-esito sr-only" role="status"></p></form>
+                        <section class="offerta-scelta" aria-labelledby="offerta-scelta-nome">
+                            <div class="vista-testata"><h2 id="offerta-scelta-nome">Offerta <span class="vista-conteggio" data-conteggio="offerta-banco"></span></h2></div>
+                            <p class="offerta-vuota" id="offerta-vuota">Scegli un’organizzazione per vedere le misure che offre.</p>
+                            <p class="picus-esito picus-errore" id="offerta-errore" role="alert" hidden></p>
+                            <div class="picus-list" id="offerta-banco" aria-live="polite" hidden></div>
+                        </section>
                     </div>
-                    <div class="form-submit"><span class="azione-inattiva" data-funzione-inattiva><button class="btn btn-primary" type="submit">Consulta offerta</button></span><p class="picus-esito" role="status"></p></div>
-                </fieldset></form><div class="picus-list" id="offerta-banco" aria-live="polite" data-funzione-inattiva></div>
                 </div>
             </div>
         </section>
         <section class="area-panel" id="comunicazioni" tabindex="-1" aria-label="Comunicazioni">
             <div class="workspace-tabs" data-tabs><div class="tab-list" role="tablist" aria-label="Comunicazioni">
-                <button type="button" role="tab" id="comunicazioni-tab-inviate" aria-controls="comunicazioni-view-inviate" aria-selected="true" tabindex="0">Inviate</button>
-                <button type="button" role="tab" id="comunicazioni-tab-scrivi" aria-controls="comunicazioni-view-scrivi" aria-selected="false" tabindex="-1">Scrivi</button>
+                <span class="tab-gruppo" role="presentation">Comunicazioni</span>
+                <button type="button" role="tab" id="comunicazioni-tab-scrivi" aria-controls="comunicazioni-view-scrivi" aria-selected="true" tabindex="0">Nuova comunicazione</button>
+                <button type="button" role="tab" id="comunicazioni-tab-inviate" aria-controls="comunicazioni-view-inviate" aria-selected="false" tabindex="-1">Comunicazioni inviate</button>
+                <span class="tab-gruppo tab-gruppo-separato" role="presentation">Promemoria</span>
+                <button type="button" role="tab" id="comunicazioni-tab-promemoria" aria-controls="comunicazioni-view-promemoria" aria-selected="false" tabindex="-1">Nuovo promemoria</button>
+                <button type="button" role="tab" id="comunicazioni-tab-promemoria-inviati" aria-controls="comunicazioni-view-promemoria-inviati" aria-selected="false" tabindex="-1">Promemoria inviati</button>
             </div>
-                <div role="tabpanel" id="comunicazioni-view-inviate" aria-labelledby="comunicazioni-tab-inviate" tabindex="0">
-                    <h2 class="sr-only">Comunicazioni inviate</h2><div class="picus-list" id="messaggi" aria-live="polite"></div>
+                <div role="tabpanel" id="comunicazioni-view-scrivi" aria-labelledby="comunicazioni-tab-scrivi" tabindex="0">
+                    <header class="vista-testata"><h2>Nuova comunicazione</h2><div class="picus-actions"></div></header>
+                    <form id="comunicazione" class="picus-form" method="post" novalidate>
+                        <fieldset class="campi-form modulo modulo-messaggio" disabled>
+                            <fieldset class="modulo-riquadro"><legend class="sr-only">Messaggio</legend><div class="modulo-campi modulo-campi-uno">
+                                <label class="campo">Oggetto (facoltativo)<input class="form-control" name="titolo" type="text" maxlength="150" data-character-count></label>
+                                <label class="campo">Testo<textarea class="form-control testo-messaggio" name="contenuto" rows="7" maxlength="10000" required></textarea></label>
+                                <label class="area-file area-file-bassa"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#clip"></use></svg><span><strong>Allega file</strong> PDF, PNG, JPEG o testo, fino a 5</span><input class="form-control" name="files" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.txt"></label>
+                            </div></fieldset>
+                            <fieldset class="modulo-riquadro"><legend>Destinatari</legend>
+                                <div class="campo"><label class="sr-only" for="comunicazione-destinatari">Invia a</label><select id="comunicazione-destinatari" class="form-control" name="destinatariTipo" required data-scelte="schede">
+                                    <option value="TUTTE_LE_OPT">Tutte le OPT</option>
+                                    <option value="GRUPPO_OPT">Un gruppo di OPT</option>
+                                    <option value="TUTTI_GLI_OPERATORI">Tutti gli operatori</option>
+                                    <option value="GRUPPO_OPERATORI">Un gruppo di operatori</option>
+                                </select></div>
+                                <fieldset class="campo-scelte" data-destinatari data-gruppo hidden disabled>
+                                    <legend>Scegli gli account</legend>
+                                    <div class="picus-choices" data-cerca="Cerca un account" data-genere="m"></div>
+                                </fieldset>
+                            </fieldset>
+                            <div class="form-submit">
+                                <button class="btn btn-primary" type="submit">Invia comunicazione</button>
+                                <p class="picus-esito" role="status">Il modulo si attiva dopo il caricamento della pagina.</p>
+                            </div>
+                        </fieldset>
+                    </form>
                 </div>
-                <div role="tabpanel" id="comunicazioni-view-scrivi" aria-labelledby="comunicazioni-tab-scrivi" tabindex="0" hidden>
-                    <h2 class="sr-only">Nuova comunicazione</h2><form id="comunicazione" class="picus-form form-layout" method="post" novalidate><fieldset class="campi-form" disabled>
-                    <fieldset class="form-section"><legend>Messaggio</legend><div class="form-section-content"><div class="picus-fields fields-two">
-                        <label class="campo campo-esteso">Oggetto (facoltativo)<input class="form-control" name="titolo" type="text" ></label>
-                        <label class="campo campo-esteso">Testo<textarea class="form-control" name="contenuto" rows="6" required ></textarea></label>
-                        <div class="campo campo-esteso"><button class="btn btn-secondary btn-sm" type="button" data-modello-scadenza>Usa il modello «Scadenza della scheda trimestrale»</button></div>
-                    </div></div></fieldset><fieldset class="form-section"><legend>Destinatari</legend><div class="form-section-content"><div class="picus-fields fields-one">
-                    <label class="campo ">Invia a<select class="form-control" name="destinatariTipo" required ><option value="TUTTE_LE_OPT">Tutte le OPT</option><option value="GRUPPO_OPT">Un gruppo di OPT</option><option value="TUTTI_GLI_OPERATORI">Tutti gli operatori del Banco</option><option value="GRUPPO_OPERATORI">Un gruppo di operatori</option></select></label>
-                </div><fieldset class="campo-scelte" data-destinatari data-gruppo hidden disabled><legend>Account del gruppo</legend><div class="picus-choices"></div></fieldset></div></fieldset><fieldset class="form-section"><legend>Allegati</legend><div class="form-section-content"><div class="picus-fields fields-one">
-                    <label class="campo ">PDF, PNG, JPEG o testo<input class="form-control" name="files" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.txt"></label>
-                </div></div></fieldset>
-                    <div class="form-submit"><button class="btn btn-primary" type="submit">Invia comunicazione</button><p class="picus-esito" role="status">Il modulo si attiva dopo il caricamento della pagina.</p></div>
-                </fieldset></form>
+                <div role="tabpanel" id="comunicazioni-view-inviate" aria-labelledby="comunicazioni-tab-inviate" tabindex="0" hidden>
+                    <header class="vista-testata"><h2>Comunicazioni inviate <span class="vista-conteggio" data-conteggio="messaggi"></span></h2><div class="picus-actions"></div></header>
+                    <div class="picus-list" id="messaggi" aria-live="polite"></div>
+                </div>
+                <div role="tabpanel" id="comunicazioni-view-promemoria" aria-labelledby="comunicazioni-tab-promemoria" tabindex="0" hidden>
+                    <header class="vista-testata"><h2>Nuovo promemoria</h2><div class="picus-actions"></div></header>
+                    <form id="comunicazione-promemoria" class="picus-form" method="post">
+                        <fieldset class="campi-form modulo modulo-messaggio" disabled>
+                            <div class="modulo-colonna">
+                                <fieldset class="modulo-riquadro"><legend>Cosa ricordare</legend><div class="modulo-campi communication-period">
+                                    <div class="campo campo-esteso"><label class="sr-only" for="promemoria-oggetto">Dati da inviare</label><select id="promemoria-oggetto" class="form-control" name="datiRichiesti" required data-scelte="segmenti">
+                                        <option value="SCHEDE">Schede operatori</option>
+                                        <option value="CONTEGGI">Conteggi OPT</option>
+                                    </select></div>
+                                    <label class="campo">Anno<input class="form-control" name="anno" type="number" min="2000" max="9999" required></label>
+                                    <label class="campo">Trimestre<select class="form-control" name="trimestre" required><option value="1">1º trimestre</option><option value="2">2º trimestre</option><option value="3">3º trimestre</option><option value="4">4º trimestre</option></select></label>
+                                    <label class="campo campo-esteso">Da inviare entro<input class="form-control" name="scadenza" type="date" max="9999-12-31" required></label>
+                                </div></fieldset>
+                                <fieldset class="modulo-riquadro"><legend>Destinatari</legend>
+                                    <div class="campo"><label class="sr-only" for="promemoria-destinatari">Invia a</label><select id="promemoria-destinatari" class="form-control" name="destinatariTipo" required data-scelte="schede">
+                                        <option value="TUTTI_GLI_OPERATORI">Tutti gli operatori</option>
+                                        <option value="SENZA_SCHEDA">Chi non ha inviato la scheda</option>
+                                        <option value="GRUPPO_OPERATORI">Un gruppo di operatori</option>
+                                    </select></div>
+                                    <fieldset class="campo-scelte" data-destinatari data-gruppo hidden disabled>
+                                        <legend data-gruppo-titolo>Scegli gli operatori</legend>
+                                        <div class="picus-choices" data-cerca="Cerca un account" data-genere="m"></div>
+                                    </fieldset>
+                                </fieldset>
+                            </div>
+                            <div class="promemoria-anteprima">
+                                <section class="communication-template" data-promemoria-messaggio aria-labelledby="comunicazioni-messaggio-titolo" hidden>
+                                    <h3 class="sr-only" id="comunicazioni-messaggio-titolo">Messaggio da inviare</h3>
+                                    <p class="communication-template-subject" data-promemoria-titolo></p>
+                                    <p class="picus-testo" data-promemoria-testo></p>
+                                </section>
+                                <p class="promemoria-vuoto"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#calendar"></use></svg>Scegli la scadenza per vedere il messaggio.</p>
+                            </div>
+                            <div class="form-submit">
+                                <button class="btn btn-primary" type="submit">Invia promemoria</button>
+                                <p class="picus-esito" role="status">Il modulo si attiva dopo il caricamento della pagina.</p>
+                            </div>
+                        </fieldset>
+                    </form>
+                </div>
+                <div role="tabpanel" id="comunicazioni-view-promemoria-inviati" aria-labelledby="comunicazioni-tab-promemoria-inviati" tabindex="0" hidden>
+                    <header class="vista-testata"><h2>Promemoria inviati <span class="vista-conteggio" data-conteggio="promemoria-inviati"></span></h2><div class="picus-actions"></div></header>
+                    <div class="picus-list" id="promemoria-inviati" aria-live="polite"></div>
                 </div>
             </div>
         </section>
         <section class="area-panel" id="rendicontazione" tabindex="-1" aria-label="Monitoraggio">
             <div class="workspace-tabs" data-tabs><div class="tab-list" role="tablist" aria-label="Monitoraggio">
-                <button type="button" role="tab" id="monitoraggio-tab-schede" aria-controls="monitoraggio-view-schede" aria-selected="true" tabindex="0">Schede operatori</button>
-                <button type="button" role="tab" id="monitoraggio-tab-opt" aria-controls="monitoraggio-view-opt" aria-selected="false" tabindex="-1">Conteggi OPT</button>
+                <span class="tab-gruppo" role="presentation">Schede operatori</span>
+                <button type="button" role="tab" id="monitoraggio-tab-schede" aria-controls="monitoraggio-view-schede" aria-selected="true" tabindex="0">Schede ricevute</button>
+                <button type="button" role="tab" id="monitoraggio-tab-schede-totali" aria-controls="monitoraggio-view-schede-totali" aria-selected="false" tabindex="-1"><span>Totali<span class="tab-contesto"> schede</span></span></button>
+                <span class="tab-gruppo tab-gruppo-separato" role="presentation">Conteggi OPT</span>
+                <button type="button" role="tab" id="monitoraggio-tab-opt" aria-controls="monitoraggio-view-opt" aria-selected="false" tabindex="-1">Conteggi ricevuti</button>
+                <button type="button" role="tab" id="monitoraggio-tab-opt-totali" aria-controls="monitoraggio-view-opt-totali" aria-selected="false" tabindex="-1"><span>Totali<span class="tab-contesto"> conteggi</span></span></button>
             </div>
                 <div role="tabpanel" id="monitoraggio-view-schede" aria-labelledby="monitoraggio-tab-schede" tabindex="0">
-                    <h2 class="picus-card-title">Schede trimestrali degli operatori</h2><form id="riepilogo-schede" class="picus-form form-layout" method="post" novalidate><fieldset class="campi-form">
-                    <div class="picus-fields fields-period">
-                        <label class="campo ">Anno<input class="form-control" name="anno" type="number" required min="2000" max="9999" data-anno></label>
-                        <label class="campo ">Trimestre<select class="form-control" name="trimestre" required ><option value="1">1º trimestre</option><option value="2">2º trimestre</option><option value="3">3º trimestre</option><option value="4">4º trimestre</option></select></label>
-                    </div>
-                    <div class="form-submit"><button class="btn btn-primary" type="submit">Consulta le schede</button></div>
-                </fieldset></form>
+                    <header class="vista-testata"><h2>Schede degli operatori</h2><div class="picus-actions"></div></header>
+                    <div data-periodo-condiviso="monitoraggio-view-schede monitoraggio-view-schede-totali">
+                    <form id="riepilogo-schede" class="periodo" method="post" novalidate><fieldset class="campi-form">
+                        <div class="periodo-gruppo"><label class="campo">Trimestre<select class="form-control" name="trimestre" required><option value="1">1º trimestre</option><option value="2">2º trimestre</option><option value="3">3º trimestre</option><option value="4">4º trimestre</option></select></label>
+                        <label class="campo">Anno<input class="form-control" name="anno" type="number" required min="2000" max="9999" data-anno></label></div>
+                        <button class="btn btn-primary" type="submit">Mostra</button>
+                    </fieldset></form>
                 <p class="picus-esito" id="riepilogo-schede-esito" role="status"></p>
-                <button class="btn btn-secondary btn-sm" id="riepilogo-schede-riprova" type="button" aria-controls="riepilogo-schede-lista" hidden>Riprova la consultazione</button>
+                <button class="btn btn-secondary btn-sm" id="riepilogo-schede-riprova" type="button" aria-controls="riepilogo-schede-lista riepilogo-schede-totali" hidden>Riprova la consultazione</button>
+                    </div>
                 <div class="picus-list" id="riepilogo-schede-lista" aria-live="polite"></div>
                 </div>
+                <div role="tabpanel" id="monitoraggio-view-schede-totali" aria-labelledby="monitoraggio-tab-schede-totali" tabindex="0" hidden>
+                    <header class="vista-testata"><h2>Totali delle schede</h2><div class="picus-actions"></div></header>
+                    <div id="riepilogo-schede-totali" aria-live="polite" hidden></div>
+                </div>
                 <div role="tabpanel" id="monitoraggio-view-opt" aria-labelledby="monitoraggio-tab-opt" tabindex="0" hidden>
-                    <h2 class="picus-card-title">Conteggi delle organizzazioni</h2><form id="riepilogo-opt" class="picus-form form-layout">
-                    <fieldset class="form-section"><legend>Periodo iniziale</legend><div class="form-section-content"><div class="picus-fields fields-period">
-                        <label class="campo ">Anno<input class="form-control" name="anno" type="number" required min="2000" max="2100" data-anno></label>
-                        <label class="campo ">Trimestre<select class="form-control" name="trimestre" required ><option value="1">1º trimestre</option><option value="2">2º trimestre</option><option value="3">3º trimestre</option><option value="4">4º trimestre</option></select></label>
-                    </div></div></fieldset><fieldset class="form-section"><legend>Periodo finale</legend><div class="form-section-content"><div class="picus-fields fields-period">
-                    <label class="campo ">Anno (facoltativo)<input class="form-control" name="annoFine" type="number" min="2000" max="2100"></label>
-                    <label class="campo ">Trimestre<select class="form-control" name="trimestreFine" ><option value="">Seleziona</option><option value="1">1º trimestre</option><option value="2">2º trimestre</option><option value="3">3º trimestre</option><option value="4">4º trimestre</option></select></label>
-                </div></div></fieldset><p class="form-text">Per consultare un solo trimestre lascia vuoti entrambi i campi finali.</p>
-                    <div class="form-submit"><button class="btn btn-primary" type="submit">Consulta il monitoraggio</button></div>
-                </form>
+                    <header class="vista-testata"><h2>Conteggi delle OPT</h2><div class="picus-actions"></div></header>
+                    <div data-periodo-condiviso="monitoraggio-view-opt monitoraggio-view-opt-totali">
+                    <form id="riepilogo-opt" class="periodo">
+                        <fieldset class="periodo-gruppo"><legend>Da</legend><label class="campo">Trimestre<select class="form-control" name="trimestre" required><option value="1">1º trimestre</option><option value="2">2º trimestre</option><option value="3">3º trimestre</option><option value="4">4º trimestre</option></select></label>
+                        <label class="campo">Anno<input class="form-control" name="anno" type="number" required min="2000" max="2100" data-anno></label></fieldset>
+                        <fieldset class="periodo-gruppo"><legend>A <small>facoltativo</small></legend><label class="campo">Trimestre<select class="form-control" name="trimestreFine"><option value="">Nessuno</option><option value="1">1º trimestre</option><option value="2">2º trimestre</option><option value="3">3º trimestre</option><option value="4">4º trimestre</option></select></label>
+                        <label class="campo">Anno<input class="form-control" name="annoFine" type="number" min="2000" max="2100"></label></fieldset>
+                        <button class="btn btn-primary" type="submit">Mostra</button>
+                    </form>
                 <p class="picus-esito" id="riepilogo-opt-esito" role="status"></p>
-                <button class="btn btn-secondary btn-sm" id="riepilogo-opt-riprova" type="button" aria-controls="riepilogo-opt-lista" hidden>Riprova la consultazione</button>
+                <button class="btn btn-secondary btn-sm" id="riepilogo-opt-riprova" type="button" aria-controls="riepilogo-opt-lista riepilogo-opt-totali" hidden>Riprova la consultazione</button>
                 <p class="picus-meta conteggi-avvertenza" id="riepilogo-opt-avvertenza" role="status" hidden></p>
+                    </div>
                 <div class="picus-list" id="riepilogo-opt-lista" aria-live="polite"></div>
+                </div>
+                <div role="tabpanel" id="monitoraggio-view-opt-totali" aria-labelledby="monitoraggio-tab-opt-totali" tabindex="0" hidden>
+                    <header class="vista-testata"><h2>Totali dei conteggi</h2><div class="picus-actions"></div></header>
+                    <div id="riepilogo-opt-totali" aria-live="polite" hidden></div>
                 </div>
             </div>
         </section>
+        <section class="area-panel" id="impostazioni" tabindex="-1" aria-label="Impostazioni" hidden>
+            <div th:replace="~{fragments/anteprime :: impostazioniBanco}"></div>
+        </section>
     </div>
 </main>
+<script src="/js/prima-vista.js"></script>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>
 </html>

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head><title>Parti condivise del dettaglio richiesta</title></head>
+<body>
+<!--/* Blocchi usati sia dalla vista della richiesta confermata sia da quella in lavorazione: definirli una volta
+       evita markup e identificativi duplicati nel template principale. */-->
+<dl th:fragment="datiRiepilogo" class="request-facts-grid">
+    <div th:if="${nomeOptRichiedente != null and !vistaTitolare}"><dt>OPT richiedente</dt><dd th:text="${nomeOptRichiedente}"></dd></div>
+    <div th:unless="${vistaTitolare}"><dt>Data e ora di invio</dt><dd><time th:datetime="${richiesta.inviataIl}" th:text="${dataInvio}"></time></dd></div>
+    <div><dt>Comune di intervento</dt><dd><span th:text="${comune}"></span><span class="picus-meta dettaglio-territorio" th:if="${comuneTerritorio != null and !comuneTerritorio.isEmpty()}" th:text="${comuneTerritorio}"></span></dd></div>
+    <div><dt>Destinatario della misura</dt><dd th:text="${dettaglio.tipoDestinatario.name() == 'NUCLEO' ? 'Nucleo familiare' : 'Persona'}"></dd></div>
+    <div th:if="${nomeErogatore != null}"><dt>Erogatore assegnato</dt><dd th:text="${nomeErogatore}"></dd></div>
+</dl>
+
+<section th:fragment="bisogno" class="request-section" aria-labelledby="titolo-bisogno">
+    <h2 id="titolo-bisogno">Bisogno e contesto</h2>
+    <p class="request-description" th:if="${dettaglio.description != null}" th:text="${dettaglio.description}"></p>
+    <p class="picus-meta" th:unless="${dettaglio.description != null}">Non è stata aggiunta una descrizione.</p>
+</section>
+
+<section th:fragment="rifiuto(compatto)" class="pratica-rifiuto" aria-labelledby="titolo-rifiuto">
+    <div><h3 id="titolo-rifiuto">Nessuna soluzione?</h3><progress th:if="${compatto}" id="rifiuto-avanzamento" value="0" max="1" aria-labelledby="rifiuto-motivo"></progress>
+    <p id="rifiuto-motivo" th:class="${compatto ? 'sr-only' : 'picus-meta'}" th:text="${richiesta.stato.name() == 'PRESA_IN_CARICO' ? 'Verifica delle alternative in corso…' : 'Usa il rifiuto definitivo solo quando le trattative e le alternative sono esaurite.'}"></p></div>
+    <button id="rifiuta-richiesta" type="button" class="btn btn-danger btn-sm" aria-describedby="rifiuto-motivo" th:disabled="${richiesta.stato.name() == 'PRESA_IN_CARICO'}">Rifiuta richiesta</button>
+</section>
+
+<details th:fragment="annullamento(righe)" class="request-future" id="sezione-annullamento">
+        <summary>Annulla richiesta</summary>
+        <form id="form-annullamento" class="picus-form" method="post" novalidate
+              th:attr="data-motivo-obbligatorio=${motivoAnnullamentoObbligatorio}">
+            <fieldset id="campi-annullamento" class="campi-form" disabled>
+                <label class="campo" for="annullamento-motivo">
+                    <span th:text="${motivoAnnullamentoObbligatorio ? 'Motivo dell’annullamento (obbligatorio)' : 'Motivo dell’annullamento (facoltativo)'}">Motivo dell’annullamento</span>
+                    <textarea id="annullamento-motivo" name="motivo" class="form-control" th:rows="${righe}" maxlength="500"
+                              disabled
+                              th:required="${motivoAnnullamentoObbligatorio}"
+                              aria-describedby="errore-annullamento-motivo"></textarea>
+                </label>
+                <p id="errore-annullamento-motivo" class="field-error picus-errore" role="alert"></p>
+                <div class="picus-actions future-actions">
+                    <button id="annulla-richiesta" type="submit" class="btn btn-danger btn-sm" disabled>Annulla la richiesta</button>
+                </div>
+            </fieldset>
+            <div class="picus-actions">
+                <a id="annullamento-rileggi" class="btn btn-secondary btn-sm" th:href="@{/richieste/{id}(id=${richiestaId},da=${ritornoVista})}" hidden>Rileggi lo stato corrente</a>
+            </div>
+            <p id="esito-annullamento" class="picus-esito" role="status" tabindex="-1"></p>
+        </form>
+</details>
+
+        <aside th:fragment="riepilogoPratica" class="pratica-riepilogo" aria-labelledby="titolo-riepilogo-pratica">
+            <h2 id="titolo-riepilogo-pratica" th:text="${vistaTitolare ? 'La tua richiesta' : 'Riepilogo'}">Riepilogo</h2>
+                <dl th:replace="~{richieste/dettaglio-parti :: datiRiepilogo}"></dl>
+            <th:block th:if="${dettaglio.titolareId != null}"><section th:replace="~{richieste/dettaglio-parti :: bisogno}"></section></th:block>
+            <section class="request-section" id="storico-recente" th:if="${banco}" hidden aria-labelledby="titolo-storico">
+                <div class="storico-testata"><h2 id="titolo-storico">Contatti</h2><a th:href="@{/banco/richieste/{id}/contatti(id=${richiestaId},da=${ritornoVista})}">Storico completo</a></div>
+                <ol class="storico-voci"></ol>
+            </section>
+            <details class="pratica-riferimenti">
+                <summary>Riferimenti della pratica</summary>
+                <p>Identificativo</p>
+                <code th:text="${richiesta.id}"></code>
+            </details>
+        <th:block th:if="${annullamentoDisponibile}"><details th:replace="~{richieste/dettaglio-parti :: annullamento(4)}"></details></th:block>
+        </aside>
+</body>
+</html>

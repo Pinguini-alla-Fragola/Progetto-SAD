@@ -7,11 +7,17 @@
 // nessuna attesa può restare appesa e nessuna attività prosegue dopo lo smontaggio del DOM.
 // Copre i criteri della #176 e i casi che la PR #244 ha affidato al task di test della story:
 // etichetta «(disattivata)», omonimi e account revocati, periodo finale precedente a quello
-// iniziale, avvertenza sul periodo, bozza OPT con misura non più disponibile.
+// iniziale, avvertenza sul periodo, bozza OPT con misura non più disponibile. Segue la vista della
+// #250: un riquadro per OPT con la tabella Misura / Voce / Conteggio, i totali per misura e voce,
+// i nomi delle misure storiche letti in blocco con GET /api/catalogo/misure?ids=.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { initConteggiOpt } from '../../main/resources/static/js/conteggi-opt.js';
+import { initImpostazioniMonitoraggioBanco } from '../../main/resources/static/js/impostazioni-monitoraggio.js';
+import { ultimoTrimestreConcluso } from '../../main/resources/static/js/periodo-monitoraggio.js';
+import { dimenticaElenchi } from '../../main/resources/static/js/catalogo-condiviso.js';
+import { dimenticaTokenCsrf } from '../../main/resources/static/js/area-client.js';
 
 /** Limite di ogni caso: un'attesa non soddisfatta fa fallire il test invece di bloccare la suite. */
 const LIMITE_MS = 5000;
@@ -29,7 +35,8 @@ class Nodo {
     eventi = {};
     dataset = {};
     value = '';
-    hidden = false;
+    #hidden = false;
+    osservatoriVisibilita = new Set();
     disabled = false;
     className = '';
     classList = {
@@ -42,12 +49,23 @@ class Nodo {
         Object.assign(this, proprieta);
     }
 
+    get hidden() { return this.#hidden; }
+    set hidden(valore) {
+        if (this.#hidden === valore) return;
+        this.#hidden = valore;
+        for (const osservatore of this.osservatoriVisibilita) queueMicrotask(osservatore);
+    }
     get childElementCount() { return this.children.length; }
+    get parentElement() { return this.padre ?? null; }
     get nextElementSibling() { return this.padre?.children[this.padre.children.indexOf(this) + 1]; }
     get previousElementSibling() { return this.padre?.children[this.padre.children.indexOf(this) - 1]; }
     get options() { return this.children.filter(figlio => figlio.tag === 'option'); }
     get elements() {
-        return Object.fromEntries(this.discendenti().filter(nodo => nodo.name).map(nodo => [nodo.name, nodo]));
+        const perNome = new Map();
+        for (const nodo of this.discendenti().filter(d => d.name)) {
+            perNome.set(nodo.name, [...(perNome.get(nodo.name) ?? []), nodo]);
+        }
+        return Object.fromEntries([...perNome].map(([nome, nodi]) => [nome, nodi.length === 1 ? nodi[0] : elencoNodi(nodi)]));
     }
     get textContent() { return this.testo ?? this.children.map(figlio => figlio.textContent).join(''); }
     set textContent(valore) { this.testo = String(valore); this.children = []; }
@@ -62,6 +80,8 @@ class Nodo {
     replaceChildren(...nodi) { this.testo = undefined; this.children = []; this.append(...nodi); }
     remove() { this.padre.children.splice(this.padre.children.indexOf(this), 1); }
     focus() { document.activeElement = this; }
+    /** Apre il dialog e lo registra in document._dialog, così il test può ritrovarlo. */
+    showModal() { this.open = true; document._dialog = this; }
     setAttribute(nome, valore) { this[`attr:${nome}`] = valore; }
     removeAttribute() {}
     closest() { return null; }
@@ -70,6 +90,7 @@ class Nodo {
 
     querySelector(selettore) { return this.querySelectorAll(selettore)[0] ?? null; }
     querySelectorAll(selettore) {
+        if (selettore.includes(',')) return [...new Set(selettore.split(',').flatMap(parte => this.querySelectorAll(parte)))];
         let insieme = [this];
         for (const parte of selettore.trim().split(/\s+/)) {
             insieme = [...new Set(insieme.flatMap(nodo => nodo.discendenti().filter(d => corrisponde(d, parte))))];
@@ -86,10 +107,19 @@ class Nodo {
     }
 }
 
+/**
+ * Come form.elements nel browser: più controlli con lo stesso name formano una RadioNodeList,
+ * il cui value per gli input di testo è sempre vuoto e non si può impostare.
+ */
+const elencoNodi = nodi => Object.assign(Object.create({
+    get value() { return nodi.find(nodo => nodo.type === 'radio' && nodo.checked)?.value ?? ''; },
+    set value(_ignorato) { /* nessun effetto sugli input di testo */ }
+}), nodi, { length: nodi.length });
+
 /** Selettore semplice: tag, #id, .classi e un solo [attributo="valore"], senza combinatori. */
 function corrisponde(nodo, selettore) {
     const [, base, filtroAttributo = ''] = selettore.match(/^([^[]*)(\[.*\])?$/);
-    const parti = base.match(/^([a-z]*)(?:#([\w-]+))?((?:\.[\w-]+)*)$/);
+    const parti = base.match(/^([a-z0-9]*)(?:#([\w-]+))?((?:\.[\w-]+)*)$/);
     const attributi = filtroAttributo.match(/^(?:\[([\w-]+)="?([^"\]]*)"?\])?$/);
     if (!parti || !attributi) throw new Error(`selettore non supportato dal DOM di prova: ${selettore}`);
     const [, tag, id, classi] = parti;
@@ -120,15 +150,20 @@ const TEMPLATE = {
     banco: new URL('../../main/resources/templates/banco/dashboard.html', import.meta.url),
     opt: new URL('../../main/resources/templates/opt/dashboard.html', import.meta.url)
 };
+const FRAMMENTI = new URL('../../main/resources/templates/fragments/anteprime.html', import.meta.url);
 
 /** Elementi su cui conteggi-opt.js si aggancia: devono esistere nel template, con questa forma. */
 const AGGANCI = {
     banco: ['form#riepilogo-opt', 'p#riepilogo-opt-esito', 'button#riepilogo-opt-riprova',
-        'p#riepilogo-opt-avvertenza', 'div#riepilogo-opt-lista', 'div#account'],
+        'p#riepilogo-opt-avvertenza', 'div#riepilogo-opt-lista', 'div#riepilogo-opt-totali', 'div#account',
+        'section#impostazioni', 'button#impostazioni-tab-categorie', 'section#impostazioni-categorie',
+        'button#impostazioni-tab-rettifiche', 'section#impostazioni-rettifiche', 'form#config-correzioni-opt',
+        'select#tracciato-configurazione-categorie', 'p#origine-bozza-tracciato',
+        'form#bozza-tm-opt', 'ol#voci-bozza-tm-opt', 'form#pubblica-tm-opt', 'div#versioni-tm-opt-lista'],
     opt: ['button#conteggi-tab-compila', 'form#conteggi', 'p#conteggi-misura-avviso', 'div#conteggi-cambio-misura',
         'p#conteggi-cambio-misura-testo', 'button#conteggi-svuota-bozza', 'button#conteggi-annulla-cambio',
         'div#voci-conteggi', 'button#altra-voce-opt', 'form#filtro-conteggi-opt', 'p#conteggi-lettura-esito',
-        'button#conteggi-riprova', 'p#conteggi-avvertenza', 'div#conteggi-lista']
+        'button#conteggi-riprova', 'p#conteggi-avvertenza', 'div#conteggi-lista', 'div#rettifica-conteggi']
 };
 const CAMPI_PERIODO = ['anno', 'trimestre', 'annoFine', 'trimestreFine'];
 
@@ -224,6 +259,15 @@ function analizzaHtml(html) {
  */
 function pagina(area, { periodo, righeAccount = [], anno = '2025', trimestre = '2' }) {
     const documento = analizzaHtml(readFileSync(TEMPLATE[area], 'utf8'));
+    if (area === 'banco') {
+        const impostazioni = documento.querySelector('section#impostazioni');
+        assert.equal(impostazioni.children.find(nodo => nodo.tag === 'div')?.['attr:th:replace'],
+            '~{fragments/anteprime :: impostazioniBanco}');
+        const frammento = analizzaHtml(readFileSync(FRAMMENTI, 'utf8')).discendenti()
+            .find(nodo => nodo['attr:th:fragment'] === 'impostazioniBanco');
+        assert.ok(frammento, 'il frammento delle Impostazioni Banco esiste');
+        impostazioni.replaceChildren(frammento);
+    }
     for (const aggancio of AGGANCI[area]) {
         assert.ok(documento.querySelector(aggancio), `il template ${area} non contiene ${aggancio}`);
     }
@@ -259,37 +303,29 @@ const CATEGORIE = [
 const attendi = () => new Promise(risolvi => setImmediate(risolvi));
 
 /**
- * Attende la fine di un'operazione risolvendo a ogni giro le risposte del mock rimaste in sospeso.
- * Termina in entrambi gli esiti: un rigetto è propagato subito, e se dopo GIRI_MASSIMI giri
- * l'operazione non è conclusa (ad esempio per promesse del mock mai risolte) il test fallisce.
- */
-async function attendiFine(operazione, risolviInSospeso) {
-    let esito;
-    operazione.then(() => { esito = { ok: true }; }, errore => { esito = { errore }; });
-    for (let giro = 0; giro < GIRI_MASSIMI && !esito; giro++) {
-        await attendi();
-        if (!esito) risolviInSospeso();
-    }
-    if (!esito) assert.fail(`operazione non conclusa dopo ${GIRI_MASSIMI} giri: risposte del mock ancora in sospeso`);
-    if (esito.errore) throw esito.errore;
-}
-
-/**
  * Monta la vista con le API simulate. Le rotte non indicate in api rispondono con i valori
  * predefiniti; una funzione riceve l'URL e le opzioni e restituisce una Response o una Promise.
  * Le azioni dell'interfaccia restituite attendono che la vista abbia esaurito la propria attività
  * (richieste in sospeso e continuazioni) prima di permettere le verifiche.
  */
-async function monta(t, area, { api = {}, periodo = { anno: '2025', trimestre: '1' }, ...opzioniPagina } = {}) {
+async function monta(t, area, { api = {}, periodo = { anno: '2025', trimestre: '1' },
+    collegaImpostazioni = false, ...opzioniPagina } = {}) {
     const radice = pagina(area, { periodo, ...opzioniPagina });
+    // Catalogo, rubrica e token CSRF sono letti una volta per pagina: ogni caso è una pagina nuova.
+    dimenticaElenchi();
+    dimenticaTokenCsrf();
     const globali = {
         document: {
-            body: { dataset: { utente: 'opt-a' } },
+            body: n('body', { dataset: { utente: 'opt-a' } }),
             activeElement: null,
             createElement: tag => new Nodo(tag),
             getElementById: id => radice.discendenti().find(nodo => nodo.id === id) ?? null,
             querySelector: selettore => radice.querySelector(selettore),
             querySelectorAll: selettore => radice.querySelectorAll(selettore)
+        },
+        MutationObserver: class {
+            constructor(notifica) { this.notifica = notifica; }
+            observe(nodo) { nodo.osservatoriVisibilita.add(this.notifica); }
         },
         Option: class extends Nodo {
             constructor(testo = '', valore = '') { super('option', { value: valore }); this.textContent = testo; }
@@ -304,6 +340,7 @@ async function monta(t, area, { api = {}, periodo = { anno: '2025', trimestre: '
         '/api/monitoraggio/categorie': () => Response.json(CATEGORIE),
         '/api/catalogo/misure': () => Response.json([{ id: 1, dati: { nome: 'Pacchi alimentari' }, attiva: true }]),
         '/api/catalogo/misure/tutte': () => Response.json([{ id: 1, dati: { nome: 'Pacchi alimentari' }, attiva: true }]),
+        '/api/catalogo/misure?ids': () => Response.json([]),
         '/api/utenze/rubrica?ruolo=OPT': () => Response.json([]),
         '/api/auth/csrf': () => Response.json({ headerName: 'X-CSRF-TOKEN', token: 'prova' }),
         '/api/monitoraggio/conteggi-opt': () => Response.json([])
@@ -312,7 +349,8 @@ async function monta(t, area, { api = {}, periodo = { anno: '2025', trimestre: '
     let inSospeso = 0;
     const rispondi = (url, opzioni) => {
         const indirizzo = new URL(url, 'http://picus.test');
-        const rotta = [url, indirizzo.pathname].find(chiave => chiave in api || chiave in predefinite);
+        const lettura = indirizzo.searchParams.has('ids') ? `${indirizzo.pathname}?ids` : null;
+        const rotta = [lettura, url, indirizzo.pathname].find(chiave => chiave && (chiave in api || chiave in predefinite));
         if (rotta !== undefined) return (api[rotta] ?? predefinite[rotta])(indirizzo, opzioni);
         const generica = Object.keys(api)
             .find(chiave => chiave.endsWith('*') && url.startsWith(chiave.slice(0, -1)));
@@ -349,10 +387,13 @@ async function monta(t, area, { api = {}, periodo = { anno: '2025', trimestre: '
             await quiete();
         } finally {
             ripristini.forEach(ripristina => ripristina());
+        dimenticaElenchi();
+        dimenticaTokenCsrf();
         }
     });
 
     await initConteggiOpt(area);
+    if (collegaImpostazioni) await initImpostazioniMonitoraggioBanco();
     await quiete();
     const el = id => globalThis.document.getElementById(id);
     const banco = area === 'banco';
@@ -360,6 +401,7 @@ async function monta(t, area, { api = {}, periodo = { anno: '2025', trimestre: '
     return {
         el, chiamate, quiete, filtro,
         lista: el(banco ? 'riepilogo-opt-lista' : 'conteggi-lista'),
+        totali: el('riepilogo-opt-totali'),
         esito: el(banco ? 'riepilogo-opt-esito' : 'conteggi-lettura-esito'),
         avvertenza: el(banco ? 'riepilogo-opt-avvertenza' : 'conteggi-avvertenza'),
         /** Avvia la consultazione senza attendere: per i casi con risposte tenute in sospeso. */
@@ -383,6 +425,39 @@ function righe(lista) {
     });
 }
 
+const testoDi = nodo => nodo?.textContent.trim();
+
+/** Righe di una tabella Misura / Voce / valore: la misura occupa più righe (rowSpan) e si ripete in ognuna. */
+function tabella(nodo) {
+    const intestazioni = nodo.querySelectorAll('thead th').map(testoDi);
+    const righeTabella = [];
+    for (const corpo of nodo.querySelectorAll('tbody')) {
+        let misura;
+        for (const riga of corpo.querySelectorAll('tr')) {
+            const celle = riga.children;
+            if (celle[0].tag === 'th') misura = testoDi(celle[0]);
+            const [voce, valore] = celle.filter(cella => cella.tag === 'td').map(testoDi);
+            righeTabella.push([misura, voce, valore]);
+        }
+    }
+    return { intestazioni, righe: righeTabella, etichetta: nodo['attr:aria-label'] };
+}
+
+/** Riquadri della vista Banco: organizzazione, dettaglio sotto il nome e tabella dei conteggi. */
+function gruppi(lista) {
+    return lista.querySelectorAll('article.conteggi-gruppo').map(gruppo => ({
+        opt: testoDi(gruppo.querySelector('header h3')),
+        dettaglio: testoDi(gruppo.querySelector('header p.picus-meta')),
+        ...tabella(gruppo.querySelector('table'))
+    }));
+}
+
+/** Tabella dei totali per misura e voce della vista Banco, se presente. */
+const totali = ui => {
+    const nodo = ui.totali.querySelector('table');
+    return nodo ? tabella(nodo) : null;
+};
+
 const conteggi = (...voci) => () => Response.json(voci.map(([optId, misuraId, voce, valore]) =>
     ({ optId, conteggio: { misuraId, voce, valore } })));
 const richiesteA = (chiamate, prefisso) => chiamate.filter(c => c.url.startsWith(prefisso)).map(c => c.url);
@@ -399,11 +474,12 @@ prova('#176 · il Banco vede periodo, organizzazione, misura, voce e conteggio d
     });
     await ui.consulta();
 
-    assert.deepEqual(righe(ui.lista), [
-        { OPT: 'Mensa San Gennaro', Misura: 'Pacchi alimentari', Voce: 'Minori raggiunti', 'Conteggio dichiarato': '4' }
-    ]);
+    assert.deepEqual(gruppi(ui.lista), [{
+        opt: 'Mensa San Gennaro', dettaglio: undefined, etichetta: 'Conteggi di Mensa San Gennaro',
+        intestazioni: ['Misura', 'Voce', 'Conteggio dichiarato'], righe: [['Pacchi alimentari', 'Minori raggiunti', '4']]
+    }]);
     assert.equal(ui.avvertenza.hidden, false);
-    assert.match(ui.avvertenza.textContent, /^Periodo consultato: 2025 · 1º trimestre/);
+    assert.match(ui.avvertenza.textContent, /^1º trimestre 2025 · Conteggi dichiarati/);
     const [lettura] = richiesteA(ui.chiamate, '/api/monitoraggio/conteggi-opt');
     assert.equal(new URL(lettura, 'http://picus.test').searchParams.get('optId'), null, 'il Banco legge tutte le OPT');
 });
@@ -415,13 +491,13 @@ prova('#176 · nel cumulativo la vista indica l’intervallo e invia entrambi i 
     });
     await ui.consulta();
 
-    const parametri = new URL(richiesteA(ui.chiamate, '/api/monitoraggio/conteggi-opt')[0], 'http://picus.test').searchParams;
-    assert.deepEqual(Object.fromEntries(parametri),
+    const indirizzo = richiesteA(ui.chiamate, '/api/monitoraggio/conteggi-opt')[0];
+    assert.deepEqual(Object.fromEntries(new URL(indirizzo, 'http://picus.test').searchParams),
         { anno: '2025', trimestre: '3', annoFine: '2026', trimestreFine: '2' });
-    assert.match(ui.avvertenza.textContent, /dal 3º trimestre 2025 al 2º trimestre 2026 \(cumulativo\)/);
+    assert.match(ui.avvertenza.textContent, /^Totale dal 3º trimestre 2025 al 2º trimestre 2026 · Conteggi dichiarati/);
 });
 
-prova('#176 · ogni voce sovrapponibile resta una riga, lo 0 compare e la nota li dichiara conteggi dichiarati', async t => {
+prova('#176 · ogni voce sovrapponibile resta una riga, lo 0 compare e la nota lo spiega', async t => {
     const ui = await monta(t, 'banco', {
         api: {
             '/api/monitoraggio/conteggi-opt': conteggi(
@@ -431,22 +507,48 @@ prova('#176 · ogni voce sovrapponibile resta una riga, lo 0 compare e la nota l
     });
     await ui.consulta();
 
-    assert.deepEqual(righe(ui.lista).map(r => [r.Voce, r['Conteggio dichiarato']]), [
-        ['Persone raggiunte', '10'], ['Minori raggiunti', '4'], ['Anziani raggiunti', '0'],
-        ['Persone raggiunte', '18446744073709551614']
-    ], 'nessuna riga di totale e nessuna perdita di precisione');
-    for (const frase of [/Conteggi dichiarati/, /categorie sovrapponibili restano distinte/,
-        /non indicano persone uniche/, /lo 0 è un valore dichiarato/, /voci non dichiarate sono assenti/]) {
-        assert.match(ui.avvertenza.textContent, frase);
-    }
+    assert.deepEqual(gruppi(ui.lista).map(g => [g.opt, g.righe]), [
+        ['OPT (opt-a)', [['Pacchi alimentari', 'Persone raggiunte', '10'], ['Pacchi alimentari', 'Minori raggiunti', '4'],
+            ['Pacchi alimentari', 'Anziani raggiunti', '0']]],
+        ['OPT (opt-b)', [['Pacchi alimentari', 'Persone raggiunte', '18446744073709551614']]]
+    ], 'una riga per voce, nessuna riga di somma tra voci, nessuna perdita di precisione');
+    assert.match(ui.avvertenza.textContent, /Conteggi dichiarati: le categorie sovrapponibili restano distinte \(non indicano persone uniche\)/);
+    assert.match(ui.avvertenza.textContent, /Una persona può rientrare in più voci/);
+    assert.match(ui.avvertenza.textContent, /lo 0 è un valore dichiarato, le voci non dichiarate sono assenti/);
 });
 
-prova('#176 · periodo senza conteggi: messaggio di elenco vuoto e nota comunque visibile', async t => {
+prova('#176 · i totali sommano tra le OPT la stessa misura e voce, mai voci diverse, in modo esatto', async t => {
+    const ui = await monta(t, 'banco', {
+        api: {
+            '/api/catalogo/misure/tutte': () => Response.json([
+                { id: 1, dati: { nome: 'Pacchi alimentari' }, attiva: true }, { id: 2, dati: { nome: 'Mensa' }, attiva: true }]),
+            '/api/monitoraggio/conteggi-opt': conteggi(
+                ['opt-a', 1, 'PERSONE_RAGGIUNTE', 10], ['opt-a', 1, 'MINORI', 4], ['opt-a', 2, 'PERSONE_RAGGIUNTE', 7],
+                ['opt-b', 1, 'PERSONE_RAGGIUNTE', '18446744073709551614'], ['opt-b', 1, 'ANZIANI', 0])
+        }
+    });
+    await ui.consulta();
+
+    assert.equal(ui.totali.hidden, false);
+    assert.deepEqual(totali(ui), {
+        etichetta: 'Totali per misura e voce', intestazioni: ['Misura', 'Voce', 'Totale'],
+        righe: [
+            ['Mensa', 'Persone raggiunte', '7'],
+            ['Pacchi alimentari', 'Persone raggiunte', '18446744073709551624'],
+            ['Pacchi alimentari', 'Minori raggiunti', '4'],
+            ['Pacchi alimentari', 'Anziani raggiunti', '0']
+        ]
+    });
+});
+
+prova('#176 · periodo senza conteggi: messaggio di elenco vuoto, totali vuoti e nota comunque visibile', async t => {
     const ui = await monta(t, 'banco');
     await ui.consulta();
 
-    assert.deepEqual(righe(ui.lista), []);
+    assert.deepEqual(gruppi(ui.lista), []);
     assert.match(ui.lista.textContent, /Nessun conteggio registrato per il periodo selezionato/);
+    assert.equal(totali(ui), null);
+    assert.match(ui.totali.textContent, /Nessun conteggio registrato per il periodo selezionato/);
     assert.equal(ui.avvertenza.hidden, false);
 });
 
@@ -464,7 +566,7 @@ prova('#176 · omonimi e account revocati sono distinguibili; una OPT sconosciut
     });
     await ui.consulta();
 
-    assert.deepEqual(righe(ui.lista).map(r => [r.OPT, r['OPT · dettaglio']]), [
+    assert.deepEqual(gruppi(ui.lista).map(g => [g.opt, g.dettaglio]), [
         ['Caritas', 'T-01 · ID opt-1'],
         ['CARITAS', 'T-02 · ID opt-2'],
         ['Banco Amico', 'T-03 · Account revocato'],
@@ -489,50 +591,48 @@ for (const [caso, rubrica] of [
         });
         await ui.consulta();
 
-        assert.deepEqual(righe(ui.lista).map(r => r.OPT), ['Parrocchia Sant’Anna', 'OPT (op-1)']);
+        assert.deepEqual(gruppi(ui.lista).map(g => g.opt), ['Parrocchia Sant’Anna', 'OPT (op-1)']);
     });
 }
 
-prova('#176 · una misura disattivata compare con l’etichetta «(disattivata)», anche se risolta a parte', async t => {
+prova('#176 · una misura disattivata compare con l’etichetta «(disattivata)», anche se letta in blocco', async t => {
     const ui = await monta(t, 'banco', {
         api: {
             '/api/catalogo/misure/tutte': () => Response.json([
                 { id: 1, dati: { nome: 'Pacchi alimentari' }, attiva: true },
                 { id: 2, dati: { nome: 'Mensa serale' }, attiva: false }]),
-            '/api/catalogo/misure/3': () => Response.json({ id: 3, dati: { nome: 'Empori 2024' }, attiva: false }),
-            '/api/catalogo/misure/4': () => Response.json({ codice: 'NOT_FOUND' }, { status: 404 }),
+            '/api/catalogo/misure?ids': () => Response.json([{ id: 3, dati: { nome: 'Empori 2024' }, attiva: false }]),
             '/api/monitoraggio/conteggi-opt': conteggi(['opt-a', 1, 'MINORI', 1], ['opt-a', 2, 'MINORI', 2],
                 ['opt-a', 3, 'MINORI', 3], ['opt-a', 4, 'MINORI', 4])
         }
     });
     await ui.consulta();
 
-    assert.deepEqual(righe(ui.lista).map(r => r.Misura),
+    assert.deepEqual(gruppi(ui.lista)[0].righe.map(([misura]) => misura),
         ['Pacchi alimentari', 'Mensa serale (disattivata)', 'Empori 2024 (disattivata)', 'Misura #4']);
-    assert.doesNotMatch(ui.avvertenza.textContent, /Avviso/, 'un 404 non è un errore temporaneo');
+    assert.doesNotMatch(ui.avvertenza.textContent, /Avviso/, 'una misura sconosciuta non è un errore temporaneo');
+    assert.deepEqual(richiesteA(ui.chiamate, '/api/catalogo/misure?ids='), ['/api/catalogo/misure?ids=3,4'],
+        'una sola richiesta in blocco per le misure mancanti');
 
     await ui.consulta();
-    assert.deepEqual(richiesteA(ui.chiamate, '/api/catalogo/misure/4'), ['/api/catalogo/misure/4'],
-        'la misura inesistente non viene richiesta di nuovo');
+    assert.ok(richiesteA(ui.chiamate, '/api/catalogo/misure?ids=').slice(1).every(url => !url.split('=')[1].split(',').includes('4')),
+        'la misura sconosciuta non viene richiesta di nuovo');
 });
 
-prova('#176 · se il catalogo non si aggiorna, l’avvertenza sul periodo lo segnala con le misure non risolte', async t => {
-    let letture = 0;
+prova('#176 · con il catalogo irraggiungibile l’avvertenza sul periodo segnala le misure non risolte', async t => {
     const ui = await monta(t, 'banco', {
         api: {
-            '/api/catalogo/misure/tutte': () => (++letture === 1
-                ? Response.json([{ id: 1, dati: { nome: 'Pacchi alimentari' }, attiva: true }])
-                : Response.json({}, { status: 503 })),
-            '/api/catalogo/misure/5': () => Response.json({}, { status: 503 }),
+            '/api/catalogo/misure/tutte': () => Response.json({}, { status: 503 }),
+            '/api/catalogo/misure?ids': () => Response.json({}, { status: 503 }),
             '/api/monitoraggio/conteggi-opt': conteggi(['opt-a', 1, 'MINORI', 1], ['opt-a', 5, 'MINORI', 2])
         }
     });
     await ui.consulta();
 
-    assert.deepEqual(righe(ui.lista).map(r => r.Misura), ['Pacchi alimentari', 'Misura #5'],
-        'resta l’ultimo nome valido e la misura non risolta ha un’etichetta neutra');
-    assert.match(ui.avvertenza.textContent, /^Periodo consultato: 2025 · 1º trimestre/);
-    assert.match(ui.avvertenza.textContent, /alcuni nomi misura non sono stati aggiornati per un errore temporaneo \(#5\)/);
+    assert.deepEqual(gruppi(ui.lista)[0].righe.map(([misura]) => misura), ['Misura #1', 'Misura #5'],
+        'le misure non risolte hanno un’etichetta neutra');
+    assert.match(ui.avvertenza.textContent, /^1º trimestre 2025 · Conteggi dichiarati/);
+    assert.match(ui.avvertenza.textContent, /alcuni nomi misura non sono stati aggiornati per un errore temporaneo \(#1, #5\)/);
 });
 
 for (const [caso, periodo, messaggio] of [
@@ -577,13 +677,13 @@ prova('#176 · il pulsante si riabilita alla modifica del filtro e una risposta 
     await superata;
     for (let giro = 0; giro < 10; giro++) await attendi(); // la risposta superata ha tempo di essere elaborata
     assert.equal(pulsante.disabled, true, 'la risposta superata non riabilita il pulsante');
-    assert.deepEqual(righe(ui.lista), [], 'né mostra i conteggi del filtro precedente');
+    assert.deepEqual(gruppi(ui.lista), [], 'né mostra i conteggi del filtro precedente');
 
     letture.get('2').resolve(conteggi(['opt-a', 1, 'MINORI', 2])());
     await corrente;
     await ui.quiete();
     assert.equal(pulsante.disabled, false);
-    assert.deepEqual(righe(ui.lista).map(r => r['Conteggio dichiarato']), ['2']);
+    assert.deepEqual(gruppi(ui.lista).map(g => g.righe), [[['Pacchi alimentari', 'Minori raggiunti', '2']]]);
 });
 
 // ------------------------------------------------------------------ #176 area OPT
@@ -593,50 +693,48 @@ prova('#176 · la OPT legge solo i propri conteggi e non chiama mai l’elenco c
     await ui.consulta();
     await ui.agisci(ui.el('conteggi-tab-compila'), 'click');
 
-    const parametri = new URL(richiesteA(ui.chiamate, '/api/monitoraggio/conteggi-opt')[0], 'http://picus.test').searchParams;
-    assert.equal(parametri.get('optId'), 'opt-a');
+    const indirizzo = richiesteA(ui.chiamate, '/api/monitoraggio/conteggi-opt')[0];
+    assert.equal(new URL(indirizzo, 'http://picus.test').searchParams.get('optId'), 'opt-a');
     assert.deepEqual(righe(ui.lista), [{ Misura: 'Pacchi alimentari', Voce: 'Minori raggiunti', 'Conteggio dichiarato': '3' }],
         'nell’area OPT non c’è la colonna organizzazione');
+    assert.match(ui.avvertenza.textContent, /^1º trimestre 2025 · Conteggi dichiarati: .*Una persona può rientrare in più voci/);
     assert.deepEqual(richiesteA(ui.chiamate, '/api/catalogo/misure/tutte'), []);
     assert.deepEqual(richiesteA(ui.chiamate, '/api/utenze/rubrica'), []);
 });
 
-prova('#176 · la OPT risolve i nomi storici con al massimo 4 richieste parallele e non ripete i 404', async t => {
-    const attese = [];
-    let inCorso = 0;
-    let massimo = 0;
+prova('#176 · la OPT risolve i nomi storici con una richiesta in blocco e non ripete le misure sconosciute', async t => {
+    const storiche = [11, 12, 13, 14, 15].map(id => ({ id, dati: { nome: `Storica ${id}` }, attiva: false }));
     const ui = await monta(t, 'opt', {
         api: {
             '/api/monitoraggio/conteggi-opt': conteggi(...[11, 12, 13, 14, 15, 16].map(id => ['opt-a', id, 'MINORI', id])),
-            '/api/catalogo/misure/*': url => {
-                massimo = Math.max(massimo, ++inCorso);
-                return new Promise(risolvi => attese.push({ id: url.pathname.split('/').pop(), risolvi }));
-            }
+            '/api/catalogo/misure?ids': url => Response.json(
+                storiche.filter(m => url.searchParams.get('ids').split(',').includes(String(m.id))))
         }
     });
-    const risolviInSospeso = () => {
-        for (const { id, risolvi } of attese.splice(0)) {
-            inCorso--;
-            risolvi(id === '16'
-                ? Response.json({ codice: 'NOT_FOUND' }, { status: 404 })
-                : Response.json({ id: Number(id), dati: { nome: `Storica ${id}` }, attiva: false }));
-        }
-    };
-    const consulta = async () => {
-        await attendiFine(ui.avviaConsultazione(), risolviInSospeso);
-        await attendiFine(ui.quiete(), risolviInSospeso);
-    };
 
-    await consulta();
-    assert.equal(massimo, 4, 'quattro richieste in parallelo, non di più');
+    await ui.consulta();
     assert.deepEqual(righe(ui.lista).map(r => r.Misura), [
         'Storica 11 (disattivata)', 'Storica 12 (disattivata)', 'Storica 13 (disattivata)',
         'Storica 14 (disattivata)', 'Storica 15 (disattivata)', 'Misura #16']);
-    assert.equal(richiesteA(ui.chiamate, '/api/catalogo/misure/16').length, 1);
+    assert.deepEqual(richiesteA(ui.chiamate, '/api/catalogo/misure?ids='), ['/api/catalogo/misure?ids=11,12,13,14,15,16']);
+    assert.equal(ui.chiamate.filter(c => /\/api\/catalogo\/misure\/\d+/.test(c.url)).length, 0, 'nessuna lettura per singola misura');
 
-    await consulta();
-    assert.equal(richiesteA(ui.chiamate, '/api/catalogo/misure/16').length, 1, 'il 404 è memorizzato');
+    await ui.consulta();
+    const seconda = richiesteA(ui.chiamate, '/api/catalogo/misure?ids=').slice(1);
+    assert.ok(seconda.every(url => !url.split('=')[1].split(',').includes('16')), 'la misura sconosciuta è memorizzata');
     assert.deepEqual(richiesteA(ui.chiamate, '/api/catalogo/misure/tutte'), []);
+});
+
+prova('#176 · oltre 200 misure storiche la lettura si divide in blocchi da 200', async t => {
+    const ids = Array.from({ length: 205 }, (_, i) => 1001 + i);
+    const ui = await monta(t, 'opt', {
+        api: { '/api/monitoraggio/conteggi-opt': conteggi(...ids.map(id => ['opt-a', id, 'MINORI', 1])) }
+    });
+    await ui.consulta();
+
+    const blocchi = richiesteA(ui.chiamate, '/api/catalogo/misure?ids=').map(url => url.split('=')[1].split(',').map(Number));
+    assert.deepEqual(blocchi.map(blocco => blocco.length), [200, 5]);
+    assert.deepEqual(blocchi.flat(), ids, 'ogni misura richiesta una sola volta, nell’ordine dei conteggi');
 });
 
 // ------------------------------------------------------------------ #176 bozza OPT e catalogo che cambia
@@ -763,22 +861,283 @@ prova('#176 · aggiornamento del catalogo fallito: resta l’ultimo elenco valid
     assert.doesNotMatch(ui.avviso.textContent, /Nessuna misura attiva/, 'un errore non equivale a un catalogo vuoto');
 });
 
-prova('#176 · due aggiornamenti del catalogo con risposte fuori ordine: vale l’ultimo richiesto', async t => {
-    const vecchio = Promise.withResolvers();
-    const ui = await bozzaSuA(t, [
-        () => vecchio.promise,
-        () => [{ id: 1, dati: { nome: 'Misura A' }, attiva: true }, { id: 3, dati: { nome: 'Misura C' }, attiva: true }]
-    ]);
+prova('#176 · due aggiornamenti ravvicinati del catalogo condividono una richiesta e applicano la stessa risposta', async t => {
+    const lettura = Promise.withResolvers();
+    const ui = await bozzaSuA(t, [() => lettura.promise]);
 
     const tab = ui.el('conteggi-tab-compila');
-    const primo = tab.emetti('click');
-    const secondo = tab.emetti('click');
-    for (let giro = 0; giro < 10; giro++) await attendi(); // il secondo aggiornamento si conclude per primo
-    vecchio.resolve(Response.json([{ id: 2, dati: { nome: 'Misura B' }, attiva: true }]));
-    await Promise.all([primo, secondo]);
+    const aggiornamenti = Promise.all([tab.emetti('click'), tab.emetti('click')]);
+    for (let giro = 0; giro < 10; giro++) await attendi();
+    assert.equal(ui.chiamate.filter(c => c.url === '/api/catalogo/misure').length, 2, 'avvio e una sola rilettura');
+    lettura.resolve(Response.json([
+        { id: 1, dati: { nome: 'Misura A rinominata' }, attiva: true }, { id: 3, dati: { nome: 'Misura C' }, attiva: true }]));
+    await aggiornamenti;
     await ui.quiete();
 
-    assert.deepEqual(ui.opzioni(), [['1', 'Misura A'], ['3', 'Misura C']], 'la risposta superata viene ignorata');
-    assert.equal(ui.select.value, '1');
+    assert.deepEqual(ui.opzioni(), [['1', 'Misura A rinominata'], ['3', 'Misura C']]);
+    assert.equal(ui.select.value, '1', 'la bozza resta sulla misura A');
+    assert.equal(ui.valore(), '42');
     assert.equal(ui.avviso.hidden, true);
+});
+
+// ------------------------------------------------------------------ Configurazione del monitoraggio nelle Impostazioni Banco
+
+const BOZZA_TM_OPT = {
+    id: 'v-1', codiceVersione: '2027-t1', descrizione: 'Prima bozza', stato: 'BOZZA', versioneRecord: 3, voci: [
+        { codice: 'ANZIANI', descrizione: 'Anziani', definizione: 'Persone con più di 65 anni', ordine: 1 },
+        { codice: 'MINORI', descrizione: 'Minori', definizione: 'Minori accolti', ordine: 0 }
+    ]
+};
+
+const PERCORSO_OPT = '/api/monitoraggio/tracciati/TM-OPT-01';
+const PERCORSO_OPERATORE = '/api/monitoraggio/tracciati/TM-OP-01';
+
+function assegnazioneDi(versione, anno, numero) {
+    return { periodo: { anno, numero }, versioneId: versione.id, descrizione: versione.descrizione, stato: versione.stato };
+}
+
+/** Apre Impostazioni › Categorie, mantenendo separati i dati di ciascun tracciato. */
+async function configurazioneTmOpt(t, { versioni = [], assegnazioni = [], periodiConInvii = [], versioniOperatore = [] } = {}) {
+    const invii = [];
+    let versioniOpt = [...versioni];
+    const ui = await monta(t, 'banco', {
+        collegaImpostazioni: true,
+        api: {
+            [PERCORSO_OPT + '/configurazioni']: () => Response.json({ assegnazioni, periodiConInvii }),
+            [PERCORSO_OPT + '/versioni']: () => Response.json(versioniOpt),
+            [PERCORSO_OPERATORE + '/configurazioni']: () => Response.json({ assegnazioni: [], periodiConInvii: [] }),
+            [PERCORSO_OPERATORE + '/versioni']: () => Response.json(versioniOperatore),
+            [PERCORSO_OPT + '/*']: (url, { method, body }) => {
+                const parti = url.pathname.split('/');
+                const comando = parti.at(-1);
+                const id = comando === 'pubblica' ? parti.at(-2) : comando;
+                const esistente = versioniOpt.find(v => v.id === id);
+                if (method === 'GET') return Response.json(esistente);
+                const corpo = JSON.parse(body);
+                invii.push({ percorso: url.pathname, metodo: method, corpo });
+                if (comando === 'pubblica') return Response.json({ ...esistente, stato: 'PUBBLICATA' });
+                const salvata = { ...BOZZA_TM_OPT, ...esistente, descrizione: corpo.descrizione, voci: corpo.voci };
+                versioniOpt = [salvata, ...versioniOpt.filter(v => v.id !== salvata.id)];
+                return Response.json(salvata, { status: method === 'POST' ? 201 : 200 });
+            }
+        }
+    });
+    ui.el('impostazioni').hidden = false;
+    await ui.quiete();
+    const righe = () => ui.el('voci-bozza-tm-opt').children;
+    const campo = (riga, nome) => riga.querySelector('[name="' + nome + '"]');
+    const compila = (riga, descrizione, definizione) => {
+        campo(riga, 'voceDescrizione').value = descrizione;
+        campo(riga, 'voceDefinizione').value = definizione;
+    };
+    const scegliPeriodo = async (anno, trimestre) => {
+        const input = ui.el('anno-configurazione-categorie');
+        input.value = String(anno);
+        await ui.agisci(input, 'change');
+        const pulsanti = ui.el('categorie-trimestri').querySelectorAll('button');
+        await ui.agisci(pulsanti[trimestre - 1], 'click');
+    };
+    const riprendiBozza = () => {
+        const bottone = ui.el('versioni-tm-opt-lista').querySelectorAll('button')
+            .find(b => b.textContent === 'Riprendi bozza');
+        return ui.agisci(bottone, 'click');
+    };
+    return { ...ui, invii, bozza: ui.el('bozza-tm-opt'), pubblica: ui.el('pubblica-tm-opt'),
+        righe, campo, compila, scegliPeriodo, riprendiBozza };
+}
+
+prova('#246 · crea le categorie dal trimestre e passa alla pubblicazione con la bozza salvata', async t => {
+    const ui = await configurazioneTmOpt(t);
+    const periodoPredefinito = ultimoTrimestreConcluso();
+    assert.match(ui.el('categorie-periodo-titolo').textContent,
+        new RegExp(periodoPredefinito.trimestre + 'º trimestre ' + periodoPredefinito.anno));
+    assert.equal(ui.el('riusa-categorie').hidden, true);
+    await ui.scegliPeriodo(2027, 1);
+    await ui.agisci(ui.el('modifica-categorie'), 'click');
+    assert.equal(ui.righe().length, 1);
+    assert.equal(ui.bozza.elements.descrizioneVersione.value, 'Categorie 1º trimestre 2027');
+    assert.equal(ui.campo(ui.righe()[0], 'voceCodice').readOnly, true);
+    ui.bozza.elements.descrizioneVersione.value = '  Prima bozza  ';
+    ui.compila(ui.righe()[0], 'Minori', 'Minori accolti');
+    await ui.agisci(ui.el('aggiungi-voce-bozza-opt'), 'click');
+    ui.compila(ui.righe()[1], 'Anziani', 'Persone con più di 65 anni');
+    await ui.agisci(ui.bozza, 'submit');
+
+    assert.deepEqual(ui.invii, [{
+        percorso: PERCORSO_OPT + '/bozze', metodo: 'POST',
+        corpo: { descrizione: 'Prima bozza', voci: [
+            { descrizione: 'Minori', definizione: 'Minori accolti', ordine: 0 },
+            { descrizione: 'Anziani', definizione: 'Persone con più di 65 anni', ordine: 1 }
+        ] }
+    }]);
+    assert.equal(ui.bozza.hidden, true);
+    assert.equal(ui.pubblica.hidden, false);
+    assert.equal(ui.pubblica.elements.versioneId.value, 'v-1');
+    assert.equal(ui.el('pubblica-tm-opt-esito').textContent, 'Bozza salvata.');
+});
+
+prova('#246 · riprende la bozza con le voci ordinate e invia la revisione letta dal server', async t => {
+    const ui = await configurazioneTmOpt(t, { versioni: [BOZZA_TM_OPT] });
+    await ui.riprendiBozza();
+
+    assert.equal(ui.bozza.elements.descrizioneVersione.value, 'Prima bozza');
+    assert.deepEqual(ui.righe().map(riga => ui.campo(riga, 'voceCodice').value), ['MINORI', 'ANZIANI']);
+
+    ui.bozza.elements.descrizioneVersione.value = 'Bozza rivista';
+    ui.campo(ui.righe()[1], 'voceDescrizione').value = 'Anziani soli';
+    await ui.agisci(ui.bozza, 'submit');
+
+    assert.deepEqual(ui.invii, [{
+        percorso: PERCORSO_OPT + '/bozze/v-1', metodo: 'PUT',
+        corpo: { versioneRecord: 3, descrizione: 'Bozza rivista', voci: [
+            { codice: 'MINORI', descrizione: 'Minori', definizione: 'Minori accolti', ordine: 0 },
+            { codice: 'ANZIANI', descrizione: 'Anziani soli', definizione: 'Persone con più di 65 anni', ordine: 1 }
+        ] }
+    }]);
+});
+
+async function rispondiAllaPubblicazione(ui, risposta) {
+    document._dialog = undefined;
+    const invio = ui.pubblica.emetti('submit');
+    await ui.quiete();
+    const dialogo = document._dialog;
+    assert.ok(dialogo?.open, 'la pubblicazione attende la conferma del Banco');
+    dialogo.returnValue = risposta;
+    await dialogo.emetti('close');
+    await invio;
+    await ui.quiete();
+    return dialogo;
+}
+
+prova('#246 · prima pubblicazione: mostra le differenze e i trimestri interessati prima di scrivere', async t => {
+    const legacy = { ...BOZZA_TM_OPT, id: 'storica', descrizione: 'Categorie iniziali', stato: 'LEGACY', voci: [
+        { codice: 'MINORI', descrizione: 'Minori assistiti', definizione: 'Definizione storica', ordine: 0 },
+        { codice: 'FAMIGLIE', descrizione: 'Famiglie', definizione: 'Nuclei', ordine: 1 }
+    ] };
+    const ui = await configurazioneTmOpt(t, {
+        versioni: [BOZZA_TM_OPT, legacy],
+        assegnazioni: [assegnazioneDi(legacy, 2027, 3)],
+        periodiConInvii: [{ anno: 2026, numero: 4 }]
+    });
+    await ui.scegliPeriodo(2027, 1);
+    await ui.riprendiBozza();
+    await ui.agisci(ui.bozza, 'submit');
+    ui.invii.length = 0;
+
+    const anteprima = await rispondiAllaPubblicazione(ui, 'annulla');
+    assert.match(anteprima.textContent, /Prima pubblicazione del tracciato/);
+    assert.match(anteprima.textContent, /Conteggi OPT · 1º trimestre 2027/);
+    assert.match(anteprima.textContent, /AggiunteAnzianiModificateMinoriRimosseFamiglie/);
+    assert.match(anteprima.textContent, /4º trimestre 2026 · con invii registrati/);
+    assert.match(anteprima.textContent, /2º trimestre 2027/);
+    assert.doesNotMatch(anteprima.textContent, /3º trimestre 2027/);
+    assert.deepEqual(ui.invii, []);
+
+    await rispondiAllaPubblicazione(ui, 'conferma');
+    assert.deepEqual(ui.invii, [{
+        percorso: PERCORSO_OPT + '/versioni/v-1/pubblica', metodo: 'POST',
+        corpo: { anno: 2027, trimestre: 1, versioneRecord: 3 }
+    }]);
+    assert.match(ui.el('categorie-trimestri').children[0].textContent, /Pubblicato/);
+    assert.match(ui.el('categorie-esito').textContent, /Categorie pubblicate/);
+    assert.equal(ui.el('categorie-azioni').hidden, true);
+});
+
+prova('#246 · il Banco riusa una versione pubblicata e il riepilogo indica che le categorie sono identiche', async t => {
+    const pubblicata = { ...BOZZA_TM_OPT, id: 'v-0', descrizione: 'Versione già attiva', stato: 'PUBBLICATA' };
+    const ui = await configurazioneTmOpt(t, {
+        versioni: [BOZZA_TM_OPT, pubblicata], assegnazioni: [assegnazioneDi(pubblicata, 2027, 1)]
+    });
+    await ui.scegliPeriodo(2027, 2);
+    await ui.agisci(ui.el('riusa-categorie'), 'click');
+    assert.equal(ui.pubblica.elements.versioneId.value, 'v-0');
+    const anteprima = await rispondiAllaPubblicazione(ui, 'annulla');
+    assert.match(anteprima.textContent, /Conteggi OPT · 2º trimestre 2027/);
+    assert.match(anteprima.textContent, /Nessuna variazione/);
+    assert.doesNotMatch(anteprima.textContent, /prima pubblicazione/i);
+    assert.deepEqual(ui.invii, []);
+});
+
+prova('#172 · il cumulativo mostra il codice se mancano le categorie di un trimestre', async t => {
+    const ui = await monta(t, 'banco', {
+        periodo: { anno: '2025', trimestre: '1', annoFine: '2025', trimestreFine: '2' },
+        api: {
+            '/api/monitoraggio/categorie': url => Response.json(url.searchParams.get('trimestre') === '1'
+                ? []
+                : [{ codice: 'MINORI', descrizione: 'Minori del secondo trimestre' }]),
+            '/api/monitoraggio/conteggi-opt': conteggi(['opt-a', 1, 'MINORI', 9])
+        }
+    });
+    await ui.consulta();
+    assert.deepEqual(totali(ui).righe, [['Pacchi alimentari', 'MINORI', '9']]);
+});
+
+prova('#246 · la bozza copia il periodo precedente e la configurazione storica è distinta per tracciato', async t => {
+    const precedente = { ...BOZZA_TM_OPT, id: 'precedente', descrizione: 'Categorie del secondo trimestre',
+        stato: 'PUBBLICATA', voci: [{ codice: 'PERSONE', descrizione: 'Persone', definizione: 'Conteggio distinto', ordine: 0 }] };
+    const futuro = { ...BOZZA_TM_OPT, id: 'futuro', stato: 'PUBBLICATA' };
+    const legacy = { ...BOZZA_TM_OPT, id: 'storica', descrizione: 'Categorie storiche Operatore', stato: 'LEGACY',
+        voci: [{ codice: 'FAMIGLIE', descrizione: 'Famiglie', definizione: 'Nuclei distinti', ordine: 0 }] };
+    const ui = await configurazioneTmOpt(t, {
+        versioni: [futuro, precedente],
+        assegnazioni: [assegnazioneDi(precedente, 2026, 2), assegnazioneDi(futuro, 2027, 1)],
+        versioniOperatore: [legacy]
+    });
+    await ui.scegliPeriodo(2026, 3);
+    await ui.agisci(ui.el('modifica-categorie'), 'click');
+    assert.deepEqual(ui.righe().map(riga => ui.campo(riga, 'voceCodice').value), ['PERSONE']);
+    assert.equal(ui.campo(ui.righe()[0], 'voceDefinizione').value, 'Conteggio distinto');
+    assert.match(ui.el('origine-bozza-tracciato').textContent, /secondo trimestre/);
+
+    const selezione = ui.el('tracciato-configurazione-categorie');
+    selezione.value = 'TM-OP-01';
+    await ui.agisci(selezione, 'change');
+    await ui.agisci(ui.el('modifica-categorie'), 'click');
+    assert.deepEqual(ui.righe().map(riga => ui.campo(riga, 'voceCodice').value), ['FAMIGLIE']);
+    assert.match(ui.el('origine-bozza-tracciato').textContent, /storiche Operatore/);
+    assert.ok(ui.chiamate.some(c => c.url === PERCORSO_OPERATORE + '/configurazioni'));
+});
+
+prova('#172 · Rettifiche mostra lo stato e apre il form solo quando si modificano le regole', async t => {
+    const invii = [];
+    const rotta = '/api/monitoraggio/configurazione-opt';
+    const ui = await monta(t, 'banco', {
+        collegaImpostazioni: true,
+        api: {
+            [PERCORSO_OPT + '/configurazioni']: () => Response.json({ assegnazioni: [], periodiConInvii: [] }),
+            [PERCORSO_OPT + '/versioni']: () => Response.json([]),
+            [rotta]: (_, { method, body }) => {
+                if (method === 'PUT') invii.push(JSON.parse(body));
+                return Response.json({ correzioniAbilitate: method === 'PUT', scadenzaCorrezioni: null });
+            }
+        }
+    });
+    const categorie = ui.el('impostazioni-categorie');
+    const rettifiche = ui.el('impostazioni-rettifiche');
+    const form = ui.el('config-correzioni-opt');
+    assert.ok(categorie.contains(ui.el('bozza-tm-opt')));
+    assert.ok(rettifiche.contains(form));
+    assert.equal(ui.el('monitoraggio-tab-config-opt'), null);
+    assert.deepEqual(richiesteA(ui.chiamate, '/api/monitoraggio/tracciati'), []);
+    assert.deepEqual(richiesteA(ui.chiamate, rotta), []);
+
+    ui.el('impostazioni').hidden = false;
+    await ui.quiete();
+    assert.deepEqual(richiesteA(ui.chiamate, PERCORSO_OPT), [PERCORSO_OPT + '/configurazioni', PERCORSO_OPT + '/versioni']);
+    assert.deepEqual(richiesteA(ui.chiamate, rotta), []);
+
+    categorie.hidden = true;
+    rettifiche.hidden = false;
+    await ui.quiete();
+    assert.deepEqual(richiesteA(ui.chiamate, rotta), [rotta]);
+    assert.equal(form.hidden, true);
+    assert.match(ui.el('stato-correzioni-opt').textContent, /disattivate/);
+    await ui.agisci(ui.el('modifica-regole-correzioni-opt'), 'click');
+    assert.equal(form.hidden, false);
+    assert.equal(form.elements.correzioniAbilitate.checked, false);
+    form.elements.correzioniAbilitate.checked = true;
+    await ui.agisci(form, 'submit');
+    assert.deepEqual(invii, [{ correzioniAbilitate: true, scadenzaCorrezioni: null }]);
+    assert.equal(form.hidden, true);
+    assert.match(ui.el('stato-correzioni-opt').textContent, /correggibili senza scadenza/);
 });

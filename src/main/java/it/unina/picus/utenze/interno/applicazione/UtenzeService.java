@@ -24,6 +24,7 @@ import it.unina.picus.utenze.api.NomiAccountApi;
 import it.unina.picus.utenze.api.OperazioneUtenzaNonConsentitaException;
 import it.unina.picus.utenze.api.UtenzaNonTrovataException;
 import it.unina.picus.utenze.api.UtenzeApi;
+import it.unina.picus.utenze.interno.dominio.FormatoEmail;
 import it.unina.picus.utenze.interno.persistenza.AccountJpa;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository.NomeAccount;
@@ -43,7 +44,6 @@ import jakarta.persistence.LockModeType;
 @Transactional
 class UtenzeService implements UtenzeApi, NomiAccountApi {
 
-    static final int LUNGHEZZA_MAX_EMAIL = 254;
     static final int LUNGHEZZA_MAX_PASSWORD_BYTE = 72;
 
     private final AccountRepository accounts;
@@ -181,6 +181,11 @@ class UtenzeService implements UtenzeApi, NomiAccountApi {
 
     @Override
     public Optional<IdentitaAutenticata> verificaCredenziali(String email, String password) {
+        return verificaAccesso(email, password).map(AccessoVerificato::identita);
+    }
+
+    @Override
+    public Optional<AccessoVerificato> verificaAccesso(String email, String password) {
         String chiave = normalizzaEmail(email);
         if (chiave == null || password == null || password.isEmpty()
                 || password.getBytes(StandardCharsets.UTF_8).length > LUNGHEZZA_MAX_PASSWORD_BYTE) {
@@ -210,7 +215,7 @@ class UtenzeService implements UtenzeApi, NomiAccountApi {
             // Solo se l'hash è ancora quello verificato: un cambio password concorrente non va annullato.
             accounts.aggiornaHashSeInvariato(account.getId(), passwordHash, encoder.encode(password));
         }
-        return Optional.of(identita(account));
+        return Optional.of(new AccessoVerificato(identita(account), account.getVersioneCredenziali()));
     }
 
     @Override
@@ -224,11 +229,38 @@ class UtenzeService implements UtenzeApi, NomiAccountApi {
 
     @Override
     @Transactional(readOnly = true)
+    public Optional<IdentitaAutenticata> verificaAccountSessione(UUID accountId, long versioneCredenziali) {
+        if (accountId == null) {
+            return Optional.empty();
+        }
+        // Una password cambiata dopo l'accesso chiude la sessione, come una revoca.
+        return accounts.findById(accountId).filter(UtenzeService::attivo)
+                .filter(account -> account.getVersioneCredenziali() == versioneCredenziali)
+                .map(UtenzeService::identita);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public Optional<AccountSintetico> cercaAccount(UUID accountId) {
         if (accountId == null) {
             return Optional.empty();
         }
         return accounts.findById(accountId).map(UtenzeService::sintetico);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<ProfiloOrganizzazione> consultaPropriaOpt(IdentitaAutenticata identita) {
+        if (identita.ruolo() != RuoloUtente.OPT) {
+            return Optional.empty();
+        }
+        UUID id = identita.accountId();
+        return accounts.findById(id)
+                .filter(UtenzeService::attivo)
+                .filter(account -> RuoloUtente.OPT.name().equals(account.getRuolo()))
+                .flatMap(account -> profiliOpt.findById(id).map(profilo ->
+                        new ProfiloOrganizzazione(account.getEmail(), profilo.getCodiceStruttura(),
+                                profilo.getComuneCodice(), profilo.getCodiceFiscale())));
     }
 
     @Override
@@ -264,6 +296,31 @@ class UtenzeService implements UtenzeApi, NomiAccountApi {
                 .map(p -> new ProfiloErogatore(p.getAccountId(), p.getNome(),
                         TipoErogatore.valueOf(p.getTipologia()), p.getComuneCodice(), p.isCentroPicus()))
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ProfiloErogatore> elencoOperatoriAttiviPerMisura(
+            long misuraId, Set<String> comuni, boolean includiCentriPicus) {
+        if (comuni.isEmpty() && !includiCentriPicus) {
+            return List.of();
+        }
+        // Un insieme vuoto in "in ()" non e' portabile: un codice impossibile mantiene valida la query.
+        var ammessi = comuni.isEmpty() ? Set.of("") : comuni;
+        return profiliOperatore.perMisuraNeiComuni(misuraId, ammessi, includiCentriPicus).stream()
+                .map(p -> new ProfiloErogatore(p.getAccountId(), p.getNome(),
+                        TipoErogatore.valueOf(p.getTipologia()), p.getComuneCodice(), p.isCentroPicus()))
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ProfiloErogatore> elencoOptAttiveNeiComuni(Set<UUID> ids, Set<String> comuni) {
+        if (ids.isEmpty() || comuni.isEmpty()) {
+            return List.of();
+        }
+        return profiliOpt.attiveNeiComuni(ids, comuni).stream().map(p -> new ProfiloErogatore(
+                p.getAccountId(), p.getNome(), TipoErogatore.OPT, p.getComuneCodice(), false)).toList();
     }
 
     @Override
@@ -318,7 +375,7 @@ class UtenzeService implements UtenzeApi, NomiAccountApi {
             return null;
         }
         String e = email.strip().toLowerCase(Locale.ROOT);
-        return e.isEmpty() || e.length() > LUNGHEZZA_MAX_EMAIL ? null : e;
+        return e.isEmpty() || e.length() > FormatoEmail.LUNGHEZZA_MASSIMA ? null : e;
     }
 
     private static boolean attivo(AccountJpa a) {
