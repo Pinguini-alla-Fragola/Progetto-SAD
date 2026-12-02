@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PICUS – Video della demo, terza review</title>
+    <meta name="description" content="Video della demo di PICUS per la review della terza iterazione, 3 dicembre 2026.">
+    <link rel="icon" type="image/svg+xml" href="../logo.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&amp;display=swap" rel="stylesheet">
+    <style>
+        :root {
+            color-scheme: dark;
+            --bg-color: #0d1117;
+            --surface-color: #161b22;
+            --border-color: #30363d;
+            --text-primary: #f0f6fc;
+            --text-secondary: #8b949e;
+            --accent-color: #58a6ff;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: clamp(1rem, 4vw, 3rem);
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+
+        main { width: min(100%, 960px); }
+
+        .back {
+            display: inline-block;
+            margin-bottom: 1.25rem;
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 0.95rem;
+        }
+        .back:hover, .back:focus-visible { color: var(--accent-color); }
+
+        h1 { margin: 0 0 0.4rem; font-size: clamp(1.6rem, 4vw, 2.2rem); font-weight: 800; }
+        .lead { margin: 0 0 1.75rem; color: var(--text-secondary); line-height: 1.5; }
+
+        .player { margin-top: 1.5rem; }
+
+        .frame {
+            display: block;
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            border: 1px solid var(--border-color);
+            border-radius: 0.75rem;
+            background: #000;
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <a class="back" href="../index.html">← Torna alla pagina iniziale</a>
+        <h1>Video della demo</h1>
+        <p class="lead">Review della terza iterazione, 3 dicembre 2026.</p>
+
+        <section class="player">
+            <iframe class="frame" src="https://www.youtube-nocookie.com/embed/gYnAUFpwtxI" title="Video della demo di PICUS, terza review" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+        </section>
+    </main>
+
+</body>
+</html>
