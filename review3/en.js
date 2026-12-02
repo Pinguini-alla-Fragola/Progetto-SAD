@@ -12,7 +12,7 @@ window.PICUS_EN = {
 "Software Architecture Design · a.a. 2026/27": "Software Architecture Design · academic year 2026/27",
 "Obiettivo dello sprint raggiunto": "Sprint goal achieved",
 "SPRINT 2": "SPRINT 2",
-"Accesso e ciclo completo della richiesta": "Access and the full lifecycle of a request",
+"Accesso e ciclo completo della richiesta": "Access and the full|lifecycle of a request",
 "SPRINT 3": "SPRINT 3",
 "I flussi essenziali di PICUS sono operativi": "PICUS’s essential flows|are up and running",
 "Utenze": "Accounts",
