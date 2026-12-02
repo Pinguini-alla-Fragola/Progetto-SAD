@@ -5,6 +5,7 @@ import { ultimoTrimestreConcluso } from './periodo-monitoraggio.js';
 import { caricaRichieste, caricaAvvisi, caricaAvvisiAnnullamento, avviaAggiornamentoDisponibilita } from './richieste-area.js';
 import { segnalaFunzioniInattive } from './funzioni-inattive.js';
 import { initConteggiOpt } from './conteggi-opt.js';
+import { initImpostazioniMonitoraggioBanco } from './impostazioni-monitoraggio.js';
 import { initImportazioneOpt } from './importazione-opt.js';
 import { initOfferteOpt } from './offerte-opt.js';
 import { initSchedeOperatore } from './schede-operatore.js';
@@ -56,6 +57,7 @@ export function avviaDashboard() {
     if (area === 'banco') {
         lavori.push(
             initConteggiOpt(area),
+            initImpostazioniMonitoraggioBanco(),
             caricaRichieste(area),
             import('./catalogo-banco.js').then(({ initCatalogoBanco }) => initCatalogoBanco()),
             initImportazioneOpt({ onMutazioneConfermata: () => aggiornaAccountBanco() }),

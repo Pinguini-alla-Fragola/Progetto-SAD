@@ -14,6 +14,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { initConteggiOpt } from '../../main/resources/static/js/conteggi-opt.js';
+import { initImpostazioniMonitoraggioBanco } from '../../main/resources/static/js/impostazioni-monitoraggio.js';
 import { dimenticaElenchi } from '../../main/resources/static/js/catalogo-condiviso.js';
 import { dimenticaTokenCsrf } from '../../main/resources/static/js/area-client.js';
 
@@ -33,7 +34,8 @@ class Nodo {
     eventi = {};
     dataset = {};
     value = '';
-    hidden = false;
+    #hidden = false;
+    osservatoriVisibilita = new Set();
     disabled = false;
     className = '';
     classList = {
@@ -46,6 +48,12 @@ class Nodo {
         Object.assign(this, proprieta);
     }
 
+    get hidden() { return this.#hidden; }
+    set hidden(valore) {
+        if (this.#hidden === valore) return;
+        this.#hidden = valore;
+        for (const osservatore of this.osservatoriVisibilita) queueMicrotask(osservatore);
+    }
     get childElementCount() { return this.children.length; }
     get parentElement() { return this.padre ?? null; }
     get nextElementSibling() { return this.padre?.children[this.padre.children.indexOf(this) + 1]; }
@@ -140,12 +148,14 @@ const TEMPLATE = {
     banco: new URL('../../main/resources/templates/banco/dashboard.html', import.meta.url),
     opt: new URL('../../main/resources/templates/opt/dashboard.html', import.meta.url)
 };
+const FRAMMENTI = new URL('../../main/resources/templates/fragments/anteprime.html', import.meta.url);
 
 /** Elementi su cui conteggi-opt.js si aggancia: devono esistere nel template, con questa forma. */
 const AGGANCI = {
     banco: ['form#riepilogo-opt', 'p#riepilogo-opt-esito', 'button#riepilogo-opt-riprova',
         'p#riepilogo-opt-avvertenza', 'div#riepilogo-opt-lista', 'div#riepilogo-opt-totali', 'div#account',
-        'button#monitoraggio-tab-config-opt', 'div#monitoraggio-view-config-opt', 'form#config-correzioni-opt',
+        'section#impostazioni', 'button#impostazioni-tab-categorie', 'section#impostazioni-categorie',
+        'button#impostazioni-tab-rettifiche', 'section#impostazioni-rettifiche', 'form#config-correzioni-opt',
         'select#tracciato-configurazione-categorie', 'p#origine-bozza-tracciato',
         'form#bozza-tm-opt', 'div#voci-bozza-tm-opt', 'form#pubblica-tm-opt', 'div#versioni-tm-opt-lista'],
     opt: ['button#conteggi-tab-compila', 'form#conteggi', 'p#conteggi-misura-avviso', 'div#conteggi-cambio-misura',
@@ -247,6 +257,15 @@ function analizzaHtml(html) {
  */
 function pagina(area, { periodo, righeAccount = [], anno = '2025', trimestre = '2' }) {
     const documento = analizzaHtml(readFileSync(TEMPLATE[area], 'utf8'));
+    if (area === 'banco') {
+        const impostazioni = documento.querySelector('section#impostazioni');
+        assert.equal(impostazioni.children.find(nodo => nodo.tag === 'div')?.['attr:th:replace'],
+            '~{fragments/anteprime :: impostazioniBanco}');
+        const frammento = analizzaHtml(readFileSync(FRAMMENTI, 'utf8')).discendenti()
+            .find(nodo => nodo['attr:th:fragment'] === 'impostazioniBanco');
+        assert.ok(frammento, 'il frammento delle Impostazioni Banco esiste');
+        impostazioni.replaceChildren(frammento);
+    }
     for (const aggancio of AGGANCI[area]) {
         assert.ok(documento.querySelector(aggancio), `il template ${area} non contiene ${aggancio}`);
     }
@@ -287,7 +306,8 @@ const attendi = () => new Promise(risolvi => setImmediate(risolvi));
  * Le azioni dell'interfaccia restituite attendono che la vista abbia esaurito la propria attività
  * (richieste in sospeso e continuazioni) prima di permettere le verifiche.
  */
-async function monta(t, area, { api = {}, periodo = { anno: '2025', trimestre: '1' }, ...opzioniPagina } = {}) {
+async function monta(t, area, { api = {}, periodo = { anno: '2025', trimestre: '1' },
+    collegaImpostazioni = false, ...opzioniPagina } = {}) {
     const radice = pagina(area, { periodo, ...opzioniPagina });
     // Catalogo, rubrica e token CSRF sono letti una volta per pagina: ogni caso è una pagina nuova.
     dimenticaElenchi();
@@ -300,6 +320,10 @@ async function monta(t, area, { api = {}, periodo = { anno: '2025', trimestre: '
             getElementById: id => radice.discendenti().find(nodo => nodo.id === id) ?? null,
             querySelector: selettore => radice.querySelector(selettore),
             querySelectorAll: selettore => radice.querySelectorAll(selettore)
+        },
+        MutationObserver: class {
+            constructor(notifica) { this.notifica = notifica; }
+            observe(nodo) { nodo.osservatoriVisibilita.add(this.notifica); }
         },
         Option: class extends Nodo {
             constructor(testo = '', valore = '') { super('option', { value: valore }); this.textContent = testo; }
@@ -367,6 +391,7 @@ async function monta(t, area, { api = {}, periodo = { anno: '2025', trimestre: '
     });
 
     await initConteggiOpt(area);
+    if (collegaImpostazioni) await initImpostazioniMonitoraggioBanco();
     await quiete();
     const el = id => globalThis.document.getElementById(id);
     const banco = area === 'banco';
@@ -861,10 +886,11 @@ const BOZZA_TM_OPT = {
     ]
 };
 
-/** Apre la scheda Configurazione TM-OPT-01 e registra le scritture inviate ai tracciati. */
+/** Apre Impostazioni › Categorie e registra le scritture inviate ai tracciati. */
 async function configurazioneTmOpt(t, versioni = [], versioniOperatore = []) {
     const invii = [];
     const ui = await monta(t, 'banco', {
+        collegaImpostazioni: true,
         api: {
             '/api/monitoraggio/configurazione-opt': () => Response.json({ correzioniAbilitate: false, scadenzaCorrezioni: null }),
             '/api/monitoraggio/tracciati/TM-OPT-01/versioni': () => Response.json(versioni),
@@ -876,7 +902,8 @@ async function configurazioneTmOpt(t, versioni = [], versioniOperatore = []) {
             }
         }
     });
-    await ui.agisci(ui.el('monitoraggio-tab-config-opt'), 'click');
+    ui.el('impostazioni').hidden = false;
+    await ui.quiete();
     const bozza = ui.el('bozza-tm-opt');
     const righe = () => ui.el('voci-bozza-tm-opt').children;
     const campo = (riga, nome) => riga.querySelector(`input[name="${nome}"]`);
@@ -1031,4 +1058,42 @@ prova('#246 · una bozza parte dall’ultima versione pubblicata del tracciato s
     assert.match(ui.el('origine-bozza-tracciato').textContent, /v0\.1/);
     assert.ok(ui.chiamate.some(c => c.url === '/api/monitoraggio/tracciati/TM-OP-01/versioni'));
     assert.equal(ui.bozza.elements.versioneId.value, '');
+});
+
+prova('#172 e #246 · Impostazioni apre Categorie e carica le regole solo nella scheda Rettifiche', async t => {
+    const invii = [];
+    const rotta = '/api/monitoraggio/configurazione-opt';
+    const ui = await monta(t, 'banco', {
+        collegaImpostazioni: true,
+        api: {
+            '/api/monitoraggio/tracciati/TM-OPT-01/versioni': () => Response.json([]),
+            [rotta]: (_, { method, body }) => {
+                if (method === 'PUT') invii.push(JSON.parse(body));
+                return Response.json({ correzioniAbilitate: method === 'PUT', scadenzaCorrezioni: null });
+            }
+        }
+    });
+    const categorie = ui.el('impostazioni-categorie');
+    const rettifiche = ui.el('impostazioni-rettifiche');
+    const form = ui.el('config-correzioni-opt');
+    assert.ok(categorie.contains(ui.el('bozza-tm-opt')));
+    assert.ok(rettifiche.contains(form));
+    assert.equal(ui.el('monitoraggio-tab-config-opt'), null);
+    assert.deepEqual(richiesteA(ui.chiamate, '/api/monitoraggio/tracciati'), []);
+    assert.deepEqual(richiesteA(ui.chiamate, rotta), []);
+
+    ui.el('impostazioni').hidden = false;
+    await ui.quiete();
+    assert.deepEqual(richiesteA(ui.chiamate, '/api/monitoraggio/tracciati'),
+        ['/api/monitoraggio/tracciati/TM-OPT-01/versioni']);
+    assert.deepEqual(richiesteA(ui.chiamate, rotta), []);
+
+    categorie.hidden = true;
+    rettifiche.hidden = false;
+    await ui.quiete();
+    assert.deepEqual(richiesteA(ui.chiamate, rotta), [rotta]);
+    assert.equal(form.elements.correzioniAbilitate.checked, false);
+    form.elements.correzioniAbilitate.checked = true;
+    await ui.agisci(form, 'submit');
+    assert.deepEqual(invii, [{ correzioniAbilitate: true, scadenzaCorrezioni: null }]);
 });

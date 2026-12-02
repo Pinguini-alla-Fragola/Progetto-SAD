@@ -15,12 +15,16 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import static org.hamcrest.Matchers.aMapWithSize;
+import static org.hamcrest.Matchers.allOf;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.greaterThan;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -69,6 +73,18 @@ class ConfigurazioneMonitoraggioIntegrazioneTest {
                 """);
         jdbc.update("delete from monitoraggio_versioni_categorie where codice_versione like 'prova-246-%'");
         dati.svuota();
+    }
+
+    @Test
+    void renderizzaCategorieERettificheNelleImpostazioniDelBanco() throws Exception {
+        comeBanco(get("/banco/dashboard"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("aria-controls=\"impostazioni-categorie\""),
+                        containsString("aria-controls=\"impostazioni-rettifiche\""),
+                        containsString("id=\"bozza-tm-opt\""),
+                        containsString("id=\"config-correzioni-opt\""),
+                        not(containsString("monitoraggio-tab-config-opt")))));
     }
 
     @Test
