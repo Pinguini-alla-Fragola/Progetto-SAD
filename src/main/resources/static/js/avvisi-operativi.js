@@ -37,23 +37,34 @@ export function contattoRispondibile(dettaglio) {
 const MASSIMO_PER_LETTURA = 200;
 
 /**
- * Legge più dettagli con una richiesta per blocco di identificativi invece di una per elemento.
- * Restituisce gli elementi trovati per identificativo; se una lettura fallisce, restituisce null
- * e i chiamanti trattano l'esito come temporaneo.
+ * Avvisi di annullamento più recenti di cui si legge subito il dettaglio. Gli altri compaiono nella lista con i
+ * dati dell'avviso e il dettaglio si legge solo se chi consulta lo chiede.
+ */
+export const ANNULLAMENTI_CON_DETTAGLIO = 40;
+
+/**
+ * Legge più dettagli con una richiesta per blocco di identificativi invece di una per elemento. Un blocco che
+ * fallisce non scarta quelli già letti: i suoi identificativi finiscono tra i falliti e i chiamanti li trattano
+ * come temporaneamente non disponibili.
+ *
+ * @returns {Promise<{trovati: Map<string, object>, falliti: Set<string>}>}
  */
 async function leggiInBlocco(leggi, percorso, ids, chiave) {
     const trovati = new Map();
-    try {
-        for (let inizio = 0; inizio < ids.length; inizio += MASSIMO_PER_LETTURA) {
-            const blocco = ids.slice(inizio, inizio + MASSIMO_PER_LETTURA);
+    const falliti = new Set();
+    for (let inizio = 0; inizio < ids.length; inizio += MASSIMO_PER_LETTURA) {
+        const blocco = ids.slice(inizio, inizio + MASSIMO_PER_LETTURA);
+        try {
             const elementi = await leggi(percorso + '?ids=' + blocco.map(encodeURIComponent).join(','));
             for (const elemento of elementi) trovati.set(chiave(elemento), elemento);
+        } catch {
+            for (const id of blocco) falliti.add(id);
         }
-        return trovati;
-    } catch {
-        return null;
     }
+    return { trovati, falliti };
 }
+
+const NESSUNA_LETTURA = Object.freeze({ trovati: new Map(), falliti: new Set() });
 
 export function creaLetturaAvvisi(leggi = api, caricaComuni = leggi === api ? caricaNomiComuni : creaCaricamentoComuni(leggi)) {
     const leggiAvvisi = condividi(() => leggi('/api/avvisi'));
@@ -77,16 +88,16 @@ export function creaLetturaAvvisi(leggi = api, caricaComuni = leggi === api ? ca
         const [letti, comuni] = await Promise.all([
             daLeggere.length
                 ? leggiInBlocco(leggi, '/api/contatti-disponibilita', daLeggere, dettaglio => dettaglio.contatto.id)
-                : new Map(),
+                : NESSUNA_LETTURA,
             unici.size ? caricaComuni() : new Map()
         ]);
         const contatti = Array.from(unici, ([id, avviso]) => {
             const precedente = contattiNoti.get(id);
             if (!daLeggere.includes(id)) return { avviso, dettaglio: precedente };
-            if (letti === null) {
+            if (letti.falliti.has(id)) {
                 return precedente ? { avviso, dettaglio: precedente, errore: 'temporaneo' } : { avviso, errore: 'temporaneo' };
             }
-            const dettaglio = letti.get(id);
+            const dettaglio = letti.trovati.get(id);
             if (!dettaglio) {
                 contattiNoti.delete(id);
                 return { avviso, errore: 'inaccessibile' };
@@ -101,28 +112,46 @@ export function creaLetturaAvvisi(leggi = api, caricaComuni = leggi === api ? ca
         };
     });
 
+    /** Legge i dettagli delle richieste annullate non ancora note e li conserva. */
+    const leggiAnnullate = async ids => {
+        const daLeggere = [...new Set(ids)].filter(id => !annullateNote.has(id));
+        const letti = daLeggere.length
+            ? await leggiInBlocco(leggi, '/api/richieste', daLeggere, dettaglio => dettaglio.richiesta.id)
+            : NESSUNA_LETTURA;
+        for (const [id, dettaglio] of letti.trovati) annullateNote.set(id, dettaglio);
+        return letti;
+    };
+
+    const descriviAnnullamento = (avviso, letti) => {
+        const dettaglio = annullateNote.get(avviso.richiestaId);
+        if (dettaglio) return { avviso, dettaglio };
+        return { avviso, errore: letti.falliti.has(avviso.richiestaId) ? 'temporaneo' : 'inaccessibile' };
+    };
+
     const annullamenti = condividi(async () => {
         const avvisi = (await leggiAvvisi()).filter(avviso => avviso.tipo === 'RICHIESTA_ANNULLATA')
             .sort((a, b) => Date.parse(b.registratoIl) - Date.parse(a.registratoIl));
-        const daLeggere = [...new Set(avvisi.map(avviso => avviso.richiestaId))].filter(id => !annullateNote.has(id));
+        // Solo i più recenti aspettano il dettaglio: la lista compare subito anche con uno storico lungo.
+        const primi = new Set(avvisi.slice(0, ANNULLAMENTI_CON_DETTAGLIO).map(avviso => avviso.richiestaId));
         const [letti, comuni] = await Promise.all([
-            daLeggere.length
-                ? leggiInBlocco(leggi, '/api/richieste', daLeggere, dettaglio => dettaglio.richiesta.id)
-                : new Map(),
+            leggiAnnullate([...primi]),
             avvisi.length ? caricaComuni() : new Map()
         ]);
-        if (letti) {
-            for (const id of daLeggere) if (letti.has(id)) annullateNote.set(id, letti.get(id));
-        }
-        const dettagli = avvisi.map(avviso => {
-            const dettaglio = annullateNote.get(avviso.richiestaId);
-            if (dettaglio) return { avviso, dettaglio };
-            return { avviso, errore: letti === null ? 'temporaneo' : 'inaccessibile' };
-        });
+        const dettagli = avvisi.map(avviso => primi.has(avviso.richiestaId) || annullateNote.has(avviso.richiestaId)
+            ? descriviAnnullamento(avviso, letti)
+            : { avviso, differito: true });
         return { avvisi: dettagli, comuni };
     });
 
-    return { disponibilita, annullamenti };
+    /**
+     * Dettaglio di un avviso rimasto senza, letto quando chi consulta lo chiede.
+     *
+     * @param {object} avviso avviso di annullamento
+     * @returns {Promise<{avviso: object, dettaglio?: object, errore?: string}>}
+     */
+    const dettaglioAnnullamento = async avviso => descriviAnnullamento(avviso, await leggiAnnullate([avviso.richiestaId]));
+
+    return { disponibilita, annullamenti, dettaglioAnnullamento };
 }
 
 export function avviaPollingDisponibilita(aggiorna, documento = document) {

@@ -302,7 +302,7 @@ function icona(nome) {
 }
 
 /** Avviso di annullamento: cosa è stato annullato, dove, e l'eventuale appuntamento che non vale più. */
-function rigaAnnullamento({ avviso, dettaglio, errore }, comuni, visti) {
+function rigaAnnullamento({ avviso, dettaglio, errore, differito }, comuni, visti) {
     const nodo = elemento('article', null, 'picus-list-row avviso-annullamento');
     const nuovo = Date.parse(avviso.registratoIl) > visti;
     if (nuovo) nodo.dataset.nuovo = 'true';
@@ -335,6 +335,21 @@ function rigaAnnullamento({ avviso, dettaglio, errore }, comuni, visti) {
                 + (dettaglio.accordo.luogo ? ' · ' + dettaglio.accordo.luogo : '') + ' non più valido.'));
             corpo.append(accordo);
         }
+    } else if (differito) {
+        // Avviso meno recente: il dettaglio si legge solo se serve, così la lista compare subito.
+        const esito = elemento('p', null, 'picus-meta');
+        esito.setAttribute('role', 'status');
+        const mostra = elemento('button', 'Mostra dettaglio', 'btn btn-secondary btn-sm');
+        mostra.type = 'button';
+        mostra.addEventListener('click', async () => {
+            mostra.disabled = true;
+            esito.textContent = 'Caricamento del dettaglio…';
+            const letto = await letturaAvvisi.dettaglioAnnullamento(avviso);
+            const aggiornata = rigaAnnullamento(letto, comuni, visti);
+            nodo.replaceChildren(...aggiornata.childNodes);
+            nodo.listText = aggiornata.listText;
+        });
+        corpo.append(esito, mostra);
     } else {
         corpo.append(elemento('p', errore === 'temporaneo'
             ? 'Dettaglio temporaneamente non disponibile. Aggiorna gli avvisi per riprovare.'
