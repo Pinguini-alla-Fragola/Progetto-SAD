@@ -141,7 +141,7 @@
             </dl>
         </div>
         <div class="impostazione" th:if="${comune != null}">
-            <div class="impostazione-testo"><h3>Sede</h3><p>Il Banco vede la tua organizzazione sulla mappa degli erogatori, in questo punto.</p></div>
+            <div class="impostazione-testo"><h3>Sede</h3><p>Il Banco vede la tua organizzazione sulla mappa degli erogatori, in questo punto. Per trovarlo PICUS invia via, numero civico e comune al servizio di OpenStreetMap Nominatim.</p></div>
             <form id="modulo-sede-opt" class="modulo-campi modulo-campi-uno" novalidate th:attr="data-opt-id=${utente != null ? utente.id : ''}">
                 <label class="campo">Via e numero civico<input class="form-control" type="text" name="indirizzo"
                        minlength="5" maxlength="160" autocomplete="street-address" placeholder="Per esempio: Via Roma 12" required></label>

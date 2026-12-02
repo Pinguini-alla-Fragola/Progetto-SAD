@@ -40,12 +40,13 @@ class AutenticazionePicus implements AuthenticationProvider {
             throw new LockedException("Troppi tentativi"); // gestita come messaggio generico di attesa
         }
 
-        IdentitaAutenticata identita = utenze.verificaCredenziali(email, password)
+        var accesso = utenze.verificaAccesso(email, password)
                 .orElseThrow(() -> new BadCredentialsException("Credenziali non valide"));
         limitatore.azzera(chiave);
 
+        IdentitaAutenticata identita = accesso.identita();
         var autenticata = UsernamePasswordAuthenticationToken.authenticated(
-                new PrincipalePicus(identita.accountId(), identita.ruolo()), null,
+                new PrincipalePicus(identita.accountId(), identita.ruolo(), accesso.versioneCredenziali()), null,
                 List.of(new SimpleGrantedAuthority("ROLE_" + identita.ruolo().name())));
         autenticata.setDetails(richiesta.getDetails());
         return autenticata;

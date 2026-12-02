@@ -27,7 +27,11 @@
             Il link di recupero non è valido, è scaduto oppure è già stato utilizzato.
             Richiedine uno nuovo indicando l’email del tuo account, oppure <a href="/login">torna all’accesso</a>.
         </p>
-        <p class="page-description" th:if="${!cambioPassword and !linkNonValido}">
+        <p class="page-description" th:if="${troppiTentativi}">
+            Hai fatto troppi tentativi con i link di recupero. Riprova tra qualche minuto,
+            oppure <a href="/login">torna all’accesso</a>.
+        </p>
+        <p class="page-description" th:if="${!cambioPassword and !linkNonValido and troppiTentativi == null}">
             Indica l’email del tuo account: se è attivo ti invieremo un link per scegliere una nuova password.
             Il link vale 15 minuti.
         </p>

@@ -135,6 +135,8 @@ test('mostra omonimi senza email, Long.MAX_VALUE nel dettaglio da JSON grezzo, z
     assert.match(ui.totali.textContent, /1º trimestre 2025, 4 schede ricevute/);
     assert.match(ui.totali.textContent, /9007199254740993/);
     assert.match(ui.totali.textContent, /minori0/);
+    assert.match(ui.totali.textContent, /Totali dichiarati per voce: le categorie sovrapponibili restano distinte/);
+    assert.match(ui.totali.textContent, /Una persona può rientrare in più voci; lo 0 è un valore dichiarato/);
 
     const toggles = ui.lista.querySelectorAll('button').filter(b => b.textContent === 'Apri');
     assert.equal(toggles.length, 4);

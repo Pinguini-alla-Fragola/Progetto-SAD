@@ -29,6 +29,36 @@ public interface UtenzeApi {
     Optional<IdentitaAutenticata> verificaAccountSessione(UUID accountId);
 
     /**
+     * Verifica le credenziali e restituisce anche la versione delle credenziali con cui si apre la sessione.
+     *
+     * @param email indirizzo presentato per l'accesso
+     * @param password credenziale da verificare
+     * @return accesso verificato oppure vuoto per credenziali errate o account non attivo
+     */
+    default Optional<AccessoVerificato> verificaAccesso(String email, String password) {
+        return verificaCredenziali(email, password).map(identita -> new AccessoVerificato(identita, 0));
+    }
+
+    /**
+     * Conferma una sessione solo se l'account è attivo e la password non è cambiata dopo l'accesso.
+     *
+     * @param accountId identificativo ricavato dal server dalla sessione, dopo la sua verifica
+     * @param versioneCredenziali versione delle credenziali registrata all'apertura della sessione
+     * @return identità corrente oppure vuoto se l'account non è attivo o la password è cambiata
+     */
+    default Optional<IdentitaAutenticata> verificaAccountSessione(UUID accountId, long versioneCredenziali) {
+        return verificaAccountSessione(accountId);
+    }
+
+    /**
+     * Esito di un accesso riuscito.
+     *
+     * @param identita identità verificata
+     * @param versioneCredenziali versione delle credenziali al momento dell'accesso
+     */
+    record AccessoVerificato(IdentitaAutenticata identita, long versioneCredenziali) {}
+
+    /**
      * Cerca i dati minimi di un account anche per visualizzare un riferimento storico.
      *
      * @param accountId identificativo dell'account da consultare
