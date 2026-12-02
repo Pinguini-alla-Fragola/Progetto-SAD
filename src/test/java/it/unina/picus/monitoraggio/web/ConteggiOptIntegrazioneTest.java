@@ -73,9 +73,13 @@ import it.unina.picus.shared.SessioneDiProva;
  *
  * Ciò che l'applicazione ha registrato si legge dalle righe di {@code monitoraggio_conteggi_opt};
  * ciò che vede l'utente si legge dalla consultazione HTTP. Con {@link DatiSintetici} si creano
- * soltanto account e profili, che l'applicazione non permette ancora di creare. L'unica scrittura
- * diretta su un dato del monitoraggio è la configurazione delle correzioni: la decide il Banco, ma
- * non c'è ancora un endpoint per farlo (#172).
+ * soltanto account e profili, che l'applicazione non permette ancora di creare. Le correzioni le
+ * abilita il Banco con {@code PUT /api/monitoraggio/configurazione-opt} (#172), come in esercizio.
+ * L'unica scrittura diretta su un dato del monitoraggio resta la disattivazione di una voce in
+ * {@code c1_voceDisattivata}: finché il Banco non pubblica una versione di categorie TM-OPT-01,
+ * le voci ammesse sono quelle attive della tabella iniziale, e non c'è un endpoint per disattivarle.
+ * I casi sulla configurazione del Banco (correzioni e categorie per trimestre) sono in
+ * {@link ConfigurazioneConteggiOptIntegrazioneTest}.
  *
  * {@link DatiSintetici#svuota()} cancella i conteggi e riporta configurazione e categorie del
  * monitoraggio allo stato della migrazione. La classe la chiama anche dopo ogni test, così le classi
@@ -88,6 +92,7 @@ import it.unina.picus.shared.SessioneDiProva;
 class ConteggiOptIntegrazioneTest {
 
     private static final String CONTEGGI = "/api/monitoraggio/conteggi-opt";
+    private static final String CONFIGURAZIONE = "/api/monitoraggio/configurazione-opt";
     private static final int ANNO = 2026;
 
     /**
@@ -149,13 +154,13 @@ class ConteggiOptIntegrazioneTest {
     @DisplayName("C1 / AC1 - i conteggi validi sono salvati per OPT, anno, trimestre, misura e voce")
     void c1_salvataggioAssociatoAOptPeriodoEMisura() throws Exception {
         registra(optA, ANNO, 2, voce(m01, "PERSONE_RAGGIUNTE", 42))
-                .andExpect(status().isNoContent());
+            .andExpect(status().isNoContent());
 
         assertAll(
-                () -> assertEquals(1, righe(), "una sola riga per una sola voce"),
-                () -> assertEquals(42L, valoreSalvato(optA, ANNO, 2, m01, "PERSONE_RAGGIUNTE")),
-                () -> assertNull(valoreSalvato(optA, ANNO, 1, m01, "PERSONE_RAGGIUNTE"), "nessun altro trimestre"),
-                () -> assertNull(valoreSalvato(optA, ANNO, 2, m02, "PERSONE_RAGGIUNTE"), "nessun'altra misura"));
+            () -> assertEquals(1, righe(), "una sola riga per una sola voce"),
+            () -> assertEquals(42L, valoreSalvato(optA, ANNO, 2, m01, "PERSONE_RAGGIUNTE")),
+            () -> assertNull(valoreSalvato(optA, ANNO, 1, m01, "PERSONE_RAGGIUNTE"), "nessun altro trimestre"),
+            () -> assertNull(valoreSalvato(optA, ANNO, 2, m02, "PERSONE_RAGGIUNTE"), "nessun'altra misura"));
     }
 
     @Test
@@ -175,8 +180,8 @@ class ConteggiOptIntegrazioneTest {
     @DisplayName("C1 / AC2 - un trimestre o un anno fuori intervallo è rifiutato con 400 e nulla è salvato")
     void c1_trimestreNonValido(int anno, int trimestre) throws Exception {
         registra(optA, anno, trimestre, voce(m01, "PERSONE_RAGGIUNTE", 10))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.codice").value("BAD_REQUEST"));
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.codice").value("BAD_REQUEST"));
 
         assertEquals(0, righe());
     }
@@ -187,9 +192,9 @@ class ConteggiOptIntegrazioneTest {
         long inesistente = jdbc.queryForObject("select coalesce(max(id), 0) + 1000 from catalogo_misure", Long.class);
 
         registra(optA, ANNO, 1, voce(inesistente, "PERSONE_RAGGIUNTE", 10))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.codice").value("BAD_REQUEST"))
-                .andExpect(jsonPath("$.campi", hasKey("misuraId")));
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.codice").value("BAD_REQUEST"))
+            .andExpect(jsonPath("$.campi", hasKey("misuraId")));
 
         assertEquals(0, righe());
     }
@@ -198,13 +203,13 @@ class ConteggiOptIntegrazioneTest {
     @DisplayName("C1 - la stessa voce su due misure diverse produce due conteggi distinti")
     void c1_stessaVoceSuMisureDiverse() throws Exception {
         registra(optA, ANNO, 1,
-                voce(m01, "PERSONE_RAGGIUNTE", 12),
-                voce(m02, "PERSONE_RAGGIUNTE", 7))
-                .andExpect(status().isNoContent());
+            voce(m01, "PERSONE_RAGGIUNTE", 12),
+            voce(m02, "PERSONE_RAGGIUNTE", 7))
+            .andExpect(status().isNoContent());
 
         assertEquals(Map.of(
-                chiave(optA, m01, "PERSONE_RAGGIUNTE"), 12L,
-                chiave(optA, m02, "PERSONE_RAGGIUNTE"), 7L), consulta(optA, optA, ANNO, 1));
+            chiave(optA, m01, "PERSONE_RAGGIUNTE"), 12L,
+            chiave(optA, m02, "PERSONE_RAGGIUNTE"), 7L), consulta(optA, optA, ANNO, 1));
     }
 
     // ---------------------------------------------------------------------------------------
@@ -216,28 +221,28 @@ class ConteggiOptIntegrazioneTest {
     void c1_categorieSovrapponibiliDistinte() throws Exception {
         // minori + anziani + nuclei = 16 > 10 persone raggiunte: è ammesso, le voci non si sommano
         registra(optA, ANNO, 1,
-                voce(m01, "PERSONE_RAGGIUNTE", 10),
-                voce(m01, "MINORI", 8),
-                voce(m01, "ANZIANI", 5),
-                voce(m01, "NUCLEI_FAMILIARI", 3))
-                .andExpect(status().isNoContent());
+            voce(m01, "PERSONE_RAGGIUNTE", 10),
+            voce(m01, "MINORI", 8),
+            voce(m01, "ANZIANI", 5),
+            voce(m01, "NUCLEI_FAMILIARI", 3))
+            .andExpect(status().isNoContent());
 
         assertEquals(4, righe());
         assertEquals(Map.of(
-                chiave(optA, m01, "PERSONE_RAGGIUNTE"), 10L,
-                chiave(optA, m01, "MINORI"), 8L,
-                chiave(optA, m01, "ANZIANI"), 5L,
-                chiave(optA, m01, "NUCLEI_FAMILIARI"), 3L), consulta(optA, optA, ANNO, 1));
+            chiave(optA, m01, "PERSONE_RAGGIUNTE"), 10L,
+            chiave(optA, m01, "MINORI"), 8L,
+            chiave(optA, m01, "ANZIANI"), 5L,
+            chiave(optA, m01, "NUCLEI_FAMILIARI"), 3L), consulta(optA, optA, ANNO, 1));
     }
 
     @Test
     @DisplayName("C1 / AC2 - la stessa voce ripetuta per la stessa misura nel medesimo invio è rifiutata")
     void c1_voceDuplicataNelloStessoInvio() throws Exception {
         registra(optA, ANNO, 1,
-                voce(m01, "MINORI", 8),
-                voce(m01, "MINORI", 9))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.campi", hasKey("voci[1].voce")));
+            voce(m01, "MINORI", 8),
+            voce(m01, "MINORI", 9))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.campi", hasKey("voci[1].voce")));
 
         assertEquals(0, righe());
     }
@@ -250,25 +255,25 @@ class ConteggiOptIntegrazioneTest {
     static Stream<Arguments> corpiNonValidi() {
         String voce = "\"voci\": [{\"misuraId\": {misura}, \"voce\": \"MINORI\", \"valore\": 3}]";
         return Stream.of(
-                Arguments.of("valore negativo",
-                        "{\"anno\": 2026, \"trimestre\": 1, \"voci\": [{\"misuraId\": {misura}, \"voce\": \"MINORI\", \"valore\": -1}]}"),
-                Arguments.of("voce fuori dal tracciato",
-                        "{\"anno\": 2026, \"trimestre\": 1, \"voci\": [{\"misuraId\": {misura}, \"voce\": \"INVENTATA\", \"valore\": 3}]}"),
-                Arguments.of("voce vuota",
-                        "{\"anno\": 2026, \"trimestre\": 1, \"voci\": [{\"misuraId\": {misura}, \"voce\": \"  \", \"valore\": 3}]}"),
-                Arguments.of("voce assente",
-                        "{\"anno\": 2026, \"trimestre\": 1, \"voci\": [{\"misuraId\": {misura}, \"valore\": 3}]}"),
-                Arguments.of("valore assente",
-                        "{\"anno\": 2026, \"trimestre\": 1, \"voci\": [{\"misuraId\": {misura}, \"voce\": \"MINORI\"}]}"),
-                Arguments.of("valore non numerico",
-                        "{\"anno\": 2026, \"trimestre\": 1, \"voci\": [{\"misuraId\": {misura}, \"voce\": \"MINORI\", \"valore\": \"tre\"}]}"),
-                Arguments.of("misura assente",
-                        "{\"anno\": 2026, \"trimestre\": 1, \"voci\": [{\"voce\": \"MINORI\", \"valore\": 3}]}"),
-                Arguments.of("nessuna voce", "{\"anno\": 2026, \"trimestre\": 1, \"voci\": []}"),
-                Arguments.of("elenco delle voci assente", "{\"anno\": 2026, \"trimestre\": 1}"),
-                Arguments.of("anno assente", "{\"trimestre\": 1, " + voce + "}"),
-                Arguments.of("trimestre assente", "{\"anno\": 2026, " + voce + "}"),
-                Arguments.of("JSON malformato", "{\"anno\": 2026, \"trimestre\": 1, " + voce));
+            Arguments.of("valore negativo",
+                "{\"anno\": 2026, \"trimestre\": 1, \"voci\": [{\"misuraId\": {misura}, \"voce\": \"MINORI\", \"valore\": -1}]}"),
+            Arguments.of("voce fuori dal tracciato",
+                "{\"anno\": 2026, \"trimestre\": 1, \"voci\": [{\"misuraId\": {misura}, \"voce\": \"INVENTATA\", \"valore\": 3}]}"),
+            Arguments.of("voce vuota",
+                "{\"anno\": 2026, \"trimestre\": 1, \"voci\": [{\"misuraId\": {misura}, \"voce\": \"  \", \"valore\": 3}]}"),
+            Arguments.of("voce assente",
+                "{\"anno\": 2026, \"trimestre\": 1, \"voci\": [{\"misuraId\": {misura}, \"valore\": 3}]}"),
+            Arguments.of("valore assente",
+                "{\"anno\": 2026, \"trimestre\": 1, \"voci\": [{\"misuraId\": {misura}, \"voce\": \"MINORI\"}]}"),
+            Arguments.of("valore non numerico",
+                "{\"anno\": 2026, \"trimestre\": 1, \"voci\": [{\"misuraId\": {misura}, \"voce\": \"MINORI\", \"valore\": \"tre\"}]}"),
+            Arguments.of("misura assente",
+                "{\"anno\": 2026, \"trimestre\": 1, \"voci\": [{\"voce\": \"MINORI\", \"valore\": 3}]}"),
+            Arguments.of("nessuna voce", "{\"anno\": 2026, \"trimestre\": 1, \"voci\": []}"),
+            Arguments.of("elenco delle voci assente", "{\"anno\": 2026, \"trimestre\": 1}"),
+            Arguments.of("anno assente", "{\"trimestre\": 1, " + voce + "}"),
+            Arguments.of("trimestre assente", "{\"anno\": 2026, " + voce + "}"),
+            Arguments.of("JSON malformato", "{\"anno\": 2026, \"trimestre\": 1, " + voce));
     }
 
     @ParameterizedTest(name = "{0}")
@@ -276,20 +281,20 @@ class ConteggiOptIntegrazioneTest {
     @DisplayName("C1 / AC2 - i dati non validi sono rifiutati con 400 e nessuna riga viene scritta")
     void c1_datiNonValidi(String caso, String modello) throws Exception {
         sessione(optA).post(CONTEGGI, modello.replace("{misura}", Long.toString(m01)))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.codice").value("BAD_REQUEST"));
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.codice").value("BAD_REQUEST"));
 
         assertEquals(0, righe(), caso);
     }
 
     @Test
-    @DisplayName("C1 / AC2 - una voce disattivata dal Banco non è più accettata")
+    @DisplayName("C1 / AC2 - prima di ogni pubblicazione TM-OPT-01, una voce disattivata non è più accettata")
     void c1_voceDisattivata() throws Exception {
         jdbc.update("update monitoraggio_categorie set attiva = false where codice = 'ANZIANI'");
 
         registra(optA, ANNO, 1, voce(m01, "ANZIANI", 4))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.campi", hasKey("voci[0].voce")));
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.campi", hasKey("voci[0].voce")));
 
         assertEquals(0, righe());
     }
@@ -303,15 +308,15 @@ class ConteggiOptIntegrazioneTest {
         abilitaCorrezioni(Instant.now().plus(1, ChronoUnit.DAYS));
 
         registra(optA, ANNO, 1,
-                voce(m01, "PERSONE_RAGGIUNTE", 50),
-                voce(m02, "MINORI", -1))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.campi", hasKey("voci[1].valore")));
+            voce(m01, "PERSONE_RAGGIUNTE", 50),
+            voce(m02, "MINORI", -1))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.campi", hasKey("voci[1].valore")));
 
         assertAll(
-                () -> assertEquals(1, righe(), "nessuna riga aggiunta"),
-                () -> assertEquals(42L, valoreSalvato(optA, ANNO, 1, m01, "PERSONE_RAGGIUNTE"), "valore invariato"),
-                () -> assertEquals(primoSalvataggio, aggiornatoIl(optA, ANNO, 1, m01, "PERSONE_RAGGIUNTE")));
+            () -> assertEquals(1, righe(), "nessuna riga aggiunta"),
+            () -> assertEquals(42L, valoreSalvato(optA, ANNO, 1, m01, "PERSONE_RAGGIUNTE"), "valore invariato"),
+            () -> assertEquals(primoSalvataggio, aggiornatoIl(optA, ANNO, 1, m01, "PERSONE_RAGGIUNTE")));
     }
 
     // ---------------------------------------------------------------------------------------
@@ -329,14 +334,14 @@ class ConteggiOptIntegrazioneTest {
         registra(optA, ANNO, 1, invio).andExpect(status().isNoContent());
 
         assertAll(
-                () -> assertEquals(2, righe(), "una riga per voce, nessun duplicato"),
-                () -> assertEquals(42L, valoreSalvato(optA, ANNO, 1, m01, "PERSONE_RAGGIUNTE")),
-                () -> assertEquals(15L, valoreSalvato(optA, ANNO, 1, m01, "MINORI")),
-                () -> assertEquals(primoSalvataggio, aggiornatoIl(optA, ANNO, 1, m01, "PERSONE_RAGGIUNTE"),
-                        "la ritrasmissione non riscrive la riga"));
+            () -> assertEquals(2, righe(), "una riga per voce, nessun duplicato"),
+            () -> assertEquals(42L, valoreSalvato(optA, ANNO, 1, m01, "PERSONE_RAGGIUNTE")),
+            () -> assertEquals(15L, valoreSalvato(optA, ANNO, 1, m01, "MINORI")),
+            () -> assertEquals(primoSalvataggio, aggiornatoIl(optA, ANNO, 1, m01, "PERSONE_RAGGIUNTE"),
+                "la ritrasmissione non riscrive la riga"));
         assertEquals(Map.of(
-                chiave(optA, m01, "PERSONE_RAGGIUNTE"), 42L,
-                chiave(optA, m01, "MINORI"), 15L), consulta(optA, optA, ANNO, 1));
+            chiave(optA, m01, "PERSONE_RAGGIUNTE"), 42L,
+            chiave(optA, m01, "MINORI"), 15L), consulta(optA, optA, ANNO, 1));
     }
 
     @Test
@@ -359,8 +364,8 @@ class ConteggiOptIntegrazioneTest {
         registra(optA, ANNO, 1, voce(m01, "PERSONE_RAGGIUNTE", 42)).andExpect(status().isNoContent());
 
         registra(optA, ANNO, 1, voce(m01, "PERSONE_RAGGIUNTE", 50))
-                .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.codice").value("CONFLICT"));
+            .andExpect(status().isConflict())
+            .andExpect(jsonPath("$.codice").value("CONFLICT"));
 
         assertEquals(42L, valoreSalvato(optA, ANNO, 1, m01, "PERSONE_RAGGIUNTE"));
         assertEquals(Map.of(chiave(optA, m01, "PERSONE_RAGGIUNTE"), 42L), consulta(optA, optA, ANNO, 1));
@@ -373,8 +378,8 @@ class ConteggiOptIntegrazioneTest {
         abilitaCorrezioni(Instant.now().minus(1, ChronoUnit.HOURS));
 
         registra(optA, ANNO, 1, voce(m01, "PERSONE_RAGGIUNTE", 50))
-                .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.codice").value("CONFLICT"));
+            .andExpect(status().isConflict())
+            .andExpect(jsonPath("$.codice").value("CONFLICT"));
 
         assertEquals(42L, valoreSalvato(optA, ANNO, 1, m01, "PERSONE_RAGGIUNTE"));
     }
@@ -383,30 +388,30 @@ class ConteggiOptIntegrazioneTest {
     @DisplayName("C2 - dopo una correzione ammessa la versione valida è quella corretta, per la OPT e per il Banco")
     void c2_versioneValidaDopoCorrezioneAmmessa() throws Exception {
         registra(optA, ANNO, 1, voce(m01, "PERSONE_RAGGIUNTE", 42), voce(m01, "MINORI", 15))
-                .andExpect(status().isNoContent());
+            .andExpect(status().isNoContent());
         registra(optA, ANNO, 2, voce(m01, "PERSONE_RAGGIUNTE", 30)).andExpect(status().isNoContent());
         Instant primoSalvataggio = aggiornatoIl(optA, ANNO, 1, m01, "PERSONE_RAGGIUNTE");
         abilitaCorrezioni(Instant.now().plus(1, ChronoUnit.DAYS));
 
         registra(optA, ANNO, 1, voce(m01, "PERSONE_RAGGIUNTE", 50), voce(m01, "MINORI", 15))
-                .andExpect(status().isNoContent());
+            .andExpect(status().isNoContent());
 
         assertAll(
-                () -> assertEquals(3, righe(), "la correzione sostituisce la riga, non ne aggiunge una"),
-                () -> assertEquals(50L, valoreSalvato(optA, ANNO, 1, m01, "PERSONE_RAGGIUNTE")),
-                () -> assertEquals(15L, valoreSalvato(optA, ANNO, 1, m01, "MINORI"), "voce non corretta invariata"),
-                () -> assertTrue(aggiornatoIl(optA, ANNO, 1, m01, "PERSONE_RAGGIUNTE").isAfter(primoSalvataggio),
-                        "la riga corretta registra il nuovo istante"));
+            () -> assertEquals(3, righe(), "la correzione sostituisce la riga, non ne aggiunge una"),
+            () -> assertEquals(50L, valoreSalvato(optA, ANNO, 1, m01, "PERSONE_RAGGIUNTE")),
+            () -> assertEquals(15L, valoreSalvato(optA, ANNO, 1, m01, "MINORI"), "voce non corretta invariata"),
+            () -> assertTrue(aggiornatoIl(optA, ANNO, 1, m01, "PERSONE_RAGGIUNTE").isAfter(primoSalvataggio),
+                "la riga corretta registra il nuovo istante"));
 
         Map<String, Long> attesi = Map.of(
-                chiave(optA, m01, "PERSONE_RAGGIUNTE"), 50L,
-                chiave(optA, m01, "MINORI"), 15L);
+            chiave(optA, m01, "PERSONE_RAGGIUNTE"), 50L,
+            chiave(optA, m01, "MINORI"), 15L);
         assertEquals(attesi, consulta(optA, optA, ANNO, 1), "la OPT vede il valore corretto");
         assertEquals(attesi, consulta(banco, optA, ANNO, 1), "il Banco vede il valore corretto");
         assertEquals(Map.of(
-                        chiave(optA, m01, "PERSONE_RAGGIUNTE"), 80L,
-                        chiave(optA, m01, "MINORI"), 15L), consulta(banco, optA, ANNO, 1, ANNO, 2),
-                "il cumulativo usa il valore corretto, non quello sostituito");
+                chiave(optA, m01, "PERSONE_RAGGIUNTE"), 80L,
+                chiave(optA, m01, "MINORI"), 15L), consulta(banco, optA, ANNO, 1, ANNO, 2),
+            "il cumulativo usa il valore corretto, non quello sostituito");
     }
 
     @Test
@@ -431,12 +436,12 @@ class ConteggiOptIntegrazioneTest {
         registra(optA, ANNO, 1, voce(m01, "PERSONE_RAGGIUNTE", 42)).andExpect(status().isNoContent());
 
         assertDiniegoSenzaCorpo(sessione(optB)
-                .get(CONTEGGI + "?optId={opt}&anno={a}&trimestre={t}", optA, ANNO, 1)
-                .andReturn().getResponse());
+            .get(CONTEGGI + "?optId={opt}&anno={a}&trimestre={t}", optA, ANNO, 1)
+            .andReturn().getResponse());
         // senza optId la vista di tutte le OPT è riservata al Banco
         assertDiniegoSenzaCorpo(sessione(optB)
-                .get(CONTEGGI + "?anno={a}&trimestre={t}", ANNO, 1)
-                .andReturn().getResponse());
+            .get(CONTEGGI + "?anno={a}&trimestre={t}", ANNO, 1)
+            .andReturn().getResponse());
     }
 
     @Test
@@ -449,10 +454,10 @@ class ConteggiOptIntegrazioneTest {
         registra(optB, ANNO, 1, voce(m01, "PERSONE_RAGGIUNTE", 7)).andExpect(status().isNoContent());
 
         assertAll(
-                () -> assertEquals(2, righe()),
-                () -> assertEquals(42L, valoreSalvato(optA, ANNO, 1, m01, "PERSONE_RAGGIUNTE"), "prima OPT invariata"),
-                () -> assertEquals(salvataggioA, aggiornatoIl(optA, ANNO, 1, m01, "PERSONE_RAGGIUNTE")),
-                () -> assertEquals(7L, valoreSalvato(optB, ANNO, 1, m01, "PERSONE_RAGGIUNTE"), "riga propria della seconda"));
+            () -> assertEquals(2, righe()),
+            () -> assertEquals(42L, valoreSalvato(optA, ANNO, 1, m01, "PERSONE_RAGGIUNTE"), "prima OPT invariata"),
+            () -> assertEquals(salvataggioA, aggiornatoIl(optA, ANNO, 1, m01, "PERSONE_RAGGIUNTE")),
+            () -> assertEquals(7L, valoreSalvato(optB, ANNO, 1, m01, "PERSONE_RAGGIUNTE"), "riga propria della seconda"));
         assertEquals(Map.of(chiave(optA, m01, "PERSONE_RAGGIUNTE"), 42L), consulta(optA, optA, ANNO, 1));
         assertEquals(Map.of(chiave(optB, m01, "PERSONE_RAGGIUNTE"), 7L), consulta(optB, optB, ANNO, 1));
     }
@@ -465,8 +470,8 @@ class ConteggiOptIntegrazioneTest {
 
         assertEquals(Map.of(chiave(optA, m01, "PERSONE_RAGGIUNTE"), 42L), consulta(banco, optA, ANNO, 1));
         assertEquals(Map.of(
-                chiave(optA, m01, "PERSONE_RAGGIUNTE"), 42L,
-                chiave(optB, m01, "PERSONE_RAGGIUNTE"), 7L), consulta(banco, null, ANNO, 1));
+            chiave(optA, m01, "PERSONE_RAGGIUNTE"), 42L,
+            chiave(optB, m01, "PERSONE_RAGGIUNTE"), 7L), consulta(banco, null, ANNO, 1));
     }
 
     @Test
@@ -484,8 +489,8 @@ class ConteggiOptIntegrazioneTest {
         registra(optA, ANNO, 1, voce(m01, "PERSONE_RAGGIUNTE", 42)).andExpect(status().isNoContent());
 
         assertDiniegoSenzaCorpo(sessione(operatore)
-                .get(CONTEGGI + "?optId={opt}&anno={a}&trimestre={t}", optA, ANNO, 1)
-                .andReturn().getResponse());
+            .get(CONTEGGI + "?optId={opt}&anno={a}&trimestre={t}", optA, ANNO, 1)
+            .andReturn().getResponse());
     }
 
     @Test
@@ -494,9 +499,9 @@ class ConteggiOptIntegrazioneTest {
         SessioneDiProva anonima = SessioneDiProva.anonima(mvc);
 
         assertNonAutenticatoSenzaDati(anonima.post(CONTEGGI, corpo(ANNO, 1, voce(m01, "MINORI", 3)))
-                .andReturn().getResponse());
+            .andReturn().getResponse());
         assertNonAutenticatoSenzaDati(anonima.get(CONTEGGI + "?optId={opt}&anno={a}&trimestre={t}", optA, ANNO, 1)
-                .andReturn().getResponse());
+            .andReturn().getResponse());
 
         assertEquals(0, righe());
     }
@@ -512,12 +517,12 @@ class ConteggiOptIntegrazioneTest {
 
         // una ritrasmissione identica è idempotente anche sotto concorrenza: nessun 409, nessun errore
         assertEquals(Collections.nCopies(INVII_CONCORRENTI, 204), stati,
-                "ogni invio identico deve ricevere 204: " + stati);
+            "ogni invio identico deve ricevere 204: " + stati);
         assertAll(
-                () -> assertEquals(1, righe(), "il vincolo di unicità non deve produrre righe doppie"),
-                () -> assertEquals(42L, valoreSalvato(optA, ANNO, 1, m01, "PERSONE_RAGGIUNTE")));
+            () -> assertEquals(1, righe(), "il vincolo di unicità non deve produrre righe doppie"),
+            () -> assertEquals(42L, valoreSalvato(optA, ANNO, 1, m01, "PERSONE_RAGGIUNTE")));
         assertEquals(Map.of(chiave(optA, m01, "PERSONE_RAGGIUNTE"), 42L), consulta(optA, optA, ANNO, 1),
-                "la consultazione mostra il valore una sola volta, non sommato");
+            "la consultazione mostra il valore una sola volta, non sommato");
     }
 
     @Test
@@ -535,9 +540,9 @@ class ConteggiOptIntegrazioneTest {
         }
         Long salvato = valoreSalvato(optA, ANNO, 1, m01, "PERSONE_RAGGIUNTE");
         assertAll(
-                () -> assertEquals(1, righe(), "una sola riga per la voce"),
-                () -> assertEquals(Set.of(salvato), accettati,
-                        "un solo valore accettato, ed è quello registrato: esiti " + stati));
+            () -> assertEquals(1, righe(), "una sola riga per la voce"),
+            () -> assertEquals(Set.of(salvato), accettati,
+                "un solo valore accettato, ed è quello registrato: esiti " + stati));
     }
 
     /**
@@ -595,14 +600,14 @@ class ConteggiOptIntegrazioneTest {
 
     private static void assertSoloEsitiPrevisti(List<Integer> stati) {
         assertTrue(stati.stream().allMatch(s -> s == 204 || s == 409),
-                "ogni invio concorrente deve ricevere 204 (idempotente) o 409 (conflitto), "
-                        + "mai un errore non gestito: " + stati);
+            "ogni invio concorrente deve ricevere 204 (idempotente) o 409 (conflitto), "
+                + "mai un errore non gestito: " + stati);
     }
 
     /** Prende {@code FOR UPDATE} sul profilo OPT e restituisce il processo PostgreSQL che lo tiene. */
     private static int bloccaProfiloOpt(Connection connessione, UUID optId) throws Exception {
         try (PreparedStatement blocco = connessione.prepareStatement(
-                "select pg_backend_pid() from utenze_profili_opt where account_id = ? for update")) {
+            "select pg_backend_pid() from utenze_profili_opt where account_id = ? for update")) {
             blocco.setObject(1, optId);
             try (ResultSet riga = blocco.executeQuery()) {
                 assertTrue(riga.next(), "profilo OPT da bloccare non trovato");
@@ -637,7 +642,7 @@ class ConteggiOptIntegrazioneTest {
             Thread.sleep(20);
         }
         throw new AssertionError("dopo 10 secondi solo " + inCoda + " invii su " + attesi
-                + " risultano in coda dietro al lock del profilo OPT: la gara non è avvenuta");
+            + " risultano in coda dietro al lock del profilo OPT: la gara non è avvenuta");
     }
 
     // ---------------------------------------------------------------------------------------
@@ -652,37 +657,37 @@ class ConteggiOptIntegrazioneTest {
         String voce = "{\"misuraId\": {misura}, \"voce\": \"MINORI\", \"valore\": 3}";
         String radice = "\"anno\": 2026, \"trimestre\": 1";
         return Stream.of(
-                Arguments.of("corpo JSON null", "null"),
-                Arguments.of("corpo vuoto", ""),
-                Arguments.of("elenco al posto dell'oggetto", "[" + voce + "]"),
-                Arguments.of("testo al posto dell'oggetto", "\"conteggi\""),
-                Arguments.of("voci come oggetto e non come elenco", "{" + radice + ", \"voci\": " + voce + "}"),
-                Arguments.of("voce nulla nell'elenco", "{" + radice + ", \"voci\": [null]}"),
-                Arguments.of("voce che non è un oggetto", "{" + radice + ", \"voci\": [42]}"),
-                Arguments.of("campo sconosciuto nella radice",
-                        "{" + radice + ", \"optId\": \"{opt}\", \"voci\": [" + voce + "]}"),
-                Arguments.of("campo sconosciuto nella voce", "{" + radice
-                        + ", \"voci\": [{\"misuraId\": {misura}, \"voce\": \"MINORI\", \"valore\": 3, \"nota\": \"x\"}]}"),
-                Arguments.of("anno come testo", "{\"anno\": \"2026\", \"trimestre\": 1, \"voci\": [" + voce + "]}"),
-                Arguments.of("anno oltre il limite di int", "{\"anno\": 3000000000, \"trimestre\": 1, \"voci\": [" + voce + "]}"),
-                Arguments.of("anno fuori dall'intervallo ammesso", "{\"anno\": 99999, \"trimestre\": 1, \"voci\": [" + voce + "]}"),
-                Arguments.of("trimestre decimale", "{\"anno\": 2026, \"trimestre\": 1.5, \"voci\": [" + voce + "]}"),
-                Arguments.of("misuraId zero", "{" + radice
-                        + ", \"voci\": [{\"misuraId\": 0, \"voce\": \"MINORI\", \"valore\": 3}]}"),
-                Arguments.of("misuraId negativo", "{" + radice
-                        + ", \"voci\": [{\"misuraId\": -5, \"voce\": \"MINORI\", \"valore\": 3}]}"),
-                Arguments.of("misuraId oltre il limite di long", "{" + radice
-                        + ", \"voci\": [{\"misuraId\": 9223372036854775808, \"voce\": \"MINORI\", \"valore\": 3}]}"),
-                Arguments.of("misuraId come testo", "{" + radice
-                        + ", \"voci\": [{\"misuraId\": \"{misura}\", \"voce\": \"MINORI\", \"valore\": 3}]}"),
-                Arguments.of("voce numerica", "{" + radice
-                        + ", \"voci\": [{\"misuraId\": {misura}, \"voce\": 7, \"valore\": 3}]}"),
-                Arguments.of("codice voce molto lungo", "{" + radice
-                        + ", \"voci\": [{\"misuraId\": {misura}, \"voce\": \"" + "X".repeat(300) + "\", \"valore\": 3}]}"),
-                Arguments.of("valore booleano", "{" + radice
-                        + ", \"voci\": [{\"misuraId\": {misura}, \"voce\": \"MINORI\", \"valore\": true}]}"),
-                Arguments.of("valore oltre il limite di long", "{" + radice
-                        + ", \"voci\": [{\"misuraId\": {misura}, \"voce\": \"MINORI\", \"valore\": 9223372036854775808}]}"));
+            Arguments.of("corpo JSON null", "null"),
+            Arguments.of("corpo vuoto", ""),
+            Arguments.of("elenco al posto dell'oggetto", "[" + voce + "]"),
+            Arguments.of("testo al posto dell'oggetto", "\"conteggi\""),
+            Arguments.of("voci come oggetto e non come elenco", "{" + radice + ", \"voci\": " + voce + "}"),
+            Arguments.of("voce nulla nell'elenco", "{" + radice + ", \"voci\": [null]}"),
+            Arguments.of("voce che non è un oggetto", "{" + radice + ", \"voci\": [42]}"),
+            Arguments.of("campo sconosciuto nella radice",
+                "{" + radice + ", \"optId\": \"{opt}\", \"voci\": [" + voce + "]}"),
+            Arguments.of("campo sconosciuto nella voce", "{" + radice
+                + ", \"voci\": [{\"misuraId\": {misura}, \"voce\": \"MINORI\", \"valore\": 3, \"nota\": \"x\"}]}"),
+            Arguments.of("anno come testo", "{\"anno\": \"2026\", \"trimestre\": 1, \"voci\": [" + voce + "]}"),
+            Arguments.of("anno oltre il limite di int", "{\"anno\": 3000000000, \"trimestre\": 1, \"voci\": [" + voce + "]}"),
+            Arguments.of("anno fuori dall'intervallo ammesso", "{\"anno\": 99999, \"trimestre\": 1, \"voci\": [" + voce + "]}"),
+            Arguments.of("trimestre decimale", "{\"anno\": 2026, \"trimestre\": 1.5, \"voci\": [" + voce + "]}"),
+            Arguments.of("misuraId zero", "{" + radice
+                + ", \"voci\": [{\"misuraId\": 0, \"voce\": \"MINORI\", \"valore\": 3}]}"),
+            Arguments.of("misuraId negativo", "{" + radice
+                + ", \"voci\": [{\"misuraId\": -5, \"voce\": \"MINORI\", \"valore\": 3}]}"),
+            Arguments.of("misuraId oltre il limite di long", "{" + radice
+                + ", \"voci\": [{\"misuraId\": 9223372036854775808, \"voce\": \"MINORI\", \"valore\": 3}]}"),
+            Arguments.of("misuraId come testo", "{" + radice
+                + ", \"voci\": [{\"misuraId\": \"{misura}\", \"voce\": \"MINORI\", \"valore\": 3}]}"),
+            Arguments.of("voce numerica", "{" + radice
+                + ", \"voci\": [{\"misuraId\": {misura}, \"voce\": 7, \"valore\": 3}]}"),
+            Arguments.of("codice voce molto lungo", "{" + radice
+                + ", \"voci\": [{\"misuraId\": {misura}, \"voce\": \"" + "X".repeat(300) + "\", \"valore\": 3}]}"),
+            Arguments.of("valore booleano", "{" + radice
+                + ", \"voci\": [{\"misuraId\": {misura}, \"voce\": \"MINORI\", \"valore\": true}]}"),
+            Arguments.of("valore oltre il limite di long", "{" + radice
+                + ", \"voci\": [{\"misuraId\": {misura}, \"voce\": \"MINORI\", \"valore\": 9223372036854775808}]}"));
     }
 
     @ParameterizedTest(name = "{0}")
@@ -699,17 +704,17 @@ class ConteggiOptIntegrazioneTest {
     /** Consultazioni del Banco con parametri anomali; {@code {opt}} e {@code {banco}} sono sostituiti. */
     static Stream<Arguments> consultazioniAnomale() {
         return Stream.of(
-                Arguments.of("anno non numerico", "?optId={opt}&anno=abc&trimestre=1", 400),
-                Arguments.of("anno assente", "?optId={opt}&trimestre=1", 400),
-                Arguments.of("anno oltre il limite di int", "?optId={opt}&anno=3000000000&trimestre=1", 400),
-                Arguments.of("anno fuori dall'intervallo ammesso", "?optId={opt}&anno=99999&trimestre=1", 400),
-                Arguments.of("trimestre fuori intervallo", "?optId={opt}&anno=2026&trimestre=5", 400),
-                Arguments.of("trimestre finale fuori intervallo",
-                        "?optId={opt}&anno=2026&trimestre=1&annoFine=2026&trimestreFine=0", 400),
-                Arguments.of("intervallo rovesciato", "?optId={opt}&anno=2026&trimestre=3&annoFine=2026&trimestreFine=1", 400),
-                Arguments.of("optId che non è un UUID", "?optId=abc&anno=2026&trimestre=1", 400),
-                Arguments.of("optId inesistente", "?optId=" + UUID.randomUUID() + "&anno=2026&trimestre=1", 404),
-                Arguments.of("optId di un account che non è una OPT", "?optId={banco}&anno=2026&trimestre=1", 404));
+            Arguments.of("anno non numerico", "?optId={opt}&anno=abc&trimestre=1", 400),
+            Arguments.of("anno assente", "?optId={opt}&trimestre=1", 400),
+            Arguments.of("anno oltre il limite di int", "?optId={opt}&anno=3000000000&trimestre=1", 400),
+            Arguments.of("anno fuori dall'intervallo ammesso", "?optId={opt}&anno=99999&trimestre=1", 400),
+            Arguments.of("trimestre fuori intervallo", "?optId={opt}&anno=2026&trimestre=5", 400),
+            Arguments.of("trimestre finale fuori intervallo",
+                "?optId={opt}&anno=2026&trimestre=1&annoFine=2026&trimestreFine=0", 400),
+            Arguments.of("intervallo rovesciato", "?optId={opt}&anno=2026&trimestre=3&annoFine=2026&trimestreFine=1", 400),
+            Arguments.of("optId che non è un UUID", "?optId=abc&anno=2026&trimestre=1", 400),
+            Arguments.of("optId inesistente", "?optId=" + UUID.randomUUID() + "&anno=2026&trimestre=1", 404),
+            Arguments.of("optId di un account che non è una OPT", "?optId={banco}&anno=2026&trimestre=1", 404));
     }
 
     @ParameterizedTest(name = "{0} -> {2}")
@@ -729,16 +734,16 @@ class ConteggiOptIntegrazioneTest {
         registra(optA, ANNO, 2, voce(m01, "PERSONE_RAGGIUNTE", 1)).andExpect(status().isNoContent());
         SessioneDiProva sessione = sessione(banco);
         String intervallo = CONTEGGI + "?optId=" + optA + "&anno=" + ANNO + "&trimestre=1&annoFine=" + ANNO
-                + "&trimestreFine=2";
+            + "&trimestreFine=2";
 
         assertEquals(200, statoDi(() -> sessione.get(intervallo)), "somma dei due trimestri oltre Long.MAX_VALUE");
         sessione.get(intervallo)
-                .andExpect(jsonPath("$", hasSize(1)))
-                .andExpect(jsonPath("$[0].optId").value(optA.toString()))
-                .andExpect(jsonPath("$[0].conteggio.valore").isString())
-                .andExpect(jsonPath("$[0].conteggio.valore").value("9223372036854775808"));
+            .andExpect(jsonPath("$", hasSize(1)))
+            .andExpect(jsonPath("$[0].optId").value(optA.toString()))
+            .andExpect(jsonPath("$[0].conteggio.valore").isString())
+            .andExpect(jsonPath("$[0].conteggio.valore").value("9223372036854775808"));
         assertEquals(Map.of(chiave(optA, m01, "PERSONE_RAGGIUNTE"), Long.MAX_VALUE), consulta(banco, optA, ANNO, 1),
-                "il singolo trimestre resta consultabile");
+            "il singolo trimestre resta consultabile");
         assertEquals(2, righe(), "la consultazione cumulativa non scrive righe");
     }
 
@@ -797,8 +802,8 @@ class ConteggiOptIntegrazioneTest {
                                        int trimestreFine) throws Exception {
         String percorso = CONTEGGI + "?anno={a}&trimestre={t}&annoFine={af}&trimestreFine={tf}";
         ResultActions risposta = optId == null
-                ? sessione(attore).get(percorso, anno, trimestre, annoFine, trimestreFine)
-                : sessione(attore).get(percorso + "&optId={opt}", anno, trimestre, annoFine, trimestreFine, optId);
+            ? sessione(attore).get(percorso, anno, trimestre, annoFine, trimestreFine)
+            : sessione(attore).get(percorso + "&optId={opt}", anno, trimestre, annoFine, trimestreFine, optId);
         String json = risposta.andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
 
         List<Map<String, Object>> conteggi = JsonPath.read(json, "$");
@@ -806,7 +811,7 @@ class ConteggiOptIntegrazioneTest {
         for (Map<String, Object> conteggio : conteggi) {
             Map<String, Object> voce = asMappa(conteggio.get("conteggio"));
             String chiave = chiave(UUID.fromString((String) conteggio.get("optId")),
-                    ((Number) voce.get("misuraId")).longValue(), (String) voce.get("voce"));
+                ((Number) voce.get("misuraId")).longValue(), (String) voce.get("voce"));
             Long precedente = valori.put(chiave, valore(voce.get("valore")));
             assertNull(precedente, () -> "chiave ripetuta nella consultazione: " + chiave);
         }
@@ -850,9 +855,14 @@ class ConteggiOptIntegrazioneTest {
                 """, Timestamp.class, optId, anno, trimestre, misuraId, voce).toInstant();
     }
 
-    /** Correzioni abilitate dal Banco fino al termine indicato, oppure senza termine con {@code null}. */
-    private void abilitaCorrezioni(Instant scadenza) {
-        jdbc.update("update monitoraggio_configurazione set correzioni_abilitate = true, scadenza_correzioni = ?",
-                scadenza == null ? null : Timestamp.from(scadenza));
+    /**
+     * Il Banco abilita le correzioni con l'endpoint della #172, fino al termine indicato oppure senza
+     * termine con {@code null}. Il termine è troncato ai secondi perché PostgreSQL conserva i microsecondi.
+     */
+    private void abilitaCorrezioni(Instant scadenza) throws Exception {
+        String termine = scadenza == null ? "null" : "\"" + scadenza.truncatedTo(ChronoUnit.SECONDS) + "\"";
+        sessione(banco).put(CONFIGURAZIONE, "{\"correzioniAbilitate\": true, \"scadenzaCorrezioni\": " + termine + "}")
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.correzioniAbilitate").value(true));
     }
 }
