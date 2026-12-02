@@ -8,6 +8,7 @@ import java.util.UUID;
 import it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni;
 import it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni.FiltroAllegati;
 import it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni.FiltroGenere;
+import it.unina.picus.comunicazioni.interno.dominio.GenereComunicazione;
 import jakarta.persistence.TypedQuery;
 
 /**
@@ -64,14 +65,9 @@ final class CondizioniElenco {
             parametri.put("tipo", filtro.destinatari());
         }
         if (filtro.genere() != FiltroGenere.QUALSIASI) {
-            daDove.append(filtro.genere() == FiltroGenere.PROMEMORIA ? " and (" : " and not (");
-            for (int indice = 0; indice < FiltroComunicazioni.OGGETTI_PROMEMORIA.size(); indice++) {
-                String nome = "promemoria" + indice;
-                daDove.append(indice == 0 ? "" : " or ").append("coalesce(c.titolo, '') like :").append(nome)
-                        .append(" escape '!'");
-                parametri.put(nome, letterale(FiltroComunicazioni.OGGETTI_PROMEMORIA.get(indice)) + "%");
-            }
-            daDove.append(")");
+            daDove.append(" and c.genere = :genere");
+            parametri.put("genere", filtro.genere() == FiltroGenere.PROMEMORIA
+                    ? GenereComunicazione.PROMEMORIA : GenereComunicazione.COMUNICAZIONE);
         }
         if (filtro.allegati() == FiltroAllegati.CON) {
             daDove.append(" and ").append(CON_ALLEGATI);

@@ -46,7 +46,8 @@ class ArchivioComunicazioniJpa implements ArchivioComunicazioni {
     @Override
     public void registra(NuovaComunicazione comunicazione) {
         entityManager.persist(new ComunicazioneJpa(comunicazione.id(), comunicazione.mittenteId(),
-                comunicazione.titolo(), comunicazione.contenuto(), comunicazione.tipo(), comunicazione.inviataIl()));
+                comunicazione.titolo(), comunicazione.contenuto(), comunicazione.tipo(), comunicazione.inviataIl(),
+                comunicazione.genere()));
         for (UUID destinatario : comunicazione.destinatari()) {
             entityManager.persist(new DestinatarioComunicazioneJpa(comunicazione.id(), destinatario));
         }

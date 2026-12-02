@@ -419,7 +419,7 @@ test('CA-06 · il testo mostrato è quello inviato per impostazione predefinita 
     const post = await invia(promemoria, chiamate);
 
     await verificaInvio(chiamate, post, {
-        titolo, contenuto, destinatariTipo: 'TUTTI_GLI_OPERATORI', gruppo: null
+        titolo, contenuto, genere: 'PROMEMORIA', destinatariTipo: 'TUTTI_GLI_OPERATORI', gruppo: null
     });
 });
 
@@ -438,7 +438,7 @@ test('il promemoria a operatori selezionati lascia intatta la bozza della comuni
     const post = await invia(promemoria, chiamate);
 
     await verificaInvio(chiamate, post, {
-        titolo: TITOLO_PROMEMORIA, contenuto: TESTO_PROMEMORIA,
+        titolo: TITOLO_PROMEMORIA, contenuto: TESTO_PROMEMORIA, genere: 'PROMEMORIA',
         destinatariTipo: 'GRUPPO_OPERATORI', gruppo: [ACCOUNT[1].id]
     });
     assert.equal(form.elements.titolo.value, 'Oggetto manuale sintetico');
@@ -459,7 +459,8 @@ test('la comunicazione libera conserva oggetto e testo propri con una bozza di p
     const post = await invia(form, chiamate);
 
     await verificaInvio(chiamate, post, {
-        titolo: 'Oggetto manuale sintetico', contenuto: 'Testo manuale sintetico', destinatariTipo: 'GRUPPO_OPT',
+        titolo: 'Oggetto manuale sintetico', contenuto: 'Testo manuale sintetico', genere: 'COMUNICAZIONE',
+        destinatariTipo: 'GRUPPO_OPT',
         gruppo: [ACCOUNT[0].id]
     });
     assert.equal(promemoria.elements.scadenza.value, '2026-10-15');
@@ -493,7 +494,7 @@ test('il promemoria dei conteggi usa un proprio testo e si rivolge solo alle OPT
         titolo: 'Promemoria conteggi trimestrali – 3º trimestre 2026',
         contenuto: 'Vi ricordiamo di registrare i conteggi del 3º trimestre 2026 entro il 15 ottobre 2026.\n\n'
             + 'Per assistenza, contattate il Banco.',
-        destinatariTipo: 'TUTTE_LE_OPT', gruppo: null
+        genere: 'PROMEMORIA', destinatariTipo: 'TUTTE_LE_OPT', gruppo: null
     });
 });
 
@@ -508,7 +509,7 @@ test('«Chi non ha inviato la scheda» seleziona solo gli operatori mancanti e i
     assert.ok(chiamate.some(({ url }) => url === '/api/monitoraggio/schede-operatore/ricevute?anno=2026&trimestre=3'));
     const post = await invia(promemoria, chiamate);
     await verificaInvio(chiamate, post, {
-        titolo: TITOLO_PROMEMORIA, contenuto: TESTO_PROMEMORIA,
+        titolo: TITOLO_PROMEMORIA, contenuto: TESTO_PROMEMORIA, genere: 'PROMEMORIA',
         destinatariTipo: 'GRUPPO_OPERATORI', gruppo: [ACCOUNT[1].id]
     });
 });

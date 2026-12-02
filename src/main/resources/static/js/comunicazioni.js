@@ -190,12 +190,14 @@ function avviaModelloPromemoria(form) {
 
 /**
  * Tutti i campi viaggiano in una sola parte JSON, «dati», con la stessa forma dell'invio senza allegati: anche un
- * gruppo di 1000 account resta una parte sola. Ogni file è una parte «files».
+ * gruppo di 1000 account resta una parte sola. Ogni file è una parte «files». Il genere dice al server in quale
+ * elenco degli inviati mostrarla, senza dedurlo dall'oggetto.
  */
-function datiModulo(form, messaggio, files) {
+function datiModulo(form, messaggio, files, genere) {
     const destinatariTipo = form.elements.destinatariTipo.value;
     const dati = {
         ...messaggio,
+        genere,
         destinatariTipo: destinatariTipo === SENZA_SCHEDA ? 'GRUPPO_OPERATORI' : destinatariTipo,
         gruppo: TIPI_GRUPPO.has(destinatariTipo)
             ? [...form.querySelectorAll('[data-destinatari] input[name="gruppo"]:checked')].map(scelta => scelta.value)
@@ -220,7 +222,7 @@ async function inviaComunicazione(form, { esito, campi, modello, aggiornaGruppo,
         mostraErrori(form, { files: problema });
         return;
     }
-    const corpo = datiModulo(form, messaggio, files);
+    const corpo = datiModulo(form, messaggio, files, modello ? 'PROMEMORIA' : 'COMUNICAZIONE');
     campi.disabled = true;
     esito.textContent = 'Invio in corso…';
     try {

@@ -20,9 +20,10 @@ import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoDestinatari;
  * @param inviataIl istante dell'invio
  * @param destinatari account che la ricevono, almeno uno
  * @param allegati allegati già controllati
+ * @param genere comunicazione libera o promemoria
  */
 public record NuovaComunicazione(UUID id, UUID mittenteId, String titolo, String contenuto, TipoDestinatari tipo,
-        Instant inviataIl, Set<UUID> destinatari, List<NuovoAllegato> allegati) {
+        Instant inviataIl, Set<UUID> destinatari, List<NuovoAllegato> allegati, GenereComunicazione genere) {
 
     public NuovaComunicazione {
         Objects.requireNonNull(id, "id");
@@ -30,6 +31,7 @@ public record NuovaComunicazione(UUID id, UUID mittenteId, String titolo, String
         Objects.requireNonNull(contenuto, "contenuto");
         Objects.requireNonNull(tipo, "tipo");
         Objects.requireNonNull(inviataIl, "inviataIl");
+        Objects.requireNonNull(genere, "genere");
         destinatari = Set.copyOf(destinatari);
         if (destinatari.isEmpty()) {
             throw new IllegalArgumentException("Una comunicazione ha almeno un destinatario");
