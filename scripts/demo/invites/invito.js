@@ -6,6 +6,7 @@ window.addEventListener("hashchange", () => {
     if (window.location.hash) window.location.reload();
 });
 
+const titolo = document.querySelector("h1");
 const status = document.querySelector("#stato");
 const testoInvito = Array.from(status.childNodes, (node) => node.cloneNode(true));
 const formInvito = document.querySelector("#accesso");
@@ -21,6 +22,9 @@ const forms = {
 };
 
 function apri(pagina, messaggio, focus = true) {
+    titolo.textContent = pagina === "registrazione" || pagina === "conferma"
+        ? "Registrati alla demo PICUS"
+        : "Accedi alla demo PICUS";
     for (const [id, form] of Object.entries(forms)) form.hidden = id !== pagina;
     campoCodice.hidden = pagina === "invito" && codiceValido(token);
     codice.disabled = campoCodice.hidden;
