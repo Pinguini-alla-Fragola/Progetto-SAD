@@ -244,32 +244,59 @@ class LimitatoreAccessiTest {
     class LimiteDiMemoria {
 
         @Test
-        @DisplayName("A mappa piena un'email nuova è rifiutata, finché le chiavi scadute non si liberano")
+        @DisplayName("A mappa piena un'email nuova è ammessa: si dimentica la chiave usata meno di recente")
         void numeroMassimoDiChiavi() {
             riempiMappa(LimitatoreAccessi.MAX_CHIAVI, "k");
             assertEquals(LimitatoreAccessi.MAX_CHIAVI, limitatore.numeroChiavi());
 
-            assertFalse(limitatore.ammetti("nuova@picus.test"));
+            assertTrue(limitatore.ammetti("nuova@picus.test"), "nessun blocco globale del login");
             assertEquals(LimitatoreAccessi.MAX_CHIAVI, limitatore.numeroChiavi());
 
-            // Scadute tutte le chiavi, la mappa deve tornare a contenerne di nuovo il massimo...
-            orologio.imposta(T0.plus(FINESTRA).plus(UN_MS));
-            riempiMappa(LimitatoreAccessi.MAX_CHIAVI, "n");
-            // ...e il limite continua a valere.
-            assertFalse(limitatore.ammetti("ancora@picus.test"));
+            // La chiave dimenticata è la prima inserita: riparte da zero tentativi.
+            ammettiN("k0", MAX);
+            assertFalse(limitatore.ammetti("k0"));
         }
 
         @Test
-        @DisplayName("Un'ondata di email inventate non svuota il contatore di un account già sotto tentativo")
-        void ondataDiEmailNonCancellaIlContatore() {
-            ammettiN("vittima@picus.test", MAX - 1);
+        @DisplayName("Un'ondata di email inventate non toglie il blocco a un account già bloccato")
+        void ondataDiEmailNonSbloccaUnAccount() {
+            ammettiN("vittima@picus.test", MAX);
             riempiMappa(LimitatoreAccessi.MAX_CHIAVI - 1, "k");
             assertEquals(LimitatoreAccessi.MAX_CHIAVI, limitatore.numeroChiavi());
 
-            assertFalse(limitatore.ammetti("inventata@picus.test"));
+            for (int i = 0; i < 10; i++) {
+                assertTrue(limitatore.ammetti("inventata" + i + "@picus.test"));
+            }
 
-            assertTrue(limitatore.ammetti("vittima@picus.test"));   // raggiunge il limite
-            assertFalse(limitatore.ammetti("vittima@picus.test"));  // il contatore era intatto
+            assertEquals(LimitatoreAccessi.MAX_CHIAVI, limitatore.numeroChiavi());
+            assertFalse(limitatore.ammetti("vittima@picus.test"), "la chiave bloccata non è dimenticata");
+        }
+
+        @Test
+        @DisplayName("A mappa piena si liberano prima le chiavi scadute, anche se usate di recente")
+        void primaLeChiaviScadute() {
+            riempiMappa(LimitatoreAccessi.MAX_CHIAVI - 1, "k");
+            orologio.imposta(T0.plus(FINESTRA).minus(UN_MS));
+            ammettiN("recente@picus.test", MAX - 1);
+            orologio.imposta(T0.plus(FINESTRA).plus(UN_MS));
+
+            assertTrue(limitatore.ammetti("nuova@picus.test"));
+
+            assertEquals(2, limitatore.numeroChiavi());
+            assertTrue(limitatore.ammetti("recente@picus.test"));
+            assertFalse(limitatore.ammetti("recente@picus.test"), "il contatore della chiave valida è intatto");
+        }
+
+        @Test
+        @DisplayName("Con tutte le chiavi bloccate la mappa resta comunque entro il massimo")
+        void massimoRispettatoAncheConChiaviBloccate() {
+            for (int i = 0; i < LimitatoreAccessi.MAX_CHIAVI; i++) {
+                ammettiN("b" + i + "@picus.test", MAX);
+            }
+
+            assertTrue(limitatore.ammetti("nuova@picus.test"));
+
+            assertEquals(LimitatoreAccessi.MAX_CHIAVI, limitatore.numeroChiavi());
         }
     }
 
