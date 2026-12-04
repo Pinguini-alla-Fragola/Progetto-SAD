@@ -8,6 +8,7 @@ import java.nio.file.Path;
 import java.sql.SQLException;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
@@ -16,17 +17,20 @@ import org.flywaydb.core.api.FlywayException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.jdbc.datasource.SingleConnectionDataSource;
+import org.testcontainers.containers.Container.ExecResult;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.containers.Container.ExecResult;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.MountableFile;
 
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.PostgresqlDiProva;
+import it.unina.picus.utenze.interno.dominio.FormatoEmail;
 
 /**
  * Aggiornamento a V43 di un database già in uso: con due account che hanno lo stesso indirizzo scritto con
@@ -181,6 +185,24 @@ class MigrazioneEmailSenzaMaiuscoleTest {
         assertThat(esito.getExitCode()).isNotZero();
         assertThat(esito.getStderr()).contains("già usato da un altro account");
         assertThat(jdbc.queryForList("select * from utenze_account order by id")).isEqualTo(accountPrima);
+        assertThat(jdbc.queryForList("select * from utenze_token_attivazione order by id")).isEqualTo(attivazionePrima);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {"operatore@picus", "@picus.test", "operatore@@picus.test", "operatore@.test",
+            "operatore@picus.", "nome cognome@picus.test"})
+    @DisplayName("Il cambio di indirizzo rifiuta un indirizzo che recupero e reinvio scarterebbero")
+    void ilCambioDiIndirizzoRifiutaUnaFormaNonAccettata(String indirizzo) throws Exception {
+        var prima = account(operatore);
+        var attivazionePrima = jdbc.queryForList("select * from utenze_token_attivazione order by id");
+        assertThat(FormatoEmail.haFormatoBase(indirizzo.strip().toLowerCase(Locale.ROOT)))
+                .as("anche l'applicazione lo rifiuta").isFalse();
+
+        ExecResult esito = cambiaEmail(operatore, indirizzo);
+
+        assertThat(esito.getExitCode()).isNotZero();
+        assertThat(esito.getStderr()).contains("non ha la forma accettata da PICUS");
+        assertThat(account(operatore)).as("email e versione delle credenziali").isEqualTo(prima);
         assertThat(jdbc.queryForList("select * from utenze_token_attivazione order by id")).isEqualTo(attivazionePrima);
     }
 
