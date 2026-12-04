@@ -65,7 +65,7 @@ class LimitatoreIngressiFilter extends OncePerRequestFilter {
             chain.doFilter(request, response);
             return;
         }
-        if (!RichiestaApi.e(request)) {
+        if (!RichiestaApi.chiedeJson(request)) {
             response.sendRedirect(request.getContextPath() + "/login?attesa");
             return;
         }

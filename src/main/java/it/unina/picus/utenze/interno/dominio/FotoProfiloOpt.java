@@ -34,6 +34,8 @@ public final class FotoProfiloOpt {
     public static final String CAMPO = "foto";
     /** Dimensione massima del file caricato. */
     public static final int MASSIMO_BYTE = 2 * 1024 * 1024;
+    /** Messaggio per un'immagine oltre {@link #MASSIMO_BYTE}. */
+    public static final String MESSAGGIO_TROPPO_GRANDE = "L'immagine supera i " + MASSIMO_BYTE / (1024 * 1024) + " MB";
     /** Lato del quadrato salvato, sufficiente per l'icona e per l'anteprima nel profilo. */
     static final int LATO = 192;
     /** Oltre questo numero di pixel il file è rifiutato prima di decodificarlo, contro le immagini "bomba". */
@@ -81,7 +83,7 @@ public final class FotoProfiloOpt {
             throw new SedeOptNonValidaException(CAMPO, "Scegli un'immagine");
         }
         if (contenuto.length > MASSIMO_BYTE) {
-            throw new SedeOptNonValidaException(CAMPO, "L'immagine supera i 2 MB");
+            throw new SedeOptNonValidaException(CAMPO, MESSAGGIO_TROPPO_GRANDE);
         }
         String formato = iniziaCon(contenuto, FIRMA_PNG) ? "png" : iniziaCon(contenuto, FIRMA_JPEG) ? "jpeg" : null;
         if (formato == null) {

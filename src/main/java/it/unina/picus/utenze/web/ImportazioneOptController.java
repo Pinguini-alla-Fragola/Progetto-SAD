@@ -60,7 +60,7 @@ class ImportazioneOptController {
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     ResponseEntity<ErroreApi> fileTroppoGrande() {
-        return ErroreApi.risposta(HttpStatus.CONTENT_TOO_LARGE, "Il file CSV può pesare al massimo 1 MB.");
+        return ErroreApi.risposta(HttpStatus.CONTENT_TOO_LARGE, "Il file CSV può pesare al massimo " + DIMENSIONE_MASSIMA_CSV / (1024 * 1024) + " MB.");
     }
 
     @ExceptionHandler(MultipartException.class)

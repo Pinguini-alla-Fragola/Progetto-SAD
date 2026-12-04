@@ -28,7 +28,6 @@ import it.unina.picus.utenze.interno.persistenza.ProfiloOperatoreJpa;
 import it.unina.picus.utenze.interno.persistenza.ProfiloOperatoreRepository;
 import it.unina.picus.utenze.interno.persistenza.ProfiloOptJpa;
 import it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository;
-import it.unina.picus.utenze.interno.persistenza.TokenAttivazioneJpa;
 import it.unina.picus.utenze.interno.persistenza.TokenAttivazioneRepository;
 import it.unina.picus.utenze.interno.persistenza.TokenRecuperoPasswordRepository;
 
@@ -143,20 +142,11 @@ class ServizioAmministrazioneUtenze implements AmministrazioneUtenze {
             throw new OperazioneUtenzaNonConsentitaException("L'account è già stato revocato.");
         }
 
-        // 3. Blocca e invalida i token ancora attivi (ordine: account -> token)
-        List<TokenAttivazioneJpa> tokenAttivi = tokensAttivazione.findAttiviByAccountIdForUpdate(accountId);
+        // 3. Invalida i token ancora attivi dopo il lock dell'account (ordine: account -> token)
         Instant ora = Instant.now(clock);
         account.revoca();
-        accounts.saveAndFlush(account);
-
-        for (TokenAttivazioneJpa token : tokenAttivi) {
-            if (!token.isUsato()) {
-                token.segnaComeUsato(ora);
-            }
-        }
-        if (!tokenAttivi.isEmpty()) {
-            tokensAttivazione.saveAllAndFlush(tokenAttivi);
-        }
+        accounts.flush();
+        tokensAttivazione.invalidaTokenAttiviPerAccount(accountId, ora);
         // Anche un eventuale link di recupero password ancora valido non deve sopravvivere alla revoca.
         tokensRecupero.invalidaTokenAttiviPerAccount(accountId, ora);
         // 4. Chi ascolta registra qui il proprio lavoro e lo svolge dopo il commit,

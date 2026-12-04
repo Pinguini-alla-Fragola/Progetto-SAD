@@ -78,7 +78,7 @@ class SedeOptController {
             throw new TroppiCaricamentiException();
         }
         if (file.getSize() > FotoProfiloOpt.MASSIMO_BYTE) {
-            throw new SedeOptNonValidaException(FotoProfiloOpt.CAMPO, "L'immagine supera i 2 MB");
+            throw new SedeOptNonValidaException(FotoProfiloOpt.CAMPO, FotoProfiloOpt.MESSAGGIO_TROPPO_GRANDE);
         }
         try {
             return sedi.aggiornaFoto(opt, file.getBytes());
@@ -142,7 +142,7 @@ class SedeOptController {
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     ResponseEntity<ErroreApi> troppoGrande() {
-        String messaggio = "L'immagine supera i 2 MB";
+        String messaggio = FotoProfiloOpt.MESSAGGIO_TROPPO_GRANDE;
         return ErroreApi.risposta(HttpStatus.CONTENT_TOO_LARGE, messaggio, Map.of(FotoProfiloOpt.CAMPO, messaggio));
     }
 

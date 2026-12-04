@@ -1,6 +1,5 @@
 package it.unina.picus.utenze.web;
 
-import java.util.List;
 import java.util.function.Predicate;
 
 import org.springframework.beans.factory.ObjectProvider;
@@ -11,7 +10,6 @@ import org.springframework.security.authentication.LockedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.stereotype.Component;
 
 import it.unina.picus.utenze.api.IdentitaAutenticata;
@@ -66,11 +64,7 @@ class AutenticazionePicus implements AuthenticationProvider {
         limitatore.azzera(chiave);
 
         IdentitaAutenticata identita = accesso.identita();
-        var autenticata = UsernamePasswordAuthenticationToken.authenticated(
-                new PrincipalePicus(identita.accountId(), identita.ruolo(), accesso.versioneCredenziali()), null,
-                List.of(new SimpleGrantedAuthority("ROLE_" + identita.ruolo().name())));
-        autenticata.setDetails(richiesta.getDetails());
-        return autenticata;
+        return PrincipalePicus.autenticazione(identita, accesso.versioneCredenziali(), richiesta.getDetails());
     }
 
     @Override
