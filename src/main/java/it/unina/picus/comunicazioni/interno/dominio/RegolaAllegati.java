@@ -1,5 +1,6 @@
 package it.unina.picus.comunicazioni.interno.dominio;
 
+import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -13,6 +14,17 @@ public final class RegolaAllegati implements RegolaComunicazione {
     public static final int DIMENSIONE_MASSIMA_BYTE = 5 * 1024 * 1024;
     static final int LUNGHEZZA_MAX_NOME = 200;
 
+    private final VerificaStrutturaAllegato struttura;
+
+    /**
+     * Crea la regola.
+     *
+     * @param struttura controllo dei PDF e delle immagini, che richiede librerie esterne al dominio
+     */
+    public RegolaAllegati(VerificaStrutturaAllegato struttura) {
+        this.struttura = Objects.requireNonNull(struttura, "struttura");
+    }
+
     @Override
     public void verifica(BozzaComunicazione bozza, Errori errori) {
         if (bozza.allegati().size() > MASSIMO_ALLEGATI) {
@@ -20,7 +32,7 @@ public final class RegolaAllegati implements RegolaComunicazione {
                     "Si possono allegare al massimo " + MASSIMO_ALLEGATI + " file");
             return;
         }
-        bozza.allegati().stream().map(RegolaAllegati::problema).flatMap(Optional::stream).findFirst()
+        bozza.allegati().stream().map(this::problema).flatMap(Optional::stream).findFirst()
                 .ifPresent(problema -> errori.aggiungi(CampoComunicazione.ALLEGATI, problema));
     }
 
@@ -36,7 +48,7 @@ public final class RegolaAllegati implements RegolaComunicazione {
                 .filter(riconosciuto -> riconosciuto.ammette(allegato.nomeFile()));
     }
 
-    private static Optional<String> problema(AllegatoRicevuto allegato) {
+    private Optional<String> problema(AllegatoRicevuto allegato) {
         if (!nomeValido(allegato.nomeFile())) {
             return Optional.of("Il nome di un allegato non è valido");
         }
@@ -52,7 +64,7 @@ public final class RegolaAllegati implements RegolaComunicazione {
         }
         // Il controllo più costoso per ultimo, solo su un file già riconosciuto e della dimensione giusta. Il testo
         // è già stato controllato per intero mentre lo si riconosceva.
-        return tipo.get() == TipoAllegato.TESTO || tipo.get().integro(allegato.contenutoCondiviso())
+        return tipo.get() == TipoAllegato.TESTO || struttura.integro(tipo.get(), allegato.contenutoCondiviso())
                 ? Optional.empty()
                 : Optional.of("Un allegato è danneggiato o incompleto e non si può aprire");
     }
