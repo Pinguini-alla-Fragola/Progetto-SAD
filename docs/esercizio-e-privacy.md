@@ -14,7 +14,11 @@ anche nell'informativa sul trattamento dei dati.
 La [politica d'uso di Nominatim](https://operations.osmfoundation.org/policies/nominatim/)
 chiede al massimo una richiesta al secondo e un'identità esplicita
 dell'applicazione. `GeocodificatoreNominatim` distanzia le richieste di
-almeno 1,1 secondi anche quando più OPT salvano la sede insieme.
+almeno 1,1 secondi anche quando più OPT salvano la sede insieme. Una
+ricerca che dovrebbe attendere più di 5 secondi riceve subito l'errore di
+servizio non disponibile (503). Gli indirizzi già trovati restano in una
+cache in memoria e non si chiedono di nuovo. Ogni OPT può salvare la sede
+al massimo 10 volte ogni 5 minuti.
 L'importazione CSV delle OPT non interroga Nominatim: se cambia il comune,
 cancella la sede e l'OPT la indica di nuovo. In produzione impostare:
 
@@ -51,6 +55,7 @@ I limitatori tengono lo stato in memoria, adatto a una sola istanza.
 | Richiesta di un nuovo link di attivazione | email digitata | 3 ogni 5 minuti | `picus.utenze.attivazione.reinvio.max-richieste` |
 | Verifica del link di attivazione | indirizzo IP | 30 ogni 5 minuti | `picus.utenze.attivazione.link.max-richieste` |
 | Caricamento della foto dell'OPT | account | 10 ogni 5 minuti | `picus.utenze.foto.max-richieste` |
+| Salvataggio della sede dell'OPT | account | 10 ogni 5 minuti | `picus.utenze.sede.max-richieste` |
 
 Il limite per IP usa l'indirizzo del client visto dall'applicazione.
 

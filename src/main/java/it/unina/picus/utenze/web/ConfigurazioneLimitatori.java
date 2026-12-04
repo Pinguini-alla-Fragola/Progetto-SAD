@@ -19,6 +19,7 @@ class ConfigurazioneLimitatori {
     static final String USO_LINK_ATTIVAZIONE = "limitatoreUsoLinkAttivazione";
     static final String REINVIO_ATTIVAZIONE = "limitatoreReinvioAttivazione";
     static final String FOTO_PROFILO = "limitatoreFotoProfilo";
+    static final String SEDE_PROFILO = "limitatoreSedeProfilo";
     static final String INGRESSI_PER_IP = "limitatoreIngressiPerIp";
 
     static final int RECUPERI_MAX_RICHIESTE = 3;
@@ -27,6 +28,7 @@ class ConfigurazioneLimitatori {
     static final int MAX_INDIRIZZI_RICORDATI = 10_000;
     static final Duration USO_LINK_FINESTRA = Duration.ofMinutes(5);
     static final Duration FOTO_FINESTRA = Duration.ofMinutes(5);
+    static final Duration SEDE_FINESTRA = Duration.ofMinutes(5);
     static final Duration INGRESSI_FINESTRA = Duration.ofMinutes(5);
 
     /** Al massimo 3 richieste di recupero ogni 5 minuti per indirizzo (soglia da validare con il PO). */
@@ -75,6 +77,16 @@ class ConfigurazioneLimitatori {
     LimitatoreRichieste limitatoreFotoProfilo(Clock clock,
             @Value("${picus.utenze.foto.max-richieste:10}") int maxRichieste) {
         return new LimitatoreRichieste(clock, maxRichieste, FOTO_FINESTRA, MAX_INDIRIZZI_RICORDATI);
+    }
+
+    /**
+     * Salvataggio della sede dell'OPT: al massimo {@code maxRichieste} ogni 5 minuti per account, perché ogni
+     * salvataggio interroga il servizio esterno di localizzazione, che ammette una richiesta al secondo.
+     */
+    @Bean(SEDE_PROFILO)
+    LimitatoreRichieste limitatoreSedeProfilo(Clock clock,
+            @Value("${picus.utenze.sede.max-richieste:10}") int maxRichieste) {
+        return new LimitatoreRichieste(clock, maxRichieste, SEDE_FINESTRA, MAX_INDIRIZZI_RICORDATI);
     }
 
     /**
