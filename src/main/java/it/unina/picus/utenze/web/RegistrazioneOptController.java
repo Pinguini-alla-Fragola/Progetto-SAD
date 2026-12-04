@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import it.unina.picus.shared.ErroreApi;
+import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi;
 import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze;
 import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService.DatiInvioAttivazione;
@@ -21,9 +22,9 @@ import it.unina.picus.utenze.interno.applicazione.ConsegnaLinkAttivazione;
 import it.unina.picus.utenze.interno.applicazione.ConsegnaLinkAttivazione.Esito;
 import it.unina.picus.utenze.interno.applicazione.DatiOptNonValidiException;
 import it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService;
-import it.unina.picus.utenze.interno.applicazione.RiprovaTransitoria;
 import it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.ComandoRegistrazioneOpt;
 import it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.EsitoRegistrazioneOpt;
+import it.unina.picus.utenze.interno.applicazione.ReinvioInvitoBanco;
 
 @RestController
 @RequestMapping("/api/opt")
@@ -32,14 +33,17 @@ class RegistrazioneOptController {
     private static final String NON_DISPONIBILE = "Funzionalità non disponibile nel profilo skeleton";
     private final Optional<RegistrazioneOptService> registrazioneService;
     private final Optional<ConsegnaLinkAttivazione> consegna;
+    private final Optional<ReinvioInvitoBanco> reinvio;
     private final AmministrazioneUtenze utenze;
 
     RegistrazioneOptController(
             Optional<RegistrazioneOptService> registrazioneService,
             Optional<ConsegnaLinkAttivazione> consegna,
+            Optional<ReinvioInvitoBanco> reinvio,
             AmministrazioneUtenze utenze) {
         this.registrazioneService = registrazioneService;
         this.consegna = consegna;
+        this.reinvio = reinvio;
         this.utenze = utenze;
     }
 
@@ -94,28 +98,10 @@ class RegistrazioneOptController {
 
     @PostMapping("/{id}/reinvia-invito")
     ResponseEntity<?> reinviaInvito(@PathVariable UUID id) {
-        if (registrazioneService.isEmpty()) {
+        if (reinvio.isEmpty()) {
             return ErroreApi.risposta(HttpStatus.SERVICE_UNAVAILABLE, NON_DISPONIBILE);
         }
-        var servizio = registrazioneService.get();
-        DatiInvioAttivazione datiInvio = servizio.preparaReinvio(id);
-        Esito esito = consegnaLink(datiInvio);
-        // la email è già partita: se la registrazione dell'esito ha un errore transitorio si ripete solo quella
-        RiprovaTransitoria.esegui(() -> servizio.concludeReinvio(id, datiInvio, esito != Esito.NON_RIUSCITO));
-        if (esito == Esito.NON_RIUSCITO) {
-            return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(Map.of(
-                    "accountId", id,
-                    "invitoInviato", false,
-                    "erroreInvio", true,
-                    "messaggio", MessaggiInvito.REINVIO_NON_RIUSCITO
-            ));
-        }
-        return ResponseEntity.ok(Map.of(
-                "accountId", id,
-                "invitoInviato", esito == Esito.INVIATO,
-                "erroreInvio", false,
-                "messaggio", MessaggiInvito.alReinvio(esito)
-        ));
+        return EsitoReinvioJson.risposta(id, reinvio.get().reinvia(id, RuoloUtente.OPT));
     }
 
     @PostMapping("/{id}/revoca")

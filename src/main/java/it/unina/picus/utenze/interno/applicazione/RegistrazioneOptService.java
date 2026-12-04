@@ -36,17 +36,14 @@ public class RegistrazioneOptService {
     private final AccountRepository accounts;
     private final ProfiloOptRepository profiliOpt;
     private final AttivazioneUtenzaService attivazioneService;
-    private final ConclusioneReinvio conclusioneReinvio;
 
     RegistrazioneOptService(
             AccountRepository accounts,
             ProfiloOptRepository profiliOpt,
-            AttivazioneUtenzaService attivazioneService,
-            ConclusioneReinvio conclusioneReinvio) {
+            AttivazioneUtenzaService attivazioneService) {
         this.accounts = Objects.requireNonNull(accounts);
         this.profiliOpt = Objects.requireNonNull(profiliOpt);
         this.attivazioneService = Objects.requireNonNull(attivazioneService);
-        this.conclusioneReinvio = Objects.requireNonNull(conclusioneReinvio);
     }
 
     public record ComandoRegistrazioneOpt(
@@ -71,27 +68,6 @@ public class RegistrazioneOptService {
     public EsitoRegistrazioneOpt registraOpt(ComandoRegistrazioneOpt comando) {
         AccountJpa account = creaAccount(valida(comando));
         return new EsitoRegistrazioneOpt(account.getId(), attivazioneService.preparaTokenAttivazione(account));
-    }
-
-    /**
-     * Prepara un nuovo link per il reinvio del Banco, lasciando attivi i link precedenti.
-     *
-     * @param accountId identificativo dell'OPT in attesa
-     * @return dati per l'invio dopo il commit
-     */
-    public DatiInvioAttivazione preparaReinvio(UUID accountId) {
-        return attivazioneService.preparaReinvio(accountId, RuoloUtente.OPT);
-    }
-
-    /**
-     * Registra l'esito dell'invio e rimuove l'invito CSV solo se la consegna è riuscita.
-     *
-     * @param accountId identificativo dell'OPT
-     * @param dati link preparato per questo reinvio
-     * @param riuscito consegna accettata dal server SMTP oppure completata in modalità simulata
-     */
-    public void concludeReinvio(UUID accountId, DatiInvioAttivazione dati, boolean riuscito) {
-        conclusioneReinvio.concludi(accountId, dati, riuscito);
     }
 
     /**
