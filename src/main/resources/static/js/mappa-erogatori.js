@@ -10,6 +10,7 @@ import { programmaNomi, ridisegnaDettagli } from './mappa-disegno.js';
 import { applicaViewBox, fermaMovimento, scalaViewBox, vaiA, vistaComuneRichiesta } from './mappa-movimento.js';
 import { costruisciElencoComuni, evidenziaComune, selezionaComune } from './mappa-elenco.js';
 import { collocaSedi, disegnaComuni, disegnaConfini } from './mappa-comuni.js';
+import { registraErrore, ripiega } from './registro-errori.js';
 
 export { VIEWBOX_COMPLETO, calcolaZoomMappa } from './mappa-vista.js';
 export {
@@ -123,9 +124,9 @@ async function caricaCartografia(mappa, posizioniOptPronte) {
     const { fetchFn, candidati, signal } = mappa;
     const [risposta, municipi, posizioniOpt] = await Promise.all([
         fetchFn(URL_CONFINI_CAMPANIA, { headers: { Accept: 'application/json' } }),
-        caricaJson(fetchFn, URL_MUNICIPI, signal).then(dati => dati?.municipi || {}).catch(() => ({})),
+        caricaJson(fetchFn, URL_MUNICIPI, signal).then(dati => dati?.municipi || {}).catch(ripiega('Municipi non disponibili', () => ({}))),
         (posizioniOptPronte ?? caricaPosizioniCandidati(fetchFn, candidati, signal))
-            .catch(() => ({ posizioni: new Map(), parziale: true }))
+            .catch(ripiega('Sedi delle OPT non disponibili', () => ({ posizioni: new Map(), parziale: true })))
     ]);
     if (!risposta?.ok) throw new Error('HTTP ' + (risposta?.status ?? 'errore'));
     const geojson = await risposta.json();
@@ -221,7 +222,8 @@ export async function avviaMappaErogatori({
     }
     try {
         mostraCartografia(mappa, sezione, await caricaCartografia(mappa, posizioniOptPronte));
-    } catch {
+    } catch (causa) {
+        registraErrore('Cartografia non disponibile', causa);
         mostraSenzaCartografia(dom);
     }
     return api;

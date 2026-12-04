@@ -55,26 +55,27 @@ export function avviaDashboard() {
     const formNuovaOpt = byId('nuova-opt');
     if (formNuovaOpt) collegaModuloNuovaOpt(formNuovaOpt, aggiornaAccountBanco);
 
-    const lavori = [caricaAvvisiAnnullamento()];
+    const lavori = [['avvisi di annullamento', caricaAvvisiAnnullamento]];
     if (area === 'banco') {
         lavori.push(
-            initConteggiOpt(area),
-            initImpostazioniMonitoraggioBanco(),
-            caricaRichieste(area),
-            import('./catalogo-banco.js').then(({ initCatalogoBanco }) => initCatalogoBanco()),
-            initImportazioneOpt({ onMutazioneConfermata: () => aggiornaAccountBanco() }),
-            initOfferteOpt('banco')
+            ['conteggi', () => initConteggiOpt(area)],
+            ['impostazioni del monitoraggio', initImpostazioniMonitoraggioBanco],
+            ['richieste', () => caricaRichieste(area)],
+            ['catalogo', () => import('./catalogo-banco.js').then(({ initCatalogoBanco }) => initCatalogoBanco())],
+            ['importazione', () => initImportazioneOpt({ onMutazioneConfermata: () => aggiornaAccountBanco() })],
+            ['offerte', () => initOfferteOpt('banco')]
         );
     }
     else {
-        lavori.push(caricaAvvisi());
+        lavori.push(['avvisi', caricaAvvisi]);
         if (area === 'opt') {
-            lavori.push(initConteggiOpt(area), caricaRichieste(area), initOfferteOpt('opt'), collegaProfiloOpt());
+            lavori.push(['conteggi', () => initConteggiOpt(area)], ['richieste', () => caricaRichieste(area)],
+                ['offerte', () => initOfferteOpt('opt')], ['profilo', collegaProfiloOpt]);
             avviaAggiornamentoDisponibilita();
         }
-        if (area === 'operatore') lavori.push(initSchedeOperatore());
+        if (area === 'operatore') lavori.push(['schede', initSchedeOperatore]);
     }
-    Promise.allSettled(lavori);
+    const avvio = avviaSezioni(lavori, byId('area-esito'));
     for (const button of document.querySelectorAll('[data-aggiorna]')) {
         button.addEventListener('click', async () => {
             button.disabled = true;
@@ -85,4 +86,24 @@ export function avviaDashboard() {
             } finally { button.disabled = false; }
         });
     }
+    return avvio;
+}
+
+/**
+ * Avvia le sezioni insieme: una che non parte, anche per un errore immediato, non ferma le altre. Il guasto resta
+ * nella console con il nome della sezione e la pagina chiede di ricaricare.
+ *
+ * @param {Array<[string, () => *]>} lavori nome della sezione e funzione che la avvia
+ * @returns {Promise<string[]>} i nomi delle sezioni che non sono partite
+ */
+export async function avviaSezioni(lavori, esito) {
+    const esiti = await Promise.allSettled(lavori.map(([, avvia]) => new Promise(resolve => resolve(avvia()))));
+    const falliti = [];
+    esiti.forEach(({ status, reason }, i) => {
+        if (status !== 'rejected') return;
+        falliti.push(lavori[i][0]);
+        console.error('Avvio non riuscito: ' + lavori[i][0], reason);
+    });
+    if (falliti.length && esito) esito.textContent = 'Una sezione della pagina non si è caricata. Ricarica la pagina.';
+    return falliti;
 }

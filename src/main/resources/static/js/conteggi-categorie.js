@@ -1,4 +1,5 @@
 import { api } from './area-client.js';
+import { ripiega } from './registro-errori.js';
 
 /** Oltre questo numero di trimestri i nomi delle voci restano i codici, per non moltiplicare le letture. */
 const MASSIMO_TRIMESTRI_ETICHETTE = 12;
@@ -69,7 +70,7 @@ export async function risolviEtichettePeriodo(periodo, dati) {
     if (codiciRichiesti.size === 0) return new Map();
     const trimestri = trimestriNellIntervallo(periodo);
     if (trimestri.length === 0 || trimestri.length > MASSIMO_TRIMESTRI_ETICHETTE) return new Map();
-    const risposte = await Promise.all(trimestri.map(({ anno, trimestre }) => leggiCategorie(anno, trimestre).catch(() => null)));
+    const risposte = await Promise.all(trimestri.map(({ anno, trimestre }) => leggiCategorie(anno, trimestre).catch(ripiega('Categorie del trimestre non disponibili', () => null))));
     if (risposte.some(lista => !Array.isArray(lista) || lista.length === 0)) return new Map();
     return etichetteDaListe(risposte, codiciRichiesti);
 }

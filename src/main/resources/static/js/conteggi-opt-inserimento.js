@@ -3,6 +3,7 @@ import { leggiCategorie } from './conteggi-categorie.js';
 import { CatalogoConteggi } from './conteggi-catalogo.js';
 import { collegaConsultazioneOpt } from './conteggi-opt-consultazione.js';
 import { opzione, SceltaMisura } from './conteggi-scelta-misura.js';
+import { registraErrore, ripiega } from './registro-errori.js';
 
 const MASSIMO_CONTEGGIO = 9_223_372_036_854_775_807n;
 
@@ -128,7 +129,7 @@ async function aggiornaCategoriePerPeriodo(modulo) {
 /** Rilegge il catalogo; un errore lascia l'ultimo elenco valido e lo segnala sotto il menu delle misure. */
 async function ricaricaCatalogo({ catalogo, scelta }) {
     const versione = ++catalogo.versione;
-    const misure = await catalogo.leggi({ fresco: true }).catch(() => null);
+    const misure = await catalogo.leggi({ fresco: true }).catch(ripiega('Catalogo delle misure non aggiornato', () => null));
     if (versione !== catalogo.versione) return;
     if (Array.isArray(misure)) catalogo.aggiorna(misure);
     else scelta.segnalaErroreCatalogo();
@@ -225,12 +226,13 @@ async function caricaIniziale(modulo) {
     try {
         const [categorie, misure] = await Promise.all([
             leggiCategorie(form?.elements?.anno?.value, form?.elements?.trimestre?.value),
-            catalogo.leggi().catch(() => null)
+            catalogo.leggi().catch(ripiega('Catalogo delle misure non disponibile', () => null))
         ]);
         modulo.categorie = Array.isArray(categorie) ? categorie : [];
         modulo.categorieValide = Array.isArray(categorie);
         return catalogo.aggiorna(misure) ? misure : null;
-    } catch {
+    } catch (causa) {
+        registraErrore('Categorie del trimestre non disponibili', causa);
         modulo.categorie = [];
         modulo.categorieValide = false;
         return null;

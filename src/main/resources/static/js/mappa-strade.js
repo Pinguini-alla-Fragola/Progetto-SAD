@@ -1,5 +1,6 @@
 import { elSvg } from './dom.js';
 import { calcolaZoomMappa, estraiSegmentoEtichetta, interpolaLineare, metricaViewportSvg } from './mappa-vista.js';
+import { registraErrore, ripiega } from './registro-errori.js';
 
 export const URL_BASE_STRADE_COMUNE = '/dati/strade';
 /**
@@ -212,6 +213,7 @@ export class StradeComune {
             cacheStrade.set(m.codiceIstat, fc);
             return { meta: m, fc, principale, ok: true };
         } catch (err) {
+            registraErrore('Strade del comune ' + m.codiceIstat + ' non disponibili', err);
             return { meta: m, fc: null, principale, ok: false, aborted: err?.name === 'AbortError' };
         }
     }
@@ -347,7 +349,7 @@ export class StradeVista {
         while (this.inCaricamento.size < CARICAMENTI_PARALLELI && this.coda.length) {
             const istat = this.coda.shift();
             this.inCaricamento.add(istat);
-            this.caricaComune(istat).catch(() => {}).finally(() => {
+            this.caricaComune(istat).catch(ripiega('Strade del comune ' + istat + ' non disponibili')).finally(() => {
                 this.inCaricamento.delete(istat);
                 if (!this.mappa.signal.aborted) this.prosegui();
             });

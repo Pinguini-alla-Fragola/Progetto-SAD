@@ -7,6 +7,7 @@ import { urlFotoOpt, caricaPosizioniOpt } from './mappa-sedi.js';
 import { caricaNomiComuni, nomeComune } from './avvisi-operativi.js';
 import { caricaLista, etichetta, etichette, link, pulsante } from './richieste-area.js';
 import { el as elemento, elSvg as forma } from './dom.js';
+import { ripiega } from './registro-errori.js';
 
 /*
  * Coordinamento dal dettaglio della richiesta: presa in carico, contatti con gli erogatori e mappa.
@@ -171,7 +172,7 @@ function avviaMappa(contesto, sezione, posizioniOpt) {
                 empty: chiave ? 'Nessun erogatore in questo comune.' : OPZIONI_LISTA_CANDIDATI.empty
             });
         }
-    })).catch(() => null);
+    })).catch(ripiega('Mappa degli erogatori non disponibile', () => null));
 }
 
 /**

@@ -1,5 +1,6 @@
 import { api } from './area-client.js';
 import { leggiElenco, leggiMisurePerId, ricordaElenco } from './catalogo-condiviso.js';
+import { registraErrore } from './registro-errori.js';
 
 function etichettaMisura(m, fallbackId) {
     const nome = m.dati?.nome || m.nome || `Misura #${fallbackId ?? m.id}`;
@@ -63,7 +64,8 @@ export class CatalogoConteggi {
             for (const [id, misura] of trovate) this.nomi.set(id, etichettaMisura(misura, id));
             for (const id of sconosciute) this.nonTrovate.add(id);
             return [];
-        } catch {
+        } catch (causa) {
+            registraErrore('Nomi delle misure non disponibili', causa);
             return mancanti;
         }
     }

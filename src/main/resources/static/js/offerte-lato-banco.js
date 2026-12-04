@@ -6,6 +6,7 @@ import { leggiRubricaAccount } from './rubrica-banco.js';
 import { el } from './dom.js';
 import { mostraEsito, pulisciErroriForm } from './esiti-form.js';
 import { mostraErroriForm, descrizioneModalita, risolviEtichettaMisura, risolviMisureSconosciute, URL_RUBRICA_OPT } from './offerte-comune.js';
+import { ripiega } from './registro-errori.js';
 
 let aggiornamentoCatalogoBanco = null;
 let aggiornamentoOptBanco = null;
@@ -102,7 +103,7 @@ export function initOfferteLatoBanco() {
                 api(`/api/catalogo/offerte-opt/${encodeURIComponent(optId)}`),
                 catalogoCaricato
                     ? Promise.resolve(null)
-                    : leggiElenco('/api/catalogo/misure/tutte').catch(() => null)
+                    : leggiElenco('/api/catalogo/misure/tutte').catch(ripiega('Catalogo delle misure non disponibile', () => null))
             ]);
             if (richiesta !== progressivo) return;
             if (misureRes) applicaCatalogo(misureRes);

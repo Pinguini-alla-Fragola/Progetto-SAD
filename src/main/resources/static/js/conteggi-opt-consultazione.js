@@ -6,6 +6,7 @@ import { el } from './dom.js';
 import { creaCellaTesto, creaTabellaMisure, raggruppaPerOpt, raggruppaTotaliPerMisura } from './conteggi-tabelle.js';
 import { risolviEtichettePeriodo } from './conteggi-categorie.js';
 import { CatalogoConteggi } from './conteggi-catalogo.js';
+import { registraErrore, ripiega } from './registro-errori.js';
 
 const VUOTO = 'Nessun conteggio registrato per il periodo selezionato.';
 
@@ -168,11 +169,12 @@ class ConsultazioneConteggi {
         const [risposta, misRes, rubricaRes] = await Promise.all([
             // Il Banco riceve righe e totali dalla stessa lettura del server: i due riquadri non divergono.
             api(`/api/monitoraggio/conteggi-opt${mostraOpt ? '/riepilogo' : ''}?${params}`),
-            catalogo.leggi().catch(() => {
+            catalogo.leggi().catch(causa => {
+                registraErrore('Catalogo delle misure non aggiornato', causa);
                 catalogoNonAggiornato = true;
                 return null;
             }),
-            mostraOpt ? leggiElenco('/api/utenze/rubrica?ruolo=OPT').catch(() => null) : Promise.resolve(null)
+            mostraOpt ? leggiElenco('/api/utenze/rubrica?ruolo=OPT').catch(ripiega('Rubrica delle OPT non disponibile', () => null)) : Promise.resolve(null)
         ]);
         if (richiesta !== this.progressivo) return null;
         if (versioneCat === catalogo.versione && misRes) catalogo.aggiorna(misRes);
@@ -280,7 +282,7 @@ export function collegaConsultazioneOpt(catalogo, utenteId) {
 export async function initConsultazioneConteggi() {
     const rubrica = leggiRubricaAccount('OPT');
     const catalogo = new CatalogoConteggi('banco');
-    catalogo.aggiorna(await catalogo.leggi().catch(() => null));
+    catalogo.aggiorna(await catalogo.leggi().catch(ripiega('Catalogo delle misure non disponibile', () => null)));
     new ConsultazioneConteggi(catalogo, {
         form: document.getElementById('riepilogo-opt'),
         lista: document.getElementById('riepilogo-opt-lista'),

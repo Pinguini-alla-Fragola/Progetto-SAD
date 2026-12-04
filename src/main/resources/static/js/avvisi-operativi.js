@@ -2,6 +2,7 @@ import { api } from './area-client.js';
 import { caricaComuni } from './catalogo-condiviso.js';
 import { el } from './dom.js';
 import { formattaDataOra } from './formato-data.js';
+import { registraErrore } from './registro-errori.js';
 
 function condividi(leggi) {
     let inCorso;
@@ -19,7 +20,8 @@ function creaCaricamentoComuni(leggi, leggiElenco = () => leggi('/api/catalogo/c
             const comuni = await leggiElenco();
             nomi = new Map(comuni.filter(comune => comune.nome).map(comune => [comune.codice, comune.nome]));
             return nomi;
-        } catch {
+        } catch (causa) {
+            registraErrore('Nomi dei comuni non disponibili', causa);
             return new Map();
         }
     });
@@ -59,7 +61,8 @@ async function leggiInBlocco(leggi, percorso, ids, chiave) {
         try {
             const elementi = await leggi(percorso + '?ids=' + blocco.map(encodeURIComponent).join(','));
             for (const elemento of elementi) trovati.set(chiave(elemento), elemento);
-        } catch {
+        } catch (causa) {
+            registraErrore('Lettura in blocco non riuscita: ' + percorso, causa);
             for (const id of blocco) falliti.add(id);
         }
     }

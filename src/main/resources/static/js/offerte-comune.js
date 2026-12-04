@@ -1,6 +1,7 @@
 /** Parti comuni alle viste delle offerte OPT lato organizzazione e lato Banco. */
 import { leggiMisurePerId } from './catalogo-condiviso.js';
 import { el } from './dom.js';
+import { registraErrore } from './registro-errori.js';
 
 export const URL_RUBRICA_OPT = '/api/utenze/rubrica?ruolo=OPT';
 
@@ -54,7 +55,8 @@ export async function risolviMisureSconosciute(offerte, mappaMisure) {
     try {
         const { trovate } = await leggiMisurePerId(mancanti);
         for (const [id, misura] of trovate) mappaMisure.set(id, misura);
-    } catch {
+    } catch (causa) {
         // Le misure non risolte restano indicate con il solo identificativo, come per una lettura fallita.
+        registraErrore('Nomi delle misure non disponibili', causa);
     }
 }

@@ -1,4 +1,5 @@
 import { istanteDaOraDiRoma } from './fuso-roma.js';
+import { registraErrore } from './registro-errori.js';
 import { api } from './area-client.js';
 
 const ESITI = { IN_ATTESA: 'In attesa di risposta', DISPONIBILE: 'Disponibile', NON_DISPONIBILE: 'Non disponibile' };
@@ -79,8 +80,9 @@ if (storico && pagina.dataset.stato !== 'CREATA') {
             storico.querySelector('ol').append(vuoto);
         }
         storico.hidden = false;
-    }).catch(() => {
+    }).catch(causa => {
         // Lo storico completo resta raggiungibile dal link.
+        registraErrore('Storico dei contatti non disponibile', causa);
         storico.hidden = false;
     });
 }
