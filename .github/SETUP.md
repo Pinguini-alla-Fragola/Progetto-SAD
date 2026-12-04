@@ -134,12 +134,12 @@ diagrammi → Run workflow** controlla l'intero insieme di diagrammi.
 In **Settings → Actions → General** mantenere il token di default in sola
 lettura, limitare le Action consentite a quelle revisionate e non abilitare
 la creazione/approvazione automatica delle PR. Le Action nei workflow sono
-fissate a SHA completo e il checkout non conserva credenziali Git. L'immagine
-di OSV-Scanner in [Revisione dipendenze](workflows/dependency-review.yml) è
-usata come container `docker://` fissato per digest: Dependabot non aggiorna
-questi riferimenti, quindi il digest va aggiornato a mano insieme al commento
-della versione. Non eseguire codice delle PR in workflow privilegiati
-`pull_request_target`.
+fissate a SHA completo e il checkout non conserva credenziali Git. In
+[Revisione dipendenze](workflows/dependency-review.yml) l'immagine di
+OSV-Scanner è usata come container `docker://` fissato per digest e il plugin
+CycloneDX è invocato con la versione esplicita: Dependabot non aggiorna questi
+riferimenti, quindi digest, versione e commenti vanno aggiornati a mano. Non
+eseguire codice delle PR in workflow privilegiati `pull_request_target`.
 
 La [configurazione Dependabot](dependabot.yml) copre GitHub Actions, Maven,
 Docker e Docker Compose, con limite delle PR di versione pari a zero. Gli
@@ -154,11 +154,15 @@ con vulnerabilità note di gravità `moderate` o superiore. Richiede il
 dependency graph attivo nelle impostazioni della repository. Per Maven quel
 grafo contiene solo le dipendenze dirette del `pom.xml`, quasi sempre senza
 versione, quindi non vede un cambio di parent, BOM o dipendenza transitiva. Il
-secondo, **Vulnerabilità nel grafo Maven risolto**, usa OSV-Scanner per
-risolvere il grafo Maven completo della base e della PR leggendo il `pom.xml`
-come dato, senza eseguire Maven né codice della PR, e fallisce per ogni
-vulnerabilità nota presente solo nella PR, di qualunque gravità. Le dipendenze
-di test restano fuori da questo controllo.
+secondo, **Vulnerabilità nel grafo Maven risolto**, fa risolvere il grafo a
+Maven: il plugin CycloneDX genera uno SBOM con tutte le dipendenze tranne
+quelle di test per il merge commit della PR e per il suo primo genitore, cioè
+la base effettiva come in Java CI. OSV-Scanner analizza i due SBOM e il
+controllo fallisce per ogni vulnerabilità nota presente solo nella PR, di
+qualunque gravità. Il riepilogo della run riporta il numero di componenti dei
+due SBOM; SBOM e risultati restano 7 giorni nell'artefatto
+**sbom-e-vulnerabilita-maven**. Il job esegue Maven sul codice della PR, quindi
+ha solo il permesso `contents: read` e nessun secret.
 
 Riferimenti: [sicurezza delle Action](https://docs.github.com/en/actions/reference/security/secure-use)
 e [opzioni Dependabot](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference).
