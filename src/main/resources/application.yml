@@ -88,6 +88,9 @@ management:
 
 picus:
   utenze:
+    sessione:
+      # Durata massima di una sessione dall'accesso, anche se resta attiva (oltre al timeout di inattività).
+      durata-massima: PT8H
     attivazione:
       # Validità del link monouso di attivazione di OPT e Operatori (regole degli accessi: 72 ore).
       validita: PT72H

@@ -1,8 +1,11 @@
 package it.unina.picus.utenze.web;
 
 import java.io.IOException;
+import java.time.Clock;
+import java.time.Duration;
 import java.util.List;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -30,6 +33,10 @@ import jakarta.servlet.http.HttpSession;
  * della sessione e prima di CSRF e dei permessi di ruolo: una sessione revocata riceve lo stesso esito
  * qualunque area o metodo la prima richiesta usi.
  *
+ * <p>Una sessione dura al massimo {@code picus.utenze.sessione.durata-massima} dalla prima richiesta autenticata,
+ * cioè dall'accesso, anche se resta sempre attiva: oltre, si chiude come una sessione revocata. L'accesso stesso
+ * cambia l'identificativo della sessione (Spring Security, per il login da modulo e per quello JSON).</p>
+ *
  * <p>Gli asset statici sono pubblici e non mostrano dati dell'account: per loro la verifica, che legge l'account
  * dal database, non si esegue.</p>
  */
@@ -44,10 +51,18 @@ class VerificaSessioneFilter extends OncePerRequestFilter implements ControlloSe
             PERCORSO.matcher("/fonts/**"),
             PERCORSO.matcher("/favicon.ico"));
 
-    private final UtenzeApi utenze;
+    /** Attributo di sessione con l'istante, in millisecondi, della prima richiesta autenticata. */
+    static final String INIZIO_SESSIONE = VerificaSessioneFilter.class.getName() + ".inizio";
 
-    VerificaSessioneFilter(UtenzeApi utenze) {
+    private final UtenzeApi utenze;
+    private final Clock clock;
+    private final Duration durataMassima;
+
+    VerificaSessioneFilter(UtenzeApi utenze, Clock clock,
+            @Value("${picus.utenze.sessione.durata-massima}") Duration durataMassima) {
         this.utenze = utenze;
+        this.clock = clock;
+        this.durataMassima = durataMassima;
     }
 
     @Override
@@ -64,18 +79,14 @@ class VerificaSessioneFilter extends OncePerRequestFilter implements ControlloSe
             return;
         }
 
+        HttpSession sessione = request.getSession(false);
+        if (sessione != null && oltreLaDurataMassima(sessione)) {
+            chiudiSessione(request, response, sessione);
+            return;
+        }
         var corrente = utenze.verificaAccountSessione(principale.accountId(), principale.versioneCredenziali());
         if (corrente.isEmpty()) {
-            SecurityContextHolder.clearContext();
-            HttpSession sessione = request.getSession(false);
-            if (sessione != null) {
-                sessione.invalidate();
-            }
-            if (RichiestaApi.e(request)) {
-                response.setStatus(HttpServletResponse.SC_UNAUTHORIZED); // API: 401, nessun redirect
-            } else {
-                response.sendRedirect(request.getContextPath() + "/login?error");
-            }
+            chiudiSessione(request, response, sessione);
             return;
         }
         var identita = corrente.orElseThrow();
@@ -87,5 +98,28 @@ class VerificaSessioneFilter extends OncePerRequestFilter implements ControlloSe
         aggiornata.setDetails(auth.getDetails());
         SecurityContextHolder.getContext().setAuthentication(aggiornata);
         chain.doFilter(request, response);
+    }
+
+    /** La durata si conta dalla prima richiesta autenticata della sessione, che segue subito l'accesso. */
+    private boolean oltreLaDurataMassima(HttpSession sessione) {
+        long ora = clock.millis();
+        if (!(sessione.getAttribute(INIZIO_SESSIONE) instanceof Long inizio)) {
+            sessione.setAttribute(INIZIO_SESSIONE, ora);
+            return false;
+        }
+        return ora - inizio > durataMassima.toMillis();
+    }
+
+    private static void chiudiSessione(HttpServletRequest request, HttpServletResponse response, HttpSession sessione)
+            throws IOException {
+        SecurityContextHolder.clearContext();
+        if (sessione != null) {
+            sessione.invalidate();
+        }
+        if (RichiestaApi.e(request)) {
+            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED); // API: 401, nessun redirect
+        } else {
+            response.sendRedirect(request.getContextPath() + "/login?error");
+        }
     }
 }
