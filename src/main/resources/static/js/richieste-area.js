@@ -423,23 +423,23 @@ function segnoErogatore(e, posizione) {
     return segno;
 }
 export async function avviaCoordinamento(pagina) {
-    if (pagina.dataset.banco !== 'true') return;
+    // Comandi ammessi dallo stato e consentiti all'account, calcolati dal server.
+    const ammesse = new Set((pagina.dataset.azioni || '').split(' ').filter(Boolean));
     const id = encodeURIComponent(pagina.dataset.richiestaId);
-    const stato = pagina.dataset.stato;
     const azioni = document.getElementById('coordinamento-azioni');
     const esito = document.getElementById('coordinamento-esito');
-    if (stato === 'CREATA') {
+    if (ammesse.has('PRENDI_IN_CARICO')) {
         azioni.append(pulsante('Prendi in carico', async () => {
             await api('/api/richieste/' + id + '/presa-in-carico', { method: 'POST' });
             location.reload();
         }, esito, () => confermaPresaInCarico(pagina.dataset.misura, pagina.dataset.opt)));
         return;
     }
-    if (stato === 'IN_PROGRAMMAZIONE') {
+    if (ammesse.has('CONFERMA')) {
         esito.textContent = 'Concorda l’appuntamento con le parti, poi registra l’accordo.';
         return;
     }
-    if (stato !== 'PRESA_IN_CARICO') return;
+    if (!ammesse.has('INTERPELLA')) return;
     esito.textContent = 'Caricamento dei contatti…';
     try {
         const [contatti, candidati, comuni] = await Promise.all([

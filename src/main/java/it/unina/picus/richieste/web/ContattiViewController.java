@@ -126,6 +126,11 @@ class ContattiViewController {
             modello.addAttribute("accordoRemoto", accordo);
             modello.addAttribute("dataAccordo", DATA.format(accordo.dataOra()));
         }
+        var consentite = azioni.per(identita, richiestaId);
+        // La vista propone solo i comandi che il server accetterebbe ora da questo account.
+        modello.addAttribute("azioni", consentite.stream().map(Enum::name).toList());
+        annullamento.tappaRaggiunta(dettaglio.richiesta().stato())
+                .ifPresent(tappa -> modello.addAttribute("tappa", tappa));
         if (dettaglio.richiesta().stato() == StatoRichiesta.ANNULLATA) {
             var prima = dettaglio.statoPrimaAnnullamento();
             annullamento.tappaRaggiunta(prima).ifPresent(tappa -> modello.addAttribute("tappaAnnullamento", tappa));
@@ -135,7 +140,7 @@ class ContattiViewController {
             modello.addAttribute("motivoAnnullamento", dettaglio.motivoAnnullamento());
         }
         boolean annullamentoDisponibile = endpointRegistrato("/api/richieste/{id}/annullamento")
-                && azioni.per(identita, richiestaId).contains(AzioneRichiesta.ANNULLA);
+                && consentite.contains(AzioneRichiesta.ANNULLA);
         modello.addAttribute("annullamentoDisponibile", annullamentoDisponibile);
         modello.addAttribute("motivoAnnullamentoObbligatorio",
                 annullamento.motivoObbligatorio(dettaglio.richiesta().stato()));

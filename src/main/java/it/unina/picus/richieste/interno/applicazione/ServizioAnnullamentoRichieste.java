@@ -74,14 +74,14 @@ public class ServizioAnnullamentoRichieste {
     }
 
     /**
-     * Indica fin dove era arrivata la pratica annullata, per la barra di avanzamento della vista.
+     * Indica la tappa del percorso raggiunta da uno stato, per la barra di avanzamento della vista:
+     * lo stato corrente della pratica oppure quello registrato all'annullamento.
      *
-     * @param statoPrimaAnnullamento stato registrato all'annullamento, {@code null} se assente
+     * @param stato stato della pratica, {@code null} se assente
      * @return tappa raggiunta; vuota se lo stato manca o non ha una tappa, come Rifiutata
      */
-    public OptionalInt tappaRaggiunta(StatoRichiesta statoPrimaAnnullamento) {
-        return statoPrimaAnnullamento == null ? OptionalInt.empty()
-                : StatiPratica.di(statoPrimaAnnullamento).tappa();
+    public OptionalInt tappaRaggiunta(StatoRichiesta stato) {
+        return stato == null ? OptionalInt.empty() : StatiPratica.di(stato).tappa();
     }
 
     /**
