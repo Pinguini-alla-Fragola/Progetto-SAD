@@ -15,8 +15,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.TestPropertySource;
 
+import it.unina.picus.shared.PostgresqlDiProva;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -31,14 +33,12 @@ import tools.jackson.databind.json.JsonMapper;
         "server.servlet.session.cookie.secure=false",
         "picus.utenze.recupero.link.max-richieste=1"
 })
+@Import(PostgresqlDiProva.class)
 class IndirizzoDelClienteTomcatTest {
 
     @Nested
     @DisplayName("Con PICUS_FORWARD_HEADERS=native")
-    @TestPropertySource(properties = {
-            "spring.datasource.url=jdbc:h2:mem:indirizzo-dietro-proxy",
-            "PICUS_FORWARD_HEADERS=native"
-    })
+    @TestPropertySource(properties = "PICUS_FORWARD_HEADERS=native")
     class DietroUnProxy extends Prova {
 
         @Test
@@ -60,7 +60,6 @@ class IndirizzoDelClienteTomcatTest {
 
     @Nested
     @DisplayName("Senza proxy (valore predefinito)")
-    @TestPropertySource(properties = "spring.datasource.url=jdbc:h2:mem:indirizzo-senza-proxy")
     class SenzaProxy extends Prova {
 
         @Test
@@ -81,10 +80,7 @@ class IndirizzoDelClienteTomcatTest {
 
     @Nested
     @DisplayName("Limite per IP su login, recupero e attivazione")
-    @TestPropertySource(properties = {
-            "spring.datasource.url=jdbc:h2:mem:indirizzo-limite-ingressi",
-            "picus.utenze.ingressi.max-richieste=2"
-    })
+    @TestPropertySource(properties = "picus.utenze.ingressi.max-richieste=2")
     class LimiteSugliIngressi extends Prova {
 
         @Test

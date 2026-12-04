@@ -14,6 +14,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.context.annotation.Import;
 
 /**
  * Un caricamento multipart senza sessione viene respinto prima che il server legga il corpo. La richiesta dichiara
@@ -21,10 +22,9 @@ import org.springframework.boot.test.web.server.LocalServerPort;
  * risposta arriva subito. Tomcat reale, perché è Tomcat a leggere le parti quando qualcuno chiede un parametro.
  */
 @DisplayName("Multipart senza sessione respinto senza leggere il corpo (Tomcat reale)")
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
-        "spring.datasource.url=jdbc:h2:mem:multipart-anonimo",
-        "server.servlet.session.cookie.secure=false"
-})
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+        properties = "server.servlet.session.cookie.secure=false")
+@Import(PostgresqlDiProva.class)
 class MultipartAnonimoTomcatTest {
 
     private static final int BYTE_DICHIARATI = 20_000_000;
