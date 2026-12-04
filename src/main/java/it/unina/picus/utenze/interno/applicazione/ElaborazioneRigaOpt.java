@@ -1,7 +1,6 @@
 package it.unina.picus.utenze.interno.applicazione;
 
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.context.annotation.Profile;
@@ -11,7 +10,6 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import it.unina.picus.shared.InvioEmail;
-import it.unina.picus.utenze.api.RiferimentiCatalogo;
 import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
 import it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.DatiOpt;
 import it.unina.picus.utenze.interno.applicazione.ReportImportazioneOpt.Esito;
@@ -29,17 +27,15 @@ class ElaborazioneRigaOpt {
     private final RegistrazioneOptService registrazione;
     private final CodaInvitiImportazioneOpt codaInviti;
     private final InvioEmail invioEmail;
-    private final RiferimentiCatalogo catalogo;
 
     ElaborazioneRigaOpt(AccountRepository accounts, ProfiloOptRepository profili,
                         RegistrazioneOptService registrazione, CodaInvitiImportazioneOpt codaInviti,
-                        InvioEmail invioEmail, RiferimentiCatalogo catalogo) {
+                        InvioEmail invioEmail) {
         this.accounts = accounts;
         this.profili = profili;
         this.registrazione = registrazione;
         this.codaInviti = codaInviti;
         this.invioEmail = invioEmail;
-        this.catalogo = catalogo;
     }
 
     /**
@@ -52,8 +48,7 @@ class ElaborazioneRigaOpt {
      */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public RisultatoRiga applica(long numeroRiga, DatiOpt dati) {
-        String comune = codiceComuneCanonico(dati.comuneCodice());
-        dati = new DatiOpt(dati.codiceStruttura(), dati.nome(), comune, dati.codiceFiscale(), dati.email());
+        dati = registrazione.conComuneCanonico(dati);
         try {
             var accountId = profili.cercaAccountPerCodiceStruttura(dati.codiceStruttura());
             if (accountId.isEmpty()) {
@@ -68,13 +63,6 @@ class ElaborazioneRigaOpt {
         } catch (DataIntegrityViolationException ex) {
             throw RegistrazioneOptService.classificaViolazioneVincolo(ex);
         }
-    }
-
-    private String codiceComuneCanonico(String codice) {
-        return catalogo.codiceComuneCanonico(codice)
-                // I fogli di calcolo possono eliminare lo zero iniziale di un codice ISTAT.
-                .or(() -> codice.matches("[0-9]{5}") ? catalogo.codiceComuneCanonico("0" + codice) : Optional.empty())
-                .orElseThrow(() -> new DatiOptNonValidiException("comuneCodice", "Il comune selezionato non è valido."));
     }
 
     /** Rilegge lo stato corrente sotto lock prima di modificare l'anagrafica. */

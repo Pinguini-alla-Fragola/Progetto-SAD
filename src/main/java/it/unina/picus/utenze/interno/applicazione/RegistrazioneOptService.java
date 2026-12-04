@@ -2,8 +2,8 @@ package it.unina.picus.utenze.interno.applicazione;
 
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
-import java.util.regex.Pattern;
 
 import jakarta.mail.internet.AddressException;
 import jakarta.mail.internet.InternetAddress;
@@ -14,8 +14,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.RiferimentiCatalogo;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService.DatiInvioAttivazione;
+import it.unina.picus.utenze.interno.dominio.CodiceFiscale;
 import it.unina.picus.utenze.interno.dominio.FormatoEmail;
 import it.unina.picus.utenze.interno.dominio.RegoleAccessoUtenze;
 import it.unina.picus.utenze.interno.persistenza.AccountJpa;
@@ -32,20 +34,20 @@ public class RegistrazioneOptService {
     static final int LUNGHEZZA_MAX_NOME = 200;
     static final int LUNGHEZZA_MAX_COMUNE_CODICE = 50;
 
-    private static final Pattern PATTERN_CODICE_FISCALE =
-            Pattern.compile("^(?:[A-Z]{6}[0-9]{2}[A-Z][0-9]{2}[A-Z][0-9]{3}[A-Z]|[0-9]{11})$");
-
     private final AccountRepository accounts;
     private final ProfiloOptRepository profiliOpt;
     private final AttivazioneUtenzaService attivazioneService;
+    private final RiferimentiCatalogo catalogo;
 
     RegistrazioneOptService(
             AccountRepository accounts,
             ProfiloOptRepository profiliOpt,
-            AttivazioneUtenzaService attivazioneService) {
+            AttivazioneUtenzaService attivazioneService,
+            RiferimentiCatalogo catalogo) {
         this.accounts = Objects.requireNonNull(accounts);
         this.profiliOpt = Objects.requireNonNull(profiliOpt);
         this.attivazioneService = Objects.requireNonNull(attivazioneService);
+        this.catalogo = Objects.requireNonNull(catalogo);
     }
 
     public record ComandoRegistrazioneOpt(
@@ -70,7 +72,7 @@ public class RegistrazioneOptService {
      */
     public EsitoRegistrazioneOpt registraOpt(IdentitaAutenticata attore, ComandoRegistrazioneOpt comando) {
         RegoleAccessoUtenze.verificaBanco(attore);
-        AccountJpa account = creaAccount(valida(comando));
+        AccountJpa account = creaAccount(conComuneCanonico(valida(comando)));
         return new EsitoRegistrazioneOpt(account.getId(), attivazioneService.preparaTokenAttivazione(account));
     }
 
@@ -108,6 +110,24 @@ public class RegistrazioneOptService {
         String codiceFiscale = validaCodiceFiscale(comando.codiceFiscale());
         String email = validaEmail(comando.email());
         return new DatiOpt(codiceStruttura, nome, comuneCodice, codiceFiscale, email);
+    }
+
+    /**
+     * Sostituisce il comune indicato con il suo codice nel catalogo, come per gli Operatori: un comune che il
+     * catalogo non conosce è un errore sul campo, non una violazione di chiave esterna.
+     *
+     * @param dati anagrafica già validata
+     * @return anagrafica con il codice canonico del comune
+     * @throws DatiOptNonValidiException se il comune non esiste
+     */
+    DatiOpt conComuneCanonico(DatiOpt dati) {
+        String codice = dati.comuneCodice();
+        String comune = catalogo.codiceComuneCanonico(codice)
+                // I fogli di calcolo possono eliminare lo zero iniziale di un codice ISTAT.
+                .or(() -> codice.matches("[0-9]{5}") ? catalogo.codiceComuneCanonico("0" + codice) : Optional.empty())
+                .orElseThrow(() -> new DatiOptNonValidiException(
+                        "comuneCodice", "Il comune selezionato non è valido."));
+        return new DatiOpt(dati.codiceStruttura(), dati.nome(), comune, dati.codiceFiscale(), dati.email());
     }
 
     /**
@@ -218,9 +238,9 @@ public class RegistrazioneOptService {
             throw new DatiOptNonValidiException("codiceFiscale", "Il codice fiscale è obbligatorio.");
         }
         String cf = cfRaw.strip().toUpperCase(Locale.ROOT);
-        if ("00000000000".equals(cf) || !PATTERN_CODICE_FISCALE.matcher(cf).matches()) {
+        if (!CodiceFiscale.validoPerOrganizzazione(cf)) {
             throw new DatiOptNonValidiException("codiceFiscale",
-                    "Il codice fiscale non ha un formato valido (16 caratteri alfanumerici o 11 cifre).");
+                    "Il codice fiscale non è valido: servono 16 caratteri o 11 cifre e il controllo finale corretto.");
         }
         return cf;
     }
