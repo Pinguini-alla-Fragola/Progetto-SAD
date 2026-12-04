@@ -1,6 +1,6 @@
 import { api } from './area-client.js';
 import { renderList, listRow } from './list-view.js';
-import { leggiRubricaAccount } from './rubrica-banco.js';
+import { leggiRubrica, leggiRubricaAccount } from './rubrica-banco.js';
 import { recordScheda, tabellaConteggi } from './scheda-dettaglio.js';
 import { el } from './dom.js';
 
@@ -135,7 +135,7 @@ export function initSchedeBanco() {
             const dati = await api('/api/monitoraggio/schede-operatore/ricevute/riepilogo?' + params);
             if (richiesta !== progressivo) return;
             const vociRubrica = dati.schede?.length
-                ? await api('/api/utenze/rubrica?ruolo=OPERATORE').catch(() => null)
+                ? await leggiRubrica('OPERATORE').catch(() => null)
                 : [];
             if (richiesta !== progressivo) return;
             mostraEsito('');

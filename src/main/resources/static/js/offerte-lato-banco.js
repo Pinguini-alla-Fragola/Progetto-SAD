@@ -2,7 +2,7 @@
 import { api } from './area-client.js';
 import { leggiElenco, ricordaElenco } from './catalogo-condiviso.js';
 import { renderList, listRow } from './list-view.js';
-import { leggiRubricaAccount } from './rubrica-banco.js';
+import { leggiRubrica, leggiRubricaAccount } from './rubrica-banco.js';
 import { el } from './dom.js';
 import { mostraEsito, pulisciErroriForm } from './esiti-form.js';
 import { mostraErroriForm, descrizioneModalita, risolviEtichettaMisura, risolviMisureSconosciute, URL_RUBRICA_OPT } from './offerte-comune.js';
@@ -75,12 +75,16 @@ export function initOfferteLatoBanco() {
             popolaSelectOpt(vociServer);
             return;
         }
-        const voci = await api(URL_RUBRICA_OPT).catch(() => null);
+        const voci = await leggiRubrica('OPT').catch(() => null);
         if (Array.isArray(voci)) ricordaElenco(URL_RUBRICA_OPT, voci);
         popolaSelectOpt(voci);
     };
 
-    popolaSelectOpt();
+    // L'elenco delle organizzazioni arriva completo nel documento: la prima volta si leggono le sue opzioni,
+    // perché l'elenco Account mostra una sola pagina.
+    popolaSelectOpt([...(selectOpt?.options ?? [])].filter(opzione => opzione.value).map(opzione => ({
+        id: opzione.value, nome: opzione.dataset.nome, riferimento: opzione.dataset.riferimento, stato: opzione.dataset.stato
+    })));
 
     const caricaOffertaOpt = async optId => {
         const richiesta = ++progressivo;

@@ -1,6 +1,6 @@
 import { api } from './area-client.js';
 import { renderList, listRow } from './list-view.js';
-import { leggiRubricaAccount } from './rubrica-banco.js';
+import { leggiRubrica, leggiRubricaAccount } from './rubrica-banco.js';
 import { leggiElenco, leggiMisurePerId, ricordaElenco } from './catalogo-condiviso.js';
 import { el } from './dom.js';
 import { creaCellaTesto, creaTabellaMisure, raggruppaPerOpt, raggruppaTotaliPerMisura } from './conteggi-tabelle.js';
@@ -547,7 +547,7 @@ sono assenti.`;
                         catalogoNonAggiornato = true;
                         return null;
                     }),
-                    mostraOpt ? leggiElenco('/api/utenze/rubrica?ruolo=OPT').catch(() => null) : Promise.resolve(null)
+                    mostraOpt ? leggiElenco('/api/utenze/rubrica?ruolo=OPT', () => leggiRubrica('OPT')).catch(() => null) : Promise.resolve(null)
                 ]);
                 if (richiesta !== progressivo) return;
                 const dati = mostraOpt ? risposta.righe : risposta;

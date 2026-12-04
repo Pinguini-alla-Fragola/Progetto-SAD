@@ -63,15 +63,18 @@ async function mostraRichieste() {
     if (!prime.length) byId('pan-lista').append(el('li', 'Nessuna richiesta in corso.', 'pan-vuoto'));
 }
 
+/** I conteggi di tutti gli account arrivano con la pagina dell'elenco Account, non dalle sole righe mostrate. */
 function mostraAccount() {
-    const righe = [...document.querySelectorAll('#account .account-row')];
-    byId('pan-utenze').replaceChildren(...[['ATTIVO', 'Attivi'], ['IN_ATTESA_DI_ATTIVAZIONE', 'In attesa di attivazione'], ['REVOCATO', 'Revocati']]
-        .map(([stato, nome]) => {
+    const conteggi = byId('account')?.dataset ?? {};
+    byId('pan-utenze').replaceChildren(...[['attivo', 'ATTIVO', 'Attivi'], ['inAttesaDiAttivazione', 'IN_ATTESA_DI_ATTIVAZIONE', 'In attesa di attivazione'],
+        ['revocato', 'REVOCATO', 'Revocati']]
+        .map(([chiave, stato, nome]) => {
             const voce = el('div');
             voce.dataset.stato = stato;
             const etichetta = el('dt');
             etichetta.append(el('span', nome, 'status-label'));
-            voce.append(etichetta, el('dd', String(righe.filter(riga => riga.dataset.stato === stato).length)));
+            const numero = conteggi['account' + chiave[0].toUpperCase() + chiave.slice(1)];
+            voce.append(etichetta, el('dd', String(Number(numero) || 0)));
             return voce;
         }));
 }

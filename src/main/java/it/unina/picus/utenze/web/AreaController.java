@@ -1,19 +1,26 @@
 package it.unina.picus.utenze.web;
 
-import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
 import org.springframework.core.env.Environment;
 import org.springframework.core.env.Profiles;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 
+import it.unina.picus.shared.ErroreApi;
+import it.unina.picus.shared.Pagina;
+import it.unina.picus.shared.ParametriElencoNonValidiException;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RiferimentiCatalogo;
 import it.unina.picus.utenze.api.RiferimentiCatalogo.ComuneSelezionabile;
@@ -21,6 +28,8 @@ import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi;
 import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze;
 import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.AccountAmministrativo;
+import it.unina.picus.utenze.interno.applicazione.ElencoAccountBanco;
+import it.unina.picus.utenze.interno.applicazione.ElencoAccountBanco.RicercaAccount;
 
 /** Adattatore MVC per il login e le aree riservate dei tre ruoli. */
 @Controller
@@ -28,13 +37,15 @@ class AreaController {
 
     private final UtenzeApi utenze;
     private final AmministrazioneUtenze amministrazione;
+    private final ElencoAccountBanco elencoAccount;
     private final RiferimentiCatalogo catalogo;
     private final Environment ambiente;
 
-    AreaController(UtenzeApi utenze, AmministrazioneUtenze amministrazione, RiferimentiCatalogo catalogo,
-            Environment ambiente) {
+    AreaController(UtenzeApi utenze, AmministrazioneUtenze amministrazione, ElencoAccountBanco elencoAccount,
+            RiferimentiCatalogo catalogo, Environment ambiente) {
         this.utenze = utenze;
         this.amministrazione = amministrazione;
+        this.elencoAccount = elencoAccount;
         this.catalogo = catalogo;
         this.ambiente = ambiente;
     }
@@ -64,7 +75,8 @@ class AreaController {
             modello.addAttribute("comuni", comuni);
             modello.addAttribute("nomiComuni", comuni.stream()
                     .collect(Collectors.toMap(ComuneSelezionabile::codice, ComuneSelezionabile::nome)));
-            aggiungiElencoAccount(modello);
+            aggiungiElencoAccount(modello, RicercaAccount.PRIMA_PAGINA);
+            modello.addAttribute("optElenco", amministrazione.elencoAccountPerRuolo(RuoloUtente.OPT));
         } else if (identita.ruolo() == RuoloUtente.OPT) {
             amministrazione.consultaPropriaOpt(identita).ifPresent(profilo -> {
                 modello.addAttribute("profiloOpt", profilo);
@@ -76,27 +88,35 @@ class AreaController {
     }
 
     /**
-     * Restituisce soltanto l'elenco account del Banco, cosi' il refresh dopo revoche e reinvii
-     * non ricarica l'intera dashboard ne' l'elenco completo dei comuni.
+     * Restituisce soltanto una pagina dell'elenco account del Banco, cosi' il refresh dopo revoche e reinvii e la
+     * ricerca non ricaricano l'intera dashboard ne' l'elenco completo dei comuni. Ricerca e filtri valgono su tutti
+     * gli account; un parametro non ammesso riceve {@code 400} sul suo campo.
      */
     @GetMapping("/banco/dashboard/account")
-    String elencoAccount(Model modello) {
-        var elenco = aggiungiElencoAccount(modello);
+    String elencoAccount(Model modello, @RequestParam(required = false) String testo,
+            @RequestParam(required = false) String ruolo, @RequestParam(required = false) String stato,
+            @RequestParam(required = false) String pagina, @RequestParam(required = false) String dimensione) {
+        var elenco = aggiungiElencoAccount(modello, ParametriAccount.leggi(testo, ruolo, stato, pagina, dimensione));
         var codici = elenco.stream().map(AccountAmministrativo::comuneCodice)
                 .filter(Objects::nonNull).collect(Collectors.toSet());
         modello.addAttribute("nomiComuni", catalogo.nomiComuni(codici));
         return "banco/dashboard :: elencoAccount";
     }
 
-    private List<AccountAmministrativo> aggiungiElencoAccount(Model modello) {
-        var opt = amministrazione.elencoAccountPerRuolo(RuoloUtente.OPT);
-        var operatori = amministrazione.elencoAccountPerRuolo(RuoloUtente.OPERATORE);
-        var elenco = new ArrayList<AccountAmministrativo>(opt.size() + operatori.size());
-        elenco.addAll(opt);
-        elenco.addAll(operatori);
-        modello.addAttribute("optElenco", opt);
-        modello.addAttribute("accountElenco", elenco);
-        return elenco;
+    @ExceptionHandler(ParametriElencoNonValidiException.class)
+    ResponseEntity<ErroreApi> parametriElencoNonValidi(ParametriElencoNonValidiException ex) {
+        return ex.risposta();
+    }
+
+    /** Una pagina di account con i dati per i controlli di pagina e i conteggi per stato di tutti gli account. */
+    private List<AccountAmministrativo> aggiungiElencoAccount(Model modello, RicercaAccount ricerca) {
+        Pagina<AccountAmministrativo> pagina = elencoAccount.cerca(ricerca);
+        Map<String, Long> perStato = new LinkedHashMap<>();
+        elencoAccount.contaPerStato().forEach((stato, numero) -> perStato.put(stato.name(), numero));
+        modello.addAttribute("accountElenco", pagina.elementi());
+        modello.addAttribute("paginaAccount", pagina);
+        modello.addAttribute("accountPerStato", perStato);
+        return pagina.elementi();
     }
 
     private static String vistaArea(RuoloUtente ruolo) {

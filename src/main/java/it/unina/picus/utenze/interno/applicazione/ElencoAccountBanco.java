@@ -1,0 +1,54 @@
+package it.unina.picus.utenze.interno.applicazione;
+
+import java.util.Map;
+import java.util.Objects;
+
+import it.unina.picus.shared.Pagina;
+import it.unina.picus.shared.Paginazione;
+import it.unina.picus.utenze.api.RuoloUtente;
+import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
+import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.AccountAmministrativo;
+
+/**
+ * Elenco paginato degli account di OPT e operatori per il Banco, usato dalla pagina Account e dalla rubrica. Ricerca e
+ * filtri valgono su tutto l'elenco e non solo sulla pagina mostrata.
+ */
+public interface ElencoAccountBanco {
+
+    /**
+     * Legge una pagina di account: prima le OPT, poi gli operatori, ciascun gruppo per nome.
+     *
+     * @param ricerca testo, ruolo, stato e pagina
+     * @return pagina degli account, eventualmente vuota
+     */
+    Pagina<AccountAmministrativo> cerca(RicercaAccount ricerca);
+
+    /**
+     * Conta gli account di OPT e operatori per stato, senza filtri.
+     *
+     * @return numero di account per ogni stato, zero compreso
+     */
+    Map<StatoUtenza, Long> contaPerStato();
+
+    /**
+     * Ricerca nell'elenco degli account.
+     *
+     * @param testo testo cercato in nome, email, codice struttura, tipologia e nome del comune; vuoto per non filtrare
+     * @param ruolo ruolo degli account cercati; {@code null} per OPT e operatori
+     * @param stato stato degli account cercati; {@code null} per tutti
+     * @param pagina pagina da leggere
+     */
+    record RicercaAccount(String testo, RuoloUtente ruolo, StatoUtenza stato, Paginazione pagina) {
+
+        /** Prima pagina di OPT e operatori, senza filtri. */
+        public static final RicercaAccount PRIMA_PAGINA = new RicercaAccount("", null, null, Paginazione.PRIMA);
+
+        public RicercaAccount {
+            testo = testo == null ? "" : testo.strip();
+            Objects.requireNonNull(pagina, "pagina");
+            if (ruolo == RuoloUtente.BANCO) {
+                throw new IllegalArgumentException("Gli account del Banco non compaiono nell'elenco");
+            }
+        }
+    }
+}
