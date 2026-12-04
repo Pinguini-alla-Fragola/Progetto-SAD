@@ -55,7 +55,7 @@ class UtenzeDemo implements ApplicationRunner {
         jdbc.update("""
                 insert into utenze_account (id, email, password_hash, nome, ruolo, stato)
                 values (?, ?, ?, ?, ?, 'ATTIVO')
-                on conflict (email) do nothing
+                on conflict ((lower(email))) do nothing
                 """, UUID.randomUUID(), email, encoder.encode(password), nome, ruolo);
     }
 }
