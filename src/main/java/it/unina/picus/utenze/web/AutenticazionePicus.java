@@ -1,7 +1,10 @@
 package it.unina.picus.utenze.web;
 
 import java.util.List;
+import java.util.function.Predicate;
 
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.LockedException;
@@ -13,20 +16,37 @@ import org.springframework.stereotype.Component;
 
 import it.unina.picus.utenze.api.UtenzeApi;
 import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
+import it.unina.picus.utenze.interno.applicazione.IndirizziRegistrati;
 
 /**
  * Collega il form di login di Spring Security alla verifica del modulo Utenze, applicando il limite
  * sui tentativi. Funziona con qualunque implementazione di {@link UtenzeApi} (reale o stub).
+ *
+ * <p>Prima di ogni tentativo dice al limitatore se l'email appartiene a un account, così il contatore di un
+ * account non si perde sotto un'ondata di indirizzi inventati (#25). La consultazione avviene per ogni email,
+ * esistente o no, e la risposta non cambia: messaggi e tempi restano gli stessi. Nel profilo skeleton, senza
+ * database, tutte le email sono trattate come sconosciute.</p>
  */
 @Component
 class AutenticazionePicus implements AuthenticationProvider {
 
     private final UtenzeApi utenze;
     private final LimitatoreAccessi limitatore;
+    private final Predicate<String> registrata;
 
-    AutenticazionePicus(UtenzeApi utenze, LimitatoreAccessi limitatore) {
+    @Autowired
+    AutenticazionePicus(UtenzeApi utenze, LimitatoreAccessi limitatore, ObjectProvider<IndirizziRegistrati> indirizzi) {
+        this(utenze, limitatore, consultazione(indirizzi.getIfAvailable()));
+    }
+
+    AutenticazionePicus(UtenzeApi utenze, LimitatoreAccessi limitatore, Predicate<String> registrata) {
         this.utenze = utenze;
         this.limitatore = limitatore;
+        this.registrata = registrata;
+    }
+
+    private static Predicate<String> consultazione(IndirizziRegistrati indirizzi) {
+        return indirizzi == null ? email -> false : indirizzi::registrato;
     }
 
     @Override
@@ -36,7 +56,7 @@ class AutenticazionePicus implements AuthenticationProvider {
         String password = credenziale == null ? null : credenziale.toString();
 
         String chiave = LimitatoreAccessi.chiave(email);
-        if (!limitatore.ammetti(chiave)) {
+        if (!limitatore.ammetti(chiave, registrata.test(email))) {
             throw new LockedException("Troppi tentativi"); // gestita come messaggio generico di attesa
         }
 

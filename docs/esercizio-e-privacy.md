@@ -59,6 +59,16 @@ I limitatori tengono lo stato in memoria, adatto a una sola istanza.
 
 Il limite per IP usa l'indirizzo del client visto dall'applicazione.
 
+Il limite del login conta in modo esatto i tentativi sulle email che
+appartengono a un account, in qualsiasi stato: un contatore con tentativi
+nella finestra non si dimentica mai, anche sotto un'ondata di indirizzi
+inventati. Le email senza account occupano al massimo 10.000 contatori: a
+memoria piena si dimenticano prima quelli scaduti, poi il meno recente, e
+un'email nuova è sempre ammessa, così nessuna ondata blocca il login di
+tutti. Messaggio e tempi di risposta sono gli stessi per ogni email. Solo
+sotto un'ondata di indirizzi inventati il contatore di un'email senza
+account può ripartire da zero prima della fine della finestra.
+
 ## Reverse proxy
 
 Dietro un reverse proxy impostare `PICUS_FORWARD_HEADERS=native`; con Docker
