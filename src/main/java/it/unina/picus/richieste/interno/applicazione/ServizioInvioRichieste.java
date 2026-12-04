@@ -11,9 +11,8 @@ import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
 import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta;
 import it.unina.picus.richieste.interno.dominio.RichiestaDiMisura;
 import it.unina.picus.richieste.interno.dominio.RichiestaRepository;
+import it.unina.picus.richieste.interno.dominio.ValidazioneInvio;
 import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.annotation.Isolation;
@@ -30,18 +29,18 @@ import it.unina.picus.richieste.api.ConflittoRichiestaException;
 import it.unina.picus.richieste.api.RisorsaRichiesteNonTrovataException;
 import java.util.UUID;
 
-/** Casi d'uso della #48, senza comandi di transizione appartenenti al coordinamento. */
+/**
+ * Casi d'uso della #48, senza comandi di transizione appartenenti al coordinamento: invio idempotente,
+ * elenchi e consultazioni. La forma dei dati è controllata da {@link ValidazioneInvio}, la composizione
+ * delle risposte da {@link ProiezioniRichiesta}.
+ */
 @Service
 @Transactional(readOnly = true)
 public class ServizioInvioRichieste implements InvioRichiesteApi {
-    private static final Logger LOG = LoggerFactory.getLogger(ServizioInvioRichieste.class);
-    private static final String ERRORE_MISURA = "Seleziona una misura disponibile";
-    /** Etichetta della riga quando il catalogo non risolve più la misura: l'elenco resta consultabile. */
-    static final String MISURA_NON_DISPONIBILE = "Misura non disponibile";
-
     private final RichiestaRepository repository;
     private final ConsultazioneCatalogoApi catalogo;
     private final SelezioneMisureApi selezioneMisure;
+    private final ProiezioniRichiesta proiezioni;
     private final Clock clock;
 
     /**
@@ -60,6 +59,7 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
         this.repository = repository;
         this.catalogo = catalogo;
         this.selezioneMisure = selezioneMisure;
+        this.proiezioni = new ProiezioniRichiesta(catalogo);
         this.clock = clock;
     }
 
@@ -81,7 +81,7 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public RichiestaSintesi invia(IdentitaAutenticata attore, DatiInvio dati, UUID riferimentoInvio) {
         RegoleAccessoRichiesta.verificaOpt(attore);
-        DatiInvio validati = validaENormalizza(dati);
+        DatiInvio validati = ValidazioneInvio.normalizza(dati);
         var comuneCatalogo = catalogo.cercaComune(validati.comuneCodice());
         DatiInvio normalizzati = comuneCatalogo
                 .map(comune -> new DatiInvio(validati.misuraId(), validati.tipoDestinatario(),
@@ -98,10 +98,10 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
             if (ritento.isPresent()) {
                 return ritento.get();
             }
-            errori.put("misuraId", ERRORE_MISURA);
+            errori.put("misuraId", ValidazioneInvio.ERRORE_MISURA);
         }
         if (comuneCatalogo.isEmpty()) {
-            errori.put("comuneCodice", "Seleziona un comune del catalogo");
+            errori.put("comuneCodice", ValidazioneInvio.ERRORE_COMUNE);
         }
         if (!errori.isEmpty()) {
             throw new DatiRichiestaNonValidiException(errori);
@@ -109,7 +109,8 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
 
         if (!selezioneMisure.bloccaMisuraAttiva(normalizzati.misuraId())) {
             return recuperaRitentoConcorrente(attore.accountId(), riferimentoInvio, normalizzati)
-                    .orElseThrow(() -> new DatiRichiestaNonValidiException(Map.of("misuraId", ERRORE_MISURA)));
+                    .orElseThrow(() -> new DatiRichiestaNonValidiException(
+                            Map.of("misuraId", ValidazioneInvio.ERRORE_MISURA)));
         }
 
         var nuova = RichiestaDiMisura.inviata(attore.accountId(), normalizzati, clock.instant(), riferimentoInvio);
@@ -130,29 +131,25 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
         if (!richiesta.stessoInvio(dati)) {
             throw new ConflittoRichiestaException("Il riferimento di invio è già associato a dati diversi");
         }
-        return sintesi(richiesta, nomeMisura(richiesta));
+        return proiezioni.sintesi(richiesta);
     }
 
     @Override
     public List<RichiestaSintesi> elencoRichiesteOpt(IdentitaAutenticata attore) {
         RegoleAccessoRichiesta.verificaOpt(attore);
-        return sintesi(repository.cercaPerTitolare(attore.accountId()));
+        return proiezioni.sintesi(repository.cercaPerTitolare(attore.accountId()));
     }
 
     @Override
     public List<RichiestaSintesi> codaBanco(IdentitaAutenticata attore) {
         RegoleAccessoRichiesta.verificaBanco(attore);
-        return sintesi(repository.codaBanco());
+        return proiezioni.sintesi(repository.codaBanco());
     }
 
     @Override
     public List<VoceCodaBanco> codaBancoConRiferimenti(IdentitaAutenticata attore) {
         RegoleAccessoRichiesta.verificaBanco(attore);
-        List<RichiestaDiMisura> coda = repository.codaBanco();
-        Map<Long, String> nomiMisure = nomiMisure(coda);
-        return coda.stream()
-                .map(r -> new VoceCodaBanco(sintesi(r, nomiMisure), r.titolareId(), r.comuneCodice()))
-                .toList();
+        return proiezioni.vociCoda(repository.codaBanco());
     }
 
     @Override
@@ -164,7 +161,7 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
         var richiesta = repository.cercaPerId(richiestaId)
                 .orElseThrow(() -> new RisorsaRichiesteNonTrovataException());
         RegoleAccessoRichiesta.verificaConsultazione(attore, richiesta.soggetti());
-        return dettaglio(attore, richiesta, nomeMisura(richiesta));
+        return proiezioni.dettaglio(attore, richiesta);
     }
 
     /** Limite di pratiche per consultazione in blocco, pari al massimo di avvisi mostrati insieme. */
@@ -185,73 +182,6 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
         repository.cercaPerIds(ordinati).forEach(r -> trovate.put(r.id(), r));
         List<RichiestaDiMisura> consultabili = ordinati.stream().map(trovate::get)
                 .filter(r -> r != null && RegoleAccessoRichiesta.puoConsultare(attore, r.soggetti())).toList();
-        Map<Long, String> nomiMisure = nomiMisure(consultabili);
-        return consultabili.stream().map(r -> dettaglio(attore, r, nomiMisure)).toList();
-    }
-
-    private RichiestaDettaglio dettaglio(IdentitaAutenticata attore, RichiestaDiMisura richiesta,
-            Map<Long, String> nomiMisure) {
-        boolean riservati = RegoleAccessoRichiesta.vedeDatiDelTitolare(attore, richiesta.soggetti());
-        return new RichiestaDettaglio(sintesi(richiesta, nomiMisure),
-                riservati ? richiesta.titolareId() : null,
-                richiesta.tipoDestinatario(), richiesta.comuneCodice(),
-                riservati ? richiesta.description() : null,
-                richiesta.erogatoreId(), richiesta.accordo(),
-                riservati ? richiesta.motivoAnnullamento() : null, richiesta.statoPrimaAnnullamento(), null);
-    }
-
-    private List<RichiestaSintesi> sintesi(List<RichiestaDiMisura> richieste) {
-        Map<Long, String> nomiMisure = nomiMisure(richieste);
-        return richieste.stream().map(r -> sintesi(r, nomiMisure)).toList();
-    }
-
-    /** Legge in blocco i nomi delle misure citate, invece di una lettura per ogni misura distinta. */
-    private Map<Long, String> nomiMisure(List<RichiestaDiMisura> richieste) {
-        Map<Long, String> nomi = new HashMap<>();
-        catalogo.cercaMisure(richieste.stream().map(RichiestaDiMisura::misuraId).toList())
-                .forEach((id, misura) -> nomi.put(id, misura.dati().nome()));
-        return nomi;
-    }
-
-    /** Nome della misura di una sola pratica, con una lettura come per il dettaglio. */
-    private Map<Long, String> nomeMisura(RichiestaDiMisura richiesta) {
-        return catalogo.cercaMisura(richiesta.misuraId())
-                .map(misura -> Map.of(richiesta.misuraId(), misura.dati().nome()))
-                .orElseGet(Map::of);
-    }
-
-    private RichiestaSintesi sintesi(RichiestaDiMisura richiesta, Map<Long, String> nomiMisure) {
-        String nomeMisura = nomiMisure.get(richiesta.misuraId());
-        if (nomeMisura == null) {
-            LOG.warn("Misura {} della richiesta {} non risolta dal catalogo", richiesta.misuraId(), richiesta.id());
-            nomeMisura = MISURA_NON_DISPONIBILE;
-        }
-        return new RichiestaSintesi(richiesta.id(), richiesta.inviataIl(), richiesta.misuraId(),
-                nomeMisura, richiesta.stato());
-    }
-
-    private static DatiInvio validaENormalizza(DatiInvio dati) {
-        Map<String, String> errori = new LinkedHashMap<>();
-        if (dati == null || dati.misuraId() <= 0) {
-            errori.put("misuraId", ERRORE_MISURA);
-        }
-        if (dati == null || dati.tipoDestinatario() == null) {
-            errori.put("tipoDestinatario", "Seleziona PERSONA o NUCLEO");
-        }
-        String comune = dati == null || dati.comuneCodice() == null ? "" : dati.comuneCodice().strip();
-        if (comune.isEmpty() || comune.length() > 50
-                || comune.codePoints().anyMatch(Character::isISOControl)) {
-            errori.put("comuneCodice", "Seleziona un comune del catalogo");
-        }
-        String descrizione = dati == null || dati.description() == null ? null : dati.description().strip();
-        if (descrizione != null && (descrizione.length() > 1000 || descrizione.codePoints()
-                .anyMatch(c -> Character.isISOControl(c) && c != '\n' && c != '\r' && c != '\t'))) {
-            errori.put("description", "Usa testo semplice, fino a 1000 caratteri, senza identificativi degli assistiti");
-        }
-        if (!errori.isEmpty()) {
-            throw new DatiRichiestaNonValidiException(errori);
-        }
-        return new DatiInvio(dati.misuraId(), dati.tipoDestinatario(), comune,
-                descrizione == null || descrizione.isEmpty() ? null : descrizione);
+        return proiezioni.dettagli(attore, consultabili);
     }
 }
