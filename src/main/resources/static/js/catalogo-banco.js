@@ -5,6 +5,7 @@ import { aggiornaScelteMisureOperatore } from './operatori.js';
 import { aggiornaCatalogoOfferteBanco } from './offerte-opt.js';
 import { el } from './dom.js';
 import { pulisciErroriForm } from './esiti-form.js';
+import { confermaOperazione } from './conferma.js';
 
 const URL_CATALOGO = '/api/catalogo/misure/tutte';
 
@@ -67,9 +68,15 @@ function creaCheckbox(etichetta, nome, checked) {
     return { label, input };
 }
 
+/** Il dialog delle altre conferme: annullare o chiudere lascia la misura attiva. */
 function confermaDisattivazione(codice) {
-    const messaggio = `Disattivare la misura ${codice}? Non sarà più selezionabile per nuove richieste o nuovi operatori.`;
-    return typeof globalThis.confirm === 'function' ? globalThis.confirm(messaggio) : true;
+    return confermaOperazione({
+        titolo: 'Disattivare la misura?',
+        richiesta: codice,
+        testo: 'Non sarà più selezionabile per nuove richieste o nuovi operatori.',
+        azione: 'Disattiva',
+        pericolo: true
+    });
 }
 
 /** Il codice dopo il più alto della serie M01, M02…, contando anche le misure disattivate. */
@@ -152,8 +159,8 @@ const valoriEditor = form => ({
  * Le bozze delle modifiche sopravvivono ai ridisegni dell'elenco; il focus torna dove si trovava.
  */
 class CatalogoBanco {
-    constructor({ lista, esitoLista, btnAggiorna, formNuova }) {
-        Object.assign(this, { lista, esitoLista, btnAggiorna, formNuova });
+    constructor({ lista, esitoLista, btnAggiorna, formNuova, conferma = confermaDisattivazione }) {
+        Object.assign(this, { lista, esitoLista, btnAggiorna, formNuova, conferma });
         this.esitoNuova = document.getElementById('nuova-misura-esito') || formNuova.querySelector('.picus-esito');
         this.misure = [];
         this.progressivo = 0;
@@ -255,8 +262,11 @@ class CatalogoBanco {
             event.preventDefault();
             if (salvataggioInCorso) return;
             const payload = valoriEditor(editor);
-            if (misura.attiva && !payload.attiva && !confermaDisattivazione(misura.dati.codice)) return;
             salvataggioInCorso = true;
+            if (misura.attiva && !payload.attiva && !await this.conferma(misura.dati.codice)) {
+                salvataggioInCorso = false;
+                return;
+            }
             btnSalva.disabled = btnAnnulla.disabled = true;
             pulisciErroriForm(editor);
             esitoEditor.classList.remove('picus-errore');
@@ -283,8 +293,12 @@ class CatalogoBanco {
         const btnDisattiva = pulsanteAzione('Disattiva', 'btn btn-ghost btn-ghost-danger btn-sm', 'button', 'disattiva');
         let disattivazioneInCorso = false;
         btnDisattiva.addEventListener('click', async () => {
-            if (disattivazioneInCorso || !confermaDisattivazione(misura.dati.codice)) return;
+            if (disattivazioneInCorso) return;
             disattivazioneInCorso = true;
+            if (!await this.conferma(misura.dati.codice)) {
+                disattivazioneInCorso = false;
+                return;
+            }
             btnDisattiva.disabled = btnModifica.disabled = true;
             this.mostraEsito(`Disattivazione di ${misura.dati.codice} in corso…`);
             try {
