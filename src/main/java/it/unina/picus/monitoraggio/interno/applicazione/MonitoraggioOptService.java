@@ -9,7 +9,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -58,14 +57,14 @@ public class MonitoraggioOptService implements ConteggiOptApi, ConsultazioneCont
             VersioniProvvisorie provvisorie,
             ConsultazioneCatalogoApi catalogo,
             UtenzeApi utenze,
-            Optional<Clock> clock) {
+            Clock clock) {
         this.conteggiRepo = conteggiRepo;
         this.configRepo = configRepo;
         this.categorieOpt = Objects.requireNonNull(categorieOpt, "categorieOpt");
         this.provvisorie = Objects.requireNonNull(provvisorie, "provvisorie");
         this.catalogo = catalogo;
         this.utenze = utenze;
-        this.clock = clock.orElse(Clock.systemUTC());
+        this.clock = Objects.requireNonNull(clock, "clock");
     }
 
     @Override
@@ -99,7 +98,7 @@ public class MonitoraggioOptService implements ConteggiOptApi, ConsultazioneCont
 
         // La pubblicazione usa il lock esclusivo sulla stessa riga. I codici restano validi fino al commit.
         var configurazione = configRepo.bloccaPerRegistrazione()
-                .orElseThrow(() -> new IllegalStateException("Configurazione del monitoraggio assente."));
+                .orElseThrow(ConfigurazioneMonitoraggioRepository::assente);
         Set<String> categorieAmmesse = codiciAmmessiPer(trimestre);
 
         Map<String, String> errori = new LinkedHashMap<>();

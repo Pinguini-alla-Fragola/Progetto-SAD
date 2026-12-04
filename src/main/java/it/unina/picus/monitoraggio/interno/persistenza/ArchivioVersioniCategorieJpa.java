@@ -157,7 +157,7 @@ class ArchivioVersioniCategorieJpa implements ArchivioVersioniCategorie {
         // Coordinamento con gli invii di entrambi i tracciati: la pubblicazione attende quelli in corso
         // e ne vede le voci; la prima pubblicazione cambia inoltre il regime degli altri trimestri.
         configurazioni.bloccaPerPubblicazione()
-                .orElseThrow(() -> new IllegalStateException("Configurazione del monitoraggio assente."));
+                .orElseThrow(ConfigurazioneMonitoraggioRepository::assente);
         VersioneCategorieJpa versione = caricaVersionePerTracciatoConLock(tracciato, versioneId);
         if (versioneAttesa != null && versione.versioneRecord() != versioneAttesa) {
             throw new IllegalStateException("La versione è cambiata. Controllala di nuovo prima di pubblicarla.");

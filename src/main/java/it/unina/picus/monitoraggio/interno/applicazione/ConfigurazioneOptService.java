@@ -23,7 +23,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
-import java.util.Optional;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -47,19 +47,16 @@ public class ConfigurazioneOptService {
     public ConfigurazioneOptService(
         ConfigurazioneMonitoraggioRepository configRepo,
         ArchivioVersioniCategorie archivioVersioni,
-        Optional<Clock> clock) {
+        Clock clock) {
         this.configRepo = configRepo;
         this.archivioVersioni = archivioVersioni;
-        this.clock = clock.orElse(Clock.systemUTC());
+        this.clock = Objects.requireNonNull(clock, "clock");
     }
 
     @Transactional(readOnly = true)
     public StatoCorrezioniOpt leggiConfigurazioneCorrezioni(IdentitaAutenticata attore) {
         RegoleAccessoMonitoraggio.verificaGestioneConfigurazione(attore);
-        ConfigurazioneMonitoraggioJpa config = configRepo.findById((short) 1).orElse(null);
-        if (config == null) {
-            return new StatoCorrezioniOpt(false, null);
-        }
+        ConfigurazioneMonitoraggioJpa config = configRepo.unica();
         return new StatoCorrezioniOpt(config.isCorrezioniAbilitate(), config.getScadenzaCorrezioni());
     }
 
@@ -69,10 +66,8 @@ public class ConfigurazioneOptService {
         boolean correzioniAbilitate,
         Instant scadenzaCorrezioni) {
         RegoleAccessoMonitoraggio.verificaGestioneConfigurazione(attore);
-        ConfigurazioneMonitoraggioJpa config = configRepo.findById((short) 1)
-            .orElseGet(() -> new ConfigurazioneMonitoraggioJpa((short) 1, false, null));
+        ConfigurazioneMonitoraggioJpa config = configRepo.unica();
         config.aggiornaCorrezioni(correzioniAbilitate, scadenzaCorrezioni);
-        configRepo.save(config);
         return new StatoCorrezioniOpt(config.isCorrezioniAbilitate(), config.getScadenzaCorrezioni());
     }
 

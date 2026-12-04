@@ -42,7 +42,7 @@ class ConfigurazioniTrimestreJpa
     @Transactional
     public ConfigurazioneTrimestre configurazionePerInvio(Trimestre trimestre) {
         configurazioni.bloccaPerRegistrazione()
-                .orElseThrow(() -> new IllegalStateException("Configurazione del monitoraggio assente."));
+                .orElseThrow(ConfigurazioneMonitoraggioRepository::assente);
         return configurazionePer(trimestre);
     }
 

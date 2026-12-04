@@ -10,6 +10,9 @@ import jakarta.persistence.Table;
 @Table(name = "monitoraggio_configurazione")
 public class ConfigurazioneMonitoraggioJpa {
 
+    /** Identificativo dell'unica riga, imposto dal vincolo {@code check (id = 1)} di V24. */
+    public static final short ID_UNICO = 1;
+
     @Id
     @Column(name = "id")
     private Short id;
