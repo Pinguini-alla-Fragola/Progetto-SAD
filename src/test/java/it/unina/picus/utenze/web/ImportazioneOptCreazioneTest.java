@@ -144,7 +144,7 @@ class ImportazioneOptCreazioneTest extends ImportazioneOptBlackBox {
         MockHttpServletResponse risposta = carica(banco, contenuto);
 
         assertEquals(400, risposta.getStatus(), classe);
-        String dettaglio = JsonPath.read(risposta.getContentAsString(StandardCharsets.UTF_8), "$.detail");
+        String dettaglio = JsonPath.read(risposta.getContentAsString(StandardCharsets.UTF_8), "$.messaggio");
         assertNotNull(dettaglio, "il problema deve essere indicato");
         assertFalse(dettaglio.isBlank(), "il problema deve essere indicato");
         assertEquals(prima, istantanea(), "nessuna riga importata");

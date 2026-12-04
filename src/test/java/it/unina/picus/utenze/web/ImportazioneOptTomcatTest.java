@@ -157,7 +157,8 @@ class ImportazioneOptTomcatTest {
 
         var csv = new StringBuilder(INTESTAZIONE);
         for (int i = 1; i <= 450; i++) {
-            csv.append(String.format(Locale.ROOT, "CSV-%d,OPT sintetica,napoli,%011d,csv-%d@picus.test%n", i, i, i));
+            csv.append(String.format(Locale.ROOT, "CSV-%d,OPT sintetica,napoli,%s,csv-%d@picus.test%n",
+                    i, ImportazioneOptBlackBox.codiceFiscaleSintetico(), i));
         }
         try {
             var risposta = carica(csv.toString(), tokenCsrf());
@@ -207,8 +208,8 @@ class ImportazioneOptTomcatTest {
         var risposta = carica(INTESTAZIONE + " ".repeat(mebibyte * 1024 * 1024), tokenCsrf());
         assertThat(risposta.statusCode()).isEqualTo(413);
         assertThat(risposta.headers().firstValue("Content-Type")).hasValueSatisfying(
-                tipo -> assertThat(tipo).startsWith("application/problem+json"));
-        assertThat(json.readTree(risposta.body()).get("detail").asText()).contains("CSV", "1 MB");
+                tipo -> assertThat(tipo).startsWith("application/json"));
+        assertThat(json.readTree(risposta.body()).get("messaggio").asText()).contains("CSV", "1 MB");
     }
 
     @Test

@@ -161,7 +161,7 @@ class CreazioneManualeOptTest {
         @DisplayName("Normalizza i dati: spazi rimossi, codice struttura e codice fiscale maiuscoli, email minuscola")
         void normalizzaIDati() throws Exception {
             Map<String, Object> modulo = modulo("  opt-148-norm ", "  OPT Normalizzata  ", "  Norm.OPT@PICUS.test ",
-                    " prvopt80a01f839q ");
+                    " prvopt80a01f839e ");
             modulo.put("comune", " napoli ");
 
             String risposta = creaComeBanco(modulo)
@@ -213,7 +213,7 @@ class CreazioneManualeOptTest {
 
             creaComeBanco(modulo(codice, "Altra OPT", "altra-opt@picus.test", CF_ALFANUMERICO))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.campo").value("codiceStruttura"))
+                    .andExpect(jsonPath("$.campi.codiceStruttura").exists())
                     .andExpect(jsonPath("$.campi.codiceStruttura").value(CODICE_GIA_IN_USO))
                     .andExpect(jsonPath("$.messaggio").value(CODICE_GIA_IN_USO));
 
@@ -229,7 +229,7 @@ class CreazioneManualeOptTest {
 
             creaComeBanco(modulo("OPT-148-NUOVA", "Altra OPT", email, CF_ALFANUMERICO))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.campo").value("email"))
+                    .andExpect(jsonPath("$.campi.email").exists())
                     .andExpect(jsonPath("$.campi.email").value(EMAIL_GIA_IN_USO));
 
             nessunEffetto(prima);
@@ -251,7 +251,7 @@ class CreazioneManualeOptTest {
 
             creaComeBanco(modulo("OPT-148-NUOVA", "Altra OPT", email, CF_ALFANUMERICO))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.campo").value("email"))
+                    .andExpect(jsonPath("$.campi.email").exists())
                     .andExpect(jsonPath("$.campi.email").value(EMAIL_GIA_IN_USO));
 
             nessunEffetto(prima);
@@ -266,7 +266,7 @@ class CreazioneManualeOptTest {
 
             creaComeBanco(modulo("OPT-148-ESIST", "OPT Doppione", "esistente@picus.test", CF_ALFANUMERICO))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.campo").exists());
+                    .andExpect(jsonPath("$.campi").isNotEmpty());
 
             nessunEffetto(prima);
             optEsistenteInvariata();
@@ -329,7 +329,7 @@ class CreazioneManualeOptTest {
 
             creaComeBanco(modulo)
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.campo").value(campo))
+                    .andExpect(jsonPath("$.campi.%s", campo).exists())
                     .andExpect(jsonPath("$.campi." + campo).value(messaggio))
                     .andExpect(jsonPath("$.messaggio").value(messaggio));
 
@@ -355,7 +355,7 @@ class CreazioneManualeOptTest {
 
             creaComeBanco(modulo("OPT-148-CF", "OPT CF Errato", "cf-errato@picus.test", codiceFiscale))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.campo").value("codiceFiscale"))
+                    .andExpect(jsonPath("$.campi.codiceFiscale").exists())
                     .andExpect(jsonPath("$.campi.codiceFiscale").value(CF_NON_VALIDO));
 
             nessunEffetto(prima);
@@ -379,7 +379,7 @@ class CreazioneManualeOptTest {
 
             creaComeBanco(modulo("OPT-148-MAIL", "OPT Email Errata", email, CF_NUMERICO))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.campo").value("email"));
+                    .andExpect(jsonPath("$.campi.email").exists());
 
             nessunEffetto(prima);
         }
@@ -393,7 +393,7 @@ class CreazioneManualeOptTest {
 
             creaComeBanco(modulo)
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.campo").value("comune"))
+                    .andExpect(jsonPath("$.campi.comune").exists())
                     .andExpect(jsonPath("$.campi.comune").value(COMUNE_NON_VALIDO));
 
             nessunEffetto(prima);
@@ -410,7 +410,7 @@ class CreazioneManualeOptTest {
 
             creaComeBanco(modulo)
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.campo").value(campo));
+                    .andExpect(jsonPath("$.campi.%s", campo).exists());
 
             nessunEffetto(prima);
         }
@@ -424,7 +424,7 @@ class CreazioneManualeOptTest {
 
             creaComeBanco(modulo)
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.campo").value("codiceFiscale"));
+                    .andExpect(jsonPath("$.campi.codiceFiscale").exists());
 
             nessunEffetto(prima);
         }

@@ -132,7 +132,7 @@ class RevocaEConcorrenzaOptPostgresTest extends IntegrazionePostgresBase {
                                 }
                                 """))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.campo").value("nome"));
+                .andExpect(jsonPath("$.campi.nome").exists());
 
         mvc.perform(post("/api/opt")
                         .session(sessioneBanco)
@@ -148,7 +148,7 @@ class RevocaEConcorrenzaOptPostgresTest extends IntegrazionePostgresBase {
                                 }
                                 """))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.campo").value("email"));
+                .andExpect(jsonPath("$.campi.email").exists());
 
         int dopo = jdbc.queryForObject("select count(*) from utenze_account", Integer.class);
         assertEquals(prima, dopo);
