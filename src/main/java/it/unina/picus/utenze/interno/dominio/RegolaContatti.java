@@ -2,6 +2,8 @@ package it.unina.picus.utenze.interno.dominio;
 
 import java.util.regex.Pattern;
 
+import it.unina.picus.shared.Errori;
+
 /** Controlla email e telefono. */
 public final class RegolaContatti implements RegolaDatiOperatore {
 

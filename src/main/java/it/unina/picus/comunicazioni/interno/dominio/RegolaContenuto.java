@@ -1,5 +1,7 @@
 package it.unina.picus.comunicazioni.interno.dominio;
 
+import it.unina.picus.shared.Errori;
+
 /** Controlla oggetto, testo e genere: l'oggetto è facoltativo, il testo è obbligatorio. */
 public final class RegolaContenuto implements RegolaComunicazione {
 

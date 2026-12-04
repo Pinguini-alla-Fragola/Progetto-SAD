@@ -4,7 +4,7 @@ import java.util.Map;
 import java.util.Optional;
 
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoDestinatari;
-import it.unina.picus.comunicazioni.interno.dominio.Errori;
+import it.unina.picus.shared.Errori;
 import it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni;
 import it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni.FiltroAllegati;
 import it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni.FiltroRicezione;

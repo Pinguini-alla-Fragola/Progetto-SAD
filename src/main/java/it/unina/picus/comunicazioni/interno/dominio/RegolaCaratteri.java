@@ -1,5 +1,6 @@
 package it.unina.picus.comunicazioni.interno.dominio;
 
+import it.unina.picus.shared.Errori;
 import it.unina.picus.shared.Testo;
 import it.unina.picus.shared.Testo.Impaginazione;
 
