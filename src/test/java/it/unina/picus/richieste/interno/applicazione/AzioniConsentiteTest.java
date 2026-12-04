@@ -14,8 +14,8 @@ import it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario;
 import it.unina.picus.richieste.interno.dominio.RichiestaDiMisura;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
-import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.RuoloUtente;
 
 /** La vista propone solo i comandi ammessi dallo stato e consentiti all'attore. */
 @Tag("unit")

@@ -2,6 +2,7 @@ package it.unina.picus.utenze.interno.applicazione;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
@@ -42,6 +43,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
 import it.unina.picus.shared.InvioEmail;
+import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.interno.persistenza.AccountJpa;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
 import it.unina.picus.utenze.web.OperatoriDiProva;
@@ -200,7 +202,7 @@ class PrimoAccountBancoTest {
                     // l'altro avvio non è arrivato alla ricerca: si prosegue da soli
                 }
                 return trovati;
-            }).when(sincronizzato).findByRuolo(anyString());
+            }).when(sincronizzato).findByRuolo(any(RuoloUtente.class));
 
             ExecutorService avvii = Executors.newFixedThreadPool(2);
             try {

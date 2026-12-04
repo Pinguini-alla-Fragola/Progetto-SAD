@@ -84,9 +84,9 @@ class RevocaErogatoreAnnullamentoTest extends BlackBoxPostgresTest {
 
     private void revoca(TipoErogatore tipo, Account erogatore) {
         if (tipo == TipoErogatore.OPT) {
-            scenario.utenze().revocaUtenzaOpt(erogatore.id());
+            scenario.amministrazione().revocaUtenzaOpt(scenario.banco().identita(), erogatore.id());
         } else {
-            scenario.utenze().revocaUtenzaOperatore(erogatore.id());
+            scenario.amministrazione().revocaUtenzaOperatore(scenario.banco().identita(), erogatore.id());
         }
     }
 

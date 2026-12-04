@@ -32,10 +32,10 @@ import com.jayway.jsonpath.JsonPath;
 import it.unina.picus.shared.ClientHttp.SessioneAnonima;
 import it.unina.picus.shared.ScenarioAccessi;
 import it.unina.picus.shared.ScenarioAccessi.Account;
-import it.unina.picus.utenze.api.UtenzeApi.AccountAmministrativo;
-import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
+import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
 import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
+import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.AccountAmministrativo;
 
 /** Nuove OPT, file non valido e righe scartate. */
 @DisplayName("#24 CA-01/CA-02/CA-03 · Creazione, file non valido e righe scartate")

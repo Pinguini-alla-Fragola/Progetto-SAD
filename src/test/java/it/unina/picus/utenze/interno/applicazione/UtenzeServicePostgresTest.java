@@ -18,14 +18,14 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze.AccessoVerificato;
 import it.unina.picus.utenze.web.IntegrazionePostgresBase;
-import it.unina.picus.utenze.api.UtenzeApi;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
-import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.RuoloUtente;
 
 /*
 Verifica delle credenziali e delle sessioni nel modulo Utenze (#25, #104) su PostgreSQL reale,
-senza mock: il bean {@link UtenzeApi} è {@code UtenzeService} con il repository JPA vero.
+senza mock: il bean {@link AutenticazioneUtenze} è {@code ServizioAutenticazioneUtenze} con il repository JPA vero.
 Riprende i casi del vecchio {@code UtenzeServiceTest} (commit {@code f404896}), adattati al backend attuale.
 Gli hash degli account di prova usano BCrypt a costo 4 per velocità: il servizio li aggiorna al
 costo di produzione al primo accesso riuscito, e un test lo verifica.
@@ -37,13 +37,17 @@ class UtenzeServicePostgresTest extends IntegrazionePostgresBase {
     private static final BCryptPasswordEncoder BCRYPT_VELOCE = new BCryptPasswordEncoder(4);
 
     @Autowired
-    private UtenzeApi utenze;
+    private AutenticazioneUtenze autenticazione;
     @Autowired
     private JdbcTemplate jdbc;
     @Autowired
     private PasswordEncoder encoder;
 
     private record Account(UUID id, String email) { }
+
+    private Optional<IdentitaAutenticata> verificaCredenziali(String email, String password) {
+        return autenticazione.verificaAccesso(email, password).map(AccessoVerificato::identita);
+    }
 
     // credenziali
 
@@ -53,7 +57,7 @@ class UtenzeServicePostgresTest extends IntegrazionePostgresBase {
         Account account = nuovoAccount("BANCO", "ATTIVO", PASSWORD);
 
         Optional<IdentitaAutenticata> esito =
-                utenze.verificaCredenziali("  " + account.email().toUpperCase(Locale.ROOT) + " ", PASSWORD);
+                verificaCredenziali("  " + account.email().toUpperCase(Locale.ROOT) + " ", PASSWORD);
 
         assertTrue(esito.isPresent());
         assertEquals(account.id(), esito.get().accountId());
@@ -65,8 +69,8 @@ class UtenzeServicePostgresTest extends IntegrazionePostgresBase {
     void passwordErrata() {
         Account account = nuovoAccount("OPT", "ATTIVO", PASSWORD);
 
-        assertTrue(utenze.verificaCredenziali(account.email(), "sbagliata").isEmpty());
-        assertTrue(utenze.verificaCredenziali(account.email(), PASSWORD.toUpperCase(Locale.ROOT)).isEmpty());
+        assertTrue(verificaCredenziali(account.email(), "sbagliata").isEmpty());
+        assertTrue(verificaCredenziali(account.email(), PASSWORD.toUpperCase(Locale.ROOT)).isEmpty());
     }
 
     @ParameterizedTest(name = "account {0} con password corretta: nessuna identità")
@@ -74,7 +78,7 @@ class UtenzeServicePostgresTest extends IntegrazionePostgresBase {
     void accountNonAttivo(String stato) {
         Account account = nuovoAccount("OPT", stato, PASSWORD);
 
-        assertTrue(utenze.verificaCredenziali(account.email(), PASSWORD).isEmpty());
+        assertTrue(verificaCredenziali(account.email(), PASSWORD).isEmpty());
     }
 
     @Test
@@ -82,12 +86,12 @@ class UtenzeServicePostgresTest extends IntegrazionePostgresBase {
     void inputNonValidi() {
         Account account = nuovoAccount("OPT", "ATTIVO", PASSWORD);
 
-        assertTrue(utenze.verificaCredenziali("sconosciuta-" + UUID.randomUUID() + "@picus.test", PASSWORD).isEmpty());
-        assertTrue(utenze.verificaCredenziali(null, PASSWORD).isEmpty());
-        assertTrue(utenze.verificaCredenziali("   ", PASSWORD).isEmpty());
-        assertTrue(utenze.verificaCredenziali("a".repeat(250) + "@picus.test", PASSWORD).isEmpty());
-        assertTrue(utenze.verificaCredenziali(account.email(), null).isEmpty());
-        assertTrue(utenze.verificaCredenziali(account.email(), "").isEmpty());
+        assertTrue(verificaCredenziali("sconosciuta-" + UUID.randomUUID() + "@picus.test", PASSWORD).isEmpty());
+        assertTrue(verificaCredenziali(null, PASSWORD).isEmpty());
+        assertTrue(verificaCredenziali("   ", PASSWORD).isEmpty());
+        assertTrue(verificaCredenziali("a".repeat(250) + "@picus.test", PASSWORD).isEmpty());
+        assertTrue(verificaCredenziali(account.email(), null).isEmpty());
+        assertTrue(verificaCredenziali(account.email(), "").isEmpty());
     }
 
     // limite di 72 byte di BCrypt
@@ -95,20 +99,20 @@ class UtenzeServicePostgresTest extends IntegrazionePostgresBase {
     @Test
     @DisplayName("Password di esattamente 72 byte accettata")
     void passwordDi72Byte() {
-        String password = "a".repeat(UtenzeService.LUNGHEZZA_MAX_PASSWORD_BYTE);
+        String password = "a".repeat(PoliticaPassword.LUNGHEZZA_MAX_BYTE);
         Account account = nuovoAccount("OPT", "ATTIVO", password);
 
-        assertTrue(utenze.verificaCredenziali(account.email(), password).isPresent());
+        assertTrue(verificaCredenziali(account.email(), password).isPresent());
     }
 
     @Test
     @DisplayName("Oltre i 72 byte la password è respinta anche se i primi 72 coincidono")
     void passwordOltre72Byte() {
-        String valida = "a".repeat(UtenzeService.LUNGHEZZA_MAX_PASSWORD_BYTE);
+        String valida = "a".repeat(PoliticaPassword.LUNGHEZZA_MAX_BYTE);
         Account account = nuovoAccount("OPT", "ATTIVO", valida);
 
         // BCrypt ignorerebbe il byte in più: il limite deve respingerla prima del confronto.
-        assertTrue(utenze.verificaCredenziali(account.email(), valida + "b").isEmpty());
+        assertTrue(verificaCredenziali(account.email(), valida + "b").isEmpty());
     }
 
     @Test
@@ -117,9 +121,9 @@ class UtenzeServicePostgresTest extends IntegrazionePostgresBase {
         String multibyte = "è".repeat(36); // 36 caratteri, 72 byte
         Account account = nuovoAccount("OPT", "ATTIVO", multibyte);
 
-        assertTrue(utenze.verificaCredenziali(account.email(), multibyte).isPresent());
-        assertTrue(utenze.verificaCredenziali(account.email(), multibyte + "x").isEmpty());
-        assertTrue(utenze.verificaCredenziali(account.email(), "è".repeat(37)).isEmpty());
+        assertTrue(verificaCredenziali(account.email(), multibyte).isPresent());
+        assertTrue(verificaCredenziali(account.email(), multibyte + "x").isEmpty());
+        assertTrue(verificaCredenziali(account.email(), "è".repeat(37)).isEmpty());
     }
 
     // aggiornamento dell'hash
@@ -131,7 +135,7 @@ class UtenzeServicePostgresTest extends IntegrazionePostgresBase {
         String vecchio = hashDi(account);
         assertTrue(encoder.upgradeEncoding(vecchio), "premessa: l'hash di prova ha costo inferiore");
 
-        assertTrue(utenze.verificaCredenziali(account.email(), PASSWORD).isPresent());
+        assertTrue(verificaCredenziali(account.email(), PASSWORD).isPresent());
 
         String nuovo = hashDi(account);
         assertNotEquals(vecchio, nuovo);
@@ -145,7 +149,7 @@ class UtenzeServicePostgresTest extends IntegrazionePostgresBase {
         Account account = nuovoAccount("OPT", "ATTIVO", PASSWORD);
         String vecchio = hashDi(account);
 
-        assertTrue(utenze.verificaCredenziali(account.email(), "sbagliata").isEmpty());
+        assertTrue(verificaCredenziali(account.email(), "sbagliata").isEmpty());
 
         assertEquals(vecchio, hashDi(account));
     }
@@ -157,20 +161,20 @@ class UtenzeServicePostgresTest extends IntegrazionePostgresBase {
     void verificaAccountSessione() {
         Account account = nuovoAccount("OPERATORE", "ATTIVO", PASSWORD);
 
-        Optional<IdentitaAutenticata> attivo = utenze.verificaAccountSessione(account.id());
+        Optional<IdentitaAutenticata> attivo = autenticazione.verificaAccountAttivo(account.id());
         assertTrue(attivo.isPresent());
         assertEquals(RuoloUtente.OPERATORE, attivo.get().ruolo());
 
         jdbc.update("update utenze_account set stato = 'REVOCATO' where id = ?", account.id());
 
-        assertTrue(utenze.verificaAccountSessione(account.id()).isEmpty());
+        assertTrue(autenticazione.verificaAccountAttivo(account.id()).isEmpty());
     }
 
     @Test
     @DisplayName("Sessione con identificativo sconosciuto o assente: nessuna identità")
     void verificaAccountSessioneSconosciuto() {
-        assertTrue(utenze.verificaAccountSessione(UUID.randomUUID()).isEmpty());
-        assertTrue(utenze.verificaAccountSessione(null).isEmpty());
+        assertTrue(autenticazione.verificaAccountAttivo(UUID.randomUUID()).isEmpty());
+        assertTrue(autenticazione.verificaAccountAttivo(null).isEmpty());
     }
 
     // supporto

@@ -73,15 +73,15 @@ class CreazioneManualeOptTest {
     private static final String ALTRA_PASSWORD = "Altra-password-della-OPT";
 
     private static final String COMUNE = "napoli";
-    private static final String CF_NUMERICO = "80012345678";
-    private static final String CF_ALFANUMERICO = "PRVOPT80A01F839Q";
+    private static final String CF_NUMERICO = "80012345676";
+    private static final String CF_ALFANUMERICO = "PRVOPT80A01F839E";
     private static final Duration VALIDITA_LINK = Duration.ofHours(72);
 
     private static final String EMAIL_GIA_IN_USO = "Esiste già un account associato a questa email.";
     private static final String CODICE_GIA_IN_USO = "Esiste già una OPT registrata con questo codice struttura.";
     private static final String EMAIL_NON_VALIDA = "Inserisci un indirizzo email valido.";
     private static final String CF_NON_VALIDO =
-            "Il codice fiscale non ha un formato valido (16 caratteri alfanumerici o 11 cifre).";
+            "Il codice fiscale non è valido: servono 16 caratteri o 11 cifre e il controllo finale corretto.";
     private static final String COMUNE_NON_VALIDO = "Il comune selezionato non è valido.";
     private static final String MESSAGGIO_ATTIVATO = "Account attivato con successo. Ora puoi accedere da Accedi.";
 
@@ -345,9 +345,11 @@ class CreazioneManualeOptTest {
                 "PRVOPT80A01F83",      // 14 caratteri
                 "PRVOPT80A01F839QX",   // 17 caratteri
                 "PRVOPT8OA01F839Q",    // lettera O al posto di una cifra
-                "PRV-OPT80A01F839"     // carattere non alfanumerico
+                "PRV-OPT80A01F839",    // carattere non alfanumerico
+                "80012345678",         // 11 cifre con la cifra di controllo errata
+                "PRVOPT80A01F839Q"     // 16 caratteri con il carattere di controllo errato
         })
-        @DisplayName("Codice fiscale con formato non valido: 400 sul campo codiceFiscale")
+        @DisplayName("Codice fiscale non valido nella forma o nel controllo finale: 400 sul campo codiceFiscale")
         void codiceFiscaleNonValido(String codiceFiscale) throws Exception {
             Conteggi prima = conteggi();
 
@@ -417,7 +419,7 @@ class CreazioneManualeOptTest {
         @DisplayName("Codice fiscale inviato come numero JSON invece che come testo: 400 sul campo codiceFiscale")
         void codiceFiscaleNonTestuale() throws Exception {
             Map<String, Object> modulo = modulo("OPT-148-NUM", "OPT CF Numerico", "cf-numerico@picus.test", CF_NUMERICO);
-            modulo.put("codiceFiscale", 80012345678L);
+            modulo.put("codiceFiscale", 80012345676L);
             Conteggi prima = conteggi();
 
             creaComeBanco(modulo)
