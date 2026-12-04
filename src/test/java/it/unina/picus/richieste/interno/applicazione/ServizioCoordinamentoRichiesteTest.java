@@ -83,6 +83,7 @@ class ServizioCoordinamentoRichiesteTest {
 
     private final IdentitaAutenticata banco = new IdentitaAutenticata(UUID.randomUUID(), RuoloUtente.BANCO);
     private final UUID richiestaId = UUID.randomUUID();
+    private final UUID titolare = UUID.randomUUID();
     private final UUID locale = UUID.randomUUID();
     private final UUID centro = UUID.randomUUID();
     private ServizioCoordinamentoRichieste servizio;
@@ -175,6 +176,20 @@ class ServizioCoordinamentoRichiesteTest {
             verify(richieste, never()).cercaPerAggiornamento(any());
             verify(richieste, never()).aggiorna(any(), any());
             verifyNoInteractions(contatti, avvisi);
+        }
+
+        @Test
+        @DisplayName("La OPT titolare non compare tra i candidati della propria richiesta")
+        void titolareEsclusaDaiCandidati() {
+            var propria = opzione(titolare, TipoErogatore.OPT, AmbitoErogazione.STESSO_COMUNE);
+            var operatore = opzione(locale, TipoErogatore.INTERNO_BANCO, AmbitoErogazione.STESSO_COMUNE);
+            when(richieste.cercaPerId(richiestaId)).thenReturn(Optional.of(richiesta(StatoRichiesta.PRESA_IN_CARICO)));
+            when(catalogo.cercaErogatoriCompatibili(MISURA, COMUNE)).thenReturn(List.of(propria, operatore));
+            when(richieste.carichiConfermati(ORA)).thenReturn(Map.of());
+
+            var candidati = servizio.cercaErogatoriOrdinati(banco, richiestaId);
+
+            assertThat(candidati).extracting(c -> c.erogatore().accountId()).containsExactly(locale);
         }
 
         @Test
@@ -370,6 +385,20 @@ class ServizioCoordinamentoRichiesteTest {
         }
 
         @Test
+        @DisplayName("Una disponibilità della OPT titolare non porta all'assegnazione")
+        void titolareNonAssegnata() {
+            var positivo = contatto(titolare, AmbitoErogazione.STESSO_COMUNE, EsitoContatto.DISPONIBILE);
+            preparaContatto(positivo);
+            when(contatti.storico(richiestaId)).thenReturn(List.of(positivo));
+            when(contatti.inAttesa(richiestaId)).thenReturn(false);
+
+            assertThatThrownBy(() -> servizio.assegnaErogatore(banco, positivo.id()))
+                    .isInstanceOf(ConflittoRichiestaException.class);
+            verifyNoInteractions(catalogo);
+            verify(richieste, never()).aggiorna(any(), any());
+        }
+
+        @Test
         @DisplayName("Un erogatore non più abilitato non viene assegnato")
         void erogatoreNonPiuAbilitato() {
             var positivo = contatto(locale, AmbitoErogazione.STESSO_COMUNE, EsitoContatto.DISPONIBILE);
@@ -426,7 +455,7 @@ class ServizioCoordinamentoRichiesteTest {
     }
 
     private RichiestaDiMisura richiesta(StatoRichiesta stato) {
-        return new RichiestaDiMisura(richiestaId, UUID.randomUUID(), MISURA, TipoDestinatario.PERSONA, COMUNE,
+        return new RichiestaDiMisura(richiestaId, titolare, MISURA, TipoDestinatario.PERSONA, COMUNE,
                 null, Instant.parse("2026-11-01T09:00:00Z"), stato, null, null, null, null);
     }
 
