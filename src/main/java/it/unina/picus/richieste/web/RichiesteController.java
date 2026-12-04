@@ -4,7 +4,6 @@ import it.unina.picus.richieste.api.InvioRichiesteApi;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
 import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
-import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -45,11 +44,6 @@ public class RichiesteController {
     @GetMapping("/coda")
     public List<RichiestaSintesi> codaBanco(IdentitaAutenticata attore) {
         return richieste.codaBanco(attore);
-    }
-
-    @GetMapping
-    public List<RichiestaSintesi> elenco(IdentitaAutenticata attore) {
-        return attore.ruolo() == RuoloUtente.BANCO ? richieste.codaBanco(attore) : richieste.elencoRichiesteOpt(attore);
     }
 
     /** Più pratiche in una sola richiesta: le pratiche non consultabili sono omesse. */
