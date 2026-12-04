@@ -31,6 +31,17 @@ function leggiStato(chiave) {
 }
 
 /**
+ * Un elenco letto per intero non ha raggiunto il totale del server: una pagina senza elementi o senza totale, un
+ * elenco cambiato durante la lettura o più lungo del limite. Chi lo usa non deve trattarlo come completo.
+ */
+export class ElencoIncompleto extends Error {
+    constructor() {
+        super('Non è stato possibile leggere l’elenco completo. Riprova tra poco.');
+        this.name = 'ElencoIncompleto';
+    }
+}
+
+/**
  * Legge tutte le pagine di un elenco paginato, per chi lo usa come rubrica e non lo mostra: per esempio i nomi degli
  * account o le schede di un trimestre.
  *
@@ -38,17 +49,20 @@ function leggiStato(chiave) {
  * @param {Record<string, string>} [parametri] parametri fissi della ricerca
  * @param {(url: string) => Promise<any>} [leggi] funzione che legge una pagina
  * @returns {Promise<any[]>} elementi di tutte le pagine, nell'ordine del server
+ * @throws {ElencoIncompleto} se la risposta non ha la forma di una pagina o gli elementi letti non arrivano al totale
  */
 export async function leggiTutteLePagine(indirizzo, parametri = {}, leggi = api) {
     const elementi = [];
     for (let pagina = 0; pagina < PAGINE_MASSIME; pagina++) {
         const query = new URLSearchParams({ ...parametri, pagina: String(pagina), dimensione: String(DIMENSIONE_MASSIMA) });
         const risposta = await leggi(indirizzo + '?' + query);
-        const voci = Array.isArray(risposta?.elementi) ? risposta.elementi : [];
-        elementi.push(...voci);
-        if (voci.length < DIMENSIONE_MASSIMA || elementi.length >= Number(risposta.totale)) break;
+        const totale = risposta?.totale;
+        if (!Array.isArray(risposta?.elementi) || !Number.isInteger(totale) || totale < 0) throw new ElencoIncompleto();
+        elementi.push(...risposta.elementi);
+        if (elementi.length >= totale) return elementi;
+        if (risposta.elementi.length < DIMENSIONE_MASSIMA) throw new ElencoIncompleto();
     }
-    return elementi;
+    throw new ElencoIncompleto();
 }
 
 /**

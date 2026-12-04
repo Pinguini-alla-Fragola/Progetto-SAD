@@ -1,7 +1,7 @@
 import { api, ErroreHttp } from './area-client.js';
 import { ElencoComunicazioni, ultimaRichiesta } from './elenco-comunicazioni.js';
 import { ultimoTrimestreConcluso } from './periodo-monitoraggio.js';
-import { leggiTutteLePagine } from './elenco-paginato.js';
+import { ElencoIncompleto, leggiTutteLePagine } from './elenco-paginato.js';
 
 const MESSAGGIO_RETE = 'Connessione non disponibile. Riprova tra poco.';
 const MASSIMO_ALLEGATI = 5;
@@ -27,7 +27,7 @@ const PROMEMORIA = {
 const FORMATO_SCADENZA = new Intl.DateTimeFormat('it-IT', { dateStyle: 'long', timeZone: 'UTC' });
 
 function messaggioErrore(causa) {
-    return causa instanceof ErroreHttp ? causa.message : MESSAGGIO_RETE;
+    return causa instanceof ErroreHttp || causa instanceof ElencoIncompleto ? causa.message : MESSAGGIO_RETE;
 }
 
 function mostraProblema(contenitore, testo) {
