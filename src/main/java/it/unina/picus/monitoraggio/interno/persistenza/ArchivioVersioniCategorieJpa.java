@@ -151,15 +151,15 @@ class ArchivioVersioniCategorieJpa implements ArchivioVersioniCategorie {
         TracciatoMonitoraggio tracciato,
         UUID versioneId,
         Trimestre trimestre,
-        Long versioneAttesa,
+        long versioneAttesa,
         Instant adesso) {
         Objects.requireNonNull(trimestre, "trimestre");
         // Coordinamento con gli invii di entrambi i tracciati: la pubblicazione attende quelli in corso
         // e ne vede le voci; la prima pubblicazione cambia inoltre il regime degli altri trimestri.
-        configurazioni.bloccaPerPubblicazione()
+        configurazioni.bloccaInScrittura()
                 .orElseThrow(ConfigurazioneMonitoraggioRepository::assente);
         VersioneCategorieJpa versione = caricaVersionePerTracciatoConLock(tracciato, versioneId);
-        if (versioneAttesa != null && versione.versioneRecord() != versioneAttesa) {
+        if (versione.versioneRecord() != versioneAttesa) {
             throw new IllegalStateException("La versione è cambiata. Controllala di nuovo prima di pubblicarla.");
         }
         ConfigurazioneTrimestreJpa.Id idTrimestre =

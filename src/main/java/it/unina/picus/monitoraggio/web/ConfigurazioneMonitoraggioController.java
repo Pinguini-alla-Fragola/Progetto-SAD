@@ -58,7 +58,20 @@ class ConfigurazioneMonitoraggioController {
                 Map.of("correzioniAbilitate", "Campo booleano obbligatorio."));
         }
         return CorrezioniJson.da(configurazione.aggiornaConfigurazioneCorrezioni(attore, abilitate,
-            scadenza(corpo.get("scadenzaCorrezioni"))));
+            scadenza(corpo.get("scadenzaCorrezioni")), revisione(corpo.get("versioneRecord"))));
+    }
+
+    /** Legge la revisione delle regole: assente, e allora la rifiuta il caso d'uso, oppure un intero. */
+    private static Long revisione(Object valore) {
+        if (valore == null) {
+            return null;
+        }
+        if (valore instanceof Integer || valore instanceof Long) {
+            return ((Number) valore).longValue();
+        }
+        throw new DatiConteggiNonValidiException(
+            "Revisione delle regole non valida.",
+            Map.of("versioneRecord", "Indica una revisione non negativa."));
     }
 
     /** Legge la scadenza facoltativa delle correzioni: assente oppure un istante ISO-8601. */
@@ -155,11 +168,11 @@ class ConfigurazioneMonitoraggioController {
 
     record PubblicaVersioneJson(Integer anno, Integer trimestre, Long versioneRecord) {}
 
-    /** Stato delle correzioni dei conteggi OPT. */
-    record CorrezioniJson(boolean correzioniAbilitate, Instant scadenzaCorrezioni) {
+    /** Stato delle correzioni dei conteggi OPT, con la revisione da rimandare al salvataggio. */
+    record CorrezioniJson(boolean correzioniAbilitate, Instant scadenzaCorrezioni, long versioneRecord) {
 
         static CorrezioniJson da(StatoCorrezioniOpt stato) {
-            return new CorrezioniJson(stato.correzioniAbilitate(), stato.scadenzaCorrezioni());
+            return new CorrezioniJson(stato.correzioniAbilitate(), stato.scadenzaCorrezioni(), stato.versioneRecord());
         }
     }
 

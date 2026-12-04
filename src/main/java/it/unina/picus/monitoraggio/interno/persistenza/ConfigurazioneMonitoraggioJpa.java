@@ -5,6 +5,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 
 @Entity
 @Table(name = "monitoraggio_configurazione")
@@ -23,6 +24,10 @@ public class ConfigurazioneMonitoraggioJpa {
     @Column(name = "scadenza_correzioni")
     private Instant scadenzaCorrezioni;
 
+    @Version
+    @Column(name = "versione_record", nullable = false)
+    private long versioneRecord;
+
     protected ConfigurazioneMonitoraggioJpa() {}
 
     public ConfigurazioneMonitoraggioJpa(Short id, boolean correzioniAbilitate, Instant scadenzaCorrezioni) {
@@ -33,6 +38,7 @@ public class ConfigurazioneMonitoraggioJpa {
 
     public boolean isCorrezioniAbilitate() { return correzioniAbilitate; }
     public Instant getScadenzaCorrezioni() { return scadenzaCorrezioni; }
+    public long getVersioneRecord() { return versioneRecord; }
 
     public void aggiornaCorrezioni(boolean abilitate, Instant scadenza) {
         this.correzioniAbilitate = abilitate;

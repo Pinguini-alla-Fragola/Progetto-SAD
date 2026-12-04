@@ -29,8 +29,11 @@ public interface ConfigurazioneMonitoraggioRepository extends JpaRepository<Conf
     @Query("select c from ConfigurazioneMonitoraggioJpa c where c.id = " + ConfigurazioneMonitoraggioJpa.ID_UNICO)
     Optional<ConfigurazioneMonitoraggioJpa> bloccaPerRegistrazione();
 
-    /** Attende gli invii pendenti e impedisce nuovi invii fino al termine della pubblicazione. */
+    /**
+     * Blocca la riga in modo esclusivo per una pubblicazione o una modifica delle regole: attende gli invii
+     * pendenti, impedisce nuovi invii fino al termine e serializza le scritture concorrenti.
+     */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select c from ConfigurazioneMonitoraggioJpa c where c.id = " + ConfigurazioneMonitoraggioJpa.ID_UNICO)
-    Optional<ConfigurazioneMonitoraggioJpa> bloccaPerPubblicazione();
+    Optional<ConfigurazioneMonitoraggioJpa> bloccaInScrittura();
 }

@@ -34,7 +34,14 @@ import java.util.UUID;
 @Profile("!skeleton")
 public class ConfigurazioneOptService {
 
-    public record StatoCorrezioniOpt(boolean correzioniAbilitate, Instant scadenzaCorrezioni) {}
+    /** Regole delle rettifiche con la revisione da rimandare al salvataggio. */
+    public record StatoCorrezioniOpt(boolean correzioniAbilitate, Instant scadenzaCorrezioni, long versioneRecord) {
+
+        static StatoCorrezioniOpt di(ConfigurazioneMonitoraggioJpa config) {
+            return new StatoCorrezioniOpt(config.isCorrezioniAbilitate(), config.getScadenzaCorrezioni(),
+                    config.getVersioneRecord());
+        }
+    }
 
     /** Associazioni pubblicate o storiche e periodi con invii per la vista Banco. */
     public record PianoCategorie(List<ArchivioVersioniCategorie.Assegnazione> assegnazioni,
@@ -56,19 +63,35 @@ public class ConfigurazioneOptService {
     @Transactional(readOnly = true)
     public StatoCorrezioniOpt leggiConfigurazioneCorrezioni(IdentitaAutenticata attore) {
         RegoleAccessoMonitoraggio.verificaGestioneConfigurazione(attore);
-        ConfigurazioneMonitoraggioJpa config = configRepo.unica();
-        return new StatoCorrezioniOpt(config.isCorrezioniAbilitate(), config.getScadenzaCorrezioni());
+        return StatoCorrezioniOpt.di(configRepo.unica());
     }
 
+    /**
+     * Aggiorna le regole delle rettifiche soltanto se la revisione attesa è quella salvata.
+     *
+     * @param versioneAttesa revisione letta dal client
+     * @throws IllegalStateException se nel frattempo le regole sono cambiate
+     */
     @Transactional
     public StatoCorrezioniOpt aggiornaConfigurazioneCorrezioni(
         IdentitaAutenticata attore,
         boolean correzioniAbilitate,
-        Instant scadenzaCorrezioni) {
+        Instant scadenzaCorrezioni,
+        Long versioneAttesa) {
         RegoleAccessoMonitoraggio.verificaGestioneConfigurazione(attore);
-        ConfigurazioneMonitoraggioJpa config = configRepo.unica();
+        if (versioneAttesa == null || versioneAttesa < 0) {
+            throw new DatiConteggiNonValidiException("Revisione delle regole obbligatoria.",
+                    Map.of("versioneRecord", "Indica una revisione non negativa."));
+        }
+        // Il blocco esclusivo fa attendere un salvataggio concorrente, che poi trova la revisione già cambiata.
+        ConfigurazioneMonitoraggioJpa config = configRepo.bloccaInScrittura()
+                .orElseThrow(ConfigurazioneMonitoraggioRepository::assente);
+        if (config.getVersioneRecord() != versioneAttesa) {
+            throw new IllegalStateException("Le regole sono cambiate. Ricaricale prima di salvarle.");
+        }
         config.aggiornaCorrezioni(correzioniAbilitate, scadenzaCorrezioni);
-        return new StatoCorrezioniOpt(config.isCorrezioniAbilitate(), config.getScadenzaCorrezioni());
+        configRepo.flush();
+        return StatoCorrezioniOpt.di(config);
     }
 
     /** {@return configurazioni dei trimestri e periodi già rendicontati per il tracciato richiesto} */
@@ -145,7 +168,7 @@ public class ConfigurazioneOptService {
                 Map.of("trimestre", "Anno e trimestre sono obbligatori."));
         }
         PeriodoRendicontazione.verifica(trimestre, "anno", "trimestre");
-        if (versioneAttesa != null && versioneAttesa < 0) {
+        if (versioneAttesa == null || versioneAttesa < 0) {
             throw new DatiConteggiNonValidiException("Revisione della versione non valida.",
                     Map.of("versioneRecord", "Indica una revisione non negativa."));
         }

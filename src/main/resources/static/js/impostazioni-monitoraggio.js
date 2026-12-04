@@ -127,22 +127,35 @@ function collegaRettifiche() {
         const campi = form.querySelector('fieldset');
         campi.disabled = salva.disabled = annulla.disabled = true;
         esito.textContent = '';
+        let conflitto = false;
         try {
             const scadenza = form.elements.correzioniAbilitate.checked ? form.elements.scadenzaCorrezioni.value : '';
             mostraRegole(await api(endpoint, {
                 method: 'PUT',
                 body: {
                     correzioniAbilitate: form.elements.correzioniAbilitate.checked,
-                    scadenzaCorrezioni: scadenza ? new Date(scadenza).toISOString() : null
+                    scadenzaCorrezioni: scadenza ? new Date(scadenza).toISOString() : null,
+                    // Il server rifiuta con 409 un salvataggio basato su regole nel frattempo cambiate.
+                    versioneRecord: regole.versioneRecord
                 }
             }));
             chiudi();
             esito.textContent = 'Regole aggiornate.';
         } catch (errore) {
             esito.textContent = errore.message;
+            conflitto = errore.stato === 409;
         } finally {
             campi.disabled = salva.disabled = annulla.disabled = inCorso = false;
             aggiornaScadenza();
+        }
+        // Dopo un conflitto il riquadro mostra le regole salvate da altri e il form resta aperto con le scelte
+        // fatte: un nuovo salvataggio le applica sulla revisione appena letta.
+        if (conflitto) {
+            try {
+                mostraRegole(await api(endpoint));
+            } catch {
+                // Resta visibile il messaggio del conflitto.
+            }
         }
     });
 
