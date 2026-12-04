@@ -1367,6 +1367,46 @@ prova('#174 · «Annulla» chiude il form senza inviare e la riapertura riparte 
     assert.equal(ui.scadenza.disabled, true);
 });
 
+prova('#172 · ogni salvataggio delle regole rimanda la revisione letta o ricevuta dall’ultimo salvataggio', async t => {
+    const ui = await pannelloRettifiche(t, {
+        salvate: { correzioniAbilitate: false, scadenzaCorrezioni: null, versioneRecord: 4 },
+        salvato: corpo => Response.json({ ...corpo, versioneRecord: corpo.versioneRecord + 1 })
+    });
+    await ui.apri();
+    await ui.consenti(true);
+    await ui.salva();
+    await ui.apri();
+    await ui.consenti(false);
+    await ui.salva();
+
+    assert.deepEqual(ui.invii.map(corpo => corpo.versioneRecord), [4, 5]);
+});
+
+prova('#172 · regole cambiate da un altro utente: 409, il riquadro mostra quelle salvate e il nuovo salvataggio usa la loro revisione', async t => {
+    let letture = 0;
+    const ui = await pannelloRettifiche(t, {
+        lettura: () => Response.json(++letture === 1
+            ? { correzioniAbilitate: false, scadenzaCorrezioni: null, versioneRecord: 1 }
+            : { correzioniAbilitate: true, scadenzaCorrezioni: null, versioneRecord: 2 }),
+        salvato: corpo => corpo.versioneRecord === 1
+            ? Response.json({ codice: 'CONFLICT', messaggio: 'Le regole sono cambiate.', campi: {} }, { status: 409 })
+            : Response.json({ ...corpo, versioneRecord: 3 })
+    });
+    await ui.apri();
+    await ui.consenti(true);
+    await ui.salva();
+
+    assert.equal(letture, 2, 'dopo il conflitto le regole si rileggono');
+    assert.match(ui.esitoRegole.textContent, /I dati sono cambiati/);
+    assert.equal(ui.form.hidden, false, 'il form resta aperto con le scelte fatte');
+    assert.equal(ui.abilitate.checked, true);
+    assert.equal(ui.stato.textContent, 'Conteggi OPT correggibili senza scadenza.');
+
+    await ui.salva();
+    assert.deepEqual(ui.invii.map(corpo => corpo.versioneRecord), [1, 2]);
+    assert.equal(ui.form.hidden, true);
+});
+
 // ------------------------------------------------------------------ #174 categorie della OPT per trimestre (#172)
 
 const VOCI_T2 = [

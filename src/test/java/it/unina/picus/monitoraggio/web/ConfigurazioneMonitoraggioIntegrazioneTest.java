@@ -123,7 +123,7 @@ class ConfigurazioneMonitoraggioIntegrazioneTest {
                 .andExpect(status().isCreated());
         String id = nuovaBozza(OPERATORE, "prova-246-operatore");
         comeBanco(json(post(OPERATORE + "/versioni/" + id + "/pubblica"),
-                "{\"anno\":2024,\"trimestre\":2}").with(csrf()))
+                "{\"anno\":2024,\"trimestre\":2,\"versioneRecord\":0}").with(csrf()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.stato").value("PUBBLICATA"));
         comeOperatore(get(SCHEDE + "/modulo?anno=2024&trimestre=1")).andExpect(status().isConflict());
@@ -181,7 +181,7 @@ class ConfigurazioneMonitoraggioIntegrazioneTest {
 
         String id = nuovaBozza(OPERATORE, "prova-246-regime");
         comeBanco(json(post(OPERATORE + "/versioni/" + id + "/pubblica"),
-                "{\"anno\":2024,\"trimestre\":2}").with(csrf())).andExpect(status().isOk());
+                "{\"anno\":2024,\"trimestre\":2,\"versioneRecord\":0}").with(csrf())).andExpect(status().isOk());
         comeOperatore(get(SCHEDE + "/modulo?anno=2024&trimestre=3")).andExpect(status().isConflict());
     }
 
@@ -198,7 +198,7 @@ class ConfigurazioneMonitoraggioIntegrazioneTest {
 
             String id = nuovaBozza(OPERATORE, "prova-246-storico");
             comeBanco(json(post(OPERATORE + "/versioni/" + id + "/pubblica"),
-                    "{\"anno\":2024,\"trimestre\":2}").with(csrf())).andExpect(status().isOk());
+                    "{\"anno\":2024,\"trimestre\":2,\"versioneRecord\":0}").with(csrf())).andExpect(status().isOk());
 
             comeOperatore(get(SCHEDE + "/modulo?anno=2023&trimestre=4"))
                     .andExpect(status().isOk())
@@ -226,7 +226,7 @@ class ConfigurazioneMonitoraggioIntegrazioneTest {
         String senzaMinori = nuovaBozza(OPERATORE, "prova-246-senza-minori", "FAMIGLIE");
 
         comeBanco(json(post(OPERATORE + "/versioni/" + senzaMinori + "/pubblica"),
-                "{\"anno\":2024,\"trimestre\":1}").with(csrf()))
+                "{\"anno\":2024,\"trimestre\":1,\"versioneRecord\":0}").with(csrf()))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.messaggio").value(containsString("MINORI")));
         comeBanco(get(OPERATORE + "/configurazioni"))
@@ -238,7 +238,7 @@ class ConfigurazioneMonitoraggioIntegrazioneTest {
 
         String conMinori = nuovaBozza(OPERATORE, "prova-246-con-minori", "MINORI");
         comeBanco(json(post(OPERATORE + "/versioni/" + conMinori + "/pubblica"),
-                "{\"anno\":2024,\"trimestre\":1}").with(csrf()))
+                "{\"anno\":2024,\"trimestre\":1,\"versioneRecord\":0}").with(csrf()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.stato").value("PUBBLICATA"));
         comeBanco(get(SCHEDE + "/ricevute/riepilogo?anno=2024&trimestre=1"))
@@ -281,7 +281,8 @@ class ConfigurazioneMonitoraggioIntegrazioneTest {
 
         comeOpt(json(post(CONTEGGI), conteggio(9)).with(csrf())).andExpect(status().isNoContent());
         comeOpt(json(post(CONTEGGI), conteggio(12)).with(csrf())).andExpect(status().isConflict());
-        comeBanco(json(put(REGOLE), "{\"correzioniAbilitate\":true}").with(csrf()))
+        comeBanco(json(put(REGOLE), "{\"correzioniAbilitate\":true,\"versioneRecord\":" + revisioneRegole() + "}")
+                .with(csrf()))
                 .andExpect(status().isOk());
         comeOpt(json(post(CONTEGGI), conteggio(12)).with(csrf())).andExpect(status().isNoContent());
         comeBanco(get(CONTEGGI + "?anno=2024&trimestre=1"))
@@ -307,6 +308,12 @@ class ConfigurazioneMonitoraggioIntegrazioneTest {
         return """
                 {"anno":2024,"trimestre":1,"voci":[{"misuraId":%d,"voce":"MINORI","valore":%d}]}
                 """.formatted(misura, valore);
+    }
+
+    /** Revisione delle regole delle correzioni, letta come la legge il Banco prima di salvarle. */
+    private long revisioneRegole() throws Exception {
+        String json = comeBanco(get(REGOLE)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        return ((Number) JsonPath.read(json, "$.versioneRecord")).longValue();
     }
 
     private ResultActions comeBanco(MockHttpServletRequestBuilder richiesta) throws Exception {

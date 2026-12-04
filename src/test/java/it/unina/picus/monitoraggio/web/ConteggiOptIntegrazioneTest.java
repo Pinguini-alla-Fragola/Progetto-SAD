@@ -849,7 +849,11 @@ class ConteggiOptIntegrazioneTest {
      */
     private void abilitaCorrezioni(Instant scadenza) throws Exception {
         String termine = scadenza == null ? "null" : "\"" + scadenza.truncatedTo(ChronoUnit.SECONDS) + "\"";
-        sessione(banco).put(CONFIGURAZIONE, "{\"correzioniAbilitate\": true, \"scadenzaCorrezioni\": " + termine + "}")
+        String lette = sessione(banco).get(CONFIGURAZIONE).andExpect(status().isOk())
+            .andReturn().getResponse().getContentAsString();
+        long revisione = ((Number) JsonPath.read(lette, "$.versioneRecord")).longValue();
+        sessione(banco).put(CONFIGURAZIONE, "{\"correzioniAbilitate\": true, \"scadenzaCorrezioni\": " + termine
+                + ", \"versioneRecord\": " + revisione + "}")
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.correzioniAbilitate").value(true));
     }
