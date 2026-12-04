@@ -1,5 +1,7 @@
 # Impostati in Settings -> Secrets and variables -> Actions, lo script li legge come variabili d'ambiente:
-#  PROJECT_TOKEN (secret): token personale classico, scope project e repo
+#  PROJECT_TOKEN (secret): serve solo a leggere il project. Token a grana fine dell'organizzazione
+#    con il permesso Projects in sola lettura (per un project utente, token classico con il solo
+#    scope read:project). Il push su burndown-data usa GITHUB_TOKEN.
 #  PROJECT_NUMBER (variabile): numero del project (.../projects/<numero>)
 #  PROJECT_OWNER, OWNER_TYPE (variabili, facoltative): proprietario del project e tipo (organization o user)
 name: burndown
@@ -15,8 +17,7 @@ on:
         required: false
         default: ""
 
-permissions:
-  contents: write                # serve per il push su burndown-data
+permissions: {}
 
 concurrency:
   group: burndown                # una esecuzione alla volta
@@ -25,12 +26,17 @@ concurrency:
 jobs:
   burndown:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write            # solo per il push su burndown-data
     steps:
-      # scarica il codice della repo
-      - uses: actions/checkout@v4
+      # scarica il codice della repo senza lasciare il token nella configurazione git
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       # installa Python
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
 
@@ -57,18 +63,24 @@ jobs:
 
       # salva OUT_DIR come zip scaricabile dall'esecuzione
       - name: Conserva come artefatto
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: burndown
           path: ${{ runner.temp }}/out
 
       # copia i file di OUT_DIR sul branch burndown-data e fa il push (main è protetto)
+      # il token serve solo ai comandi git_auth, non resta salvato nel checkout
       - name: Pubblica sul branch burndown-data
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          git_auth() {
+            git -c credential.helper= -c 'credential.helper=!gh auth git-credential' "$@"
+          }
           git config user.name "github-actions"
           git config user.email "actions@users.noreply.github.com"
-          if git ls-remote --exit-code --heads origin burndown-data >/dev/null; then
-            git fetch origin burndown-data
+          if git_auth ls-remote --exit-code --heads origin burndown-data >/dev/null; then
+            git_auth fetch origin burndown-data
             git checkout -B burndown-data origin/burndown-data
           else
             git checkout --orphan burndown-data
@@ -77,4 +89,4 @@ jobs:
           cp "$RUNNER_TEMP"/out/* .
           git add -A
           git commit -m "chore: aggiorna burndown" || echo "nessuna modifica"
-          git push origin burndown-data
+          git_auth push origin burndown-data
