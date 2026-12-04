@@ -3,6 +3,8 @@ package it.unina.picus.monitoraggio.interno.dominio;
 import java.util.Arrays;
 import java.util.Objects;
 
+import it.unina.picus.monitoraggio.api.DatiMonitoraggioNonValidiException;
+
 /** Tracciato di monitoraggio gestito con versioni immutabili per trimestre (#181, #41, #172). */
 public enum TracciatoMonitoraggio {
     /** Tracciato della scheda personale degli operatori del Banco. */

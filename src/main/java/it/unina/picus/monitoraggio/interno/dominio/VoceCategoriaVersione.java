@@ -2,6 +2,8 @@ package it.unina.picus.monitoraggio.interno.dominio;
 
 import java.util.Objects;
 
+import it.unina.picus.monitoraggio.api.DatiMonitoraggioNonValidiException;
+
 /**
  * Singola voce di una versione di categorie del monitoraggio (#41, #181).
  *

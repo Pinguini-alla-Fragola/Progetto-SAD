@@ -7,6 +7,8 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import it.unina.picus.monitoraggio.api.DatiMonitoraggioNonValidiException;
+
 /**
  * Versione delle categorie di un tracciato di monitoraggio (#41, #181).
  * Le versioni in {@link StatoVersioneCategorie#BOZZA} sono modificabili dal Banco;

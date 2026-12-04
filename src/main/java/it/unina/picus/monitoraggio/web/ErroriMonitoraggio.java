@@ -11,11 +11,11 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import it.unina.picus.monitoraggio.api.DatiConteggiNonValidiException;
+import it.unina.picus.monitoraggio.api.DatiMonitoraggioNonValidiException;
 import it.unina.picus.monitoraggio.interno.dominio.ConfigurazioneTrimestreAssenteException;
 import it.unina.picus.monitoraggio.interno.dominio.ConfigurazioneTrimestreGiaPubblicataException;
 import it.unina.picus.monitoraggio.interno.dominio.ConfigurazioneTrimestreIncompatibileException;
 import it.unina.picus.monitoraggio.interno.dominio.ConflittoMonitoraggioException;
-import it.unina.picus.monitoraggio.interno.dominio.DatiMonitoraggioNonValidiException;
 import it.unina.picus.monitoraggio.interno.dominio.RisorsaMonitoraggioNonTrovataException;
 import it.unina.picus.monitoraggio.interno.dominio.SchedaGiaInviataException;
 import it.unina.picus.monitoraggio.interno.dominio.VersioneCategorieImmutabileException;

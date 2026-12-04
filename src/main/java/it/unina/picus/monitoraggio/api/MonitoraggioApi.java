@@ -1,6 +1,5 @@
 package it.unina.picus.monitoraggio.api;
 
-import it.unina.picus.monitoraggio.interno.dominio.DatiMonitoraggioNonValidiException;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 
 import java.math.BigDecimal;

@@ -1,5 +1,6 @@
 package it.unina.picus.monitoraggio.interno.dominio;
 
+import it.unina.picus.monitoraggio.api.DatiMonitoraggioNonValidiException;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.SchedaSintesi;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
 
