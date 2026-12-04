@@ -18,9 +18,11 @@ import static org.mockito.Mockito.when;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.IntStream;
 
 import it.unina.picus.monitoraggio.api.DatiConteggiNonValidiException;
 import org.junit.jupiter.api.BeforeEach;
@@ -35,9 +37,12 @@ import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.ConteggioOpt;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.VoceMisura;
+import it.unina.picus.monitoraggio.api.ConteggiOptApi.CategoriaVoce;
 import it.unina.picus.monitoraggio.interno.dominio.ConfigurazioneTrimestre;
-import it.unina.picus.monitoraggio.interno.persistenza.CategoriaMonitoraggioJpa;
-import it.unina.picus.monitoraggio.interno.persistenza.CategoriaMonitoraggioRepository;
+import it.unina.picus.monitoraggio.interno.dominio.StatoVersioneCategorie;
+import it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio;
+import it.unina.picus.monitoraggio.interno.dominio.VersioneCategorie;
+import it.unina.picus.monitoraggio.interno.dominio.VoceCategoriaVersione;
 import it.unina.picus.monitoraggio.interno.persistenza.ConfigurazioneMonitoraggioJpa;
 import it.unina.picus.monitoraggio.interno.persistenza.ConfigurazioneMonitoraggioRepository;
 import it.unina.picus.monitoraggio.interno.persistenza.ConteggioOptJpa;
@@ -53,13 +58,14 @@ import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
 class MonitoraggioOptServiceTest {
 
     @Mock private ConteggioOptRepository conteggiRepo;
-    @Mock private CategoriaMonitoraggioRepository categorieRepo;
     @Mock private ConfigurazioneMonitoraggioRepository configRepo;
     @Mock private ConsultazioneCatalogoApi catalogo;
     @Mock private UtenzeApi utenze;
 
     private MonitoraggioOptService service;
     private final Instant now = Instant.parse("2026-05-10T10:00:00Z");
+    private final List<TracciatoMonitoraggio> tracciatiLetti = new ArrayList<>();
+    private List<String> codiciProvvisori = List.of();
 
     @BeforeEach
     void setUp() {
@@ -67,9 +73,10 @@ class MonitoraggioOptServiceTest {
         lenient().when(configRepo.bloccaPerRegistrazione())
                 .thenReturn(Optional.of(new ConfigurazioneMonitoraggioJpa((short) 1, false, null)));
         service = new MonitoraggioOptService(
-                conteggiRepo, categorieRepo, configRepo,
+                conteggiRepo, configRepo,
                 trimestre -> new ConfigurazioneTrimestre.NonConfigurata(trimestre, true),
-                catalogo, utenze, Optional.of(fixedClock));
+                this::versioneProvvisoria,
+                catalogo, utenze, fixedClock);
     }
 
     @Test
@@ -124,7 +131,6 @@ class MonitoraggioOptServiceTest {
         IdentitaAutenticata opt = mockIdentita(UUID.randomUUID(), RuoloUtente.OPT);
         Trimestre q1 = new Trimestre(2026, 1);
 
-        when(categorieRepo.findByAttivaTrueOrderByCodiceAsc()).thenReturn(List.of());
         when(catalogo.cercaMisura(10L)).thenReturn(Optional.of(mock()));
 
         DatiConteggiNonValidiException ex = assertThrows(
@@ -170,15 +176,30 @@ class MonitoraggioOptServiceTest {
         verifyNoInteractions(conteggiRepo);
     }
 
+    @Test
+    @DisplayName("Prima di ogni pubblicazione le categorie sono le voci della versione v0.1 delle OPT, nel loro ordine")
+    void categorieDelRegimeTransitorio() {
+        attivaCategorie("MINORI", "ANZIANI");
+        var attese = List.of(new CategoriaVoce("MINORI", "Descrizione MINORI"),
+                new CategoriaVoce("ANZIANI", "Descrizione ANZIANI"));
+
+        assertEquals(attese, service.elencoCategorieAttive());
+        assertEquals(attese, service.elencoCategoriePerTrimestre(new Trimestre(2026, 1)));
+        assertEquals(List.of(TracciatoMonitoraggio.TM_OPT_01, TracciatoMonitoraggio.TM_OPT_01), tracciatiLetti);
+    }
+
     private void attivaCategorie(String... codici) {
-        List<CategoriaMonitoraggioJpa> lista = java.util.Arrays.stream(codici)
-                .map(c -> {
-                    CategoriaMonitoraggioJpa cat = mock(CategoriaMonitoraggioJpa.class);
-                    when(cat.getCodice()).thenReturn(c);
-                    return cat;
-                })
+        codiciProvvisori = List.of(codici);
+    }
+
+    private VersioneCategorie versioneProvvisoria(TracciatoMonitoraggio tracciato) {
+        tracciatiLetti.add(tracciato);
+        var voci = IntStream.range(0, codiciProvvisori.size())
+                .mapToObj(i -> new VoceCategoriaVersione(codiciProvvisori.get(i),
+                        "Descrizione " + codiciProvvisori.get(i), "Definizione sintetica", i))
                 .toList();
-        when(categorieRepo.findByAttivaTrueOrderByCodiceAsc()).thenReturn(lista);
+        return new VersioneCategorie(UUID.randomUUID(), tracciato, "v0.1", StatoVersioneCategorie.LEGACY,
+                "Tracciato sintetico v0.1", now, now, 0, voci);
     }
 
     private IdentitaAutenticata mockIdentita(UUID id, RuoloUtente ruolo) {
