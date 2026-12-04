@@ -1,4 +1,4 @@
-# ADR-003 — Chi può vedere una richiesta e quali dati può inviare
+# ADR-003: Chi può vedere una richiesta e quali dati può inviare
 
 - **Stato** Accettata
 - **Data** 2026-11-07
