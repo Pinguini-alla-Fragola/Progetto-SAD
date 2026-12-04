@@ -111,6 +111,9 @@ jobs:
           project-key: Pinguini-alla-Fragola_Progetto-SAD
           export-env: false
 
+      # Unica analisi del progetto: l'analisi automatica di SonarQube Cloud deve restare disattivata.
+      # Oltre al Java analizza JavaScript, CSS e template in src/main/resources. Le migrazioni Flyway
+      # sono immutabili e ripetono per costruzione gli stessi inserimenti: non contano come duplicazioni.
       - name: Analizza con SonarQube Cloud
         id: sonar
         if: steps.sonar-auth.outcome == 'success'
@@ -125,11 +128,17 @@ jobs:
             org.sonarsource.scanner.maven:sonar-maven-plugin:5.9.0.7382:sonar \
             "-Dsonar.organization=$SONAR_ORGANIZATION" \
             "-Dsonar.projectKey=$SONAR_PROJECT_KEY" \
-            "-Dsonar.java.jdkHome=$JAVA_HOME"
+            "-Dsonar.java.jdkHome=$JAVA_HOME" \
+            "-Dsonar.sources=pom.xml,src/main/java,src/main/resources" \
+            "-Dsonar.exclusions=src/main/resources/static/js/vendor/**,src/main/resources/static/dati/**" \
+            "-Dsonar.cpd.exclusions=src/main/resources/db/migration/**" \
+            "-Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml"
 
       - name: Riepiloga gli errori di SonarQube Cloud
         if: steps.sonar-auth.outcome == 'failure' || steps.sonar.outcome == 'failure'
-        run: echo "Analisi SonarQube Cloud non completata. Consulta i log degli step Sonar." >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          echo "::warning::Analisi SonarQube Cloud non completata. Consulta i log degli step Sonar."
+          echo "Analisi SonarQube Cloud non completata. Consulta i log degli step Sonar." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Applica il tema PICUS al report di copertura
         if: env.COVERAGE == 'true' && steps.maven.outcome == 'success'
