@@ -207,18 +207,20 @@ class RichiesteControllerTest {
     class ElenchiEDettaglio {
 
         @Test
-        @DisplayName("Ogni OPT vede solo la propria richiesta su /mie e su /api/richieste; il Banco le vede entrambe")
+        @DisplayName("Ogni OPT vede solo la propria richiesta su /mie; il Banco le vede entrambe in coda")
         void elencoECoda() throws Exception {
             UUID propria = idCreato(invia(titolare, corpoInvio(m01, "PERSONA", "napoli", DESCRIZIONE)));
             UUID altrui = idCreato(invia(estranea, corpoInvio(m01, "NUCLEO", "portici", null)));
 
-            for (String percorso : List.of("/api/richieste/mie", "/api/richieste")) {
-                verificaElenco(get(percorso).with(come(titolare, OPT)), propria);
-                verificaElenco(get(percorso).with(come(estranea, OPT)), altrui);
-            }
-            for (String percorso : List.of("/api/richieste/coda", "/api/richieste")) {
-                verificaElenco(get(percorso).with(come(banco, BANCO)), propria, altrui);
-            }
+            verificaElenco(get("/api/richieste/mie").with(come(titolare, OPT)), propria);
+            verificaElenco(get("/api/richieste/mie").with(come(estranea, OPT)), altrui);
+            verificaElenco(get("/api/richieste/coda").with(come(banco, BANCO)), propria, altrui);
+        }
+
+        @Test
+        @DisplayName("L'elenco senza parametri non è più esposto: resta solo la lettura per ids")
+        void elencoSenzaParametriRimosso() throws Exception {
+            mvc.perform(get("/api/richieste").with(come(titolare, OPT))).andExpect(status().isBadRequest());
         }
 
         /** Controlla ID esatti, nell'ordine, con stato Creata e istante uguale a quello salvato. */
