@@ -1,4 +1,4 @@
-# ADR-006 — Ogni trimestre usa la sua versione delle categorie
+# ADR-006: Ogni trimestre usa la sua versione delle categorie
 
 - **Stato** Proposta
 - **Data di registrazione** 2026-12-03
