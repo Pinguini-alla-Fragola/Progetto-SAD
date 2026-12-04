@@ -27,6 +27,16 @@ public interface MisuraRepository {
     Optional<MisuraDiCatalogo> cercaPerAggiornamento(long misuraId);
 
     /**
+     * Rilegge la misura con un lock condiviso ({@code PESSIMISTIC_READ}) che dura fino al termine della
+     * transazione del chiamante: chi la usa per una richiesta o un'offerta resta in contesa con la
+     * disattivazione e la modifica della misura.
+     *
+     * @param misuraId identificativo stabile della misura
+     * @return misura aggiornata sotto lock, oppure vuoto se assente
+     */
+    Optional<MisuraDiCatalogo> bloccaInLettura(long misuraId);
+
+    /**
      * Verifica in modo case-insensitive se esiste già una misura con il codice indicato.
      *
      * @param codice codice normalizzato da verificare

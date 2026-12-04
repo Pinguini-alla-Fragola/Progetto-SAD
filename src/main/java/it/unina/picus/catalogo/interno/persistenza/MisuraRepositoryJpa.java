@@ -61,6 +61,16 @@ public class MisuraRepositoryJpa implements MisuraRepository {
     }
 
     @Override
+    public Optional<MisuraDiCatalogo> bloccaInLettura(long misuraId) {
+        MisuraJpa entita = entityManager.find(MisuraJpa.class, misuraId, LockModeType.PESSIMISTIC_READ);
+        if (entita == null) {
+            return Optional.empty();
+        }
+        entityManager.refresh(entita, LockModeType.PESSIMISTIC_READ);
+        return Optional.of(entita.aDominio());
+    }
+
+    @Override
     public boolean esisteCodice(String codice) {
         return esisteCodiceEscludendo(codice, null);
     }
