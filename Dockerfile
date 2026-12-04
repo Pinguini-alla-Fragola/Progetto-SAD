@@ -2,8 +2,10 @@ FROM eclipse-temurin:25-jdk@sha256:eb239215d8ac266fa3bee3a79b24274dcfb53ce7e762d
 WORKDIR /build
 COPY .mvn .mvn
 COPY mvnw pom.xml ./
+# Dipendenze in un layer a parte: si riscaricano solo quando cambiano pom.xml o il wrapper, non a ogni modifica del codice.
+RUN sed -i 's/\r$//' mvnw && bash ./mvnw --batch-mode --no-transfer-progress dependency:go-offline
 COPY src src
-RUN sed -i 's/\r$//' mvnw && bash ./mvnw --batch-mode --no-transfer-progress -DskipTests package
+RUN bash ./mvnw --batch-mode --no-transfer-progress -DskipTests package
 
 FROM eclipse-temurin:25-jre@sha256:9d77fb5aea608a432ba5d27f56955e785b8f7f2f646672f702d1c662d4de556c
 WORKDIR /app
