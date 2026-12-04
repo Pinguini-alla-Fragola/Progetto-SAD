@@ -136,10 +136,14 @@ jobs:
 
           # Allegati e checksum devono venire dalla stessa build. Lo stato `uploaded` dice solo che un
           # caricamento è finito: il confronto usa il digest SHA-256 che GitHub calcola su ogni allegato.
-          # Un allegato mancante o senza digest conta come diverso.
+          # Un allegato mancante o senza digest conta come diverso. L'elenco degli allegati vale solo se
+          # tutte le pagine sono state lette e sono valide.
           release_id="$(gh release view "$RELEASE_TAG" --json databaseId --jq '.databaseId')"
           allegati_remoti() {
-            gh api "repos/{owner}/{repo}/releases/$release_id/assets?per_page=100"
+            local pagine
+            pagine="$(gh api --paginate --slurp "repos/{owner}/{repo}/releases/$release_id/assets?per_page=100")" || return 1
+            jq -e 'type == "array" and all(.[]; type == "array" and all(.[]; type == "object"))' <<< "$pagine" > /dev/null || return 1
+            jq -c 'add // []' <<< "$pagine"
           }
           allegati_coerenti() {
             local remoti file atteso trovato
@@ -164,7 +168,7 @@ jobs:
             return 1
           }
           leggi_allegati() {
-            if ! remoti="$(allegati_remoti)" || ! jq -e 'type == "array" and all(.[]; type == "object")' <<< "$remoti" > /dev/null; then
+            if ! remoti="$(allegati_remoti)"; then
               echo "::error::Elenco degli allegati della bozza non leggibile: $1"
               return 1
             fi
