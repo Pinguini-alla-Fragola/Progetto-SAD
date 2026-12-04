@@ -5,6 +5,7 @@ import it.unina.picus.richieste.interno.dominio.RichiestaDiMisura;
 import it.unina.picus.richieste.interno.dominio.RichiestaRepository;
 import it.unina.picus.richieste.interno.dominio.StatiPratica;
 import it.unina.picus.richieste.interno.dominio.StatoPratica;
+import it.unina.picus.shared.LetturaConLock;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import org.springframework.stereotype.Repository;
@@ -36,6 +37,7 @@ public class RichiestaRepositoryJpa implements RichiestaRepository {
         if (erogatoreId == null) {
             return List.of();
         }
+        var giaCaricate = LetturaConLock.gestite(entityManager, RichiestaJpa.class);
         var entita = entityManager.createQuery("""
                 select r from RichiestaJpa r
                 where r.erogatoreId = :erogatore
@@ -46,7 +48,8 @@ public class RichiestaRepositoryJpa implements RichiestaRepository {
                 .setParameter("stati", ANNULLABILI_PER_REVOCA)
                 .setLockMode(LockModeType.PESSIMISTIC_WRITE)
                 .getResultList();
-        entita.forEach(r -> entityManager.refresh(r, LockModeType.PESSIMISTIC_WRITE));
+        entita.stream().filter(r -> giaCaricate.contains(r.getId()))
+                .forEach(r -> entityManager.refresh(r, LockModeType.PESSIMISTIC_WRITE));
         return entita.stream().map(RichiestaJpa::aDominio).toList();
     }
     @Override
@@ -99,12 +102,8 @@ public class RichiestaRepositoryJpa implements RichiestaRepository {
 
     @Override
     public Optional<RichiestaDiMisura> cercaPerAggiornamento(UUID id) {
-        var entita = entityManager.find(RichiestaJpa.class, id, LockModeType.PESSIMISTIC_WRITE);
-        if (entita == null) {
-            return Optional.empty();
-        }
-        entityManager.refresh(entita, LockModeType.PESSIMISTIC_WRITE);
-        return Optional.of(entita.aDominio());
+        return LetturaConLock.blocca(entityManager, RichiestaJpa.class, id, LockModeType.PESSIMISTIC_WRITE)
+                .map(RichiestaJpa::aDominio);
     }
 
     @Override
@@ -113,12 +112,9 @@ public class RichiestaRepositoryJpa implements RichiestaRepository {
         if (entita == null || !entityManager.getLockMode(entita).equals(LockModeType.PESSIMISTIC_WRITE)) {
             throw new IllegalStateException("Aggiornamento senza lock della richiesta");
         }
-        // Lo stato si rilegge dalla riga bloccata, non dall'entità: una transizione già salvata nella
-        // stessa transazione o calcolata da una lettura precedente al lock non passa.
-        var salvato = entityManager.createQuery(
-                "select r.stato from RichiestaJpa r where r.id = :id", StatoRichiesta.class)
-                .setParameter("id", richiesta.id()).getSingleResult();
-        if (salvato != statoAtteso) {
+        // Sotto lock l'entità riflette la riga bloccata e le modifiche della transazione: una
+        // transizione già salvata o calcolata da una lettura precedente al lock non passa.
+        if (entita.getStato() != statoAtteso) {
             return false;
         }
         entita.aggiorna(richiesta);

@@ -2,6 +2,7 @@ package it.unina.picus.catalogo.interno.persistenza;
 
 import it.unina.picus.catalogo.api.CatalogoApi.OffertaOpt;
 import it.unina.picus.catalogo.interno.dominio.OffertaTerritoriale;
+import it.unina.picus.shared.LetturaConLock;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import jakarta.persistence.Tuple;
@@ -83,13 +84,9 @@ class OffertaTerritorialeJpa implements OffertaTerritoriale {
 
     @Override
     public boolean bloccaOfferta(UUID optId, long misuraId) {
-        var offerta = entityManager.find(OffertaOptJpa.class, new OffertaOptJpa.Chiave(optId, misuraId),
-                LockModeType.PESSIMISTIC_READ);
-        if (offerta == null) {
-            return false;
-        }
-        entityManager.refresh(offerta, LockModeType.PESSIMISTIC_READ);
-        return offerta.attiva();
+        return LetturaConLock.blocca(entityManager, OffertaOptJpa.class, new OffertaOptJpa.Chiave(optId, misuraId),
+                        LockModeType.PESSIMISTIC_READ)
+                .map(OffertaOptJpa::attiva).orElse(false);
     }
 
     @Override

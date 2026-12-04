@@ -2,6 +2,7 @@ package it.unina.picus.catalogo.interno.persistenza;
 
 import it.unina.picus.catalogo.interno.dominio.MisuraDiCatalogo;
 import it.unina.picus.catalogo.interno.dominio.MisuraRepository;
+import it.unina.picus.shared.LetturaConLock;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import jakarta.persistence.PersistenceException;
@@ -51,23 +52,14 @@ public class MisuraRepositoryJpa implements MisuraRepository {
         if (misuraId <= 0) {
             return Optional.empty();
         }
-        MisuraJpa entita = entityManager.find(MisuraJpa.class, misuraId, LockModeType.PESSIMISTIC_WRITE);
-        if (entita == null) {
-            return Optional.empty();
-        }
-        // Se l'entità era già gestita, il lock non ricarica necessariamente i suoi attributi.
-        entityManager.refresh(entita, LockModeType.PESSIMISTIC_WRITE);
-        return Optional.of(entita.aDominio());
+        return LetturaConLock.blocca(entityManager, MisuraJpa.class, misuraId, LockModeType.PESSIMISTIC_WRITE)
+                .map(MisuraJpa::aDominio);
     }
 
     @Override
     public Optional<MisuraDiCatalogo> bloccaInLettura(long misuraId) {
-        MisuraJpa entita = entityManager.find(MisuraJpa.class, misuraId, LockModeType.PESSIMISTIC_READ);
-        if (entita == null) {
-            return Optional.empty();
-        }
-        entityManager.refresh(entita, LockModeType.PESSIMISTIC_READ);
-        return Optional.of(entita.aDominio());
+        return LetturaConLock.blocca(entityManager, MisuraJpa.class, misuraId, LockModeType.PESSIMISTIC_READ)
+                .map(MisuraJpa::aDominio);
     }
 
     @Override
