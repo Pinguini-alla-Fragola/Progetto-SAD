@@ -1,7 +1,7 @@
 package it.unina.picus.comunicazioni.interno.applicazione;
 
+import it.unina.picus.comunicazioni.interno.dominio.ArchivioComunicazioni;
 import it.unina.picus.comunicazioni.interno.dominio.RegoleAccessoComunicazione;
-import it.unina.picus.comunicazioni.interno.dominio.RiscontroRicezioneRepository;
 import it.unina.picus.shared.AccessoNegatoException;
 import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
 import org.springframework.context.annotation.Profile;
@@ -18,17 +18,17 @@ import java.util.UUID;
 @Profile("!skeleton")
 public class ServizioConfermaRicezione {
 
-    private final RiscontroRicezioneRepository riscontri;
+    private final ArchivioComunicazioni archivio;
     private final Clock clock;
 
     /**
      * Collega il caso d'uso all'archivio dei destinatari e all'orologio dell'applicazione.
      *
-     * @param riscontri archivio dei destinatari effettivi e dei loro riscontri
+     * @param archivio archivio delle comunicazioni, dei destinatari effettivi e dei loro riscontri
      * @param clock orologio usato per datare il primo riscontro
      */
-    public ServizioConfermaRicezione(RiscontroRicezioneRepository riscontri, Clock clock) {
-        this.riscontri = riscontri;
+    public ServizioConfermaRicezione(ArchivioComunicazioni archivio, Clock clock) {
+        this.archivio = archivio;
         this.clock = clock;
     }
 
@@ -48,7 +48,7 @@ public class ServizioConfermaRicezione {
         RegoleAccessoComunicazione.verificaPossibileDestinatario(attore);
         Objects.requireNonNull(comunicazioneId, "comunicazioneId");
 
-        return riscontri.registraPrimaConferma(comunicazioneId, attore.accountId(), clock.instant())
+        return archivio.registraPrimaConferma(comunicazioneId, attore.accountId(), clock.instant())
                 .orElseThrow(() -> new AccessoNegatoException("Conferma riservata ai destinatari"));
     }
 }

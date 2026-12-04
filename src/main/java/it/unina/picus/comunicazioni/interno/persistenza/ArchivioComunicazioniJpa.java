@@ -12,6 +12,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import it.unina.picus.comunicazioni.interno.dominio.ArchivioComunicazioni;
@@ -55,6 +56,45 @@ class ArchivioComunicazioniJpa implements ArchivioComunicazioni {
         for (NuovoAllegato allegato : comunicazione.allegati()) {
             entityManager.persist(new AllegatoComunicazioneJpa(allegato.id(), comunicazione.id(),
                     allegato.nomeFile(), allegato.tipo().tipoMime(), allegato.contenuto()));
+        }
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>A isolamento {@code READ COMMITTED} un aggiornamento concorrente rilegge la condizione dopo il commit di
+     * chi ha scritto per primo. La lettura successiva restituisce il valore salvato con la precisione del database,
+     * anche per la prima conferma, e un destinatario già caricato nella stessa transazione viene riletto.
+     */
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<Instant> registraPrimaConferma(UUID comunicazioneId, UUID destinatarioId, Instant istante) {
+        entityManager.createQuery("""
+                update DestinatarioComunicazioneJpa d set d.confermataIl = :istante
+                where d.id.comunicazioneId = :comunicazione and d.id.destinatarioId = :destinatario
+                  and d.confermataIl is null
+                """)
+                .setParameter("istante", istante)
+                .setParameter("comunicazione", comunicazioneId)
+                .setParameter("destinatario", destinatarioId)
+                .executeUpdate();
+        Optional<Instant> confermata = entityManager.createQuery("""
+                select d.confermataIl from DestinatarioComunicazioneJpa d
+                where d.id.comunicazioneId = :comunicazione and d.id.destinatarioId = :destinatario
+                """, Instant.class)
+                .setParameter("comunicazione", comunicazioneId)
+                .setParameter("destinatario", destinatarioId)
+                .getResultStream()
+                .findFirst();
+        rileggiSeCaricato(new DestinatarioComunicazioneJpa.Chiave(comunicazioneId, destinatarioId));
+        return confermata;
+    }
+
+    /** L'aggiornamento non passa dal contesto di persistenza: un destinatario già caricato va riletto. */
+    private void rileggiSeCaricato(DestinatarioComunicazioneJpa.Chiave chiave) {
+        DestinatarioComunicazioneJpa riferimento = entityManager.getReference(DestinatarioComunicazioneJpa.class, chiave);
+        if (entityManager.getEntityManagerFactory().getPersistenceUnitUtil().isLoaded(riferimento)) {
+            entityManager.refresh(riferimento);
         }
     }
 
