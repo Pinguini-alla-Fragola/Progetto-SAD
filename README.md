@@ -51,7 +51,8 @@ Il team usa Scrum e segue le storie, le attività e il loro avanzamento nel
 
 ## Build e test
 
-Per compilare PICUS ed eseguire i test, installa Java 25 e avvia Docker.
+Per compilare PICUS ed eseguire i test, installa Java 25 e avvia Docker:
+con un JDK diverso la build si ferma subito.
 Poi apri il terminale nella cartella del progetto ed esegui il comando.
 
 ```bash
@@ -81,18 +82,31 @@ tema dei Javadoc.
 
 ## Avvio locale
 
-Copia [`.env.example`](.env.example) in `.env` e imposta le due password
-`PICUS_DB_PASSWORD` e `PICUS_DEMO_PASSWORD`. Controlla i prerequisiti,
-la configurazione Compose e la disponibilità della porta 8080 con Python 3.
+Copia [`.env.example`](.env.example) in `.env` e imposta la password del
+database `PICUS_DB_PASSWORD`. Controlla i prerequisiti, la configurazione
+Compose e la disponibilità della porta 8080 con Python 3.
 
 ```console
 python scripts/doctor.py
 ```
 
-Dalla cartella del progetto avvia PICUS con Docker Compose.
+Dalla cartella del progetto avvia PICUS con Docker Compose. È lo stack di
+esercizio: non crea account di prova.
 
 ```bash
 docker compose up --build
+```
+
+Le altre variabili di `.env.example` sono facoltative; il commento accanto a
+ciascuna spiega quando serve.
+
+### Demo con account di prova
+
+Imposta in `.env` anche `PICUS_DEMO_PASSWORD` e aggiungi il file
+`docker-compose.demo.yml`, che attiva il profilo `demo`.
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.demo.yml up --build
 ```
 
 Apri <http://localhost:8080> e accedi con `banco@picus.test` e la password
@@ -100,16 +114,11 @@ che hai impostato in `PICUS_DEMO_PASSWORD`.
 
 ### Demo del coordinamento
 
-Con Docker avviato, `.env` configurato e porta 8080 libera, lancia la demo
-dalla radice del repository. Il comando avvia PICUS in un progetto Compose
-dedicato e carica i dati sintetici per il percorso dalla richiesta all'accordo.
-
-```console
-python scripts/demo_coordinamento.py
-```
-
-Per provare le email di attivazione e recupero password, avvia la variante
-con Mailpit e apri la casella su <http://localhost:8025>.
+Con Docker avviato, le due password in `.env` e porta 8080 libera, lancia la
+demo dalla radice del repository. Il comando avvia PICUS con gli account di
+prova e Mailpit in un progetto Compose dedicato, poi carica i dati sintetici
+per il percorso dalla richiesta all'accordo. Le email di attivazione e
+recupero password arrivano nella casella su <http://localhost:8025>.
 
 ```console
 python scripts/demo_coordinamento.py --mailpit
