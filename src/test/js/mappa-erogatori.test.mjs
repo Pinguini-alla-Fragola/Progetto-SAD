@@ -148,7 +148,7 @@ function creaDomDettaglio(t, { comuneCodice = '061005', comuneIstat = '061005', 
     };
 
     const pagina = reg('contenuto', 'main');
-    pagina.dataset = { richiestaId: 'rich-1', stato: 'PRESA_IN_CARICO', banco: 'true', misura: 'M01', opt: 'OPT' };
+    pagina.dataset = { richiestaId: 'rich-1', stato: 'PRESA_IN_CARICO', azioni: 'INTERPELLA RIFIUTA ANNULLA', banco: 'true', misura: 'M01', opt: 'OPT' };
     reg('coordinamento-azioni', 'div');
     reg('coordinamento-esito', 'p');
     reg('rifiuta-richiesta', 'button', { disabled: false });
