@@ -1,7 +1,6 @@
 package it.unina.picus.utenze.interno.applicazione;
 
 import java.util.Objects;
-import java.util.Optional;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -78,13 +77,13 @@ class PrimoAccountBanco implements ApplicationRunner {
         if (indirizzo == null || !FormatoEmail.haFormatoBase(indirizzo)) {
             throw new IllegalStateException(VARIABILE + " non contiene un indirizzo email valido.");
         }
-        Optional<DatiInvioAttivazione> link = transazione.execute(stato -> creaSeManca(indirizzo));
-        if (link == null || link.isEmpty()) {
+        DatiInvioAttivazione link = transazione.execute(stato -> creaSeManca(indirizzo));
+        if (link == null) {
             LOG.info("Esiste già un account Banco: {} non crea nulla e si può togliere dalla configurazione.",
                     VARIABILE);
             return false;
         }
-        switch (consegna.consegna(link.get())) {
+        switch (consegna.consegna(link)) {
             case INVIATO -> LOG.info("Primo account Banco creato: il link di attivazione è stato inviato per email.");
             case SIMULATO -> LOG.warn("Primo account Banco creato, ma la posta non è configurata e il link non è "
                     + "partito: imposta PICUS_MAIL_HOST e chiedi un nuovo link dalla pagina di attivazione.");
@@ -94,14 +93,15 @@ class PrimoAccountBanco implements ApplicationRunner {
         return true;
     }
 
-    private Optional<DatiInvioAttivazione> creaSeManca(String email) {
+    /** @return il link da consegnare, oppure {@code null} se un Banco esiste già */
+    private DatiInvioAttivazione creaSeManca(String email) {
         if (!accounts.findByRuolo(RuoloUtente.BANCO.name()).isEmpty()) {
-            return Optional.empty();
+            return null;
         }
         if (accounts.existsByEmailIgnoreCase(email)) {
             throw new IllegalStateException(VARIABILE + " appartiene già a un account di un altro ruolo.");
         }
         AccountJpa banco = accounts.saveAndFlush(AccountJpa.inAttesaDiAttivazione(email, NOME, RuoloUtente.BANCO));
-        return Optional.of(attivazione.preparaTokenAttivazione(banco));
+        return attivazione.preparaTokenAttivazione(banco);
     }
 }
