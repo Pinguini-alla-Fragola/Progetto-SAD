@@ -25,6 +25,9 @@ services:
     environment:
       PICUS_DB_URL: jdbc:postgresql://picus-db:5432/picus
       PICUS_DB_PASSWORD: "${PICUS_DB_PASSWORD:?Imposta PICUS_DB_PASSWORD nel file .env}"
+      # La porta è pubblicata solo su 127.0.0.1, quindi le richieste arrivano dal reverse proxy locale: indirizzo del
+      # client e HTTPS si leggono dalle sue intestazioni, altrimenti tutti i client condividono il limite per IP.
+      PICUS_FORWARD_HEADERS: "${PICUS_FORWARD_HEADERS:-native}"
       # Senza valore: Compose passa quello del file .env, se c'è; altrimenti vale il predefinito di application.yml.
       # Variabili email opzionali: se PICUS_MAIL_HOST è vuoto i link non partono e restano solo nel log
       PICUS_MAIL_HOST:
@@ -33,7 +36,6 @@ services:
       PICUS_MAIL_PASSWORD:
       PICUS_MAIL_FROM:
       PICUS_APP_BASE_URL:
-      PICUS_FORWARD_HEADERS:
       PICUS_COOKIE_SECURE:
       PICUS_LOCALIZZAZIONE_USER_AGENT:
       PICUS_LOCALIZZAZIONE_URL:

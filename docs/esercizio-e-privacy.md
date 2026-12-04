@@ -61,7 +61,9 @@ Il limite per IP usa l'indirizzo del client visto dall'applicazione.
 
 ## Reverse proxy
 
-Dietro un reverse proxy impostare `PICUS_FORWARD_HEADERS=native`. Tomcat
+Dietro un reverse proxy impostare `PICUS_FORWARD_HEADERS=native`; con Docker
+Compose è già il valore predefinito, perché il compose pubblica la porta solo
+su 127.0.0.1 e le richieste arrivano dal proxy locale. Tomcat
 ricava l'indirizzo del client da `X-Forwarded-For` e il protocollo da
 `X-Forwarded-Proto`: così i limiti per IP distinguono i client e, con HTTPS
 sul proxy, l'applicazione invia l'header HSTS. Senza questa impostazione
