@@ -225,8 +225,10 @@ quindi genera `PICUS.jar` solo se build e test riescono, e allega il PDF di
 progetto e `SHA256SUMS` con i checksum dei due file. La bozza contiene le
 [note di rilascio generate](release.yml) e il riepilogo della run contiene
 il link per aprirla. Si può ripetere l'esecuzione per completare la bozza:
-se manca anche un solo allegato, i tre file vengono sostituiti insieme, così
-i checksum restano coerenti con il JAR.
+se un allegato manca o il suo digest SHA-256 su GitHub non corrisponde alla
+build, il workflow toglie `SHA256SUMS`, ricarica JAR e PDF, ne verifica i
+digest e solo allora pubblica di nuovo `SHA256SUMS`, così i checksum restano
+coerenti con il JAR.
 
 ## Burndown: perimetro e aggiornamento
 
