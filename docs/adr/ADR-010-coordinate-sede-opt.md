@@ -1,4 +1,4 @@
-# ADR-010 — Calcolare le coordinate quando l’OPT salva la sede
+# ADR-010: Calcolare le coordinate quando l’OPT salva la sede
 
 - **Stato** Proposta
 - **Data di registrazione** 2026-12-03
