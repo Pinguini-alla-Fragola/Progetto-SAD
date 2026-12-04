@@ -2,6 +2,7 @@ package it.unina.picus.shared;
 
 import java.util.function.Supplier;
 
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -12,6 +13,7 @@ import org.springframework.security.authentication.LockedException;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.annotation.web.configurers.AuthorizeHttpRequestsConfigurer;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -38,8 +40,9 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 /**
- * Configurazione tecnica della sicurezza web. Non importa nulla dai moduli applicativi:
- * il bean AuthenticationProvider (modulo utenze) viene individuato da Spring Security da solo.
+ * Configurazione tecnica della sicurezza web. Non importa nulla dai moduli applicativi e non ne conosce gli URL:
+ * il bean AuthenticationProvider (modulo utenze) viene individuato da Spring Security da solo e i ruoli richiesti dai
+ * percorsi di ogni modulo arrivano dalle sue {@link RegoleHttpModulo}.
  */
 @Configuration
 @EnableWebSecurity
@@ -110,70 +113,22 @@ class SecurityConfig {
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, ControlloSessione controlloSessione,
-                                            JsonMapper json) throws Exception {
+                                            JsonMapper json, ObjectProvider<RegoleHttpModulo> moduli) throws Exception {
         http
                 // subito dopo il caricamento della sessione: prima di CSRF e dei permessi di ruolo
                 .addFilterAfter(controlloSessione, SecurityContextHolderFilter.class)
                 .sessionManagement(Customizer.withDefaults())
                 .csrf(csrf -> csrf.csrfTokenRequestHandler(new TokenCsrfDaIntestazioneNeiMultipart()))
                 .with(new LoginJsonConfigurer(json), Customizer.withDefaults())
-                .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.GET, "/api/auth/csrf", "/recupera", "/attiva").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/dati/modello-opt.csv").permitAll()
-                        // Stato di salute per l'healthcheck di Docker: solo UP/DOWN, senza dettagli (application.yml).
-                        .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/auth/login", "/attiva", "/api/auth/attiva/**", "/api/auth/recupera",
-                                "/api/auth/recupera/verifica", "/api/auth/recupera/conferma").permitAll()
-                        .requestMatchers("/login", "/error", "/css/**", "/js/**", "/img/**", "/fonts/**", "/favicon.ico").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/opt", "/api/opt/*/revoca", "/api/opt/*/reinvia-invito", "/api/operatori/*/revoca",
-                                "/api/operatori/*/reinvia-invito").hasRole("BANCO")
-                        .requestMatchers(HttpMethod.POST, "/api/richieste").hasRole("OPT")
-                        .requestMatchers(HttpMethod.GET, "/api/richieste/mie").hasRole("OPT")
-                        .requestMatchers(HttpMethod.POST, "/api/opt/importazioni").hasRole("BANCO")
-                        .requestMatchers(HttpMethod.GET, "/api/contatti-disponibilita", "/api/contatti-disponibilita/*")
-                                .hasAnyRole("OPT", "OPERATORE")
-                        .requestMatchers(HttpMethod.POST, "/api/contatti-disponibilita/*/risposta").hasAnyRole("OPT", "OPERATORE")
-                        .requestMatchers(HttpMethod.POST, "/api/richieste/*/presa-in-carico",
-                                "/api/richieste/*/contatti", "/api/contatti-disponibilita/*/assegnazione",
-                                "/api/richieste/*/conferma", "/api/richieste/*/rifiuta").hasRole("BANCO")
-                        .requestMatchers(HttpMethod.GET, "/api/richieste/coda", "/api/richieste/*/candidati",
-                                "/api/richieste/*/contatti", "/api/richieste/*/contatti/*").hasRole("BANCO")
-                        // Monitoraggio conteggi trimestrali OPT (#43)
-                        .requestMatchers(HttpMethod.POST, "/api/monitoraggio/conteggi-opt").hasRole("OPT")
-                        .requestMatchers(HttpMethod.GET, "/api/monitoraggio/conteggi-opt").hasAnyRole("OPT", "BANCO")
-                        .requestMatchers(HttpMethod.GET, "/api/monitoraggio/categorie").hasAnyRole("OPT", "BANCO")
-                        .requestMatchers(HttpMethod.POST, "/api/utenze/operatori").hasRole("BANCO")
-                        .requestMatchers("/api/utenze/rubrica").hasRole("BANCO")
-                        // Sede e foto dell'OPT per la mappa degli erogatori
-                        .requestMatchers("/api/opt/profilo/**").hasRole("OPT")
-                        .requestMatchers(HttpMethod.GET, "/api/erogatori/opt/posizioni").hasRole("BANCO")
-                        .requestMatchers(HttpMethod.GET, "/api/erogatori/opt/*/foto").hasAnyRole("OPT", "BANCO")
-                        .requestMatchers(HttpMethod.GET, "/api/catalogo/offerte-opt/*").hasAnyRole("OPT", "BANCO")
-                        .requestMatchers(HttpMethod.HEAD, "/api/catalogo/offerte-opt/*").hasAnyRole("OPT", "BANCO")
-                        .requestMatchers("/api/catalogo/offerte-opt/misure/*").hasRole("OPT")
-                        .requestMatchers(HttpMethod.GET, "/api/catalogo/misure/tutte").hasRole("BANCO")
-                        .requestMatchers(HttpMethod.POST, "/api/catalogo/misure",
-                                "/api/catalogo/misure/*/disattivazione").hasRole("BANCO")
-                        .requestMatchers(HttpMethod.PUT, "/api/catalogo/misure/*").hasRole("BANCO")
-                        // Comunicazioni: il ruolo si controlla prima di leggere il modulo, allegati compresi.
-                        .requestMatchers(HttpMethod.POST, "/api/comunicazioni").hasRole("BANCO")
-                        .requestMatchers(HttpMethod.GET, "/api/comunicazioni/inviate",
-                                "/api/comunicazioni/destinatari",
-                                "/api/comunicazioni/*/riscontri").hasRole("BANCO")
-                        .requestMatchers(HttpMethod.GET, "/api/comunicazioni/ricevute").hasAnyRole("OPT", "OPERATORE")
-                        // ogni ruolo vede solo la propria area
-                        .requestMatchers("/banco/**").hasRole("BANCO")
-                        .requestMatchers("/opt/**").hasRole("OPT")
-                        .requestMatchers("/operatore/**").hasRole("OPERATORE")
-                        .requestMatchers("/api/monitoraggio/schede-operatore",
-                                "/api/monitoraggio/schede-operatore/modulo",
-                                "/api/monitoraggio/schede-operatore/mie").hasRole("OPERATORE")
-                        .requestMatchers("/api/monitoraggio/configurazione-opt").hasRole("BANCO")
-                        .requestMatchers("/api/monitoraggio/tracciati/**").hasRole("BANCO")
-                        .requestMatchers("/api/monitoraggio/schede-operatore/ricevute",
-                                "/api/monitoraggio/schede-operatore/ricevute/riepilogo").hasRole("BANCO")
-                        .requestMatchers("/api/monitoraggio/schede-operatore/*").hasAnyRole("BANCO", "OPERATORE")
-                        .anyRequest().authenticated())
+                .authorizeHttpRequests(auth -> {
+                    regoleComuni(auth);
+                    moduli.orderedStream().forEach(modulo -> modulo.applica(auth));
+                    // ogni ruolo vede solo la propria area
+                    auth.requestMatchers("/banco/**").hasRole("BANCO")
+                            .requestMatchers("/opt/**").hasRole("OPT")
+                            .requestMatchers("/operatore/**").hasRole("OPERATORE")
+                            .anyRequest().authenticated();
+                })
                 .exceptionHandling(eccezioni -> eccezioni
                         .authenticationEntryPoint(NON_AUTENTICATO)
                         .accessDeniedHandler(ACCESSO_NEGATO))
@@ -203,6 +158,16 @@ class SecurityConfig {
                         .crossOriginOpenerPolicy(coop -> coop.policy(CrossOriginOpenerPolicy.SAME_ORIGIN)));
         // CSRF attivo di default, session fixation: la sessione viene rigenerata dopo il login.
         return http.build();
+    }
+
+    /** Login, risorse statiche e stato di salute: percorsi tecnici che non appartengono a nessun modulo. */
+    private static void regoleComuni(
+            AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry auth) {
+        // Stato di salute per l'healthcheck di Docker: solo UP/DOWN, senza dettagli (application.yml).
+        auth.requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
+                .requestMatchers("/login", "/error", "/css/**", "/js/**", "/img/**", "/fonts/**", "/favicon.ico")
+                .permitAll();
     }
 
     @Bean
