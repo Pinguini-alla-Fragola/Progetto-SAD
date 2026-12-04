@@ -1,4 +1,4 @@
-# ADR-001 — Un’unica applicazione con moduli separati
+# ADR-001: Un’unica applicazione con moduli separati
 
 - **Stato** Accettata
 - **Data** 2026-11-07
