@@ -63,8 +63,8 @@ class VerificaRiferimentiCatalogo implements RiferimentiCatalogo {
     }
 
     @Override
-    public Set<String> cercaComuniPerNome(String testo) {
-        return catalogo.cercaComuniPerNome(testo);
+    public Set<String> cercaComuniPerNome(String parola) {
+        return catalogo.cercaComuniPerNome(parola);
     }
 
     @Override

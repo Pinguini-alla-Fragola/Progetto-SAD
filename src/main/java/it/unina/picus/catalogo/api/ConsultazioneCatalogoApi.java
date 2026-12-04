@@ -40,19 +40,19 @@ public interface ConsultazioneCatalogoApi {
     Optional<Comune> cercaComune(String codice);
 
     /**
-     * Cerca le misure, anche non più attive, il cui nome contiene il testo indicato, senza distinguere le maiuscole:
-     * serve agli elenchi degli altri moduli che registrano solo l'identificativo della misura.
-     * @param testo testo da cercare, non vuoto
+     * Cerca le misure, anche non più attive, il cui nome contiene la parola indicata, senza distinguere maiuscole e
+     * accenti: serve agli elenchi degli altri moduli che registrano solo l'identificativo della misura.
+     * @param parola una parola del testo cercato, non vuota
      * @return identificativi delle misure trovate, eventualmente nessuno
      */
-    Set<Long> cercaMisurePerNome(String testo);
+    Set<Long> cercaMisurePerNome(String parola);
 
     /**
-     * Cerca i comuni il cui nome contiene il testo indicato, senza distinguere le maiuscole.
-     * @param testo testo da cercare, non vuoto
+     * Cerca i comuni il cui nome contiene la parola indicata, senza distinguere maiuscole e accenti.
+     * @param parola una parola del testo cercato, non vuota
      * @return codici dei comuni trovati, eventualmente nessuno
      */
-    Set<String> cercaComuniPerNome(String testo);
+    Set<String> cercaComuniPerNome(String parola);
 
     /**
      * Risolve in blocco più riferimenti di misura, anche non più attive, per comporre elenchi senza una lettura

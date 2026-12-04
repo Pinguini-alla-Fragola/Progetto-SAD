@@ -12,13 +12,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-import it.unina.picus.shared.RicercaTestuale;
 import it.unina.picus.utenze.api.NomiAccountApi;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi;
 import it.unina.picus.utenze.interno.persistenza.AccountJpa;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository.NomeAccount;
+import it.unina.picus.utenze.interno.persistenza.ElencoAccountJpa;
 import it.unina.picus.utenze.interno.persistenza.OperatoreMisuraJpa;
 import it.unina.picus.utenze.interno.persistenza.ProfiloOperatoreJpa;
 import it.unina.picus.utenze.interno.persistenza.ProfiloOperatoreRepository;
@@ -39,13 +39,15 @@ class UtenzeService implements UtenzeApi, NomiAccountApi {
     private final ProfiloOptRepository profiliOpt;
     private final ProfiloOperatoreRepository profiliOperatore;
     private final EntityManager em;
+    private final ElencoAccountJpa elenco;
 
     UtenzeService(AccountRepository accounts, ProfiloOptRepository profiliOpt,
-                  ProfiloOperatoreRepository profiliOperatore, EntityManager em) {
+                  ProfiloOperatoreRepository profiliOperatore, EntityManager em, ElencoAccountJpa elenco) {
         this.accounts = accounts;
         this.profiliOpt = profiliOpt;
         this.profiliOperatore = profiliOperatore;
         this.em = em;
+        this.elenco = elenco;
     }
 
     /** {@inheritDoc} */
@@ -59,8 +61,8 @@ class UtenzeService implements UtenzeApi, NomiAccountApi {
     }
 
     @Override
-    public Set<UUID> cercaPerNome(String testo, RuoloUtente ruolo) {
-        return new LinkedHashSet<>(accounts.findIdByRuoloAndNomeLike(RicercaTestuale.modello(testo), ruolo));
+    public Set<UUID> cercaPerNome(String parola, RuoloUtente ruolo) {
+        return new LinkedHashSet<>(elenco.idPerNome(parola, ruolo));
     }
 
     @Override

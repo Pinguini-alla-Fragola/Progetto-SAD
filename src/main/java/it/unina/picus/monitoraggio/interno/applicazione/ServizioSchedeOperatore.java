@@ -10,6 +10,7 @@ import it.unina.picus.monitoraggio.interno.dominio.ConfigurazioneTrimestreAssent
 import it.unina.picus.monitoraggio.interno.dominio.DatiSchedaNonValidiException;
 import it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoScheda;
 import it.unina.picus.monitoraggio.interno.dominio.RicercaSchede;
+import it.unina.picus.monitoraggio.interno.dominio.RicercaSchede.ParolaScheda;
 import it.unina.picus.monitoraggio.interno.dominio.StatoVersioneCategorie;
 import it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio;
 import it.unina.picus.monitoraggio.interno.dominio.TracciatoSchedaOperatore;
@@ -18,6 +19,7 @@ import it.unina.picus.monitoraggio.interno.dominio.VersioniProvvisorie;
 import it.unina.picus.monitoraggio.interno.dominio.VoceCategoriaVersione;
 import it.unina.picus.shared.Pagina;
 import it.unina.picus.shared.Paginazione;
+import it.unina.picus.shared.RicercaTestuale;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.NomiAccountApi;
 import it.unina.picus.utenze.api.RuoloUtente;
@@ -182,7 +184,8 @@ public class ServizioSchedeOperatore implements MonitoraggioApi {
      *
      * @param attore identità verificata del Banco
      * @param trimestre periodo da consultare
-     * @param testo testo cercato nel nome dell'operatore o nell'identificativo della scheda; vuoto per non filtrare
+     * @param testo parole cercate nel nome o nell'identificativo dell'operatore e nell'identificativo o nel periodo
+     *        della scheda; vuoto per non filtrare
      * @param pagina pagina da leggere
      * @return pagina delle schede ricevute, eventualmente vuota
      * @throws SecurityException se l'attore non è il Banco
@@ -194,9 +197,9 @@ public class ServizioSchedeOperatore implements MonitoraggioApi {
         if (trimestre == null) {
             throw new DatiSchedaNonValidiException(Map.of("trimestre", "Il periodo è obbligatorio"));
         }
-        String cercato = testo == null ? "" : testo.strip();
-        RicercaSchede ricerca = new RicercaSchede(null, cercato,
-                cercato.isEmpty() ? null : nomiAccount.cercaPerNome(cercato, RuoloUtente.OPERATORE));
+        RicercaSchede ricerca = new RicercaSchede(null, RicercaTestuale.termini(testo).stream()
+                .map(parola -> new ParolaScheda(parola, nomiAccount.cercaPerNome(parola, RuoloUtente.OPERATORE)))
+                .toList());
         List<SchedaSintesi> schede = archivio.perTrimestre(trimestre, ricerca, pagina);
         return Pagina.letta(schede, pagina, () -> archivio.contaPerTrimestre(trimestre, ricerca));
     }
@@ -206,7 +209,7 @@ public class ServizioSchedeOperatore implements MonitoraggioApi {
      *
      * @param attore identità verificata dell'operatore
      * @param anno anno delle schede cercate; {@code null} per tutti
-     * @param testo testo cercato nell'identificativo o nell'anno della scheda; vuoto per non filtrare
+     * @param testo parole cercate nell'identificativo o nel periodo della scheda; vuoto per non filtrare
      * @param pagina pagina da leggere
      * @return pagina delle schede proprie, eventualmente vuota
      * @throws SecurityException se l'attore non è un operatore
@@ -215,7 +218,9 @@ public class ServizioSchedeOperatore implements MonitoraggioApi {
             Paginazione pagina) {
         RegoleAccessoScheda.verificaOperatore(attore);
         UUID operatore = attore.accountId();
-        RicercaSchede ricerca = new RicercaSchede(anno, testo, null);
+        RicercaSchede ricerca = new RicercaSchede(anno, RicercaTestuale.termini(testo).stream()
+                .map(parola -> new ParolaScheda(parola, null))
+                .toList());
         List<SchedaSintesi> schede = archivio.perOperatore(operatore, ricerca, pagina);
         return Pagina.letta(schede, pagina, () -> archivio.contaPerOperatore(operatore, ricerca));
     }

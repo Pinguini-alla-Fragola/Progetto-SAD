@@ -19,7 +19,8 @@ import jakarta.persistence.TypedQuery;
 
 /**
  * Elenco paginato degli account di OPT e operatori con i riferimenti del profilo, letto con una sola query per pagina.
- * Ricerca e filtri valgono su tutto l'elenco.
+ * Ricerca e filtri valgono su tutto l'elenco; il testo cercato si confronta parola per parola con
+ * {@link RicercaTestuale}.
  */
 @Repository
 public class ElencoAccountJpa {
@@ -39,7 +40,7 @@ public class ElencoAccountJpa {
     /**
      * Legge una pagina di account: prima le OPT, poi gli operatori, ciascun gruppo per nome.
      *
-     * @param filtro ruoli, stato e testo cercato
+     * @param filtro ruoli, stato e parole cercate
      * @param pagina pagina da leggere
      * @return righe della pagina
      */
@@ -60,7 +61,7 @@ public class ElencoAccountJpa {
     /**
      * Conta gli account che rispettano il filtro.
      *
-     * @param filtro ruoli, stato e testo cercato
+     * @param filtro ruoli, stato e parole cercate
      * @return numero di account
      */
     public long conta(FiltroAccount filtro) {
@@ -89,19 +90,51 @@ public class ElencoAccountJpa {
     }
 
     /**
-     * Ricerca nell'elenco degli account.
+     * Identificativi degli account di un ruolo, in qualsiasi stato, il cui nome contiene la parola senza distinguere
+     * maiuscole e accenti.
+     *
+     * @param parola parola cercata
+     * @param ruolo ruolo degli account
+     * @return identificativi trovati
+     */
+    public List<UUID> idPerNome(String parola, RuoloUtente ruolo) {
+        return entita.createQuery("select a.id from AccountJpa a where a.ruolo = :ruolo and "
+                        + RicercaTestuale.contiene("a.nome", "modello"), UUID.class)
+                .setParameter("ruolo", ruolo)
+                .setParameter("modello", RicercaTestuale.modello(parola))
+                .getResultList();
+    }
+
+    /**
+     * Ricerca nell'elenco degli account. Un account corrisponde se ogni parola cercata compare in almeno uno dei suoi
+     * campi.
      *
      * @param ruoli ruoli degli account elencati
      * @param stato stato cercato; {@code null} per tutti
-     * @param testo testo cercato in nome, email, codice struttura e tipologia; vuoto per non filtrare
-     * @param comuni comuni il cui nome contiene il testo cercato
+     * @param parole parole cercate; nessuna per non filtrare
      */
-    public record FiltroAccount(Set<RuoloUtente> ruoli, StatoUtenza stato, String testo, Set<String> comuni) {
+    public record FiltroAccount(Set<RuoloUtente> ruoli, StatoUtenza stato, List<ParolaAccount> parole) {
 
         public FiltroAccount {
             ruoli = Set.copyOf(ruoli);
-            testo = testo == null ? "" : testo.strip();
+            parole = List.copyOf(parole);
+        }
+    }
+
+    /**
+     * Una parola cercata, con i valori che la contengono fuori dalle colonne di testo dell'account.
+     *
+     * @param parola parola cercata in nome, email, codice struttura e tipologia
+     * @param comuni comuni il cui nome contiene la parola
+     * @param ruoli ruoli la cui etichetta contiene la parola
+     * @param stati stati la cui etichetta contiene la parola
+     */
+    public record ParolaAccount(String parola, Set<String> comuni, Set<RuoloUtente> ruoli, Set<StatoUtenza> stati) {
+
+        public ParolaAccount {
             comuni = Set.copyOf(comuni);
+            ruoli = Set.copyOf(ruoli);
+            stati = Set.copyOf(stati);
         }
     }
 
@@ -129,19 +162,27 @@ public class ElencoAccountJpa {
                 clausola.append(" and a.stato = :stato");
                 valori.put("stato", filtro.stato());
             }
-            if (!filtro.testo().isEmpty()) {
+            for (int indice = 0; indice < filtro.parole().size(); indice++) {
+                ParolaAccount parola = filtro.parole().get(indice);
+                String modello = "modello" + indice;
                 List<String> alternative = new ArrayList<>(List.of(
-                        "lower(a.nome) like :modello escape '!'",
-                        "lower(a.email) like :modello escape '!'",
-                        "lower(po.codiceStruttura) like :modello escape '!'",
-                        "lower(pr.tipologia) like :modello escape '!'"));
-                valori.put("modello", RicercaTestuale.modello(filtro.testo()));
-                if (!filtro.comuni().isEmpty()) {
-                    alternative.add("po.comuneCodice in :comuni");
-                    alternative.add("pr.comuneCodice in :comuni");
-                    valori.put("comuni", filtro.comuni());
-                }
+                        RicercaTestuale.contiene("a.nome", modello),
+                        RicercaTestuale.contiene("a.email", modello),
+                        RicercaTestuale.contiene("po.codiceStruttura", modello),
+                        RicercaTestuale.contiene("pr.tipologia", modello)));
+                valori.put(modello, RicercaTestuale.modello(parola.parola()));
+                aggiungi(alternative, "coalesce(po.comuneCodice, pr.comuneCodice) in :comuni" + indice,
+                        "comuni" + indice, parola.comuni());
+                aggiungi(alternative, "a.ruolo in :ruoli" + indice, "ruoli" + indice, parola.ruoli());
+                aggiungi(alternative, "a.stato in :stati" + indice, "stati" + indice, parola.stati());
                 clausola.append(" and (").append(String.join(" or ", alternative)).append(')');
+            }
+        }
+
+        private void aggiungi(List<String> alternative, String condizione, String nome, Set<?> ammessi) {
+            if (!ammessi.isEmpty()) {
+                alternative.add(condizione);
+                valori.put(nome, ammessi);
             }
         }
 

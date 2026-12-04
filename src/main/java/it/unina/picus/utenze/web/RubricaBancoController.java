@@ -49,7 +49,7 @@ class RubricaBancoController {
      *
      * @param attore identità verificata del Banco di coordinamento
      * @param ruolo ruolo da consultare ({@code OPT} o {@code OPERATORE})
-     * @param testo testo cercato in nome, codice struttura, tipologia, email e comune; facoltativo
+     * @param testo parole cercate in nome, codice struttura, tipologia, email, comune, ruolo e stato; facoltativo
      * @param stato stato degli account; facoltativo
      * @param pagina numero della pagina, da zero; facoltativo
      * @param dimensione voci per pagina, da 1 a 100; facoltativo

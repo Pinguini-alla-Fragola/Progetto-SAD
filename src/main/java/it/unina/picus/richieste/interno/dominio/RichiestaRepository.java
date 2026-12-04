@@ -70,7 +70,7 @@ public interface RichiestaRepository {
      * Legge una pagina delle pratiche della OPT, in ordine di invio stabile.
      *
      * @param titolareId account della OPT titolare
-     * @param filtro stato, testo cercato e verso dell'ordinamento
+     * @param filtro stato, parole cercate e verso dell'ordinamento
      * @param pagina pagina da leggere
      * @return pratiche della pagina
      */
@@ -82,7 +82,7 @@ public interface RichiestaRepository {
     /**
      * Legge una pagina delle sole pratiche aperte, in ordine di invio stabile.
      *
-     * @param filtro stato, testo cercato e verso dell'ordinamento
+     * @param filtro stato, parole cercate e verso dell'ordinamento
      * @param pagina pagina da leggere
      * @return pratiche della pagina
      */

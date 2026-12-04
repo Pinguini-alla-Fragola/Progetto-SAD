@@ -75,8 +75,8 @@ public interface InvioRichiesteApi {
     /**
      * Ricerca in un elenco di richieste, valida su tutto l'elenco e non solo sulla pagina.
      *
-     * @param testo testo da cercare nel nome della misura e, nella coda, anche dell'OPT e del comune; vuoto per non
-     *              filtrare
+     * @param testo parole da cercare nel nome della misura e, nella coda, anche dell'OPT e del comune: ciascuna deve
+     *              comparire in uno di questi nomi; vuoto per non filtrare
      * @param stato stato delle richieste cercate; {@code null} per tutti
      * @param piuRecentiPrima dalla richiesta inviata più di recente invece che in ordine di arrivo
      * @param pagina pagina da leggere

@@ -40,7 +40,8 @@ public final class ParametriElenco {
     }
 
     /**
-     * Legge il testo da cercare, senza spazi iniziali e finali.
+     * Legge il testo da cercare, senza spazi iniziali e finali: al massimo {@value #LUNGHEZZA_MASSIMA_TESTO} caratteri
+     * e {@value RicercaTestuale#PAROLE_MASSIME} parole diverse.
      *
      * @param valore testo ricevuto
      * @return testo da cercare, vuoto per non filtrare
@@ -53,6 +54,10 @@ public final class ParametriElenco {
         }
         if (Testo.contieneCaratteriDiControllo(testo, Impaginazione.VIETATA)) {
             errori.put(TESTO, "Il testo da cercare contiene caratteri non ammessi");
+            return "";
+        }
+        if (RicercaTestuale.parole(testo).size() > RicercaTestuale.PAROLE_MASSIME) {
+            errori.put(TESTO, "Cerca al massimo " + RicercaTestuale.PAROLE_MASSIME + " parole");
             return "";
         }
         return testo;

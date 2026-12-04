@@ -33,7 +33,8 @@ public interface ElencoAccountBanco {
     /**
      * Ricerca nell'elenco degli account.
      *
-     * @param testo testo cercato in nome, email, codice struttura, tipologia e nome del comune; vuoto per non filtrare
+     * @param testo parole cercate in nome, email, codice struttura, tipologia, nome del comune, ruolo e stato; vuoto
+     *        per non filtrare
      * @param ruolo ruolo degli account cercati; {@code null} per OPT e operatori
      * @param stato stato degli account cercati; {@code null} per tutti
      * @param pagina pagina da leggere

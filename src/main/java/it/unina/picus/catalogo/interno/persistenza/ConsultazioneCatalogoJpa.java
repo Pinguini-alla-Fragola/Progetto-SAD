@@ -70,18 +70,18 @@ public class ConsultazioneCatalogoJpa implements ConsultazioneCatalogoApi {
     }
 
     @Override
-    public Set<Long> cercaMisurePerNome(String testo) {
+    public Set<Long> cercaMisurePerNome(String parola) {
         return new LinkedHashSet<>(entityManager.createQuery(
-                "select m.id from MisuraJpa m where lower(m.nome) like :modello escape '!'", Long.class)
-                .setParameter("modello", RicercaTestuale.modello(testo))
+                "select m.id from MisuraJpa m where " + RicercaTestuale.contiene("m.nome", "modello"), Long.class)
+                .setParameter("modello", RicercaTestuale.modello(parola))
                 .getResultList());
     }
 
     @Override
-    public Set<String> cercaComuniPerNome(String testo) {
+    public Set<String> cercaComuniPerNome(String parola) {
         return new LinkedHashSet<>(entityManager.createQuery(
-                "select c.codice from ComuneJpa c where lower(c.nome) like :modello escape '!'", String.class)
-                .setParameter("modello", RicercaTestuale.modello(testo))
+                "select c.codice from ComuneJpa c where " + RicercaTestuale.contiene("c.nome", "modello"), String.class)
+                .setParameter("modello", RicercaTestuale.modello(parola))
                 .getResultList());
     }
 

@@ -6,6 +6,7 @@ import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
 import it.unina.picus.monitoraggio.interno.dominio.ArchivioSchedeOperatore;
 import it.unina.picus.monitoraggio.interno.dominio.ArchivioSchedeRendicontabili;
 import it.unina.picus.monitoraggio.interno.dominio.RicercaSchede;
+import it.unina.picus.monitoraggio.interno.dominio.RicercaSchede.ParolaScheda;
 import it.unina.picus.monitoraggio.interno.dominio.SchedaGiaInviataException;
 import it.unina.picus.shared.Paginazione;
 import it.unina.picus.shared.RicercaTestuale;
@@ -35,6 +36,9 @@ public class ArchivioSchedeJpa implements ArchivioSchedeOperatore, ArchivioSched
             """;
     private static final String PER_PERIODO = " where s.anno = :anno and s.trimestre = :trimestre";
     private static final String ORDINE_INVIO = " order by s.inviataIl, s.id";
+    /** Periodo come lo scrive la pagina, per cercarlo con le stesse parole. */
+    private static final String PERIODO =
+            "concat(cast(s.anno as String), ' · ', cast(s.trimestre as String), 'º trimestre')";
 
     private final EntityManager entita;
 
@@ -147,8 +151,9 @@ public class ArchivioSchedeJpa implements ArchivioSchedeOperatore, ArchivioSched
     }
 
     /**
-     * Condizioni di un elenco di schede: il perimetro (titolare o periodo) più anno e testo cercato. Il testo trova
-     * l'identificativo o l'anno della scheda, oppure il titolare se il suo nome lo contiene.
+     * Condizioni di un elenco di schede: il perimetro (titolare o periodo) più anno e parole cercate. Ogni parola
+     * deve comparire nell'identificativo o nel periodo della scheda («2025 · 1º trimestre», come nella pagina) oppure,
+     * nell'elenco del Banco, nel nome o nell'identificativo del titolare.
      */
     private static final class Condizioni {
         private final StringBuilder clausola;
@@ -161,14 +166,19 @@ public class ArchivioSchedeJpa implements ArchivioSchedeOperatore, ArchivioSched
                 clausola.append(" and s.anno = :annoCercato");
                 valori.put("annoCercato", ricerca.anno());
             }
-            if (!ricerca.testo().isEmpty()) {
+            for (int indice = 0; indice < ricerca.parole().size(); indice++) {
+                ParolaScheda parola = ricerca.parole().get(indice);
+                String modello = "modello" + indice;
                 List<String> alternative = new ArrayList<>(List.of(
-                        "lower(cast(s.id as String)) like :modello escape '!'",
-                        "cast(s.anno as String) like :modello escape '!'"));
-                valori.put("modello", RicercaTestuale.modello(ricerca.testo()));
-                if (ricerca.operatori() != null && !ricerca.operatori().isEmpty()) {
-                    alternative.add("s.operatoreId in :operatori");
-                    valori.put("operatori", ricerca.operatori());
+                        RicercaTestuale.contiene("cast(s.id as String)", modello),
+                        RicercaTestuale.contiene(PERIODO, modello)));
+                valori.put(modello, RicercaTestuale.modello(parola.parola()));
+                if (parola.operatori() != null) {
+                    alternative.add(RicercaTestuale.contiene("cast(s.operatoreId as String)", modello));
+                    if (!parola.operatori().isEmpty()) {
+                        alternative.add("s.operatoreId in :operatori" + indice);
+                        valori.put("operatori" + indice, parola.operatori());
+                    }
                 }
                 clausola.append(" and (").append(String.join(" or ", alternative)).append(')');
             }

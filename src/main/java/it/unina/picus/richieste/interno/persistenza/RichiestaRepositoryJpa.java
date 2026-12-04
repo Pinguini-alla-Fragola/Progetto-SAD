@@ -232,8 +232,8 @@ public class RichiestaRepositoryJpa implements RichiestaRepository {
     }
 
     /**
-     * Condizioni di un elenco: il perimetro (titolare o coda) più stato e testo cercato. Il testo diventa un elenco di
-     * misure, OPT e comuni corrispondenti, quindi la ricerca usa gli stessi indici dell'elenco senza filtro.
+     * Condizioni di un elenco: il perimetro (titolare o coda) più stato e parole cercate. Ogni parola diventa un
+     * elenco di misure, OPT e comuni corrispondenti, quindi la ricerca usa gli stessi indici dell'elenco senza filtro.
      */
     private static final class Condizioni {
         private final StringBuilder clausola;
@@ -246,12 +246,14 @@ public class RichiestaRepositoryJpa implements RichiestaRepository {
                 clausola.append(" and r.stato = :stato");
                 valori.put("stato", filtro.stato());
             }
-            var corrispondenze = filtro.corrispondenze();
-            if (corrispondenze != null) {
+            for (int indice = 0; indice < filtro.parole().size(); indice++) {
+                var corrispondenze = filtro.parole().get(indice);
                 List<String> alternative = new ArrayList<>();
-                aggiungi(alternative, "r.misuraId in :misure", "misure", corrispondenze.misure());
-                aggiungi(alternative, "r.titolareId in :titolari", "titolari", corrispondenze.titolari());
-                aggiungi(alternative, "r.comuneCodice in :comuni", "comuni", corrispondenze.comuni());
+                aggiungi(alternative, "r.misuraId in :misure" + indice, "misure" + indice, corrispondenze.misure());
+                aggiungi(alternative, "r.titolareId in :titolari" + indice, "titolari" + indice,
+                        corrispondenze.titolari());
+                aggiungi(alternative, "r.comuneCodice in :comuni" + indice, "comuni" + indice,
+                        corrispondenze.comuni());
                 clausola.append(alternative.isEmpty() ? " and 1 = 0" : " and (" + String.join(" or ", alternative) + ")");
             }
         }

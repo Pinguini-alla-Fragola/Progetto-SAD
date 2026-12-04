@@ -60,13 +60,13 @@ public interface RiferimentiCatalogo {
     Map<String, String> nomiComuni(Collection<String> codici);
 
     /**
-     * Comuni il cui nome contiene il testo indicato, senza distinguere le maiuscole, per cercare gli account per
-     * comune.
+     * Comuni il cui nome contiene la parola indicata, senza distinguere maiuscole e accenti, per cercare gli account
+     * per comune.
      *
-     * @param testo testo da cercare, non vuoto
+     * @param parola una parola del testo cercato, non vuota
      * @return codici canonici dei comuni trovati, eventualmente nessuno
      */
-    Set<String> cercaComuniPerNome(String testo);
+    Set<String> cercaComuniPerNome(String parola);
 
     /**
      * Nome del comune affiancato dalla provincia o città metropolitana, per distinguere le omonimie.

@@ -17,6 +17,7 @@ import it.unina.picus.richieste.interno.dominio.RichiestaRepository;
 import it.unina.picus.richieste.interno.dominio.ValidazioneInvio;
 import it.unina.picus.shared.Pagina;
 import it.unina.picus.shared.Paginazione;
+import it.unina.picus.shared.RicercaTestuale;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.NomiAccountApi;
 import it.unina.picus.utenze.api.RuoloUtente;
@@ -26,6 +27,7 @@ import org.springframework.transaction.annotation.Isolation;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -179,18 +181,22 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
     }
 
     /**
-     * Traduce il testo cercato negli identificativi che le tabelle delle richieste conoscono: misure per tutti gli
-     * elenchi, OPT e comuni solo per la coda del Banco, che li mostra.
+     * Traduce ogni parola cercata negli identificativi che le tabelle delle richieste conoscono: misure per tutti gli
+     * elenchi, OPT e comuni solo per la coda del Banco, che li mostra. Dopo una parola senza corrispondenze le altre
+     * non servono: l'elenco è comunque vuoto.
      */
     private FiltroRichieste filtro(RicercaRichieste ricerca, boolean coda) {
-        Corrispondenze corrispondenze = null;
-        if (!ricerca.testo().isEmpty()) {
-            String testo = ricerca.testo();
-            corrispondenze = new Corrispondenze(catalogo.cercaMisurePerNome(testo),
-                    coda ? nomiAccount.cercaPerNome(testo, RuoloUtente.OPT) : Set.of(),
-                    coda ? catalogo.cercaComuniPerNome(testo) : Set.of());
+        List<Corrispondenze> parole = new ArrayList<>();
+        for (String parola : RicercaTestuale.termini(ricerca.testo())) {
+            Corrispondenze corrispondenze = new Corrispondenze(catalogo.cercaMisurePerNome(parola),
+                    coda ? nomiAccount.cercaPerNome(parola, RuoloUtente.OPT) : Set.of(),
+                    coda ? catalogo.cercaComuniPerNome(parola) : Set.of());
+            parole.add(corrispondenze);
+            if (corrispondenze.nessuna()) {
+                break;
+            }
         }
-        return new FiltroRichieste(ricerca.stato(), corrispondenze, ricerca.piuRecentiPrima());
+        return new FiltroRichieste(ricerca.stato(), parole, ricerca.piuRecentiPrima());
     }
 
     @Override

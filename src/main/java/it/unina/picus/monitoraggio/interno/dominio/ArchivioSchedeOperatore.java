@@ -71,7 +71,7 @@ public interface ArchivioSchedeOperatore {
      * Proietta una pagina delle schede inviate nel periodo, in ordine di invio.
      *
      * @param trimestre anno e trimestre da consultare
-     * @param ricerca testo cercato e operatori corrispondenti
+     * @param ricerca parole cercate e operatori corrispondenti
      * @param pagina pagina da leggere
      * @return riferimenti della pagina
      */
@@ -81,7 +81,7 @@ public interface ArchivioSchedeOperatore {
      * Conta le schede inviate nel periodo che rispettano la ricerca.
      *
      * @param trimestre anno e trimestre da consultare
-     * @param ricerca testo cercato e operatori corrispondenti
+     * @param ricerca parole cercate e operatori corrispondenti
      * @return numero di schede
      */
     long contaPerTrimestre(Trimestre trimestre, RicercaSchede ricerca);
