@@ -66,6 +66,26 @@ server:
         secure: "${PICUS_COOKIE_SECURE:true}"
         same-site: lax
 
+management:
+  # Solo lo stato di salute, per l'healthcheck di Docker: nessun altro endpoint, nessun dettaglio né componente.
+  endpoints:
+    web:
+      exposure:
+        include: health
+      discovery:
+        enabled: false
+  endpoint:
+    health:
+      show-details: never
+      show-components: never
+      probes:
+        enabled: false
+  health:
+    # Il server di posta non decide se l'applicazione è sana: un guasto SMTP non deve renderla "unhealthy",
+    # e l'healthcheck non deve aprire una connessione SMTP a ogni controllo.
+    mail:
+      enabled: false
+
 picus:
   utenze:
     attivazione:
