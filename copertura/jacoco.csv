@@ -1,5 +1,5 @@
 GROUP,PACKAGE,CLASS,INSTRUCTION_MISSED,INSTRUCTION_COVERED,BRANCH_MISSED,BRANCH_COVERED,LINE_MISSED,LINE_COVERED,COMPLEXITY_MISSED,COMPLEXITY_COVERED,METHOD_MISSED,METHOD_COVERED
-PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,CodaRichiesteAnonime,9,116,2,2,4,27,2,8,0,8
+PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,CodaRichiesteAnonime,18,107,3,1,8,23,2,8,0,8
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,ReinvioLinkSuRichiesta,0,102,0,4,0,24,0,11,0,9
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,ConsegnaInvitiImportazioneOpt,0,63,0,8,0,18,0,7,0,3
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,AttivazioneUtenzaService.LinkAttivazioneDaInviareEvent,16,0,0,0,2,0,2,0,2,0
@@ -15,7 +15,7 @@ PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,ComandoCre
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,RecuperoPasswordService,4,296,5,19,2,56,5,23,0,16
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,DatiOperatoreNonValidiException,0,14,0,0,0,4,0,2,0,2
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,LinkRecuperoNonValidoException,0,4,0,0,0,2,0,1,0,1
-PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,AttivazioneUtenzaService.DatiInvioAttivazione,0,16,0,0,0,2,0,2,0,2
+PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,AttivazioneUtenzaService.DatiInvioAttivazione,4,12,0,0,1,1,1,1,1,1
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,TokenAttivazioneNonValidoException,0,4,0,0,0,2,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,NormalizzatoreDatiOperatore,15,74,2,10,2,19,2,9,0,5
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,ConfigurazioneRegoleOperatore,0,28,0,0,0,2,0,2,0,2
