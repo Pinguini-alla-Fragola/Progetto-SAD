@@ -1,8 +1,10 @@
 package it.unina.picus.richieste.interno.applicazione;
 
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -47,24 +49,36 @@ final class ProiezioniRichiesta {
                 .toList();
     }
 
-    RichiestaDettaglio dettaglio(IdentitaAutenticata attore, RichiestaDiMisura richiesta) {
-        return dettaglio(attore, richiesta, nomeMisura(richiesta));
+    /**
+     * Dettaglio di una pratica come lo vede l'attore.
+     *
+     * @param esitoIl istante in cui la pratica ha raggiunto lo stato attuale, se noto; conta solo per un esito
+     */
+    RichiestaDettaglio dettaglio(IdentitaAutenticata attore, RichiestaDiMisura richiesta, Instant esitoIl) {
+        return dettaglio(attore, richiesta, nomeMisura(richiesta), esitoIl);
     }
 
-    List<RichiestaDettaglio> dettagli(IdentitaAutenticata attore, List<RichiestaDiMisura> richieste) {
+    /**
+     * Dettagli di più pratiche come le vede l'attore.
+     *
+     * @param ingressi istante in cui ogni pratica ha raggiunto lo stato attuale, se noto
+     */
+    List<RichiestaDettaglio> dettagli(IdentitaAutenticata attore, List<RichiestaDiMisura> richieste,
+            Map<UUID, Instant> ingressi) {
         Map<Long, String> nomiMisure = nomiMisure(richieste);
-        return richieste.stream().map(r -> dettaglio(attore, r, nomiMisure)).toList();
+        return richieste.stream().map(r -> dettaglio(attore, r, nomiMisure, ingressi.get(r.id()))).toList();
     }
 
     private RichiestaDettaglio dettaglio(IdentitaAutenticata attore, RichiestaDiMisura richiesta,
-            Map<Long, String> nomiMisure) {
+            Map<Long, String> nomiMisure, Instant ingresso) {
         boolean riservati = RegoleAccessoRichiesta.vedeDatiDelTitolare(attore, richiesta.soggetti());
         return new RichiestaDettaglio(sintesi(richiesta, nomiMisure),
                 riservati ? richiesta.titolareId() : null,
                 richiesta.tipoDestinatario(), richiesta.comuneCodice(),
                 riservati ? richiesta.description() : null,
                 richiesta.erogatoreId(), richiesta.accordo(),
-                riservati ? richiesta.motivoAnnullamento() : null, richiesta.statoPrimaAnnullamento(), null);
+                riservati ? richiesta.motivoAnnullamento() : null, richiesta.statoPrimaAnnullamento(), null,
+                richiesta.statoPratica().esito() ? ingresso : null);
     }
 
     /** Legge in blocco i nomi delle misure citate, invece di una lettura per ogni misura distinta. */

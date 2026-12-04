@@ -43,7 +43,7 @@ class AttivazioneLimiteTest {
         assertThat(esito.getBody()).isEqualTo(new ErroreApi("TOO_MANY_REQUESTS", AttivazioneController.MESSAGGIO_TROPPI_TENTATIVI, Map.of()));
         assertThat(controller.verificaLink(corpo, richiesta("192.0.2.2")).getStatusCode())
                 .as("un altro indirizzo ha il suo limite").isEqualTo(HttpStatus.OK);
-        assertThat(controller.mostraPaginaAttivazione(new ExtendedModelMap()))
+        assertThat(new AttivazioneViewController().mostraPaginaAttivazione(new ExtendedModelMap()))
                 .as("la pagina con la richiesta di un nuovo link resta raggiungibile").isEqualTo("credenziali");
     }
 

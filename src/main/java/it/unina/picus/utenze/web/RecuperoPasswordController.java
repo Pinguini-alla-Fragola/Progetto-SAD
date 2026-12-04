@@ -6,12 +6,10 @@ import java.util.Optional;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.ExceptionHandler;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.ResponseBody;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.RequestContextUtils;
 
 import it.unina.picus.shared.DatiJsonNonValidiException;
@@ -26,8 +24,9 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 /**
- * Recupero autonomo della password (US #33): pagina di richiesta e di cambio password, richiesta del link e
- * scelta della nuova password con il link.
+ * API del recupero autonomo della password (US #33): richiesta del link, verifica del link e scelta della nuova
+ * password. La pagina è in {@link RecuperoPasswordViewController}; gli errori seguono il formato comune delle API,
+ * anche per un corpo JSON illeggibile.
  *
  * <p>La richiesta risponde allo stesso modo per ogni indirizzo scritto correttamente, sia che l'account sia
  * attivo, sia che non esista, sia in attesa di attivazione o revocato: chi non è autenticato non deve poter
@@ -38,7 +37,7 @@ import jakarta.servlet.http.HttpServletResponse;
  * <p>La scelta della nuova password non ha un limite di richieste: il link è un valore casuale di 256 bit e il
  * lavoro costoso, l'hash della password, parte solo dopo aver verificato che il link sia valido.</p>
  */
-@Controller
+@RestController
 class RecuperoPasswordController {
 
     static final String MESSAGGIO_CONFERMA =
@@ -77,16 +76,6 @@ class RecuperoPasswordController {
         this.limitatoreLink = limitatoreLink;
     }
 
-    /**
-     * Pagina di richiesta del link e di scelta della nuova password. Il link porta il token nel frammento
-     * ({@code /recupera#token=...}), che il browser non invia al server: la pagina è la stessa per tutti e lo
-     * script la completa dopo aver verificato il token con {@link #verificaLink}.
-     */
-    @GetMapping("/recupera")
-    String mostraPagina() {
-        return "recupero";
-    }
-
     /** Il token resta un valore JSON generico fino al controllo del tipo, e non compare nel testo del record. */
     record VerificaLink(Object token) {
         @Override
@@ -101,7 +90,6 @@ class RecuperoPasswordController {
      * password con il link condividono il limite per indirizzo IP.
      */
     @PostMapping("/api/auth/recupera/verifica")
-    @ResponseBody
     ResponseEntity<?> verificaLink(@RequestBody VerificaLink corpo, HttpServletRequest richiestaHttp) {
         if (limitatoreLink.ammetti(richiestaHttp.getRemoteAddr()).isEmpty()) {
             return ErroreApi.risposta(HttpStatus.TOO_MANY_REQUESTS, MESSAGGIO_TROPPI_TENTATIVI);
@@ -133,7 +121,6 @@ class RecuperoPasswordController {
      * resta valido per riprovare.
      */
     @PostMapping("/api/auth/recupera/conferma")
-    @ResponseBody
     ResponseEntity<?> cambiaPassword(@RequestBody RichiestaCambioPassword corpo,
             HttpServletRequest richiestaHttp, HttpServletResponse rispostaHttp) {
         if (limitatoreLink.ammetti(richiestaHttp.getRemoteAddr()).isEmpty()) {
@@ -153,13 +140,11 @@ class RecuperoPasswordController {
     }
 
     @ExceptionHandler(LinkRecuperoNonValidoException.class)
-    @ResponseBody
     ResponseEntity<ErroreApi> linkNonValido(LinkRecuperoNonValidoException eccezione) {
         return ErroreApi.risposta(HttpStatus.GONE, eccezione.getMessage());
     }
 
     @ExceptionHandler(PasswordNonValidaException.class)
-    @ResponseBody
     ResponseEntity<ErroreApi> passwordNonValida(PasswordNonValidaException eccezione) {
         return passwordDaCorreggere(eccezione.getMessage());
     }
@@ -169,7 +154,6 @@ class RecuperoPasswordController {
     }
 
     @PostMapping("/api/auth/recupera")
-    @ResponseBody
     ResponseEntity<?> richiediLink(@RequestBody RichiestaRecupero corpo) {
         Optional<String> email = EmailDigitata.leggi(corpo.email());
         if (email.isEmpty()) {

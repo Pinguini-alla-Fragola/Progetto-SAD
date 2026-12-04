@@ -16,6 +16,16 @@ public interface AvvisiOperativiApi {
     void avvisaDisponibilita(UUID richiestaId, UUID contattoId, UUID destinatarioId);
 
     /**
+     * Avvisa il destinatario che il contatto è stato ritirato e non attende più risposta. Va chiamato
+     * nella transazione che ritira il contatto; più chiamate per lo stesso contatto producono un solo avviso.
+     * @param richiestaId pratica associata
+     * @param contattoId contatto ritirato
+     * @param destinatarioId account interpellato con il contatto
+     * @throws IllegalArgumentException se i riferimenti mancano o non corrispondono al contatto
+     */
+    void avvisaRitiro(UUID richiestaId, UUID contattoId, UUID destinatarioId);
+
+    /**
      * Elenca gli avvisi del solo account autenticato.
      * @param attore identità verificata del destinatario
      * @return avvisi operativi, senza dati della pratica

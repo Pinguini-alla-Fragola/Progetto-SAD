@@ -252,7 +252,7 @@ public final class RegoleAccessoRichiesta {
     /** Lo {@code switch} è esaustivo: un nuovo comando senza regola non compila. */
     private static Politica politica(AzioneRichiesta azione) {
         return switch (Objects.requireNonNull(azione, "azione")) {
-            case PRENDI_IN_CARICO, INTERPELLA, ASSEGNA, CONFERMA, RIFIUTA -> COORDINAMENTO;
+            case PRENDI_IN_CARICO, INTERPELLA, RITIRA_CONTATTO, ASSEGNA, CONFERMA, RIFIUTA -> COORDINAMENTO;
             case ANNULLA -> ANNULLAMENTO;
         };
     }

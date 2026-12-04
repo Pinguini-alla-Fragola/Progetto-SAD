@@ -111,3 +111,12 @@ test('un contatto storico in attesa a pratica chiusa mostra il riepilogo senza p
     assert.equal(ui.nodo('avviso-contatto-chiuso').hidden, false);
     assert.equal(ui.nodo('comune-intervento').textContent, 'Napoli');
 });
+
+test('un contatto ritirato dal Banco lo dice e non permette una risposta', async t => {
+    const ui = await schermata(t, 'RITIRATO', { rispondibile: false });
+    assert.equal(ui.nodo('esito-contatto').textContent, 'Contatto ritirato');
+    assert.equal(ui.nodo('sezione-azioni').hidden, true);
+    assert.equal(ui.nodo('messaggio-conferma').hidden, true);
+    assert.equal(ui.nodo('avviso-contatto-chiuso').hidden, false);
+    assert.match(ui.nodo('avviso-contatto-chiuso').textContent, /Banco ha ritirato/);
+});

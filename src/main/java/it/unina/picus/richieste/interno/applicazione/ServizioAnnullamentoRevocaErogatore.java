@@ -5,10 +5,12 @@ import it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi;
 import it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi.RichiestaAnnullata;
 import it.unina.picus.richieste.api.AnnullamentoRevocaErogatoreApi;
 import it.unina.picus.richieste.api.ConflittoRichiestaException;
+import it.unina.picus.richieste.interno.dominio.OrigineTransizione;
 import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta.Soggetti;
 import it.unina.picus.richieste.interno.dominio.RichiestaRepository;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi;
+import java.time.Clock;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
@@ -29,6 +31,7 @@ public class ServizioAnnullamentoRevocaErogatore implements AnnullamentoRevocaEr
     private final UtenzeApi utenze;
     private final AvvisiAnnullamentoApi avvisi;
     private final ConsultazioneCatalogoApi catalogo;
+    private final Clock clock;
 
     /**
      * Collega il comando alle porte di persistenza, notifica e risoluzione degli account del Banco.
@@ -37,16 +40,19 @@ public class ServizioAnnullamentoRevocaErogatore implements AnnullamentoRevocaEr
      * @param utenze lettura degli account attivi del Banco
      * @param avvisi scrittura degli avvisi operativi
      * @param catalogo lettura dei nomi delle misure riportati negli avvisi
+     * @param clock orologio dello storico dei cambi di stato
      */
     public ServizioAnnullamentoRevocaErogatore(
         RichiestaRepository richieste,
         UtenzeApi utenze,
         AvvisiAnnullamentoApi avvisi,
-        ConsultazioneCatalogoApi catalogo) {
+        ConsultazioneCatalogoApi catalogo,
+        Clock clock) {
         this.richieste = richieste;
         this.utenze = utenze;
         this.avvisi = avvisi;
         this.catalogo = catalogo;
+        this.clock = clock;
     }
 
     @Override
@@ -61,11 +67,13 @@ public class ServizioAnnullamentoRevocaErogatore implements AnnullamentoRevocaEr
         }
         Set<UUID> destinatariBanco = caricaDestinatariBanco();
         var misure = catalogo.cercaMisure(daAnnullare.stream().map(richiesta -> richiesta.misuraId()).toList());
+        // L'annullamento segue la revoca senza un comando: lo storico non ne indica l'autore.
+        var origine = OrigineTransizione.automatica(clock.instant());
         int annullate = 0;
         for (var richiesta : daAnnullare) {
             var annullata = richiesta.annulla(MOTIVO_REVOCA_EROGATORE);
             if (annullata.stato() != richiesta.stato()) {
-                if (!richieste.aggiorna(richiesta.stato(), annullata)) {
+                if (!richieste.aggiorna(richiesta.stato(), annullata, origine)) {
                     throw new ConflittoRichiestaException("La pratica è cambiata nel frattempo");
                 }
                 var soggetti = richiesta.soggetti();
