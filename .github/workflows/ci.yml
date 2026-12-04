@@ -85,12 +85,7 @@ jobs:
 
       - name: Configura Java 25
         if: steps.project.outputs.present == 'true'
-        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
-        with:
-          distribution: temurin
-          java-version: '25'
-          cache: maven
-          cache-dependency-path: '**/pom.xml'
+        uses: ./.github/actions/setup-java-picus
 
       - name: Build e test con Maven Wrapper
         id: maven
@@ -159,12 +154,7 @@ jobs:
           path: target
 
       - name: Configura Java 25
-        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
-        with:
-          distribution: temurin
-          java-version: '25'
-          cache: maven
-          cache-dependency-path: '**/pom.xml'
+        uses: ./.github/actions/setup-java-picus
 
       - name: Autenticati a SonarQube Cloud
         id: sonar-auth

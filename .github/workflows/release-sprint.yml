@@ -33,6 +33,10 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      # Prima del passaggio al commit del tag: l'action locale viene da main.
+      - name: Configura Java 25
+        uses: ./.github/actions/setup-java-picus
+
       - name: Verifica il tag e usa il commit dello sprint
         id: tag
         shell: bash
@@ -49,13 +53,6 @@ jobs:
           fi
           echo "tag_sha=$tag_sha" >> "$GITHUB_OUTPUT"
           git checkout --detach "$commit"
-
-      - name: Configura Java 25
-        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
-        with:
-          distribution: temurin
-          java-version: '25'
-          cache: maven
 
       # Il JAR esce da una build completa: senza test superati non c'è release.
       - name: Prepara il JAR e il PDF

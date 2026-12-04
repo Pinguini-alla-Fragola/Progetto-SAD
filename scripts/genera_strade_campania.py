@@ -13,6 +13,8 @@ import urllib.error
 import urllib.request
 import zlib
 
+from geo_comune import punto_in_anello
+
 URL_GEOFABRIK_SHP_ZIP = "https://download.geofabrik.de/europe/italy/sud-latest-free.shp.zip"
 FILE_DBF = "gis_osm_roads_free_1.dbf"
 FILE_SHX = "gis_osm_roads_free_1.shx"
@@ -202,16 +204,6 @@ def assicura_sorgenti_osm(cache_dir: Path) -> tuple[Path, Path, Path, dict]:
     }
     meta_path.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
     return dbf_path, shx_path, shp_path, meta
-
-
-def punto_in_anello(px: float, py: float, anello: list[tuple[float, float]]) -> bool:
-    dentro = False
-    for (x1, y1), (x2, y2) in zip(anello, anello[1:]):
-        if (y1 > py) != (y2 > py):
-            inter = (x2 - x1) * (py - y1) / (y2 - y1) + x1
-            if px < inter:
-                dentro = not dentro
-    return dentro
 
 
 class ComuneIndice:
