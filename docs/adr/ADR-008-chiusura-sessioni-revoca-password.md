@@ -1,4 +1,4 @@
-# ADR-008 — Chiudere le sessioni dopo una revoca o un cambio password
+# ADR-008: Chiudere le sessioni dopo una revoca o un cambio password
 
 - **Stato** Proposta
 - **Data di registrazione** 2026-12-03
