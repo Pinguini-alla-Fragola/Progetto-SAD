@@ -35,15 +35,15 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione;
 import it.unina.picus.catalogo.api.CatalogoApi.ErogatoreCompatibile;
+import it.unina.picus.catalogo.api.CatalogoApi.DatiMisura;
+import it.unina.picus.catalogo.api.CatalogoApi.Misura;
+import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
 import it.unina.picus.catalogo.api.RicercaErogatoriApi;
 import it.unina.picus.comunicazioni.api.AvvisiOperativiApi;
 import it.unina.picus.richieste.api.ConflittoRichiestaException;
 import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
-import it.unina.picus.richieste.api.InvioRichiesteApi;
 import it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita;
 import it.unina.picus.richieste.api.RichiesteApi.EsitoContatto;
-import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
-import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario;
 import it.unina.picus.richieste.api.RisorsaRichiesteNonTrovataException;
@@ -77,7 +77,7 @@ class ServizioCoordinamentoRichiesteTest {
     @Mock
     private RicercaErogatoriApi catalogo;
     @Mock
-    private InvioRichiesteApi consultazione;
+    private ConsultazioneCatalogoApi misure;
     @Mock
     private AvvisiOperativiApi avvisi;
 
@@ -90,7 +90,7 @@ class ServizioCoordinamentoRichiesteTest {
 
     @BeforeEach
     void crea() {
-        servizio = new ServizioCoordinamentoRichieste(richieste, contatti, catalogo, consultazione, avvisi,
+        servizio = new ServizioCoordinamentoRichieste(richieste, contatti, catalogo, misure, avvisi,
                 Clock.fixed(ORA, ZoneOffset.UTC));
     }
 
@@ -118,7 +118,7 @@ class ServizioCoordinamentoRichiesteTest {
         assertThatThrownBy(() -> servizio.consultaContattoBanco(attore, richiestaId, contatto))
                 .isInstanceOf(AccessoNegatoException.class);
 
-        verifyNoInteractions(richieste, contatti, catalogo, consultazione, avvisi);
+        verifyNoInteractions(richieste, contatti, catalogo, misure, avvisi);
     }
 
     @Nested
@@ -129,7 +129,7 @@ class ServizioCoordinamentoRichiesteTest {
         @DisplayName("La presa in carico salva Presa in carico sotto lock")
         void presaInCarico() {
             when(richieste.cercaPerAggiornamento(richiestaId)).thenReturn(Optional.of(richiesta(StatoRichiesta.CREATA)));
-            when(consultazione.consultaRichiesta(banco, richiestaId)).thenReturn(dettaglio(StatoRichiesta.PRESA_IN_CARICO));
+            when(misure.cercaMisura(MISURA)).thenReturn(Optional.of(misura()));
             when(richieste.aggiorna(eq(StatoRichiesta.CREATA), any())).thenReturn(true);
 
             var sintesi = servizio.prendiInCarico(banco, richiestaId);
@@ -336,7 +336,7 @@ class ServizioCoordinamentoRichiesteTest {
                     .thenReturn(Optional.of(richiesta(StatoRichiesta.PRESA_IN_CARICO)));
             when(contatti.inAttesa(richiestaId)).thenReturn(false);
             when(catalogo.cercaErogatoriCompatibili(MISURA, COMUNE)).thenReturn(opzioni);
-            when(consultazione.consultaRichiesta(banco, richiestaId)).thenReturn(dettaglio(StatoRichiesta.PRESA_IN_CARICO));
+            when(misure.cercaMisura(MISURA)).thenReturn(Optional.of(misura()));
         }
     }
 
@@ -420,7 +420,7 @@ class ServizioCoordinamentoRichiesteTest {
             when(contatti.storico(richiestaId)).thenReturn(List.of(positivo));
             when(contatti.inAttesa(richiestaId)).thenReturn(false);
             when(catalogo.bloccaCompatibilita(MISURA, COMUNE, locale, AmbitoErogazione.COMUNE_LIMITROFO)).thenReturn(true);
-            when(consultazione.consultaRichiesta(banco, richiestaId)).thenReturn(dettaglio(StatoRichiesta.IN_PROGRAMMAZIONE));
+            when(misure.cercaMisura(MISURA)).thenReturn(Optional.of(misura()));
             when(richieste.aggiorna(eq(StatoRichiesta.PRESA_IN_CARICO), any())).thenReturn(true);
 
             var sintesi = servizio.assegnaErogatore(banco, positivo.id());
@@ -459,9 +459,8 @@ class ServizioCoordinamentoRichiesteTest {
                 null, Instant.parse("2026-11-01T09:00:00Z"), stato, null, null, null, null);
     }
 
-    private RichiestaDettaglio dettaglio(StatoRichiesta stato) {
-        return new RichiestaDettaglio(new RichiestaSintesi(richiestaId, Instant.parse("2026-11-01T09:00:00Z"), MISURA,
-                NOME_MISURA, stato), UUID.randomUUID(), TipoDestinatario.PERSONA, COMUNE, null, null, null, null, null, null);
+    private static Misura misura() {
+        return new Misura(MISURA, new DatiMisura("M01", NOME_MISURA, "Descrizione", false), true);
     }
 
     private ContattoDisponibilita contatto(UUID erogatore, AmbitoErogazione ambito, EsitoContatto esito) {
