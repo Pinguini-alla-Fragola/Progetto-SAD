@@ -217,7 +217,7 @@ public class RegistrazioneOptService {
     }
 
     private static String validaEmail(String emailRaw) {
-        String normalizzata = UtenzeService.normalizzaEmail(emailRaw);
+        String normalizzata = FormatoEmail.chiave(emailRaw);
         if (!FormatoEmail.haFormatoBase(normalizzata)) {
             throw new DatiOptNonValidiException("email", "Inserisci un indirizzo email valido.");
         }

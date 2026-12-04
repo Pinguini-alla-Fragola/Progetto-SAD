@@ -6,6 +6,7 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import it.unina.picus.utenze.interno.dominio.FormatoEmail;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
 
 /**
@@ -29,7 +30,7 @@ public class IndirizziRegistrati {
      */
     @Transactional(readOnly = true)
     public boolean registrato(String email) {
-        String chiave = UtenzeService.normalizzaEmail(email);
+        String chiave = FormatoEmail.chiave(email);
         return chiave != null && accounts.existsByEmailIgnoreCase(chiave);
     }
 }

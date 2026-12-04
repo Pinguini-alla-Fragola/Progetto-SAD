@@ -20,6 +20,7 @@ import it.unina.picus.utenze.api.OperazioneUtenzaNonConsentitaException;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzaNonTrovataException;
 import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
+import it.unina.picus.utenze.interno.dominio.FormatoEmail;
 import it.unina.picus.utenze.interno.persistenza.AccountJpa;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
 import it.unina.picus.utenze.interno.persistenza.TokenAttivazioneJpa;
@@ -118,7 +119,7 @@ public class AttivazioneUtenzaService {
      * Emette un token monouso per un account del ruolo atteso ancora in attesa di attivazione: vale sia per il
      * primo link, alla creazione, sia per i reinvii, che sostituiscono il link precedente.
      *
-     * <p>Mantiene lo stesso ordine dei lock di {@link #attivaAccount} e {@code UtenzeService.revocaAccount}
+     * <p>Mantiene lo stesso ordine dei lock di {@link #attivaAccount} e {@code ServizioAmministrazioneUtenze.revocaAccount}
      * (prima l'account, poi i token pendenti) e rilegge i token attivi dopo l'acquisizione del lock
      * sull'account per serializzare eventuali reinvii concorrenti ed evitare doppi token attivi.</p>
      */
@@ -166,7 +167,7 @@ public class AttivazioneUtenzaService {
      * @return il link creato, oppure vuoto se l'indirizzo non è idoneo
      */
     public Optional<LinkPreparato> preparaTokenPerEmail(String email) {
-        String chiave = UtenzeService.normalizzaEmail(email);
+        String chiave = FormatoEmail.chiave(email);
         if (chiave == null) {
             return Optional.empty();
         }

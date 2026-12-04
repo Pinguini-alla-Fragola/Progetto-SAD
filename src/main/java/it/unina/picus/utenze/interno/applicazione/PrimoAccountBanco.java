@@ -84,7 +84,7 @@ class PrimoAccountBanco implements ApplicationRunner {
      * @throws IllegalStateException se l'indirizzo non è valido o appartiene a un account di un altro ruolo
      */
     boolean inizializza(String email) {
-        String indirizzo = UtenzeService.normalizzaEmail(email);
+        String indirizzo = FormatoEmail.chiave(email);
         if (indirizzo == null || !FormatoEmail.haFormatoBase(indirizzo)) {
             throw new IllegalStateException(VARIABILE + " non contiene un indirizzo email valido.");
         }

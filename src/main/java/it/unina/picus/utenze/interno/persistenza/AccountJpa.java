@@ -88,4 +88,9 @@ public class AccountJpa {
     public String getRuolo() { return ruolo; }
     public String getStato() { return stato; }
     public long getVersioneCredenziali() { return versioneCredenziali; }
+
+    /** @return vero se l'account può accedere */
+    public boolean isAttivo() {
+        return StatoUtenza.ATTIVO.name().equals(stato);
+    }
 }

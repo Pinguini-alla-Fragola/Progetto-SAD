@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
+import it.unina.picus.utenze.interno.dominio.FormatoEmail;
 import it.unina.picus.utenze.interno.persistenza.AccountJpa;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
 import it.unina.picus.utenze.interno.persistenza.TokenRecuperoPasswordJpa;
@@ -85,7 +86,7 @@ public class RecuperoPasswordService {
      * @return i dati del nuovo link, oppure vuoto se l'indirizzo non è idoneo
      */
     public Optional<DatiInvioRecupero> preparaLink(String email) {
-        String chiave = UtenzeService.normalizzaEmail(email);
+        String chiave = FormatoEmail.chiave(email);
         if (chiave == null) {
             return Optional.empty();
         }

@@ -30,7 +30,7 @@ import it.unina.picus.utenze.api.UtenzeApi;
 /**
  * Stub in memoria di {@link UtenzeApi} per il walking skeleton: l'applicazione parte e si usa da
  * capo a coda (login, area per ruolo, logout) senza database. Attivo solo con il profilo
- * {@code skeleton}; sostituisce {@code UtenzeService}. Non usare in produzione.
+ * {@code skeleton}; sostituisce i servizi di consultazione, accesso e amministrazione. Non usare in produzione.
  *
  * <p>La password comune degli account di prova è obbligatoria e viene dalla configurazione
  * ({@code PICUS_SKELETON_PASSWORD} o {@code picus.skeleton.password}): nel codice non c'è alcuna password.</p>
@@ -41,7 +41,7 @@ public class StubUtenzeApi implements UtenzeApi, NomiAccountApi, AutenticazioneU
 
     private static final Logger LOG = LoggerFactory.getLogger(StubUtenzeApi.class);
 
-    /** Come in UtenzeService: BCrypt considera solo i primi 72 byte UTF-8. */
+    /** Come nella politica delle password: BCrypt considera solo i primi 72 byte UTF-8. */
     static final int LUNGHEZZA_MAX_PASSWORD_BYTE = 72;
 
     public static final String BANCO = "banco@picus.test";
