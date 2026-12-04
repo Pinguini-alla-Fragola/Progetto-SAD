@@ -32,11 +32,17 @@ test('testi che non hanno la forma di un campo datetime-local non diventano un i
     }
 });
 
-test('l\'ora ripetuta con il ritorno all\'ora solare dà un istante che a Roma si legge come scritto', () => {
-    const istante = istanteDaOraDiRoma('2026-10-25T02:30');
-    assert.ok(istante);
-    assert.ok(['2026-10-25T00:30:00.000Z', '2026-10-25T01:30:00.000Z'].includes(istante.toISOString()));
-    assert.equal(daIsoAOraDiRoma(istante.toISOString()), '2026-10-25T02:30');
+test('l\'ora ripetuta con il ritorno all\'ora solare vale come la prima occorrenza, in ora legale, come per il server', () => {
+    assert.equal(iso('2026-10-25T02:30'), '2026-10-25T00:30:00.000Z');
+    assert.equal(iso('2027-10-31T02:30'), '2027-10-31T00:30:00.000Z');
+    assert.equal(iso('2027-10-31T02:00'), '2027-10-31T00:00:00.000Z');
+    assert.equal(iso('2027-10-31T01:59'), '2027-10-30T23:59:00.000Z', 'prima dell\'ora ripetuta è ancora ora legale');
+    assert.equal(iso('2027-10-31T03:00'), '2027-10-31T02:00:00.000Z', 'dopo l\'ora ripetuta vale l\'ora solare');
+});
+
+test('le due occorrenze dell\'ora ripetuta si mostrano nel campo con la stessa ora di Roma', () => {
+    assert.equal(daIsoAOraDiRoma('2027-10-31T00:30:00Z'), '2027-10-31T02:30');
+    assert.equal(daIsoAOraDiRoma('2027-10-31T01:30:00Z'), '2027-10-31T02:30');
 });
 
 test('un istante si mostra nel campo con l\'ora di Roma, anche a cavallo dell\'anno', () => {

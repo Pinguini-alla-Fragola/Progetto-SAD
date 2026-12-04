@@ -216,23 +216,113 @@ test('dopo la verifica può inviare dati diversi e riprendere il riferimento pre
     assert.equal(storage.valori.size, 0);
 });
 
-test('un riferimento alterato nella memoria della scheda si toglie e il modulo resta usabile', async t => {
-    const storage = memoria();
-    storage.setItem('picus:invio-pendente:opt-a', '{non è JSON');
-    const avvisi = t.mock.method(console, 'warn', () => {});
-    const chiavi = [];
+/** Server finto che registra le richieste per chiave: una risposta persa lascia comunque la pratica registrata. */
+function serverConRegistro({ perdiPrima = false } = {}) {
+    const registrate = new Map();
+    let perdi = perdiPrima;
     const fetch = async (url, options) => {
         if (url.endsWith('/csrf')) return Response.json({ headerName: 'X-CSRF-TOKEN', token: 'csrf' });
-        chiavi.push(options.headers['Idempotency-Key']);
-        return Response.json({ id: 'pratica' });
+        const chiave = options.headers['Idempotency-Key'];
+        if (!registrate.has(chiave)) registrate.set(chiave, 'pratica-' + (registrate.size + 1));
+        if (perdi) { perdi = false; throw new TypeError('Risposta persa'); }
+        return Response.json({ id: registrate.get(chiave) });
     };
-    const ui = await pagina(t, storage, fetch);
-    assert.equal(ui.nodo('btnInvia').disabled, false, 'il modulo si sblocca');
-    assert.equal(ui.nodo('invio-incerto').hidden, true, 'nessun invio da verificare');
-    assert.equal(avvisi.mock.callCount(), 1, 'la causa resta nella console');
+    return { fetch, registrate };
+}
+
+const VERIFICA = 'picus:invio-da-verificare:opt-a';
+
+for (const [caso, valore] of [
+    ['non è JSON', '{non è JSON'],
+    ['è JSON ma senza la forma di un riferimento', '[{"chiave":"non-una-chiave"}]'],
+    ['è un valore JSON qualsiasi', '42']
+]) {
+    test(`un riferimento che ${caso} non blocca il modulo ma chiede di verificare prima di una chiave nuova`, async t => {
+        const storage = memoria();
+        storage.setItem('picus:invio-pendente:opt-a', valore);
+        t.mock.method(console, 'warn', () => {});
+        const server = serverConRegistro();
+        const ui = await pagina(t, storage, server.fetch);
+
+        assert.equal(ui.nodo('btnInvia').disabled, false, 'il modulo si sblocca');
+        assert.equal(ui.nodo('campi-invio').disabled, false);
+        assert.equal(ui.nodo('invio-incerto').hidden, false, 'si offre «Ho verificato, inizia una nuova richiesta»');
+        assert.match(ui.nodo('errore-invio').textContent, /non è leggibile.*Le mie richieste/);
+
+        await ui.invia();
+        assert.equal(server.registrate.size, 0, 'senza verifica nessun invio parte con una chiave nuova');
+        assert.match(ui.nodo('errore-invio').textContent, /Ho verificato/);
+        assert.doesNotMatch(ui.nodo('errore-invio').textContent, /memoria del browser è disabilitata/);
+
+        ui.nuovo();
+        await ui.invia();
+        assert.equal(server.registrate.size, 1, 'dopo la verifica l’invio parte');
+        assert.equal(ui.nodo('conferma').hidden, false);
+        assert.equal(storage.valori.size, 0, 'non resta né il riferimento alterato né la richiesta di verifica');
+    });
+}
+
+test('se il server ha registrato l’invio di cui si è perso il riferimento, non riparte da solo con una chiave nuova', async t => {
+    const storage = memoria();
+    const server = serverConRegistro({ perdiPrima: true });
+    await (await pagina(t, storage, server.fetch)).invia();
+    assert.equal(server.registrate.size, 1, 'la pratica è registrata, ma la risposta è andata persa');
+    storage.setItem('picus:invio-pendente:opt-a', '{rotto');
+    t.mock.method(console, 'warn', () => {});
+
+    const ripresa = await pagina(t, storage, server.fetch);
+    await ripresa.invia();
+    const ancora = await pagina(t, storage, server.fetch);
+    await ancora.invia();
+
+    assert.equal(server.registrate.size, 1, 'né il primo tentativo né quello dopo un altro reload creano un duplicato');
+    assert.equal(storage.getItem(VERIFICA), '1', 'la richiesta di verifica resta anche dopo il reload');
+    assert.equal(ancora.nodo('invio-incerto').hidden, false);
+});
+
+test('i riferimenti validi accanto a uno alterato restano, e un invio incerto si riprende con la sua chiave', async t => {
+    const storage = memoria();
+    const server = serverConRegistro({ perdiPrima: true });
+    await (await pagina(t, storage, server.fetch)).invia();
+    const [chiave] = server.registrate.keys();
+    const salvati = JSON.parse(storage.getItem('picus:invio-pendente:opt-a'));
+    storage.setItem('picus:invio-pendente:opt-a', JSON.stringify([...salvati, { chiave: 'alterata' }]));
+    t.mock.method(console, 'warn', () => {});
+
+    const ripresa = await pagina(t, storage, server.fetch);
+    assert.equal(ripresa.nodo('invio-incerto').hidden, false);
+    assert.deepEqual(JSON.parse(storage.getItem('picus:invio-pendente:opt-a')), salvati, 'resta solo il riferimento valido');
+    await ripresa.invia();
+
+    assert.deepEqual([...server.registrate.keys()], [chiave], 'lo stesso invio riparte con la sua chiave, senza duplicati');
+    assert.equal(ripresa.nodo('conferma').hidden, false);
+    assert.equal(storage.getItem(VERIFICA), '1', 'una richiesta nuova aspetta ancora la verifica');
+
+    const altra = await pagina(t, storage, server.fetch);
+    altra.form.elements.description.value = 'Altro bisogno';
+    await altra.invia();
+    assert.equal(server.registrate.size, 1);
+    altra.nuovo();
+    await altra.invia();
+    assert.equal(server.registrate.size, 2);
+    assert.equal(storage.getItem(VERIFICA), null);
+});
+
+test('se la richiesta di verifica non si può annotare, il valore alterato resta e la pagina chiede comunque la verifica', async t => {
+    const valori = new Map([['picus:invio-pendente:opt-a', '{rotto']]);
+    const storage = {
+        valori,
+        getItem: k => valori.get(k) ?? null,
+        setItem() { throw new Error('Memoria piena'); },
+        removeItem: k => valori.delete(k)
+    };
+    t.mock.method(console, 'warn', () => {});
+    const server = serverConRegistro();
+    const ui = await pagina(t, storage, server.fetch);
+
+    assert.equal(ui.nodo('btnInvia').disabled, false);
+    assert.equal(ui.nodo('invio-incerto').hidden, false);
     await ui.invia();
-    assert.equal(chiavi.length, 1);
-    assert.match(chiavi[0], /^[0-9a-f-]{36}$/i, 'il nuovo invio ha un riferimento nuovo');
-    assert.equal(ui.nodo('conferma').hidden, false);
-    assert.equal(storage.valori.size, 0);
+    assert.equal(server.registrate.size, 0);
+    assert.equal(valori.get('picus:invio-pendente:opt-a'), '{rotto', 'al prossimo avvio il valore alterato si riconosce ancora');
 });

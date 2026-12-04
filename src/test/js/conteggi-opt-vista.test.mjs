@@ -1277,6 +1277,30 @@ prova('#174 · rettifiche consentite con una scadenza: il server riceve data e o
     assert.equal(ui.pulsante.disabled, false);
 });
 
+prova('una scadenza salvata all’ora ripetuta e non modificata riparte con l’istante salvato', async t => {
+    // Le 02:30 del 31 ottobre 2027 a Roma esistono due volte: alle 00:30Z, in ora legale, e alle 01:30Z, in ora solare.
+    const ui = await pannelloRettifiche(t, {
+        salvate: { correzioniAbilitate: true, scadenzaCorrezioni: '2027-10-31T01:30:00Z' } });
+    await ui.apri();
+    assert.equal(ui.scadenza.value, '2027-10-31T02:30');
+
+    await ui.salva();
+
+    assert.deepEqual(ui.invii, [{ correzioniAbilitate: true, scadenzaCorrezioni: '2027-10-31T01:30:00Z' }],
+        'il campo non distingue le due occorrenze: senza modifiche si reinvia l’istante salvato');
+});
+
+prova('una scadenza salvata e poi modificata arriva al server come è scritta nel campo', async t => {
+    const ui = await pannelloRettifiche(t, {
+        salvate: { correzioniAbilitate: true, scadenzaCorrezioni: '2027-10-31T01:30:00Z' } });
+    await ui.apri();
+    ui.scadenza.value = '2027-11-15T18:00';
+
+    await ui.salva();
+
+    assert.deepEqual(ui.invii, [{ correzioniAbilitate: true, scadenzaCorrezioni: '2027-11-15T18:00' }]);
+});
+
 prova('#174 · togliendo il consenso la scadenza scritta non viene inviata e le rettifiche risultano chiuse', async t => {
     const ui = await pannelloRettifiche(t, { salvate: { correzioniAbilitate: true, scadenzaCorrezioni: '2030-06-15T10:30:00Z' } });
     await ui.apri();
