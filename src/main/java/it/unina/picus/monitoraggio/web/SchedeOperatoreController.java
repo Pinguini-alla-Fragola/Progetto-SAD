@@ -57,8 +57,9 @@ class SchedeOperatoreController {
                   @RequestParam(required = false) Integer trimestre) {
         Trimestre scelto = periodo(anno, trimestre);
         ConfigurazioneModulo configurazione = schede.moduloPer(attore, scelto);
-        return new Modulo(scelto, TracciatoSchedaOperatore.CODICE,
-                TracciatoSchedaOperatore.VERSIONE, TracciatoSchedaOperatore.campi(), configurazione);
+        return new Modulo(scelto, TracciatoSchedaOperatore.CODICE, TracciatoSchedaOperatore.VERSIONE,
+                TracciatoSchedaOperatore.campi().stream().map(CampoJson::da).toList(),
+                ConfigurazioneModuloJson.da(configurazione));
     }
 
     /** Invia la scheda e conferma con HTTP 201, riferimento alla risorsa e periodo registrato. */
@@ -149,8 +150,25 @@ class SchedeOperatoreController {
             Trimestre trimestre,
             String tracciato,
             String versione,
-            List<Campo> campi,
-            ConfigurazioneModulo configurazioneCategorie) {}
+            List<CampoJson> campi,
+            ConfigurazioneModuloJson configurazioneCategorie) {}
+
+    /** Campo compilabile del modulo. */
+    record CampoJson(String nome, String tipo, boolean obbligatorio) {
+
+        static CampoJson da(Campo campo) {
+            return new CampoJson(campo.nome(), campo.tipo(), campo.obbligatorio());
+        }
+    }
+
+    /** Versione di categorie applicata al modulo e le sue voci. */
+    record ConfigurazioneModuloJson(String codiceVersione, String stato, List<VoceCategoriaJson> categorie) {
+
+        static ConfigurazioneModuloJson da(ConfigurazioneModulo configurazione) {
+            return new ConfigurazioneModuloJson(configurazione.codiceVersione(), configurazione.stato().name(),
+                    VoceCategoriaJson.di(configurazione.categorie()));
+        }
+    }
 
     /** Conferma del primo invio accettato. */
     record Ricevuta(UUID id, Trimestre trimestre) {}
