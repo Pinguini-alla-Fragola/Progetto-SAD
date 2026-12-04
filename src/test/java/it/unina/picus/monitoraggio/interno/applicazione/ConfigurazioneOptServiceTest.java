@@ -8,6 +8,7 @@ import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.ArgumentMatchers.any;
 
 import java.time.Clock;
@@ -21,7 +22,10 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
+import it.unina.picus.monitoraggio.api.DatiConteggiNonValidiException;
+import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
 import it.unina.picus.monitoraggio.interno.dominio.ArchivioVersioniCategorie;
+import it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio;
 import it.unina.picus.monitoraggio.interno.persistenza.ConfigurazioneMonitoraggioJpa;
 import it.unina.picus.monitoraggio.interno.persistenza.ConfigurazioneMonitoraggioRepository;
 import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
@@ -38,6 +42,8 @@ class ConfigurazioneOptServiceTest {
     private static final IdentitaAutenticata BANCO = new IdentitaAutenticata(
             UUID.fromString("00000000-0000-0000-0000-0000000000b1"), RuoloUtente.BANCO);
     private static final Instant SCADENZA = Instant.parse("2026-06-30T22:00:00Z");
+    private static final String PAGINA_DA_RICARICARE =
+            "La pagina è stata aperta prima di un aggiornamento. Ricaricala e ripeti l'operazione.";
 
     private ConfigurazioneMonitoraggioRepository repository;
     private ConfigurazioneOptService servizio;
@@ -101,5 +107,38 @@ class ConfigurazioneOptServiceTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("Le regole sono cambiate. Ricaricale prima di salvarle.");
         assertThat(riga.isCorrezioniAbilitate()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Senza revisione le regole non si aggiornano: conflitto con l'invito a ricaricare, senza bloccare la riga")
+    void regoleSenzaRevisione() {
+        assertThatThrownBy(() -> servizio.aggiornaConfigurazioneCorrezioni(BANCO, true, SCADENZA, null))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage(PAGINA_DA_RICARICARE);
+        verify(repository, never()).bloccaInScrittura();
+    }
+
+    @Test
+    @DisplayName("Una revisione negativa delle regole resta un dato non valido")
+    void regoleConRevisioneNegativa() {
+        assertThatThrownBy(() -> servizio.aggiornaConfigurazioneCorrezioni(BANCO, true, SCADENZA, -1L))
+                .isInstanceOf(DatiConteggiNonValidiException.class)
+                .satisfies(errore -> assertThat(((DatiConteggiNonValidiException) errore).campi())
+                        .containsKey("versioneRecord"));
+        verify(repository, never()).bloccaInScrittura();
+    }
+
+    @Test
+    @DisplayName("Senza revisione la pubblicazione non parte: conflitto con l'invito a ricaricare")
+    void pubblicazioneSenzaRevisione() {
+        var archivio = mock(ArchivioVersioniCategorie.class);
+        var conArchivio = new ConfigurazioneOptService(repository, archivio,
+                Clock.fixed(Instant.parse("2026-05-10T10:00:00Z"), ZoneOffset.UTC));
+
+        assertThatThrownBy(() -> conArchivio.pubblicaVersione(BANCO, TracciatoMonitoraggio.TM_OPT_01,
+                UUID.randomUUID(), new Trimestre(2026, 2), null))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage(PAGINA_DA_RICARICARE);
+        verifyNoInteractions(archivio);
     }
 }

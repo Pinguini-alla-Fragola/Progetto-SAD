@@ -725,8 +725,9 @@ class ConfigurazioneConteggiOptIntegrazioneTest {
             Arguments.of("revisione come testo", "/versioni/" + esistente + "/pubblica",
                 "{\"anno\": 2026, \"trimestre\": 2, \"versioneRecord\": \"ultima\"}", 400),
             Arguments.of("versione che non è un UUID", "/versioni/abc/pubblica", "{\"anno\": 2026, \"trimestre\": 2}", 400),
+            // Una pagina aperta prima che la revisione fosse obbligatoria va ricaricata: è un conflitto, non un dato errato.
             Arguments.of("revisione assente", "/versioni/" + esistente + "/pubblica",
-                "{\"anno\": 2026, \"trimestre\": 2}", 400),
+                "{\"anno\": 2026, \"trimestre\": 2}", 409),
             Arguments.of("versione inesistente", "/versioni/" + UUID.randomUUID() + "/pubblica",
                 "{\"anno\": 2026, \"trimestre\": 2, \"versioneRecord\": 0}", 404));
     }

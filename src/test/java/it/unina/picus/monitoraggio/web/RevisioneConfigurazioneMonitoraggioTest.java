@@ -32,6 +32,8 @@ class RevisioneConfigurazioneMonitoraggioTest {
 
     private static final String REGOLE = "/api/monitoraggio/configurazione-opt";
     private static final String OPT = "/api/monitoraggio/tracciati/TM-OPT-01";
+    private static final String PAGINA_DA_RICARICARE =
+            "La pagina è stata aperta prima di un aggiornamento. Ricaricala e ripeti l'operazione.";
 
     @Autowired
     private MockMvc mvc;
@@ -83,15 +85,21 @@ class RevisioneConfigurazioneMonitoraggioTest {
     }
 
     @Test
-    @DisplayName("La revisione delle regole è obbligatoria, dopo il controllo di accesso")
+    @DisplayName("Senza revisione le regole non si salvano: 409 con l'invito a ricaricare la pagina, dopo il controllo di accesso")
     void revisioneRegoleObbligatoria() throws Exception {
         String senzaRevisione = "{\"correzioniAbilitate\":true}";
+        long letta = revisione(banco.get(REGOLE).andExpect(status().isOk()));
 
-        banco.put(REGOLE, senzaRevisione).andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.campi.versioneRecord").exists());
+        banco.put(REGOLE, senzaRevisione).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.codice").value("CONFLICT"))
+                .andExpect(jsonPath("$.messaggio").value(PAGINA_DA_RICARICARE));
+        banco.put(REGOLE, "{\"correzioniAbilitate\":true,\"versioneRecord\":null}").andExpect(status().isConflict());
         banco.put(REGOLE, "{\"correzioniAbilitate\":true,\"versioneRecord\":\"uno\"}")
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.campi.versioneRecord").exists());
+        banco.put(REGOLE, "{\"correzioniAbilitate\":true,\"versioneRecord\":-1}")
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.campi.versioneRecord").exists());
         assertDiniegoSenzaCorpo(opt.put(REGOLE, senzaRevisione).andReturn().getResponse());
+        banco.get(REGOLE).andExpect(jsonPath("$.versioneRecord").value(letta));
     }
 
     @Test
@@ -108,14 +116,15 @@ class RevisioneConfigurazioneMonitoraggioTest {
     }
 
     @Test
-    @DisplayName("La pubblicazione senza revisione è rifiutata con l'indicazione del campo")
+    @DisplayName("La pubblicazione senza revisione riceve 409 con l'invito a ricaricare la pagina e la bozza resta tale")
     void revisionePubblicazioneObbligatoria() throws Exception {
         String risposta = banco.post(OPT + "/bozze", bozza("prova-rev-senza")).andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
         UUID id = UUID.fromString(JsonPath.read(risposta, "$.id"));
 
         banco.post(OPT + "/versioni/{id}/pubblica", "{\"anno\":2031,\"trimestre\":3}", id)
-                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.campi.versioneRecord").exists());
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.messaggio").value(PAGINA_DA_RICARICARE));
+        banco.get(OPT + "/versioni/{id}", id).andExpect(status().isOk()).andExpect(jsonPath("$.stato").value("BOZZA"));
     }
 
     private static long revisione(org.springframework.test.web.servlet.ResultActions risposta) throws Exception {
