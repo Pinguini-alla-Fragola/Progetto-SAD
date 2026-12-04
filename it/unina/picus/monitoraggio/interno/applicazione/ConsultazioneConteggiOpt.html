@@ -62,6 +62,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#consultaConteggiEsatti(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre)" tabindex="0">consultaConteggiEsatti(UtenzeApi.IdentitaAutenticata, UUID, MonitoraggioApi.Trimestre, MonitoraggioApi.Trimestre)</a></li>
+<li><a href="#consultaRiepilogoEsatto(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre)" tabindex="0">consultaRiepilogoEsatto(UtenzeApi.IdentitaAutenticata, MonitoraggioApi.Trimestre, MonitoraggioApi.Trimestre)</a></li>
 </ol>
 </li>
 </ol>
@@ -98,6 +99,16 @@ loadScripts(document, 'script');</script>
 <div class="col-last even-row-color">
 <div class="block">Conteggio dichiarato per una voce della misura nel periodo consultato.</div>
 </div>
+<div class="col-first odd-row-color"><code>static final record&nbsp;</code></div>
+<div class="col-second odd-row-color"><code><a href="ConsultazioneConteggiOpt.RiepilogoEsatto.html" class="type-name-link" title="class in it.unina.picus.monitoraggio.interno.applicazione">ConsultazioneConteggiOpt.RiepilogoEsatto</a></code></div>
+<div class="col-last odd-row-color">
+<div class="block">Conteggi di tutte le OPT nel periodo e loro totali per misura e voce, ricavati dalla stessa lettura.</div>
+</div>
+<div class="col-first even-row-color"><code>static final record&nbsp;</code></div>
+<div class="col-second even-row-color"><code><a href="ConsultazioneConteggiOpt.TotaleEsatto.html" class="type-name-link" title="class in it.unina.picus.monitoraggio.interno.applicazione">ConsultazioneConteggiOpt.TotaleEsatto</a></code></div>
+<div class="col-last even-row-color">
+<div class="block">Totale tra tutte le OPT per una voce della misura nel periodo consultato.</div>
+</div>
 </div>
 </section>
 </li>
@@ -106,7 +117,7 @@ loadScripts(document, 'script');</script>
 <section class="method-summary" id="method-summary">
 <h2>Method Summary</h2>
 <div id="method-summary-table">
-<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="method-summary-table-tab0" role="tab" aria-selected="true" aria-controls="method-summary-table.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table', 3)" class="active-table-tab">All Methods</button><button id="method-summary-table-tab2" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab2', 3)" class="table-tab">Instance Methods</button><button id="method-summary-table-tab3" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab3', 3)" class="table-tab">Abstract Methods</button></div>
+<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="method-summary-table-tab0" role="tab" aria-selected="true" aria-controls="method-summary-table.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table', 3)" class="active-table-tab">All Methods</button><button id="method-summary-table-tab2" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab2', 3)" class="table-tab">Instance Methods</button><button id="method-summary-table-tab3" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab3', 3)" class="table-tab">Abstract Methods</button><button id="method-summary-table-tab5" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab5', 3)" class="table-tab">Default Methods</button></div>
 <div id="method-summary-table.tabpanel" role="tabpanel" aria-labelledby="method-summary-table-tab0">
 <div class="summary-table three-column-summary">
 <div class="table-header col-first">Modifier and Type</div>
@@ -119,6 +130,14 @@ loadScripts(document, 'script');</script>
  <a href="../../api/MonitoraggioApi.Trimestre.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.Trimestre</a>&nbsp;a)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Somma i valori correnti per OPT, misura e voce nei trimestri inclusi.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code>default <a href="ConsultazioneConteggiOpt.RiepilogoEsatto.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">ConsultazioneConteggiOpt.RiepilogoEsatto</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code><a href="#consultaRiepilogoEsatto(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre)" class="member-name-link">consultaRiepilogoEsatto</a><wbr>(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+ <a href="../../api/MonitoraggioApi.Trimestre.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.Trimestre</a>&nbsp;da,
+ <a href="../../api/MonitoraggioApi.Trimestre.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.Trimestre</a>&nbsp;a)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5">
+<div class="block">Vista di rendicontazione del Banco: i conteggi di tutte le OPT e i totali per misura e voce, calcolati dalla
+stessa lettura, così una correzione registrata nel frattempo non fa divergere dettaglio e totali.</div>
 </div>
 </div>
 </div>
@@ -156,6 +175,30 @@ dichiarate nel periodo sono assenti. Per il singolo trimestre i due estremi coin
 <dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/SecurityException.html" title="class or interface in java.lang" class="external-link">SecurityException</a></code> - se l'attore non può consultare i conteggi richiesti</dd>
 <dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/IllegalArgumentException.html" title="class or interface in java.lang" class="external-link">IllegalArgumentException</a></code> - se il periodo manca, non è valido o è invertito</dd>
 <dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/NoSuchElementException.html" title="class or interface in java.util" class="external-link">NoSuchElementException</a></code> - se l'account OPT richiesto non esiste</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="consultaRiepilogoEsatto(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre)">
+<h3>consultaRiepilogoEsatto</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">default</span>&nbsp;<span class="return-type"><a href="ConsultazioneConteggiOpt.RiepilogoEsatto.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">ConsultazioneConteggiOpt.RiepilogoEsatto</a></span>&nbsp;<span class="element-name">consultaRiepilogoEsatto</span><wbr><span class="parameters">(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+ <a href="../../api/MonitoraggioApi.Trimestre.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.Trimestre</a>&nbsp;da,
+ <a href="../../api/MonitoraggioApi.Trimestre.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.Trimestre</a>&nbsp;a)</span></div>
+<div class="block">Vista di rendicontazione del Banco: i conteggi di tutte le OPT e i totali per misura e voce, calcolati dalla
+stessa lettura, così una correzione registrata nel frattempo non fa divergere dettaglio e totali. Le voci si
+sovrappongono e non si sommano tra loro; una voce mai dichiarata non ha totale.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>attore</code> - identità verificata del Banco</dd>
+<dd><code>da</code> - primo trimestre incluso</dd>
+<dd><code>a</code> - ultimo trimestre incluso</dd>
+<dt>Returns:</dt>
+<dd>righe e totali del periodo</dd>
+<dt>Throws:</dt>
+<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/SecurityException.html" title="class or interface in java.lang" class="external-link">SecurityException</a></code> - se l'attore non è il Banco</dd>
+<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/IllegalArgumentException.html" title="class or interface in java.lang" class="external-link">IllegalArgumentException</a></code> - se il periodo manca, non è valido o è invertito</dd>
 </dl>
 </div>
 </section>

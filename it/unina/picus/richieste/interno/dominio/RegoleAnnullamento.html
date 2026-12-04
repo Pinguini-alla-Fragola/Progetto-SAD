@@ -57,13 +57,11 @@ loadScripts(document, 'script');</script>
 <div class="toc-header">Contents&nbsp;<input type="text" class="filter-input" disabled placeholder="Filter contents (type .)" aria-label="Filter table of contents" autocomplete="off" spellcheck="false"><input type="reset" class="reset-filter" disabled tabindex="-1" value="Reset"></div>
 <ol class="toc-list" tabindex="-1">
 <li><a href="#" tabindex="0">Description</a></li>
-<li><a href="#nested-class-summary" tabindex="0">Nested Class Summary</a></li>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#motivoObbligatorio(it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta)" tabindex="0">motivoObbligatorio(RichiesteApi.StatoRichiesta)</a></li>
-<li><a href="#valuta(it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta,java.lang.String)" tabindex="0">valuta(RichiesteApi.StatoRichiesta, String)</a></li>
 <li><a href="#motivoDaRegistrare(java.lang.String)" tabindex="0">motivoDaRegistrare(String)</a></li>
+<li><a href="#eVuoto(java.lang.String)" tabindex="0">eVuoto(String)</a></li>
 </ol>
 </li>
 </ol>
@@ -81,45 +79,16 @@ loadScripts(document, 'script');</script>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="modifiers">public final class </span><span class="element-name type-name-label">RegoleAnnullamento</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
-<div class="block">Regole sullo stato e sul motivo dell'annullamento di una richiesta (#28, criteri 10, 11, 12 e 15).
+<div class="block">Regole sul motivo dell'annullamento di una richiesta (#28, criteri 10, 11, 12 e 15).
 
-<p>Stabiliscono se un comando di annullamento può proseguire. Chi può annullare lo decide
-<a href="RegoleAccessoRichiesta.html#verificaAnnullamento(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta.Soggetti)"><code>RegoleAccessoRichiesta.verificaAnnullamento(UtenzeApi.IdentitaAutenticata, RegoleAccessoRichiesta.Soggetti)</code></a>, che va chiamata per prima: a un account non
-autorizzato non si rivela nulla sulle regole di stato. L'annullamento è ammesso in qualsiasi stato.
-
-<p>Una ripetizione su una richiesta già Annullata è idempotente anche senza motivo, come
-promette il contratto di <code>RichiesteApi</code> e come prevede la #54. Per questo Annullata è tra
-gli stati con motivo facoltativo, e <a href="#motivoObbligatorio(it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta)"><code>motivoObbligatorio(RichiesteApi.StatoRichiesta)</code></a> e <a href="#valuta(it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta,java.lang.String)"><code>valuta(RichiesteApi.StatoRichiesta, String)</code></a> danno la
-stessa risposta.</div>
-<dl class="notes">
-<dt>See Also:</dt>
-<dd>
-<ul class="tag-list-long">
-<li><a href="../../api/RichiesteApi.html#annullaRichiesta(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID,java.lang.String)"><code>RichiesteApi.annullaRichiesta(UtenzeApi.IdentitaAutenticata, UUID, String)</code></a></li>
-</ul>
-</dd>
-</dl>
+<p>Chi può annullare lo decide <a href="RegoleAccessoRichiesta.html#richiedi(it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta,it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta.Soggetti)"><code>RegoleAccessoRichiesta.richiedi(RichiesteApi.AzioneRichiesta, UtenzeApi.IdentitaAutenticata, RegoleAccessoRichiesta.Soggetti)</code></a> con
+<a href="../../api/RichiesteApi.AzioneRichiesta.html#ANNULLA"><code>RichiesteApi.AzioneRichiesta.ANNULLA</code></a>, da chiamare per prima: a un account non
+autorizzato non si rivela nulla sulle regole di stato. Se il motivo è obbligatorio lo decide lo
+stato concreto (<a href="StatoPratica.html#motivoAnnullamentoObbligatorio()"><code>StatoPratica.motivoAnnullamentoObbligatorio()</code></a>); qui restano la definizione di motivo vuoto e la validazione del testo da registrare.</div>
 </div>
 </section>
 <section class="summary">
 <ul class="summary-list">
-<!-- ======== NESTED CLASS SUMMARY ======== -->
-<li>
-<section class="nested-class-summary" id="nested-class-summary">
-<h2>Nested Class Summary</h2>
-<div class="caption"><span>Nested Classes</span></div>
-<div class="summary-table three-column-summary">
-<div class="table-header col-first">Modifier and Type</div>
-<div class="table-header col-second">Class</div>
-<div class="table-header col-last">Description</div>
-<div class="col-first even-row-color"><code>static enum&nbsp;</code></div>
-<div class="col-second even-row-color"><code><a href="RegoleAnnullamento.Decisione.html" class="type-name-link" title="enum class in it.unina.picus.richieste.interno.dominio">RegoleAnnullamento.Decisione</a></code></div>
-<div class="col-last even-row-color">
-<div class="block">Cosa deve fare il caso d'uso dopo aver applicato le regole.</div>
-</div>
-</div>
-</section>
-</li>
 <!-- ========== METHOD SUMMARY =========== -->
 <li>
 <section class="method-summary" id="method-summary">
@@ -131,21 +100,16 @@ stessa risposta.</div>
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#motivoDaRegistrare(java.lang.String)" class="member-name-link">motivoDaRegistrare</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;motivo)</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#eVuoto(java.lang.String)" class="member-name-link">eVuoto</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;motivo)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
-<div class="block">Prepara il motivo del primo annullamento per la persistenza.</div>
+<div class="block">Dice se il motivo manca: <code>null</code> oppure fatto solo di spazi, anche non separabili come
+U+00A0 e U+202F, che <code>isBlank()</code> non considera spazi.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static boolean</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#motivoObbligatorio(it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta)" class="member-name-link">motivoObbligatorio</a><wbr>(<a href="../../api/RichiesteApi.StatoRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.StatoRichiesta</a>&nbsp;stato)</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#motivoDaRegistrare(java.lang.String)" class="member-name-link">motivoDaRegistrare</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;motivo)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
-<div class="block">Dice se per annullare partendo da questo stato serve un motivo.</div>
-</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="RegoleAnnullamento.Decisione.html" title="enum class in it.unina.picus.richieste.interno.dominio">RegoleAnnullamento.Decisione</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#valuta(it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta,java.lang.String)" class="member-name-link">valuta</a><wbr>(<a href="../../api/RichiesteApi.StatoRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.StatoRichiesta</a>&nbsp;stato,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;motivo)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
-<div class="block">Applica le regole di stato e di motivo a un comando di annullamento già autorizzato.</div>
+<div class="block">Prepara il motivo del primo annullamento per la persistenza.</div>
 </div>
 </div>
 </div>
@@ -165,44 +129,6 @@ stessa risposta.</div>
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="motivoObbligatorio(it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta)">
-<h3>motivoObbligatorio</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">motivoObbligatorio</span><wbr><span class="parameters">(<a href="../../api/RichiesteApi.StatoRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.StatoRichiesta</a>&nbsp;stato)</span></div>
-<div class="block">Dice se per annullare partendo da questo stato serve un motivo.</div>
-<dl class="notes">
-<dt>Parameters:</dt>
-<dd><code>stato</code> - stato corrente della richiesta</dd>
-<dt>Returns:</dt>
-<dd><code>false</code> partendo da Creata e da Annullata, <code>true</code> negli altri stati</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="valuta(it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta,java.lang.String)">
-<h3>valuta</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="RegoleAnnullamento.Decisione.html" title="enum class in it.unina.picus.richieste.interno.dominio">RegoleAnnullamento.Decisione</a></span>&nbsp;<span class="element-name">valuta</span><wbr><span class="parameters">(<a href="../../api/RichiesteApi.StatoRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.StatoRichiesta</a>&nbsp;stato,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;motivo)</span></div>
-<div class="block">Applica le regole di stato e di motivo a un comando di annullamento già autorizzato.
-Il motivo mancante è un valore <code>null</code> oppure fatto solo di spazi, anche non separabili
-come U+00A0 e U+202F.</div>
-<dl class="notes">
-<dt>Parameters:</dt>
-<dd><code>stato</code> - stato corrente della richiesta</dd>
-<dd><code>motivo</code> - motivo indicato da chi annulla, facoltativo partendo da Creata e da Annullata</dd>
-<dt>Returns:</dt>
-<dd><a href="RegoleAnnullamento.Decisione.html#GIA_ANNULLATA"><code>RegoleAnnullamento.Decisione.GIA_ANNULLATA</code></a> se la richiesta è già Annullata, con o senza motivo,
-        altrimenti <a href="RegoleAnnullamento.Decisione.html#ANNULLA"><code>RegoleAnnullamento.Decisione.ANNULLA</code></a></dd>
-<dt>Throws:</dt>
-<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/IllegalArgumentException.html" title="class or interface in java.lang" class="external-link">IllegalArgumentException</a></code> - se manca il motivo negli stati in cui è obbligatorio, cioè
-        tutti tranne Creata e Annullata</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
 <section class="detail" id="motivoDaRegistrare(java.lang.String)">
 <h3>motivoDaRegistrare</h3>
 <div class="horizontal-scroll">
@@ -217,6 +143,16 @@ come U+00A0 e U+202F.</div>
 <dd><code><a href="../../api/DatiRichiestaNonValidiException.html" title="class in it.unina.picus.richieste.api">DatiRichiestaNonValidiException</a></code> - se il motivo supera il limite, contiene Unicode malformato o caratteri
         di controllo diversi da tabulazioni e ritorni a capo</dd>
 </dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="eVuoto(java.lang.String)">
+<h3>eVuoto</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">eVuoto</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;motivo)</span></div>
+<div class="block">Dice se il motivo manca: <code>null</code> oppure fatto solo di spazi, anche non separabili come
+U+00A0 e U+202F, che <code>isBlank()</code> non considera spazi.</div>
 </div>
 </section>
 </li>

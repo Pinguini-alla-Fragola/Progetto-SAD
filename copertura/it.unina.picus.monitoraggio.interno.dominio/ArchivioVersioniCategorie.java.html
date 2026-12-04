@@ -43,11 +43,12 @@ public interface ArchivioVersioniCategorie {
         String descrizione,
         List&lt;VoceCategoriaVersione&gt; voci);
 
+    /** Pubblica la versione per il trimestre soltanto se la sua revisione coincide con quella attesa. */
     VersioneCategorie pubblicaPerTrimestre(
         TracciatoMonitoraggio tracciato,
         UUID versioneId,
         Trimestre trimestre,
-        Long versioneAttesa,
+        long versioneAttesa,
         Instant adesso);
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

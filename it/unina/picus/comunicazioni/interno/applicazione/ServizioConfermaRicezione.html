@@ -61,7 +61,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.comunicazioni.interno.dominio.RiscontroRicezioneRepository,java.time.Clock)" tabindex="0">ServizioConfermaRicezione(RiscontroRicezioneRepository, Clock)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.comunicazioni.interno.dominio.ArchivioComunicazioni,java.time.Clock)" tabindex="0">ServizioConfermaRicezione(ArchivioComunicazioni, Clock)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -99,7 +99,7 @@ loadScripts(document, 'script');</script>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.comunicazioni.interno.dominio.RiscontroRicezioneRepository,java.time.Clock)" class="member-name-link">ServizioConfermaRicezione</a><wbr>(<a href="../dominio/RiscontroRicezioneRepository.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">RiscontroRicezioneRepository</a>&nbsp;riscontri,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.comunicazioni.interno.dominio.ArchivioComunicazioni,java.time.Clock)" class="member-name-link">ServizioConfermaRicezione</a><wbr>(<a href="../dominio/ArchivioComunicazioni.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioComunicazioni</a>&nbsp;archivio,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock)</code></div>
 <div class="col-last even-row-color">
 <div class="block">Collega il caso d'uso all'archivio dei destinatari e all'orologio dell'applicazione.</div>
@@ -142,15 +142,15 @@ loadScripts(document, 'script');</script>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.comunicazioni.interno.dominio.RiscontroRicezioneRepository,java.time.Clock)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.comunicazioni.interno.dominio.ArchivioComunicazioni,java.time.Clock)">
 <h3>ServizioConfermaRicezione</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">ServizioConfermaRicezione</span><wbr><span class="parameters">(<a href="../dominio/RiscontroRicezioneRepository.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">RiscontroRicezioneRepository</a>&nbsp;riscontri,
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">ServizioConfermaRicezione</span><wbr><span class="parameters">(<a href="../dominio/ArchivioComunicazioni.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioComunicazioni</a>&nbsp;archivio,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock)</span></div>
 <div class="block">Collega il caso d'uso all'archivio dei destinatari e all'orologio dell'applicazione.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
-<dd><code>riscontri</code> - archivio dei destinatari effettivi e dei loro riscontri</dd>
+<dd><code>archivio</code> - archivio delle comunicazioni, dei destinatari effettivi e dei loro riscontri</dd>
 <dd><code>clock</code> - orologio usato per datare il primo riscontro</dd>
 </dl>
 </div>
@@ -183,12 +183,6 @@ restituisce l'istante già registrato per la coppia comunicazione e destinatario
 <dt>Throws:</dt>
 <dd><code><a href="../../../shared/AccessoNegatoException.html" title="class in it.unina.picus.shared">AccessoNegatoException</a></code> - se l'attore non può confermare per la comunicazione indicata</dd>
 <dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/NullPointerException.html" title="class or interface in java.lang" class="external-link">NullPointerException</a></code> - se manca l'identificativo della comunicazione</dd>
-<dt>See Also:</dt>
-<dd>
-<ul class="tag-list-long">
-<li><a href="../../api/ComunicazioniApi.html#confermaRicezione(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)"><code>ComunicazioniApi.confermaRicezione(UtenzeApi.IdentitaAutenticata, UUID)</code></a></li>
-</ul>
-</dd>
 </dl>
 </div>
 </section>

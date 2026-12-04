@@ -3,9 +3,11 @@
 import it.unina.picus.monitoraggio.api.DatiConteggiNonValidiException;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
 import it.unina.picus.monitoraggio.interno.dominio.ArchivioVersioniCategorie;
-import it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoConteggi;
+import it.unina.picus.monitoraggio.interno.dominio.BozzaCategorie;
+import it.unina.picus.monitoraggio.interno.dominio.BozzaCategorie.VoceRichiesta;
+import it.unina.picus.monitoraggio.interno.dominio.PeriodoRendicontazione;
+import it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoMonitoraggio;
 import it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio;
-import it.unina.picus.monitoraggio.interno.dominio.TracciatoSchedaOperatore;
 import it.unina.picus.monitoraggio.interno.dominio.VersioneCategorie;
 import it.unina.picus.monitoraggio.interno.dominio.VoceCategoriaVersione;
 import it.unina.picus.monitoraggio.interno.persistenza.ConfigurazioneMonitoraggioJpa;
@@ -18,13 +20,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.Instant;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
-import java.util.Optional;
-import java.util.Set;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -35,10 +34,17 @@ import java.util.UUID;
 @Profile(&quot;!skeleton&quot;)
 public class ConfigurazioneOptService {
 
-<span class="fc" id="L38">    public record StatoCorrezioniOpt(boolean correzioniAbilitate, Instant scadenzaCorrezioni) {}</span>
+    /** Regole delle rettifiche con la revisione da rimandare al salvataggio. */
+<span class="fc" id="L38">    public record StatoCorrezioniOpt(boolean correzioniAbilitate, Instant scadenzaCorrezioni, long versioneRecord) {</span>
+
+        static StatoCorrezioniOpt di(ConfigurazioneMonitoraggioJpa config) {
+<span class="fc" id="L41">            return new StatoCorrezioniOpt(config.isCorrezioniAbilitate(), config.getScadenzaCorrezioni(),</span>
+<span class="fc" id="L42">                    config.getVersioneRecord());</span>
+        }
+    }
 
     /** Associazioni pubblicate o storiche e periodi con invii per la vista Banco. */
-<span class="fc" id="L41">    public record PianoCategorie(List&lt;ArchivioVersioniCategorie.Assegnazione&gt; assegnazioni,</span>
+<span class="fc" id="L47">    public record PianoCategorie(List&lt;ArchivioVersioniCategorie.Assegnazione&gt; assegnazioni,</span>
                                  List&lt;Trimestre&gt; periodiConInvii) {}
 
     private final ConfigurazioneMonitoraggioRepository configRepo;
@@ -48,55 +54,69 @@ public class ConfigurazioneOptService {
     public ConfigurazioneOptService(
         ConfigurazioneMonitoraggioRepository configRepo,
         ArchivioVersioniCategorie archivioVersioni,
-<span class="fc" id="L51">        Optional&lt;Clock&gt; clock) {</span>
-<span class="fc" id="L52">        this.configRepo = configRepo;</span>
-<span class="fc" id="L53">        this.archivioVersioni = archivioVersioni;</span>
-<span class="fc" id="L54">        this.clock = clock.orElse(Clock.systemUTC());</span>
-<span class="fc" id="L55">    }</span>
+<span class="fc" id="L57">        Clock clock) {</span>
+<span class="fc" id="L58">        this.configRepo = configRepo;</span>
+<span class="fc" id="L59">        this.archivioVersioni = archivioVersioni;</span>
+<span class="fc" id="L60">        this.clock = Objects.requireNonNull(clock, &quot;clock&quot;);</span>
+<span class="fc" id="L61">    }</span>
 
     @Transactional(readOnly = true)
     public StatoCorrezioniOpt leggiConfigurazioneCorrezioni(IdentitaAutenticata attore) {
-<span class="fc" id="L59">        RegoleAccessoConteggi.verificaBanco(attore);</span>
-<span class="fc" id="L60">        ConfigurazioneMonitoraggioJpa config = configRepo.findById((short) 1).orElse(null);</span>
-<span class="pc bpc" id="L61" title="1 of 2 branches missed.">        if (config == null) {</span>
-<span class="nc" id="L62">            return new StatoCorrezioniOpt(false, null);</span>
-        }
-<span class="fc" id="L64">        return new StatoCorrezioniOpt(config.isCorrezioniAbilitate(), config.getScadenzaCorrezioni());</span>
+<span class="fc" id="L65">        RegoleAccessoMonitoraggio.verificaGestioneConfigurazione(attore);</span>
+<span class="fc" id="L66">        return StatoCorrezioniOpt.di(configRepo.unica());</span>
     }
 
+    /**
+     * Aggiorna le regole delle rettifiche soltanto se la revisione attesa è quella salvata.
+     *
+     * @param versioneAttesa revisione letta dal client
+     * @throws IllegalStateException se nel frattempo le regole sono cambiate o se la revisione manca, come accade a una
+     *         pagina aperta prima che diventasse obbligatoria
+     * @throws DatiConteggiNonValidiException se la revisione è negativa
+     */
     @Transactional
     public StatoCorrezioniOpt aggiornaConfigurazioneCorrezioni(
         IdentitaAutenticata attore,
         boolean correzioniAbilitate,
-        Instant scadenzaCorrezioni) {
-<span class="fc" id="L72">        RegoleAccessoConteggi.verificaBanco(attore);</span>
-<span class="fc" id="L73">        ConfigurazioneMonitoraggioJpa config = configRepo.findById((short) 1)</span>
-<span class="pc" id="L74">            .orElseGet(() -&gt; new ConfigurazioneMonitoraggioJpa((short) 1, false, null));</span>
-<span class="fc" id="L75">        config.aggiornaCorrezioni(correzioniAbilitate, scadenzaCorrezioni);</span>
-<span class="fc" id="L76">        configRepo.save(config);</span>
-<span class="fc" id="L77">        return new StatoCorrezioniOpt(config.isCorrezioniAbilitate(), config.getScadenzaCorrezioni());</span>
+        Instant scadenzaCorrezioni,
+        Long versioneAttesa) {
+<span class="fc" id="L83">        RegoleAccessoMonitoraggio.verificaGestioneConfigurazione(attore);</span>
+<span class="fc" id="L84">        verificaRevisionePresente(versioneAttesa);</span>
+<span class="fc bfc" id="L85" title="All 2 branches covered.">        if (versioneAttesa &lt; 0) {</span>
+<span class="fc" id="L86">            throw new DatiConteggiNonValidiException(&quot;Revisione delle regole non valida.&quot;,</span>
+<span class="fc" id="L87">                    Map.of(&quot;versioneRecord&quot;, &quot;Indica una revisione non negativa.&quot;));</span>
+        }
+        // Il blocco esclusivo fa attendere un salvataggio concorrente, che poi trova la revisione già cambiata.
+<span class="fc" id="L90">        ConfigurazioneMonitoraggioJpa config = configRepo.bloccaInScrittura()</span>
+<span class="fc" id="L91">                .orElseThrow(ConfigurazioneMonitoraggioRepository::assente);</span>
+<span class="fc bfc" id="L92" title="All 2 branches covered.">        if (config.getVersioneRecord() != versioneAttesa) {</span>
+<span class="fc" id="L93">            throw new IllegalStateException(&quot;Le regole sono cambiate. Ricaricale prima di salvarle.&quot;);</span>
+        }
+<span class="fc" id="L95">        config.aggiornaCorrezioni(correzioniAbilitate, scadenzaCorrezioni);</span>
+<span class="fc" id="L96">        configRepo.flush();</span>
+<span class="fc" id="L97">        return StatoCorrezioniOpt.di(config);</span>
     }
 
     /** {@return configurazioni dei trimestri e periodi già rendicontati per il tracciato richiesto} */
     @Transactional(readOnly = true)
     public PianoCategorie leggiPianoCategorie(IdentitaAutenticata attore, TracciatoMonitoraggio tracciato) {
-<span class="fc" id="L83">        RegoleAccessoConteggi.verificaBanco(attore);</span>
-<span class="fc" id="L84">        return new PianoCategorie(archivioVersioni.elencaAssegnazioni(tracciato),</span>
-<span class="fc" id="L85">                archivioVersioni.elencaPeriodiRendicontati(tracciato));</span>
+<span class="fc" id="L103">        RegoleAccessoMonitoraggio.verificaGestioneConfigurazione(attore);</span>
+<span class="fc" id="L104">        return new PianoCategorie(archivioVersioni.elencaAssegnazioni(tracciato),</span>
+<span class="fc" id="L105">                archivioVersioni.elencaPeriodiRendicontati(tracciato));</span>
     }
 
     @Transactional(readOnly = true)
     public List&lt;VersioneCategorie&gt; elencaVersioni(IdentitaAutenticata attore, TracciatoMonitoraggio tracciato) {
-<span class="fc" id="L90">        RegoleAccessoConteggi.verificaBanco(attore);</span>
-<span class="fc" id="L91">        return archivioVersioni.elencaVersioni(tracciato);</span>
+<span class="fc" id="L110">        RegoleAccessoMonitoraggio.verificaGestioneConfigurazione(attore);</span>
+<span class="fc" id="L111">        return archivioVersioni.elencaVersioni(tracciato);</span>
     }
 
     @Transactional(readOnly = true)
     public VersioneCategorie trovaVersione(IdentitaAutenticata attore, TracciatoMonitoraggio tracciato,
             UUID versioneId) {
-<span class="fc" id="L97">        RegoleAccessoConteggi.verificaBanco(attore);</span>
-<span class="fc" id="L98">        return archivioVersioni.trovaVersione(tracciato, versioneId)</span>
-<span class="fc" id="L99">                .orElseThrow(() -&gt; new NoSuchElementException(&quot;Versione categorie non trovata per il tracciato.&quot;));</span>
+<span class="fc" id="L117">        RegoleAccessoMonitoraggio.verificaGestioneConfigurazione(attore);</span>
+<span class="fc" id="L118">        return archivioVersioni.trovaVersione(tracciato, versioneId)</span>
+<span class="fc" id="L119">                .orElseThrow(() -&gt; new NoSuchElementException(&quot;Versione categorie non trovata per il tracciato.&quot;));</span>
     }
 
     @Transactional
@@ -105,13 +125,12 @@ public class ConfigurazioneOptService {
         TracciatoMonitoraggio tracciato,
         String codiceVersione,
         String descrizione,
-        List&lt;VoceCategoriaVersione&gt; voci) {
-<span class="fc" id="L109">        RegoleAccessoConteggi.verificaBanco(attore);</span>
-<span class="pc bpc" id="L110" title="1 of 4 branches missed.">        String codice = codiceVersione == null || codiceVersione.isBlank()</span>
-<span class="fc" id="L111">                ? &quot;v-&quot; + UUID.randomUUID()</span>
-<span class="fc" id="L112">                : codiceVersione;</span>
-<span class="fc" id="L113">        validaVersione(codice, descrizione, voci);</span>
-<span class="fc" id="L114">        return archivioVersioni.creaBozza(tracciato, codice, descrizione, Instant.now(clock), voci);</span>
+        List&lt;VoceRichiesta&gt; richieste) {
+<span class="fc" id="L129">        RegoleAccessoMonitoraggio.verificaGestioneConfigurazione(attore);</span>
+<span class="fc" id="L130">        List&lt;VoceCategoriaVersione&gt; voci = BozzaCategorie.voci(richieste);</span>
+<span class="fc" id="L131">        String codice = BozzaCategorie.codiceVersione(codiceVersione);</span>
+<span class="fc" id="L132">        BozzaCategorie.verificaNuovaVersione(codice, descrizione, voci);</span>
+<span class="fc" id="L133">        return archivioVersioni.creaBozza(tracciato, codice, descrizione, Instant.now(clock), voci);</span>
     }
 
     @Transactional
@@ -121,17 +140,18 @@ public class ConfigurazioneOptService {
         UUID versioneId,
         Long versioneAttesa,
         String descrizione,
-        List&lt;VoceCategoriaVersione&gt; voci) {
-<span class="fc" id="L125">        RegoleAccessoConteggi.verificaBanco(attore);</span>
-<span class="pc bpc" id="L126" title="1 of 2 branches missed.">        if (versioneId == null) {</span>
-<span class="nc" id="L127">            throw new DatiConteggiNonValidiException(&quot;Identificativo versione obbligatorio.&quot;, Map.of(&quot;versioneId&quot;, &quot;Obbligatorio.&quot;));</span>
+        List&lt;VoceRichiesta&gt; richieste) {
+<span class="fc" id="L144">        RegoleAccessoMonitoraggio.verificaGestioneConfigurazione(attore);</span>
+<span class="fc" id="L145">        List&lt;VoceCategoriaVersione&gt; voci = BozzaCategorie.voci(richieste);</span>
+<span class="pc bpc" id="L146" title="1 of 2 branches missed.">        if (versioneId == null) {</span>
+<span class="nc" id="L147">            throw new DatiConteggiNonValidiException(&quot;Identificativo versione obbligatorio.&quot;, Map.of(&quot;versioneId&quot;, &quot;Obbligatorio.&quot;));</span>
         }
-<span class="fc bfc" id="L129" title="All 4 branches covered.">        if (versioneAttesa == null || versioneAttesa &lt; 0) {</span>
-<span class="fc" id="L130">            throw new DatiConteggiNonValidiException(&quot;Revisione della bozza obbligatoria.&quot;,</span>
-<span class="fc" id="L131">                    Map.of(&quot;versioneRecord&quot;, &quot;Indica una revisione non negativa.&quot;));</span>
+<span class="fc bfc" id="L149" title="All 4 branches covered.">        if (versioneAttesa == null || versioneAttesa &lt; 0) {</span>
+<span class="fc" id="L150">            throw new DatiConteggiNonValidiException(&quot;Revisione della bozza obbligatoria.&quot;,</span>
+<span class="fc" id="L151">                    Map.of(&quot;versioneRecord&quot;, &quot;Indica una revisione non negativa.&quot;));</span>
         }
-<span class="fc" id="L133">        validaDescrizioneEVoci(descrizione, voci, new LinkedHashMap&lt;&gt;());</span>
-<span class="fc" id="L134">        return archivioVersioni.aggiornaBozza(tracciato, versioneId, versioneAttesa, descrizione, voci);</span>
+<span class="fc" id="L153">        BozzaCategorie.verificaModifica(descrizione, voci);</span>
+<span class="fc" id="L154">        return archivioVersioni.aggiornaBozza(tracciato, versioneId, versioneAttesa, descrizione, voci);</span>
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -141,56 +161,33 @@ public class ConfigurazioneOptService {
         UUID versioneId,
         Trimestre trimestre,
         Long versioneAttesa) {
-<span class="fc" id="L144">        RegoleAccessoConteggi.verificaBanco(attore);</span>
-<span class="pc bpc" id="L145" title="1 of 2 branches missed.">        if (versioneId == null) {</span>
-<span class="nc" id="L146">            throw new DatiConteggiNonValidiException(&quot;Identificativo versione obbligatorio.&quot;, Map.of(&quot;versioneId&quot;, &quot;Obbligatorio.&quot;));</span>
+<span class="fc" id="L164">        RegoleAccessoMonitoraggio.verificaGestioneConfigurazione(attore);</span>
+<span class="pc bpc" id="L165" title="1 of 2 branches missed.">        if (versioneId == null) {</span>
+<span class="nc" id="L166">            throw new DatiConteggiNonValidiException(&quot;Identificativo versione obbligatorio.&quot;, Map.of(&quot;versioneId&quot;, &quot;Obbligatorio.&quot;));</span>
         }
-<span class="pc bpc" id="L148" title="1 of 2 branches missed.">        if (trimestre == null) {</span>
-<span class="nc" id="L149">            throw new DatiConteggiNonValidiException(</span>
+<span class="pc bpc" id="L168" title="1 of 2 branches missed.">        if (trimestre == null) {</span>
+<span class="nc" id="L169">            throw new DatiConteggiNonValidiException(</span>
                 &quot;Indica anno e trimestre di destinazione prima di pubblicare.&quot;,
-<span class="nc" id="L151">                Map.of(&quot;trimestre&quot;, &quot;Anno e trimestre sono obbligatori.&quot;));</span>
+<span class="nc" id="L171">                Map.of(&quot;trimestre&quot;, &quot;Anno e trimestre sono obbligatori.&quot;));</span>
         }
-<span class="fc" id="L153">        ConteggiTrimestrali.validaPeriodo(trimestre, &quot;anno&quot;, &quot;trimestre&quot;);</span>
-<span class="fc bfc" id="L154" title="All 4 branches covered.">        if (versioneAttesa != null &amp;&amp; versioneAttesa &lt; 0) {</span>
-<span class="fc" id="L155">            throw new DatiConteggiNonValidiException(&quot;Revisione della versione non valida.&quot;,</span>
-<span class="fc" id="L156">                    Map.of(&quot;versioneRecord&quot;, &quot;Indica una revisione non negativa.&quot;));</span>
+<span class="fc" id="L173">        PeriodoRendicontazione.verifica(trimestre, &quot;anno&quot;, &quot;trimestre&quot;);</span>
+<span class="fc" id="L174">        verificaRevisionePresente(versioneAttesa);</span>
+<span class="fc bfc" id="L175" title="All 2 branches covered.">        if (versioneAttesa &lt; 0) {</span>
+<span class="fc" id="L176">            throw new DatiConteggiNonValidiException(&quot;Revisione della versione non valida.&quot;,</span>
+<span class="fc" id="L177">                    Map.of(&quot;versioneRecord&quot;, &quot;Indica una revisione non negativa.&quot;));</span>
         }
-<span class="fc" id="L158">        return archivioVersioni.pubblicaPerTrimestre(tracciato, versioneId, trimestre, versioneAttesa, Instant.now(clock));</span>
+<span class="fc" id="L179">        return archivioVersioni.pubblicaPerTrimestre(tracciato, versioneId, trimestre, versioneAttesa, Instant.now(clock));</span>
     }
 
-    private void validaVersione(String codiceVersione, String descrizione, List&lt;VoceCategoriaVersione&gt; voci) {
-<span class="fc" id="L162">        Map&lt;String, String&gt; errori = new LinkedHashMap&lt;&gt;();</span>
-<span class="fc bfc" id="L163" title="All 2 branches covered.">        if (!TracciatoSchedaOperatore.codiceCategoriaValido(codiceVersione)) {</span>
-<span class="fc" id="L164">            errori.put(&quot;codiceVersione&quot;, &quot;Codice versione non valido.&quot;);</span>
+    /**
+     * Una richiesta senza revisione viene da una pagina aperta prima che la revisione diventasse obbligatoria: non è
+     * un dato da correggere ma una vista da ricaricare, quindi la risposta è un conflitto.
+     */
+    private static void verificaRevisionePresente(Long versioneAttesa) {
+<span class="fc bfc" id="L187" title="All 2 branches covered.">        if (versioneAttesa == null) {</span>
+<span class="fc" id="L188">            throw new IllegalStateException(</span>
+                    &quot;La pagina è stata aperta prima di un aggiornamento. Ricaricala e ripeti l'operazione.&quot;);
         }
-<span class="fc" id="L166">        validaDescrizioneEVoci(descrizione, voci, errori);</span>
-<span class="fc" id="L167">    }</span>
-
-    private void validaDescrizioneEVoci(
-        String descrizione,
-        List&lt;VoceCategoriaVersione&gt; voci,
-        Map&lt;String, String&gt; errori) {
-<span class="fc bfc" id="L173" title="All 6 branches covered.">        if (descrizione == null || descrizione.trim().isEmpty() || descrizione.trim().length() &gt; 255) {</span>
-<span class="fc" id="L174">            errori.put(&quot;descrizione&quot;, &quot;Descrizione della versione obbligatoria (max 255 caratteri).&quot;);</span>
-        }
-<span class="pc bpc" id="L176" title="1 of 4 branches missed.">        if (voci == null || voci.isEmpty()) {</span>
-<span class="fc" id="L177">            errori.put(&quot;voci&quot;, &quot;Inserisci almeno una categoria nel tracciato.&quot;);</span>
-        } else {
-<span class="fc" id="L179">            Set&lt;String&gt; codici = new HashSet&lt;&gt;();</span>
-<span class="fc bfc" id="L180" title="All 2 branches covered.">            for (int i = 0; i &lt; voci.size(); i++) {</span>
-<span class="fc" id="L181">                VoceCategoriaVersione v = voci.get(i);</span>
-<span class="pc bpc" id="L182" title="1 of 2 branches missed.">                if (v == null) {</span>
-<span class="nc" id="L183">                    errori.put(&quot;voci[&quot; + i + &quot;]&quot;, &quot;Categoria non valida.&quot;);</span>
-<span class="nc" id="L184">                    continue;</span>
-                }
-<span class="fc bfc" id="L186" title="All 2 branches covered.">                if (!codici.add(v.codice())) {</span>
-<span class="fc" id="L187">                    errori.put(&quot;voci[&quot; + i + &quot;].codice&quot;, &quot;Codice categoria duplicato nella stessa versione.&quot;);</span>
-                }
-            }
-        }
-<span class="fc bfc" id="L191" title="All 2 branches covered.">        if (!errori.isEmpty()) {</span>
-<span class="fc" id="L192">            throw new DatiConteggiNonValidiException(&quot;Dati della versione categorie non validi.&quot;, errori);</span>
-        }
-<span class="fc" id="L194">    }</span>
+<span class="fc" id="L191">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

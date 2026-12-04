@@ -5,6 +5,8 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 import org.springframework.http.CacheControl;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
@@ -47,17 +49,19 @@ public class ConsultazioneComunicazioniController {
      * @param allegati identificativi degli allegati
      * @param dettagliAllegati nome, tipo e dimensione di ogni allegato
      * @param confermataIl quando chi la consulta ne ha confermato la ricezione, se l'ha fatto
+     * @param confermate destinatari che hanno confermato la ricezione: solo nell'elenco delle inviate del Banco,
+     *                   assente altrove
      */
-<span class="fc" id="L51">    public record ComunicazioneJson(UUID id, String titolo, String contenuto, Instant inviataIl,</span>
+<span class="fc" id="L55">    public record ComunicazioneJson(UUID id, String titolo, String contenuto, Instant inviataIl,</span>
             String destinatariTipo, int destinatari, List&lt;UUID&gt; allegati, List&lt;AllegatoJson&gt; dettagliAllegati,
-            Instant confermataIl) {
+            Instant confermataIl, @JsonInclude(JsonInclude.Include.NON_NULL) Integer confermate) {
 
         static ComunicazioneJson da(ComunicazioneSalvata comunicazione) {
-<span class="fc" id="L56">            return new ComunicazioneJson(comunicazione.id(), comunicazione.titolo(), comunicazione.contenuto(),</span>
-<span class="fc" id="L57">                    comunicazione.inviataIl(), comunicazione.tipo().name(), comunicazione.destinatari(),</span>
-<span class="fc" id="L58">                    comunicazione.allegati().stream().map(InfoAllegato::id).toList(),</span>
-<span class="fc" id="L59">                    comunicazione.allegati().stream().map(AllegatoJson::da).toList(),</span>
-<span class="fc" id="L60">                    comunicazione.confermataIl());</span>
+<span class="fc" id="L60">            return new ComunicazioneJson(comunicazione.id(), comunicazione.titolo(), comunicazione.contenuto(),</span>
+<span class="fc" id="L61">                    comunicazione.inviataIl(), comunicazione.tipo().name(), comunicazione.destinatari(),</span>
+<span class="fc" id="L62">                    comunicazione.allegati().stream().map(InfoAllegato::id).toList(),</span>
+<span class="fc" id="L63">                    comunicazione.allegati().stream().map(AllegatoJson::da).toList(),</span>
+<span class="fc" id="L64">                    comunicazione.confermataIl(), comunicazione.confermate());</span>
         }
     }
 
@@ -69,11 +73,11 @@ public class ConsultazioneComunicazioniController {
      * @param tipoMime tipo del file
      * @param dimensione dimensione in byte
      */
-<span class="fc" id="L72">    public record AllegatoJson(UUID id, String nomeFile, String tipoMime, long dimensione) {</span>
+<span class="fc" id="L76">    public record AllegatoJson(UUID id, String nomeFile, String tipoMime, long dimensione) {</span>
 
         static AllegatoJson da(InfoAllegato allegato) {
-<span class="fc" id="L75">            return new AllegatoJson(allegato.id(), allegato.nomeFile(), allegato.tipo().tipoMime(),</span>
-<span class="fc" id="L76">                    allegato.dimensioneByte());</span>
+<span class="fc" id="L79">            return new AllegatoJson(allegato.id(), allegato.nomeFile(), allegato.tipo().tipoMime(),</span>
+<span class="fc" id="L80">                    allegato.dimensioneByte());</span>
         }
     }
 
@@ -85,19 +89,19 @@ public class ConsultazioneComunicazioniController {
      * @param dimensione numero massimo di comunicazioni per pagina
      * @param totale comunicazioni trovate in tutto lo storico
      */
-<span class="fc" id="L88">    public record PaginaJson(List&lt;ComunicazioneJson&gt; elementi, int pagina, int dimensione, long totale) {</span>
+<span class="fc" id="L92">    public record PaginaJson(List&lt;ComunicazioneJson&gt; elementi, int pagina, int dimensione, long totale) {</span>
 
         static PaginaJson da(PaginaComunicazioni pagina) {
-<span class="fc" id="L91">            return new PaginaJson(pagina.elementi().stream().map(ComunicazioneJson::da).toList(), pagina.pagina(),</span>
-<span class="fc" id="L92">                    pagina.dimensione(), pagina.totale());</span>
+<span class="fc" id="L95">            return new PaginaJson(pagina.elementi().stream().map(ComunicazioneJson::da).toList(), pagina.pagina(),</span>
+<span class="fc" id="L96">                    pagina.dimensione(), pagina.totale());</span>
         }
     }
 
     private final ConsultazioneComunicazioni consultazione;
 
-<span class="fc" id="L98">    public ConsultazioneComunicazioniController(ConsultazioneComunicazioni consultazione) {</span>
-<span class="fc" id="L99">        this.consultazione = consultazione;</span>
-<span class="fc" id="L100">    }</span>
+<span class="fc" id="L102">    public ConsultazioneComunicazioniController(ConsultazioneComunicazioni consultazione) {</span>
+<span class="fc" id="L103">        this.consultazione = consultazione;</span>
+<span class="fc" id="L104">    }</span>
 
     /**
      * Pagina delle comunicazioni inviate. Ricerca e filtri valgono su tutto lo storico: ogni parametro è
@@ -107,7 +111,7 @@ public class ConsultazioneComunicazioniController {
     public PaginaJson inviate(IdentitaAutenticata attore, @RequestParam(required = false) String testo,
             @RequestParam(required = false) String destinatari, @RequestParam(required = false) String allegati,
             @RequestParam(required = false) String genere, @RequestParam(required = false) String pagina) {
-<span class="fc" id="L110">        return PaginaJson.da(consultazione.inviate(attore,</span>
+<span class="fc" id="L114">        return PaginaJson.da(consultazione.inviate(attore,</span>
                 new RichiestaElenco(testo, destinatari, allegati, null, genere, pagina)));
     }
 
@@ -116,13 +120,13 @@ public class ConsultazioneComunicazioniController {
     public PaginaJson ricevute(IdentitaAutenticata attore, @RequestParam(required = false) String testo,
             @RequestParam(required = false) String destinatari, @RequestParam(required = false) String allegati,
             @RequestParam(required = false) String ricezione, @RequestParam(required = false) String pagina) {
-<span class="fc" id="L119">        return PaginaJson.da(consultazione.ricevute(attore,</span>
+<span class="fc" id="L123">        return PaginaJson.da(consultazione.ricevute(attore,</span>
                 new RichiestaElenco(testo, destinatari, allegati, ricezione, null, pagina)));
     }
 
     @GetMapping(&quot;/{comunicazioneId}&quot;)
     public ComunicazioneJson consulta(IdentitaAutenticata attore, @PathVariable UUID comunicazioneId) {
-<span class="fc" id="L125">        return ComunicazioneJson.da(consultazione.consulta(attore, comunicazioneId));</span>
+<span class="fc" id="L129">        return ComunicazioneJson.da(consultazione.consulta(attore, comunicazioneId));</span>
     }
 
     /**
@@ -134,7 +138,7 @@ public class ConsultazioneComunicazioniController {
      */
     @GetMapping(&quot;/{comunicazioneId}/riscontri&quot;)
     public List&lt;Riscontro&gt; riscontri(IdentitaAutenticata attore, @PathVariable UUID comunicazioneId) {
-<span class="fc" id="L137">        return consultazione.elencoRiscontri(attore, comunicazioneId);</span>
+<span class="fc" id="L141">        return consultazione.elencoRiscontri(attore, comunicazioneId);</span>
     }
 
     /**
@@ -143,19 +147,19 @@ public class ConsultazioneComunicazioniController {
      */
     @GetMapping(value = &quot;/allegati/{allegatoId}&quot;, produces = MediaType.ALL_VALUE)
     public ResponseEntity&lt;byte[]&gt; scarica(IdentitaAutenticata attore, @PathVariable UUID allegatoId) {
-<span class="fc" id="L146">        FileSalvato file = consultazione.scarica(attore, allegatoId);</span>
-<span class="fc" id="L147">        byte[] contenuto = file.contenuto();</span>
-<span class="fc bfc" id="L148" title="All 2 branches covered.">        MediaType tipo = file.tipo() == TipoAllegato.TESTO</span>
-<span class="fc" id="L149">                ? new MediaType(MediaType.TEXT_PLAIN, StandardCharsets.UTF_8)</span>
-<span class="fc" id="L150">                : MediaType.parseMediaType(file.tipo().tipoMime());</span>
-<span class="fc" id="L151">        return ResponseEntity.ok()</span>
-<span class="fc" id="L152">                .contentType(tipo)</span>
-<span class="fc" id="L153">                .contentLength(contenuto.length)</span>
-<span class="fc" id="L154">                .cacheControl(CacheControl.noStore().cachePrivate())</span>
-<span class="fc" id="L155">                .header(HttpHeaders.CONTENT_DISPOSITION,</span>
-<span class="fc" id="L156">                        ContentDisposition.attachment().filename(file.nomeFile(), StandardCharsets.UTF_8).build()</span>
-<span class="fc" id="L157">                                .toString())</span>
-<span class="fc" id="L158">                .body(contenuto);</span>
+<span class="fc" id="L150">        FileSalvato file = consultazione.scarica(attore, allegatoId);</span>
+<span class="fc" id="L151">        byte[] contenuto = file.contenuto();</span>
+<span class="fc bfc" id="L152" title="All 2 branches covered.">        MediaType tipo = file.tipo() == TipoAllegato.TESTO</span>
+<span class="fc" id="L153">                ? new MediaType(MediaType.TEXT_PLAIN, StandardCharsets.UTF_8)</span>
+<span class="fc" id="L154">                : MediaType.parseMediaType(file.tipo().tipoMime());</span>
+<span class="fc" id="L155">        return ResponseEntity.ok()</span>
+<span class="fc" id="L156">                .contentType(tipo)</span>
+<span class="fc" id="L157">                .contentLength(contenuto.length)</span>
+<span class="fc" id="L158">                .cacheControl(CacheControl.noStore().cachePrivate())</span>
+<span class="fc" id="L159">                .header(HttpHeaders.CONTENT_DISPOSITION,</span>
+<span class="fc" id="L160">                        ContentDisposition.attachment().filename(file.nomeFile(), StandardCharsets.UTF_8).build()</span>
+<span class="fc" id="L161">                                .toString())</span>
+<span class="fc" id="L162">                .body(contenuto);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

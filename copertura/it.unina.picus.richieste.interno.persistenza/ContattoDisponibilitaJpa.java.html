@@ -52,49 +52,51 @@ public class ContattoDisponibilitaJpa {
 <span class="fc" id="L52">    protected ContattoDisponibilitaJpa() {</span>
 <span class="fc" id="L53">    }</span>
 
-    /** Costruisce il contatto mentre il chiamante mantiene il lock della richiesta. */
+    /**
+     * Costruisce il contatto. Il chiamante mantiene il lock della richiesta e ha già verificato
+     * che la ricerca sia aperta: l'entità non ripete le regole di stato.
+     */
     public static ContattoDisponibilitaJpa crea(RichiestaJpa richiesta, UUID erogatoreId,
             AmbitoErogazione ambito, String nomeMisura, Instant istante) {
-<span class="fc" id="L58">        richiesta.aDominio().verificaPresaInCarico();</span>
-<span class="fc" id="L59">        var contatto = new ContattoDisponibilitaJpa();</span>
-<span class="fc" id="L60">        contatto.id = UUID.randomUUID();</span>
-<span class="fc" id="L61">        contatto.richiesta = richiesta;</span>
-<span class="fc" id="L62">        contatto.erogatoreId = erogatoreId;</span>
-<span class="fc" id="L63">        contatto.ambito = ambito.name();</span>
-<span class="fc" id="L64">        contatto.nomeMisura = nomeMisura;</span>
-<span class="fc" id="L65">        contatto.inviatoIl = istante;</span>
-<span class="fc" id="L66">        contatto.esito = EsitoContatto.IN_ATTESA.name();</span>
-<span class="fc" id="L67">        return contatto;</span>
+<span class="fc" id="L61">        var contatto = new ContattoDisponibilitaJpa();</span>
+<span class="fc" id="L62">        contatto.id = UUID.randomUUID();</span>
+<span class="fc" id="L63">        contatto.richiesta = richiesta;</span>
+<span class="fc" id="L64">        contatto.erogatoreId = erogatoreId;</span>
+<span class="fc" id="L65">        contatto.ambito = ambito.name();</span>
+<span class="fc" id="L66">        contatto.nomeMisura = nomeMisura;</span>
+<span class="fc" id="L67">        contatto.inviatoIl = istante;</span>
+<span class="fc" id="L68">        contatto.esito = EsitoContatto.IN_ATTESA.name();</span>
+<span class="fc" id="L69">        return contatto;</span>
     }
 
     /** {@return identificativo del contatto} */
     public UUID getId() {
-<span class="fc" id="L72">        return id;</span>
+<span class="fc" id="L74">        return id;</span>
     }
 
     /** {@return richiesta di misura a cui appartiene il contatto} */
     public RichiestaJpa getRichiesta() {
-<span class="fc" id="L77">        return richiesta;</span>
+<span class="fc" id="L79">        return richiesta;</span>
     }
 
     /** {@return identificativo dell'account destinatario del contatto} */
     public UUID getErogatoreId() {
-<span class="fc" id="L82">        return erogatoreId;</span>
+<span class="fc" id="L84">        return erogatoreId;</span>
     }
 
     /** {@return ambito di erogazione del contatto} */
     public AmbitoErogazione getAmbito() {
-<span class="fc" id="L87">        return AmbitoErogazione.valueOf(ambito);</span>
+<span class="fc" id="L89">        return AmbitoErogazione.valueOf(ambito);</span>
     }
 
     /** {@return nome della misura registrato nel contatto} */
     public String getNomeMisura() {
-<span class="fc" id="L92">        return nomeMisura;</span>
+<span class="fc" id="L94">        return nomeMisura;</span>
     }
 
     /** {@return esito corrente del contatto} */
     public EsitoContatto getEsito() {
-<span class="fc" id="L97">        return EsitoContatto.valueOf(esito);</span>
+<span class="fc" id="L99">        return EsitoContatto.valueOf(esito);</span>
     }
 
     /**
@@ -103,7 +105,7 @@ public class ContattoDisponibilitaJpa {
      * @param nuovoEsito esito determinato dal caso d'uso
      */
     void aggiornaEsito(EsitoContatto nuovoEsito) {
-<span class="fc" id="L106">        esito = nuovoEsito.name();</span>
-<span class="fc" id="L107">    }</span>
+<span class="fc" id="L108">        esito = nuovoEsito.name();</span>
+<span class="fc" id="L109">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

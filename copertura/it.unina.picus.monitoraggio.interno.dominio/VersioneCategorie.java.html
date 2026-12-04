@@ -36,13 +36,13 @@ public record VersioneCategorie(
 <span class="fc" id="L36">    public VersioneCategorie {</span>
 <span class="fc" id="L37">        Objects.requireNonNull(id, &quot;id&quot;);</span>
 <span class="fc" id="L38">        Objects.requireNonNull(tracciato, &quot;tracciato&quot;);</span>
-<span class="pc bpc" id="L39" title="1 of 2 branches missed.">        if (!TracciatoSchedaOperatore.codiceCategoriaValido(codiceVersione)) {</span>
+<span class="pc bpc" id="L39" title="1 of 2 branches missed.">        if (!CodiceMonitoraggio.valido(codiceVersione)) {</span>
 <span class="nc" id="L40">            throw new IllegalArgumentException(&quot;Codice versione non valido&quot;);</span>
         }
 <span class="fc" id="L42">        Objects.requireNonNull(stato, &quot;stato&quot;);</span>
 <span class="fc" id="L43">        Objects.requireNonNull(descrizione, &quot;descrizione&quot;);</span>
 <span class="fc" id="L44">        descrizione = descrizione.trim();</span>
-<span class="pc bpc" id="L45" title="2 of 4 branches missed.">        if (descrizione.isEmpty() || descrizione.length() &gt; 255) {</span>
+<span class="pc bpc" id="L45" title="2 of 4 branches missed.">        if (descrizione.isEmpty() || descrizione.length() &gt; LimitiCategorie.MAX_DESCRIZIONE) {</span>
 <span class="nc" id="L46">            throw new IllegalArgumentException(&quot;Descrizione della versione non valida&quot;);</span>
         }
 <span class="fc" id="L48">        Objects.requireNonNull(creataIl, &quot;creataIl&quot;);</span>

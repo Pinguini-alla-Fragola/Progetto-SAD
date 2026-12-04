@@ -7,8 +7,6 @@ import java.util.UUID;
 
 import it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni;
 import it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni.FiltroAllegati;
-import it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni.FiltroGenere;
-import it.unina.picus.comunicazioni.interno.dominio.GenereComunicazione;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Predicate;
@@ -26,76 +24,74 @@ final class CondizioniElenco {
     private final CriteriaBuilder criteri;
     private final FiltroComunicazioni filtro;
 
-<span class="fc" id="L29">    CondizioniElenco(CriteriaBuilder criteri, FiltroComunicazioni filtro) {</span>
-<span class="fc" id="L30">        this.criteri = criteri;</span>
-<span class="fc" id="L31">        this.filtro = filtro;</span>
-<span class="fc" id="L32">    }</span>
+<span class="fc" id="L27">    CondizioniElenco(CriteriaBuilder criteri, FiltroComunicazioni filtro) {</span>
+<span class="fc" id="L28">        this.criteri = criteri;</span>
+<span class="fc" id="L29">        this.filtro = filtro;</span>
+<span class="fc" id="L30">    }</span>
 
     /** Aggiunge alla query la radice delle comunicazioni e i filtri dell'elenco delle inviate. */
     Root&lt;ComunicazioneJpa&gt; perInviate(CriteriaQuery&lt;?&gt; query) {
-<span class="fc" id="L36">        Root&lt;ComunicazioneJpa&gt; comunicazione = query.from(ComunicazioneJpa.class);</span>
-<span class="fc" id="L37">        query.where(comuni(query, comunicazione));</span>
-<span class="fc" id="L38">        return comunicazione;</span>
+<span class="fc" id="L34">        Root&lt;ComunicazioneJpa&gt; comunicazione = query.from(ComunicazioneJpa.class);</span>
+<span class="fc" id="L35">        query.where(comuni(query, comunicazione));</span>
+<span class="fc" id="L36">        return comunicazione;</span>
     }
 
     /** Collega alla query le comunicazioni del solo account destinatario e applica il filtro sulla conferma. */
     Root&lt;ComunicazioneJpa&gt; perRicevute(CriteriaQuery&lt;?&gt; query, Root&lt;DestinatarioComunicazioneJpa&gt; destinatario,
             UUID destinatarioId) {
-<span class="fc" id="L44">        Root&lt;ComunicazioneJpa&gt; comunicazione = query.from(ComunicazioneJpa.class);</span>
-<span class="fc" id="L45">        List&lt;Predicate&gt; condizioni = comuni(query, comunicazione);</span>
-<span class="fc" id="L46">        var chiave = destinatario.get(&quot;id&quot;);</span>
-<span class="fc" id="L47">        condizioni.add(criteri.equal(chiave.get(&quot;comunicazioneId&quot;), comunicazione.get(&quot;id&quot;)));</span>
-<span class="fc" id="L48">        condizioni.add(criteri.equal(chiave.get(&quot;destinatarioId&quot;), destinatarioId));</span>
-<span class="pc bpc" id="L49" title="2 of 3 branches missed.">        switch (filtro.ricezione()) {</span>
-<span class="nc" id="L50">            case CONFERMATA -&gt; condizioni.add(criteri.isNotNull(destinatario.get(&quot;confermataIl&quot;)));</span>
-<span class="nc" id="L51">            case DA_CONFERMARE -&gt; condizioni.add(criteri.isNull(destinatario.get(&quot;confermataIl&quot;)));</span>
+<span class="fc" id="L42">        Root&lt;ComunicazioneJpa&gt; comunicazione = query.from(ComunicazioneJpa.class);</span>
+<span class="fc" id="L43">        List&lt;Predicate&gt; condizioni = comuni(query, comunicazione);</span>
+<span class="fc" id="L44">        var chiave = destinatario.get(&quot;id&quot;);</span>
+<span class="fc" id="L45">        condizioni.add(criteri.equal(chiave.get(&quot;comunicazioneId&quot;), comunicazione.get(&quot;id&quot;)));</span>
+<span class="fc" id="L46">        condizioni.add(criteri.equal(chiave.get(&quot;destinatarioId&quot;), destinatarioId));</span>
+<span class="pc bpc" id="L47" title="2 of 3 branches missed.">        switch (filtro.ricezione()) {</span>
+<span class="nc" id="L48">            case CONFERMATA -&gt; condizioni.add(criteri.isNotNull(destinatario.get(&quot;confermataIl&quot;)));</span>
+<span class="nc" id="L49">            case DA_CONFERMARE -&gt; condizioni.add(criteri.isNull(destinatario.get(&quot;confermataIl&quot;)));</span>
             case QUALSIASI -&gt; { }
         }
-<span class="fc" id="L54">        query.where(condizioni);</span>
-<span class="fc" id="L55">        return comunicazione;</span>
+<span class="fc" id="L52">        query.where(condizioni);</span>
+<span class="fc" id="L53">        return comunicazione;</span>
     }
 
     private List&lt;Predicate&gt; comuni(CriteriaQuery&lt;?&gt; query, Root&lt;ComunicazioneJpa&gt; comunicazione) {
-<span class="fc" id="L59">        List&lt;Predicate&gt; condizioni = new ArrayList&lt;&gt;();</span>
-<span class="pc bpc" id="L60" title="1 of 2 branches missed.">        if (!filtro.testo().isEmpty()) {</span>
-<span class="nc" id="L61">            String modello = modelloRicerca(filtro.testo());</span>
-<span class="nc" id="L62">            condizioni.add(criteri.or(</span>
-<span class="nc" id="L63">                    criteri.like(criteri.lower(criteri.coalesce(comunicazione.get(&quot;titolo&quot;), &quot;&quot;)), modello, ESCAPE_LIKE),</span>
-<span class="nc" id="L64">                    criteri.like(criteri.lower(comunicazione.get(&quot;testo&quot;)), modello, ESCAPE_LIKE),</span>
-<span class="nc" id="L65">                    esisteAllegato(query, comunicazione, modello)));</span>
+<span class="fc" id="L57">        List&lt;Predicate&gt; condizioni = new ArrayList&lt;&gt;();</span>
+<span class="pc bpc" id="L58" title="1 of 2 branches missed.">        if (!filtro.testo().isEmpty()) {</span>
+<span class="nc" id="L59">            String modello = modelloRicerca(filtro.testo());</span>
+<span class="nc" id="L60">            condizioni.add(criteri.or(</span>
+<span class="nc" id="L61">                    criteri.like(criteri.lower(criteri.coalesce(comunicazione.get(&quot;titolo&quot;), &quot;&quot;)), modello, ESCAPE_LIKE),</span>
+<span class="nc" id="L62">                    criteri.like(criteri.lower(comunicazione.get(&quot;testo&quot;)), modello, ESCAPE_LIKE),</span>
+<span class="nc" id="L63">                    esisteAllegato(query, comunicazione, modello)));</span>
         }
-<span class="pc bpc" id="L67" title="1 of 2 branches missed.">        if (filtro.destinatari() != null) {</span>
-<span class="nc" id="L68">            condizioni.add(criteri.equal(comunicazione.get(&quot;tipoDestinatari&quot;), filtro.destinatari()));</span>
+<span class="pc bpc" id="L65" title="1 of 2 branches missed.">        if (filtro.destinatari() != null) {</span>
+<span class="nc" id="L66">            condizioni.add(criteri.equal(comunicazione.get(&quot;tipoDestinatari&quot;), filtro.destinatari()));</span>
         }
-<span class="fc bfc" id="L70" title="All 2 branches covered.">        if (filtro.genere() != FiltroGenere.QUALSIASI) {</span>
-<span class="fc bfc" id="L71" title="All 2 branches covered.">            GenereComunicazione genere = filtro.genere() == FiltroGenere.PROMEMORIA</span>
-<span class="fc" id="L72">                    ? GenereComunicazione.PROMEMORIA : GenereComunicazione.COMUNICAZIONE;</span>
-<span class="fc" id="L73">            condizioni.add(criteri.equal(comunicazione.get(&quot;genere&quot;), genere));</span>
+<span class="fc bfc" id="L68" title="All 2 branches covered.">        if (filtro.genere() != null) {</span>
+<span class="fc" id="L69">            condizioni.add(criteri.equal(comunicazione.get(&quot;genere&quot;), filtro.genere()));</span>
         }
-<span class="pc bpc" id="L75" title="1 of 2 branches missed.">        if (filtro.allegati() == FiltroAllegati.CON) {</span>
-<span class="nc" id="L76">            condizioni.add(esisteAllegato(query, comunicazione, null));</span>
-<span class="pc bpc" id="L77" title="1 of 2 branches missed.">        } else if (filtro.allegati() == FiltroAllegati.SENZA) {</span>
-<span class="nc" id="L78">            condizioni.add(criteri.not(esisteAllegato(query, comunicazione, null)));</span>
+<span class="pc bpc" id="L71" title="1 of 2 branches missed.">        if (filtro.allegati() == FiltroAllegati.CON) {</span>
+<span class="nc" id="L72">            condizioni.add(esisteAllegato(query, comunicazione, null));</span>
+<span class="pc bpc" id="L73" title="1 of 2 branches missed.">        } else if (filtro.allegati() == FiltroAllegati.SENZA) {</span>
+<span class="nc" id="L74">            condizioni.add(criteri.not(esisteAllegato(query, comunicazione, null)));</span>
         }
-<span class="fc" id="L80">        return condizioni;</span>
+<span class="fc" id="L76">        return condizioni;</span>
     }
 
     /** Verifica la presenza di un allegato. Se il modello è presente, ne filtra anche il nome. */
     private Predicate esisteAllegato(CriteriaQuery&lt;?&gt; query, Root&lt;ComunicazioneJpa&gt; comunicazione, String modello) {
-<span class="nc" id="L85">        var sottoquery = query.subquery(Integer.class);</span>
-<span class="nc" id="L86">        var allegato = sottoquery.from(AllegatoComunicazioneJpa.class);</span>
-<span class="nc" id="L87">        Predicate collegamento = criteri.equal(allegato.get(&quot;comunicazioneId&quot;), comunicazione.get(&quot;id&quot;));</span>
-<span class="nc bnc" id="L88" title="All 2 branches missed.">        if (modello != null) {</span>
-<span class="nc" id="L89">            collegamento = criteri.and(collegamento,</span>
-<span class="nc" id="L90">                    criteri.like(criteri.lower(allegato.get(&quot;nomeFile&quot;)), modello, ESCAPE_LIKE));</span>
+<span class="nc" id="L81">        var sottoquery = query.subquery(Integer.class);</span>
+<span class="nc" id="L82">        var allegato = sottoquery.from(AllegatoComunicazioneJpa.class);</span>
+<span class="nc" id="L83">        Predicate collegamento = criteri.equal(allegato.get(&quot;comunicazioneId&quot;), comunicazione.get(&quot;id&quot;));</span>
+<span class="nc bnc" id="L84" title="All 2 branches missed.">        if (modello != null) {</span>
+<span class="nc" id="L85">            collegamento = criteri.and(collegamento,</span>
+<span class="nc" id="L86">                    criteri.like(criteri.lower(allegato.get(&quot;nomeFile&quot;)), modello, ESCAPE_LIKE));</span>
         }
-<span class="nc" id="L92">        return criteri.exists(sottoquery.select(criteri.literal(1)).where(collegamento));</span>
+<span class="nc" id="L88">        return criteri.exists(sottoquery.select(criteri.literal(1)).where(collegamento));</span>
     }
 
     /** Cerca una sottostringa ignorando le maiuscole e lasciando letterali i caratteri speciali di {@code like}. */
     private static String modelloRicerca(String testo) {
-<span class="nc" id="L97">        String letterale = testo.toLowerCase(Locale.ROOT).replace(&quot;!&quot;, &quot;!!&quot;).replace(&quot;%&quot;, &quot;!%&quot;).replace(&quot;_&quot;, &quot;!_&quot;);</span>
-<span class="nc" id="L98">        return &quot;%&quot; + letterale + &quot;%&quot;;</span>
+<span class="nc" id="L93">        String letterale = testo.toLowerCase(Locale.ROOT).replace(&quot;!&quot;, &quot;!!&quot;).replace(&quot;%&quot;, &quot;!%&quot;).replace(&quot;_&quot;, &quot;!_&quot;);</span>
+<span class="nc" id="L94">        return &quot;%&quot; + letterale + &quot;%&quot;;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

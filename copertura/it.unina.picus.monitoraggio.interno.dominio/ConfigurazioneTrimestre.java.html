@@ -4,17 +4,61 @@ import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
 
 import java.time.Instant;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.function.Supplier;
 
 /**
  * Configurazione delle categorie risolta per un singolo trimestre e tracciato (#181, #41).
  * Distingue esplicitamente: una configurazione {@link Pubblicata}, un periodo già rendicontato
  * associato alla versione {@link LegacyProvvisoria} {@code v0.1} in sede di migrazione, e un
  * periodo {@link NonConfigurata} privo di associazione.
+ * &lt;p&gt;
+ * Ogni variante dice da sé quale versione vale e se il trimestre accetta invii, così i servizi
+ * non ripetono la stessa distinzione caso per caso.
  */
 public sealed interface ConfigurazioneTrimestre
         permits ConfigurazioneTrimestre.Pubblicata,
                 ConfigurazioneTrimestre.LegacyProvvisoria,
                 ConfigurazioneTrimestre.NonConfigurata {
+
+    /** Versione associata esplicitamente al trimestre, pubblicata o storica; vuota se non configurato. */
+    Optional&lt;VersioneCategorie&gt; versioneAssegnata();
+
+    /** Versione pubblicata dal Banco per il trimestre; vuota per un'associazione storica o in assenza. */
+    default Optional&lt;VersioneCategorie&gt; versionePubblicata() {
+<span class="fc" id="L29">        return Optional.empty();</span>
+    }
+
+    /**
+     * Indica se il trimestre accetta invii: sempre con una versione associata, senza associazione
+     * solo finché il Banco non ha pubblicato alcuna versione per il tracciato.
+     */
+    boolean accettaInvii();
+
+    /**
+     * Rifiuta il trimestre che non accetta invii.
+     *
+     * @param messaggio motivo del rifiuto mostrato al chiamante
+     * @throws ConfigurazioneTrimestreAssenteException se il trimestre non accetta invii
+     */
+    default void richiediInvii(String messaggio) {
+<span class="fc bfc" id="L45" title="All 2 branches covered.">        if (!accettaInvii()) {</span>
+<span class="fc" id="L46">            throw new ConfigurazioneTrimestreAssenteException(messaggio);</span>
+        }
+<span class="fc" id="L48">    }</span>
+
+    /**
+     * Versione che vale per il trimestre: quella associata oppure, nel periodo transitorio, la
+     * versione provvisoria; vuota se il trimestre non accetta invii.
+     *
+     * @param provvisoria fornisce la versione provvisoria, letta solo quando serve
+     */
+    default Optional&lt;VersioneCategorie&gt; versioneInVigore(Supplier&lt;VersioneCategorie&gt; provvisoria) {
+<span class="fc bfc" id="L57" title="All 2 branches covered.">        if (!accettaInvii()) {</span>
+<span class="fc" id="L58">            return Optional.empty();</span>
+        }
+<span class="fc" id="L60">        return Optional.of(versioneAssegnata().orElseGet(provvisoria));</span>
+    }
 
     /**
      * Configurazione pubblicata e immutabile assegnata al trimestre.
@@ -25,14 +69,29 @@ public sealed interface ConfigurazioneTrimestre
      */
     record Pubblicata(Trimestre trimestre, VersioneCategorie versione, Instant assegnataIl)
             implements ConfigurazioneTrimestre {
-<span class="fc" id="L28">        public Pubblicata {</span>
-<span class="fc" id="L29">            Objects.requireNonNull(trimestre, &quot;trimestre&quot;);</span>
-<span class="fc" id="L30">            Objects.requireNonNull(versione, &quot;versione&quot;);</span>
-<span class="fc" id="L31">            Objects.requireNonNull(assegnataIl, &quot;assegnataIl&quot;);</span>
-<span class="pc bpc" id="L32" title="1 of 2 branches missed.">            if (versione.stato() != StatoVersioneCategorie.PUBBLICATA) {</span>
-<span class="nc" id="L33">                throw new IllegalArgumentException(&quot;Una configurazione pubblicata richiede stato PUBBLICATA&quot;);</span>
+<span class="fc" id="L72">        public Pubblicata {</span>
+<span class="fc" id="L73">            Objects.requireNonNull(trimestre, &quot;trimestre&quot;);</span>
+<span class="fc" id="L74">            Objects.requireNonNull(versione, &quot;versione&quot;);</span>
+<span class="fc" id="L75">            Objects.requireNonNull(assegnataIl, &quot;assegnataIl&quot;);</span>
+<span class="pc bpc" id="L76" title="1 of 2 branches missed.">            if (versione.stato() != StatoVersioneCategorie.PUBBLICATA) {</span>
+<span class="nc" id="L77">                throw new IllegalArgumentException(&quot;Una configurazione pubblicata richiede stato PUBBLICATA&quot;);</span>
             }
-<span class="fc" id="L35">        }</span>
+<span class="fc" id="L79">        }</span>
+
+        @Override
+        public Optional&lt;VersioneCategorie&gt; versioneAssegnata() {
+<span class="fc" id="L83">            return Optional.of(versione);</span>
+        }
+
+        @Override
+        public Optional&lt;VersioneCategorie&gt; versionePubblicata() {
+<span class="fc" id="L88">            return Optional.of(versione);</span>
+        }
+
+        @Override
+        public boolean accettaInvii() {
+<span class="fc" id="L93">            return true;</span>
+        }
     }
 
     /**
@@ -45,14 +104,24 @@ public sealed interface ConfigurazioneTrimestre
      */
     record LegacyProvvisoria(Trimestre trimestre, VersioneCategorie versione, Instant assegnataIl)
             implements ConfigurazioneTrimestre {
-<span class="fc" id="L48">        public LegacyProvvisoria {</span>
-<span class="fc" id="L49">            Objects.requireNonNull(trimestre, &quot;trimestre&quot;);</span>
-<span class="fc" id="L50">            Objects.requireNonNull(versione, &quot;versione&quot;);</span>
-<span class="fc" id="L51">            Objects.requireNonNull(assegnataIl, &quot;assegnataIl&quot;);</span>
-<span class="pc bpc" id="L52" title="1 of 2 branches missed.">            if (versione.stato() != StatoVersioneCategorie.LEGACY) {</span>
-<span class="nc" id="L53">                throw new IllegalArgumentException(&quot;Un'associazione provvisoria richiede stato LEGACY&quot;);</span>
+<span class="fc" id="L107">        public LegacyProvvisoria {</span>
+<span class="fc" id="L108">            Objects.requireNonNull(trimestre, &quot;trimestre&quot;);</span>
+<span class="fc" id="L109">            Objects.requireNonNull(versione, &quot;versione&quot;);</span>
+<span class="fc" id="L110">            Objects.requireNonNull(assegnataIl, &quot;assegnataIl&quot;);</span>
+<span class="pc bpc" id="L111" title="1 of 2 branches missed.">            if (versione.stato() != StatoVersioneCategorie.LEGACY) {</span>
+<span class="nc" id="L112">                throw new IllegalArgumentException(&quot;Un'associazione provvisoria richiede stato LEGACY&quot;);</span>
             }
-<span class="fc" id="L55">        }</span>
+<span class="fc" id="L114">        }</span>
+
+        @Override
+        public Optional&lt;VersioneCategorie&gt; versioneAssegnata() {
+<span class="fc" id="L118">            return Optional.of(versione);</span>
+        }
+
+        @Override
+        public boolean accettaInvii() {
+<span class="fc" id="L123">            return true;</span>
+        }
     }
 
     /**
@@ -65,9 +134,19 @@ public sealed interface ConfigurazioneTrimestre
     record NonConfigurata(Trimestre trimestre, boolean transitorioSenzaPubblicazioni)
             implements ConfigurazioneTrimestre {
         /** Valida il riferimento al trimestre non configurato. */
-<span class="fc" id="L68">        public NonConfigurata {</span>
-<span class="fc" id="L69">            Objects.requireNonNull(trimestre, &quot;trimestre&quot;);</span>
-<span class="fc" id="L70">        }</span>
+<span class="fc" id="L137">        public NonConfigurata {</span>
+<span class="fc" id="L138">            Objects.requireNonNull(trimestre, &quot;trimestre&quot;);</span>
+<span class="fc" id="L139">        }</span>
+
+        @Override
+        public Optional&lt;VersioneCategorie&gt; versioneAssegnata() {
+<span class="fc" id="L143">            return Optional.empty();</span>
+        }
+
+        @Override
+        public boolean accettaInvii() {
+<span class="fc" id="L148">            return transitorioSenzaPubblicazioni;</span>
+        }
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

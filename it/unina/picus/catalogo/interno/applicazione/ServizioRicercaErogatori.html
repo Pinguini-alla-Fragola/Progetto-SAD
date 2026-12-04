@@ -61,7 +61,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.catalogo.interno.persistenza.OffertaTerritorialeJpa,it.unina.picus.utenze.api.UtenzeApi)" tabindex="0">ServizioRicercaErogatori(ConsultazioneCatalogoApi, OffertaTerritorialeJpa, UtenzeApi)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.catalogo.interno.dominio.OffertaTerritoriale,it.unina.picus.catalogo.interno.dominio.MisuraRepository,it.unina.picus.utenze.api.UtenzeApi)" tabindex="0">ServizioRicercaErogatori(ConsultazioneCatalogoApi, OffertaTerritoriale, MisuraRepository, UtenzeApi)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -106,8 +106,9 @@ implements <a href="../../api/RicercaErogatoriApi.html" title="interface in it.u
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.catalogo.interno.persistenza.OffertaTerritorialeJpa,it.unina.picus.utenze.api.UtenzeApi)" class="member-name-link">ServizioRicercaErogatori</a><wbr>(<a href="../../api/ConsultazioneCatalogoApi.html" title="interface in it.unina.picus.catalogo.api">ConsultazioneCatalogoApi</a>&nbsp;catalogo,
- <a href="../persistenza/OffertaTerritorialeJpa.html" title="class in it.unina.picus.catalogo.interno.persistenza">OffertaTerritorialeJpa</a>&nbsp;offerta,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.catalogo.interno.dominio.OffertaTerritoriale,it.unina.picus.catalogo.interno.dominio.MisuraRepository,it.unina.picus.utenze.api.UtenzeApi)" class="member-name-link">ServizioRicercaErogatori</a><wbr>(<a href="../../api/ConsultazioneCatalogoApi.html" title="interface in it.unina.picus.catalogo.api">ConsultazioneCatalogoApi</a>&nbsp;catalogo,
+ <a href="../dominio/OffertaTerritoriale.html" title="interface in it.unina.picus.catalogo.interno.dominio">OffertaTerritoriale</a>&nbsp;offerta,
+ <a href="../dominio/MisuraRepository.html" title="interface in it.unina.picus.catalogo.interno.dominio">MisuraRepository</a>&nbsp;misure,
  <a href="../../../utenze/api/UtenzeApi.html" title="interface in it.unina.picus.utenze.api">UtenzeApi</a>&nbsp;utenze)</code></div>
 <div class="col-last even-row-color">&nbsp;</div>
 </div>
@@ -141,7 +142,7 @@ implements <a href="../../api/RicercaErogatoriApi.html" title="interface in it.u
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#cercaErogatoriCompatibili(long,java.lang.String)" class="member-name-link">cercaErogatoriCompatibili</a><wbr>(long&nbsp;misuraId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;comuneCodice)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Cerca tutte le opzioni compatibili per misura e territorio.</div>
+<div class="block">Combina le offerte delle OPT con i profili degli operatori attivi che erogano la misura.</div>
 </div>
 </div>
 </div>
@@ -161,11 +162,12 @@ implements <a href="../../api/RicercaErogatoriApi.html" title="interface in it.u
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.catalogo.interno.persistenza.OffertaTerritorialeJpa,it.unina.picus.utenze.api.UtenzeApi)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.catalogo.interno.dominio.OffertaTerritoriale,it.unina.picus.catalogo.interno.dominio.MisuraRepository,it.unina.picus.utenze.api.UtenzeApi)">
 <h3>ServizioRicercaErogatori</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">ServizioRicercaErogatori</span><wbr><span class="parameters">(<a href="../../api/ConsultazioneCatalogoApi.html" title="interface in it.unina.picus.catalogo.api">ConsultazioneCatalogoApi</a>&nbsp;catalogo,
- <a href="../persistenza/OffertaTerritorialeJpa.html" title="class in it.unina.picus.catalogo.interno.persistenza">OffertaTerritorialeJpa</a>&nbsp;offerta,
+ <a href="../dominio/OffertaTerritoriale.html" title="interface in it.unina.picus.catalogo.interno.dominio">OffertaTerritoriale</a>&nbsp;offerta,
+ <a href="../dominio/MisuraRepository.html" title="interface in it.unina.picus.catalogo.interno.dominio">MisuraRepository</a>&nbsp;misure,
  <a href="../../../utenze/api/UtenzeApi.html" title="interface in it.unina.picus.utenze.api">UtenzeApi</a>&nbsp;utenze)</span></div>
 </div>
 </section>
@@ -185,7 +187,10 @@ implements <a href="../../api/RicercaErogatoriApi.html" title="interface in it.u
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../../api/CatalogoApi.ErogatoreCompatibile.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.ErogatoreCompatibile</a>&gt;</span>&nbsp;<span class="element-name">cercaErogatoriCompatibili</span><wbr><span class="parameters">(long&nbsp;misuraId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;comuneCodice)</span></div>
 <div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../api/RicercaErogatoriApi.html#cercaErogatoriCompatibili(long,java.lang.String)">RicercaErogatoriApi</a></code></span></div>
-<div class="block">Cerca tutte le opzioni compatibili per misura e territorio.</div>
+<div class="block">Combina le offerte delle OPT con i profili degli operatori attivi che erogano la misura.
+Considera lo stesso comune e i limitrofi, e include l'opzione Centro PICUS a distanza
+se la misura la consente. Un account compatibile in più modalità può comparire per ciascuna
+opzione. Richieste determina l'ordine finale e verifica la disponibilità per la singola pratica.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
 <dd><code><a href="../../api/RicercaErogatoriApi.html#cercaErogatoriCompatibili(long,java.lang.String)">cercaErogatoriCompatibili</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/RicercaErogatoriApi.html" title="interface in it.unina.picus.catalogo.api">RicercaErogatoriApi</a></code></dd>
@@ -193,13 +198,7 @@ implements <a href="../../api/RicercaErogatoriApi.html" title="interface in it.u
 <dd><code>misuraId</code> - riferimento alla misura richiesta</dd>
 <dd><code>comuneCodice</code> - codice del comune della richiesta</dd>
 <dt>Returns:</dt>
-<dd>opzioni nello stesso comune, limitrofe o Centro PICUS a distanza</dd>
-<dt>See Also:</dt>
-<dd>
-<ul class="tag-list-long">
-<li><a href="../../api/CatalogoApi.html#cercaErogatoriCompatibili(long,java.lang.String)"><code>CatalogoApi.cercaErogatoriCompatibili(long, String)</code></a></li>
-</ul>
-</dd>
+<dd>opzioni nello stesso comune, limitrofe o Centro PICUS a distanza; lista vuota se non ce ne sono</dd>
 </dl>
 </div>
 </section>

@@ -2,16 +2,15 @@
 
 import it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione;
 import it.unina.picus.catalogo.api.CatalogoApi.ErogatoreCompatibile;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
 
 import java.net.URI;
 import java.time.Instant;
-import java.util.List;
-import java.util.NoSuchElementException;
 import java.util.UUID;
 
 /**
- * Governa il ciclo delle richieste, i contatti di disponibilità e gli accordi.
+ * Tipi condivisi del ciclo delle richieste, dei contatti di disponibilità e degli accordi. Non è un
+ * servizio: i casi d'uso sono nei contratti implementati dal modulo, {@link InvioRichiesteApi},
+ * {@link CoordinamentoRichiesteApi} e {@link AnnullamentoRevocaErogatoreApi}.
  *
  * &lt;p&gt;Ogni operazione riceve l'identità verificata dal server e controlla il ruolo e il legame
  * dell'attore con la pratica. Il modulo verifica stato e permessi prima di scrivere. Una
@@ -20,233 +19,10 @@ import java.util.UUID;
  *
  * @see StatoRichiesta
  */
-public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteApi, AnnullamentoRevocaErogatoreApi {
+public final class RichiesteApi {
 
-    /**
-     * Registra una richiesta della OPT autenticata. Il modulo attribuisce ID, data, titolare
-     * e stato iniziale {@link StatoRichiesta#CREATA}. Un ritento dello stesso invio della stessa OPT
-     * con uguale riferimento e dati restituisce la richiesta già registrata.
-     *
-     * &lt;p&gt;Il supporto di {@code personeNucleo} è previsto da BE-06 (#256). L'implementazione
-     * attuale ignora il conteggio. BE-06 lo renderà facoltativo per un nucleo e lo includerà
-     * nel confronto dei ritenti. Un valore inferiore a 1 o un valore fornito per una persona
-     * saranno respinti con {@link IllegalArgumentException}.&lt;/p&gt;
-     *
-     * @param attore identità verificata della OPT richiedente
-     * @param dati misura, destinatario, comune ed eventuale descrizione
-     * @param riferimentoInvio identificativo del tentativo logico, oppure {@code null}
-     *                        se il chiamante non richiede il riconoscimento dei ritenti
-     * @return richiesta presente negli elenchi della OPT e del Banco
-     * @throws SecurityException se l'attore non è una OPT autorizzata
-     * @throws IllegalArgumentException se i dati sono incompleti, la misura non è richiedibile
-     *                                  o il comune è sconosciuto
-     * @throws IllegalStateException se il riferimento di invio della OPT è già associato a dati diversi
-     */
-    @Override
-    RichiestaSintesi invia(IdentitaAutenticata attore, DatiInvio dati, UUID riferimentoInvio);
-
-    /**
-     * Annulla automaticamente le richieste {@link StatoRichiesta#IN_PROGRAMMAZIONE} o
-     * {@link StatoRichiesta#CONFERMATA} assegnate all'erogatore revocato, registra la revoca
-     * come motivo e avvisa i soggetti coinvolti (Banco, OPT titolare ed erogatore assegnato).
-     *
-     * @param erogatoreId identificativo dell'account OPT o Operatore revocato
-     * @return numero di richieste annullate
-     */
-    @Override
-    int annullaRichiestePerRevocaErogatore(UUID erogatoreId);
-
-    /**
-     * Elenca le richieste inviate dalla OPT autenticata.
-     *
-     * @param attore identità verificata della OPT titolare
-     * @return richieste proprie, eventualmente nessuna
-     * @throws SecurityException se l'attore non è una OPT autorizzata
-     */
-    @Override
-    List&lt;RichiestaSintesi&gt; elencoRichiesteOpt(IdentitaAutenticata attore);
-
-    /**
-     * Elenca le richieste aperte in ordine cronologico di invio.
-     *
-     * @param attore identità verificata del Banco di coordinamento
-     * @return coda con richieste Creata, Presa in carico e In programmazione
-     * @throws SecurityException se l'attore non è il Banco
-     */
-    @Override
-    List&lt;RichiestaSintesi&gt; codaBanco(IdentitaAutenticata attore);
-
-    /**
-     * Elenca per il Banco le richieste con un esito registrato.
-     *
-     * @param attore identità verificata del Banco di coordinamento
-     * @return richieste Confermata, Rifiutata e Annullata
-     * @throws SecurityException se l'attore non è il Banco
-     */
-    List&lt;RichiestaSintesi&gt; archivioBanco(IdentitaAutenticata attore);
-
-    /**
-     * Elenca le pratiche assegnate all'account autenticato.
-     *
-     * @param attore identità verificata della OPT o dell'operatore
-     * @return pratiche assegnate, incluse quelle con un esito registrato
-     * @throws SecurityException se l'attore non ha un ruolo da erogatore
-     */
-    List&lt;RichiestaSintesi&gt; elencoAssegnazioni(IdentitaAutenticata attore);
-
-    /**
-     * Consulta la pratica con i soli dati visibili al Banco, alla OPT titolare o all'erogatore
-     * assegnato. Una consultazione conserva lo stato corrente.
-     *
-     * &lt;p&gt;L'implementazione attuale restituisce {@code null} come conteggio del nucleo.
-     * BE-06 (#256) renderà il conteggio, quando registrato, visibile al Banco e alla OPT titolare.&lt;/p&gt;
-     *
-     * @param attore identità verificata del richiedente
-     * @param richiestaId identificativo della pratica
-     * @return dettaglio filtrato per il richiedente
-     * @throws SecurityException se l'attore non ha accesso alla pratica
-     * @throws NoSuchElementException se la pratica non esiste
-     */
-    @Override
-    RichiestaDettaglio consultaRichiesta(IdentitaAutenticata attore, UUID richiestaId);
-
-    /**
-     * Registra la presa in carico esplicita del Banco per una richiesta Creata.
-     *
-     * @param attore identità verificata del Banco di coordinamento
-     * @param richiestaId identificativo della richiesta in coda
-     * @return richiesta passata a Presa in carico
-     * @throws SecurityException se l'attore non è il Banco
-     * @throws NoSuchElementException se la pratica non esiste
-     * @throws IllegalStateException se la richiesta non è Creata
-     */
-    RichiestaSintesi prendiInCarico(IdentitaAutenticata attore, UUID richiestaId);
-
-    /**
-     * Presenta le opzioni compatibili di una richiesta Presa in carico. Ordina prima per
-     * prossimità, poi a pari prossimità per precedenza degli operatori del Banco sulle OPT e
-     * infine per minor carico. Il Centro PICUS a distanza è l'alternativa alle opzioni locali
-     * quando la misura lo consente.
-     *
-     * @param attore identità verificata del Banco di coordinamento
-     * @param richiestaId identificativo della pratica in lavorazione
-     * @return candidati ordinati, eventualmente nessuno
-     * @throws SecurityException se l'attore non è il Banco
-     * @throws NoSuchElementException se la pratica non esiste
-     * @throws IllegalStateException se lo stato non consente la ricerca
-     */
-    List&lt;Candidato&gt; cercaErogatoriOrdinati(IdentitaAutenticata attore, UUID richiestaId);
-
-    /**
-     * Registra un contatto di disponibilità e fa avvisare il solo account interpellato.
-     * La richiesta resta Presa in carico e può avere al più un contatto in attesa di risposta.
-     *
-     * @param attore identità verificata del Banco di coordinamento
-     * @param richiestaId identificativo della pratica
-     * @param erogatoreId account dell'erogatore scelto
-     * @param ambito opzione compatibile per cui si chiede disponibilità
-     * @return contatto creato in attesa, con identificativo proprio
-     * @throws SecurityException se l'attore non è il Banco
-     * @throws NoSuchElementException se la pratica non esiste
-     * @throws IllegalArgumentException se l'opzione scelta non è compatibile
-     * @throws IllegalStateException se la richiesta non è Presa in carico o un contatto è già in attesa
-     */
-    ContattoDisponibilita interpellaErogatore(
-        IdentitaAutenticata attore, UUID richiestaId, UUID erogatoreId, AmbitoErogazione ambito);
-
-    /**
-     * Elenca per il Banco i contatti di una richiesta, comprese le risposte già acquisite.
-     *
-     * @param attore identità verificata del Banco di coordinamento
-     * @param richiestaId identificativo della pratica
-     * @return storico dei contatti in ordine di invio, eventualmente vuoto
-     * @throws SecurityException se l'attore non è il Banco
-     * @throws NoSuchElementException se la pratica non esiste
-     */
-    List&lt;ContattoDisponibilita&gt; elencoContatti(IdentitaAutenticata attore, UUID richiestaId);
-
-    /**
-     * Fornisce al solo account interpellato i dati minimi per valutare la disponibilità.
-     *
-     * @param attore identità verificata della OPT o dell'operatore destinatario
-     * @param contattoId identificativo del contatto ricevuto
-     * @return contatto e informazioni sintetiche sulla misura richiesta
-     * @throws SecurityException se il contatto è indirizzato a un altro account
-     * @throws NoSuchElementException se il contatto non esiste
-     */
-    DettaglioContatto consultaContatto(IdentitaAutenticata attore, UUID contattoId);
-
-    /**
-     * Registra la risposta dell'account interpellato a quello specifico contatto. La risposta
-     * è visibile al Banco e la richiesta resta Presa in carico.
-     *
-     * @param attore identità verificata del destinatario del contatto
-     * @param contattoId identificativo del contatto a cui si risponde
-     * @param disponibile indica se l'erogatore accetta di proseguire il coordinamento
-     * @return contatto con la risposta registrata
-     * @throws SecurityException se il contatto è indirizzato a un altro account
-     * @throws NoSuchElementException se il contatto non esiste
-     * @throws IllegalStateException se il contatto non è in attesa o la richiesta non è Presa in carico
-     */
-    ContattoDisponibilita rispondiDisponibilita(IdentitaAutenticata attore, UUID contattoId, boolean disponibile);
-
-    /**
-     * Assegna la richiesta Presa in carico all'erogatore che ha risposto positivamente
-     * al contatto. Il passaggio a In programmazione registra l'assegnazione nello stesso esito.
-     *
-     * @param attore identità verificata del Banco di coordinamento
-     * @param contattoId identificativo del contatto con l'erogatore disponibile
-     * @return richiesta passata a In programmazione
-     * @throws SecurityException se l'attore non è il Banco
-     * @throws NoSuchElementException se il contatto non esiste
-     * @throws IllegalStateException se la richiesta non è Presa in carico,
-     *                               il contatto non attesta disponibilità o l'erogatore non è più abilitato
-     */
-    RichiestaSintesi assegnaErogatore(IdentitaAutenticata attore, UUID contattoId);
-
-    /**
-     * Conferma l'accordo con l'erogatore già assegnato. La richiesta diventa Confermata e i
-     * dettagli completi e immutabili diventano consultabili nello stesso esito dalla OPT titolare
-     * e dall'erogatore assegnato, oltre che dal Banco.
-     *
-     * @param attore identità verificata del Banco di coordinamento
-     * @param richiestaId identificativo della pratica In programmazione
-     * @param accordo dettagli concordati per la modalità prescelta
-     * @return dettaglio della richiesta confermata
-     * @throws SecurityException se l'attore non è il Banco
-     * @throws NoSuchElementException se la pratica non esiste
-     * @throws IllegalArgumentException se mancano dettagli o la modalità è incompatibile
-     * @throws IllegalStateException se la richiesta non è In programmazione con un erogatore assegnato
-     */
-    RichiestaDettaglio confermaAccordo(IdentitaAutenticata attore, UUID richiestaId, DettagliAccordo accordo);
-
-    /**
-     * Registra il rifiuto definitivo deciso dal Banco quando mancano soluzioni praticabili.
-     * La OPT titolare vede l'esito Rifiutata con il messaggio «Nessun erogatore disponibile».
-     *
-     * @param attore identità verificata del Banco di coordinamento
-     * @param richiestaId identificativo della pratica
-     * @return richiesta passata a Rifiutata
-     * @throws SecurityException se l'attore non è il Banco
-     * @throws NoSuchElementException se la pratica non esiste
-     * @throws IllegalStateException se la richiesta non è Presa in carico o In programmazione
-     */
-    RichiestaSintesi rifiutaRichiesta(IdentitaAutenticata attore, UUID richiestaId);
-
-    /**
-     * Annulla la richiesta in qualsiasi stato per il Banco, la OPT titolare o l'erogatore assegnato.
-     * Conserva motivo e dettagli, chiude la ricerca e fa avvisare i soggetti coinvolti.
-     * Una ripetizione autorizzata su una richiesta già Annullata restituisce l'esito esistente.
-     *
-     * @param attore identità verificata dell'account coinvolto
-     * @param richiestaId identificativo della pratica
-     * @param motivo motivo dell'annullamento, facoltativo solo partendo da Creata
-     * @return richiesta in stato Annullata
-     * @throws SecurityException se l'attore non è autorizzato sulla pratica
-     * @throws NoSuchElementException se la pratica non esiste
-     * @throws IllegalArgumentException se manca il motivo quando richiesto
-     */
-    RichiestaSintesi annullaRichiesta(IdentitaAutenticata attore, UUID richiestaId, String motivo);
+    private RichiesteApi() {
+    }
 
     /**
      * Dati ammessi dal modulo di invio. L'ingresso web deve rifiutare campi identificativi
@@ -258,7 +34,7 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
      * @param description testo semplice senza identificativi degli assistiti, oppure {@code null}
      * @param personeNucleo conteggio facoltativo riservato a BE-06, attualmente ignorato
      */
-<span class="fc" id="L261">    record DatiInvio(long misuraId, TipoDestinatario tipoDestinatario, String comuneCodice,</span>
+<span class="fc" id="L37">    public record DatiInvio(long misuraId, TipoDestinatario tipoDestinatario, String comuneCodice,</span>
                      String description, Integer personeNucleo) {
         /**
          * Dati di invio senza conteggio del nucleo.
@@ -269,8 +45,8 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
          * @param description eventuale descrizione del bisogno
          */
         public DatiInvio(long misuraId, TipoDestinatario tipoDestinatario, String comuneCodice, String description) {
-<span class="fc" id="L272">            this(misuraId, tipoDestinatario, comuneCodice, description, null);</span>
-<span class="fc" id="L273">        }</span>
+<span class="fc" id="L48">            this(misuraId, tipoDestinatario, comuneCodice, description, null);</span>
+<span class="fc" id="L49">        }</span>
     }
 
     /**
@@ -282,7 +58,8 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
      * @param nomeMisura denominazione della misura
      * @param stato stato corrente della richiesta
      */
-<span class="fc" id="L285">    record RichiestaSintesi(UUID id, Instant inviataIl, long misuraId, String nomeMisura, StatoRichiesta stato) {}</span>
+<span class="fc" id="L61">    public record RichiestaSintesi(</span>
+        UUID id, Instant inviataIl, long misuraId, String nomeMisura, StatoRichiesta stato) {}
 
     /**
      * Dati della pratica visibili al Banco, alla OPT titolare o all'erogatore assegnato.
@@ -300,7 +77,7 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
      *                               o se l'annullamento è precedente alla registrazione di questo dato
      * @param personeNucleo conteggio riservato a BE-06, attualmente {@code null} nei dettagli restituiti dal servizio
      */
-<span class="fc" id="L303">    record RichiestaDettaglio(</span>
+<span class="fc" id="L80">    public record RichiestaDettaglio(</span>
         RichiestaSintesi richiesta,
         UUID titolareId,
         TipoDestinatario tipoDestinatario,
@@ -325,9 +102,9 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
         public RichiestaDettaglio(RichiestaSintesi richiesta, UUID titolareId, TipoDestinatario tipoDestinatario,
                                   String comuneCodice, String description, UUID erogatoreAssegnatoId,
                                   DettagliAccordo accordo) {
-<span class="nc" id="L328">            this(richiesta, titolareId, tipoDestinatario, comuneCodice, description, erogatoreAssegnatoId, accordo,</span>
+<span class="nc" id="L105">            this(richiesta, titolareId, tipoDestinatario, comuneCodice, description, erogatoreAssegnatoId, accordo,</span>
                     null, null, null);
-<span class="nc" id="L330">        }</span>
+<span class="nc" id="L107">        }</span>
     }
 
     /**
@@ -336,7 +113,7 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
      * @param erogatore opzione compatibile restituita da Catalogo
      * @param caricoAppuntamenti conteggio degli appuntamenti assegnati usato per l'ordinamento
      */
-<span class="fc" id="L339">    record Candidato(ErogatoreCompatibile erogatore, int caricoAppuntamenti) {}</span>
+<span class="fc" id="L116">    public record Candidato(ErogatoreCompatibile erogatore, int caricoAppuntamenti) {}</span>
 
     /**
      * Contatto con un singolo erogatore e relativo esito.
@@ -347,7 +124,7 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
      * @param ambito opzione per cui è stato interpellato
      * @param esito esito del contatto, distinto dallo stato della richiesta
      */
-<span class="fc" id="L350">    record ContattoDisponibilita(</span>
+<span class="fc" id="L127">    public record ContattoDisponibilita(</span>
         UUID id, UUID richiestaId, UUID erogatoreId, AmbitoErogazione ambito, EsitoContatto esito) {}
 
     /**
@@ -360,7 +137,7 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
      * @param comuneCodice comune della richiesta
      * @param rispondibile contatto in attesa su una richiesta ancora in presa in carico
      */
-<span class="fc" id="L363">    record DettaglioContatto(</span>
+<span class="fc" id="L140">    public record DettaglioContatto(</span>
         ContattoDisponibilita contatto,
         long misuraId,
         String nomeMisura,
@@ -369,7 +146,7 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
         boolean rispondibile) {}
 
     /** Dettagli dell'accordo organizzati per modalità di erogazione. */
-    sealed interface DettagliAccordo permits AccordoInPresenza, AccordoADistanza {}
+    public sealed interface DettagliAccordo permits AccordoInPresenza, AccordoADistanza {}
 
     /**
      * Accordo per un appuntamento in presenza. Nome, cognome e telefono sono i soli dati del
@@ -381,7 +158,7 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
      * @param cognomeReferente cognome del referente
      * @param telefonoReferente recapito telefonico del referente
      */
-<span class="fc" id="L384">    record AccordoInPresenza(</span>
+<span class="fc" id="L161">    public record AccordoInPresenza(</span>
         Instant dataOra, String luogo, String nomeReferente, String cognomeReferente, String telefonoReferente)
         implements DettagliAccordo {}
 
@@ -391,42 +168,64 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
      * @param dataOra istante concordato
      * @param link collegamento per l'appuntamento
      */
-<span class="fc" id="L394">    record AccordoADistanza(Instant dataOra, URI link) implements DettagliAccordo {}</span>
+<span class="fc" id="L171">    public record AccordoADistanza(Instant dataOra, URI link) implements DettagliAccordo {}</span>
 
     /** Stati funzionali dell'unico ciclo della richiesta. */
-<span class="fc" id="L397">    enum StatoRichiesta {</span>
+<span class="fc" id="L174">    public enum StatoRichiesta {</span>
         /** Ricevuta e in attesa della presa in carico del Banco. */
-<span class="fc" id="L399">        CREATA,</span>
+<span class="fc" id="L176">        CREATA,</span>
         /** In lavorazione e in ricerca di un erogatore disponibile. */
-<span class="fc" id="L401">        PRESA_IN_CARICO,</span>
+<span class="fc" id="L178">        PRESA_IN_CARICO,</span>
         /** Erogatore assegnato e dettagli in via di definizione. */
-<span class="fc" id="L403">        IN_PROGRAMMAZIONE,</span>
+<span class="fc" id="L180">        IN_PROGRAMMAZIONE,</span>
         /** Accordo confermato dal Banco. */
-<span class="fc" id="L405">        CONFERMATA,</span>
+<span class="fc" id="L182">        CONFERMATA,</span>
         /** Ricerca chiusa dal Banco per assenza di soluzioni praticabili. */
-<span class="fc" id="L407">        RIFIUTATA,</span>
+<span class="fc" id="L184">        RIFIUTATA,</span>
         /** Richiesta chiusa da un account coinvolto e autorizzato. */
-<span class="fc" id="L409">        ANNULLATA</span>
+<span class="fc" id="L186">        ANNULLATA</span>
+    }
+
+    /**
+     * Comandi che cambiano lo stato della pratica. Ognuno è ammesso solo in alcuni stati e solo
+     * per alcuni attori; la vista mostra i comandi che superano entrambe le regole.
+     *
+     * &lt;p&gt;La risposta a un contatto di disponibilità non compare: riguarda il contatto e il suo
+     * destinatario, non i soggetti della pratica.
+     */
+<span class="fc" id="L196">    public enum AzioneRichiesta {</span>
+        /** Presa in carico esplicita del Banco. */
+<span class="fc" id="L198">        PRENDI_IN_CARICO,</span>
+        /** Contatto di un erogatore compatibile durante la ricerca. */
+<span class="fc" id="L200">        INTERPELLA,</span>
+        /** Assegnazione all'erogatore che ha dato disponibilità. */
+<span class="fc" id="L202">        ASSEGNA,</span>
+        /** Conferma dell'accordo con l'erogatore assegnato. */
+<span class="fc" id="L204">        CONFERMA,</span>
+        /** Rifiuto definitivo per assenza di soluzioni praticabili. */
+<span class="fc" id="L206">        RIFIUTA,</span>
+        /** Annullamento da parte di un account coinvolto. */
+<span class="fc" id="L208">        ANNULLA</span>
     }
 
     /** Tipo di destinatario della misura, senza identificativi personali. */
-<span class="fc" id="L413">    enum TipoDestinatario {</span>
+<span class="fc" id="L212">    public enum TipoDestinatario {</span>
         /** Singola persona. */
-<span class="fc" id="L415">        PERSONA,</span>
+<span class="fc" id="L214">        PERSONA,</span>
         /** Nucleo familiare. */
-<span class="fc" id="L417">        NUCLEO</span>
+<span class="fc" id="L216">        NUCLEO</span>
     }
 
     /** Esiti del contatto di disponibilità. */
-<span class="fc" id="L421">    enum EsitoContatto {</span>
+<span class="fc" id="L220">    public enum EsitoContatto {</span>
         /** Il contatto è stato inviato e nessuna risposta è stata acquisita. */
-<span class="fc" id="L423">        IN_ATTESA,</span>
+<span class="fc" id="L222">        IN_ATTESA,</span>
         /** L'erogatore ha dato disponibilità. */
-<span class="fc" id="L425">        DISPONIBILE,</span>
+<span class="fc" id="L224">        DISPONIBILE,</span>
         /** L'erogatore ha declinato il contatto. */
-<span class="fc" id="L427">        NON_DISPONIBILE,</span>
+<span class="fc" id="L226">        NON_DISPONIBILE,</span>
         /** Esito previsto per il ritiro del contatto prima della risposta. */
-<span class="fc" id="L429">        RITIRATO</span>
+<span class="fc" id="L228">        RITIRATO</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CodaAnnullamentiRevoca.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.richieste.interno.applicazione</a> &gt; <span class="el_source">CodaAnnullamentiRevoca.java</span></div><h1>CodaAnnullamentiRevoca.java</h1><pre class="source lang-java linenums">package it.unina.picus.richieste.interno.applicazione;
+
+import java.util.List;
+import java.util.UUID;
+
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Erogatori revocati le cui pratiche assegnate restano da annullare (#67). La riga si scrive nella
+ * transazione della revoca e si toglie solo insieme all'annullamento, quindi sopravvive a un
+ * tentativo fallito o a un arresto dell'applicazione dopo il commit della revoca.
+ */
+@Component
+class CodaAnnullamentiRevoca {
+
+    /** Attesa massima fra due tentativi, in minuti: le attese raddoppiano da 1 fino a questo valore. */
+    static final int ATTESA_MASSIMA_MINUTI = 60;
+
+    private final JdbcClient jdbc;
+
+<span class="fc" id="L24">    CodaAnnullamentiRevoca(JdbcClient jdbc) {</span>
+<span class="fc" id="L25">        this.jdbc = jdbc;</span>
+<span class="fc" id="L26">    }</span>
+
+    /**
+     * Registra l'erogatore nella transazione della revoca.
+     *
+     * @param erogatoreId account revocato
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    void accoda(UUID erogatoreId) {
+<span class="fc" id="L35">        jdbc.sql(&quot;insert into richieste_annullamenti_revoca (erogatore_id) values (?) on conflict do nothing&quot;)</span>
+<span class="fc" id="L36">                .param(erogatoreId).update();</span>
+<span class="fc" id="L37">    }</span>
+
+    /**
+     * Blocca la riga dell'erogatore fino al commit, saltandola se un altro tentativo la sta elaborando.
+     *
+     * @param erogatoreId account revocato
+     * @return {@code true} se la riga esiste e ora è di questa transazione
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    boolean prenota(UUID erogatoreId) {
+<span class="fc" id="L47">        return jdbc.sql(&quot;&quot;&quot;</span>
+                select erogatore_id from richieste_annullamenti_revoca
+                 where erogatore_id = ? for update skip locked
+<span class="fc" id="L50">                &quot;&quot;&quot;).param(erogatoreId).query((rs, numero) -&gt; rs.getObject(1, UUID.class)).optional().isPresent();</span>
+    }
+
+    /**
+     * Toglie la riga nella stessa transazione che ha annullato le pratiche.
+     *
+     * @param erogatoreId account revocato
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    void completa(UUID erogatoreId) {
+<span class="fc" id="L60">        jdbc.sql(&quot;delete from richieste_annullamenti_revoca where erogatore_id = ?&quot;).param(erogatoreId).update();</span>
+<span class="fc" id="L61">    }</span>
+
+    /**
+     * Conta il tentativo fallito e rimanda il successivo, con attesa doppia a ogni fallimento.
+     *
+     * @param erogatoreId account revocato
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    void rinvia(UUID erogatoreId) {
+<span class="fc" id="L70">        jdbc.sql(&quot;&quot;&quot;</span>
+                update richieste_annullamenti_revoca
+                   set tentativi = tentativi + 1,
+                       disponibile_dal = current_timestamp
+                           + least(power(2, least(tentativi, 6)), :massima) * interval '1 minute'
+                 where erogatore_id = :erogatoreId
+<span class="fc" id="L76">                &quot;&quot;&quot;).param(&quot;massima&quot;, ATTESA_MASSIMA_MINUTI).param(&quot;erogatoreId&quot;, erogatoreId).update();</span>
+<span class="fc" id="L77">    }</span>
+
+    /**
+     * Elenca gli erogatori il cui tentativo è dovuto, dal più vecchio.
+     *
+     * @param limite numero massimo di erogatori
+     * @return erogatori da riprendere
+     */
+    @Transactional(readOnly = true)
+    List&lt;UUID&gt; dovuti(int limite) {
+<span class="fc" id="L87">        return jdbc.sql(&quot;&quot;&quot;</span>
+                select erogatore_id from richieste_annullamenti_revoca
+                 where disponibile_dal &lt;= current_timestamp
+                 order by disponibile_dal, erogatore_id
+                 fetch first ? rows only
+<span class="fc" id="L92">                &quot;&quot;&quot;).param(limite).query((rs, numero) -&gt; rs.getObject(1, UUID.class)).list();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

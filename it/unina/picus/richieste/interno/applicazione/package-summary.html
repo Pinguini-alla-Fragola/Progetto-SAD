@@ -78,6 +78,24 @@ loadScripts(document, 'script');</script>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Class</div>
 <div class="table-header col-last">Description</div>
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="AnnullamentoSuRevocaUtenza.html" title="class in it.unina.picus.richieste.interno.applicazione">AnnullamentoSuRevocaUtenza</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="block">Annulla le pratiche assegnate all'erogatore revocato (#67) senza perdere il lavoro se un tentativo
+fallisce.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="AzioniConsentite.html" title="class in it.unina.picus.richieste.interno.applicazione">AzioniConsentite</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="block">Comandi che la vista può proporre: quelli ammessi dallo stato della pratica e consentiti
+all'attore.</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="CodaAnnullamentiRevoca.html" title="class in it.unina.picus.richieste.interno.applicazione">CodaAnnullamentiRevoca</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="block">Erogatori revocati le cui pratiche assegnate restano da annullare (#67).</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ConsultazioneInBlocco.html" title="class in it.unina.picus.richieste.interno.applicazione">ConsultazioneInBlocco</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="block">Regole comuni alle consultazioni in blocco di pratiche e contatti.</div>
+</div>
 <div class="col-first even-row-color class-summary class-summary-tab2"><a href="DestinatariDisponibilita.html" title="class in it.unina.picus.richieste.interno.applicazione">DestinatariDisponibilita</a></div>
 <div class="col-last even-row-color class-summary class-summary-tab2">
 <div class="block">Fornisce a Comunicazioni i soli riferimenti necessari alla consegna.</div>
@@ -86,22 +104,28 @@ loadScripts(document, 'script');</script>
 <div class="col-last odd-row-color class-summary class-summary-tab2">
 <div class="block">Coordina la consultazione e la risposta per un contatto di disponibilità già aperto.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ServizioAnnullamentoRevocaErogatore.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioAnnullamentoRevocaErogatore</a></div>
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ProiezioniRichiesta.html" title="class in it.unina.picus.richieste.interno.applicazione">ProiezioniRichiesta</a></div>
 <div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="block">Compone sintesi e dettagli delle pratiche: risolve i nomi delle misure in blocco e nasconde all'attore
+i dati riservati al titolare e al Banco.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ServizioAnnullamentoRevocaErogatore.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioAnnullamentoRevocaErogatore</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
 <div class="block">Implementazione pubblica della porta di annullamento automatico delle pratiche
 al momento della revoca dell'account dell'erogatore assegnato (#67).</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ServizioAnnullamentoRichieste.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioAnnullamentoRichieste</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ServizioAnnullamentoRichieste.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioAnnullamentoRichieste</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
 <div class="block">Service Layer per registrare l'annullamento e consegnare gli avvisi nella stessa transazione.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ServizioCoordinamentoRichieste.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioCoordinamentoRichieste</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ServizioCoordinamentoRichieste.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioCoordinamentoRichieste</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
 <div class="block">Service Layer: i comandi condividono il lock della pratica con le risposte degli erogatori.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ServizioInvioRichieste.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioInvioRichieste</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab2">
-<div class="block">Casi d'uso della #48, senza comandi di transizione appartenenti al coordinamento.</div>
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ServizioInvioRichieste.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioInvioRichieste</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="block">Casi d'uso della #48, senza comandi di transizione appartenenti al coordinamento: invio idempotente,
+elenchi e consultazioni.</div>
 </div>
 </div>
 </div>

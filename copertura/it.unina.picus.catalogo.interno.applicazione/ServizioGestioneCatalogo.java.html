@@ -63,12 +63,9 @@ public class ServizioGestioneCatalogo {
     public Misura creaMisura(IdentitaAutenticata attore, DatiMisura dati) {
 <span class="fc" id="L64">        RegoleAccessoCatalogo.verificaBanco(attore);</span>
 <span class="fc" id="L65">        MisuraDiCatalogo nuova = MisuraDiCatalogo.nuova(dati);</span>
-<span class="fc bfc" id="L66" title="All 2 branches covered.">        if (misure.esisteCodice(nuova.codice())) {</span>
-<span class="fc" id="L67">            throw new CodiceMisuraDuplicatoException();</span>
-        }
-<span class="fc" id="L69">        return misure.salvaNuova(nuova)</span>
-<span class="fc" id="L70">                .orElseThrow(CodiceMisuraDuplicatoException::new)</span>
-<span class="fc" id="L71">                .aDto();</span>
+<span class="fc" id="L66">        return misure.salvaNuova(nuova)</span>
+<span class="fc" id="L67">                .orElseThrow(CodiceMisuraDuplicatoException::new)</span>
+<span class="fc" id="L68">                .aDto();</span>
     }
 
     /**
@@ -86,14 +83,11 @@ public class ServizioGestioneCatalogo {
      */
     @Transactional
     public Misura aggiornaMisura(IdentitaAutenticata attore, long misuraId, DatiMisura dati, boolean attiva) {
-<span class="fc" id="L89">        MisuraDiCatalogo esistente = misuraInScrittura(attore, misuraId);</span>
-<span class="fc" id="L90">        MisuraDiCatalogo aggiornata = esistente.aggiorna(dati, attiva);</span>
-<span class="fc bfc" id="L91" title="All 2 branches covered.">        if (misure.esisteCodiceSuAltraMisura(aggiornata.codice(), misuraId)) {</span>
-<span class="fc" id="L92">            throw new CodiceMisuraDuplicatoException();</span>
-        }
-<span class="fc" id="L94">        return misure.aggiorna(aggiornata)</span>
-<span class="fc" id="L95">                .orElseThrow(CodiceMisuraDuplicatoException::new)</span>
-<span class="fc" id="L96">                .aDto();</span>
+<span class="fc" id="L86">        MisuraDiCatalogo esistente = misuraInScrittura(attore, misuraId);</span>
+<span class="fc" id="L87">        MisuraDiCatalogo aggiornata = esistente.aggiorna(dati, attiva);</span>
+<span class="fc" id="L88">        return misure.aggiorna(aggiornata)</span>
+<span class="fc" id="L89">                .orElseThrow(CodiceMisuraDuplicatoException::new)</span>
+<span class="fc" id="L90">                .aDto();</span>
     }
 
     /**
@@ -111,19 +105,19 @@ public class ServizioGestioneCatalogo {
      */
     @Transactional
     public Misura disattivaMisura(IdentitaAutenticata attore, long misuraId) {
-<span class="fc" id="L114">        MisuraDiCatalogo esistente = misuraInScrittura(attore, misuraId);</span>
-<span class="fc bfc" id="L115" title="All 2 branches covered.">        if (!esistente.attiva()) {</span>
-<span class="fc" id="L116">            return esistente.aDto();</span>
+<span class="fc" id="L108">        MisuraDiCatalogo esistente = misuraInScrittura(attore, misuraId);</span>
+<span class="fc bfc" id="L109" title="All 2 branches covered.">        if (!esistente.attiva()) {</span>
+<span class="fc" id="L110">            return esistente.aDto();</span>
         }
-<span class="fc" id="L118">        return misure.aggiorna(esistente.disattiva())</span>
-<span class="pc" id="L119">                .orElseThrow(() -&gt; new IllegalStateException(</span>
+<span class="fc" id="L112">        return misure.aggiorna(esistente.disattiva())</span>
+<span class="pc" id="L113">                .orElseThrow(() -&gt; new IllegalStateException(</span>
                         &quot;Conflitto di unicità inatteso durante la disattivazione della misura&quot;))
-<span class="fc" id="L121">                .aDto();</span>
+<span class="fc" id="L115">                .aDto();</span>
     }
 
     private MisuraDiCatalogo misuraInScrittura(IdentitaAutenticata attore, long misuraId) {
-<span class="fc" id="L125">        RegoleAccessoCatalogo.verificaBanco(attore);</span>
-<span class="fc" id="L126">        return misure.cercaPerAggiornamento(misuraId).orElseThrow(MisuraNonTrovataException::new);</span>
+<span class="fc" id="L119">        RegoleAccessoCatalogo.verificaBanco(attore);</span>
+<span class="fc" id="L120">        return misure.cercaPerAggiornamento(misuraId).orElseThrow(MisuraNonTrovataException::new);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

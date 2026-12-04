@@ -62,8 +62,7 @@ loadScripts(document, 'script');</script>
 <ol class="toc-list">
 <li><a href="#trovaTutte()" tabindex="0">trovaTutte()</a></li>
 <li><a href="#cercaPerAggiornamento(long)" tabindex="0">cercaPerAggiornamento(long)</a></li>
-<li><a href="#esisteCodice(java.lang.String)" tabindex="0">esisteCodice(String)</a></li>
-<li><a href="#esisteCodiceSuAltraMisura(java.lang.String,long)" tabindex="0">esisteCodiceSuAltraMisura(String, long)</a></li>
+<li><a href="#bloccaInLettura(long)" tabindex="0">bloccaInLettura(long)</a></li>
 <li><a href="#salvaNuova(it.unina.picus.catalogo.interno.dominio.MisuraDiCatalogo)" tabindex="0">salvaNuova(MisuraDiCatalogo)</a></li>
 <li><a href="#aggiorna(it.unina.picus.catalogo.interno.dominio.MisuraDiCatalogo)" tabindex="0">aggiorna(MisuraDiCatalogo)</a></li>
 </ol>
@@ -106,33 +105,29 @@ isolando i casi d'uso applicativi dai dettagli JPA e SQL dell'adattatore di pers
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#aggiorna(it.unina.picus.catalogo.interno.dominio.MisuraDiCatalogo)" class="member-name-link">aggiorna</a><wbr>(<a href="MisuraDiCatalogo.html" title="class in it.unina.picus.catalogo.interno.dominio">MisuraDiCatalogo</a>&nbsp;misura)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Persiste l'aggiornamento di una misura precedentemente caricata in scrittura,
-oppure restituisce vuoto se il database rileva un conflitto concorrente di unicità sul codice.</div>
+oppure restituisce vuoto se il nuovo codice è già usato da un'altra misura.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="MisuraDiCatalogo.html" title="class in it.unina.picus.catalogo.interno.dominio">MisuraDiCatalogo</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#cercaPerAggiornamento(long)" class="member-name-link">cercaPerAggiornamento</a><wbr>(long&nbsp;misuraId)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#bloccaInLettura(long)" class="member-name-link">bloccaInLettura</a><wbr>(long&nbsp;misuraId)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
-<div class="block">Carica la misura acquisendo un lock pessimistico in scrittura fino al termine della transazione.</div>
-</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>boolean</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#esisteCodice(java.lang.String)" class="member-name-link">esisteCodice</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codice)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
-<div class="block">Verifica in modo case-insensitive se esiste già una misura con il codice indicato.</div>
-</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>boolean</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#esisteCodiceSuAltraMisura(java.lang.String,long)" class="member-name-link">esisteCodiceSuAltraMisura</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codice,
- long&nbsp;misuraIdEsclusa)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
-<div class="block">Verifica in modo case-insensitive se il codice è usato da una misura diversa da quella indicata.</div>
+<div class="block">Rilegge la misura con un lock condiviso (<code>PESSIMISTIC_READ</code>) che dura fino al termine della
+transazione del chiamante: chi la usa per una richiesta o un'offerta resta in contesa con la
+disattivazione e la modifica della misura.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="MisuraDiCatalogo.html" title="class in it.unina.picus.catalogo.interno.dominio">MisuraDiCatalogo</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#salvaNuova(it.unina.picus.catalogo.interno.dominio.MisuraDiCatalogo)" class="member-name-link">salvaNuova</a><wbr>(<a href="MisuraDiCatalogo.html" title="class in it.unina.picus.catalogo.interno.dominio">MisuraDiCatalogo</a>&nbsp;misura)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#cercaPerAggiornamento(long)" class="member-name-link">cercaPerAggiornamento</a><wbr>(long&nbsp;misuraId)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
-<div class="block">Persiste una nuova misura e restituisce l'istanza completa dell'identificativo generato,
-oppure vuoto se il database rileva un conflitto concorrente di unicità sul codice.</div>
+<div class="block">Carica la misura acquisendo un lock pessimistico in scrittura fino al termine della transazione.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="MisuraDiCatalogo.html" title="class in it.unina.picus.catalogo.interno.dominio">MisuraDiCatalogo</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#trovaTutte()" class="member-name-link">trovaTutte</a>()</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="MisuraDiCatalogo.html" title="class in it.unina.picus.catalogo.interno.dominio">MisuraDiCatalogo</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#salvaNuova(it.unina.picus.catalogo.interno.dominio.MisuraDiCatalogo)" class="member-name-link">salvaNuova</a><wbr>(<a href="MisuraDiCatalogo.html" title="class in it.unina.picus.catalogo.interno.dominio">MisuraDiCatalogo</a>&nbsp;misura)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="block">Persiste una nuova misura e restituisce l'istanza completa dell'identificativo generato,
+oppure vuoto se il codice è già usato da un'altra misura, anche con maiuscole diverse.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="MisuraDiCatalogo.html" title="class in it.unina.picus.catalogo.interno.dominio">MisuraDiCatalogo</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#trovaTutte()" class="member-name-link">trovaTutte</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Restituisce tutte le misure censite, comprese quelle disattivate, ordinate per codice.</div>
 </div>
 </div>
@@ -178,33 +173,18 @@ oppure vuoto se il database rileva un conflitto concorrente di unicità sul codi
 </section>
 </li>
 <li>
-<section class="detail" id="esisteCodice(java.lang.String)">
-<h3>esisteCodice</h3>
+<section class="detail" id="bloccaInLettura(long)">
+<h3>bloccaInLettura</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type">boolean</span>&nbsp;<span class="element-name">esisteCodice</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codice)</span></div>
-<div class="block">Verifica in modo case-insensitive se esiste già una misura con il codice indicato.</div>
+<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="MisuraDiCatalogo.html" title="class in it.unina.picus.catalogo.interno.dominio">MisuraDiCatalogo</a>&gt;</span>&nbsp;<span class="element-name">bloccaInLettura</span><wbr><span class="parameters">(long&nbsp;misuraId)</span></div>
+<div class="block">Rilegge la misura con un lock condiviso (<code>PESSIMISTIC_READ</code>) che dura fino al termine della
+transazione del chiamante: chi la usa per una richiesta o un'offerta resta in contesa con la
+disattivazione e la modifica della misura.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
-<dd><code>codice</code> - codice normalizzato da verificare</dd>
+<dd><code>misuraId</code> - identificativo stabile della misura</dd>
 <dt>Returns:</dt>
-<dd><code>true</code> se il codice è già utilizzato</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="esisteCodiceSuAltraMisura(java.lang.String,long)">
-<h3>esisteCodiceSuAltraMisura</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type">boolean</span>&nbsp;<span class="element-name">esisteCodiceSuAltraMisura</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codice,
- long&nbsp;misuraIdEsclusa)</span></div>
-<div class="block">Verifica in modo case-insensitive se il codice è usato da una misura diversa da quella indicata.</div>
-<dl class="notes">
-<dt>Parameters:</dt>
-<dd><code>codice</code> - codice normalizzato da verificare</dd>
-<dd><code>misuraIdEsclusa</code> - identificativo della misura corrente da escludere dal confronto</dd>
-<dt>Returns:</dt>
-<dd><code>true</code> se esiste un'altra misura con il medesimo codice</dd>
+<dd>misura aggiornata sotto lock, oppure vuoto se assente</dd>
 </dl>
 </div>
 </section>
@@ -215,7 +195,8 @@ oppure vuoto se il database rileva un conflitto concorrente di unicità sul codi
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="MisuraDiCatalogo.html" title="class in it.unina.picus.catalogo.interno.dominio">MisuraDiCatalogo</a>&gt;</span>&nbsp;<span class="element-name">salvaNuova</span><wbr><span class="parameters">(<a href="MisuraDiCatalogo.html" title="class in it.unina.picus.catalogo.interno.dominio">MisuraDiCatalogo</a>&nbsp;misura)</span></div>
 <div class="block">Persiste una nuova misura e restituisce l'istanza completa dell'identificativo generato,
-oppure vuoto se il database rileva un conflitto concorrente di unicità sul codice.</div>
+oppure vuoto se il codice è già usato da un'altra misura, anche con maiuscole diverse.
+L'unicità è garantita dall'indice del database, non da una lettura preventiva.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>misura</code> - nuova misura valida con <code>id == null</code></dd>
@@ -231,7 +212,7 @@ oppure vuoto se il database rileva un conflitto concorrente di unicità sul codi
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="MisuraDiCatalogo.html" title="class in it.unina.picus.catalogo.interno.dominio">MisuraDiCatalogo</a>&gt;</span>&nbsp;<span class="element-name">aggiorna</span><wbr><span class="parameters">(<a href="MisuraDiCatalogo.html" title="class in it.unina.picus.catalogo.interno.dominio">MisuraDiCatalogo</a>&nbsp;misura)</span></div>
 <div class="block">Persiste l'aggiornamento di una misura precedentemente caricata in scrittura,
-oppure restituisce vuoto se il database rileva un conflitto concorrente di unicità sul codice.</div>
+oppure restituisce vuoto se il nuovo codice è già usato da un'altra misura.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>misura</code> - misura aggiornata con identificativo persistito</dd>

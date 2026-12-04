@@ -10,7 +10,10 @@ import it.unina.picus.monitoraggio.interno.dominio.ConfigurazioneTrimestreAssent
 import it.unina.picus.monitoraggio.interno.dominio.DatiSchedaNonValidiException;
 import it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoScheda;
 import it.unina.picus.monitoraggio.interno.dominio.StatoVersioneCategorie;
+import it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio;
 import it.unina.picus.monitoraggio.interno.dominio.TracciatoSchedaOperatore;
+import it.unina.picus.monitoraggio.interno.dominio.VersioneCategorie;
+import it.unina.picus.monitoraggio.interno.dominio.VersioniProvvisorie;
 import it.unina.picus.monitoraggio.interno.dominio.VoceCategoriaVersione;
 import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
 import org.springframework.context.annotation.Profile;
@@ -26,7 +29,6 @@ import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Set;
 import java.util.UUID;
-import java.util.stream.IntStream;
 
 /** Coordina l'invio, la consultazione e il riepilogo delle schede personali. */
 @Service
@@ -34,10 +36,13 @@ import java.util.stream.IntStream;
 @Transactional(readOnly = true)
 public class ServizioSchedeOperatore implements MonitoraggioApi {
 
-<span class="fc" id="L37">    private static final ZoneId FUSO_RENDICONTAZIONE = ZoneId.of(&quot;Europe/Rome&quot;);</span>
+<span class="fc" id="L39">    private static final ZoneId FUSO_RENDICONTAZIONE = ZoneId.of(&quot;Europe/Rome&quot;);</span>
+    private static final String CONFIGURAZIONE_NON_PUBBLICATA =
+            &quot;Configurazione delle categorie non ancora pubblicata dal Banco per il trimestre selezionato&quot;;
 
     private final ArchivioSchedeOperatore archivio;
     private final CategorieSchedeRendicontabili categorie;
+    private final VersioniProvvisorie provvisorie;
     private final ServizioRiepilogoSchede riepilogo;
     private final ConteggiOptApi conteggiOpt;
     private final Clock orologio;
@@ -48,6 +53,7 @@ public class ServizioSchedeOperatore implements MonitoraggioApi {
      * @param archivio persistenza delle schede personali
      * @param archivioRendicontabile sorgente delle schede accettate per il riepilogo
      * @param categorie fonte delle configurazioni per trimestre di TM-OP-01
+     * @param provvisorie fonte delle voci del regime transitorio {@code v0.1}
      * @param conteggiOpt servizio dei conteggi trimestrali delle OPT
      * @param orologio sorgente dell'istante di invio
      */
@@ -55,26 +61,28 @@ public class ServizioSchedeOperatore implements MonitoraggioApi {
             ArchivioSchedeOperatore archivio,
             ArchivioSchedeRendicontabili archivioRendicontabile,
             CategorieSchedeRendicontabili categorie,
+            VersioniProvvisorie provvisorie,
             ConteggiOptApi conteggiOpt,
-<span class="fc" id="L59">            Clock orologio) {</span>
-<span class="fc" id="L60">        this.archivio = archivio;</span>
-<span class="fc" id="L61">        this.categorie = categorie;</span>
-<span class="fc" id="L62">        this.riepilogo = new ServizioRiepilogoSchede(archivioRendicontabile, categorie);</span>
-<span class="fc" id="L63">        this.conteggiOpt = conteggiOpt;</span>
-<span class="fc" id="L64">        this.orologio = orologio;</span>
-<span class="fc" id="L65">    }</span>
+<span class="fc" id="L66">            Clock orologio) {</span>
+<span class="fc" id="L67">        this.archivio = archivio;</span>
+<span class="fc" id="L68">        this.categorie = categorie;</span>
+<span class="fc" id="L69">        this.provvisorie = provvisorie;</span>
+<span class="fc" id="L70">        this.riepilogo = new ServizioRiepilogoSchede(archivioRendicontabile, categorie);</span>
+<span class="fc" id="L71">        this.conteggiOpt = conteggiOpt;</span>
+<span class="fc" id="L72">        this.orologio = orologio;</span>
+<span class="fc" id="L73">    }</span>
 
     /** {@inheritDoc} */
     @Override
     @Transactional
     public void registraConteggiOpt(IdentitaAutenticata attore, Trimestre trimestre, List&lt;VoceMisura&gt; conteggi) {
-<span class="nc" id="L71">        conteggiOpt.registraConteggiOpt(attore, trimestre, conteggi);</span>
-<span class="nc" id="L72">    }</span>
+<span class="nc" id="L79">        conteggiOpt.registraConteggiOpt(attore, trimestre, conteggi);</span>
+<span class="nc" id="L80">    }</span>
 
     /** {@inheritDoc} */
     @Override
     public List&lt;ConteggioOpt&gt; consultaConteggiOpt(IdentitaAutenticata attore, UUID optId, Trimestre da, Trimestre a) {
-<span class="fc" id="L77">        return conteggiOpt.consultaConteggiOpt(attore, optId, da, a);</span>
+<span class="fc" id="L85">        return conteggiOpt.consultaConteggiOpt(attore, optId, da, a);</span>
     }
 
     /**
@@ -88,109 +96,77 @@ public class ServizioSchedeOperatore implements MonitoraggioApi {
      * @return metadati della configurazione di categorie applicabile al modulo
      */
     public ConfigurazioneModulo moduloPer(IdentitaAutenticata attore, Trimestre trimestre) {
-<span class="fc" id="L91">        RegoleAccessoScheda.verificaOperatore(attore);</span>
-<span class="pc bpc" id="L92" title="1 of 2 branches missed.">        if (trimestre == null) {</span>
-<span class="nc" id="L93">            throw new DatiSchedaNonValidiException(Map.of(&quot;trimestre&quot;, &quot;Il periodo è obbligatorio&quot;));</span>
+<span class="fc" id="L99">        RegoleAccessoScheda.verificaOperatore(attore);</span>
+<span class="pc bpc" id="L100" title="1 of 2 branches missed.">        if (trimestre == null) {</span>
+<span class="nc" id="L101">            throw new DatiSchedaNonValidiException(Map.of(&quot;trimestre&quot;, &quot;Il periodo è obbligatorio&quot;));</span>
         }
-<span class="fc" id="L95">        ConfigurazioneTrimestre conf = categorie.configurazionePer(trimestre);</span>
-<span class="fc bfc" id="L96" title="All 3 branches covered.">        return switch (conf) {</span>
-<span class="fc" id="L97">            case ConfigurazioneTrimestre.Pubblicata p -&gt; new ConfigurazioneModulo(</span>
-<span class="fc" id="L98">                    p.versione().codiceVersione(),</span>
-                    StatoVersioneCategorie.PUBBLICATA,
-<span class="fc" id="L100">                    p.versione().voci());</span>
-            // La versione storica assegnata dalla migrazione non ha voci: chi non ha ancora rendicontato
-            // il trimestre compila le stesse categorie provvisorie del regime v0.1.
-<span class="fc" id="L103">            case ConfigurazioneTrimestre.LegacyProvvisoria l -&gt; new ConfigurazioneModulo(</span>
-<span class="fc" id="L104">                    l.versione().codiceVersione(),</span>
-                    StatoVersioneCategorie.LEGACY,
-<span class="pc bpc" id="L106" title="1 of 2 branches missed.">                    l.versione().voci().isEmpty() ? vociProvvisorie() : l.versione().voci());</span>
-<span class="fc" id="L107">            case ConfigurazioneTrimestre.NonConfigurata n -&gt; {</span>
-<span class="fc bfc" id="L108" title="All 2 branches covered.">                if (n.transitorioSenzaPubblicazioni()) {</span>
-<span class="fc" id="L109">                    yield new ConfigurazioneModulo(</span>
-<span class="fc" id="L110">                            TracciatoSchedaOperatore.VERSIONE, StatoVersioneCategorie.LEGACY, vociProvvisorie());</span>
-                }
-<span class="fc" id="L112">                throw new ConfigurazioneTrimestreAssenteException(</span>
-                        &quot;Configurazione delle categorie non ancora pubblicata dal Banco per il trimestre selezionato&quot;);
-            }
-        };
+<span class="fc" id="L103">        ConfigurazioneTrimestre conf = categorie.configurazionePer(trimestre);</span>
+<span class="fc" id="L104">        conf.richiediInvii(CONFIGURAZIONE_NON_PUBBLICATA);</span>
+<span class="fc" id="L105">        return conf.versioneAssegnata()</span>
+<span class="fc" id="L106">                .map(versione -&gt; new ConfigurazioneModulo(versione.codiceVersione(), versione.stato(), versione.voci()))</span>
+<span class="fc" id="L107">                .orElseGet(() -&gt; new ConfigurazioneModulo(</span>
+<span class="fc" id="L108">                        TracciatoSchedaOperatore.VERSIONE, StatoVersioneCategorie.LEGACY, vociProvvisorie()));</span>
     }
 
-    /**
-     * Voci compilabili nel regime provvisorio {@code v0.1}, prima di ogni pubblicazione del Banco:
-     * le categorie attive del monitoraggio, nello stesso ordine esposto alle OPT.
-     */
+    /** Voci compilabili prima di ogni pubblicazione del Banco: quelle della versione {@code v0.1} di TM-OP-01. */
     private List&lt;VoceCategoriaVersione&gt; vociProvvisorie() {
-<span class="fc" id="L123">        var attive = conteggiOpt.elencoCategorieAttive();</span>
-<span class="fc" id="L124">        return IntStream.range(0, attive.size())</span>
-<span class="fc" id="L125">                .mapToObj(i -&gt; new VoceCategoriaVersione(attive.get(i).codice(), attive.get(i).descrizione(),</span>
-                        &quot;Categoria provvisoria del tracciato v0.1.&quot;, i))
-<span class="fc" id="L127">                .toList();</span>
+<span class="fc" id="L113">        return provvisorie.versioneProvvisoria(TracciatoMonitoraggio.TM_OP_01).voci();</span>
     }
 
     /** {@inheritDoc} */
     @Override
     @Transactional
     public UUID inviaSchedaOperatore(IdentitaAutenticata attore, Trimestre trimestre, DatiSchedaOperatore dati) {
-<span class="fc" id="L134">        RegoleAccessoScheda.verificaOperatore(attore);</span>
-<span class="fc" id="L135">        TracciatoSchedaOperatore.valida(trimestre, dati);</span>
-<span class="fc" id="L136">        var istanteInvio = orologio.instant();</span>
-<span class="fc" id="L137">        var dataInvio = LocalDate.ofInstant(istanteInvio, FUSO_RENDICONTAZIONE);</span>
-<span class="fc" id="L138">        int annoCorrente = dataInvio.getYear();</span>
-<span class="fc" id="L139">        int trimestreCorrente = dataInvio.get(IsoFields.QUARTER_OF_YEAR);</span>
-<span class="fc bfc" id="L140" title="All 2 branches covered.">        if (trimestre.anno() &gt; annoCorrente</span>
-<span class="fc bfc" id="L141" title="All 4 branches covered.">                || (trimestre.anno() == annoCorrente &amp;&amp; trimestre.numero() &gt;= trimestreCorrente)) {</span>
-<span class="fc" id="L142">            throw new DatiSchedaNonValidiException(Map.of(&quot;trimestre&quot;, &quot;Scegli un trimestre concluso&quot;));</span>
+<span class="fc" id="L120">        RegoleAccessoScheda.verificaOperatore(attore);</span>
+<span class="fc" id="L121">        TracciatoSchedaOperatore.valida(trimestre, dati);</span>
+<span class="fc" id="L122">        var istanteInvio = orologio.instant();</span>
+<span class="fc" id="L123">        var dataInvio = LocalDate.ofInstant(istanteInvio, FUSO_RENDICONTAZIONE);</span>
+<span class="fc" id="L124">        int annoCorrente = dataInvio.getYear();</span>
+<span class="fc" id="L125">        int trimestreCorrente = dataInvio.get(IsoFields.QUARTER_OF_YEAR);</span>
+<span class="fc bfc" id="L126" title="All 2 branches covered.">        if (trimestre.anno() &gt; annoCorrente</span>
+<span class="fc bfc" id="L127" title="All 4 branches covered.">                || (trimestre.anno() == annoCorrente &amp;&amp; trimestre.numero() &gt;= trimestreCorrente)) {</span>
+<span class="fc" id="L128">            throw new DatiSchedaNonValidiException(Map.of(&quot;trimestre&quot;, &quot;Scegli un trimestre concluso&quot;));</span>
         }
 
         // Il blocco in lettura fa attendere una pubblicazione concorrente fino al commit dell'invio.
-<span class="fc" id="L146">        ConfigurazioneTrimestre conf = categorie.configurazionePerInvio(trimestre);</span>
-        UUID versioneCategorieId;
-<span class="fc bfc" id="L148" title="All 3 branches covered.">        switch (conf) {</span>
-<span class="fc" id="L149">            case ConfigurazioneTrimestre.Pubblicata p -&gt; {</span>
-<span class="fc" id="L150">                Set&lt;String&gt; ammesse = p.versione().codiciAmmessi();</span>
-<span class="pc bpc" id="L151" title="1 of 2 branches missed.">                if (!dati.conteggi().keySet().stream().allMatch(ammesse::contains)) {</span>
-<span class="nc" id="L152">                    throw new DatiSchedaNonValidiException(Map.of(&quot;conteggi&quot;,</span>
-                            &quot;Contiene categorie non previste dalla configurazione pubblicata per il trimestre&quot;));
-                }
-<span class="fc" id="L155">                versioneCategorieId = p.versione().id();</span>
-<span class="fc" id="L156">            }</span>
-<span class="fc" id="L157">            case ConfigurazioneTrimestre.LegacyProvvisoria l -&gt; versioneCategorieId = l.versione().id();</span>
-<span class="fc" id="L158">            case ConfigurazioneTrimestre.NonConfigurata n -&gt; {</span>
-<span class="fc bfc" id="L159" title="All 2 branches covered.">                if (!n.transitorioSenzaPubblicazioni()) {</span>
-<span class="fc" id="L160">                    throw new ConfigurazioneTrimestreAssenteException(</span>
-                            &quot;Configurazione delle categorie non ancora pubblicata dal Banco per il trimestre selezionato&quot;);
-                }
-<span class="fc" id="L163">                versioneCategorieId = null;</span>
+<span class="fc" id="L132">        ConfigurazioneTrimestre conf = categorie.configurazionePerInvio(trimestre);</span>
+<span class="fc" id="L133">        conf.richiediInvii(CONFIGURAZIONE_NON_PUBBLICATA);</span>
+<span class="fc" id="L134">        conf.versionePubblicata().ifPresent(pubblicata -&gt; {</span>
+<span class="fc" id="L135">            Set&lt;String&gt; ammesse = pubblicata.codiciAmmessi();</span>
+<span class="pc bpc" id="L136" title="1 of 2 branches missed.">            if (!dati.conteggi().keySet().stream().allMatch(ammesse::contains)) {</span>
+<span class="nc" id="L137">                throw new DatiSchedaNonValidiException(Map.of(&quot;conteggi&quot;,</span>
+                        &quot;Contiene categorie non previste dalla configurazione pubblicata per il trimestre&quot;));
             }
-        }
+<span class="fc" id="L140">        });</span>
+<span class="fc" id="L141">        UUID versioneCategorieId = conf.versioneAssegnata().map(VersioneCategorie::id).orElse(null);</span>
 
-<span class="fc" id="L167">        var sintesi = new SchedaSintesi(UUID.randomUUID(), attore.accountId(), trimestre, istanteInvio);</span>
-<span class="fc" id="L168">        archivio.registra(new SchedaOperatore(sintesi, dati), versioneCategorieId);</span>
-<span class="fc" id="L169">        return sintesi.id();</span>
+<span class="fc" id="L143">        var sintesi = new SchedaSintesi(UUID.randomUUID(), attore.accountId(), trimestre, istanteInvio);</span>
+<span class="fc" id="L144">        archivio.registra(new SchedaOperatore(sintesi, dati), versioneCategorieId);</span>
+<span class="fc" id="L145">        return sintesi.id();</span>
     }
 
     /** {@inheritDoc} */
     @Override
     public List&lt;SchedaSintesi&gt; elencoSchedeOperatore(IdentitaAutenticata attore) {
-<span class="fc" id="L175">        RegoleAccessoScheda.verificaOperatore(attore);</span>
-<span class="fc" id="L176">        return archivio.perOperatore(attore.accountId());</span>
+<span class="fc" id="L151">        RegoleAccessoScheda.verificaOperatore(attore);</span>
+<span class="fc" id="L152">        return archivio.perOperatore(attore.accountId());</span>
     }
 
     /** {@inheritDoc} */
     @Override
     public SchedaOperatore consultaSchedaOperatore(IdentitaAutenticata attore, UUID schedaId) {
-<span class="fc" id="L182">        RegoleAccessoScheda.verificaRuoloConsultazione(attore);</span>
-<span class="fc" id="L183">        return archivio.cerca(schedaId, titolare -&gt; RegoleAccessoScheda.verificaConsultazione(attore, titolare))</span>
-<span class="fc" id="L184">                .orElseThrow(() -&gt; {</span>
-<span class="fc" id="L185">                    RegoleAccessoScheda.verificaConsultazione(attore, null);</span>
-<span class="fc" id="L186">                    return new NoSuchElementException(&quot;Scheda non trovata&quot;);</span>
+<span class="fc" id="L158">        RegoleAccessoScheda.verificaRuoloConsultazione(attore);</span>
+<span class="fc" id="L159">        return archivio.cerca(schedaId, titolare -&gt; RegoleAccessoScheda.verificaConsultazione(attore, titolare))</span>
+<span class="fc" id="L160">                .orElseThrow(() -&gt; {</span>
+<span class="fc" id="L161">                    RegoleAccessoScheda.verificaConsultazione(attore, null);</span>
+<span class="fc" id="L162">                    return new NoSuchElementException(&quot;Scheda non trovata&quot;);</span>
                 });
     }
 
     /** {@inheritDoc} */
     @Override
     public RiepilogoTrimestre riepilogaSchede(IdentitaAutenticata attore, Trimestre trimestre) {
-<span class="fc" id="L193">        return riepilogo.riepilogaSchede(attore, trimestre);</span>
+<span class="fc" id="L169">        return riepilogo.riepilogaSchede(attore, trimestre);</span>
     }
 
     /**
@@ -203,15 +179,15 @@ public class ServizioSchedeOperatore implements MonitoraggioApi {
      * @throws DatiSchedaNonValidiException se il periodo è assente
      */
     public List&lt;SchedaSintesi&gt; elencoSchedeRicevute(IdentitaAutenticata attore, Trimestre trimestre) {
-<span class="fc" id="L206">        RegoleAccessoScheda.verificaRiepilogo(attore);</span>
-<span class="pc bpc" id="L207" title="1 of 2 branches missed.">        if (trimestre == null) {</span>
-<span class="nc" id="L208">            throw new DatiSchedaNonValidiException(Map.of(&quot;trimestre&quot;, &quot;Il periodo è obbligatorio&quot;));</span>
+<span class="fc" id="L182">        RegoleAccessoScheda.verificaRiepilogo(attore);</span>
+<span class="pc bpc" id="L183" title="1 of 2 branches missed.">        if (trimestre == null) {</span>
+<span class="nc" id="L184">            throw new DatiSchedaNonValidiException(Map.of(&quot;trimestre&quot;, &quot;Il periodo è obbligatorio&quot;));</span>
         }
-<span class="fc" id="L210">        return archivio.perTrimestre(trimestre);</span>
+<span class="fc" id="L186">        return archivio.perTrimestre(trimestre);</span>
     }
 
     /** Metadati della configurazione delle categorie esposti al modulo di compilazione. */
-<span class="fc" id="L214">    public record ConfigurazioneModulo(</span>
+<span class="fc" id="L190">    public record ConfigurazioneModulo(</span>
             String codiceVersione,
             StatoVersioneCategorie stato,
             List&lt;VoceCategoriaVersione&gt; categorie) {}

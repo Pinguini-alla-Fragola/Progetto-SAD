@@ -2,6 +2,7 @@
 
 import it.unina.picus.catalogo.interno.dominio.MisuraDiCatalogo;
 import it.unina.picus.catalogo.interno.dominio.MisuraRepository;
+import it.unina.picus.shared.LetturaConLock;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import jakarta.persistence.PersistenceException;
@@ -18,7 +19,7 @@ import java.util.Optional;
  *
  * &lt;p&gt;Applica il pattern GoF &lt;em&gt;Adapter&lt;/em&gt; per tradurre le operazioni del dominio su
  * {@link MisuraJpa} mantenendo lock pessimistici in aggiornamento e segnalando le violazioni
- * concorrenti di unicità del database tramite risultato vuoto.&lt;/p&gt;
+ * di unicità del database tramite risultato vuoto.&lt;/p&gt;
  */
 @Repository
 public class MisuraRepositoryJpa implements MisuraRepository {
@@ -32,120 +33,95 @@ public class MisuraRepositoryJpa implements MisuraRepository {
      *
      * @param entityManager contesto di persistenza iniettato da Spring
      */
-<span class="fc" id="L35">    public MisuraRepositoryJpa(EntityManager entityManager) {</span>
-<span class="fc" id="L36">        this.entityManager = entityManager;</span>
-<span class="fc" id="L37">    }</span>
+<span class="fc" id="L36">    public MisuraRepositoryJpa(EntityManager entityManager) {</span>
+<span class="fc" id="L37">        this.entityManager = entityManager;</span>
+<span class="fc" id="L38">    }</span>
 
     @Override
     public List&lt;MisuraDiCatalogo&gt; trovaTutte() {
-<span class="fc" id="L41">        return entityManager.createQuery(</span>
+<span class="fc" id="L42">        return entityManager.createQuery(</span>
                         &quot;select m from MisuraJpa m order by m.codice, m.id&quot;, MisuraJpa.class)
-<span class="fc" id="L43">                .getResultList()</span>
-<span class="fc" id="L44">                .stream()</span>
-<span class="fc" id="L45">                .map(MisuraJpa::aDominio)</span>
-<span class="fc" id="L46">                .toList();</span>
+<span class="fc" id="L44">                .getResultList()</span>
+<span class="fc" id="L45">                .stream()</span>
+<span class="fc" id="L46">                .map(MisuraJpa::aDominio)</span>
+<span class="fc" id="L47">                .toList();</span>
     }
 
     @Override
     public Optional&lt;MisuraDiCatalogo&gt; cercaPerAggiornamento(long misuraId) {
-<span class="pc bpc" id="L51" title="1 of 2 branches missed.">        if (misuraId &lt;= 0) {</span>
-<span class="nc" id="L52">            return Optional.empty();</span>
+<span class="pc bpc" id="L52" title="1 of 2 branches missed.">        if (misuraId &lt;= 0) {</span>
+<span class="nc" id="L53">            return Optional.empty();</span>
         }
-<span class="fc" id="L54">        MisuraJpa entita = entityManager.find(MisuraJpa.class, misuraId, LockModeType.PESSIMISTIC_WRITE);</span>
-<span class="fc bfc" id="L55" title="All 2 branches covered.">        if (entita == null) {</span>
-<span class="fc" id="L56">            return Optional.empty();</span>
-        }
-        // Se l'entità era già gestita, il lock non ricarica necessariamente i suoi attributi.
-<span class="fc" id="L59">        entityManager.refresh(entita, LockModeType.PESSIMISTIC_WRITE);</span>
-<span class="fc" id="L60">        return Optional.of(entita.aDominio());</span>
+<span class="fc" id="L55">        return LetturaConLock.blocca(entityManager, MisuraJpa.class, misuraId, LockModeType.PESSIMISTIC_WRITE)</span>
+<span class="fc" id="L56">                .map(MisuraJpa::aDominio);</span>
     }
 
     @Override
-    public boolean esisteCodice(String codice) {
-<span class="fc" id="L65">        return esisteCodiceEscludendo(codice, null);</span>
-    }
-
-    @Override
-    public boolean esisteCodiceSuAltraMisura(String codice, long misuraIdEsclusa) {
-<span class="fc" id="L70">        return esisteCodiceEscludendo(codice, misuraIdEsclusa);</span>
+    public Optional&lt;MisuraDiCatalogo&gt; bloccaInLettura(long misuraId) {
+<span class="fc" id="L61">        return LetturaConLock.blocca(entityManager, MisuraJpa.class, misuraId, LockModeType.PESSIMISTIC_READ)</span>
+<span class="fc" id="L62">                .map(MisuraJpa::aDominio);</span>
     }
 
     @Override
     public Optional&lt;MisuraDiCatalogo&gt; salvaNuova(MisuraDiCatalogo misura) {
-<span class="fc" id="L75">        Objects.requireNonNull(misura, &quot;misura&quot;);</span>
-<span class="pc bpc" id="L76" title="1 of 2 branches missed.">        if (misura.id() != null) {</span>
-<span class="nc" id="L77">            throw new IllegalArgumentException(&quot;Una nuova misura non deve avere un identificativo preesistente&quot;);</span>
+<span class="fc" id="L67">        Objects.requireNonNull(misura, &quot;misura&quot;);</span>
+<span class="pc bpc" id="L68" title="1 of 2 branches missed.">        if (misura.id() != null) {</span>
+<span class="nc" id="L69">            throw new IllegalArgumentException(&quot;Una nuova misura non deve avere un identificativo preesistente&quot;);</span>
         }
-<span class="fc" id="L79">        MisuraJpa entita = MisuraJpa.nuova(misura);</span>
-<span class="fc bfc" id="L80" title="All 2 branches covered.">        if (!eseguiConControlloUnicita(() -&gt; {</span>
-<span class="fc" id="L81">            entityManager.persist(entita);</span>
-<span class="fc" id="L82">            entityManager.flush();</span>
-<span class="fc" id="L83">        })) {</span>
-<span class="fc" id="L84">            return Optional.empty();</span>
+<span class="fc" id="L71">        MisuraJpa entita = MisuraJpa.nuova(misura);</span>
+<span class="fc bfc" id="L72" title="All 2 branches covered.">        if (!eseguiConControlloUnicita(() -&gt; {</span>
+<span class="fc" id="L73">            entityManager.persist(entita);</span>
+<span class="fc" id="L74">            entityManager.flush();</span>
+<span class="fc" id="L75">        })) {</span>
+<span class="fc" id="L76">            return Optional.empty();</span>
         }
-<span class="fc" id="L86">        return Optional.of(staccaEConverti(entita));</span>
+<span class="fc" id="L78">        return Optional.of(staccaEConverti(entita));</span>
     }
 
     @Override
     public Optional&lt;MisuraDiCatalogo&gt; aggiorna(MisuraDiCatalogo misura) {
-<span class="fc" id="L91">        Objects.requireNonNull(misura, &quot;misura&quot;);</span>
-<span class="pc bpc" id="L92" title="1 of 2 branches missed.">        if (misura.id() == null) {</span>
-<span class="nc" id="L93">            throw new IllegalArgumentException(&quot;L'aggiornamento richiede una misura già persistita&quot;);</span>
+<span class="fc" id="L83">        Objects.requireNonNull(misura, &quot;misura&quot;);</span>
+<span class="pc bpc" id="L84" title="1 of 2 branches missed.">        if (misura.id() == null) {</span>
+<span class="nc" id="L85">            throw new IllegalArgumentException(&quot;L'aggiornamento richiede una misura già persistita&quot;);</span>
         }
-<span class="fc" id="L95">        MisuraJpa entita = entityManager.find(MisuraJpa.class, misura.id());</span>
-<span class="pc bpc" id="L96" title="2 of 4 branches missed.">        if (entita == null || !LockModeType.PESSIMISTIC_WRITE.equals(entityManager.getLockMode(entita))) {</span>
-<span class="nc" id="L97">            throw new IllegalStateException(&quot;Aggiornamento senza lock della misura&quot;);</span>
+<span class="fc" id="L87">        MisuraJpa entita = entityManager.find(MisuraJpa.class, misura.id());</span>
+<span class="pc bpc" id="L88" title="2 of 4 branches missed.">        if (entita == null || !LockModeType.PESSIMISTIC_WRITE.equals(entityManager.getLockMode(entita))) {</span>
+<span class="nc" id="L89">            throw new IllegalStateException(&quot;Aggiornamento senza lock della misura&quot;);</span>
         }
-<span class="fc" id="L99">        entita.aggiorna(misura);</span>
-<span class="pc bpc" id="L100" title="1 of 2 branches missed.">        if (!eseguiConControlloUnicita(entityManager::flush)) {</span>
-<span class="nc" id="L101">            return Optional.empty();</span>
+<span class="fc" id="L91">        entita.aggiorna(misura);</span>
+<span class="fc bfc" id="L92" title="All 2 branches covered.">        if (!eseguiConControlloUnicita(entityManager::flush)) {</span>
+<span class="fc" id="L93">            return Optional.empty();</span>
         }
-<span class="fc" id="L103">        return Optional.of(staccaEConverti(entita));</span>
+<span class="fc" id="L95">        return Optional.of(staccaEConverti(entita));</span>
     }
 
     private MisuraDiCatalogo staccaEConverti(MisuraJpa entita) {
-<span class="fc" id="L107">        MisuraDiCatalogo salvata = entita.aDominio();</span>
+<span class="fc" id="L99">        MisuraDiCatalogo salvata = entita.aDominio();</span>
         // Rimuove l'istanza gestita dalla cache L1 così un successivo caricamento in lock
         // nella stessa transazione acquisisce sempre esplicitamente PESSIMISTIC_WRITE.
-<span class="fc" id="L110">        entityManager.detach(entita);</span>
-<span class="fc" id="L111">        return salvata;</span>
-    }
-
-    private boolean esisteCodiceEscludendo(String codice, Long misuraIdEsclusa) {
-<span class="pc bpc" id="L115" title="1 of 2 branches missed.">        if (codice == null) {</span>
-<span class="nc" id="L116">            return false;</span>
-        }
-<span class="fc bfc" id="L118" title="All 2 branches covered.">        String jpql = misuraIdEsclusa == null</span>
-<span class="fc" id="L119">                ? &quot;select m.id from MisuraJpa m where lower(m.codice) = lower(:codice)&quot;</span>
-<span class="fc" id="L120">                : &quot;select m.id from MisuraJpa m where lower(m.codice) = lower(:codice) and m.id &lt;&gt; :esclusa&quot;;</span>
-<span class="fc" id="L121">        var query = entityManager.createQuery(jpql, Long.class)</span>
-<span class="fc" id="L122">                .setParameter(&quot;codice&quot;, codice)</span>
-<span class="fc" id="L123">                .setMaxResults(1);</span>
-<span class="fc bfc" id="L124" title="All 2 branches covered.">        if (misuraIdEsclusa != null) {</span>
-<span class="fc" id="L125">            query.setParameter(&quot;esclusa&quot;, misuraIdEsclusa);</span>
-        }
-<span class="fc bfc" id="L127" title="All 2 branches covered.">        return !query.getResultList().isEmpty();</span>
+<span class="fc" id="L102">        entityManager.detach(entita);</span>
+<span class="fc" id="L103">        return salvata;</span>
     }
 
     private boolean eseguiConControlloUnicita(Runnable operazione) {
         try {
-<span class="fc" id="L132">            operazione.run();</span>
-<span class="fc" id="L133">            return true;</span>
-<span class="fc" id="L134">        } catch (PersistenceException | DataIntegrityViolationException ex) {</span>
-<span class="pc bpc" id="L135" title="1 of 2 branches missed.">            if (contieneViolazioneUnicita(ex)) {</span>
-<span class="fc" id="L136">                return false;</span>
+<span class="fc" id="L108">            operazione.run();</span>
+<span class="fc" id="L109">            return true;</span>
+<span class="fc" id="L110">        } catch (PersistenceException | DataIntegrityViolationException ex) {</span>
+<span class="pc bpc" id="L111" title="1 of 2 branches missed.">            if (contieneViolazioneUnicita(ex)) {</span>
+<span class="fc" id="L112">                return false;</span>
             }
-<span class="nc" id="L138">            throw ex;</span>
+<span class="nc" id="L114">            throw ex;</span>
         }
     }
 
     private static boolean contieneViolazioneUnicita(Throwable errore) {
-<span class="pc bpc" id="L143" title="1 of 2 branches missed.">        for (Throwable causa = errore; causa != null; causa = causa.getCause()) {</span>
-<span class="pc bpc" id="L144" title="1 of 4 branches missed.">            if (causa instanceof SQLException sql &amp;&amp; SQLSTATE_UNICO_VIOLATO.equals(sql.getSQLState())) {</span>
-<span class="fc" id="L145">                return true;</span>
+<span class="pc bpc" id="L119" title="1 of 2 branches missed.">        for (Throwable causa = errore; causa != null; causa = causa.getCause()) {</span>
+<span class="pc bpc" id="L120" title="1 of 4 branches missed.">            if (causa instanceof SQLException sql &amp;&amp; SQLSTATE_UNICO_VIOLATO.equals(sql.getSQLState())) {</span>
+<span class="fc" id="L121">                return true;</span>
             }
         }
-<span class="nc" id="L148">        return false;</span>
+<span class="nc" id="L124">        return false;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

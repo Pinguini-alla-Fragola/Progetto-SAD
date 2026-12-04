@@ -181,21 +181,26 @@ public class StubUtenzeApi implements UtenzeApi, NomiAccountApi {
 <span class="nc" id="L181">        return cercaProfiloErogatoreAttivo(accountId);</span>
     }
 
+    @Override
+    public boolean bloccaAccountAttivo(UUID accountId) {
+<span class="nc bnc" id="L186" title="All 2 branches missed.">        return trova(accountId).filter(a -&gt; a.stato() == StatoUtenza.ATTIVO).isPresent();</span>
+    }
+
     private Optional&lt;Account&gt; trova(UUID id) {
-<span class="nc bnc" id="L185" title="All 2 branches missed.">        return id == null ? Optional.empty()</span>
-<span class="nc" id="L186">                : perEmail.values().stream().filter(a -&gt; a.id().equals(id)).findFirst();</span>
+<span class="nc bnc" id="L190" title="All 2 branches missed.">        return id == null ? Optional.empty()</span>
+<span class="nc" id="L191">                : perEmail.values().stream().filter(a -&gt; a.id().equals(id)).findFirst();</span>
     }
 
     private static AccountSintetico sintetico(Account a) {
-<span class="nc" id="L190">        return new AccountSintetico(a.id(), a.nome(), a.ruolo(), a.stato());</span>
+<span class="nc" id="L195">        return new AccountSintetico(a.id(), a.nome(), a.ruolo(), a.stato());</span>
     }
 
     private static Optional&lt;ProfiloErogatore&gt; profilo(Account a) {
-<span class="nc bnc" id="L194" title="All 3 branches missed.">        return switch (a.ruolo()) {</span>
-<span class="nc" id="L195">            case OPT -&gt; Optional.of(new ProfiloErogatore(a.id(), a.nome(), TipoErogatore.OPT, &quot;napoli&quot;, false));</span>
-<span class="nc" id="L196">            case OPERATORE -&gt; Optional.of(</span>
-<span class="nc" id="L197">                    new ProfiloErogatore(a.id(), a.nome(), TipoErogatore.INTERNO_BANCO, &quot;napoli&quot;, false));</span>
-<span class="nc" id="L198">            case BANCO -&gt; Optional.empty();</span>
+<span class="nc bnc" id="L199" title="All 3 branches missed.">        return switch (a.ruolo()) {</span>
+<span class="nc" id="L200">            case OPT -&gt; Optional.of(new ProfiloErogatore(a.id(), a.nome(), TipoErogatore.OPT, &quot;napoli&quot;, false));</span>
+<span class="nc" id="L201">            case OPERATORE -&gt; Optional.of(</span>
+<span class="nc" id="L202">                    new ProfiloErogatore(a.id(), a.nome(), TipoErogatore.INTERNO_BANCO, &quot;napoli&quot;, false));</span>
+<span class="nc" id="L203">            case BANCO -&gt; Optional.empty();</span>
         };
     }
 }

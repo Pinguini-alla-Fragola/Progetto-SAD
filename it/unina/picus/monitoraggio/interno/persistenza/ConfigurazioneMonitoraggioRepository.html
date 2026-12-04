@@ -60,8 +60,10 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
+<li><a href="#unica()" tabindex="0">unica()</a></li>
+<li><a href="#assente()" tabindex="0">assente()</a></li>
 <li><a href="#bloccaPerRegistrazione()" tabindex="0">bloccaPerRegistrazione()</a></li>
-<li><a href="#bloccaPerPubblicazione()" tabindex="0">bloccaPerPubblicazione()</a></li>
+<li><a href="#bloccaInScrittura()" tabindex="0">bloccaInScrittura()</a></li>
 </ol>
 </li>
 </ol>
@@ -80,6 +82,8 @@ loadScripts(document, 'script');</script>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="modifiers">public interface </span><span class="element-name type-name-label">ConfigurazioneMonitoraggioRepository</span><span class="extends-implements">
 extends org.springframework.data.jpa.repository.JpaRepository&lt;<a href="ConfigurazioneMonitoraggioJpa.html" title="class in it.unina.picus.monitoraggio.interno.persistenza">ConfigurazioneMonitoraggioJpa</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Short.html" title="class or interface in java.lang" class="external-link">Short</a>&gt;</span></div>
+<div class="block">Accesso all'unica riga di configurazione del monitoraggio, inserita da V24. La sua assenza è un
+errore tecnico, segnalato allo stesso modo da ogni metodo.</div>
 </div>
 </section>
 <section class="summary">
@@ -89,21 +93,32 @@ extends org.springframework.data.jpa.repository.JpaRepository&lt;<a href="Config
 <section class="method-summary" id="method-summary">
 <h2>Method Summary</h2>
 <div id="method-summary-table">
-<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="method-summary-table-tab0" role="tab" aria-selected="true" aria-controls="method-summary-table.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table', 3)" class="active-table-tab">All Methods</button><button id="method-summary-table-tab2" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab2', 3)" class="table-tab">Instance Methods</button><button id="method-summary-table-tab3" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab3', 3)" class="table-tab">Abstract Methods</button></div>
+<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="method-summary-table-tab0" role="tab" aria-selected="true" aria-controls="method-summary-table.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table', 3)" class="active-table-tab">All Methods</button><button id="method-summary-table-tab1" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab1', 3)" class="table-tab">Static Methods</button><button id="method-summary-table-tab2" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab2', 3)" class="table-tab">Instance Methods</button><button id="method-summary-table-tab3" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab3', 3)" class="table-tab">Abstract Methods</button><button id="method-summary-table-tab5" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab5', 3)" class="table-tab">Default Methods</button></div>
 <div id="method-summary-table.tabpanel" role="tabpanel" aria-labelledby="method-summary-table-tab0">
 <div class="summary-table three-column-summary">
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="ConfigurazioneMonitoraggioJpa.html" title="class in it.unina.picus.monitoraggio.interno.persistenza">ConfigurazioneMonitoraggioJpa</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#bloccaPerPubblicazione()" class="member-name-link">bloccaPerPubblicazione</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
-<div class="block">Attende gli invii pendenti e impedisce nuovi invii fino al termine della pubblicazione.</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/IllegalStateException.html" title="class or interface in java.lang" class="external-link">IllegalStateException</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1"><code><a href="#assente()" class="member-name-link">assente</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1">
+<div class="block">Returns l'errore tecnico per la riga unica mancante.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="ConfigurazioneMonitoraggioJpa.html" title="class in it.unina.picus.monitoraggio.interno.persistenza">ConfigurazioneMonitoraggioJpa</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#bloccaPerRegistrazione()" class="member-name-link">bloccaPerRegistrazione</a>()</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#bloccaInScrittura()" class="member-name-link">bloccaInScrittura</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="block">Blocca la riga in modo esclusivo per una pubblicazione o una modifica delle regole: attende gli invii
+pendenti, impedisce nuovi invii fino al termine e serializza le scritture concorrenti.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="ConfigurazioneMonitoraggioJpa.html" title="class in it.unina.picus.monitoraggio.interno.persistenza">ConfigurazioneMonitoraggioJpa</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#bloccaPerRegistrazione()" class="member-name-link">bloccaPerRegistrazione</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Stabilizza la configurazione TM-OPT-01 mentre la transazione registra i conteggi.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code>default <a href="ConfigurazioneMonitoraggioJpa.html" title="class in it.unina.picus.monitoraggio.interno.persistenza">ConfigurazioneMonitoraggioJpa</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code><a href="#unica()" class="member-name-link">unica</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5">
+<div class="block">Returns la riga unica di configurazione.</div>
 </div>
 </div>
 </div>
@@ -138,6 +153,32 @@ extends org.springframework.data.jpa.repository.JpaRepository&lt;<a href="Config
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
+<section class="detail" id="unica()">
+<h3>unica</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">default</span>&nbsp;<span class="return-type"><a href="ConfigurazioneMonitoraggioJpa.html" title="class in it.unina.picus.monitoraggio.interno.persistenza">ConfigurazioneMonitoraggioJpa</a></span>&nbsp;<span class="element-name">unica</span>()</div>
+<div class="block">Returns la riga unica di configurazione.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>la riga unica di configurazione</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="assente()">
+<h3>assente</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/IllegalStateException.html" title="class or interface in java.lang" class="external-link">IllegalStateException</a></span>&nbsp;<span class="element-name">assente</span>()</div>
+<div class="block">Returns l'errore tecnico per la riga unica mancante.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>l'errore tecnico per la riga unica mancante</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
 <section class="detail" id="bloccaPerRegistrazione()">
 <h3>bloccaPerRegistrazione</h3>
 <div class="horizontal-scroll">
@@ -149,13 +190,14 @@ extends org.springframework.data.jpa.repository.JpaRepository&lt;<a href="Config
 </section>
 </li>
 <li>
-<section class="detail" id="bloccaPerPubblicazione()">
-<h3>bloccaPerPubblicazione</h3>
+<section class="detail" id="bloccaInScrittura()">
+<h3>bloccaInScrittura</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Lock(PESSIMISTIC_WRITE)
 @Query("select c from ConfigurazioneMonitoraggioJpa c where c.id = 1")
-</span><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="ConfigurazioneMonitoraggioJpa.html" title="class in it.unina.picus.monitoraggio.interno.persistenza">ConfigurazioneMonitoraggioJpa</a>&gt;</span>&nbsp;<span class="element-name">bloccaPerPubblicazione</span>()</div>
-<div class="block">Attende gli invii pendenti e impedisce nuovi invii fino al termine della pubblicazione.</div>
+</span><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="ConfigurazioneMonitoraggioJpa.html" title="class in it.unina.picus.monitoraggio.interno.persistenza">ConfigurazioneMonitoraggioJpa</a>&gt;</span>&nbsp;<span class="element-name">bloccaInScrittura</span>()</div>
+<div class="block">Blocca la riga in modo esclusivo per una pubblicazione o una modifica delle regole: attende gli invii
+pendenti, impedisce nuovi invii fino al termine e serializza le scritture concorrenti.</div>
 </div>
 </section>
 </li>

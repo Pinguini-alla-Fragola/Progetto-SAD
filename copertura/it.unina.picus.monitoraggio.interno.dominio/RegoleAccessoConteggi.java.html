@@ -8,7 +8,10 @@ import it.unina.picus.monitoraggio.api.ConteggiOptApi;
 import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
 import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
 
-import static it.unina.picus.shared.ControlloAccesso.richiedi;
+import static it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoMonitoraggio.E_BANCO;
+import static it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoMonitoraggio.richiediRelazione;
+import static it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoMonitoraggio.richiediRuolo;
+import static it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoMonitoraggio.titolare;
 
 /**
  * Regole di accesso ai conteggi trimestrali delle OPT (#28, criterio 5).
@@ -22,20 +25,12 @@ import static it.unina.picus.shared.ControlloAccesso.richiedi;
  */
 public final class RegoleAccessoConteggi {
 
-<span class="fc" id="L25">    private static final Set&lt;RuoloUtente&gt; SOLO_OPT = Set.of(RuoloUtente.OPT);</span>
-<span class="fc" id="L26">    private static final Set&lt;RuoloUtente&gt; SOLO_BANCO = Set.of(RuoloUtente.BANCO);</span>
+<span class="fc" id="L28">    private static final Set&lt;RuoloUtente&gt; SOLO_OPT = Set.of(RuoloUtente.OPT);</span>
 
-    // Relazioni con i conteggi richiesti. Il secondo argomento è la OPT richiesta, null per tutte.
-<span class="fc" id="L29">    private static final BiPredicate&lt;IdentitaAutenticata, UUID&gt; E_BANCO =</span>
-<span class="fc bfc" id="L30" title="All 2 branches covered.">            (attore, optId) -&gt; attore.ruolo() == RuoloUtente.BANCO;</span>
-
-    // equals sull'attore: con optId null (tutte le OPT) il risultato è false, mai true.
-<span class="fc" id="L33">    private static final BiPredicate&lt;IdentitaAutenticata, UUID&gt; E_OPT_TITOLARE =</span>
-<span class="pc bpc" id="L34" title="1 of 2 branches missed.">            (attore, optId) -&gt; attore.ruolo() == RuoloUtente.OPT</span>
-<span class="fc bfc" id="L35" title="All 2 branches covered.">                    &amp;&amp; attore.accountId().equals(optId);</span>
-
-<span class="fc" id="L37">    private static final BiPredicate&lt;IdentitaAutenticata, UUID&gt; PUO_CONSULTARE =</span>
-<span class="fc" id="L38">            E_BANCO.or(E_OPT_TITOLARE);</span>
+    // Relazioni con i conteggi richiesti. Il secondo argomento è la OPT richiesta, null per tutte:
+    // in quel caso la OPT non è titolare e resta solo il Banco.
+<span class="fc" id="L32">    private static final BiPredicate&lt;IdentitaAutenticata, UUID&gt; PUO_CONSULTARE =</span>
+<span class="fc" id="L33">            E_BANCO.or(titolare(RuoloUtente.OPT));</span>
 
     private RegoleAccessoConteggi() {
     }
@@ -48,18 +43,8 @@ public final class RegoleAccessoConteggi {
      * @see ConteggiOptApi#registraConteggiOpt
      */
     public static void verificaRegistrazione(IdentitaAutenticata attore) {
-<span class="fc" id="L51">        richiediRuolo(attore, SOLO_OPT, &quot;Operazione riservata alle OPT&quot;);</span>
-<span class="fc" id="L52">    }</span>
-
-    /**
-     * Riserva al Banco la gestione delle categorie e delle regole di correzione.
-     *
-     * @param attore identità verificata della sessione
-     * @throws SecurityException se l'identità è incompleta o l'attore non è il Banco
-     */
-    public static void verificaBanco(IdentitaAutenticata attore) {
-<span class="fc" id="L61">        richiediRuolo(attore, SOLO_BANCO, &quot;Operazione riservata al Banco&quot;);</span>
-<span class="fc" id="L62">    }</span>
+<span class="fc" id="L46">        richiediRuolo(attore, SOLO_OPT, &quot;Operazione riservata alle OPT&quot;);</span>
+<span class="fc" id="L47">    }</span>
 
     /**
      * Consultazione dei conteggi: il Banco per una qualsiasi OPT o per tutte, una OPT solo per sé.
@@ -71,16 +56,7 @@ public final class RegoleAccessoConteggi {
      * @see ConteggiOptApi#consultaConteggiOpt
      */
     public static void verificaConsultazione(IdentitaAutenticata attore, UUID optId) {
-<span class="pc bpc" id="L74" title="1 of 4 branches missed.">        richiedi(identitaCompleta(attore) &amp;&amp; PUO_CONSULTARE.test(attore, optId), &quot;Accesso negato ai conteggi&quot;);</span>
-<span class="fc" id="L75">    }</span>
-
-    private static void richiediRuolo(IdentitaAutenticata attore, Set&lt;RuoloUtente&gt; ammessi, String messaggio) {
-<span class="pc bpc" id="L78" title="1 of 4 branches missed.">        richiedi(identitaCompleta(attore) &amp;&amp; ammessi.contains(attore.ruolo()), messaggio);</span>
-<span class="fc" id="L79">    }</span>
-
-    /** Un'identità incompleta, senza account o senza ruolo, non ha mai accesso. */
-    private static boolean identitaCompleta(IdentitaAutenticata attore) {
-<span class="pc bpc" id="L83" title="3 of 6 branches missed.">        return attore != null &amp;&amp; attore.accountId() != null &amp;&amp; attore.ruolo() != null;</span>
-    }
+<span class="fc" id="L59">        richiediRelazione(PUO_CONSULTARE, attore, optId, &quot;Accesso negato ai conteggi&quot;);</span>
+<span class="fc" id="L60">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

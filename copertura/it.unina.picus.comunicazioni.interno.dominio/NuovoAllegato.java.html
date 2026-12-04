@@ -8,41 +8,68 @@ import java.util.UUID;
  * Allegato già controllato, pronto da salvare insieme alla comunicazione.
  * L'uguaglianza comprende tutti i metadati e i byte del file.
  *
- * @param id identificativo dell'allegato
- * @param nomeFile nome del file
- * @param tipo tipo riconosciuto dal contenuto
- * @param contenuto contenuto del file
+ * &lt;p&gt;Nasce da un {@link AllegatoRicevuto} e ne condivide il contenuto, senza copiarlo: la copia si fa solo quando
+ * il contenuto esce dal dominio con {@link #contenuto()}.
  */
-public record NuovoAllegato(UUID id, String nomeFile, TipoAllegato tipo, byte[] contenuto) {
+public final class NuovoAllegato {
 
-<span class="fc" id="L18">    public NuovoAllegato {</span>
-<span class="fc" id="L19">        Objects.requireNonNull(id, &quot;id&quot;);</span>
-<span class="fc" id="L20">        Objects.requireNonNull(nomeFile, &quot;nomeFile&quot;);</span>
-<span class="fc" id="L21">        Objects.requireNonNull(tipo, &quot;tipo&quot;);</span>
-<span class="fc" id="L22">        contenuto = Objects.requireNonNull(contenuto, &quot;contenuto&quot;).clone();</span>
-<span class="fc" id="L23">    }</span>
+    private final UUID id;
+    private final String nomeFile;
+    private final TipoAllegato tipo;
+    private final byte[] contenuto;
 
-    @Override
+<span class="fc" id="L21">    private NuovoAllegato(UUID id, String nomeFile, TipoAllegato tipo, byte[] contenuto) {</span>
+<span class="fc" id="L22">        this.id = Objects.requireNonNull(id, &quot;id&quot;);</span>
+<span class="fc" id="L23">        this.nomeFile = Objects.requireNonNull(nomeFile, &quot;nomeFile&quot;);</span>
+<span class="fc" id="L24">        this.tipo = Objects.requireNonNull(tipo, &quot;tipo&quot;);</span>
+<span class="fc" id="L25">        this.contenuto = contenuto;</span>
+<span class="fc" id="L26">    }</span>
+
+    /**
+     * Prepara l'allegato da salvare con il tipo riconosciuto dai controlli.
+     *
+     * @param id identificativo dell'allegato
+     * @param allegato file ricevuto e già controllato
+     * @param tipo tipo riconosciuto dal contenuto
+     * @return allegato pronto da salvare
+     */
+    public static NuovoAllegato da(UUID id, AllegatoRicevuto allegato, TipoAllegato tipo) {
+<span class="fc" id="L37">        return new NuovoAllegato(id, allegato.nomeFile(), tipo, allegato.contenutoCondiviso());</span>
+    }
+
+    public UUID id() {
+<span class="fc" id="L41">        return id;</span>
+    }
+
+    public String nomeFile() {
+<span class="fc" id="L45">        return nomeFile;</span>
+    }
+
+    public TipoAllegato tipo() {
+<span class="fc" id="L49">        return tipo;</span>
+    }
+
+    /** Copia del contenuto del file. */
     public byte[] contenuto() {
-<span class="fc" id="L27">        return contenuto.clone();</span>
+<span class="fc" id="L54">        return contenuto.clone();</span>
     }
 
     @Override
     public boolean equals(Object altro) {
-<span class="nc bnc" id="L32" title="All 2 branches missed.">        return altro instanceof NuovoAllegato allegato &amp;&amp; id.equals(allegato.id)</span>
-<span class="nc bnc" id="L33" title="All 4 branches missed.">                &amp;&amp; nomeFile.equals(allegato.nomeFile) &amp;&amp; tipo == allegato.tipo</span>
-<span class="nc bnc" id="L34" title="All 4 branches missed.">                &amp;&amp; Arrays.equals(contenuto, allegato.contenuto);</span>
+<span class="nc bnc" id="L59" title="All 2 branches missed.">        return altro instanceof NuovoAllegato allegato &amp;&amp; id.equals(allegato.id)</span>
+<span class="nc bnc" id="L60" title="All 4 branches missed.">                &amp;&amp; nomeFile.equals(allegato.nomeFile) &amp;&amp; tipo == allegato.tipo</span>
+<span class="nc bnc" id="L61" title="All 4 branches missed.">                &amp;&amp; Arrays.equals(contenuto, allegato.contenuto);</span>
     }
 
     @Override
     public int hashCode() {
-<span class="nc" id="L39">        return Objects.hash(id, nomeFile, tipo, Arrays.hashCode(contenuto));</span>
+<span class="nc" id="L66">        return Objects.hash(id, nomeFile, tipo, Arrays.hashCode(contenuto));</span>
     }
 
     /** Riporta i metadati e la dimensione del file. */
     @Override
     public String toString() {
-<span class="nc" id="L45">        return &quot;NuovoAllegato[id=&quot; + id + &quot;, nomeFile=&quot; + nomeFile</span>
+<span class="nc" id="L72">        return &quot;NuovoAllegato[id=&quot; + id + &quot;, nomeFile=&quot; + nomeFile</span>
                 + &quot;, tipo=&quot; + tipo + &quot;, dimensioneByte=&quot; + contenuto.length + &quot;]&quot;;
     }
 }

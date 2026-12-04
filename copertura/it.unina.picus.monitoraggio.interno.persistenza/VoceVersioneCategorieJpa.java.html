@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>VoceVersioneCategorieJpa.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.monitoraggio.interno.persistenza</a> &gt; <span class="el_source">VoceVersioneCategorieJpa.java</span></div><h1>VoceVersioneCategorieJpa.java</h1><pre class="source lang-java linenums">package it.unina.picus.monitoraggio.interno.persistenza;
 
+import it.unina.picus.monitoraggio.interno.dominio.CodiceMonitoraggio;
+import it.unina.picus.monitoraggio.interno.dominio.LimitiCategorie;
 import it.unina.picus.monitoraggio.interno.dominio.VoceCategoriaVersione;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
@@ -28,29 +30,29 @@ public class VoceVersioneCategorieJpa {
     @JoinColumn(name = &quot;versione_id&quot;, nullable = false)
     private VersioneCategorieJpa versione;
 
-    @Column(nullable = false, length = 255)
+    @Column(nullable = false, length = LimitiCategorie.MAX_DESCRIZIONE)
     private String descrizione;
 
-    @Column(nullable = false, length = 1000)
+    @Column(nullable = false, length = LimitiCategorie.MAX_DEFINIZIONE)
     private String definizione;
 
     @Column(nullable = false)
     private int ordine;
 
     /** Costruttore riservato a JPA. */
-<span class="fc" id="L41">    protected VoceVersioneCategorieJpa() {}</span>
+<span class="fc" id="L43">    protected VoceVersioneCategorieJpa() {}</span>
 
-<span class="fc" id="L43">    VoceVersioneCategorieJpa(VersioneCategorieJpa versione, VoceCategoriaVersione voce) {</span>
-<span class="fc" id="L44">        this.versione = Objects.requireNonNull(versione, &quot;versione&quot;);</span>
-<span class="fc" id="L45">        Objects.requireNonNull(voce, &quot;voce&quot;);</span>
-<span class="fc" id="L46">        this.id = new Id(versione.id(), voce.codice());</span>
-<span class="fc" id="L47">        this.descrizione = voce.descrizione();</span>
-<span class="fc" id="L48">        this.definizione = voce.definizione();</span>
-<span class="fc" id="L49">        this.ordine = voce.ordine();</span>
-<span class="fc" id="L50">    }</span>
+<span class="fc" id="L45">    VoceVersioneCategorieJpa(VersioneCategorieJpa versione, VoceCategoriaVersione voce) {</span>
+<span class="fc" id="L46">        this.versione = Objects.requireNonNull(versione, &quot;versione&quot;);</span>
+<span class="fc" id="L47">        Objects.requireNonNull(voce, &quot;voce&quot;);</span>
+<span class="fc" id="L48">        this.id = new Id(versione.id(), voce.codice());</span>
+<span class="fc" id="L49">        this.descrizione = voce.descrizione();</span>
+<span class="fc" id="L50">        this.definizione = voce.definizione();</span>
+<span class="fc" id="L51">        this.ordine = voce.ordine();</span>
+<span class="fc" id="L52">    }</span>
 
     VoceCategoriaVersione aDominio() {
-<span class="fc" id="L53">        return new VoceCategoriaVersione(id.codice(), descrizione, definizione, ordine);</span>
+<span class="fc" id="L55">        return new VoceCategoriaVersione(id.codice(), descrizione, definizione, ordine);</span>
     }
 
     /** Chiave composta della voce per singola versione. */
@@ -60,40 +62,40 @@ public class VoceVersioneCategorieJpa {
         @Column(name = &quot;versione_id&quot;, nullable = false)
         private UUID versioneId;
 
-        @Column(name = &quot;codice&quot;, nullable = false, length = 64)
+        @Column(name = &quot;codice&quot;, nullable = false, length = CodiceMonitoraggio.LUNGHEZZA_MASSIMA)
         private String codice;
 
         /** Costruttore riservato a JPA. */
-<span class="fc" id="L67">        protected Id() {}</span>
+<span class="fc" id="L69">        protected Id() {}</span>
 
-<span class="fc" id="L69">        Id(UUID versioneId, String codice) {</span>
-<span class="fc" id="L70">            this.versioneId = Objects.requireNonNull(versioneId, &quot;versioneId&quot;);</span>
-<span class="fc" id="L71">            this.codice = Objects.requireNonNull(codice, &quot;codice&quot;);</span>
-<span class="fc" id="L72">        }</span>
+<span class="fc" id="L71">        Id(UUID versioneId, String codice) {</span>
+<span class="fc" id="L72">            this.versioneId = Objects.requireNonNull(versioneId, &quot;versioneId&quot;);</span>
+<span class="fc" id="L73">            this.codice = Objects.requireNonNull(codice, &quot;codice&quot;);</span>
+<span class="fc" id="L74">        }</span>
 
         String codice() {
-<span class="fc" id="L75">            return codice;</span>
+<span class="fc" id="L77">            return codice;</span>
         }
 
         @Override
         public boolean equals(Object o) {
-<span class="nc bnc" id="L80" title="All 2 branches missed.">            if (this == o) return true;</span>
-<span class="nc bnc" id="L81" title="All 2 branches missed.">            if (!(o instanceof Id other)) return false;</span>
-<span class="nc bnc" id="L82" title="All 4 branches missed.">            return Objects.equals(versioneId, other.versioneId) &amp;&amp; Objects.equals(codice, other.codice);</span>
+<span class="nc bnc" id="L82" title="All 2 branches missed.">            if (this == o) return true;</span>
+<span class="nc bnc" id="L83" title="All 2 branches missed.">            if (!(o instanceof Id other)) return false;</span>
+<span class="nc bnc" id="L84" title="All 4 branches missed.">            return Objects.equals(versioneId, other.versioneId) &amp;&amp; Objects.equals(codice, other.codice);</span>
         }
 
         @Override
         public int hashCode() {
-<span class="nc" id="L87">            return Objects.hash(versioneId, codice);</span>
+<span class="nc" id="L89">            return Objects.hash(versioneId, codice);</span>
         }
     }
 
     void aggiorna(VoceCategoriaVersione voce) {
-<span class="fc" id="L92">        Objects.requireNonNull(voce, &quot;voce&quot;);</span>
-<span class="fc" id="L93">        this.descrizione = voce.descrizione();</span>
-<span class="fc" id="L94">        this.definizione = voce.definizione();</span>
-<span class="fc" id="L95">        this.ordine = voce.ordine();</span>
-<span class="fc" id="L96">    }</span>
+<span class="fc" id="L94">        Objects.requireNonNull(voce, &quot;voce&quot;);</span>
+<span class="fc" id="L95">        this.descrizione = voce.descrizione();</span>
+<span class="fc" id="L96">        this.definizione = voce.definizione();</span>
+<span class="fc" id="L97">        this.ordine = voce.ordine();</span>
+<span class="fc" id="L98">    }</span>
 
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

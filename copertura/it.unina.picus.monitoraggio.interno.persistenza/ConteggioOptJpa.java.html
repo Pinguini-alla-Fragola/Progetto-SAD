@@ -2,6 +2,8 @@
 
 import java.time.Instant;
 import java.util.UUID;
+
+import it.unina.picus.monitoraggio.interno.dominio.CodiceMonitoraggio;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -31,7 +33,7 @@ public class ConteggioOptJpa {
     @Column(name = &quot;misura_id&quot;, nullable = false)
     private long misuraId;
 
-    @Column(name = &quot;voce&quot;, length = 64, nullable = false)
+    @Column(name = &quot;voce&quot;, length = CodiceMonitoraggio.LUNGHEZZA_MASSIMA, nullable = false)
     private String voce;
 
     @Column(name = &quot;valore&quot;, nullable = false)
@@ -40,31 +42,31 @@ public class ConteggioOptJpa {
     @Column(name = &quot;aggiornato_il&quot;, nullable = false)
     private Instant aggiornatoIl;
 
-<span class="fc" id="L43">    protected ConteggioOptJpa() {}</span>
+<span class="fc" id="L45">    protected ConteggioOptJpa() {}</span>
 
-<span class="fc" id="L45">    public ConteggioOptJpa(UUID id, UUID optId, int anno, int trimestre, long misuraId, String voce, long valore, Instant aggiornatoIl) {</span>
-<span class="fc" id="L46">        this.id = id;</span>
-<span class="fc" id="L47">        this.optId = optId;</span>
-<span class="fc" id="L48">        this.anno = anno;</span>
-<span class="fc" id="L49">        this.trimestre = trimestre;</span>
-<span class="fc" id="L50">        this.misuraId = misuraId;</span>
-<span class="fc" id="L51">        this.voce = voce;</span>
-<span class="fc" id="L52">        this.valore = valore;</span>
-<span class="fc" id="L53">        this.aggiornatoIl = aggiornatoIl;</span>
-<span class="fc" id="L54">    }</span>
+<span class="fc" id="L47">    public ConteggioOptJpa(UUID id, UUID optId, int anno, int trimestre, long misuraId, String voce, long valore, Instant aggiornatoIl) {</span>
+<span class="fc" id="L48">        this.id = id;</span>
+<span class="fc" id="L49">        this.optId = optId;</span>
+<span class="fc" id="L50">        this.anno = anno;</span>
+<span class="fc" id="L51">        this.trimestre = trimestre;</span>
+<span class="fc" id="L52">        this.misuraId = misuraId;</span>
+<span class="fc" id="L53">        this.voce = voce;</span>
+<span class="fc" id="L54">        this.valore = valore;</span>
+<span class="fc" id="L55">        this.aggiornatoIl = aggiornatoIl;</span>
+<span class="fc" id="L56">    }</span>
 
-<span class="nc" id="L56">    public UUID getId() { return id; }</span>
-<span class="fc" id="L57">    public UUID getOptId() { return optId; }</span>
-<span class="nc" id="L58">    public int getAnno() { return anno; }</span>
-<span class="nc" id="L59">    public int getTrimestre() { return trimestre; }</span>
-<span class="fc" id="L60">    public long getMisuraId() { return misuraId; }</span>
-<span class="fc" id="L61">    public String getVoce() { return voce; }</span>
-<span class="fc" id="L62">    public long getValore() { return valore; }</span>
-<span class="nc" id="L63">    public Instant getAggiornatoIl() { return aggiornatoIl; }</span>
+<span class="nc" id="L58">    public UUID getId() { return id; }</span>
+<span class="fc" id="L59">    public UUID getOptId() { return optId; }</span>
+<span class="nc" id="L60">    public int getAnno() { return anno; }</span>
+<span class="nc" id="L61">    public int getTrimestre() { return trimestre; }</span>
+<span class="fc" id="L62">    public long getMisuraId() { return misuraId; }</span>
+<span class="fc" id="L63">    public String getVoce() { return voce; }</span>
+<span class="fc" id="L64">    public long getValore() { return valore; }</span>
+<span class="fc" id="L65">    public Instant getAggiornatoIl() { return aggiornatoIl; }</span>
 
     public void aggiornaValore(long nuovoValore, Instant istante) {
-<span class="fc" id="L66">        this.valore = nuovoValore;</span>
-<span class="fc" id="L67">        this.aggiornatoIl = istante;</span>
-<span class="fc" id="L68">    }</span>
+<span class="fc" id="L68">        this.valore = nuovoValore;</span>
+<span class="fc" id="L69">        this.aggiornatoIl = istante;</span>
+<span class="fc" id="L70">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

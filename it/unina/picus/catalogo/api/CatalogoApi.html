@@ -5,7 +5,7 @@
 <title>CatalogoApi (PICUS - Documentazione Java)</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
-<meta name="description" content="declaration: package: it.unina.picus.catalogo.api, interface: CatalogoApi">
+<meta name="description" content="declaration: package: it.unina.picus.catalogo.api, class: CatalogoApi">
 <meta name="generator" content="javadoc/ClassWriter">
 <link rel="stylesheet" type="text/css" href="../../../../../resource-files/jquery-ui.min.css">
 <link rel="stylesheet" type="text/css" href="../../../../../resource-files/stylesheet.css">
@@ -59,39 +59,25 @@ loadScripts(document, 'script');</script>
 <li><a href="#" tabindex="0">Description</a></li>
 <li><a href="#nested-class-summary" tabindex="0">Nested Class Summary</a></li>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
-<li><a href="#method-detail" tabindex="0">Method Details</a>
-<ol class="toc-list">
-<li><a href="#elencoMisureAttive()" tabindex="0">elencoMisureAttive()</a></li>
-<li><a href="#elencoMisure(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" tabindex="0">elencoMisure(UtenzeApi.IdentitaAutenticata)</a></li>
-<li><a href="#cercaMisura(long)" tabindex="0">cercaMisura(long)</a></li>
-<li><a href="#elencoComuni()" tabindex="0">elencoComuni()</a></li>
-<li><a href="#cercaComune(java.lang.String)" tabindex="0">cercaComune(String)</a></li>
-<li><a href="#cercaErogatoriCompatibili(long,java.lang.String)" tabindex="0">cercaErogatoriCompatibili(long, String)</a></li>
-<li><a href="#creaMisura(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.catalogo.api.CatalogoApi.DatiMisura)" tabindex="0">creaMisura(UtenzeApi.IdentitaAutenticata, CatalogoApi.DatiMisura)</a></li>
-<li><a href="#aggiornaMisura(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,long,it.unina.picus.catalogo.api.CatalogoApi.DatiMisura,boolean)" tabindex="0">aggiornaMisura(UtenzeApi.IdentitaAutenticata, long, CatalogoApi.DatiMisura, boolean)</a></li>
-<li><a href="#elencoOffertaOpt(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)" tabindex="0">elencoOffertaOpt(UtenzeApi.IdentitaAutenticata, UUID)</a></li>
-<li><a href="#registraOffertaOpt(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,long,boolean)" tabindex="0">registraOffertaOpt(UtenzeApi.IdentitaAutenticata, long, boolean)</a></li>
-<li><a href="#ritiraOffertaOpt(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,long)" tabindex="0">ritiraOffertaOpt(UtenzeApi.IdentitaAutenticata, long)</a></li>
-</ol>
-</li>
 </ol>
 <button class="hide-sidebar"><span>Hide sidebar&nbsp;</span><img src="../../../../../resource-files/left.svg" alt="Hide sidebar"></button><button class="show-sidebar"><img src="../../../../../resource-files/right.svg" alt="Show sidebar"><span>&nbsp;Show sidebar</span></button></nav>
 <main role="main">
 <!-- ======== START OF CLASS DATA ======== -->
 <div class="header">
-<h1 title="Interface CatalogoApi" class="title">Interface CatalogoApi</h1>
+<h1 title="Class CatalogoApi" class="title">Class CatalogoApi</h1>
+</div>
+<div class="inheritance" title="Inheritance Tree"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">java.lang.Object</a>
+<div class="inheritance">it.unina.picus.catalogo.api.CatalogoApi</div>
 </div>
 <section class="class-description" id="class-description">
-<dl class="notes">
-<dt>All Superinterfaces:</dt>
-<dd><code><a href="ConsultazioneCatalogoApi.html" title="interface in it.unina.picus.catalogo.api">ConsultazioneCatalogoApi</a>, <a href="GestioneOffertaOptApi.html" title="interface in it.unina.picus.catalogo.api">GestioneOffertaOptApi</a>, <a href="RicercaErogatoriApi.html" title="interface in it.unina.picus.catalogo.api">RicercaErogatoriApi</a></code></dd>
-</dl>
 <hr>
 <div class="horizontal-scroll">
-<div class="type-signature"><span class="modifiers">public interface </span><span class="element-name type-name-label">CatalogoApi</span><span class="extends-implements">
-extends <a href="ConsultazioneCatalogoApi.html" title="interface in it.unina.picus.catalogo.api">ConsultazioneCatalogoApi</a>, <a href="RicercaErogatoriApi.html" title="interface in it.unina.picus.catalogo.api">RicercaErogatoriApi</a>, <a href="GestioneOffertaOptApi.html" title="interface in it.unina.picus.catalogo.api">GestioneOffertaOptApi</a></span></div>
-<div class="block">Fornisce i riferimenti alle misure, ai comuni e all'offerta territoriale.
-I comandi di modifica devono verificare sul server il ruolo e, per l'offerta, la titolarità.</div>
+<div class="type-signature"><span class="modifiers">public final class </span><span class="element-name type-name-label">CatalogoApi</span>
+<span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
+<div class="block">Tipi condivisi di misure, comuni e offerta territoriale. Non è un servizio: le operazioni sono nei
+contratti implementati dal modulo, <a href="ConsultazioneCatalogoApi.html" title="interface in it.unina.picus.catalogo.api"><code>ConsultazioneCatalogoApi</code></a>, <a href="RicercaErogatoriApi.html" title="interface in it.unina.picus.catalogo.api"><code>RicercaErogatoriApi</code></a>,
+<a href="GestioneOffertaOptApi.html" title="interface in it.unina.picus.catalogo.api"><code>GestioneOffertaOptApi</code></a> e <a href="SelezioneMisureApi.html" title="interface in it.unina.picus.catalogo.api"><code>SelezioneMisureApi</code></a>. I comandi di modifica verificano sul
+server il ruolo e, per l'offerta, la titolarità.</div>
 </div>
 </section>
 <section class="summary">
@@ -103,7 +89,7 @@ I comandi di modifica devono verificare sul server il ruolo e, per l'offerta, la
 <div class="caption"><span>Nested Classes</span></div>
 <div class="summary-table three-column-summary">
 <div class="table-header col-first">Modifier and Type</div>
-<div class="table-header col-second">Interface</div>
+<div class="table-header col-second">Class</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color"><code>static enum&nbsp;</code></div>
 <div class="col-second even-row-color"><code><a href="CatalogoApi.AmbitoErogazione.html" class="type-name-link" title="enum class in it.unina.picus.catalogo.api">CatalogoApi.AmbitoErogazione</a></code></div>
@@ -142,333 +128,9 @@ I comandi di modifica devono verificare sul server il ruolo e, per l'offerta, la
 <li>
 <section class="method-summary" id="method-summary">
 <h2>Method Summary</h2>
-<div id="method-summary-table">
-<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="method-summary-table-tab0" role="tab" aria-selected="true" aria-controls="method-summary-table.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table', 3)" class="active-table-tab">All Methods</button><button id="method-summary-table-tab2" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab2', 3)" class="table-tab">Instance Methods</button><button id="method-summary-table-tab3" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab3', 3)" class="table-tab">Abstract Methods</button></div>
-<div id="method-summary-table.tabpanel" role="tabpanel" aria-labelledby="method-summary-table-tab0">
-<div class="summary-table three-column-summary">
-<div class="table-header col-first">Modifier and Type</div>
-<div class="table-header col-second">Method</div>
-<div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="CatalogoApi.Misura.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.Misura</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#aggiornaMisura(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,long,it.unina.picus.catalogo.api.CatalogoApi.DatiMisura,boolean)" class="member-name-link">aggiornaMisura</a><wbr>(<a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
- long&nbsp;misuraId,
- <a href="CatalogoApi.DatiMisura.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.DatiMisura</a>&nbsp;dati,
- boolean&nbsp;attiva)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
-<div class="block">Aggiorna i dati o lo stato di una misura mantenendo il riferimento usato nello storico.</div>
-</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="CatalogoApi.Comune.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.Comune</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#cercaComune(java.lang.String)" class="member-name-link">cercaComune</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codice)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
-<div class="block">Verifica e risolve un codice comune.</div>
-</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="CatalogoApi.ErogatoreCompatibile.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.ErogatoreCompatibile</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#cercaErogatoriCompatibili(long,java.lang.String)" class="member-name-link">cercaErogatoriCompatibili</a><wbr>(long&nbsp;misuraId,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;comuneCodice)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
-<div class="block">Combina le offerte delle OPT con i profili degli operatori attivi che erogano la misura.</div>
-</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="CatalogoApi.Misura.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.Misura</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#cercaMisura(long)" class="member-name-link">cercaMisura</a><wbr>(long&nbsp;misuraId)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
-<div class="block">Risolve il riferimento a una misura anche quando è stata disattivata.</div>
-</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="CatalogoApi.Misura.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.Misura</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#creaMisura(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.catalogo.api.CatalogoApi.DatiMisura)" class="member-name-link">creaMisura</a><wbr>(<a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
- <a href="CatalogoApi.DatiMisura.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.DatiMisura</a>&nbsp;dati)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
-<div class="block">Crea una nuova misura attiva.</div>
-</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="CatalogoApi.Comune.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.Comune</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#elencoComuni()" class="member-name-link">elencoComuni</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
-<div class="block">Elenca i comuni utilizzabili nei moduli di PICUS.</div>
-</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="CatalogoApi.Misura.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.Misura</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#elencoMisure(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" class="member-name-link">elencoMisure</a><wbr>(<a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
-<div class="block">Elenca per il Banco tutte le misure, incluse quelle disattivate.</div>
-</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="CatalogoApi.Misura.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.Misura</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#elencoMisureAttive()" class="member-name-link">elencoMisureAttive</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
-<div class="block">Elenca le misure selezionabili per una nuova richiesta o dichiarazione di offerta.</div>
-</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="CatalogoApi.OffertaOpt.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.OffertaOpt</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#elencoOffertaOpt(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)" class="member-name-link">elencoOffertaOpt</a><wbr>(<a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;optId)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
-<div class="block">Consulta l'offerta corrente di una OPT come titolare o Banco.</div>
-</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#registraOffertaOpt(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,long,boolean)" class="member-name-link">registraOffertaOpt</a><wbr>(<a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
- long&nbsp;misuraId,
- boolean&nbsp;tramiteProfessionista)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
-<div class="block">Dichiara o aggiorna l'offerta della OPT autenticata per una misura attiva.</div>
-</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#ritiraOffertaOpt(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,long)" class="member-name-link">ritiraOffertaOpt</a><wbr>(<a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
- long&nbsp;misuraId)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
-<div class="block">Ritira l'offerta della OPT autenticata per la misura, conservando i riferimenti storici.</div>
-</div>
-</div>
-</div>
-</div>
 <div class="inherited-list">
-<h3 id="methods-inherited-from-class-it.unina.picus.catalogo.api.ConsultazioneCatalogoApi">Methods inherited from interface&nbsp;<a href="ConsultazioneCatalogoApi.html#method-summary" title="interface in it.unina.picus.catalogo.api">ConsultazioneCatalogoApi</a></h3>
-<code><a href="ConsultazioneCatalogoApi.html#cercaComuni(java.util.Collection)" title="cercaComuni(Collection)">cercaComuni</a>, <a href="ConsultazioneCatalogoApi.html#cercaMisure(java.util.Collection)" title="cercaMisure(Collection)">cercaMisure</a></code></div>
-<div class="inherited-list">
-<h3 id="methods-inherited-from-class-it.unina.picus.catalogo.api.RicercaErogatoriApi">Methods inherited from interface&nbsp;<a href="RicercaErogatoriApi.html#method-summary" title="interface in it.unina.picus.catalogo.api">RicercaErogatoriApi</a></h3>
-<code><a href="RicercaErogatoriApi.html#bloccaAbilitazioneADistanza(long)" title="bloccaAbilitazioneADistanza(long)">bloccaAbilitazioneADistanza</a>, <a href="RicercaErogatoriApi.html#bloccaCompatibilita(long,java.lang.String,java.util.UUID,it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione)" title="bloccaCompatibilita(long, String, UUID, CatalogoApi.AmbitoErogazione)">bloccaCompatibilita</a></code></div>
-</section>
-</li>
-</ul>
-</section>
-<section class="details">
-<ul class="details-list">
-<!-- ============ METHOD DETAIL ========== -->
-<li>
-<section class="method-details" id="method-detail">
-<h2>Method Details</h2>
-<ul class="member-list">
-<li>
-<section class="detail" id="elencoMisureAttive()">
-<h3>elencoMisureAttive</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="CatalogoApi.Misura.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.Misura</a>&gt;</span>&nbsp;<span class="element-name">elencoMisureAttive</span>()</div>
-<div class="block">Elenca le misure selezionabili per una nuova richiesta o dichiarazione di offerta.</div>
-<dl class="notes">
-<dt>Specified by:</dt>
-<dd><code><a href="ConsultazioneCatalogoApi.html#elencoMisureAttive()">elencoMisureAttive</a></code>&nbsp;in interface&nbsp;<code><a href="ConsultazioneCatalogoApi.html" title="interface in it.unina.picus.catalogo.api">ConsultazioneCatalogoApi</a></code></dd>
-<dt>Returns:</dt>
-<dd>misure attive, eventualmente nessuna</dd>
-<dt>See Also:</dt>
-<dd>
-<ul class="tag-list">
-<li><a href="#elencoMisureAttive()"><code>elencoMisureAttive()</code></a></li>
-</ul>
-</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="elencoMisure(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)">
-<h3>elencoMisure</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="CatalogoApi.Misura.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.Misura</a>&gt;</span>&nbsp;<span class="element-name">elencoMisure</span><wbr><span class="parameters">(<a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore)</span></div>
-<div class="block">Elenca per il Banco tutte le misure, incluse quelle disattivate.</div>
-<dl class="notes">
-<dt>Parameters:</dt>
-<dd><code>attore</code> - identità verificata del Banco di coordinamento</dd>
-<dt>Returns:</dt>
-<dd>misure di catalogo con lo stato corrente</dd>
-<dt>Throws:</dt>
-<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/SecurityException.html" title="class or interface in java.lang" class="external-link">SecurityException</a></code> - se l'attore non è il Banco</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="cercaMisura(long)">
-<h3>cercaMisura</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="CatalogoApi.Misura.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.Misura</a>&gt;</span>&nbsp;<span class="element-name">cercaMisura</span><wbr><span class="parameters">(long&nbsp;misuraId)</span></div>
-<div class="block">Risolve il riferimento a una misura anche quando è stata disattivata.</div>
-<dl class="notes">
-<dt>Specified by:</dt>
-<dd><code><a href="ConsultazioneCatalogoApi.html#cercaMisura(long)">cercaMisura</a></code>&nbsp;in interface&nbsp;<code><a href="ConsultazioneCatalogoApi.html" title="interface in it.unina.picus.catalogo.api">ConsultazioneCatalogoApi</a></code></dd>
-<dt>Parameters:</dt>
-<dd><code>misuraId</code> - identificativo stabile della misura</dd>
-<dt>Returns:</dt>
-<dd>misura e stato corrente, oppure vuoto se l'identificativo è sconosciuto</dd>
-<dt>See Also:</dt>
-<dd>
-<ul class="tag-list">
-<li><a href="#cercaMisura(long)"><code>cercaMisura(long)</code></a></li>
-</ul>
-</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="elencoComuni()">
-<h3>elencoComuni</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="CatalogoApi.Comune.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.Comune</a>&gt;</span>&nbsp;<span class="element-name">elencoComuni</span>()</div>
-<div class="block">Elenca i comuni utilizzabili nei moduli di PICUS.</div>
-<dl class="notes">
-<dt>Specified by:</dt>
-<dd><code><a href="ConsultazioneCatalogoApi.html#elencoComuni()">elencoComuni</a></code>&nbsp;in interface&nbsp;<code><a href="ConsultazioneCatalogoApi.html" title="interface in it.unina.picus.catalogo.api">ConsultazioneCatalogoApi</a></code></dd>
-<dt>Returns:</dt>
-<dd>comuni censiti nel catalogo</dd>
-<dt>See Also:</dt>
-<dd>
-<ul class="tag-list">
-<li><a href="#elencoComuni()"><code>elencoComuni()</code></a></li>
-</ul>
-</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="cercaComune(java.lang.String)">
-<h3>cercaComune</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="CatalogoApi.Comune.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.Comune</a>&gt;</span>&nbsp;<span class="element-name">cercaComune</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codice)</span></div>
-<div class="block">Verifica e risolve un codice comune.</div>
-<dl class="notes">
-<dt>Specified by:</dt>
-<dd><code><a href="ConsultazioneCatalogoApi.html#cercaComune(java.lang.String)">cercaComune</a></code>&nbsp;in interface&nbsp;<code><a href="ConsultazioneCatalogoApi.html" title="interface in it.unina.picus.catalogo.api">ConsultazioneCatalogoApi</a></code></dd>
-<dt>Parameters:</dt>
-<dd><code>codice</code> - codice del comune usato nel catalogo</dd>
-<dt>Returns:</dt>
-<dd>comune corrispondente, oppure vuoto se il codice è sconosciuto</dd>
-<dt>See Also:</dt>
-<dd>
-<ul class="tag-list">
-<li><a href="#cercaComune(java.lang.String)"><code>cercaComune(String)</code></a></li>
-</ul>
-</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="cercaErogatoriCompatibili(long,java.lang.String)">
-<h3>cercaErogatoriCompatibili</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="CatalogoApi.ErogatoreCompatibile.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.ErogatoreCompatibile</a>&gt;</span>&nbsp;<span class="element-name">cercaErogatoriCompatibili</span><wbr><span class="parameters">(long&nbsp;misuraId,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;comuneCodice)</span></div>
-<div class="block">Combina le offerte delle OPT con i profili degli operatori attivi che erogano la misura.
-Considera lo stesso comune e i limitrofi, e include l'opzione Centro PICUS a distanza
-se la misura la consente. Un account compatibile in più modalità può comparire per ciascuna
-opzione. Richieste determina l'ordine finale e verifica la disponibilità per la singola pratica.</div>
-<dl class="notes">
-<dt>Specified by:</dt>
-<dd><code><a href="RicercaErogatoriApi.html#cercaErogatoriCompatibili(long,java.lang.String)">cercaErogatoriCompatibili</a></code>&nbsp;in interface&nbsp;<code><a href="RicercaErogatoriApi.html" title="interface in it.unina.picus.catalogo.api">RicercaErogatoriApi</a></code></dd>
-<dt>Parameters:</dt>
-<dd><code>misuraId</code> - identificativo della misura richiesta</dd>
-<dd><code>comuneCodice</code> - comune indicato nella richiesta</dd>
-<dt>Returns:</dt>
-<dd>opzioni compatibili, oppure una lista vuota se non ce ne sono</dd>
-<dt>Throws:</dt>
-<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/NoSuchElementException.html" title="class or interface in java.util" class="external-link">NoSuchElementException</a></code> - se la misura o il comune sono sconosciuti</dd>
-<dt>See Also:</dt>
-<dd>
-<ul class="tag-list-long">
-<li><a href="#cercaErogatoriCompatibili(long,java.lang.String)"><code>cercaErogatoriCompatibili(long, String)</code></a></li>
-</ul>
-</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="creaMisura(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.catalogo.api.CatalogoApi.DatiMisura)">
-<h3>creaMisura</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type"><a href="CatalogoApi.Misura.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.Misura</a></span>&nbsp;<span class="element-name">creaMisura</span><wbr><span class="parameters">(<a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
- <a href="CatalogoApi.DatiMisura.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.DatiMisura</a>&nbsp;dati)</span></div>
-<div class="block">Crea una nuova misura attiva.</div>
-<dl class="notes">
-<dt>Parameters:</dt>
-<dd><code>attore</code> - identità verificata del Banco di coordinamento</dd>
-<dd><code>dati</code> - dati di catalogo della nuova misura</dd>
-<dt>Returns:</dt>
-<dd>misura registrata con il suo identificativo</dd>
-<dt>Throws:</dt>
-<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/SecurityException.html" title="class or interface in java.lang" class="external-link">SecurityException</a></code> - se l'attore non è autorizzato</dd>
-<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/IllegalArgumentException.html" title="class or interface in java.lang" class="external-link">IllegalArgumentException</a></code> - se i dati sono incompleti o il codice è già in uso</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="aggiornaMisura(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,long,it.unina.picus.catalogo.api.CatalogoApi.DatiMisura,boolean)">
-<h3>aggiornaMisura</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type"><a href="CatalogoApi.Misura.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.Misura</a></span>&nbsp;<span class="element-name">aggiornaMisura</span><wbr><span class="parameters">(<a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
- long&nbsp;misuraId,
- <a href="CatalogoApi.DatiMisura.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.DatiMisura</a>&nbsp;dati,
- boolean&nbsp;attiva)</span></div>
-<div class="block">Aggiorna i dati o lo stato di una misura mantenendo il riferimento usato nello storico.</div>
-<dl class="notes">
-<dt>Parameters:</dt>
-<dd><code>attore</code> - identità verificata del Banco di coordinamento</dd>
-<dd><code>misuraId</code> - identificativo della misura esistente</dd>
-<dd><code>dati</code> - dati di catalogo aggiornati</dd>
-<dd><code>attiva</code> - indica se la misura è selezionabile per nuove richieste e offerte</dd>
-<dt>Returns:</dt>
-<dd>misura aggiornata</dd>
-<dt>Throws:</dt>
-<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/SecurityException.html" title="class or interface in java.lang" class="external-link">SecurityException</a></code> - se l'attore non è autorizzato</dd>
-<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/IllegalArgumentException.html" title="class or interface in java.lang" class="external-link">IllegalArgumentException</a></code> - se i dati sono incompleti o il codice è già in uso su un'altra misura</dd>
-<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/NoSuchElementException.html" title="class or interface in java.util" class="external-link">NoSuchElementException</a></code> - se la misura è sconosciuta</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="elencoOffertaOpt(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)">
-<h3>elencoOffertaOpt</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="CatalogoApi.OffertaOpt.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.OffertaOpt</a>&gt;</span>&nbsp;<span class="element-name">elencoOffertaOpt</span><wbr><span class="parameters">(<a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;optId)</span></div>
-<div class="block">Consulta l'offerta corrente di una OPT come titolare o Banco.</div>
-<dl class="notes">
-<dt>Specified by:</dt>
-<dd><code><a href="GestioneOffertaOptApi.html#elencoOffertaOpt(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)">elencoOffertaOpt</a></code>&nbsp;in interface&nbsp;<code><a href="GestioneOffertaOptApi.html" title="interface in it.unina.picus.catalogo.api">GestioneOffertaOptApi</a></code></dd>
-<dt>Parameters:</dt>
-<dd><code>attore</code> - identità verificata della OPT titolare o del Banco di coordinamento</dd>
-<dd><code>optId</code> - account dell'OPT di cui consultare l'offerta</dd>
-<dt>Returns:</dt>
-<dd>misure e caratteristiche dell'offerta, eventualmente nessuna</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="registraOffertaOpt(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,long,boolean)">
-<h3>registraOffertaOpt</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type">void</span>&nbsp;<span class="element-name">registraOffertaOpt</span><wbr><span class="parameters">(<a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
- long&nbsp;misuraId,
- boolean&nbsp;tramiteProfessionista)</span></div>
-<div class="block">Dichiara o aggiorna l'offerta della OPT autenticata per una misura attiva.</div>
-<dl class="notes">
-<dt>Specified by:</dt>
-<dd><code><a href="GestioneOffertaOptApi.html#registraOffertaOpt(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,long,boolean)">registraOffertaOpt</a></code>&nbsp;in interface&nbsp;<code><a href="GestioneOffertaOptApi.html" title="interface in it.unina.picus.catalogo.api">GestioneOffertaOptApi</a></code></dd>
-<dt>Parameters:</dt>
-<dd><code>attore</code> - identità verificata dell'account organizzativo titolare</dd>
-<dd><code>misuraId</code> - identificativo della misura offerta</dd>
-<dd><code>tramiteProfessionista</code> - indica se la OPT si avvale di un professionista esterno</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="ritiraOffertaOpt(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,long)">
-<h3>ritiraOffertaOpt</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type">void</span>&nbsp;<span class="element-name">ritiraOffertaOpt</span><wbr><span class="parameters">(<a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
- long&nbsp;misuraId)</span></div>
-<div class="block">Ritira l'offerta della OPT autenticata per la misura, conservando i riferimenti storici.</div>
-<dl class="notes">
-<dt>Specified by:</dt>
-<dd><code><a href="GestioneOffertaOptApi.html#ritiraOffertaOpt(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,long)">ritiraOffertaOpt</a></code>&nbsp;in interface&nbsp;<code><a href="GestioneOffertaOptApi.html" title="interface in it.unina.picus.catalogo.api">GestioneOffertaOptApi</a></code></dd>
-<dt>Parameters:</dt>
-<dd><code>attore</code> - identità verificata dell'account organizzativo titolare</dd>
-<dd><code>misuraId</code> - identificativo della misura da ritirare</dd>
-</dl>
-</div>
-</section>
-</li>
-</ul>
+<h3 id="methods-inherited-from-class-java.lang.Object">Methods inherited from class&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#method-summary" title="class or interface in java.lang" class="external-link">Object</a></h3>
+<code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#clone()" title="class or interface in java.lang" class="external-link">clone</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#equals(java.lang.Object)" title="class or interface in java.lang" class="external-link">equals</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#finalize()" title="class or interface in java.lang" class="external-link">finalize</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#getClass()" title="class or interface in java.lang" class="external-link">getClass</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#hashCode()" title="class or interface in java.lang" class="external-link">hashCode</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#notify()" title="class or interface in java.lang" class="external-link">notify</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#notifyAll()" title="class or interface in java.lang" class="external-link">notifyAll</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#toString()" title="class or interface in java.lang" class="external-link">toString</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#wait()" title="class or interface in java.lang" class="external-link">wait</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#wait(long)" title="class or interface in java.lang" class="external-link">wait</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#wait(long,int)" title="class or interface in java.lang" class="external-link">wait</a></code></div>
 </section>
 </li>
 </ul>

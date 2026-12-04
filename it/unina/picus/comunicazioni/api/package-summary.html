@@ -67,13 +67,15 @@ loadScripts(document, 'script');</script>
 <div class="horizontal-scroll">
 <div class="package-signature">package <span class="element-name">it.unina.picus.comunicazioni.api</span></div>
 <section class="package-description" id="package-description">
-<div class="block">Contratti per le comunicazioni del Banco con allegati, i riscontri espliciti e gli avvisi
-operativi di Richieste.</div>
+<div class="block">Contratti verso gli altri moduli per gli avvisi operativi di Richieste e tipi condivisi delle comunicazioni
+del Banco e dei riscontri.</div>
 <dl class="notes">
 <dt>See Also:</dt>
 <dd>
 <ul class="tag-list">
-<li><a href="ComunicazioniApi.html" title="interface in it.unina.picus.comunicazioni.api"><code>ComunicazioniApi</code></a></li>
+<li><a href="AvvisiOperativiApi.html" title="interface in it.unina.picus.comunicazioni.api"><code>AvvisiOperativiApi</code></a></li>
+<li><a href="AvvisiAnnullamentoApi.html" title="interface in it.unina.picus.comunicazioni.api"><code>AvvisiAnnullamentoApi</code></a></li>
+<li><a href="ComunicazioniApi.html" title="class in it.unina.picus.comunicazioni.api"><code>ComunicazioniApi</code></a></li>
 </ul>
 </dd>
 </dl>
@@ -83,7 +85,7 @@ operativi di Richieste.</div>
 <ul class="summary-list">
 <li>
 <div id="class-summary">
-<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="class-summary-tab0" role="tab" aria-selected="true" aria-controls="class-summary.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary', 2)" class="active-table-tab">All Classes and Interfaces</button><button id="class-summary-tab1" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab1', 2)" class="table-tab">Interfaces</button><button id="class-summary-tab3" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab3', 2)" class="table-tab">Enum Classes</button><button id="class-summary-tab4" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab4', 2)" class="table-tab">Record Classes</button></div>
+<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="class-summary-tab0" role="tab" aria-selected="true" aria-controls="class-summary.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary', 2)" class="active-table-tab">All Classes and Interfaces</button><button id="class-summary-tab1" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab1', 2)" class="table-tab">Interfaces</button><button id="class-summary-tab2" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab2', 2)" class="table-tab">Classes</button><button id="class-summary-tab3" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab3', 2)" class="table-tab">Enum Classes</button><button id="class-summary-tab4" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab4', 2)" class="table-tab">Record Classes</button></div>
 <div id="class-summary.tabpanel" role="tabpanel" aria-labelledby="class-summary-tab0">
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Class</div>
@@ -101,30 +103,13 @@ ricercabile per misura e comune senza leggere il dettaglio di ogni richiesta.</d
 <div class="col-last even-row-color class-summary class-summary-tab1">
 <div class="block">Avvisi di disponibilità in-app, indipendenti dalle comunicazioni generali del Banco.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab1"><a href="ComunicazioniApi.html" title="interface in it.unina.picus.comunicazioni.api">ComunicazioniApi</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab1">
-<div class="block">Gestisce le comunicazioni del Banco, i riscontri dei destinatari e la consegna degli avvisi
-operativi.</div>
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ComunicazioniApi.html" title="class in it.unina.picus.comunicazioni.api">ComunicazioniApi</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="block">Tipi condivisi delle comunicazioni del Banco, dei riscontri e degli avvisi operativi.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab4"><a href="ComunicazioniApi.Allegato.html" title="class in it.unina.picus.comunicazioni.api">ComunicazioniApi.Allegato</a></div>
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="ComunicazioniApi.AvvisoOperativo.html" title="class in it.unina.picus.comunicazioni.api">ComunicazioniApi.AvvisoOperativo</a></div>
 <div class="col-last even-row-color class-summary class-summary-tab4">
-<div class="block">Metadati di un allegato ottenibili senza scaricare il file.</div>
-</div>
-<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="ComunicazioniApi.AvvisoOperativo.html" title="class in it.unina.picus.comunicazioni.api">ComunicazioniApi.AvvisoOperativo</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab4">
 <div class="block">Avviso di un evento operativo con i riferimenti da usare nel modulo Richieste.</div>
-</div>
-<div class="col-first even-row-color class-summary class-summary-tab4"><a href="ComunicazioniApi.Comunicazione.html" title="class in it.unina.picus.comunicazioni.api">ComunicazioniApi.Comunicazione</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab4">
-<div class="block">Dati di una comunicazione visibile al Banco o all'account destinatario.</div>
-</div>
-<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="ComunicazioniApi.DatiComunicazione.html" title="class in it.unina.picus.comunicazioni.api">ComunicazioniApi.DatiComunicazione</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab4">
-<div class="block">Dati di invio della comunicazione e selezione dei destinatari.</div>
-</div>
-<div class="col-first even-row-color class-summary class-summary-tab4"><a href="ComunicazioniApi.FileAllegato.html" title="class in it.unina.picus.comunicazioni.api">ComunicazioniApi.FileAllegato</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab4">
-<div class="block">File allegato per l'invio o lo scaricamento.</div>
 </div>
 <div class="col-first odd-row-color class-summary class-summary-tab4"><a href="ComunicazioniApi.Riscontro.html" title="class in it.unina.picus.comunicazioni.api">ComunicazioniApi.Riscontro</a></div>
 <div class="col-last odd-row-color class-summary class-summary-tab4">
@@ -141,38 +126,6 @@ operativi.</div>
 <div class="col-first even-row-color class-summary class-summary-tab1"><a href="DestinatariAvvisi.html" title="interface in it.unina.picus.comunicazioni.api">DestinatariAvvisi</a></div>
 <div class="col-last even-row-color class-summary class-summary-tab1">
 <div class="block">Porta di verifica dei riferimenti, fornita dal modulo proprietario del contatto.</div>
-</div>
-<div class="col-first odd-row-color class-summary class-summary-tab1"><a href="PromemoriaApi.html" title="interface in it.unina.picus.comunicazioni.api">PromemoriaApi</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab1">
-<div class="block">Promemoria di rendicontazione riservati al Banco.</div>
-</div>
-<div class="col-first even-row-color class-summary class-summary-tab4"><a href="PromemoriaApi.DatiPromemoria.html" title="class in it.unina.picus.comunicazioni.api">PromemoriaApi.DatiPromemoria</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab4">
-<div class="block">Dati per inviare un promemoria trimestrale.</div>
-</div>
-<div class="col-first odd-row-color class-summary class-summary-tab3"><a href="PromemoriaApi.DatiRichiesti.html" title="enum class in it.unina.picus.comunicazioni.api">PromemoriaApi.DatiRichiesti</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab3">
-<div class="block">Rendicontazione richiesta dal promemoria.</div>
-</div>
-<div class="col-first even-row-color class-summary class-summary-tab4"><a href="PromemoriaApi.Destinatario.html" title="class in it.unina.picus.comunicazioni.api">PromemoriaApi.Destinatario</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab4">
-<div class="block">Account mostrato nell’anteprima dei destinatari.</div>
-</div>
-<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="PromemoriaApi.Periodo.html" title="class in it.unina.picus.comunicazioni.api">PromemoriaApi.Periodo</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab4">
-<div class="block">Riferimento al trimestre di rendicontazione.</div>
-</div>
-<div class="col-first even-row-color class-summary class-summary-tab4"><a href="PromemoriaApi.PromemoriaInviato.html" title="class in it.unina.picus.comunicazioni.api">PromemoriaApi.PromemoriaInviato</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab4">
-<div class="block">Riepilogo del promemoria registrato.</div>
-</div>
-<div class="col-first odd-row-color class-summary class-summary-tab3"><a href="PromemoriaApi.Selezione.html" title="enum class in it.unina.picus.comunicazioni.api">PromemoriaApi.Selezione</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab3">
-<div class="block">Criterio di selezione degli account attivi.</div>
-</div>
-<div class="col-first even-row-color class-summary class-summary-tab3"><a href="PromemoriaApi.TipoComunicazione.html" title="enum class in it.unina.picus.comunicazioni.api">PromemoriaApi.TipoComunicazione</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab3">
-<div class="block">Tipo della comunicazione registrata.</div>
 </div>
 </div>
 </div>

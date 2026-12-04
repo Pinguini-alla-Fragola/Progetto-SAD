@@ -7,7 +7,6 @@ import java.math.BigDecimal;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.regex.Pattern;
 
 /**
  * Tracciato provvisorio di primo invio TM-OP-01. La versione 0.1 ammette le categorie
@@ -22,9 +21,11 @@ public final class TracciatoSchedaOperatore {
     /** Versione del tracciato iniziale applicata agli invii. */
     public static final String VERSIONE = &quot;0.1&quot;;
 
-    private static final int LUNGHEZZA_TESTO = 255;
-<span class="fc" id="L26">    private static final Pattern CODICE_CATEGORIA = Pattern.compile(&quot;[A-Za-z0-9][A-Za-z0-9_.-]{0,63}&quot;);</span>
-<span class="fc" id="L27">    private static final List&lt;Campo&gt; CAMPI = List.of(</span>
+    private static final String TESTO_TROPPO_LUNGO =
+            &quot;Usa al massimo &quot; + LimitiScheda.MAX_TESTO + &quot; caratteri di testo&quot;;
+    private static final String NUMERO_FUORI_LIMITE = &quot;Usa un numero non negativo con al massimo &quot;
+            + LimitiScheda.CIFRE_INTERE + &quot; cifre intere e &quot; + LimitiScheda.CIFRE_DECIMALI + &quot; decimali&quot;;
+<span class="fc" id="L28">    private static final List&lt;Campo&gt; CAMPI = List.of(</span>
             new Campo(&quot;nome&quot;, &quot;testo&quot;, false),
             new Campo(&quot;cognome&quot;, &quot;testo&quot;, false),
             new Campo(&quot;luogoNascita&quot;, &quot;testo&quot;, false),
@@ -41,7 +42,7 @@ public final class TracciatoSchedaOperatore {
 
     /** {@return i campi compilabili del tracciato provvisorio, nell'ordine del modulo} */
     public static List&lt;Campo&gt; campi() {
-<span class="fc" id="L44">        return CAMPI;</span>
+<span class="fc" id="L45">        return CAMPI;</span>
     }
 
     /**
@@ -51,7 +52,7 @@ public final class TracciatoSchedaOperatore {
      * @return {@code true} se rispetta il formato del tracciato
      */
     public static boolean codiceCategoriaValido(String codice) {
-<span class="pc bpc" id="L54" title="1 of 4 branches missed.">        return codice != null &amp;&amp; CODICE_CATEGORIA.matcher(codice).matches();</span>
+<span class="fc" id="L55">        return CodiceMonitoraggio.valido(codice);</span>
     }
 
     /**
@@ -62,63 +63,64 @@ public final class TracciatoSchedaOperatore {
      * @throws DatiSchedaNonValidiException se uno o più campi non sono validi
      */
     public static void valida(Trimestre trimestre, DatiSchedaOperatore dati) {
-<span class="fc" id="L65">        Map&lt;String, String&gt; errori = new LinkedHashMap&lt;&gt;();</span>
-<span class="pc bpc" id="L66" title="1 of 2 branches missed.">        if (trimestre == null) {</span>
-<span class="nc" id="L67">            errori.put(&quot;trimestre&quot;, &quot;Il periodo è obbligatorio&quot;);</span>
+<span class="fc" id="L66">        Map&lt;String, String&gt; errori = new LinkedHashMap&lt;&gt;();</span>
+<span class="pc bpc" id="L67" title="1 of 2 branches missed.">        if (trimestre == null) {</span>
+<span class="nc" id="L68">            errori.put(&quot;trimestre&quot;, &quot;Il periodo è obbligatorio&quot;);</span>
         }
-<span class="pc bpc" id="L69" title="1 of 2 branches missed.">        if (dati == null) {</span>
-<span class="nc" id="L70">            errori.put(&quot;dati&quot;, &quot;I dati della scheda sono obbligatori&quot;);</span>
+<span class="pc bpc" id="L70" title="1 of 2 branches missed.">        if (dati == null) {</span>
+<span class="nc" id="L71">            errori.put(&quot;dati&quot;, &quot;I dati della scheda sono obbligatori&quot;);</span>
         } else {
-<span class="fc" id="L72">            verificaTesti(dati, errori);</span>
-<span class="pc bpc" id="L73" title="2 of 6 branches missed.">            if (dati.dataNascita() != null &amp;&amp; (dati.dataNascita().getYear() &lt; 1 || dati.dataNascita().getYear() &gt; 9999)) {</span>
-<span class="nc" id="L74">                errori.put(&quot;dataNascita&quot;, &quot;Usa una data con anno tra 1 e 9999&quot;);</span>
+<span class="fc" id="L73">            verificaTesti(dati, errori);</span>
+<span class="pc bpc" id="L74" title="2 of 6 branches missed.">            if (dati.dataNascita() != null &amp;&amp; (dati.dataNascita().getYear() &lt; 1 || dati.dataNascita().getYear() &gt; 9999)) {</span>
+<span class="nc" id="L75">                errori.put(&quot;dataNascita&quot;, &quot;Usa una data con anno tra 1 e 9999&quot;);</span>
             }
-<span class="fc" id="L76">            verificaDecimale(&quot;ore&quot;, dati.ore(), errori);</span>
-<span class="fc" id="L77">            verificaDecimale(&quot;costoOrarioLordo&quot;, dati.costoOrarioLordo(), errori);</span>
-<span class="fc bfc" id="L78" title="All 2 branches covered.">            if (dati.conteggi().entrySet().stream().anyMatch(voce -&gt;</span>
-<span class="fc bfc" id="L79" title="All 4 branches covered.">                    !CODICE_CATEGORIA.matcher(voce.getKey()).matches() || voce.getValue() &lt; 0)) {</span>
-<span class="fc" id="L80">                errori.put(&quot;conteggi&quot;, &quot;Usa codici di categoria validi e interi non negativi&quot;);</span>
+<span class="fc" id="L77">            verificaDecimale(&quot;ore&quot;, dati.ore(), errori);</span>
+<span class="fc" id="L78">            verificaDecimale(&quot;costoOrarioLordo&quot;, dati.costoOrarioLordo(), errori);</span>
+<span class="fc bfc" id="L79" title="All 2 branches covered.">            if (dati.conteggi().entrySet().stream().anyMatch(voce -&gt;</span>
+<span class="fc bfc" id="L80" title="All 4 branches covered.">                    !codiceCategoriaValido(voce.getKey()) || voce.getValue() &lt; 0)) {</span>
+<span class="fc" id="L81">                errori.put(&quot;conteggi&quot;, &quot;Usa codici di categoria validi e interi non negativi&quot;);</span>
             }
         }
-<span class="fc bfc" id="L83" title="All 2 branches covered.">        if (!errori.isEmpty()) {</span>
-<span class="fc" id="L84">            throw new DatiSchedaNonValidiException(errori);</span>
+<span class="fc bfc" id="L84" title="All 2 branches covered.">        if (!errori.isEmpty()) {</span>
+<span class="fc" id="L85">            throw new DatiSchedaNonValidiException(errori);</span>
         }
-<span class="fc" id="L86">    }</span>
+<span class="fc" id="L87">    }</span>
 
     /** Controlla la lunghezza dei testi facoltativi. */
     private static void verificaTesti(DatiSchedaOperatore dati, Map&lt;String, String&gt; errori) {
-<span class="fc" id="L90">        verificaTesto(&quot;nome&quot;, dati.nome(), errori);</span>
-<span class="fc" id="L91">        verificaTesto(&quot;cognome&quot;, dati.cognome(), errori);</span>
-<span class="fc" id="L92">        verificaTesto(&quot;luogoNascita&quot;, dati.luogoNascita(), errori);</span>
-<span class="fc" id="L93">        verificaTesto(&quot;codiceFiscale&quot;, dati.codiceFiscale(), errori);</span>
-<span class="fc" id="L94">        verificaTesto(&quot;qualifica&quot;, dati.qualifica(), errori);</span>
-<span class="fc" id="L95">        verificaTesto(&quot;tipologiaContratto&quot;, dati.tipologiaContratto(), errori);</span>
-<span class="fc" id="L96">        verificaTesto(&quot;areaLivello&quot;, dati.areaLivello(), errori);</span>
-<span class="fc" id="L97">    }</span>
+<span class="fc" id="L91">        verificaTesto(&quot;nome&quot;, dati.nome(), errori);</span>
+<span class="fc" id="L92">        verificaTesto(&quot;cognome&quot;, dati.cognome(), errori);</span>
+<span class="fc" id="L93">        verificaTesto(&quot;luogoNascita&quot;, dati.luogoNascita(), errori);</span>
+<span class="fc" id="L94">        verificaTesto(&quot;codiceFiscale&quot;, dati.codiceFiscale(), errori);</span>
+<span class="fc" id="L95">        verificaTesto(&quot;qualifica&quot;, dati.qualifica(), errori);</span>
+<span class="fc" id="L96">        verificaTesto(&quot;tipologiaContratto&quot;, dati.tipologiaContratto(), errori);</span>
+<span class="fc" id="L97">        verificaTesto(&quot;areaLivello&quot;, dati.areaLivello(), errori);</span>
+<span class="fc" id="L98">    }</span>
 
     /** Allinea i testi al limite della colonna e ai caratteri supportati dal database. */
     private static void verificaTesto(String campo, String valore, Map&lt;String, String&gt; errori) {
-<span class="fc bfc" id="L101" title="All 2 branches covered.">        if (valore == null) {</span>
-<span class="fc" id="L102">            return;</span>
+<span class="fc bfc" id="L102" title="All 2 branches covered.">        if (valore == null) {</span>
+<span class="fc" id="L103">            return;</span>
         }
-<span class="fc bfc" id="L104" title="All 8 branches covered.">        if (valore.codePoints().anyMatch(c -&gt; c == 0 || (c &gt;= Character.MIN_SURROGATE &amp;&amp; c &lt;= Character.MAX_SURROGATE))) {</span>
-<span class="fc" id="L105">            errori.put(campo, &quot;Usa un testo Unicode valido&quot;);</span>
-<span class="fc bfc" id="L106" title="All 2 branches covered.">        } else if (valore.codePointCount(0, valore.length()) &gt; LUNGHEZZA_TESTO) {</span>
-<span class="fc" id="L107">            errori.put(campo, &quot;Usa al massimo 255 caratteri di testo&quot;);</span>
+<span class="fc bfc" id="L105" title="All 8 branches covered.">        if (valore.codePoints().anyMatch(c -&gt; c == 0 || (c &gt;= Character.MIN_SURROGATE &amp;&amp; c &lt;= Character.MAX_SURROGATE))) {</span>
+<span class="fc" id="L106">            errori.put(campo, &quot;Usa un testo Unicode valido&quot;);</span>
+<span class="fc bfc" id="L107" title="All 2 branches covered.">        } else if (valore.codePointCount(0, valore.length()) &gt; LimitiScheda.MAX_TESTO) {</span>
+<span class="fc" id="L108">            errori.put(campo, TESTO_TROPPO_LUNGO);</span>
         }
-<span class="fc" id="L109">    }</span>
+<span class="fc" id="L110">    }</span>
 
     /** Verifica che il valore sia rappresentabile senza arrotondamento in NUMERIC(19,6). */
     private static void verificaDecimale(String campo, BigDecimal valore, Map&lt;String, String&gt; errori) {
-<span class="fc bfc" id="L113" title="All 2 branches covered.">        if (valore == null) {</span>
-<span class="fc" id="L114">            errori.put(campo, &quot;Il valore è obbligatorio&quot;);</span>
-<span class="fc" id="L115">            return;</span>
+<span class="fc bfc" id="L114" title="All 2 branches covered.">        if (valore == null) {</span>
+<span class="fc" id="L115">            errori.put(campo, &quot;Il valore è obbligatorio&quot;);</span>
+<span class="fc" id="L116">            return;</span>
         }
-<span class="pc bpc" id="L117" title="1 of 6 branches missed.">        if (valore.signum() &lt; 0 || valore.scale() &lt; -12 || valore.scale() &gt; 6</span>
-<span class="fc bfc" id="L118" title="All 2 branches covered.">                || (long) valore.precision() - valore.scale() &gt; 13) {</span>
-<span class="fc" id="L119">            errori.put(campo, &quot;Usa un numero non negativo con al massimo 13 cifre intere e 6 decimali&quot;);</span>
+<span class="fc bfc" id="L118" title="All 2 branches covered.">        if (valore.signum() &lt; 0</span>
+<span class="fc bfc" id="L119" title="All 4 branches covered.">                || valore.scale() &lt; LimitiScheda.SCALA_MINIMA || valore.scale() &gt; LimitiScheda.CIFRE_DECIMALI</span>
+<span class="fc bfc" id="L120" title="All 2 branches covered.">                || (long) valore.precision() - valore.scale() &gt; LimitiScheda.CIFRE_INTERE) {</span>
+<span class="fc" id="L121">            errori.put(campo, NUMERO_FUORI_LIMITE);</span>
         }
-<span class="fc" id="L121">    }</span>
+<span class="fc" id="L123">    }</span>
 
     /**
      * Campo del modulo compilabile.
@@ -127,6 +129,6 @@ public final class TracciatoSchedaOperatore {
      * @param tipo tipo del dato rappresentato
      * @param obbligatorio indica se il tracciato richiede il valore
      */
-<span class="fc" id="L130">    public record Campo(String nome, String tipo, boolean obbligatorio) {}</span>
+<span class="fc" id="L132">    public record Campo(String nome, String tipo, boolean obbligatorio) {}</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

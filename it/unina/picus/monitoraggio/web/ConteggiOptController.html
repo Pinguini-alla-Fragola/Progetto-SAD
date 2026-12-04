@@ -70,6 +70,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#categorieAttive(java.lang.Integer,java.lang.Integer)" tabindex="0">categorieAttive(Integer, Integer)</a></li>
 <li><a href="#registraConteggi(java.util.Map,it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" tabindex="0">registraConteggi(Map, UtenzeApi.IdentitaAutenticata)</a></li>
 <li><a href="#consultaConteggi(java.util.UUID,int,int,java.lang.Integer,java.lang.Integer,it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" tabindex="0">consultaConteggi(UUID, int, int, Integer, Integer, UtenzeApi.IdentitaAutenticata)</a></li>
+<li><a href="#riepilogoConteggi(int,int,java.lang.Integer,java.lang.Integer,it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" tabindex="0">riepilogoConteggi(int, int, Integer, Integer, UtenzeApi.IdentitaAutenticata)</a></li>
 </ol>
 </li>
 </ol>
@@ -108,8 +109,11 @@ loadScripts(document, 'script');</script>
 <div class="col-second even-row-color"><code><a href="ConteggiOptController.ConteggioJson.html" class="type-name-link" title="class in it.unina.picus.monitoraggio.web">ConteggiOptController.ConteggioJson</a></code></div>
 <div class="col-last even-row-color">&nbsp;</div>
 <div class="col-first odd-row-color"><code>(package private) static final record&nbsp;</code></div>
-<div class="col-second odd-row-color"><code><a href="ConteggiOptController.VoceJson.html" class="type-name-link" title="class in it.unina.picus.monitoraggio.web">ConteggiOptController.VoceJson</a></code></div>
+<div class="col-second odd-row-color"><code><a href="ConteggiOptController.RiepilogoJson.html" class="type-name-link" title="class in it.unina.picus.monitoraggio.web">ConteggiOptController.RiepilogoJson</a></code></div>
 <div class="col-last odd-row-color">&nbsp;</div>
+<div class="col-first even-row-color"><code>(package private) static final record&nbsp;</code></div>
+<div class="col-second even-row-color"><code><a href="ConteggiOptController.VoceJson.html" class="type-name-link" title="class in it.unina.picus.monitoraggio.web">ConteggiOptController.VoceJson</a></code></div>
+<div class="col-last even-row-color">&nbsp;</div>
 </div>
 </section>
 </li>
@@ -158,6 +162,16 @@ loadScripts(document, 'script');</script>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#registraConteggi(java.util.Map,it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" class="member-name-link">registraConteggi</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;&nbsp;corpo,
  <a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="ConteggiOptController.RiepilogoJson.html" title="class in it.unina.picus.monitoraggio.web">ConteggiOptController.RiepilogoJson</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#riepilogoConteggi(int,int,java.lang.Integer,java.lang.Integer,it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" class="member-name-link">riepilogoConteggi</a><wbr>(int&nbsp;anno,
+ int&nbsp;trimestre,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;annoFine,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;trimestreFine,
+ <a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Vista del Banco: conteggi di tutte le OPT e totali per misura e voce, ricavati dalla stessa lettura così
+dettaglio e totali non divergono.</div>
+</div>
 </div>
 </div>
 </div>
@@ -234,6 +248,26 @@ loadScripts(document, 'script');</script>
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;trimestreFine,
  <a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore)</span></div>
 <div class="block">Consulta il trimestre iniziale o l'intervallo inclusivo quando sono indicati entrambi i campi finali.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="riepilogoConteggi(int,int,java.lang.Integer,java.lang.Integer,it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)">
+<h3>riepilogoConteggi</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@GetMapping("/conteggi-opt/riepilogo")
+</span><span class="return-type"><a href="ConteggiOptController.RiepilogoJson.html" title="class in it.unina.picus.monitoraggio.web">ConteggiOptController.RiepilogoJson</a></span>&nbsp;<span class="element-name">riepilogoConteggi</span><wbr><span class="parameters">(@RequestParam
+ int&nbsp;anno,
+ @RequestParam
+ int&nbsp;trimestre,
+ @RequestParam(required=false)
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;annoFine,
+ @RequestParam(required=false)
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;trimestreFine,
+ <a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore)</span></div>
+<div class="block">Vista del Banco: conteggi di tutte le OPT e totali per misura e voce, ricavati dalla stessa lettura così
+dettaglio e totali non divergono. Le righe hanno il formato di <code>GET /conteggi-opt</code>; il browser mostra i
+totali senza ricalcolarli.</div>
 </div>
 </section>
 </li>

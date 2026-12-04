@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>StatoPratica.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.richieste.interno.dominio</a> &gt; <span class="el_source">StatoPratica.java</span></div><h1>StatoPratica.java</h1><pre class="source lang-java linenums">package it.unina.picus.richieste.interno.dominio;
+
+import it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione;
+import it.unina.picus.richieste.api.ConflittoRichiestaException;
+import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
+import it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta;
+import it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo;
+import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
+
+import java.util.Map;
+import java.util.OptionalInt;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Comportamento della pratica nello stato persistito (pattern &lt;em&gt;State&lt;/em&gt;).
+ *
+ * &lt;p&gt;Ogni stato concreto ridefinisce solo le transizioni che ammette; le altre conservano il
+ * conflitto predefinito, con lo stesso messaggio per ogni stato di partenza. {@link RichiestaDiMisura}
+ * resta il contesto: delega allo stato restituito da {@link StatiPratica#di} e ne applica il risultato.
+ * Gli stati non conoscono i ruoli: chi può eseguire un comando lo decide {@link RegoleAccessoRichiesta}.
+ */
+public sealed interface StatoPratica permits StatoCreata, StatoPresaInCarico, StatoInProgrammazione,
+        StatoConfermata, StatoRifiutata, StatoAnnullata {
+
+    /** {@return valore persistito che corrisponde a questo stato} */
+    StatoRichiesta codice();
+
+    /**
+     * Comandi che lo stato ammette, a prescindere da chi li esegue. Coincide con le transizioni
+     * ridefinite dallo stato concreto; l'annullamento è ammesso ovunque tranne che in Annullata,
+     * dove la ripetizione resta idempotente ma non viene proposta.
+     *
+     * @return comandi ammessi, non modificabile
+     */
+    default Set&lt;AzioneRichiesta&gt; azioniAmmesse() {
+<span class="fc" id="L37">        return Set.of(AzioneRichiesta.ANNULLA);</span>
+    }
+
+    /**
+     * Esegue la presa in carico esplicita del Banco.
+     *
+     * @param pratica pratica nello stato corrente
+     * @return pratica Presa in carico
+     * @throws ConflittoRichiestaException se la pratica non è Creata
+     */
+    default RichiestaDiMisura prendiInCarico(RichiestaDiMisura pratica) {
+<span class="fc" id="L48">        throw new ConflittoRichiestaException(&quot;La richiesta non è Creata&quot;);</span>
+    }
+
+    /**
+     * Impone lo stato in cui si cercano, si interpellano e si assegnano gli erogatori.
+     *
+     * @param pratica pratica nello stato corrente
+     * @throws ConflittoRichiestaException se la pratica non è Presa in carico
+     */
+    default void verificaRicercaAperta(RichiestaDiMisura pratica) {
+<span class="fc" id="L58">        throw new ConflittoRichiestaException(&quot;La richiesta non è Presa in carico&quot;);</span>
+    }
+
+    /**
+     * Registra insieme assegnatario, ambito e passaggio In programmazione.
+     *
+     * @param pratica pratica nello stato corrente
+     * @param accountId account dell'erogatore assegnato
+     * @param ambito ambito dell'assegnazione
+     * @return pratica In programmazione
+     * @throws ConflittoRichiestaException se la pratica non è Presa in carico
+     */
+    default RichiestaDiMisura assegna(RichiestaDiMisura pratica, UUID accountId, AmbitoErogazione ambito) {
+<span class="fc" id="L71">        throw new ConflittoRichiestaException(&quot;La richiesta non è Presa in carico&quot;);</span>
+    }
+
+    /**
+     * Conferma l'accordo con l'erogatore assegnato.
+     *
+     * @param pratica pratica nello stato corrente
+     * @param dettagli accordo proposto
+     * @return pratica Confermata
+     * @throws ConflittoRichiestaException se la pratica non è In programmazione con erogatore assegnato
+     */
+    default RichiestaDiMisura conferma(RichiestaDiMisura pratica, DettagliAccordo dettagli) {
+<span class="fc" id="L83">        throw new ConflittoRichiestaException(&quot;Serve una richiesta In programmazione con erogatore assegnato&quot;);</span>
+    }
+
+    /**
+     * Chiude la pratica con il rifiuto definitivo del Banco.
+     *
+     * @param pratica pratica nello stato corrente
+     * @return pratica Rifiutata
+     * @throws ConflittoRichiestaException se la pratica non è in ricerca o in programmazione
+     */
+    default RichiestaDiMisura rifiuta(RichiestaDiMisura pratica) {
+<span class="fc" id="L94">        throw new ConflittoRichiestaException(&quot;Serve una richiesta Presa in carico o In programmazione&quot;);</span>
+    }
+
+    /**
+     * Annulla la pratica: l'annullamento è ammesso in qualsiasi stato (ADR-002) e conserva
+     * assegnazione, accordo e stato di partenza. {@link StatoAnnullata} lo rende idempotente.
+     *
+     * @param pratica pratica nello stato corrente
+     * @param motivo testo indicato da chi annulla
+     * @return pratica Annullata
+     * @throws DatiRichiestaNonValidiException se il motivo è obbligatorio e assente, oppure non è valido
+     */
+    default RichiestaDiMisura annulla(RichiestaDiMisura pratica, String motivo) {
+<span class="fc bfc" id="L107" title="All 4 branches covered.">        if (motivoAnnullamentoObbligatorio() &amp;&amp; RegoleAnnullamento.eVuoto(motivo)) {</span>
+<span class="fc" id="L108">            throw new DatiRichiestaNonValidiException(Map.of(&quot;motivo&quot;, &quot;Motivo obbligatorio&quot;));</span>
+        }
+<span class="fc" id="L110">        return pratica.annullata(RegoleAnnullamento.motivoDaRegistrare(motivo));</span>
+    }
+
+    /** {@return se per annullare partendo da questo stato serve un motivo} */
+    default boolean motivoAnnullamentoObbligatorio() {
+<span class="fc" id="L115">        return true;</span>
+    }
+
+    /** {@return se la pratica è ancora in lavorazione e compare nella coda del Banco} */
+    default boolean inCodaBanco() {
+<span class="fc" id="L120">        return false;</span>
+    }
+
+    /** {@return se la revoca dell'account dell'erogatore assegnato annulla la pratica} */
+    default boolean annullabilePerRevocaErogatore() {
+<span class="fc" id="L125">        return false;</span>
+    }
+
+    /** {@return se l'erogatore interpellato può ancora rispondere al contatto di disponibilità} */
+    default boolean consenteRispostaAiContatti() {
+<span class="fc" id="L130">        return false;</span>
+    }
+
+    /** {@return se il rifiuto è ammesso solo dopo il diniego di tutte le opzioni compatibili} */
+    default boolean rifiutoRichiedeOpzioniEsaurite() {
+<span class="fc" id="L135">        return false;</span>
+    }
+
+    /**
+     * Posizione nella barra di avanzamento (Creata, Presa in carico, In programmazione, Confermata).
+     *
+     * @return indice della tappa a partire da 0; vuoto per gli stati di chiusura senza tappa
+     */
+    default OptionalInt tappa() {
+<span class="fc" id="L144">        return OptionalInt.empty();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -8,7 +8,11 @@ import it.unina.picus.monitoraggio.api.MonitoraggioApi;
 import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
 import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
 
-import static it.unina.picus.shared.ControlloAccesso.richiedi;
+import static it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoMonitoraggio.E_BANCO;
+import static it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoMonitoraggio.SOLO_BANCO;
+import static it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoMonitoraggio.richiediRelazione;
+import static it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoMonitoraggio.richiediRuolo;
+import static it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoMonitoraggio.titolare;
 
 /**
  * Regole di accesso alle schede personali degli operatori (#28, criteri 4 e 5).
@@ -30,20 +34,12 @@ import static it.unina.picus.shared.ControlloAccesso.richiedi;
  */
 public final class RegoleAccessoScheda {
 
-<span class="fc" id="L33">    private static final Set&lt;RuoloUtente&gt; SOLO_BANCO = Set.of(RuoloUtente.BANCO);</span>
-<span class="fc" id="L34">    private static final Set&lt;RuoloUtente&gt; SOLO_OPERATORE = Set.of(RuoloUtente.OPERATORE);</span>
-<span class="fc" id="L35">    private static final Set&lt;RuoloUtente&gt; LETTORI = Set.of(RuoloUtente.BANCO, RuoloUtente.OPERATORE);</span>
+<span class="fc" id="L37">    private static final Set&lt;RuoloUtente&gt; SOLO_OPERATORE = Set.of(RuoloUtente.OPERATORE);</span>
+<span class="fc" id="L38">    private static final Set&lt;RuoloUtente&gt; LETTORI = Set.of(RuoloUtente.BANCO, RuoloUtente.OPERATORE);</span>
 
     // Relazioni con la scheda. Il secondo argomento è l'account dell'operatore titolare.
-<span class="fc" id="L38">    private static final BiPredicate&lt;IdentitaAutenticata, UUID&gt; E_BANCO =</span>
-<span class="fc bfc" id="L39" title="All 2 branches covered.">            (attore, operatoreId) -&gt; attore.ruolo() == RuoloUtente.BANCO;</span>
-
-<span class="fc" id="L41">    private static final BiPredicate&lt;IdentitaAutenticata, UUID&gt; E_TITOLARE =</span>
-<span class="pc bpc" id="L42" title="1 of 2 branches missed.">            (attore, operatoreId) -&gt; attore.ruolo() == RuoloUtente.OPERATORE</span>
-<span class="fc bfc" id="L43" title="All 2 branches covered.">                    &amp;&amp; attore.accountId().equals(operatoreId);</span>
-
-<span class="fc" id="L45">    private static final BiPredicate&lt;IdentitaAutenticata, UUID&gt; PUO_CONSULTARE =</span>
-<span class="fc" id="L46">            E_BANCO.or(E_TITOLARE);</span>
+<span class="fc" id="L41">    private static final BiPredicate&lt;IdentitaAutenticata, UUID&gt; PUO_CONSULTARE =</span>
+<span class="fc" id="L42">            E_BANCO.or(titolare(RuoloUtente.OPERATORE));</span>
 
     private RegoleAccessoScheda() {
     }
@@ -58,8 +54,8 @@ public final class RegoleAccessoScheda {
      * @see MonitoraggioApi#elencoSchedeOperatore
      */
     public static void verificaOperatore(IdentitaAutenticata attore) {
-<span class="fc" id="L61">        richiediRuolo(attore, SOLO_OPERATORE, &quot;Operazione riservata agli operatori&quot;);</span>
-<span class="fc" id="L62">    }</span>
+<span class="fc" id="L57">        richiediRuolo(attore, SOLO_OPERATORE, &quot;Operazione riservata agli operatori&quot;);</span>
+<span class="fc" id="L58">    }</span>
 
     /**
      * Esclude i ruoli non ammessi prima di cercare la scheda. Dopo la ricerca
@@ -69,8 +65,8 @@ public final class RegoleAccessoScheda {
      * @throws SecurityException se l'identità è incompleta o il ruolo non è ammesso
      */
     public static void verificaRuoloConsultazione(IdentitaAutenticata attore) {
-<span class="fc" id="L72">        richiediRuolo(attore, LETTORI, &quot;Accesso negato alla scheda&quot;);</span>
-<span class="fc" id="L73">    }</span>
+<span class="fc" id="L68">        richiediRuolo(attore, LETTORI, &quot;Accesso negato alla scheda&quot;);</span>
+<span class="fc" id="L69">    }</span>
 
     /**
      * Consultazione di una scheda: il Banco oppure l'operatore titolare, e nessun altro.
@@ -81,8 +77,8 @@ public final class RegoleAccessoScheda {
      * @see MonitoraggioApi#consultaSchedaOperatore
      */
     public static void verificaConsultazione(IdentitaAutenticata attore, UUID operatoreId) {
-<span class="fc" id="L84">        richiedi(consente(PUO_CONSULTARE, attore, operatoreId), &quot;Accesso negato alla scheda&quot;);</span>
-<span class="fc" id="L85">    }</span>
+<span class="fc" id="L80">        richiediRelazione(PUO_CONSULTARE, attore, operatoreId, &quot;Accesso negato alla scheda&quot;);</span>
+<span class="fc" id="L81">    }</span>
 
     /**
      * Riepilogo delle schede ricevute nel trimestre, per la rendicontazione: riservato al Banco.
@@ -92,27 +88,7 @@ public final class RegoleAccessoScheda {
      * @see MonitoraggioApi#riepilogaSchede
      */
     public static void verificaRiepilogo(IdentitaAutenticata attore) {
-<span class="fc" id="L95">        richiediRuolo(attore, SOLO_BANCO, &quot;Operazione riservata al Banco&quot;);</span>
-<span class="fc" id="L96">    }</span>
-
-    private static void richiediRuolo(IdentitaAutenticata attore, Set&lt;RuoloUtente&gt; ammessi, String messaggio) {
-<span class="pc bpc" id="L99" title="1 of 4 branches missed.">        richiedi(identitaCompleta(attore) &amp;&amp; ammessi.contains(attore.ruolo()), messaggio);</span>
-<span class="fc" id="L100">    }</span>
-
-    /** Un'identità incompleta, senza account o senza ruolo, non ha mai accesso. */
-    private static boolean identitaCompleta(IdentitaAutenticata attore) {
-<span class="pc bpc" id="L104" title="3 of 6 branches missed.">        return attore != null &amp;&amp; attore.accountId() != null &amp;&amp; attore.ruolo() != null;</span>
-    }
-
-    /**
-     * Valuta una politica solo su un'identità completa: un attore incompleto non ha mai accesso.
-     */
-    private static boolean consente(BiPredicate&lt;IdentitaAutenticata, UUID&gt; politica,
-                                    IdentitaAutenticata attore, UUID operatoreId) {
-<span class="pc bpc" id="L112" title="1 of 2 branches missed.">        if (!identitaCompleta(attore)) {</span>
-<span class="nc" id="L113">            return false;</span>
-        }
-<span class="fc" id="L115">        return politica.test(attore, operatoreId);</span>
-    }
+<span class="fc" id="L91">        richiediRuolo(attore, SOLO_BANCO, &quot;Operazione riservata al Banco&quot;);</span>
+<span class="fc" id="L92">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

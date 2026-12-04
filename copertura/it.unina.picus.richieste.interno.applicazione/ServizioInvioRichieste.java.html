@@ -8,36 +8,37 @@ import it.unina.picus.richieste.api.InvioRichiesteApi;
 import it.unina.picus.richieste.api.RichiesteApi.DatiInvio;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
+import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta;
 import it.unina.picus.richieste.interno.dominio.RichiestaDiMisura;
 import it.unina.picus.richieste.interno.dominio.RichiestaRepository;
+import it.unina.picus.richieste.interno.dominio.ValidazioneInvio;
 import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
-import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.annotation.Isolation;
 
 import java.time.Clock;
 import java.util.Collection;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import it.unina.picus.richieste.api.ConflittoRichiestaException;
 import it.unina.picus.richieste.api.RisorsaRichiesteNonTrovataException;
-import it.unina.picus.shared.ControlloAccesso;
 import java.util.UUID;
 
-/** Casi d'uso della #48, senza comandi di transizione appartenenti al coordinamento. */
+/**
+ * Casi d'uso della #48, senza comandi di transizione appartenenti al coordinamento: invio idempotente,
+ * elenchi e consultazioni. La forma dei dati è controllata da {@link ValidazioneInvio}, la composizione
+ * delle risposte da {@link ProiezioniRichiesta}.
+ */
 @Service
 @Transactional(readOnly = true)
 public class ServizioInvioRichieste implements InvioRichiesteApi {
-    private static final String ERRORE_MISURA = &quot;Seleziona una misura disponibile&quot;;
-
     private final RichiestaRepository repository;
     private final ConsultazioneCatalogoApi catalogo;
     private final SelezioneMisureApi selezioneMisure;
+    private final ProiezioniRichiesta proiezioni;
     private final Clock clock;
 
     /**
@@ -52,12 +53,13 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
             RichiestaRepository repository,
             ConsultazioneCatalogoApi catalogo,
             SelezioneMisureApi selezioneMisure,
-<span class="fc" id="L55">            Clock clock) {</span>
-<span class="fc" id="L56">        this.repository = repository;</span>
-<span class="fc" id="L57">        this.catalogo = catalogo;</span>
-<span class="fc" id="L58">        this.selezioneMisure = selezioneMisure;</span>
-<span class="fc" id="L59">        this.clock = clock;</span>
-<span class="fc" id="L60">    }</span>
+<span class="fc" id="L56">            Clock clock) {</span>
+<span class="fc" id="L57">        this.repository = repository;</span>
+<span class="fc" id="L58">        this.catalogo = catalogo;</span>
+<span class="fc" id="L59">        this.selezioneMisure = selezioneMisure;</span>
+<span class="fc" id="L60">        this.proiezioni = new ProiezioniRichiesta(catalogo);</span>
+<span class="fc" id="L61">        this.clock = clock;</span>
+<span class="fc" id="L62">    }</span>
 
     /**
      * Convalida i riferimenti del nuovo invio, acquisisce un lock condiviso sulla misura fino al
@@ -76,190 +78,102 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public RichiestaSintesi invia(IdentitaAutenticata attore, DatiInvio dati, UUID riferimentoInvio) {
-<span class="fc" id="L79">        richiediRuolo(attore, RuoloUtente.OPT);</span>
-<span class="fc" id="L80">        DatiInvio validati = validaENormalizza(dati);</span>
-<span class="fc" id="L81">        var comuneCatalogo = catalogo.cercaComune(validati.comuneCodice());</span>
-<span class="fc" id="L82">        DatiInvio normalizzati = comuneCatalogo</span>
-<span class="fc" id="L83">                .map(comune -&gt; new DatiInvio(validati.misuraId(), validati.tipoDestinatario(),</span>
-<span class="fc" id="L84">                        comune.codice(), validati.description()))</span>
-<span class="fc" id="L85">                .orElse(validati);</span>
-<span class="fc" id="L86">        var precedente = repository.cercaPerInvio(attore.accountId(), riferimentoInvio);</span>
-<span class="fc bfc" id="L87" title="All 2 branches covered.">        if (precedente.isPresent()) {</span>
-<span class="fc" id="L88">            return confermaInvio(precedente.get(), normalizzati);</span>
+<span class="fc" id="L81">        RegoleAccessoRichiesta.verificaOpt(attore);</span>
+<span class="fc" id="L82">        DatiInvio validati = ValidazioneInvio.normalizza(dati);</span>
+<span class="fc" id="L83">        var comuneCatalogo = catalogo.cercaComune(validati.comuneCodice());</span>
+<span class="fc" id="L84">        DatiInvio normalizzati = comuneCatalogo</span>
+<span class="fc" id="L85">                .map(comune -&gt; new DatiInvio(validati.misuraId(), validati.tipoDestinatario(),</span>
+<span class="fc" id="L86">                        comune.codice(), validati.description()))</span>
+<span class="fc" id="L87">                .orElse(validati);</span>
+<span class="fc" id="L88">        var precedente = repository.cercaPerInvio(attore.accountId(), riferimentoInvio);</span>
+<span class="fc bfc" id="L89" title="All 2 branches covered.">        if (precedente.isPresent()) {</span>
+<span class="fc" id="L90">            return confermaInvio(precedente.get(), normalizzati);</span>
         }
 
-<span class="fc" id="L91">        Map&lt;String, String&gt; errori = new LinkedHashMap&lt;&gt;();</span>
-<span class="fc bfc" id="L92" title="All 2 branches covered.">        if (catalogo.cercaMisura(normalizzati.misuraId()).filter(Misura::attiva).isEmpty()) {</span>
-<span class="fc" id="L93">            var ritento = recuperaRitentoConcorrente(attore.accountId(), riferimentoInvio, normalizzati);</span>
-<span class="fc bfc" id="L94" title="All 2 branches covered.">            if (ritento.isPresent()) {</span>
-<span class="fc" id="L95">                return ritento.get();</span>
+<span class="fc" id="L93">        Map&lt;String, String&gt; errori = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L94" title="All 2 branches covered.">        if (catalogo.cercaMisura(normalizzati.misuraId()).filter(Misura::attiva).isEmpty()) {</span>
+<span class="fc" id="L95">            var ritento = recuperaRitentoConcorrente(attore.accountId(), riferimentoInvio, normalizzati);</span>
+<span class="fc bfc" id="L96" title="All 2 branches covered.">            if (ritento.isPresent()) {</span>
+<span class="fc" id="L97">                return ritento.get();</span>
             }
-<span class="fc" id="L97">            errori.put(&quot;misuraId&quot;, ERRORE_MISURA);</span>
+<span class="fc" id="L99">            errori.put(&quot;misuraId&quot;, ValidazioneInvio.ERRORE_MISURA);</span>
         }
-<span class="fc bfc" id="L99" title="All 2 branches covered.">        if (comuneCatalogo.isEmpty()) {</span>
-<span class="fc" id="L100">            errori.put(&quot;comuneCodice&quot;, &quot;Seleziona un comune del catalogo&quot;);</span>
+<span class="fc bfc" id="L101" title="All 2 branches covered.">        if (comuneCatalogo.isEmpty()) {</span>
+<span class="fc" id="L102">            errori.put(&quot;comuneCodice&quot;, ValidazioneInvio.ERRORE_COMUNE);</span>
         }
-<span class="fc bfc" id="L102" title="All 2 branches covered.">        if (!errori.isEmpty()) {</span>
-<span class="fc" id="L103">            throw new DatiRichiestaNonValidiException(errori);</span>
-        }
-
-<span class="fc bfc" id="L106" title="All 2 branches covered.">        if (!selezioneMisure.bloccaMisuraAttiva(normalizzati.misuraId())) {</span>
-<span class="fc" id="L107">            return recuperaRitentoConcorrente(attore.accountId(), riferimentoInvio, normalizzati)</span>
-<span class="fc" id="L108">                    .orElseThrow(() -&gt; new DatiRichiestaNonValidiException(Map.of(&quot;misuraId&quot;, ERRORE_MISURA)));</span>
+<span class="fc bfc" id="L104" title="All 2 branches covered.">        if (!errori.isEmpty()) {</span>
+<span class="fc" id="L105">            throw new DatiRichiestaNonValidiException(errori);</span>
         }
 
-<span class="fc" id="L111">        var nuova = RichiestaDiMisura.inviata(attore.accountId(), normalizzati, clock.instant(), riferimentoInvio);</span>
-<span class="fc" id="L112">        return confermaInvio(repository.registra(nuova), normalizzati);</span>
+<span class="fc bfc" id="L108" title="All 2 branches covered.">        if (!selezioneMisure.bloccaMisuraAttiva(normalizzati.misuraId())) {</span>
+<span class="fc" id="L109">            return recuperaRitentoConcorrente(attore.accountId(), riferimentoInvio, normalizzati)</span>
+<span class="fc" id="L110">                    .orElseThrow(() -&gt; new DatiRichiestaNonValidiException(</span>
+<span class="fc" id="L111">                            Map.of(&quot;misuraId&quot;, ValidazioneInvio.ERRORE_MISURA)));</span>
+        }
+
+<span class="fc" id="L114">        var nuova = RichiestaDiMisura.inviata(attore.accountId(), normalizzati, clock.instant(), riferimentoInvio);</span>
+<span class="fc" id="L115">        return confermaInvio(repository.registra(nuova), normalizzati);</span>
     }
 
     private Optional&lt;RichiestaSintesi&gt; recuperaRitentoConcorrente(
             UUID accountId, UUID riferimentoInvio, DatiInvio normalizzati) {
-<span class="fc bfc" id="L117" title="All 2 branches covered.">        if (riferimentoInvio == null) {</span>
-<span class="fc" id="L118">            return Optional.empty();</span>
+<span class="fc bfc" id="L120" title="All 2 branches covered.">        if (riferimentoInvio == null) {</span>
+<span class="fc" id="L121">            return Optional.empty();</span>
         }
         // Un invio concorrente può avere concluso prima della disattivazione o del lock.
-<span class="fc" id="L121">        return repository.cercaPerInvio(accountId, riferimentoInvio)</span>
-<span class="fc" id="L122">                .map(concorrente -&gt; confermaInvio(concorrente, normalizzati));</span>
+<span class="fc" id="L124">        return repository.cercaPerInvio(accountId, riferimentoInvio)</span>
+<span class="fc" id="L125">                .map(concorrente -&gt; confermaInvio(concorrente, normalizzati));</span>
     }
 
     private RichiestaSintesi confermaInvio(RichiestaDiMisura richiesta, DatiInvio dati) {
-<span class="fc bfc" id="L126" title="All 2 branches covered.">        if (!richiesta.stessoInvio(dati)) {</span>
-<span class="fc" id="L127">            throw new ConflittoRichiestaException(&quot;Il riferimento di invio è già associato a dati diversi&quot;);</span>
+<span class="fc bfc" id="L129" title="All 2 branches covered.">        if (!richiesta.stessoInvio(dati)) {</span>
+<span class="fc" id="L130">            throw new ConflittoRichiestaException(&quot;Il riferimento di invio è già associato a dati diversi&quot;);</span>
         }
-<span class="fc" id="L129">        return sintesi(richiesta, new HashMap&lt;&gt;());</span>
+<span class="fc" id="L132">        return proiezioni.sintesi(richiesta);</span>
     }
 
     @Override
     public List&lt;RichiestaSintesi&gt; elencoRichiesteOpt(IdentitaAutenticata attore) {
-<span class="fc" id="L134">        richiediRuolo(attore, RuoloUtente.OPT);</span>
-<span class="fc" id="L135">        return sintesi(repository.cercaPerTitolare(attore.accountId()));</span>
+<span class="fc" id="L137">        RegoleAccessoRichiesta.verificaOpt(attore);</span>
+<span class="fc" id="L138">        return proiezioni.sintesi(repository.cercaPerTitolare(attore.accountId()));</span>
     }
 
     @Override
     public List&lt;RichiestaSintesi&gt; codaBanco(IdentitaAutenticata attore) {
-<span class="fc" id="L140">        richiediRuolo(attore, RuoloUtente.BANCO);</span>
-<span class="fc" id="L141">        return sintesi(repository.codaBanco());</span>
+<span class="fc" id="L143">        RegoleAccessoRichiesta.verificaBanco(attore);</span>
+<span class="fc" id="L144">        return proiezioni.sintesi(repository.codaBanco());</span>
     }
 
     @Override
     public List&lt;VoceCodaBanco&gt; codaBancoConRiferimenti(IdentitaAutenticata attore) {
-<span class="fc" id="L146">        richiediRuolo(attore, RuoloUtente.BANCO);</span>
-<span class="fc" id="L147">        List&lt;RichiestaDiMisura&gt; coda = repository.codaBanco();</span>
-<span class="fc" id="L148">        Map&lt;Long, String&gt; nomiMisure = nomiMisure(coda);</span>
-<span class="fc" id="L149">        return coda.stream()</span>
-<span class="fc" id="L150">                .map(r -&gt; new VoceCodaBanco(sintesi(r, nomiMisure), r.titolareId(), r.comuneCodice()))</span>
-<span class="fc" id="L151">                .toList();</span>
+<span class="fc" id="L149">        RegoleAccessoRichiesta.verificaBanco(attore);</span>
+<span class="fc" id="L150">        return proiezioni.vociCoda(repository.codaBanco());</span>
     }
 
     @Override
     public RichiestaDettaglio consultaRichiesta(IdentitaAutenticata attore, UUID richiestaId) {
-<span class="fc" id="L156">        richiediIdentita(attore);</span>
-<span class="pc bpc" id="L157" title="1 of 2 branches missed.">        if (richiestaId == null) {</span>
-<span class="nc" id="L158">            throw new DatiRichiestaNonValidiException(Map.of(&quot;richiestaId&quot;, &quot;Identificativo obbligatorio&quot;));</span>
+<span class="fc" id="L155">        RegoleAccessoRichiesta.verificaIdentita(attore);</span>
+<span class="pc bpc" id="L156" title="1 of 2 branches missed.">        if (richiestaId == null) {</span>
+<span class="nc" id="L157">            throw new DatiRichiestaNonValidiException(Map.of(&quot;richiestaId&quot;, &quot;Identificativo obbligatorio&quot;));</span>
         }
-<span class="fc" id="L160">        var richiesta = repository.cercaPerId(richiestaId)</span>
-<span class="fc" id="L161">                .orElseThrow(() -&gt; new RisorsaRichiesteNonTrovataException());</span>
-<span class="fc" id="L162">        ControlloAccesso.richiedi(consultabile(attore, richiesta), &quot;Accesso alla richiesta non consentito&quot;);</span>
-<span class="fc" id="L163">        return dettaglio(attore, richiesta, new HashMap&lt;&gt;());</span>
+<span class="fc" id="L159">        var richiesta = repository.cercaPerId(richiestaId)</span>
+<span class="fc" id="L160">                .orElseThrow(() -&gt; new RisorsaRichiesteNonTrovataException());</span>
+<span class="fc" id="L161">        RegoleAccessoRichiesta.verificaConsultazione(attore, richiesta.soggetti());</span>
+<span class="fc" id="L162">        return proiezioni.dettaglio(attore, richiesta);</span>
     }
-
-    /** Limite di pratiche per consultazione in blocco, pari al massimo di avvisi mostrati insieme. */
-    static final int MASSIMO_CONSULTAZIONE_IN_BLOCCO = 200;
 
     @Override
     public List&lt;RichiestaDettaglio&gt; consultaRichieste(IdentitaAutenticata attore, Collection&lt;UUID&gt; richiestaIds) {
-<span class="fc" id="L171">        richiediIdentita(attore);</span>
-<span class="pc bpc" id="L172" title="1 of 2 branches missed.">        List&lt;UUID&gt; ordinati = richiestaIds == null ? List.of()</span>
-<span class="fc" id="L173">                : richiestaIds.stream().filter(Objects::nonNull).distinct().toList();</span>
-<span class="pc bpc" id="L174" title="1 of 2 branches missed.">        if (ordinati.size() &gt; MASSIMO_CONSULTAZIONE_IN_BLOCCO) {</span>
-<span class="nc" id="L175">            throw new DatiRichiestaNonValidiException(Map.of(&quot;ids&quot;, &quot;Troppe richieste in una sola consultazione&quot;));</span>
+<span class="fc" id="L167">        RegoleAccessoRichiesta.verificaIdentita(attore);</span>
+<span class="fc" id="L168">        List&lt;UUID&gt; ordinati = ConsultazioneInBlocco.identificativi(richiestaIds,</span>
+                &quot;Troppe richieste in una sola consultazione&quot;);
+<span class="pc bpc" id="L170" title="1 of 2 branches missed.">        if (ordinati.isEmpty()) {</span>
+<span class="nc" id="L171">            return List.of();</span>
         }
-<span class="pc bpc" id="L177" title="1 of 2 branches missed.">        if (ordinati.isEmpty()) {</span>
-<span class="nc" id="L178">            return List.of();</span>
-        }
-<span class="fc" id="L180">        Map&lt;UUID, RichiestaDiMisura&gt; trovate = new HashMap&lt;&gt;();</span>
-<span class="fc" id="L181">        repository.cercaPerIds(ordinati).forEach(r -&gt; trovate.put(r.id(), r));</span>
-<span class="fc" id="L182">        List&lt;RichiestaDiMisura&gt; consultabili = ordinati.stream().map(trovate::get)</span>
-<span class="pc bpc" id="L183" title="1 of 4 branches missed.">                .filter(r -&gt; r != null &amp;&amp; consultabile(attore, r)).toList();</span>
-<span class="fc" id="L184">        Map&lt;Long, String&gt; nomiMisure = nomiMisure(consultabili);</span>
-<span class="fc" id="L185">        return consultabili.stream().map(r -&gt; dettaglio(attore, r, nomiMisure)).toList();</span>
+<span class="fc" id="L173">        List&lt;RichiestaDiMisura&gt; consultabili = ConsultazioneInBlocco.nellOrdine(ordinati,</span>
+<span class="fc" id="L174">                repository.cercaPerIds(ordinati), RichiestaDiMisura::id,</span>
+<span class="fc" id="L175">                r -&gt; RegoleAccessoRichiesta.puoConsultare(attore, r.soggetti()));</span>
+<span class="fc" id="L176">        return proiezioni.dettagli(attore, consultabili);</span>
     }
-
-    private static boolean consultabile(IdentitaAutenticata attore, RichiestaDiMisura richiesta) {
-<span class="fc bfc" id="L189" title="All 2 branches covered.">        boolean banco = attore.ruolo() == RuoloUtente.BANCO;</span>
-<span class="fc bfc" id="L190" title="All 2 branches covered.">        boolean titolare = attore.ruolo() == RuoloUtente.OPT</span>
-<span class="fc bfc" id="L191" title="All 2 branches covered.">                &amp;&amp; attore.accountId().equals(richiesta.titolareId());</span>
-<span class="fc bfc" id="L192" title="All 4 branches covered.">        boolean assegnato = (attore.ruolo() == RuoloUtente.OPT || attore.ruolo() == RuoloUtente.OPERATORE)</span>
-<span class="fc bfc" id="L193" title="All 2 branches covered.">                &amp;&amp; attore.accountId().equals(richiesta.erogatoreId());</span>
-<span class="fc bfc" id="L194" title="All 6 branches covered.">        return banco || titolare || assegnato;</span>
-    }
-
-    private RichiestaDettaglio dettaglio(IdentitaAutenticata attore, RichiestaDiMisura richiesta,
-            Map&lt;Long, String&gt; nomiMisure) {
-<span class="fc bfc" id="L199" title="All 2 branches covered.">        boolean riservati = attore.ruolo() == RuoloUtente.BANCO</span>
-<span class="fc bfc" id="L200" title="All 4 branches covered.">                || (attore.ruolo() == RuoloUtente.OPT &amp;&amp; attore.accountId().equals(richiesta.titolareId()));</span>
-<span class="fc" id="L201">        return new RichiestaDettaglio(sintesi(richiesta, nomiMisure),</span>
-<span class="fc bfc" id="L202" title="All 2 branches covered.">                riservati ? richiesta.titolareId() : null,</span>
-<span class="fc" id="L203">                richiesta.tipoDestinatario(), richiesta.comuneCodice(),</span>
-<span class="fc bfc" id="L204" title="All 2 branches covered.">                riservati ? richiesta.description() : null,</span>
-<span class="fc" id="L205">                richiesta.erogatoreId(), richiesta.accordo(),</span>
-<span class="fc bfc" id="L206" title="All 2 branches covered.">                riservati ? richiesta.motivoAnnullamento() : null, richiesta.statoPrimaAnnullamento(), null);</span>
-    }
-
-    private List&lt;RichiestaSintesi&gt; sintesi(List&lt;RichiestaDiMisura&gt; richieste) {
-<span class="fc" id="L210">        Map&lt;Long, String&gt; nomiMisure = nomiMisure(richieste);</span>
-<span class="fc" id="L211">        return richieste.stream().map(r -&gt; sintesi(r, nomiMisure)).toList();</span>
-    }
-
-    /** Legge in blocco i nomi delle misure citate, invece di una lettura per ogni misura distinta. */
-    private Map&lt;Long, String&gt; nomiMisure(List&lt;RichiestaDiMisura&gt; richieste) {
-<span class="fc" id="L216">        Map&lt;Long, String&gt; nomi = new HashMap&lt;&gt;();</span>
-<span class="fc" id="L217">        catalogo.cercaMisure(richieste.stream().map(RichiestaDiMisura::misuraId).toList())</span>
-<span class="fc" id="L218">                .forEach((id, misura) -&gt; nomi.put(id, misura.dati().nome()));</span>
-<span class="fc" id="L219">        return nomi;</span>
-    }
-
-    private RichiestaSintesi sintesi(RichiestaDiMisura richiesta, Map&lt;Long, String&gt; nomiMisure) {
-<span class="fc" id="L223">        String nomeMisura = nomiMisure.computeIfAbsent(richiesta.misuraId(), id -&gt; catalogo.cercaMisura(id)</span>
-<span class="pc" id="L224">                .orElseThrow(() -&gt; new IllegalStateException(&quot;Riferimento di catalogo non disponibile&quot;))</span>
-<span class="fc" id="L225">                .dati().nome());</span>
-<span class="fc" id="L226">        return new RichiestaSintesi(richiesta.id(), richiesta.inviataIl(), richiesta.misuraId(),</span>
-<span class="fc" id="L227">                nomeMisura, richiesta.stato());</span>
-    }
-
-    private static DatiInvio validaENormalizza(DatiInvio dati) {
-<span class="fc" id="L231">        Map&lt;String, String&gt; errori = new LinkedHashMap&lt;&gt;();</span>
-<span class="fc bfc" id="L232" title="All 4 branches covered.">        if (dati == null || dati.misuraId() &lt;= 0) {</span>
-<span class="fc" id="L233">            errori.put(&quot;misuraId&quot;, ERRORE_MISURA);</span>
-        }
-<span class="fc bfc" id="L235" title="All 4 branches covered.">        if (dati == null || dati.tipoDestinatario() == null) {</span>
-<span class="fc" id="L236">            errori.put(&quot;tipoDestinatario&quot;, &quot;Seleziona PERSONA o NUCLEO&quot;);</span>
-        }
-<span class="fc bfc" id="L238" title="All 4 branches covered.">        String comune = dati == null || dati.comuneCodice() == null ? &quot;&quot; : dati.comuneCodice().strip();</span>
-<span class="fc bfc" id="L239" title="All 4 branches covered.">        if (comune.isEmpty() || comune.length() &gt; 50</span>
-<span class="fc bfc" id="L240" title="All 2 branches covered.">                || comune.codePoints().anyMatch(Character::isISOControl)) {</span>
-<span class="fc" id="L241">            errori.put(&quot;comuneCodice&quot;, &quot;Seleziona un comune del catalogo&quot;);</span>
-        }
-<span class="fc bfc" id="L243" title="All 4 branches covered.">        String descrizione = dati == null || dati.description() == null ? null : dati.description().strip();</span>
-<span class="fc bfc" id="L244" title="All 4 branches covered.">        if (descrizione != null &amp;&amp; (descrizione.length() &gt; 1000 || descrizione.codePoints()</span>
-<span class="fc bfc" id="L245" title="All 10 branches covered.">                .anyMatch(c -&gt; Character.isISOControl(c) &amp;&amp; c != '\n' &amp;&amp; c != '\r' &amp;&amp; c != '\t'))) {</span>
-<span class="fc" id="L246">            errori.put(&quot;description&quot;, &quot;Usa testo semplice, fino a 1000 caratteri, senza identificativi degli assistiti&quot;);</span>
-        }
-<span class="fc bfc" id="L248" title="All 2 branches covered.">        if (!errori.isEmpty()) {</span>
-<span class="fc" id="L249">            throw new DatiRichiestaNonValidiException(errori);</span>
-        }
-<span class="fc" id="L251">        return new DatiInvio(dati.misuraId(), dati.tipoDestinatario(), comune,</span>
-<span class="fc bfc" id="L252" title="All 4 branches covered.">                descrizione == null || descrizione.isEmpty() ? null : descrizione);</span>
-    }
-
-    private static void richiediRuolo(IdentitaAutenticata attore, RuoloUtente ruolo) {
-<span class="fc" id="L256">        richiediIdentita(attore);</span>
-<span class="fc bfc" id="L257" title="All 2 branches covered.">        ControlloAccesso.richiedi(attore.ruolo() == ruolo, &quot;Ruolo non autorizzato per questa operazione&quot;);</span>
-<span class="fc" id="L258">    }</span>
-
-    private static void richiediIdentita(IdentitaAutenticata attore) {
-<span class="fc bfc" id="L261" title="All 6 branches covered.">        ControlloAccesso.richiedi(attore != null &amp;&amp; attore.accountId() != null &amp;&amp; attore.ruolo() != null,</span>
-                &quot;Identità verificata obbligatoria&quot;);
-<span class="fc" id="L263">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

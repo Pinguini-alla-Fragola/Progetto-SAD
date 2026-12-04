@@ -72,7 +72,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#cercaPerIds(java.util.Collection)" tabindex="0">cercaPerIds(Collection)</a></li>
 <li><a href="#esiste(java.util.UUID)" tabindex="0">esiste(UUID)</a></li>
 <li><a href="#cercaPerAggiornamento(java.util.UUID)" tabindex="0">cercaPerAggiornamento(UUID)</a></li>
-<li><a href="#aggiorna(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura)" tabindex="0">aggiorna(RichiestaDiMisura)</a></li>
+<li><a href="#aggiorna(it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta,it.unina.picus.richieste.interno.dominio.RichiestaDiMisura)" tabindex="0">aggiorna(RichiesteApi.StatoRichiesta, RichiestaDiMisura)</a></li>
 <li><a href="#carichiConfermati(java.time.Instant)" tabindex="0">carichiConfermati(Instant)</a></li>
 <li><a href="#cercaPerInvio(java.util.UUID,java.util.UUID)" tabindex="0">cercaPerInvio(UUID, UUID)</a></li>
 <li><a href="#cercaPerTitolare(java.util.UUID)" tabindex="0">cercaPerTitolare(UUID)</a></li>
@@ -129,10 +129,12 @@ implements <a href="../dominio/RichiestaRepository.html" title="interface in it.
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#aggiorna(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura)" class="member-name-link">aggiorna</a><wbr>(<a href="../dominio/RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a>&nbsp;richiesta)</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#aggiorna(it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta,it.unina.picus.richieste.interno.dominio.RichiestaDiMisura)" class="member-name-link">aggiorna</a><wbr>(<a href="../../api/RichiesteApi.StatoRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.StatoRichiesta</a>&nbsp;statoAtteso,
+ <a href="../dominio/RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a>&nbsp;richiesta)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Salva la transizione della pratica già bloccata nella stessa transazione.</div>
+<div class="block">Salva la transizione della pratica già bloccata nella stessa transazione, solo se lo stato
+salvato è ancora quello da cui la transizione è partita.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&gt;</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#carichiConfermati(java.time.Instant)" class="member-name-link">carichiConfermati</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;da)</code></div>
@@ -309,15 +311,22 @@ all'erogatore indicato, ordinate per id per prevenire deadlock.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="aggiorna(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura)">
+<section class="detail" id="aggiorna(it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta,it.unina.picus.richieste.interno.dominio.RichiestaDiMisura)">
 <h3>aggiorna</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">aggiorna</span><wbr><span class="parameters">(<a href="../dominio/RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a>&nbsp;richiesta)</span></div>
-<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../dominio/RichiestaRepository.html#aggiorna(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura)">RichiestaRepository</a></code></span></div>
-<div class="block">Salva la transizione della pratica già bloccata nella stessa transazione.</div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">aggiorna</span><wbr><span class="parameters">(<a href="../../api/RichiesteApi.StatoRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.StatoRichiesta</a>&nbsp;statoAtteso,
+ <a href="../dominio/RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a>&nbsp;richiesta)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../dominio/RichiestaRepository.html#aggiorna(it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta,it.unina.picus.richieste.interno.dominio.RichiestaDiMisura)">RichiestaRepository</a></code></span></div>
+<div class="block">Salva la transizione della pratica già bloccata nella stessa transazione, solo se lo stato
+salvato è ancora quello da cui la transizione è partita.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
-<dd><code><a href="../dominio/RichiestaRepository.html#aggiorna(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura)">aggiorna</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/RichiestaRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">RichiestaRepository</a></code></dd>
+<dd><code><a href="../dominio/RichiestaRepository.html#aggiorna(it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta,it.unina.picus.richieste.interno.dominio.RichiestaDiMisura)">aggiorna</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/RichiestaRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">RichiestaRepository</a></code></dd>
+<dt>Parameters:</dt>
+<dd><code>statoAtteso</code> - stato della pratica letta prima della transizione</dd>
+<dd><code>richiesta</code> - pratica dopo la transizione</dd>
+<dt>Returns:</dt>
+<dd><code>false</code> se lo stato salvato non è <code>statoAtteso</code>: in quel caso nulla cambia</dd>
 </dl>
 </div>
 </section>

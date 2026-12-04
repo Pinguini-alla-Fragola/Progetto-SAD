@@ -72,10 +72,6 @@ loadScripts(document, 'script');</script>
 </div>
 <section class="class-description" id="class-description">
 <dl class="notes">
-<dt>All Known Subinterfaces:</dt>
-<dd><code><a href="RichiesteApi.html" title="interface in it.unina.picus.richieste.api">RichiesteApi</a></code></dd>
-</dl>
-<dl class="notes">
 <dt>All Known Implementing Classes:</dt>
 <dd><code><a href="../interno/applicazione/ServizioAnnullamentoRevocaErogatore.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioAnnullamentoRevocaErogatore</a></code></dd>
 </dl>
@@ -131,9 +127,10 @@ nella transazione corrente del chiamante.</div>
 revoca come motivo e avvisa i soggetti coinvolti (Banco, OPT titolare ed erogatore assegnato)
 nella transazione corrente del chiamante.
 
-<p><strong>Prerequisiti:</strong> richiede obbligatoriamente una transazione attiva aperta dal
-modulo chiamante (<code>Propagation.MANDATORY</code>) all'interno del flusso che porta l'account
-dell'erogatore nello stato revocato; invocato senza transazione esterna solleva
+<p><strong>Prerequisiti:</strong> richiede una transazione attiva (<code>Propagation.MANDATORY</code>).
+Il modulo richieste registra l'erogatore nella transazione in cui Utenze pubblica
+<a href="../../utenze/api/UtenzaRevocata.html" title="class in it.unina.picus.utenze.api"><code>UtenzaRevocata</code></a> e la invoca dopo il commit della revoca, in una
+transazione nuova, riprovando finché l'annullamento non riesce; invocato senza transazione solleva
 <code>IllegalTransactionStateException</code>.</p></div>
 <dl class="notes">
 <dt>Parameters:</dt>

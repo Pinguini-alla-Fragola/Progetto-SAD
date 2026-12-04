@@ -81,16 +81,16 @@ final class CodaRichiesteAnonime {
     /** Alla chiusura dell'applicazione lascia finire il lavoro già accodato, per poco tempo. */
     void chiudi() {
 <span class="pc bpc" id="L83" title="1 of 2 branches missed.">        if (esecutore instanceof ExecutorService servizio) {</span>
-<span class="nc" id="L84">            servizio.shutdown();</span>
+<span class="fc" id="L84">            servizio.shutdown();</span>
             try {
-<span class="nc bnc" id="L86" title="All 2 branches missed.">                if (!servizio.awaitTermination(ATTESA_CHIUSURA_SECONDI, TimeUnit.SECONDS)) {</span>
+<span class="pc bpc" id="L86" title="1 of 2 branches missed.">                if (!servizio.awaitTermination(ATTESA_CHIUSURA_SECONDI, TimeUnit.SECONDS)) {</span>
 <span class="nc" id="L87">                    servizio.shutdownNow();</span>
                 }
 <span class="nc" id="L89">            } catch (InterruptedException e) {</span>
 <span class="nc" id="L90">                servizio.shutdownNow();</span>
 <span class="nc" id="L91">                Thread.currentThread().interrupt();</span>
-<span class="nc" id="L92">            }</span>
+<span class="fc" id="L92">            }</span>
         }
-<span class="nc" id="L94">    }</span>
+<span class="fc" id="L94">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

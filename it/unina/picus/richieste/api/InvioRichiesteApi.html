@@ -78,10 +78,6 @@ loadScripts(document, 'script');</script>
 </div>
 <section class="class-description" id="class-description">
 <dl class="notes">
-<dt>All Known Subinterfaces:</dt>
-<dd><code><a href="RichiesteApi.html" title="interface in it.unina.picus.richieste.api">RichiesteApi</a></code></dd>
-</dl>
-<dl class="notes">
 <dt>All Known Implementing Classes:</dt>
 <dd><code><a href="../interno/applicazione/ServizioInvioRichieste.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioInvioRichieste</a></code></dd>
 </dl>
@@ -89,7 +85,7 @@ loadScripts(document, 'script');</script>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="modifiers">public interface </span><span class="element-name type-name-label">InvioRichiesteApi</span></div>
 <div class="block">Capacità di invio e consultazione della richiesta, indipendente dai comandi di coordinamento.
-Le operazioni rispettano i contratti omonimi di <a href="RichiesteApi.html" title="interface in it.unina.picus.richieste.api"><code>RichiesteApi</code></a>.</div>
+I tipi scambiati sono in <a href="RichiesteApi.html" title="class in it.unina.picus.richieste.api"><code>RichiesteApi</code></a>.</div>
 </div>
 </section>
 <section class="summary">
@@ -125,7 +121,7 @@ Le operazioni rispettano i contratti omonimi di <a href="RichiesteApi.html" titl
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="RichiesteApi.RichiestaSintesi.html" title="class in it.unina.picus.richieste.api">RichiesteApi.RichiestaSintesi</a>&gt;</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#codaBanco(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" class="member-name-link">codaBanco</a><wbr>(<a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
-<div class="block">Elenca le richieste aperte in ordine cronologico di arrivo.</div>
+<div class="block">Elenca le richieste aperte in ordine cronologico di invio.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="InvioRichiesteApi.VoceCodaBanco.html" title="class in it.unina.picus.richieste.api">InvioRichiesteApi.VoceCodaBanco</a>&gt;</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#codaBancoConRiferimenti(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" class="member-name-link">codaBancoConRiferimenti</a><wbr>(<a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore)</code></div>
@@ -137,7 +133,8 @@ consultazione invece che con un dettaglio per riga.</div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#consultaRichiesta(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)" class="member-name-link">consultaRichiesta</a><wbr>(<a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
-<div class="block">Consulta la pratica senza transizioni, filtrando i dati per il richiedente.</div>
+<div class="block">Consulta la pratica con i soli dati visibili al Banco, alla OPT titolare o all'erogatore
+assegnato.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="RichiesteApi.RichiestaDettaglio.html" title="class in it.unina.picus.richieste.api">RichiesteApi.RichiestaDettaglio</a>&gt;</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#consultaRichieste(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.Collection)" class="member-name-link">consultaRichieste</a><wbr>(<a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
@@ -149,14 +146,14 @@ consultazione invece che con un dettaglio per riga.</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="RichiesteApi.RichiestaSintesi.html" title="class in it.unina.picus.richieste.api">RichiesteApi.RichiestaSintesi</a>&gt;</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#elencoRichiesteOpt(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" class="member-name-link">elencoRichiesteOpt</a><wbr>(<a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
-<div class="block">Elenca le sole richieste della OPT titolare.</div>
+<div class="block">Elenca le richieste inviate dalla OPT autenticata.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="RichiesteApi.RichiestaSintesi.html" title="class in it.unina.picus.richieste.api">RichiesteApi.RichiestaSintesi</a></code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#invia(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.richieste.api.RichiesteApi.DatiInvio,java.util.UUID)" class="member-name-link">invia</a><wbr>(<a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
  <a href="RichiesteApi.DatiInvio.html" title="class in it.unina.picus.richieste.api">RichiesteApi.DatiInvio</a>&nbsp;dati,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;riferimentoInvio)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
-<div class="block">Registra l'invio valido in Creata o riconosce un ritento della stessa OPT.</div>
+<div class="block">Registra una richiesta della OPT autenticata.</div>
 </div>
 </div>
 </div>
@@ -179,24 +176,27 @@ consultazione invece che con un dettaglio per riga.</div>
 <div class="member-signature"><span class="return-type"><a href="RichiesteApi.RichiestaSintesi.html" title="class in it.unina.picus.richieste.api">RichiesteApi.RichiestaSintesi</a></span>&nbsp;<span class="element-name">invia</span><wbr><span class="parameters">(<a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
  <a href="RichiesteApi.DatiInvio.html" title="class in it.unina.picus.richieste.api">RichiesteApi.DatiInvio</a>&nbsp;dati,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;riferimentoInvio)</span></div>
-<div class="block">Registra l'invio valido in Creata o riconosce un ritento della stessa OPT.</div>
+<div class="block">Registra una richiesta della OPT autenticata. Il modulo attribuisce ID, data, titolare
+e stato iniziale <a href="RichiesteApi.StatoRichiesta.html#CREATA"><code>RichiesteApi.StatoRichiesta.CREATA</code></a>. Un ritento dello stesso invio della stessa OPT
+con uguale riferimento e dati restituisce la richiesta già registrata.
+
+<p>Il supporto di <code>personeNucleo</code> è previsto da BE-06 (#256). L'implementazione
+attuale ignora il conteggio. BE-06 lo renderà facoltativo per un nucleo e lo includerà
+nel confronto dei ritenti. Un valore inferiore a 1 o un valore fornito per una persona
+saranno respinti con <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/IllegalArgumentException.html" title="class or interface in java.lang" class="external-link"><code>IllegalArgumentException</code></a>.</p></div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>attore</code> - identità verificata della OPT richiedente</dd>
-<dd><code>dati</code> - dati ammessi del modulo</dd>
-<dd><code>riferimentoInvio</code> - UUID dell'invio logico, oppure null</dd>
+<dd><code>dati</code> - misura, destinatario, comune ed eventuale descrizione</dd>
+<dd><code>riferimentoInvio</code> - identificativo del tentativo logico, oppure <code>null</code>
+                       se il chiamante non richiede il riconoscimento dei ritenti</dd>
 <dt>Returns:</dt>
-<dd>sintesi della richiesta nuova o già registrata</dd>
+<dd>richiesta presente negli elenchi della OPT e del Banco</dd>
 <dt>Throws:</dt>
-<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/SecurityException.html" title="class or interface in java.lang" class="external-link">SecurityException</a></code> - se l'attore non è una OPT</dd>
-<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/IllegalArgumentException.html" title="class or interface in java.lang" class="external-link">IllegalArgumentException</a></code> - se i dati non sono validi</dd>
-<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/IllegalStateException.html" title="class or interface in java.lang" class="external-link">IllegalStateException</a></code> - se il riferimento è associato a dati diversi</dd>
-<dt>See Also:</dt>
-<dd>
-<ul class="tag-list-long">
-<li><a href="RichiesteApi.html#invia(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.richieste.api.RichiesteApi.DatiInvio,java.util.UUID)"><code>RichiesteApi.invia(IdentitaAutenticata, DatiInvio, UUID)</code></a></li>
-</ul>
-</dd>
+<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/SecurityException.html" title="class or interface in java.lang" class="external-link">SecurityException</a></code> - se l'attore non è una OPT autorizzata</dd>
+<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/IllegalArgumentException.html" title="class or interface in java.lang" class="external-link">IllegalArgumentException</a></code> - se i dati sono incompleti, la misura non è richiedibile
+                                 o il comune è sconosciuto</dd>
+<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/IllegalStateException.html" title="class or interface in java.lang" class="external-link">IllegalStateException</a></code> - se il riferimento di invio della OPT è già associato a dati diversi</dd>
 </dl>
 </div>
 </section>
@@ -206,20 +206,14 @@ consultazione invece che con un dettaglio per riga.</div>
 <h3>elencoRichiesteOpt</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="RichiesteApi.RichiestaSintesi.html" title="class in it.unina.picus.richieste.api">RichiesteApi.RichiestaSintesi</a>&gt;</span>&nbsp;<span class="element-name">elencoRichiesteOpt</span><wbr><span class="parameters">(<a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore)</span></div>
-<div class="block">Elenca le sole richieste della OPT titolare.</div>
+<div class="block">Elenca le richieste inviate dalla OPT autenticata.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
-<dd><code>attore</code> - identità verificata della OPT</dd>
+<dd><code>attore</code> - identità verificata della OPT titolare</dd>
 <dt>Returns:</dt>
-<dd>sintesi ordinate per invio, eventualmente nessuna</dd>
+<dd>richieste proprie, eventualmente nessuna</dd>
 <dt>Throws:</dt>
-<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/SecurityException.html" title="class or interface in java.lang" class="external-link">SecurityException</a></code> - se l'attore non è una OPT</dd>
-<dt>See Also:</dt>
-<dd>
-<ul class="tag-list-long">
-<li><a href="RichiesteApi.html#elencoRichiesteOpt(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)"><code>RichiesteApi.elencoRichiesteOpt(IdentitaAutenticata)</code></a></li>
-</ul>
-</dd>
+<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/SecurityException.html" title="class or interface in java.lang" class="external-link">SecurityException</a></code> - se l'attore non è una OPT autorizzata</dd>
 </dl>
 </div>
 </section>
@@ -229,20 +223,14 @@ consultazione invece che con un dettaglio per riga.</div>
 <h3>codaBanco</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="RichiesteApi.RichiestaSintesi.html" title="class in it.unina.picus.richieste.api">RichiesteApi.RichiestaSintesi</a>&gt;</span>&nbsp;<span class="element-name">codaBanco</span><wbr><span class="parameters">(<a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore)</span></div>
-<div class="block">Elenca le richieste aperte in ordine cronologico di arrivo.</div>
+<div class="block">Elenca le richieste aperte in ordine cronologico di invio.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
-<dd><code>attore</code> - identità verificata del Banco</dd>
+<dd><code>attore</code> - identità verificata del Banco di coordinamento</dd>
 <dt>Returns:</dt>
-<dd>richieste Creata, Presa in carico e In programmazione</dd>
+<dd>coda con richieste Creata, Presa in carico e In programmazione</dd>
 <dt>Throws:</dt>
 <dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/SecurityException.html" title="class or interface in java.lang" class="external-link">SecurityException</a></code> - se l'attore non è il Banco</dd>
-<dt>See Also:</dt>
-<dd>
-<ul class="tag-list-long">
-<li><a href="RichiesteApi.html#codaBanco(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)"><code>RichiesteApi.codaBanco(IdentitaAutenticata)</code></a></li>
-</ul>
-</dd>
 </dl>
 </div>
 </section>
@@ -271,22 +259,20 @@ consultazione invece che con un dettaglio per riga.</div>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="return-type"><a href="RichiesteApi.RichiestaDettaglio.html" title="class in it.unina.picus.richieste.api">RichiesteApi.RichiestaDettaglio</a></span>&nbsp;<span class="element-name">consultaRichiesta</span><wbr><span class="parameters">(<a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId)</span></div>
-<div class="block">Consulta la pratica senza transizioni, filtrando i dati per il richiedente.</div>
+<div class="block">Consulta la pratica con i soli dati visibili al Banco, alla OPT titolare o all'erogatore
+assegnato. Una consultazione conserva lo stato corrente.
+
+<p>L'implementazione attuale restituisce <code>null</code> come conteggio del nucleo.
+BE-06 (#256) renderà il conteggio, quando registrato, visibile al Banco e alla OPT titolare.</p></div>
 <dl class="notes">
 <dt>Parameters:</dt>
-<dd><code>attore</code> - identità verificata di titolare, Banco o assegnatario</dd>
+<dd><code>attore</code> - identità verificata del richiedente</dd>
 <dd><code>richiestaId</code> - identificativo della pratica</dd>
 <dt>Returns:</dt>
-<dd>dettaglio con i soli dati autorizzati</dd>
+<dd>dettaglio filtrato per il richiedente</dd>
 <dt>Throws:</dt>
-<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/SecurityException.html" title="class or interface in java.lang" class="external-link">SecurityException</a></code> - se l'attore non è autorizzato sulla pratica</dd>
+<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/SecurityException.html" title="class or interface in java.lang" class="external-link">SecurityException</a></code> - se l'attore non ha accesso alla pratica</dd>
 <dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/NoSuchElementException.html" title="class or interface in java.util" class="external-link">NoSuchElementException</a></code> - se la pratica non esiste</dd>
-<dt>See Also:</dt>
-<dd>
-<ul class="tag-list-long">
-<li><a href="RichiesteApi.html#consultaRichiesta(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)"><code>RichiesteApi.consultaRichiesta(IdentitaAutenticata, UUID)</code></a></li>
-</ul>
-</dd>
 </dl>
 </div>
 </section>

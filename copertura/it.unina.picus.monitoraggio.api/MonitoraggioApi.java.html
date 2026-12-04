@@ -96,8 +96,8 @@ public interface MonitoraggioApi extends SchedeOperatoreApi {
          * @throws IllegalArgumentException se l'anno non è positivo o il trimestre è fuori intervallo
          */
 <span class="fc" id="L98">        public Trimestre {</span>
-<span class="fc bfc" id="L99" title="All 6 branches covered.">            if (anno &lt; 1 || numero &lt; 1 || numero &gt; 4) {</span>
-<span class="fc" id="L100">                throw new IllegalArgumentException(&quot;Anno o trimestre non valido&quot;);</span>
+<span class="pc bpc" id="L99" title="3 of 6 branches missed.">            if (anno &lt; 1 || numero &lt; 1 || numero &gt; 4) {</span>
+<span class="nc" id="L100">                throw new IllegalArgumentException(&quot;Anno o trimestre non valido&quot;);</span>
             }
 <span class="fc" id="L102">        }</span>
     }

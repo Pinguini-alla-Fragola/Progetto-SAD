@@ -74,7 +74,6 @@ loadScripts(document, 'script');</script>
 <li><a href="#valueOf(java.lang.String)" tabindex="0">valueOf(String)</a></li>
 <li><a href="#tipoMime()" tabindex="0">tipoMime()</a></li>
 <li><a href="#ammette(java.lang.String)" tabindex="0">ammette(String)</a></li>
-<li><a href="#integro(byte%5B%5D)" tabindex="0">integro(byte[])</a></li>
 <li><a href="#daTipoMime(java.lang.String)" tabindex="0">daTipoMime(String)</a></li>
 <li><a href="#riconosci(byte%5B%5D)" tabindex="0">riconosci(byte[])</a></li>
 </ol>
@@ -102,8 +101,8 @@ loadScripts(document, 'script');</script>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Enum.html" title="class or interface in java.lang" class="external-link">Enum</a>&lt;<a href="TipoAllegato.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">TipoAllegato</a>&gt;</span></div>
 <div class="block">I tipi di file che si possono allegare: PDF, immagini PNG e JPEG, testo semplice. Sono quelli già indicati nel
 modulo della pagina del Banco. Il tipo si riconosce dal contenuto del file, non dal nome né da quello che
-dichiara il browser: un file rinominato non può fingersi un altro tipo. Ogni tipo sa anche controllare che il
-file sia completo e si possa aprire (vedi <a href="StrutturaAllegato.html" title="class in it.unina.picus.comunicazioni.interno.dominio"><code>StrutturaAllegato</code></a>).</div>
+dichiara il browser: un file rinominato non può fingersi un altro tipo. Che un PDF o un'immagine siano anche
+completi e si possano aprire lo controlla <a href="VerificaStrutturaAllegato.html" title="interface in it.unina.picus.comunicazioni.interno.dominio"><code>VerificaStrutturaAllegato</code></a>.</div>
 </div>
 </section>
 <section class="summary">
@@ -159,27 +158,22 @@ file sia completo e si possa aprire (vedi <a href="StrutturaAllegato.html" title
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Ritrova il tipo a partire dal tipo MIME salvato.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#integro(byte%5B%5D)" class="member-name-link">integro</a><wbr>(byte[]&nbsp;contenuto)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Indica se il file è completo e si può aprire: non basta che inizi con i byte giusti.</div>
-</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="TipoAllegato.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">TipoAllegato</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#riconosci(byte%5B%5D)" class="member-name-link">riconosci</a><wbr>(byte[]&nbsp;contenuto)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="TipoAllegato.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">TipoAllegato</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#riconosci(byte%5B%5D)" class="member-name-link">riconosci</a><wbr>(byte[]&nbsp;contenuto)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Riconosce il tipo guardando i primi byte del file, che per PDF, PNG e JPEG sono sempre gli stessi.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#tipoMime()" class="member-name-link">tipoMime</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="TipoAllegato.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">TipoAllegato</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#valueOf(java.lang.String)" class="member-name-link">valueOf</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;name)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#tipoMime()" class="member-name-link">tipoMime</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="TipoAllegato.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">TipoAllegato</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#valueOf(java.lang.String)" class="member-name-link">valueOf</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;name)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Returns the enum constant of this class with the specified name.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="TipoAllegato.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">TipoAllegato</a>[]</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#values()" class="member-name-link">values</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="TipoAllegato.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">TipoAllegato</a>[]</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#values()" class="member-name-link">values</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Returns an array containing the constants of this enum class, in
 the order they are declared.</div>
 </div>
@@ -303,21 +297,6 @@ not permitted.)</div>
 </section>
 </li>
 <li>
-<section class="detail" id="integro(byte[])">
-<h3>integro</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">integro</span><wbr><span class="parameters">(byte[]&nbsp;contenuto)</span></div>
-<div class="block">Indica se il file è completo e si può aprire: non basta che inizi con i byte giusti.</div>
-<dl class="notes">
-<dt>Parameters:</dt>
-<dd><code>contenuto</code> - contenuto del file, già riconosciuto come di questo tipo</dd>
-<dt>Returns:</dt>
-<dd>vero se la struttura del file è valida</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
 <section class="detail" id="daTipoMime(java.lang.String)">
 <h3>daTipoMime</h3>
 <div class="horizontal-scroll">
@@ -339,7 +318,7 @@ not permitted.)</div>
 <div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="TipoAllegato.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">TipoAllegato</a>&gt;</span>&nbsp;<span class="element-name">riconosci</span><wbr><span class="parameters">(byte[]&nbsp;contenuto)</span></div>
 <div class="block">Riconosce il tipo guardando i primi byte del file, che per PDF, PNG e JPEG sono sempre gli stessi. Un file
 senza una di queste firme è accettato solo se è testo semplice. Che un PDF o un'immagine sia anche integro
-si controlla a parte con <a href="#integro(byte%5B%5D)"><code>integro(byte[])</code></a>.</div>
+si controlla a parte con <a href="VerificaStrutturaAllegato.html" title="interface in it.unina.picus.comunicazioni.interno.dominio"><code>VerificaStrutturaAllegato</code></a>.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>contenuto</code> - contenuto del file</dd>

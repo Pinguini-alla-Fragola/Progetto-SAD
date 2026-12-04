@@ -62,7 +62,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.monitoraggio.interno.dominio.ArchivioSchedeOperatore,it.unina.picus.monitoraggio.interno.dominio.ArchivioSchedeRendicontabili,it.unina.picus.monitoraggio.interno.dominio.CategorieSchedeRendicontabili,it.unina.picus.monitoraggio.api.ConteggiOptApi,java.time.Clock)" tabindex="0">ServizioSchedeOperatore(ArchivioSchedeOperatore, ArchivioSchedeRendicontabili, CategorieSchedeRendicontabili, ConteggiOptApi, Clock)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.monitoraggio.interno.dominio.ArchivioSchedeOperatore,it.unina.picus.monitoraggio.interno.dominio.ArchivioSchedeRendicontabili,it.unina.picus.monitoraggio.interno.dominio.CategorieSchedeRendicontabili,it.unina.picus.monitoraggio.interno.dominio.VersioniProvvisorie,it.unina.picus.monitoraggio.api.ConteggiOptApi,java.time.Clock)" tabindex="0">ServizioSchedeOperatore(ArchivioSchedeOperatore, ArchivioSchedeRendicontabili, CategorieSchedeRendicontabili, VersioniProvvisorie, ConteggiOptApi, Clock)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -133,9 +133,10 @@ implements <a href="../../api/MonitoraggioApi.html" title="interface in it.unina
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.monitoraggio.interno.dominio.ArchivioSchedeOperatore,it.unina.picus.monitoraggio.interno.dominio.ArchivioSchedeRendicontabili,it.unina.picus.monitoraggio.interno.dominio.CategorieSchedeRendicontabili,it.unina.picus.monitoraggio.api.ConteggiOptApi,java.time.Clock)" class="member-name-link">ServizioSchedeOperatore</a><wbr>(<a href="../dominio/ArchivioSchedeOperatore.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">ArchivioSchedeOperatore</a>&nbsp;archivio,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.monitoraggio.interno.dominio.ArchivioSchedeOperatore,it.unina.picus.monitoraggio.interno.dominio.ArchivioSchedeRendicontabili,it.unina.picus.monitoraggio.interno.dominio.CategorieSchedeRendicontabili,it.unina.picus.monitoraggio.interno.dominio.VersioniProvvisorie,it.unina.picus.monitoraggio.api.ConteggiOptApi,java.time.Clock)" class="member-name-link">ServizioSchedeOperatore</a><wbr>(<a href="../dominio/ArchivioSchedeOperatore.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">ArchivioSchedeOperatore</a>&nbsp;archivio,
  <a href="../dominio/ArchivioSchedeRendicontabili.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">ArchivioSchedeRendicontabili</a>&nbsp;archivioRendicontabile,
  <a href="../dominio/CategorieSchedeRendicontabili.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">CategorieSchedeRendicontabili</a>&nbsp;categorie,
+ <a href="../dominio/VersioniProvvisorie.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">VersioniProvvisorie</a>&nbsp;provvisorie,
  <a href="../../api/ConteggiOptApi.html" title="interface in it.unina.picus.monitoraggio.api">ConteggiOptApi</a>&nbsp;conteggiOpt,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;orologio)</code></div>
 <div class="col-last even-row-color">
@@ -224,12 +225,13 @@ implements <a href="../../api/MonitoraggioApi.html" title="interface in it.unina
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.monitoraggio.interno.dominio.ArchivioSchedeOperatore,it.unina.picus.monitoraggio.interno.dominio.ArchivioSchedeRendicontabili,it.unina.picus.monitoraggio.interno.dominio.CategorieSchedeRendicontabili,it.unina.picus.monitoraggio.api.ConteggiOptApi,java.time.Clock)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.monitoraggio.interno.dominio.ArchivioSchedeOperatore,it.unina.picus.monitoraggio.interno.dominio.ArchivioSchedeRendicontabili,it.unina.picus.monitoraggio.interno.dominio.CategorieSchedeRendicontabili,it.unina.picus.monitoraggio.interno.dominio.VersioniProvvisorie,it.unina.picus.monitoraggio.api.ConteggiOptApi,java.time.Clock)">
 <h3>ServizioSchedeOperatore</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">ServizioSchedeOperatore</span><wbr><span class="parameters">(<a href="../dominio/ArchivioSchedeOperatore.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">ArchivioSchedeOperatore</a>&nbsp;archivio,
  <a href="../dominio/ArchivioSchedeRendicontabili.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">ArchivioSchedeRendicontabili</a>&nbsp;archivioRendicontabile,
  <a href="../dominio/CategorieSchedeRendicontabili.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">CategorieSchedeRendicontabili</a>&nbsp;categorie,
+ <a href="../dominio/VersioniProvvisorie.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">VersioniProvvisorie</a>&nbsp;provvisorie,
  <a href="../../api/ConteggiOptApi.html" title="interface in it.unina.picus.monitoraggio.api">ConteggiOptApi</a>&nbsp;conteggiOpt,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;orologio)</span></div>
 <div class="block">Crea il servizio applicativo delle schede personali.</div>
@@ -238,6 +240,7 @@ implements <a href="../../api/MonitoraggioApi.html" title="interface in it.unina
 <dd><code>archivio</code> - persistenza delle schede personali</dd>
 <dd><code>archivioRendicontabile</code> - sorgente delle schede accettate per il riepilogo</dd>
 <dd><code>categorie</code> - fonte delle configurazioni per trimestre di TM-OP-01</dd>
+<dd><code>provvisorie</code> - fonte delle voci del regime transitorio <code>v0.1</code></dd>
 <dd><code>conteggiOpt</code> - servizio dei conteggi trimestrali delle OPT</dd>
 <dd><code>orologio</code> - sorgente dell'istante di invio</dd>
 </dl>

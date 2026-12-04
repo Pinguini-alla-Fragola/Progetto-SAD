@@ -58,6 +58,16 @@ loadScripts(document, 'script');</script>
 <ol class="toc-list" tabindex="-1">
 <li><a href="#" tabindex="0">Description</a></li>
 <li><a href="#nested-class-summary" tabindex="0">Nested Class Summary</a></li>
+<li><a href="#method-summary" tabindex="0">Method Summary</a></li>
+<li><a href="#method-detail" tabindex="0">Method Details</a>
+<ol class="toc-list">
+<li><a href="#versioneAssegnata()" tabindex="0">versioneAssegnata()</a></li>
+<li><a href="#versionePubblicata()" tabindex="0">versionePubblicata()</a></li>
+<li><a href="#accettaInvii()" tabindex="0">accettaInvii()</a></li>
+<li><a href="#richiediInvii(java.lang.String)" tabindex="0">richiediInvii(String)</a></li>
+<li><a href="#versioneInVigore(java.util.function.Supplier)" tabindex="0">versioneInVigore(Supplier)</a></li>
+</ol>
+</li>
 </ol>
 <button class="hide-sidebar"><span>Hide sidebar&nbsp;</span><img src="../../../../../../resource-files/left.svg" alt="Hide sidebar"></button><button class="show-sidebar"><img src="../../../../../../resource-files/right.svg" alt="Show sidebar"><span>&nbsp;Show sidebar</span></button></nav>
 <main role="main">
@@ -77,7 +87,10 @@ loadScripts(document, 'script');</script>
 <div class="block">Configurazione delle categorie risolta per un singolo trimestre e tracciato (#181, #41).
 Distingue esplicitamente: una configurazione <a href="ConfigurazioneTrimestre.Pubblicata.html" title="class in it.unina.picus.monitoraggio.interno.dominio"><code>ConfigurazioneTrimestre.Pubblicata</code></a>, un periodo già rendicontato
 associato alla versione <a href="ConfigurazioneTrimestre.LegacyProvvisoria.html" title="class in it.unina.picus.monitoraggio.interno.dominio"><code>ConfigurazioneTrimestre.LegacyProvvisoria</code></a> <code>v0.1</code> in sede di migrazione, e un
-periodo <a href="ConfigurazioneTrimestre.NonConfigurata.html" title="class in it.unina.picus.monitoraggio.interno.dominio"><code>ConfigurazioneTrimestre.NonConfigurata</code></a> privo di associazione.</div>
+periodo <a href="ConfigurazioneTrimestre.NonConfigurata.html" title="class in it.unina.picus.monitoraggio.interno.dominio"><code>ConfigurazioneTrimestre.NonConfigurata</code></a> privo di associazione.
+<p>
+Ogni variante dice da sé quale versione vale e se il trimestre accetta invii, così i servizi
+non ripetono la stessa distinzione caso per caso.</div>
 </div>
 </section>
 <section class="summary">
@@ -108,6 +121,118 @@ periodi già rendicontati prima della migrazione.</div>
 <div class="block">Configurazione pubblicata e immutabile assegnata al trimestre.</div>
 </div>
 </div>
+</section>
+</li>
+<!-- ========== METHOD SUMMARY =========== -->
+<li>
+<section class="method-summary" id="method-summary">
+<h2>Method Summary</h2>
+<div id="method-summary-table">
+<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="method-summary-table-tab0" role="tab" aria-selected="true" aria-controls="method-summary-table.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table', 3)" class="active-table-tab">All Methods</button><button id="method-summary-table-tab2" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab2', 3)" class="table-tab">Instance Methods</button><button id="method-summary-table-tab3" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab3', 3)" class="table-tab">Abstract Methods</button><button id="method-summary-table-tab5" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab5', 3)" class="table-tab">Default Methods</button></div>
+<div id="method-summary-table.tabpanel" role="tabpanel" aria-labelledby="method-summary-table-tab0">
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Method</div>
+<div class="table-header col-last">Description</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#accettaInvii()" class="member-name-link">accettaInvii</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="block">Indica se il trimestre accetta invii: sempre con una versione associata, senza associazione
+solo finché il Banco non ha pubblicato alcuna versione per il tracciato.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code>default void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code><a href="#richiediInvii(java.lang.String)" class="member-name-link">richiediInvii</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;messaggio)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5">
+<div class="block">Rifiuta il trimestre che non accetta invii.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="VersioneCategorie.html" title="class in it.unina.picus.monitoraggio.interno.dominio">VersioneCategorie</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#versioneAssegnata()" class="member-name-link">versioneAssegnata</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="block">Versione associata esplicitamente al trimestre, pubblicata o storica; vuota se non configurato.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code>default <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="VersioneCategorie.html" title="class in it.unina.picus.monitoraggio.interno.dominio">VersioneCategorie</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code><a href="#versioneInVigore(java.util.function.Supplier)" class="member-name-link">versioneInVigore</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/function/Supplier.html" title="class or interface in java.util.function" class="external-link">Supplier</a>&lt;<a href="VersioneCategorie.html" title="class in it.unina.picus.monitoraggio.interno.dominio">VersioneCategorie</a>&gt;&nbsp;provvisoria)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5">
+<div class="block">Versione che vale per il trimestre: quella associata oppure, nel periodo transitorio, la
+versione provvisoria; vuota se il trimestre non accetta invii.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code>default <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="VersioneCategorie.html" title="class in it.unina.picus.monitoraggio.interno.dominio">VersioneCategorie</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code><a href="#versionePubblicata()" class="member-name-link">versionePubblicata</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5">
+<div class="block">Versione pubblicata dal Banco per il trimestre; vuota per un'associazione storica o in assenza.</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+</li>
+</ul>
+</section>
+<section class="details">
+<ul class="details-list">
+<!-- ============ METHOD DETAIL ========== -->
+<li>
+<section class="method-details" id="method-detail">
+<h2>Method Details</h2>
+<ul class="member-list">
+<li>
+<section class="detail" id="versioneAssegnata()">
+<h3>versioneAssegnata</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="VersioneCategorie.html" title="class in it.unina.picus.monitoraggio.interno.dominio">VersioneCategorie</a>&gt;</span>&nbsp;<span class="element-name">versioneAssegnata</span>()</div>
+<div class="block">Versione associata esplicitamente al trimestre, pubblicata o storica; vuota se non configurato.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="versionePubblicata()">
+<h3>versionePubblicata</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">default</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="VersioneCategorie.html" title="class in it.unina.picus.monitoraggio.interno.dominio">VersioneCategorie</a>&gt;</span>&nbsp;<span class="element-name">versionePubblicata</span>()</div>
+<div class="block">Versione pubblicata dal Banco per il trimestre; vuota per un'associazione storica o in assenza.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="accettaInvii()">
+<h3>accettaInvii</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="return-type">boolean</span>&nbsp;<span class="element-name">accettaInvii</span>()</div>
+<div class="block">Indica se il trimestre accetta invii: sempre con una versione associata, senza associazione
+solo finché il Banco non ha pubblicato alcuna versione per il tracciato.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="richiediInvii(java.lang.String)">
+<h3>richiediInvii</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">default</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">richiediInvii</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;messaggio)</span></div>
+<div class="block">Rifiuta il trimestre che non accetta invii.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>messaggio</code> - motivo del rifiuto mostrato al chiamante</dd>
+<dt>Throws:</dt>
+<dd><code><a href="ConfigurazioneTrimestreAssenteException.html" title="class in it.unina.picus.monitoraggio.interno.dominio">ConfigurazioneTrimestreAssenteException</a></code> - se il trimestre non accetta invii</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="versioneInVigore(java.util.function.Supplier)">
+<h3>versioneInVigore</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">default</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="VersioneCategorie.html" title="class in it.unina.picus.monitoraggio.interno.dominio">VersioneCategorie</a>&gt;</span>&nbsp;<span class="element-name">versioneInVigore</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/function/Supplier.html" title="class or interface in java.util.function" class="external-link">Supplier</a>&lt;<a href="VersioneCategorie.html" title="class in it.unina.picus.monitoraggio.interno.dominio">VersioneCategorie</a>&gt;&nbsp;provvisoria)</span></div>
+<div class="block">Versione che vale per il trimestre: quella associata oppure, nel periodo transitorio, la
+versione provvisoria; vuota se il trimestre non accetta invii.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>provvisoria</code> - fornisce la versione provvisoria, letta solo quando serve</dd>
+</dl>
+</div>
+</section>
+</li>
+</ul>
 </section>
 </li>
 </ul>

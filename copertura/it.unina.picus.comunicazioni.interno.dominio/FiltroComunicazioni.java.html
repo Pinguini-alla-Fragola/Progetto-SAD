@@ -13,11 +13,11 @@ import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoDestinatari;
  * @param destinatari tipo di destinatari; {@code null} per tutti i tipi
  * @param allegati presenza di allegati
  * @param ricezione stato della conferma, solo per le comunicazioni ricevute
- * @param genere comunicazioni scritte liberamente, promemoria o entrambi
+ * @param genere genere delle comunicazioni cercate; {@code null} per tutti i generi
  * @param pagina numero della pagina, da zero
  */
 public record FiltroComunicazioni(String testo, TipoDestinatari destinatari, FiltroAllegati allegati,
-        FiltroRicezione ricezione, FiltroGenere genere, int pagina) {
+        FiltroRicezione ricezione, GenereComunicazione genere, int pagina) {
 
     public static final int DIMENSIONE_PAGINA = 20;
     public static final int LUNGHEZZA_MAX_TESTO = 100;
@@ -28,24 +28,20 @@ public record FiltroComunicazioni(String testo, TipoDestinatari destinatari, Fil
 <span class="fc" id="L28">        Objects.requireNonNull(testo, &quot;testo&quot;);</span>
 <span class="fc" id="L29">        Objects.requireNonNull(allegati, &quot;allegati&quot;);</span>
 <span class="fc" id="L30">        Objects.requireNonNull(ricezione, &quot;ricezione&quot;);</span>
-<span class="fc" id="L31">        Objects.requireNonNull(genere, &quot;genere&quot;);</span>
-<span class="pc bpc" id="L32" title="2 of 4 branches missed.">        if (pagina &lt; 0 || pagina &gt; PAGINA_MASSIMA) {</span>
-<span class="nc" id="L33">            throw new IllegalArgumentException(&quot;pagina fuori dai limiti&quot;);</span>
+<span class="pc bpc" id="L31" title="2 of 4 branches missed.">        if (pagina &lt; 0 || pagina &gt; PAGINA_MASSIMA) {</span>
+<span class="nc" id="L32">            throw new IllegalArgumentException(&quot;pagina fuori dai limiti&quot;);</span>
         }
-<span class="fc" id="L35">    }</span>
+<span class="fc" id="L34">    }</span>
 
     /** @return posizione della prima comunicazione della pagina nell'elenco completo */
     public int primo() {
-<span class="fc" id="L39">        return pagina * DIMENSIONE_PAGINA;</span>
+<span class="fc" id="L38">        return pagina * DIMENSIONE_PAGINA;</span>
     }
 
-    /** Filtro sul genere della comunicazione. */
-<span class="fc" id="L43">    public enum FiltroGenere { QUALSIASI, COMUNICAZIONI, PROMEMORIA }</span>
-
     /** Filtro sulla presenza di allegati. */
-<span class="fc" id="L46">    public enum FiltroAllegati { QUALSIASI, CON, SENZA }</span>
+<span class="fc" id="L42">    public enum FiltroAllegati { QUALSIASI, CON, SENZA }</span>
 
     /** Filtro sulla conferma di ricezione di chi consulta. */
-<span class="fc" id="L49">    public enum FiltroRicezione { QUALSIASI, CONFERMATA, DA_CONFERMARE }</span>
+<span class="fc" id="L45">    public enum FiltroRicezione { QUALSIASI, CONFERMATA, DA_CONFERMARE }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

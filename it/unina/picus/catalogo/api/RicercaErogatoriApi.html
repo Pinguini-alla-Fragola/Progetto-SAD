@@ -74,10 +74,6 @@ loadScripts(document, 'script');</script>
 </div>
 <section class="class-description" id="class-description">
 <dl class="notes">
-<dt>All Known Subinterfaces:</dt>
-<dd><code><a href="CatalogoApi.html" title="interface in it.unina.picus.catalogo.api">CatalogoApi</a></code></dd>
-</dl>
-<dl class="notes">
 <dt>All Known Implementing Classes:</dt>
 <dd><code><a href="../interno/applicazione/ServizioRicercaErogatori.html" title="class in it.unina.picus.catalogo.interno.applicazione">ServizioRicercaErogatori</a></code></dd>
 </dl>
@@ -117,7 +113,7 @@ loadScripts(document, 'script');</script>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#cercaErogatoriCompatibili(long,java.lang.String)" class="member-name-link">cercaErogatoriCompatibili</a><wbr>(long&nbsp;misuraId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;comuneCodice)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
-<div class="block">Cerca tutte le opzioni compatibili per misura e territorio.</div>
+<div class="block">Combina le offerte delle OPT con i profili degli operatori attivi che erogano la misura.</div>
 </div>
 </div>
 </div>
@@ -139,21 +135,18 @@ loadScripts(document, 'script');</script>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="CatalogoApi.ErogatoreCompatibile.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.ErogatoreCompatibile</a>&gt;</span>&nbsp;<span class="element-name">cercaErogatoriCompatibili</span><wbr><span class="parameters">(long&nbsp;misuraId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;comuneCodice)</span></div>
-<div class="block">Cerca tutte le opzioni compatibili per misura e territorio.</div>
+<div class="block">Combina le offerte delle OPT con i profili degli operatori attivi che erogano la misura.
+Considera lo stesso comune e i limitrofi, e include l'opzione Centro PICUS a distanza
+se la misura la consente. Un account compatibile in più modalità può comparire per ciascuna
+opzione. Richieste determina l'ordine finale e verifica la disponibilità per la singola pratica.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>misuraId</code> - riferimento alla misura richiesta</dd>
 <dd><code>comuneCodice</code> - codice del comune della richiesta</dd>
 <dt>Returns:</dt>
-<dd>opzioni nello stesso comune, limitrofe o Centro PICUS a distanza</dd>
+<dd>opzioni nello stesso comune, limitrofe o Centro PICUS a distanza; lista vuota se non ce ne sono</dd>
 <dt>Throws:</dt>
 <dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/NoSuchElementException.html" title="class or interface in java.util" class="external-link">NoSuchElementException</a></code> - se misura o comune non esistono</dd>
-<dt>See Also:</dt>
-<dd>
-<ul class="tag-list-long">
-<li><a href="CatalogoApi.html#cercaErogatoriCompatibili(long,java.lang.String)"><code>CatalogoApi.cercaErogatoriCompatibili(long, String)</code></a></li>
-</ul>
-</dd>
 </dl>
 </div>
 </section>

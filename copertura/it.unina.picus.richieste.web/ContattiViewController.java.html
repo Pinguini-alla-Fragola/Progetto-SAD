@@ -5,11 +5,7 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
-import java.util.stream.Collectors;
 
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -20,7 +16,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.http.HttpStatus;
-import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
 import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
 import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
@@ -30,7 +25,9 @@ import it.unina.picus.richieste.api.InvioRichiesteApi;
 import it.unina.picus.richieste.api.RisorsaRichiesteNonTrovataException;
 import it.unina.picus.richieste.api.RichiesteApi.AccordoADistanza;
 import it.unina.picus.richieste.api.RichiesteApi.AccordoInPresenza;
+import it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
+import it.unina.picus.richieste.interno.applicazione.AzioniConsentite;
 import it.unina.picus.richieste.interno.applicazione.ServizioAnnullamentoRichieste;
 
 /**
@@ -40,157 +37,138 @@ import it.unina.picus.richieste.interno.applicazione.ServizioAnnullamentoRichies
 @Controller
 class ContattiViewController {
 
-    private final ObjectProvider&lt;RequestMappingHandlerMapping&gt; rotte;
     private final InvioRichiesteApi richieste;
     private final ConsultazioneCatalogoApi catalogo;
     private final UtenzeApi utenze;
     private final ServizioAnnullamentoRichieste annullamento;
-    private volatile Set&lt;String&gt; percorsiRegistrati;
-<span class="fc" id="L49">    private static final Map&lt;StatoRichiesta, String&gt; ETICHETTE_STATO = Map.of(</span>
+    private final AzioniConsentite azioni;
+<span class="fc" id="L45">    private static final Map&lt;StatoRichiesta, String&gt; ETICHETTE_STATO = Map.of(</span>
             StatoRichiesta.CREATA, &quot;Creata&quot;, StatoRichiesta.PRESA_IN_CARICO, &quot;Presa in carico&quot;,
             StatoRichiesta.IN_PROGRAMMAZIONE, &quot;In programmazione&quot;, StatoRichiesta.CONFERMATA, &quot;Confermata&quot;,
             StatoRichiesta.RIFIUTATA, &quot;Rifiutata&quot;, StatoRichiesta.ANNULLATA, &quot;Annullata&quot;);
-<span class="fc" id="L53">    private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern(&quot;d MMM uuuu, HH:mm&quot;, Locale.ITALIAN)</span>
-<span class="fc" id="L54">            .withZone(ZoneId.of(&quot;Europe/Rome&quot;));</span>
+<span class="fc" id="L49">    private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern(&quot;d MMM uuuu, HH:mm&quot;, Locale.ITALIAN)</span>
+<span class="fc" id="L50">            .withZone(ZoneId.of(&quot;Europe/Rome&quot;));</span>
 
-    ContattiViewController(@Qualifier(&quot;requestMappingHandlerMapping&quot;)
-            ObjectProvider&lt;RequestMappingHandlerMapping&gt; rotte, InvioRichiesteApi richieste,
-<span class="fc" id="L58">            ConsultazioneCatalogoApi catalogo, UtenzeApi utenze, ServizioAnnullamentoRichieste annullamento) {</span>
-<span class="fc" id="L59">        this.rotte = rotte;</span>
-<span class="fc" id="L60">        this.richieste = richieste;</span>
-<span class="fc" id="L61">        this.catalogo = catalogo;</span>
-<span class="fc" id="L62">        this.utenze = utenze;</span>
-<span class="fc" id="L63">        this.annullamento = annullamento;</span>
-<span class="fc" id="L64">    }</span>
+    ContattiViewController(InvioRichiesteApi richieste, ConsultazioneCatalogoApi catalogo, UtenzeApi utenze,
+<span class="fc" id="L53">            ServizioAnnullamentoRichieste annullamento, AzioniConsentite azioni) {</span>
+<span class="fc" id="L54">        this.richieste = richieste;</span>
+<span class="fc" id="L55">        this.catalogo = catalogo;</span>
+<span class="fc" id="L56">        this.utenze = utenze;</span>
+<span class="fc" id="L57">        this.annullamento = annullamento;</span>
+<span class="fc" id="L58">        this.azioni = azioni;</span>
+<span class="fc" id="L59">    }</span>
 
     /** Area dell'account, per mostrare in ogni vista il menu delle sue sezioni. */
     @ModelAttribute(&quot;area&quot;)
     String area(IdentitaAutenticata identita) {
-<span class="fc" id="L69">        return identita.ruolo().name().toLowerCase(Locale.ROOT);</span>
+<span class="fc" id="L64">        return identita.ruolo().name().toLowerCase(Locale.ROOT);</span>
     }
 
     /** Carica i valori di catalogo ammessi per l'invio della OPT. */
     @GetMapping(&quot;/richieste/nuova&quot;)
     String nuova(IdentitaAutenticata identita, Model modello) {
-<span class="fc bfc" id="L75" title="All 2 branches covered.">        if (identita.ruolo() != RuoloUtente.OPT) {</span>
-<span class="fc" id="L76">            throw new AccessDeniedException(&quot;Invio riservato alle OPT&quot;);</span>
+<span class="fc bfc" id="L70" title="All 2 branches covered.">        if (identita.ruolo() != RuoloUtente.OPT) {</span>
+<span class="fc" id="L71">            throw new AccessDeniedException(&quot;Invio riservato alle OPT&quot;);</span>
         }
-<span class="fc" id="L78">        modello.addAttribute(&quot;misure&quot;, catalogo.elencoMisureAttive());</span>
-<span class="fc" id="L79">        modello.addAttribute(&quot;comuni&quot;, catalogo.elencoComuni());</span>
-<span class="fc" id="L80">        modello.addAttribute(&quot;utenteId&quot;, identita.accountId());</span>
-<span class="fc" id="L81">        return &quot;richieste/nuova&quot;;</span>
+<span class="fc" id="L73">        modello.addAttribute(&quot;misure&quot;, catalogo.elencoMisureAttive());</span>
+<span class="fc" id="L74">        modello.addAttribute(&quot;comuni&quot;, catalogo.elencoComuni());</span>
+<span class="fc" id="L75">        modello.addAttribute(&quot;utenteId&quot;, identita.accountId());</span>
+<span class="fc" id="L76">        return &quot;richieste/nuova&quot;;</span>
     }
 
     /** Consulta tramite il caso d'uso, che filtra i dati e controlla il legame con la pratica. */
     @GetMapping(&quot;/richieste/{richiestaId}&quot;)
     String dettaglio(@PathVariable UUID richiestaId, @RequestParam(name = &quot;da&quot;, defaultValue = &quot;&quot;) String provenienza,
             IdentitaAutenticata identita, Model modello) {
-<span class="fc" id="L88">        var dettaglio = richieste.consultaRichiesta(identita, richiestaId);</span>
-<span class="fc" id="L89">        modello.addAttribute(&quot;richiestaId&quot;, richiestaId);</span>
-<span class="fc" id="L90">        impostaRitorno(identita.ruolo(), provenienza, modello);</span>
-<span class="fc" id="L91">        modello.addAttribute(&quot;dettaglio&quot;, dettaglio);</span>
-<span class="fc" id="L92">        modello.addAttribute(&quot;richiesta&quot;, dettaglio.richiesta());</span>
-<span class="fc" id="L93">        var comuneCatalogo = catalogo.cercaComune(dettaglio.comuneCodice());</span>
-<span class="fc" id="L94">        modello.addAttribute(&quot;comune&quot;, comuneCatalogo</span>
-<span class="fc" id="L95">                .map(c -&gt; c.nome()).orElse(dettaglio.comuneCodice()));</span>
-<span class="fc" id="L96">        modello.addAttribute(&quot;comuneTerritorio&quot;, comuneCatalogo</span>
-<span class="fc" id="L97">                .map(c -&gt; c.descrizioneTerritoriale()).orElse(&quot;&quot;));</span>
-<span class="fc" id="L98">        modello.addAttribute(&quot;comuneIstat&quot;, comuneCatalogo</span>
-<span class="pc bpc" id="L99" title="1 of 2 branches missed.">                .map(c -&gt; c.codiceIstat() != null ? c.codiceIstat() : &quot;&quot;).orElse(&quot;&quot;));</span>
-<span class="fc" id="L100">        modello.addAttribute(&quot;dataInvio&quot;, DATA.format(dettaglio.richiesta().inviataIl()));</span>
-<span class="fc bfc" id="L101" title="All 2 branches covered.">        modello.addAttribute(&quot;banco&quot;, identita.ruolo() == RuoloUtente.BANCO);</span>
+<span class="fc" id="L83">        var dettaglio = richieste.consultaRichiesta(identita, richiestaId);</span>
+<span class="fc" id="L84">        modello.addAttribute(&quot;richiestaId&quot;, richiestaId);</span>
+<span class="fc" id="L85">        impostaRitorno(identita.ruolo(), provenienza, modello);</span>
+<span class="fc" id="L86">        modello.addAttribute(&quot;dettaglio&quot;, dettaglio);</span>
+<span class="fc" id="L87">        modello.addAttribute(&quot;richiesta&quot;, dettaglio.richiesta());</span>
+<span class="fc" id="L88">        var comuneCatalogo = catalogo.cercaComune(dettaglio.comuneCodice());</span>
+<span class="fc" id="L89">        modello.addAttribute(&quot;comune&quot;, comuneCatalogo</span>
+<span class="fc" id="L90">                .map(c -&gt; c.nome()).orElse(dettaglio.comuneCodice()));</span>
+<span class="fc" id="L91">        modello.addAttribute(&quot;comuneTerritorio&quot;, comuneCatalogo</span>
+<span class="fc" id="L92">                .map(c -&gt; c.descrizioneTerritoriale()).orElse(&quot;&quot;));</span>
+<span class="fc" id="L93">        modello.addAttribute(&quot;comuneIstat&quot;, comuneCatalogo</span>
+<span class="pc bpc" id="L94" title="1 of 2 branches missed.">                .map(c -&gt; c.codiceIstat() != null ? c.codiceIstat() : &quot;&quot;).orElse(&quot;&quot;));</span>
+<span class="fc" id="L95">        modello.addAttribute(&quot;dataInvio&quot;, DATA.format(dettaglio.richiesta().inviataIl()));</span>
+<span class="fc bfc" id="L96" title="All 2 branches covered.">        modello.addAttribute(&quot;banco&quot;, identita.ruolo() == RuoloUtente.BANCO);</span>
         // La OPT che ha inviato la richiesta ne segue l'andamento in una vista a colonna unica.
-<span class="fc bfc" id="L103" title="All 2 branches covered.">        modello.addAttribute(&quot;vistaTitolare&quot;, identita.ruolo() == RuoloUtente.OPT</span>
-<span class="fc bfc" id="L104" title="All 2 branches covered.">                &amp;&amp; identita.accountId().equals(dettaglio.titolareId()));</span>
-<span class="fc bfc" id="L105" title="All 2 branches covered.">        if (dettaglio.titolareId() != null) {</span>
-<span class="fc" id="L106">            modello.addAttribute(&quot;nomeOptRichiedente&quot;, utenze.cercaAccount(dettaglio.titolareId())</span>
-<span class="fc" id="L107">                    .map(UtenzeApi.AccountSintetico::nomeVisualizzato).orElse(&quot;OPT non disponibile&quot;));</span>
+<span class="fc bfc" id="L98" title="All 2 branches covered.">        modello.addAttribute(&quot;vistaTitolare&quot;, identita.ruolo() == RuoloUtente.OPT</span>
+<span class="fc bfc" id="L99" title="All 2 branches covered.">                &amp;&amp; identita.accountId().equals(dettaglio.titolareId()));</span>
+<span class="fc bfc" id="L100" title="All 2 branches covered.">        if (dettaglio.titolareId() != null) {</span>
+<span class="fc" id="L101">            modello.addAttribute(&quot;nomeOptRichiedente&quot;, utenze.cercaAccount(dettaglio.titolareId())</span>
+<span class="fc" id="L102">                    .map(UtenzeApi.AccountSintetico::nomeVisualizzato).orElse(&quot;OPT non disponibile&quot;));</span>
         }
-<span class="fc bfc" id="L109" title="All 2 branches covered.">        if (dettaglio.erogatoreAssegnatoId() != null) {</span>
-<span class="fc" id="L110">            var erogatore = utenze.cercaAccount(dettaglio.erogatoreAssegnatoId());</span>
-<span class="fc" id="L111">            modello.addAttribute(&quot;nomeErogatore&quot;,</span>
-<span class="fc" id="L112">                    erogatore.map(UtenzeApi.AccountSintetico::nomeVisualizzato).orElse(&quot;Erogatore assegnato&quot;));</span>
-<span class="fc bfc" id="L113" title="All 2 branches covered.">            modello.addAttribute(&quot;erogatoreOpt&quot;, erogatore.filter(account -&gt; account.ruolo() == RuoloUtente.OPT).isPresent());</span>
-<span class="fc" id="L114">        } else {</span>
-<span class="fc" id="L115">            modello.addAttribute(&quot;erogatoreOpt&quot;, false);</span>
+<span class="fc bfc" id="L104" title="All 2 branches covered.">        if (dettaglio.erogatoreAssegnatoId() != null) {</span>
+<span class="fc" id="L105">            var erogatore = utenze.cercaAccount(dettaglio.erogatoreAssegnatoId());</span>
+<span class="fc" id="L106">            modello.addAttribute(&quot;nomeErogatore&quot;,</span>
+<span class="fc" id="L107">                    erogatore.map(UtenzeApi.AccountSintetico::nomeVisualizzato).orElse(&quot;Erogatore assegnato&quot;));</span>
+<span class="fc bfc" id="L108" title="All 2 branches covered.">            modello.addAttribute(&quot;erogatoreOpt&quot;, erogatore.filter(account -&gt; account.ruolo() == RuoloUtente.OPT).isPresent());</span>
+<span class="fc" id="L109">        } else {</span>
+<span class="fc" id="L110">            modello.addAttribute(&quot;erogatoreOpt&quot;, false);</span>
         }
-<span class="fc bfc" id="L117" title="All 2 branches covered.">        if (dettaglio.accordo() instanceof AccordoInPresenza accordo) {</span>
-<span class="fc" id="L118">            modello.addAttribute(&quot;accordoPresenza&quot;, accordo);</span>
-<span class="fc" id="L119">            modello.addAttribute(&quot;dataAccordo&quot;, DATA.format(accordo.dataOra()));</span>
-<span class="fc bfc" id="L120" title="All 2 branches covered.">        } else if (dettaglio.accordo() instanceof AccordoADistanza accordo) {</span>
-<span class="fc" id="L121">            modello.addAttribute(&quot;accordoRemoto&quot;, accordo);</span>
-<span class="fc" id="L122">            modello.addAttribute(&quot;dataAccordo&quot;, DATA.format(accordo.dataOra()));</span>
+<span class="fc bfc" id="L112" title="All 2 branches covered.">        if (dettaglio.accordo() instanceof AccordoInPresenza accordo) {</span>
+<span class="fc" id="L113">            modello.addAttribute(&quot;accordoPresenza&quot;, accordo);</span>
+<span class="fc" id="L114">            modello.addAttribute(&quot;dataAccordo&quot;, DATA.format(accordo.dataOra()));</span>
+<span class="fc bfc" id="L115" title="All 2 branches covered.">        } else if (dettaglio.accordo() instanceof AccordoADistanza accordo) {</span>
+<span class="fc" id="L116">            modello.addAttribute(&quot;accordoRemoto&quot;, accordo);</span>
+<span class="fc" id="L117">            modello.addAttribute(&quot;dataAccordo&quot;, DATA.format(accordo.dataOra()));</span>
         }
-<span class="fc bfc" id="L124" title="All 2 branches covered.">        boolean giaAnnullata = dettaglio.richiesta().stato() == StatoRichiesta.ANNULLATA;</span>
-<span class="fc bfc" id="L125" title="All 2 branches covered.">        if (giaAnnullata) {</span>
-            // Le quattro tappe della barra; Rifiutata e gli annullamenti senza stato registrato non ne hanno una.
-<span class="fc" id="L127">            var prima = dettaglio.statoPrimaAnnullamento();</span>
-<span class="fc bfc" id="L128" title="All 4 branches covered.">            if (prima != null &amp;&amp; prima.ordinal() &lt;= StatoRichiesta.CONFERMATA.ordinal()) {</span>
-<span class="fc" id="L129">                modello.addAttribute(&quot;tappaAnnullamento&quot;, prima.ordinal());</span>
-            }
-<span class="fc bfc" id="L131" title="All 2 branches covered.">            if (prima != null) {</span>
-<span class="fc" id="L132">                modello.addAttribute(&quot;statoPrimaAnnullamento&quot;, ETICHETTE_STATO.get(prima));</span>
-            }
-<span class="fc" id="L134">            modello.addAttribute(&quot;motivoAnnullamento&quot;, dettaglio.motivoAnnullamento());</span>
+<span class="fc" id="L119">        var consentite = azioni.per(identita, richiestaId);</span>
+        // La vista propone solo i comandi che il server accetterebbe ora da questo account.
+<span class="fc" id="L121">        modello.addAttribute(&quot;azioni&quot;, consentite.stream().map(Enum::name).toList());</span>
+<span class="fc" id="L122">        annullamento.tappaRaggiunta(dettaglio.richiesta().stato())</span>
+<span class="fc" id="L123">                .ifPresent(tappa -&gt; modello.addAttribute(&quot;tappa&quot;, tappa));</span>
+        // Stato precedente e motivo esistono solo per le pratiche annullate.
+<span class="fc" id="L125">        var prima = dettaglio.statoPrimaAnnullamento();</span>
+<span class="fc" id="L126">        annullamento.tappaRaggiunta(prima).ifPresent(tappa -&gt; modello.addAttribute(&quot;tappaAnnullamento&quot;, tappa));</span>
+<span class="fc bfc" id="L127" title="All 2 branches covered.">        if (prima != null) {</span>
+<span class="fc" id="L128">            modello.addAttribute(&quot;statoPrimaAnnullamento&quot;, ETICHETTE_STATO.get(prima));</span>
         }
-<span class="fc bfc" id="L136" title="All 2 branches covered.">        boolean annullamentoDisponibile = !giaAnnullata</span>
-<span class="pc bpc" id="L137" title="1 of 2 branches missed.">                &amp;&amp; endpointRegistrato(&quot;/api/richieste/{id}/annullamento&quot;)</span>
-<span class="pc bpc" id="L138" title="1 of 2 branches missed.">                &amp;&amp; annullamento.puoAnnullare(identita, richiestaId);</span>
-<span class="fc" id="L139">        modello.addAttribute(&quot;annullamentoDisponibile&quot;, annullamentoDisponibile);</span>
-<span class="fc" id="L140">        modello.addAttribute(&quot;motivoAnnullamentoObbligatorio&quot;,</span>
-<span class="fc" id="L141">                annullamento.motivoObbligatorio(dettaglio.richiesta().stato()));</span>
-<span class="fc" id="L142">        return &quot;richieste/dettaglio&quot;;</span>
+<span class="fc" id="L130">        modello.addAttribute(&quot;motivoAnnullamento&quot;, dettaglio.motivoAnnullamento());</span>
+<span class="fc" id="L131">        modello.addAttribute(&quot;annullamentoDisponibile&quot;, consentite.contains(AzioneRichiesta.ANNULLA));</span>
+<span class="fc" id="L132">        modello.addAttribute(&quot;motivoAnnullamentoObbligatorio&quot;,</span>
+<span class="fc" id="L133">                annullamento.motivoObbligatorio(dettaglio.richiesta().stato()));</span>
+<span class="fc" id="L134">        return &quot;richieste/dettaglio&quot;;</span>
     }
 
     @GetMapping(&quot;/richieste/contatti/{contattoId}&quot;)
     String risposta(@PathVariable UUID contattoId, IdentitaAutenticata identita, Model modello) {
-<span class="pc bpc" id="L147" title="1 of 2 branches missed.">        if (identita.ruolo() == RuoloUtente.BANCO) {</span>
-<span class="nc" id="L148">            throw new AccessDeniedException(&quot;Consultazione riservata all'erogatore&quot;);</span>
+<span class="pc bpc" id="L139" title="1 of 2 branches missed.">        if (identita.ruolo() == RuoloUtente.BANCO) {</span>
+<span class="nc" id="L140">            throw new AccessDeniedException(&quot;Consultazione riservata all'erogatore&quot;);</span>
         }
-<span class="fc" id="L150">        impostaRitorno(identita.ruolo(), &quot;assegnazioni&quot;, modello);</span>
-<span class="fc" id="L151">        modello.addAttribute(&quot;contattoId&quot;, contattoId);</span>
-<span class="fc" id="L152">        modello.addAttribute(&quot;contattiDisponibili&quot;, endpointRegistrato(&quot;/api/contatti-disponibilita/{contattoId}&quot;));</span>
-<span class="fc" id="L153">        return &quot;richieste/rispondi&quot;;</span>
+<span class="fc" id="L142">        impostaRitorno(identita.ruolo(), &quot;assegnazioni&quot;, modello);</span>
+<span class="fc" id="L143">        modello.addAttribute(&quot;contattoId&quot;, contattoId);</span>
+<span class="fc" id="L144">        return &quot;richieste/rispondi&quot;;</span>
     }
 
     @GetMapping(&quot;/banco/richieste/{richiestaId}/contatti&quot;)
     String storico(@PathVariable UUID richiestaId, Model modello) {
-<span class="fc" id="L158">        modello.addAttribute(&quot;richiestaId&quot;, richiestaId);</span>
-<span class="fc" id="L159">        modello.addAttribute(&quot;contattiDisponibili&quot;, endpointRegistrato(&quot;/api/richieste/{richiestaId}/contatti&quot;));</span>
-<span class="fc" id="L160">        return &quot;richieste/contatti&quot;;</span>
+<span class="fc" id="L149">        modello.addAttribute(&quot;richiestaId&quot;, richiestaId);</span>
+<span class="fc" id="L150">        return &quot;richieste/contatti&quot;;</span>
     }
 
     /** Le pagine mostrano un errore HTML; gli endpoint API conservano il proprio contratto JSON. */
     @ExceptionHandler(RisorsaRichiesteNonTrovataException.class)
     @ResponseStatus(HttpStatus.NOT_FOUND)
     String richiestaNonTrovata() {
-<span class="fc" id="L167">        return &quot;error/404&quot;;</span>
+<span class="fc" id="L157">        return &quot;error/404&quot;;</span>
     }
 
     private static void impostaRitorno(RuoloUtente ruolo, String provenienza, Model modello) {
-<span class="pc bpc" id="L171" title="1 of 5 branches missed.">        boolean valida = switch (provenienza) {</span>
-<span class="nc bnc" id="L172" title="All 2 branches missed.">            case &quot;coda&quot; -&gt; ruolo == RuoloUtente.BANCO;</span>
-<span class="pc bpc" id="L173" title="1 of 2 branches missed.">            case &quot;mie&quot; -&gt; ruolo == RuoloUtente.OPT;</span>
-<span class="pc bpc" id="L174" title="1 of 2 branches missed.">            case &quot;assegnazioni&quot; -&gt; ruolo != RuoloUtente.BANCO;</span>
-<span class="fc" id="L175">            case &quot;avvisi&quot; -&gt; true;</span>
-<span class="fc" id="L176">            default -&gt; false;</span>
+<span class="pc bpc" id="L161" title="1 of 5 branches missed.">        boolean valida = switch (provenienza) {</span>
+<span class="nc bnc" id="L162" title="All 2 branches missed.">            case &quot;coda&quot; -&gt; ruolo == RuoloUtente.BANCO;</span>
+<span class="pc bpc" id="L163" title="1 of 2 branches missed.">            case &quot;mie&quot; -&gt; ruolo == RuoloUtente.OPT;</span>
+<span class="pc bpc" id="L164" title="1 of 2 branches missed.">            case &quot;assegnazioni&quot; -&gt; ruolo != RuoloUtente.BANCO;</span>
+<span class="fc" id="L165">            case &quot;avvisi&quot; -&gt; true;</span>
+<span class="fc" id="L166">            default -&gt; false;</span>
         };
-<span class="fc bfc" id="L178" title="All 2 branches covered.">        modello.addAttribute(&quot;ritornoVista&quot;, valida ? provenienza : null);</span>
-<span class="fc bfc" id="L179" title="All 2 branches covered.">        modello.addAttribute(&quot;dashboard&quot;, valida</span>
-<span class="fc" id="L180">                ? &quot;/&quot; + ruolo.name().toLowerCase(Locale.ROOT) + &quot;/dashboard?vista=&quot; + provenienza + &quot;#richieste&quot;</span>
-<span class="fc" id="L181">                : &quot;/dashboard&quot;);</span>
-<span class="fc" id="L182">    }</span>
-
-    /** Le rotte non cambiano dopo l'avvio: l'elenco dei percorsi viene calcolato una sola volta. */
-    private boolean endpointRegistrato(String percorso) {
-<span class="fc" id="L186">        Set&lt;String&gt; percorsi = percorsiRegistrati;</span>
-<span class="fc bfc" id="L187" title="All 2 branches covered.">        if (percorsi == null) {</span>
-<span class="fc" id="L188">            percorsi = rotte.getObject().getHandlerMethods().keySet().stream()</span>
-<span class="fc" id="L189">                    .flatMap(mapping -&gt; mapping.getPatternValues().stream())</span>
-<span class="fc" id="L190">                    .collect(Collectors.toUnmodifiableSet());</span>
-<span class="fc" id="L191">            percorsiRegistrati = percorsi;</span>
-        }
-<span class="fc" id="L193">        return percorsi.contains(percorso);</span>
-    }
+<span class="fc bfc" id="L168" title="All 2 branches covered.">        modello.addAttribute(&quot;ritornoVista&quot;, valida ? provenienza : null);</span>
+<span class="fc bfc" id="L169" title="All 2 branches covered.">        modello.addAttribute(&quot;dashboard&quot;, valida</span>
+<span class="fc" id="L170">                ? &quot;/&quot; + ruolo.name().toLowerCase(Locale.ROOT) + &quot;/dashboard?vista=&quot; + provenienza + &quot;#richieste&quot;</span>
+<span class="fc" id="L171">                : &quot;/dashboard&quot;);</span>
+<span class="fc" id="L172">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

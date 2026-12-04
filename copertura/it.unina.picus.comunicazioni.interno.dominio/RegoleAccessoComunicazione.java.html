@@ -5,7 +5,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiPredicate;
 
-import it.unina.picus.comunicazioni.api.ComunicazioniApi;
 import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
 import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
 
@@ -26,29 +25,27 @@ import static it.unina.picus.shared.ControlloAccesso.richiedi;
  * sul singolo oggetto, ma ogni query deve usare l'{@code accountId} dell'identità verificata come
  * filtro obbligatorio. Una query senza destinatario non è valida: le implementazioni delle storie
  * #55 e #56 non devono restituire elenchi non filtrati per account.
- *
- * @see ComunicazioniApi
  */
 public final class RegoleAccessoComunicazione {
 
-<span class="fc" id="L34">    private static final Set&lt;RuoloUtente&gt; SOLO_BANCO = Set.of(RuoloUtente.BANCO);</span>
+<span class="fc" id="L31">    private static final Set&lt;RuoloUtente&gt; SOLO_BANCO = Set.of(RuoloUtente.BANCO);</span>
 
     // Ruoli che possono essere destinatari: le OPT e gli operatori, non il Banco.
-<span class="fc" id="L37">    private static final Set&lt;RuoloUtente&gt; RUOLI_DESTINATARI = Set.of(RuoloUtente.OPT, RuoloUtente.OPERATORE);</span>
+<span class="fc" id="L34">    private static final Set&lt;RuoloUtente&gt; RUOLI_DESTINATARI = Set.of(RuoloUtente.OPT, RuoloUtente.OPERATORE);</span>
 
     // Relazioni con la comunicazione. Il secondo argomento sono gli account destinatari registrati all'invio.
-<span class="fc" id="L40">    private static final BiPredicate&lt;IdentitaAutenticata, Set&lt;UUID&gt;&gt; E_BANCO =</span>
-<span class="fc bfc" id="L41" title="All 2 branches covered.">            (attore, destinatari) -&gt; attore.ruolo() == RuoloUtente.BANCO;</span>
+<span class="fc" id="L37">    private static final BiPredicate&lt;IdentitaAutenticata, Set&lt;UUID&gt;&gt; E_BANCO =</span>
+<span class="fc bfc" id="L38" title="All 2 branches covered.">            (attore, destinatari) -&gt; attore.ruolo() == RuoloUtente.BANCO;</span>
 
-<span class="fc" id="L43">    private static final BiPredicate&lt;IdentitaAutenticata, Set&lt;UUID&gt;&gt; E_DESTINATARIO =</span>
-<span class="pc bpc" id="L44" title="1 of 2 branches missed.">            (attore, destinatari) -&gt; RUOLI_DESTINATARI.contains(attore.ruolo())</span>
-<span class="fc bfc" id="L45" title="All 2 branches covered.">                    &amp;&amp; destinatari.contains(attore.accountId());</span>
+<span class="fc" id="L40">    private static final BiPredicate&lt;IdentitaAutenticata, Set&lt;UUID&gt;&gt; E_DESTINATARIO =</span>
+<span class="pc bpc" id="L41" title="1 of 2 branches missed.">            (attore, destinatari) -&gt; RUOLI_DESTINATARI.contains(attore.ruolo())</span>
+<span class="fc bfc" id="L42" title="All 2 branches covered.">                    &amp;&amp; destinatari.contains(attore.accountId());</span>
 
-<span class="fc" id="L47">    private static final BiPredicate&lt;IdentitaAutenticata, Set&lt;UUID&gt;&gt; PUO_CONSULTARE =</span>
-<span class="fc" id="L48">            E_BANCO.or(E_DESTINATARIO);</span>
+<span class="fc" id="L44">    private static final BiPredicate&lt;IdentitaAutenticata, Set&lt;UUID&gt;&gt; PUO_CONSULTARE =</span>
+<span class="fc" id="L45">            E_BANCO.or(E_DESTINATARIO);</span>
 
     // Oggi la conferma è dei soli destinatari: il Banco legge, ma non conferma al posto di nessuno.
-<span class="fc" id="L51">    private static final BiPredicate&lt;IdentitaAutenticata, Set&lt;UUID&gt;&gt; PUO_CONFERMARE =</span>
+<span class="fc" id="L48">    private static final BiPredicate&lt;IdentitaAutenticata, Set&lt;UUID&gt;&gt; PUO_CONFERMARE =</span>
             E_DESTINATARIO;
 
     private RegoleAccessoComunicazione() {
@@ -59,13 +56,10 @@ public final class RegoleAccessoComunicazione {
      *
      * @param attore identità verificata della sessione
      * @throws SecurityException se l'identità è incompleta o l'attore non è il Banco
-     * @see ComunicazioniApi#inviaComunicazione
-     * @see ComunicazioniApi#elencoInviate
-     * @see ComunicazioniApi#elencoRiscontri
      */
     public static void verificaBanco(IdentitaAutenticata attore) {
-<span class="fc" id="L67">        richiediRuolo(attore, SOLO_BANCO, &quot;Operazione riservata al Banco&quot;);</span>
-<span class="fc" id="L68">    }</span>
+<span class="fc" id="L61">        richiediRuolo(attore, SOLO_BANCO, &quot;Operazione riservata al Banco&quot;);</span>
+<span class="fc" id="L62">    }</span>
 
     /**
      * Consultazione di una comunicazione e download dei suoi allegati: il Banco oppure un
@@ -75,12 +69,10 @@ public final class RegoleAccessoComunicazione {
      * @param destinatari account destinatari registrati all'invio, letti dai dati salvati
      * @throws SecurityException se l'identità è incompleta o l'attore non è il Banco né un destinatario
      * @throws NullPointerException se i destinatari mancano per un attore con identità completa
-     * @see ComunicazioniApi#consultaComunicazione
-     * @see ComunicazioniApi#scaricaAllegato
      */
     public static void verificaConsultazione(IdentitaAutenticata attore, Set&lt;UUID&gt; destinatari) {
-<span class="fc" id="L82">        richiedi(consente(PUO_CONSULTARE, attore, destinatari), &quot;Accesso negato alla comunicazione&quot;);</span>
-<span class="fc" id="L83">    }</span>
+<span class="fc" id="L74">        richiedi(consente(PUO_CONSULTARE, attore, destinatari), &quot;Accesso negato alla comunicazione&quot;);</span>
+<span class="fc" id="L75">    }</span>
 
     /**
      * Conferma di ricezione: riservata ai destinatari. Il Banco non può confermare al posto loro.
@@ -90,11 +82,10 @@ public final class RegoleAccessoComunicazione {
      * @param destinatari account destinatari registrati all'invio, letti dai dati salvati
      * @throws SecurityException se l'identità è incompleta o l'attore non è un destinatario
      * @throws NullPointerException se i destinatari mancano per un attore con identità completa
-     * @see ComunicazioniApi#confermaRicezione
      */
     public static void verificaConfermaRicezione(IdentitaAutenticata attore, Set&lt;UUID&gt; destinatari) {
-<span class="nc" id="L96">        richiedi(consente(PUO_CONFERMARE, attore, destinatari), &quot;Conferma riservata ai destinatari&quot;);</span>
-<span class="nc" id="L97">    }</span>
+<span class="nc" id="L87">        richiedi(consente(PUO_CONFERMARE, attore, destinatari), &quot;Conferma riservata ai destinatari&quot;);</span>
+<span class="nc" id="L88">    }</span>
 
     /**
      * Ammette soltanto i ruoli che possono ricevere comunicazioni: le OPT e gli operatori, non il Banco.
@@ -103,16 +94,16 @@ public final class RegoleAccessoComunicazione {
      * @throws SecurityException se l'identità è incompleta o il ruolo non può ricevere comunicazioni
      */
     public static void verificaPossibileDestinatario(IdentitaAutenticata attore) {
-<span class="fc" id="L106">        richiediRuolo(attore, RUOLI_DESTINATARI, &quot;Riservato ai destinatari delle comunicazioni&quot;);</span>
-<span class="fc" id="L107">    }</span>
+<span class="fc" id="L97">        richiediRuolo(attore, RUOLI_DESTINATARI, &quot;Riservato ai destinatari delle comunicazioni&quot;);</span>
+<span class="fc" id="L98">    }</span>
 
     private static void richiediRuolo(IdentitaAutenticata attore, Set&lt;RuoloUtente&gt; ammessi, String messaggio) {
-<span class="fc bfc" id="L110" title="All 4 branches covered.">        richiedi(identitaCompleta(attore) &amp;&amp; ammessi.contains(attore.ruolo()), messaggio);</span>
-<span class="fc" id="L111">    }</span>
+<span class="fc bfc" id="L101" title="All 4 branches covered.">        richiedi(identitaCompleta(attore) &amp;&amp; ammessi.contains(attore.ruolo()), messaggio);</span>
+<span class="fc" id="L102">    }</span>
 
     /** Un'identità incompleta, senza account o senza ruolo, non ha mai accesso. */
     private static boolean identitaCompleta(IdentitaAutenticata attore) {
-<span class="fc bfc" id="L115" title="All 6 branches covered.">        return attore != null &amp;&amp; attore.accountId() != null &amp;&amp; attore.ruolo() != null;</span>
+<span class="fc bfc" id="L106" title="All 6 branches covered.">        return attore != null &amp;&amp; attore.accountId() != null &amp;&amp; attore.ruolo() != null;</span>
     }
 
     /**
@@ -121,11 +112,11 @@ public final class RegoleAccessoComunicazione {
      */
     private static boolean consente(BiPredicate&lt;IdentitaAutenticata, Set&lt;UUID&gt;&gt; politica,
                                     IdentitaAutenticata attore, Set&lt;UUID&gt; destinatari) {
-<span class="pc bpc" id="L124" title="1 of 2 branches missed.">        if (!identitaCompleta(attore)) {</span>
-<span class="nc" id="L125">            return false;</span>
+<span class="pc bpc" id="L115" title="1 of 2 branches missed.">        if (!identitaCompleta(attore)) {</span>
+<span class="nc" id="L116">            return false;</span>
         }
-<span class="fc" id="L127">        Objects.requireNonNull(destinatari, &quot;destinatari&quot;);</span>
-<span class="fc" id="L128">        return politica.test(attore, destinatari);</span>
+<span class="fc" id="L118">        Objects.requireNonNull(destinatari, &quot;destinatari&quot;);</span>
+<span class="fc" id="L119">        return politica.test(attore, destinatari);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

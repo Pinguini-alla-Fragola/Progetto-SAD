@@ -67,14 +67,14 @@ loadScripts(document, 'script');</script>
 </li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.richieste.api.InvioRichiesteApi,it.unina.picus.utenze.api.UtenzeApi,it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi)" tabindex="0">ServizioAnnullamentoRichieste(RichiestaRepository, InvioRichiesteApi, UtenzeApi, AvvisiAnnullamentoApi)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.utenze.api.UtenzeApi,it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi)" tabindex="0">ServizioAnnullamentoRichieste(RichiestaRepository, ConsultazioneCatalogoApi, UtenzeApi, AvvisiAnnullamentoApi)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#verificaAccesso(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)" tabindex="0">verificaAccesso(UtenzeApi.IdentitaAutenticata, UUID)</a></li>
-<li><a href="#puoAnnullare(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)" tabindex="0">puoAnnullare(UtenzeApi.IdentitaAutenticata, UUID)</a></li>
 <li><a href="#motivoObbligatorio(it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta)" tabindex="0">motivoObbligatorio(RichiesteApi.StatoRichiesta)</a></li>
+<li><a href="#tappaRaggiunta(it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta)" tabindex="0">tappaRaggiunta(RichiesteApi.StatoRichiesta)</a></li>
 <li><a href="#annullaRichiesta(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID,java.lang.String)" tabindex="0">annullaRichiesta(UtenzeApi.IdentitaAutenticata, UUID, String)</a></li>
 </ol>
 </li>
@@ -124,8 +124,8 @@ loadScripts(document, 'script');</script>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.richieste.api.InvioRichiesteApi,it.unina.picus.utenze.api.UtenzeApi,it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi)" class="member-name-link">ServizioAnnullamentoRichieste</a><wbr>(<a href="../dominio/RichiestaRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">RichiestaRepository</a>&nbsp;richieste,
- <a href="../../api/InvioRichiesteApi.html" title="interface in it.unina.picus.richieste.api">InvioRichiesteApi</a>&nbsp;consultazione,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.utenze.api.UtenzeApi,it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi)" class="member-name-link">ServizioAnnullamentoRichieste</a><wbr>(<a href="../dominio/RichiestaRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">RichiestaRepository</a>&nbsp;richieste,
+ <a href="../../../catalogo/api/ConsultazioneCatalogoApi.html" title="interface in it.unina.picus.catalogo.api">ConsultazioneCatalogoApi</a>&nbsp;misure,
  <a href="../../../utenze/api/UtenzeApi.html" title="interface in it.unina.picus.utenze.api">UtenzeApi</a>&nbsp;utenze,
  <a href="../../../comunicazioni/api/AvvisiAnnullamentoApi.html" title="interface in it.unina.picus.comunicazioni.api">AvvisiAnnullamentoApi</a>&nbsp;avvisi)</code></div>
 <div class="col-last even-row-color">
@@ -157,12 +157,11 @@ loadScripts(document, 'script');</script>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Dice se dallo stato indicato è obbligatorio fornire un motivo di annullamento.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#puoAnnullare(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)" class="member-name-link">puoAnnullare</a><wbr>(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId)</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/OptionalInt.html" title="class or interface in java.util" class="external-link">OptionalInt</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#tappaRaggiunta(it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta)" class="member-name-link">tappaRaggiunta</a><wbr>(<a href="../../api/RichiesteApi.StatoRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.StatoRichiesta</a>&nbsp;stato)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Dice alla vista se l'attore autenticato è autorizzato ad annullare la richiesta
-secondo le regole di dominio.</div>
+<div class="block">Indica la tappa del percorso raggiunta da uno stato, per la barra di avanzamento della vista:
+lo stato corrente della pratica oppure quello registrato all'annullamento.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#verificaAccesso(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)" class="member-name-link">verificaAccesso</a><wbr>(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
@@ -213,18 +212,18 @@ secondo le regole di dominio.</div>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.richieste.api.InvioRichiesteApi,it.unina.picus.utenze.api.UtenzeApi,it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.utenze.api.UtenzeApi,it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi)">
 <h3>ServizioAnnullamentoRichieste</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">ServizioAnnullamentoRichieste</span><wbr><span class="parameters">(<a href="../dominio/RichiestaRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">RichiestaRepository</a>&nbsp;richieste,
- <a href="../../api/InvioRichiesteApi.html" title="interface in it.unina.picus.richieste.api">InvioRichiesteApi</a>&nbsp;consultazione,
+ <a href="../../../catalogo/api/ConsultazioneCatalogoApi.html" title="interface in it.unina.picus.catalogo.api">ConsultazioneCatalogoApi</a>&nbsp;misure,
  <a href="../../../utenze/api/UtenzeApi.html" title="interface in it.unina.picus.utenze.api">UtenzeApi</a>&nbsp;utenze,
  <a href="../../../comunicazioni/api/AvvisiAnnullamentoApi.html" title="interface in it.unina.picus.comunicazioni.api">AvvisiAnnullamentoApi</a>&nbsp;avvisi)</span></div>
 <div class="block">Collega il comando alle porte usate per leggere, aggiornare e notificare la richiesta.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>richieste</code> - accesso alla richiesta sotto lock</dd>
-<dd><code>consultazione</code> - proiezione della richiesta per l'account autorizzato</dd>
+<dd><code>misure</code> - nomi delle misure riportati nella risposta e negli avvisi</dd>
 <dd><code>utenze</code> - risoluzione dell'account di coordinamento del Banco</dd>
 <dd><code>avvisi</code> - scrittura degli avvisi operativi</dd>
 </dl>
@@ -257,25 +256,6 @@ Il comando ripete il controllo sulla richiesta bloccata prima di modificarla.</d
 </section>
 </li>
 <li>
-<section class="detail" id="puoAnnullare(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)">
-<h3>puoAnnullare</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@Transactional(readOnly=true)
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">puoAnnullare</span><wbr><span class="parameters">(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId)</span></div>
-<div class="block">Dice alla vista se l'attore autenticato è autorizzato ad annullare la richiesta
-secondo le regole di dominio.</div>
-<dl class="notes">
-<dt>Parameters:</dt>
-<dd><code>attore</code> - identità verificata dalla sessione</dd>
-<dd><code>richiestaId</code> - identificativo della richiesta</dd>
-<dt>Returns:</dt>
-<dd><code>true</code> se l'attore ha titolo per eseguire l'annullamento</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
 <section class="detail" id="motivoObbligatorio(it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta)">
 <h3>motivoObbligatorio</h3>
 <div class="horizontal-scroll">
@@ -286,6 +266,22 @@ secondo le regole di dominio.</div>
 <dd><code>stato</code> - stato corrente della richiesta</dd>
 <dt>Returns:</dt>
 <dd><code>false</code> in Creata o Annullata, <code>true</code> negli altri stati</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="tappaRaggiunta(it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta)">
+<h3>tappaRaggiunta</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/OptionalInt.html" title="class or interface in java.util" class="external-link">OptionalInt</a></span>&nbsp;<span class="element-name">tappaRaggiunta</span><wbr><span class="parameters">(<a href="../../api/RichiesteApi.StatoRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.StatoRichiesta</a>&nbsp;stato)</span></div>
+<div class="block">Indica la tappa del percorso raggiunta da uno stato, per la barra di avanzamento della vista:
+lo stato corrente della pratica oppure quello registrato all'annullamento.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>stato</code> - stato della pratica, <code>null</code> se assente</dd>
+<dt>Returns:</dt>
+<dd>tappa raggiunta; vuota se lo stato manca o non ha una tappa, come Rifiutata</dd>
 </dl>
 </div>
 </section>
@@ -312,12 +308,6 @@ questi comandi ricevono un conflitto di stato e lo storico dei contatti resta co
 <dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/SecurityException.html" title="class or interface in java.lang" class="external-link">SecurityException</a></code> - se l'attore non ha il permesso di annullare la richiesta</dd>
 <dd><code><a href="../../api/RisorsaRichiesteNonTrovataException.html" title="class in it.unina.picus.richieste.api">RisorsaRichiesteNonTrovataException</a></code> - se la richiesta non esiste</dd>
 <dd><code><a href="../../api/DatiRichiestaNonValidiException.html" title="class in it.unina.picus.richieste.api">DatiRichiestaNonValidiException</a></code> - se il motivo richiesto manca o non è valido</dd>
-<dt>See Also:</dt>
-<dd>
-<ul class="tag-list-long">
-<li><a href="../../api/RichiesteApi.html#annullaRichiesta(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID,java.lang.String)"><code>RichiesteApi.annullaRichiesta(IdentitaAutenticata, UUID, String)</code></a></li>
-</ul>
-</dd>
 </dl>
 </div>
 </section>

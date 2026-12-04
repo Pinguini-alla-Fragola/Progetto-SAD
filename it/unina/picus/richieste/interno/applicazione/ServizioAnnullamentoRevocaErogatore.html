@@ -67,7 +67,7 @@ loadScripts(document, 'script');</script>
 </li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.dominio.RichiestaRepository,org.springframework.beans.factory.ObjectProvider,it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi)" tabindex="0">ServizioAnnullamentoRevocaErogatore(RichiestaRepository, ObjectProvider, AvvisiAnnullamentoApi, ConsultazioneCatalogoApi)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.utenze.api.UtenzeApi,it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi)" tabindex="0">ServizioAnnullamentoRevocaErogatore(RichiestaRepository, UtenzeApi, AvvisiAnnullamentoApi, ConsultazioneCatalogoApi)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -127,8 +127,8 @@ al momento della revoca dell'account dell'erogatore assegnato (#67).</div>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.dominio.RichiestaRepository,org.springframework.beans.factory.ObjectProvider,it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi)" class="member-name-link">ServizioAnnullamentoRevocaErogatore</a><wbr>(<a href="../dominio/RichiestaRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">RichiestaRepository</a>&nbsp;richieste,
- org.springframework.beans.factory.ObjectProvider&lt;<a href="../../../utenze/api/UtenzeApi.html" title="interface in it.unina.picus.utenze.api">UtenzeApi</a>&gt;&nbsp;utenzeProvider,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.utenze.api.UtenzeApi,it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi)" class="member-name-link">ServizioAnnullamentoRevocaErogatore</a><wbr>(<a href="../dominio/RichiestaRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">RichiestaRepository</a>&nbsp;richieste,
+ <a href="../../../utenze/api/UtenzeApi.html" title="interface in it.unina.picus.utenze.api">UtenzeApi</a>&nbsp;utenze,
  <a href="../../../comunicazioni/api/AvvisiAnnullamentoApi.html" title="interface in it.unina.picus.comunicazioni.api">AvvisiAnnullamentoApi</a>&nbsp;avvisi,
  <a href="../../../catalogo/api/ConsultazioneCatalogoApi.html" title="interface in it.unina.picus.catalogo.api">ConsultazioneCatalogoApi</a>&nbsp;catalogo)</code></div>
 <div class="col-last even-row-color">
@@ -199,18 +199,18 @@ nella transazione corrente del chiamante.</div>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.richieste.interno.dominio.RichiestaRepository,org.springframework.beans.factory.ObjectProvider,it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.utenze.api.UtenzeApi,it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi)">
 <h3>ServizioAnnullamentoRevocaErogatore</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">ServizioAnnullamentoRevocaErogatore</span><wbr><span class="parameters">(<a href="../dominio/RichiestaRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">RichiestaRepository</a>&nbsp;richieste,
- org.springframework.beans.factory.ObjectProvider&lt;<a href="../../../utenze/api/UtenzeApi.html" title="interface in it.unina.picus.utenze.api">UtenzeApi</a>&gt;&nbsp;utenzeProvider,
+ <a href="../../../utenze/api/UtenzeApi.html" title="interface in it.unina.picus.utenze.api">UtenzeApi</a>&nbsp;utenze,
  <a href="../../../comunicazioni/api/AvvisiAnnullamentoApi.html" title="interface in it.unina.picus.comunicazioni.api">AvvisiAnnullamentoApi</a>&nbsp;avvisi,
  <a href="../../../catalogo/api/ConsultazioneCatalogoApi.html" title="interface in it.unina.picus.catalogo.api">ConsultazioneCatalogoApi</a>&nbsp;catalogo)</span></div>
 <div class="block">Collega il comando alle porte di persistenza, notifica e risoluzione degli account del Banco.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>richieste</code> - accesso alle richieste assegnate sotto lock</dd>
-<dd><code>utenzeProvider</code> - provider per risolvere gli account attivi del Banco senza cicli tra bean</dd>
+<dd><code>utenze</code> - lettura degli account attivi del Banco</dd>
 <dd><code>avvisi</code> - scrittura degli avvisi operativi</dd>
 <dd><code>catalogo</code> - lettura dei nomi delle misure riportati negli avvisi</dd>
 </dl>
@@ -237,9 +237,10 @@ nella transazione corrente del chiamante.</div>
 revoca come motivo e avvisa i soggetti coinvolti (Banco, OPT titolare ed erogatore assegnato)
 nella transazione corrente del chiamante.
 
-<p><strong>Prerequisiti:</strong> richiede obbligatoriamente una transazione attiva aperta dal
-modulo chiamante (<code>Propagation.MANDATORY</code>) all'interno del flusso che porta l'account
-dell'erogatore nello stato revocato; invocato senza transazione esterna solleva
+<p><strong>Prerequisiti:</strong> richiede una transazione attiva (<code>Propagation.MANDATORY</code>).
+Il modulo richieste registra l'erogatore nella transazione in cui Utenze pubblica
+<a href="../../../utenze/api/UtenzaRevocata.html" title="class in it.unina.picus.utenze.api"><code>UtenzaRevocata</code></a> e la invoca dopo il commit della revoca, in una
+transazione nuova, riprovando finché l'annullamento non riesce; invocato senza transazione solleva
 <code>IllegalTransactionStateException</code>.</p></div>
 <dl class="notes">
 <dt>Specified by:</dt>

@@ -7,8 +7,8 @@ import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoDestinatari;
 import it.unina.picus.comunicazioni.interno.dominio.Errori;
 import it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni;
 import it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni.FiltroAllegati;
-import it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni.FiltroGenere;
 import it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni.FiltroRicezione;
+import it.unina.picus.comunicazioni.interno.dominio.GenereComunicazione;
 
 /**
  * Trasforma la ricerca ricevuta dalla pagina in un filtro controllato. Un valore che manca vuol dire «nessun
@@ -27,8 +27,8 @@ final class NormalizzatoreFiltro {
 <span class="fc" id="L27">            Map.of(&quot;con&quot;, FiltroAllegati.CON, &quot;senza&quot;, FiltroAllegati.SENZA);</span>
 <span class="fc" id="L28">    private static final Map&lt;String, FiltroRicezione&gt; RICEZIONE =</span>
 <span class="fc" id="L29">            Map.of(&quot;confermata&quot;, FiltroRicezione.CONFERMATA, &quot;da-confermare&quot;, FiltroRicezione.DA_CONFERMARE);</span>
-<span class="fc" id="L30">    private static final Map&lt;String, FiltroGenere&gt; GENERE =</span>
-<span class="fc" id="L31">            Map.of(&quot;comunicazioni&quot;, FiltroGenere.COMUNICAZIONI, &quot;promemoria&quot;, FiltroGenere.PROMEMORIA);</span>
+<span class="fc" id="L30">    private static final Map&lt;String, GenereComunicazione&gt; GENERE =</span>
+<span class="fc" id="L31">            Map.of(&quot;comunicazioni&quot;, GenereComunicazione.COMUNICAZIONE, &quot;promemoria&quot;, GenereComunicazione.PROMEMORIA);</span>
 
     private NormalizzatoreFiltro() {
     }
@@ -41,7 +41,7 @@ final class NormalizzatoreFiltro {
      * @throws DatiComunicazioneNonValidiException se un valore non è ammesso
      */
     static FiltroComunicazioni normalizza(RichiestaElenco richiesta) {
-<span class="pc bpc" id="L44" title="1 of 2 branches missed.">        RichiestaElenco valori = richiesta != null ? richiesta : new RichiestaElenco(null, null, null, null, null, null);</span>
+<span class="fc bfc" id="L44" title="All 2 branches covered.">        RichiestaElenco valori = richiesta != null ? richiesta : new RichiestaElenco(null, null, null, null, null, null);</span>
 <span class="fc" id="L45">        Errori errori = new Errori();</span>
 <span class="fc" id="L46">        String testo = testo(valori.testo(), errori);</span>
 <span class="fc" id="L47">        TipoDestinatari destinatari = destinatari(valori.destinatari(), errori);</span>
@@ -49,7 +49,7 @@ final class NormalizzatoreFiltro {
                 errori);
 <span class="fc" id="L50">        FiltroRicezione ricezione = scelta(valori.ricezione(), RICEZIONE, FiltroRicezione.QUALSIASI,</span>
                 CAMPO_RICEZIONE, errori);
-<span class="fc" id="L52">        FiltroGenere genere = scelta(valori.genere(), GENERE, FiltroGenere.QUALSIASI, CAMPO_GENERE, errori);</span>
+<span class="fc" id="L52">        GenereComunicazione genere = scelta(valori.genere(), GENERE, null, CAMPO_GENERE, errori);</span>
 <span class="fc" id="L53">        int pagina = pagina(valori.pagina(), errori);</span>
 <span class="fc bfc" id="L54" title="All 2 branches covered.">        if (!errori.vuoto()) {</span>
 <span class="fc" id="L55">            throw new DatiComunicazioneNonValidiException(errori.perCampo());</span>
@@ -94,14 +94,14 @@ final class NormalizzatoreFiltro {
 
     private static int pagina(String valore, Errori errori) {
 <span class="fc" id="L96">        String numero = NormalizzatoreComunicazione.testo(valore);</span>
-<span class="pc bpc" id="L97" title="1 of 2 branches missed.">        if (numero == null) {</span>
+<span class="fc bfc" id="L97" title="All 2 branches covered.">        if (numero == null) {</span>
 <span class="fc" id="L98">            return 0;</span>
         }
         // Al massimo 5 cifre: un numero enorme non arriva nemmeno alla conversione.
-<span class="nc bnc" id="L101" title="All 8 branches missed.">        if (numero.length() &lt;= 5 &amp;&amp; numero.chars().allMatch(carattere -&gt; carattere &gt;= '0' &amp;&amp; carattere &lt;= '9')) {</span>
-<span class="nc" id="L102">            int pagina = Integer.parseInt(numero);</span>
-<span class="nc bnc" id="L103" title="All 2 branches missed.">            if (pagina &lt;= FiltroComunicazioni.PAGINA_MASSIMA) {</span>
-<span class="nc" id="L104">                return pagina;</span>
+<span class="pc bpc" id="L101" title="4 of 8 branches missed.">        if (numero.length() &lt;= 5 &amp;&amp; numero.chars().allMatch(carattere -&gt; carattere &gt;= '0' &amp;&amp; carattere &lt;= '9')) {</span>
+<span class="fc" id="L102">            int pagina = Integer.parseInt(numero);</span>
+<span class="pc bpc" id="L103" title="1 of 2 branches missed.">            if (pagina &lt;= FiltroComunicazioni.PAGINA_MASSIMA) {</span>
+<span class="fc" id="L104">                return pagina;</span>
             }
         }
 <span class="nc" id="L107">        errori.aggiungi(CAMPO_PAGINA, &quot;Pagina non valida&quot;);</span>

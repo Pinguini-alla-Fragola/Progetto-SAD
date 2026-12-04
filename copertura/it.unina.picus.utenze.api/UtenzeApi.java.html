@@ -147,6 +147,15 @@ public interface UtenzeApi {
     Optional&lt;ProfiloErogatore&gt; bloccaProfiloPerMisura(UUID accountId, long misuraId);
 
     /**
+     * Blocca l'account fino al commit chiamante e indica se è ancora attivo.
+     * Richiede una transazione di scrittura già aperta: una revoca concorrente attende il commit
+     * del chiamante, oppure è già confermata e l'account risulta non attivo.
+     * @param accountId account dell'erogatore assegnato
+     * @return {@code true} se l'account esiste ed è attivo
+     */
+    boolean bloccaAccountAttivo(UUID accountId);
+
+    /**
      * Elenca gli operatori attivi del Banco il cui profilo comprende la misura indicata.
      *
      * @param misuraId identificativo della misura di Catalogo
@@ -165,9 +174,9 @@ public interface UtenzeApi {
      */
     default List&lt;ProfiloErogatore&gt; elencoOperatoriAttiviPerMisura(
             long misuraId, Set&lt;String&gt; comuni, boolean includiCentriPicus) {
-<span class="nc" id="L168">        return elencoOperatoriAttiviPerMisura(misuraId).stream()</span>
-<span class="nc bnc" id="L169" title="All 6 branches missed.">                .filter(p -&gt; comuni.contains(p.comuneCodice()) || (includiCentriPicus &amp;&amp; p.centroPicus()))</span>
-<span class="nc" id="L170">                .toList();</span>
+<span class="nc" id="L177">        return elencoOperatoriAttiviPerMisura(misuraId).stream()</span>
+<span class="nc bnc" id="L178" title="All 6 branches missed.">                .filter(p -&gt; comuni.contains(p.comuneCodice()) || (includiCentriPicus &amp;&amp; p.centroPicus()))</span>
+<span class="nc" id="L179">                .toList();</span>
     }
 
     /**
@@ -177,7 +186,7 @@ public interface UtenzeApi {
      * @param accountId identificativo dell'account autenticato
      * @param ruolo ruolo verificato
      */
-<span class="fc" id="L180">    record IdentitaAutenticata(UUID accountId, RuoloUtente ruolo) {}</span>
+<span class="fc" id="L189">    record IdentitaAutenticata(UUID accountId, RuoloUtente ruolo) {}</span>
 
     /**
      * Riferimento minimo a un account, utilizzabile nelle selezioni e negli storici.
@@ -187,7 +196,7 @@ public interface UtenzeApi {
      * @param ruolo ruolo dell'account
      * @param stato stato corrente dell'utenza
      */
-<span class="fc" id="L190">    record AccountSintetico(UUID id, String nomeVisualizzato, RuoloUtente ruolo, StatoUtenza stato) {}</span>
+<span class="fc" id="L199">    record AccountSintetico(UUID id, String nomeVisualizzato, RuoloUtente ruolo, StatoUtenza stato) {}</span>
 
     /**
      * Anagrafica visibile alla sola OPT titolare nella propria area di lavoro.
@@ -196,7 +205,7 @@ public interface UtenzeApi {
      * @param comuneCodice comune della sede
      * @param codiceFiscale codice fiscale dell'organizzazione, se registrato
      */
-<span class="fc" id="L199">    record ProfiloOrganizzazione(String email, String codiceStruttura, String comuneCodice, String codiceFiscale) {}</span>
+<span class="fc" id="L208">    record ProfiloOrganizzazione(String email, String codiceStruttura, String comuneCodice, String codiceFiscale) {}</span>
 
     /**
      * Dati di un account per le operazioni amministrative del Banco.
@@ -209,7 +218,7 @@ public interface UtenzeApi {
      * @param ruolo ruolo dell'account
      * @param stato stato corrente dell'utenza
      */
-<span class="fc" id="L212">    record AccountAmministrativo(</span>
+<span class="fc" id="L221">    record AccountAmministrativo(</span>
             UUID id,
             String nomeVisualizzato,
             String email,
@@ -228,37 +237,37 @@ public interface UtenzeApi {
      * @param comuneCodice comune dell'OPT o territorio di riferimento dell'operatore
      * @param centroPicus indica l'appartenenza di un operatore al Centro PICUS
      */
-<span class="fc" id="L231">    record ProfiloErogatore(</span>
+<span class="fc" id="L240">    record ProfiloErogatore(</span>
             UUID accountId, String nomeVisualizzato, TipoErogatore tipo, String comuneCodice, boolean centroPicus) {}
 
     /** Ruoli di accesso a PICUS. */
-<span class="fc" id="L235">    enum RuoloUtente {</span>
+<span class="fc" id="L244">    enum RuoloUtente {</span>
         /** Account di coordinamento del Banco. */
-<span class="fc" id="L237">        BANCO,</span>
+<span class="fc" id="L246">        BANCO,</span>
         /** Account unico dell'organizzazione partner territoriale. */
-<span class="fc" id="L239">        OPT,</span>
+<span class="fc" id="L248">        OPT,</span>
         /** Account personale di un operatore interno o esterno pagato dal Banco. */
-<span class="fc" id="L241">        OPERATORE</span>
+<span class="fc" id="L250">        OPERATORE</span>
     }
 
     /** Stati di abilitazione dell'account, allineati alla persistenza di Utenze. */
-<span class="fc" id="L245">    enum StatoUtenza {</span>
+<span class="fc" id="L254">    enum StatoUtenza {</span>
         /** Utenza creata che deve ancora essere attivata. */
-<span class="fc" id="L247">        IN_ATTESA_DI_ATTIVAZIONE,</span>
+<span class="fc" id="L256">        IN_ATTESA_DI_ATTIVAZIONE,</span>
         /** Utenza abilitata all'accesso. */
-<span class="fc" id="L249">        ATTIVO,</span>
+<span class="fc" id="L258">        ATTIVO,</span>
         /** Utenza il cui accesso è stato revocato. */
-<span class="fc" id="L251">        REVOCATO</span>
+<span class="fc" id="L260">        REVOCATO</span>
     }
 
     /** Tipologie di erogatore rilevanti per la ricerca del Banco. */
-<span class="fc" id="L255">    enum TipoErogatore {</span>
+<span class="fc" id="L264">    enum TipoErogatore {</span>
         /** OPT, anche quando si avvale di un professionista. */
-<span class="fc" id="L257">        OPT,</span>
+<span class="fc" id="L266">        OPT,</span>
         /** Operatore interno del Banco. */
-<span class="fc" id="L259">        INTERNO_BANCO,</span>
+<span class="fc" id="L268">        INTERNO_BANCO,</span>
         /** Operatore esterno pagato dal Banco. */
-<span class="fc" id="L261">        ESTERNO_PAGATO_BANCO</span>
+<span class="fc" id="L270">        ESTERNO_PAGATO_BANCO</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

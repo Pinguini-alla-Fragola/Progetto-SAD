@@ -62,7 +62,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.monitoraggio.interno.persistenza.ConteggioOptRepository,it.unina.picus.monitoraggio.interno.persistenza.CategoriaMonitoraggioRepository,it.unina.picus.monitoraggio.interno.persistenza.ConfigurazioneMonitoraggioRepository,it.unina.picus.monitoraggio.interno.dominio.CategorieOptRendicontabili,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.utenze.api.UtenzeApi,java.util.Optional)" tabindex="0">MonitoraggioOptService(ConteggioOptRepository, CategoriaMonitoraggioRepository, ConfigurazioneMonitoraggioRepository, CategorieOptRendicontabili, ConsultazioneCatalogoApi, UtenzeApi, Optional)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.monitoraggio.interno.persistenza.ConteggioOptRepository,it.unina.picus.monitoraggio.interno.persistenza.ConfigurazioneMonitoraggioRepository,it.unina.picus.monitoraggio.interno.dominio.CategorieOptRendicontabili,it.unina.picus.monitoraggio.interno.dominio.VersioniProvvisorie,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.utenze.api.UtenzeApi,java.time.Clock)" tabindex="0">MonitoraggioOptService(ConteggioOptRepository, ConfigurazioneMonitoraggioRepository, CategorieOptRendicontabili, VersioniProvvisorie, ConsultazioneCatalogoApi, UtenzeApi, Clock)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -72,6 +72,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#registraConteggiOpt(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre,java.util.List)" tabindex="0">registraConteggiOpt(UtenzeApi.IdentitaAutenticata, MonitoraggioApi.Trimestre, List)</a></li>
 <li><a href="#consultaConteggiOpt(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre)" tabindex="0">consultaConteggiOpt(UtenzeApi.IdentitaAutenticata, UUID, MonitoraggioApi.Trimestre, MonitoraggioApi.Trimestre)</a></li>
 <li><a href="#consultaConteggiEsatti(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre)" tabindex="0">consultaConteggiEsatti(UtenzeApi.IdentitaAutenticata, UUID, MonitoraggioApi.Trimestre, MonitoraggioApi.Trimestre)</a></li>
+<li><a href="#consultaRiepilogoEsatto(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre)" tabindex="0">consultaRiepilogoEsatto(UtenzeApi.IdentitaAutenticata, MonitoraggioApi.Trimestre, MonitoraggioApi.Trimestre)</a></li>
 </ol>
 </li>
 </ol>
@@ -106,7 +107,7 @@ implements <a href="../../api/ConteggiOptApi.html" title="interface in it.unina.
 <h2>Nested Class Summary</h2>
 <div class="inherited-list">
 <h3 id="nested-classes-inherited-from-class-it.unina.picus.monitoraggio.interno.applicazione.ConsultazioneConteggiOpt">Nested classes/interfaces inherited from interface&nbsp;<a href="ConsultazioneConteggiOpt.html#nested-class-summary" title="interface in it.unina.picus.monitoraggio.interno.applicazione">ConsultazioneConteggiOpt</a></h3>
-<code><a href="ConsultazioneConteggiOpt.ConteggioEsatto.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">ConsultazioneConteggiOpt.ConteggioEsatto</a></code></div>
+<code><a href="ConsultazioneConteggiOpt.ConteggioEsatto.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">ConsultazioneConteggiOpt.ConteggioEsatto</a>, <a href="ConsultazioneConteggiOpt.RiepilogoEsatto.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">ConsultazioneConteggiOpt.RiepilogoEsatto</a>, <a href="ConsultazioneConteggiOpt.TotaleEsatto.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">ConsultazioneConteggiOpt.TotaleEsatto</a></code></div>
 <div class="inherited-list">
 <h3 id="nested-classes-inherited-from-class-it.unina.picus.monitoraggio.api.ConteggiOptApi">Nested classes/interfaces inherited from interface&nbsp;<a href="../../api/ConteggiOptApi.html#nested-class-summary" title="interface in it.unina.picus.monitoraggio.api">ConteggiOptApi</a></h3>
 <code><a href="../../api/ConteggiOptApi.CategoriaVoce.html" title="class in it.unina.picus.monitoraggio.api">ConteggiOptApi.CategoriaVoce</a></code></div>
@@ -120,13 +121,13 @@ implements <a href="../../api/ConteggiOptApi.html" title="interface in it.unina.
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.monitoraggio.interno.persistenza.ConteggioOptRepository,it.unina.picus.monitoraggio.interno.persistenza.CategoriaMonitoraggioRepository,it.unina.picus.monitoraggio.interno.persistenza.ConfigurazioneMonitoraggioRepository,it.unina.picus.monitoraggio.interno.dominio.CategorieOptRendicontabili,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.utenze.api.UtenzeApi,java.util.Optional)" class="member-name-link">MonitoraggioOptService</a><wbr>(<a href="../persistenza/ConteggioOptRepository.html" title="interface in it.unina.picus.monitoraggio.interno.persistenza">ConteggioOptRepository</a>&nbsp;conteggiRepo,
- <a href="../persistenza/CategoriaMonitoraggioRepository.html" title="interface in it.unina.picus.monitoraggio.interno.persistenza">CategoriaMonitoraggioRepository</a>&nbsp;categorieRepo,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.monitoraggio.interno.persistenza.ConteggioOptRepository,it.unina.picus.monitoraggio.interno.persistenza.ConfigurazioneMonitoraggioRepository,it.unina.picus.monitoraggio.interno.dominio.CategorieOptRendicontabili,it.unina.picus.monitoraggio.interno.dominio.VersioniProvvisorie,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.utenze.api.UtenzeApi,java.time.Clock)" class="member-name-link">MonitoraggioOptService</a><wbr>(<a href="../persistenza/ConteggioOptRepository.html" title="interface in it.unina.picus.monitoraggio.interno.persistenza">ConteggioOptRepository</a>&nbsp;conteggiRepo,
  <a href="../persistenza/ConfigurazioneMonitoraggioRepository.html" title="interface in it.unina.picus.monitoraggio.interno.persistenza">ConfigurazioneMonitoraggioRepository</a>&nbsp;configRepo,
  <a href="../dominio/CategorieOptRendicontabili.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">CategorieOptRendicontabili</a>&nbsp;categorieOpt,
+ <a href="../dominio/VersioniProvvisorie.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">VersioniProvvisorie</a>&nbsp;provvisorie,
  <a href="../../../catalogo/api/ConsultazioneCatalogoApi.html" title="interface in it.unina.picus.catalogo.api">ConsultazioneCatalogoApi</a>&nbsp;catalogo,
  <a href="../../../utenze/api/UtenzeApi.html" title="interface in it.unina.picus.utenze.api">UtenzeApi</a>&nbsp;utenze,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&gt;&nbsp;clock)</code></div>
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock)</code></div>
 <div class="col-last even-row-color">&nbsp;</div>
 </div>
 </section>
@@ -159,21 +160,30 @@ implements <a href="../../api/ConteggiOptApi.html" title="interface in it.unina.
 <div class="block">Consulta i conteggi dichiarati nel periodo compreso tra <code>da</code> e <code>a</code>,
 cumulando i valori per OPT, misura e voce.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../../api/ConteggiOptApi.CategoriaVoce.html" title="class in it.unina.picus.monitoraggio.api">ConteggiOptApi.CategoriaVoce</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elencoCategorieAttive()" class="member-name-link">elencoCategorieAttive</a>()</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="ConsultazioneConteggiOpt.RiepilogoEsatto.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">ConsultazioneConteggiOpt.RiepilogoEsatto</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#consultaRiepilogoEsatto(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre)" class="member-name-link">consultaRiepilogoEsatto</a><wbr>(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+ <a href="../../api/MonitoraggioApi.Trimestre.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.Trimestre</a>&nbsp;da,
+ <a href="../../api/MonitoraggioApi.Trimestre.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.Trimestre</a>&nbsp;a)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Restituisce l'elenco ordinato delle categorie di conteggio attive.</div>
+<div class="block">Vista di rendicontazione del Banco: i conteggi di tutte le OPT e i totali per misura e voce, calcolati dalla
+stessa lettura, così una correzione registrata nel frattempo non fa divergere dettaglio e totali.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../../api/ConteggiOptApi.CategoriaVoce.html" title="class in it.unina.picus.monitoraggio.api">ConteggiOptApi.CategoriaVoce</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elencoCategoriePerTrimestre(it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre)" class="member-name-link">elencoCategoriePerTrimestre</a><wbr>(<a href="../../api/MonitoraggioApi.Trimestre.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.Trimestre</a>&nbsp;trimestre)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elencoCategorieAttive()" class="member-name-link">elencoCategorieAttive</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Restituisce le categorie del regime transitorio, cioè le voci della versione provvisoria <code>v0.1</code>
+di TM-OPT-01 nell'ordine del modulo.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../../api/ConteggiOptApi.CategoriaVoce.html" title="class in it.unina.picus.monitoraggio.api">ConteggiOptApi.CategoriaVoce</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elencoCategoriePerTrimestre(it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre)" class="member-name-link">elencoCategoriePerTrimestre</a><wbr>(<a href="../../api/MonitoraggioApi.Trimestre.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.Trimestre</a>&nbsp;trimestre)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Restituisce le categorie TM-OPT-01 ammesse per il trimestre indicato, nell'ordine del modulo.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#registraConteggiOpt(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre,java.util.List)" class="member-name-link">registraConteggiOpt</a><wbr>(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#registraConteggiOpt(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre,java.util.List)" class="member-name-link">registraConteggiOpt</a><wbr>(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
  <a href="../../api/MonitoraggioApi.Trimestre.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.Trimestre</a>&nbsp;trimestre,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../../api/MonitoraggioApi.VoceMisura.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.VoceMisura</a>&gt;&nbsp;conteggi)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Registra i conteggi della OPT autenticata per il trimestre indicato.</div>
 </div>
 </div>
@@ -194,16 +204,16 @@ cumulando i valori per OPT, misura e voce.</div>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.monitoraggio.interno.persistenza.ConteggioOptRepository,it.unina.picus.monitoraggio.interno.persistenza.CategoriaMonitoraggioRepository,it.unina.picus.monitoraggio.interno.persistenza.ConfigurazioneMonitoraggioRepository,it.unina.picus.monitoraggio.interno.dominio.CategorieOptRendicontabili,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.utenze.api.UtenzeApi,java.util.Optional)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.monitoraggio.interno.persistenza.ConteggioOptRepository,it.unina.picus.monitoraggio.interno.persistenza.ConfigurazioneMonitoraggioRepository,it.unina.picus.monitoraggio.interno.dominio.CategorieOptRendicontabili,it.unina.picus.monitoraggio.interno.dominio.VersioniProvvisorie,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.utenze.api.UtenzeApi,java.time.Clock)">
 <h3>MonitoraggioOptService</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">MonitoraggioOptService</span><wbr><span class="parameters">(<a href="../persistenza/ConteggioOptRepository.html" title="interface in it.unina.picus.monitoraggio.interno.persistenza">ConteggioOptRepository</a>&nbsp;conteggiRepo,
- <a href="../persistenza/CategoriaMonitoraggioRepository.html" title="interface in it.unina.picus.monitoraggio.interno.persistenza">CategoriaMonitoraggioRepository</a>&nbsp;categorieRepo,
  <a href="../persistenza/ConfigurazioneMonitoraggioRepository.html" title="interface in it.unina.picus.monitoraggio.interno.persistenza">ConfigurazioneMonitoraggioRepository</a>&nbsp;configRepo,
  <a href="../dominio/CategorieOptRendicontabili.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">CategorieOptRendicontabili</a>&nbsp;categorieOpt,
+ <a href="../dominio/VersioniProvvisorie.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">VersioniProvvisorie</a>&nbsp;provvisorie,
  <a href="../../../catalogo/api/ConsultazioneCatalogoApi.html" title="interface in it.unina.picus.catalogo.api">ConsultazioneCatalogoApi</a>&nbsp;catalogo,
  <a href="../../../utenze/api/UtenzeApi.html" title="interface in it.unina.picus.utenze.api">UtenzeApi</a>&nbsp;utenze,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&gt;&nbsp;clock)</span></div>
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock)</span></div>
 </div>
 </section>
 </li>
@@ -222,12 +232,14 @@ cumulando i valori per OPT, misura e voce.</div>
 <div class="member-signature"><span class="annotations">@Transactional(readOnly=true)
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../../api/ConteggiOptApi.CategoriaVoce.html" title="class in it.unina.picus.monitoraggio.api">ConteggiOptApi.CategoriaVoce</a>&gt;</span>&nbsp;<span class="element-name">elencoCategorieAttive</span>()</div>
 <div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../api/ConteggiOptApi.html#elencoCategorieAttive()">ConteggiOptApi</a></code></span></div>
-<div class="block">Restituisce l'elenco ordinato delle categorie di conteggio attive.</div>
+<div class="block">Restituisce le categorie del regime transitorio, cioè le voci della versione provvisoria <code>v0.1</code>
+di TM-OPT-01 nell'ordine del modulo. Non tiene conto delle versioni pubblicate dal Banco: per un periodo
+preciso vale <a href="../../api/ConteggiOptApi.html#elencoCategoriePerTrimestre(it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre)"><code>ConteggiOptApi.elencoCategoriePerTrimestre(Trimestre)</code></a>.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
 <dd><code><a href="../../api/ConteggiOptApi.html#elencoCategorieAttive()">elencoCategorieAttive</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/ConteggiOptApi.html" title="interface in it.unina.picus.monitoraggio.api">ConteggiOptApi</a></code></dd>
 <dt>Returns:</dt>
-<dd>elenco delle categorie attive disponibili per la dichiarazione</dd>
+<dd>voci della versione provvisoria, nell'ordine del modulo</dd>
 </dl>
 </div>
 </section>
@@ -240,8 +252,8 @@ cumulando i valori per OPT, misura e voce.</div>
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../../api/ConteggiOptApi.CategoriaVoce.html" title="class in it.unina.picus.monitoraggio.api">ConteggiOptApi.CategoriaVoce</a>&gt;</span>&nbsp;<span class="element-name">elencoCategoriePerTrimestre</span><wbr><span class="parameters">(<a href="../../api/MonitoraggioApi.Trimestre.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.Trimestre</a>&nbsp;trimestre)</span></div>
 <div class="block">Restituisce le categorie TM-OPT-01 ammesse per il trimestre indicato, nell'ordine del modulo.
 Un trimestre con una versione pubblicata o con l'associazione storica <code>v0.1</code> espone le
-voci di quella versione. Finché il Banco non ha pubblicato alcuna versione resta in vigore
-l'elenco transitorio delle categorie attive; dopo la prima pubblicazione un trimestre privo di
+voci di quella versione. Finché il Banco non ha pubblicato alcuna versione restano in vigore
+le voci della versione provvisoria <code>v0.1</code>; dopo la prima pubblicazione un trimestre privo di
 configurazione restituisce un elenco vuoto e non accetta invii.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
@@ -321,6 +333,30 @@ dichiarate nel periodo sono assenti. Per il singolo trimestre i due estremi coin
 <dd><code>a</code> - ultimo trimestre incluso</dd>
 <dt>Returns:</dt>
 <dd>conteggi dichiarati, con totali anche oltre il limite di <code>long</code></dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="consultaRiepilogoEsatto(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre)">
+<h3>consultaRiepilogoEsatto</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Transactional(readOnly=true)
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="ConsultazioneConteggiOpt.RiepilogoEsatto.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">ConsultazioneConteggiOpt.RiepilogoEsatto</a></span>&nbsp;<span class="element-name">consultaRiepilogoEsatto</span><wbr><span class="parameters">(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+ <a href="../../api/MonitoraggioApi.Trimestre.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.Trimestre</a>&nbsp;da,
+ <a href="../../api/MonitoraggioApi.Trimestre.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.Trimestre</a>&nbsp;a)</span></div>
+<div class="block">Vista di rendicontazione del Banco: i conteggi di tutte le OPT e i totali per misura e voce, calcolati dalla
+stessa lettura, così una correzione registrata nel frattempo non fa divergere dettaglio e totali. Le voci si
+sovrappongono e non si sommano tra loro; una voce mai dichiarata non ha totale. Righe e totali vengono dalla stessa query, nella stessa transazione.</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="ConsultazioneConteggiOpt.html#consultaRiepilogoEsatto(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre)">consultaRiepilogoEsatto</a></code>&nbsp;in interface&nbsp;<code><a href="ConsultazioneConteggiOpt.html" title="interface in it.unina.picus.monitoraggio.interno.applicazione">ConsultazioneConteggiOpt</a></code></dd>
+<dt>Parameters:</dt>
+<dd><code>attore</code> - identità verificata del Banco</dd>
+<dd><code>da</code> - primo trimestre incluso</dd>
+<dd><code>a</code> - ultimo trimestre incluso</dd>
+<dt>Returns:</dt>
+<dd>righe e totali del periodo</dd>
 </dl>
 </div>
 </section>

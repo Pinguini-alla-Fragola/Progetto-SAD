@@ -140,7 +140,7 @@ dell'erogatore indipendentemente dallo stato della richiesta.</div>
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nomeMisura,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
-<div class="block">Costruisce il contatto mentre il chiamante mantiene il lock della richiesta.</div>
+<div class="block">Costruisce il contatto.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../../catalogo/api/CatalogoApi.AmbitoErogazione.html" title="enum class in it.unina.picus.catalogo.api">CatalogoApi.AmbitoErogazione</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getAmbito()" class="member-name-link">getAmbito</a>()</code></div>
@@ -215,7 +215,8 @@ dell'erogatore indipendentemente dallo stato della richiesta.</div>
  <a href="../../../catalogo/api/CatalogoApi.AmbitoErogazione.html" title="enum class in it.unina.picus.catalogo.api">CatalogoApi.AmbitoErogazione</a>&nbsp;ambito,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nomeMisura,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</span></div>
-<div class="block">Costruisce il contatto mentre il chiamante mantiene il lock della richiesta.</div>
+<div class="block">Costruisce il contatto. Il chiamante mantiene il lock della richiesta e ha già verificato
+che la ricerca sia aperta: l'entità non ripete le regole di stato.</div>
 </div>
 </section>
 </li>

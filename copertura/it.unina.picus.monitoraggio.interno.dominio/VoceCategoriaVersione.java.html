@@ -17,17 +17,17 @@ public record VoceCategoriaVersione(
         int ordine) {
 
 <span class="fc" id="L19">    public VoceCategoriaVersione {</span>
-<span class="pc bpc" id="L20" title="1 of 2 branches missed.">        if (!TracciatoSchedaOperatore.codiceCategoriaValido(codice)) {</span>
+<span class="pc bpc" id="L20" title="1 of 2 branches missed.">        if (!CodiceMonitoraggio.valido(codice)) {</span>
 <span class="nc" id="L21">            throw new IllegalArgumentException(&quot;Codice categoria non valido&quot;);</span>
         }
 <span class="fc" id="L23">        Objects.requireNonNull(descrizione, &quot;descrizione&quot;);</span>
 <span class="fc" id="L24">        descrizione = descrizione.trim();</span>
-<span class="pc bpc" id="L25" title="2 of 4 branches missed.">        if (descrizione.isEmpty() || descrizione.length() &gt; 255) {</span>
+<span class="pc bpc" id="L25" title="2 of 4 branches missed.">        if (descrizione.isEmpty() || descrizione.length() &gt; LimitiCategorie.MAX_DESCRIZIONE) {</span>
 <span class="nc" id="L26">            throw new IllegalArgumentException(&quot;Descrizione della categoria non valida&quot;);</span>
         }
 <span class="fc" id="L28">        Objects.requireNonNull(definizione, &quot;definizione&quot;);</span>
 <span class="fc" id="L29">        definizione = definizione.trim();</span>
-<span class="pc bpc" id="L30" title="2 of 4 branches missed.">        if (definizione.isEmpty() || definizione.length() &gt; 1000) {</span>
+<span class="pc bpc" id="L30" title="2 of 4 branches missed.">        if (definizione.isEmpty() || definizione.length() &gt; LimitiCategorie.MAX_DEFINIZIONE) {</span>
 <span class="nc" id="L31">            throw new IllegalArgumentException(&quot;Definizione della categoria non valida&quot;);</span>
         }
 <span class="pc bpc" id="L33" title="1 of 2 branches missed.">        if (ordine &lt; 0) {</span>

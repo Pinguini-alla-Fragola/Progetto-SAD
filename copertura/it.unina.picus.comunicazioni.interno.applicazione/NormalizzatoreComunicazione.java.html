@@ -101,7 +101,7 @@ final class NormalizzatoreComunicazione {
 <span class="nc" id="L101">            return List.of();</span>
         }
 <span class="fc" id="L103">        return allegati.stream().filter(Objects::nonNull)</span>
-<span class="fc" id="L104">                .map(allegato -&gt; new AllegatoRicevuto(nomeFile(allegato.nomeFile()), allegato.contenuto()))</span>
+<span class="fc" id="L104">                .map(allegato -&gt; allegato.conNomeFile(nomeFile(allegato.nomeFile())))</span>
 <span class="fc" id="L105">                .toList();</span>
     }
 

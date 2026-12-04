@@ -61,7 +61,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.richieste.interno.dominio.ContattiRepository,it.unina.picus.catalogo.api.RicercaErogatoriApi,it.unina.picus.richieste.api.InvioRichiesteApi,it.unina.picus.comunicazioni.api.AvvisiOperativiApi,java.time.Clock)" tabindex="0">ServizioCoordinamentoRichieste(RichiestaRepository, ContattiRepository, RicercaErogatoriApi, InvioRichiesteApi, AvvisiOperativiApi, Clock)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.richieste.interno.dominio.ContattiRepository,it.unina.picus.catalogo.api.RicercaErogatoriApi,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.comunicazioni.api.AvvisiOperativiApi,it.unina.picus.utenze.api.UtenzeApi,java.time.Clock)" tabindex="0">ServizioCoordinamentoRichieste(RichiestaRepository, ContattiRepository, RicercaErogatoriApi, ConsultazioneCatalogoApi, AvvisiOperativiApi, UtenzeApi, Clock)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -110,11 +110,12 @@ implements <a href="../../api/CoordinamentoRichiesteApi.html" title="interface i
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.richieste.interno.dominio.ContattiRepository,it.unina.picus.catalogo.api.RicercaErogatoriApi,it.unina.picus.richieste.api.InvioRichiesteApi,it.unina.picus.comunicazioni.api.AvvisiOperativiApi,java.time.Clock)" class="member-name-link">ServizioCoordinamentoRichieste</a><wbr>(<a href="../dominio/RichiestaRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">RichiestaRepository</a>&nbsp;richieste,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.richieste.interno.dominio.ContattiRepository,it.unina.picus.catalogo.api.RicercaErogatoriApi,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.comunicazioni.api.AvvisiOperativiApi,it.unina.picus.utenze.api.UtenzeApi,java.time.Clock)" class="member-name-link">ServizioCoordinamentoRichieste</a><wbr>(<a href="../dominio/RichiestaRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">RichiestaRepository</a>&nbsp;richieste,
  <a href="../dominio/ContattiRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">ContattiRepository</a>&nbsp;contatti,
  <a href="../../../catalogo/api/RicercaErogatoriApi.html" title="interface in it.unina.picus.catalogo.api">RicercaErogatoriApi</a>&nbsp;catalogo,
- <a href="../../api/InvioRichiesteApi.html" title="interface in it.unina.picus.richieste.api">InvioRichiesteApi</a>&nbsp;consultazione,
+ <a href="../../../catalogo/api/ConsultazioneCatalogoApi.html" title="interface in it.unina.picus.catalogo.api">ConsultazioneCatalogoApi</a>&nbsp;misure,
  <a href="../../../comunicazioni/api/AvvisiOperativiApi.html" title="interface in it.unina.picus.comunicazioni.api">AvvisiOperativiApi</a>&nbsp;avvisi,
+ <a href="../../../utenze/api/UtenzeApi.html" title="interface in it.unina.picus.utenze.api">UtenzeApi</a>&nbsp;utenze,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock)</code></div>
 <div class="col-last even-row-color">
 <div class="block">Collega il coordinamento alle porte di persistenza e degli altri moduli.</div>
@@ -137,13 +138,14 @@ implements <a href="../../api/CoordinamentoRichiesteApi.html" title="interface i
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#assegnaErogatore(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)" class="member-name-link">assegnaErogatore</a><wbr>(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;contattoId)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Assegna l'erogatore ancora abilitato che ha risposto positivamente.</div>
+<div class="block">Assegna la richiesta Presa in carico all'erogatore che ha risposto positivamente
+al contatto.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../../api/RichiesteApi.Candidato.html" title="class in it.unina.picus.richieste.api">RichiesteApi.Candidato</a>&gt;</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#cercaErogatoriOrdinati(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)" class="member-name-link">cercaErogatoriOrdinati</a><wbr>(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Ordina tutte le opzioni compatibili senza cambiare lo stato della pratica.</div>
+<div class="block">Presenta le opzioni compatibili di una richiesta Presa in carico.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../api/RichiesteApi.RichiestaDettaglio.html" title="class in it.unina.picus.richieste.api">RichiesteApi.RichiestaDettaglio</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#confermaAccordo(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo)" class="member-name-link">confermaAccordo</a><wbr>(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
@@ -165,13 +167,13 @@ implements <a href="../../api/CoordinamentoRichiesteApi.html" title="interface i
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;erogatoreId,
  <a href="../../../catalogo/api/CatalogoApi.AmbitoErogazione.html" title="enum class in it.unina.picus.catalogo.api">CatalogoApi.AmbitoErogazione</a>&nbsp;ambito)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Registra un solo contatto in attesa e il suo avviso al destinatario.</div>
+<div class="block">Registra un contatto di disponibilità e fa avvisare il solo account interpellato.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../api/RichiesteApi.RichiestaSintesi.html" title="class in it.unina.picus.richieste.api">RichiesteApi.RichiestaSintesi</a></code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#prendiInCarico(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)" class="member-name-link">prendiInCarico</a><wbr>(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Prende esplicitamente in carico una richiesta Creata.</div>
+<div class="block">Registra la presa in carico esplicita del Banco per una richiesta Creata.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../api/RichiesteApi.RichiestaSintesi.html" title="class in it.unina.picus.richieste.api">RichiesteApi.RichiestaSintesi</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#rifiutaRichiesta(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)" class="member-name-link">rifiutaRichiesta</a><wbr>(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
@@ -197,14 +199,15 @@ implements <a href="../../api/CoordinamentoRichiesteApi.html" title="interface i
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.richieste.interno.dominio.ContattiRepository,it.unina.picus.catalogo.api.RicercaErogatoriApi,it.unina.picus.richieste.api.InvioRichiesteApi,it.unina.picus.comunicazioni.api.AvvisiOperativiApi,java.time.Clock)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.richieste.interno.dominio.ContattiRepository,it.unina.picus.catalogo.api.RicercaErogatoriApi,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.comunicazioni.api.AvvisiOperativiApi,it.unina.picus.utenze.api.UtenzeApi,java.time.Clock)">
 <h3>ServizioCoordinamentoRichieste</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">ServizioCoordinamentoRichieste</span><wbr><span class="parameters">(<a href="../dominio/RichiestaRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">RichiestaRepository</a>&nbsp;richieste,
  <a href="../dominio/ContattiRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">ContattiRepository</a>&nbsp;contatti,
  <a href="../../../catalogo/api/RicercaErogatoriApi.html" title="interface in it.unina.picus.catalogo.api">RicercaErogatoriApi</a>&nbsp;catalogo,
- <a href="../../api/InvioRichiesteApi.html" title="interface in it.unina.picus.richieste.api">InvioRichiesteApi</a>&nbsp;consultazione,
+ <a href="../../../catalogo/api/ConsultazioneCatalogoApi.html" title="interface in it.unina.picus.catalogo.api">ConsultazioneCatalogoApi</a>&nbsp;misure,
  <a href="../../../comunicazioni/api/AvvisiOperativiApi.html" title="interface in it.unina.picus.comunicazioni.api">AvvisiOperativiApi</a>&nbsp;avvisi,
+ <a href="../../../utenze/api/UtenzeApi.html" title="interface in it.unina.picus.utenze.api">UtenzeApi</a>&nbsp;utenze,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock)</span></div>
 <div class="block">Collega il coordinamento alle porte di persistenza e degli altri moduli.</div>
 <dl class="notes">
@@ -212,8 +215,9 @@ implements <a href="../../api/CoordinamentoRichiesteApi.html" title="interface i
 <dd><code>richieste</code> - accesso alle pratiche e al loro lock</dd>
 <dd><code>contatti</code> - accesso alle richieste di disponibilità</dd>
 <dd><code>catalogo</code> - ricerca di erogatori compatibili</dd>
-<dd><code>consultazione</code> - lettura del dettaglio secondo le regole di visibilità</dd>
+<dd><code>misure</code> - nomi delle misure riportati nelle risposte e nei contatti</dd>
 <dd><code>avvisi</code> - registrazione degli avvisi operativi</dd>
+<dd><code>utenze</code> - stato dell'account dell'erogatore assegnato</dd>
 <dd><code>clock</code> - orologio dei contatti</dd>
 </dl>
 </div>
@@ -257,21 +261,15 @@ implements <a href="../../api/CoordinamentoRichiesteApi.html" title="interface i
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../../api/RichiesteApi.RichiestaSintesi.html" title="class in it.unina.picus.richieste.api">RichiesteApi.RichiestaSintesi</a></span>&nbsp;<span class="element-name">prendiInCarico</span><wbr><span class="parameters">(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId)</span></div>
 <div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../api/CoordinamentoRichiesteApi.html#prendiInCarico(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)">CoordinamentoRichiesteApi</a></code></span></div>
-<div class="block">Prende esplicitamente in carico una richiesta Creata.</div>
+<div class="block">Registra la presa in carico esplicita del Banco per una richiesta Creata.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
 <dd><code><a href="../../api/CoordinamentoRichiesteApi.html#prendiInCarico(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)">prendiInCarico</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/CoordinamentoRichiesteApi.html" title="interface in it.unina.picus.richieste.api">CoordinamentoRichiesteApi</a></code></dd>
 <dt>Parameters:</dt>
-<dd><code>attore</code> - identità verificata del Banco</dd>
-<dd><code>richiestaId</code> - pratica in coda</dd>
+<dd><code>attore</code> - identità verificata del Banco di coordinamento</dd>
+<dd><code>richiestaId</code> - identificativo della richiesta in coda</dd>
 <dt>Returns:</dt>
-<dd>sintesi in Presa in carico</dd>
-<dt>See Also:</dt>
-<dd>
-<ul class="tag-list-long">
-<li><a href="../../api/RichiesteApi.html#prendiInCarico(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)"><code>RichiesteApi.prendiInCarico(IdentitaAutenticata, UUID)</code></a></li>
-</ul>
-</dd>
+<dd>richiesta passata a Presa in carico</dd>
 </dl>
 </div>
 </section>
@@ -283,21 +281,18 @@ implements <a href="../../api/CoordinamentoRichiesteApi.html" title="interface i
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../../api/RichiesteApi.Candidato.html" title="class in it.unina.picus.richieste.api">RichiesteApi.Candidato</a>&gt;</span>&nbsp;<span class="element-name">cercaErogatoriOrdinati</span><wbr><span class="parameters">(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId)</span></div>
 <div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../api/CoordinamentoRichiesteApi.html#cercaErogatoriOrdinati(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)">CoordinamentoRichiesteApi</a></code></span></div>
-<div class="block">Ordina tutte le opzioni compatibili senza cambiare lo stato della pratica.</div>
+<div class="block">Presenta le opzioni compatibili di una richiesta Presa in carico. Ordina prima per
+prossimità, poi a pari prossimità per precedenza degli operatori del Banco sulle OPT e
+infine per minor carico. Il Centro PICUS a distanza è l'alternativa alle opzioni locali
+quando la misura lo consente.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
 <dd><code><a href="../../api/CoordinamentoRichiesteApi.html#cercaErogatoriOrdinati(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)">cercaErogatoriOrdinati</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/CoordinamentoRichiesteApi.html" title="interface in it.unina.picus.richieste.api">CoordinamentoRichiesteApi</a></code></dd>
 <dt>Parameters:</dt>
-<dd><code>attore</code> - identità verificata del Banco</dd>
-<dd><code>richiestaId</code> - pratica Presa in carico</dd>
+<dd><code>attore</code> - identità verificata del Banco di coordinamento</dd>
+<dd><code>richiestaId</code> - identificativo della pratica in lavorazione</dd>
 <dt>Returns:</dt>
-<dd>candidati ordinati per territorio, tipo e carico</dd>
-<dt>See Also:</dt>
-<dd>
-<ul class="tag-list-long">
-<li><a href="../../api/RichiesteApi.html#cercaErogatoriOrdinati(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)"><code>RichiesteApi.cercaErogatoriOrdinati(IdentitaAutenticata, UUID)</code></a></li>
-</ul>
-</dd>
+<dd>candidati ordinati, eventualmente nessuno</dd>
 </dl>
 </div>
 </section>
@@ -312,23 +307,18 @@ implements <a href="../../api/CoordinamentoRichiesteApi.html" title="interface i
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;erogatoreId,
  <a href="../../../catalogo/api/CatalogoApi.AmbitoErogazione.html" title="enum class in it.unina.picus.catalogo.api">CatalogoApi.AmbitoErogazione</a>&nbsp;ambito)</span></div>
 <div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../api/CoordinamentoRichiesteApi.html#interpellaErogatore(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID,java.util.UUID,it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione)">CoordinamentoRichiesteApi</a></code></span></div>
-<div class="block">Registra un solo contatto in attesa e il suo avviso al destinatario.</div>
+<div class="block">Registra un contatto di disponibilità e fa avvisare il solo account interpellato.
+La richiesta resta Presa in carico e può avere al più un contatto in attesa di risposta.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
 <dd><code><a href="../../api/CoordinamentoRichiesteApi.html#interpellaErogatore(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID,java.util.UUID,it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione)">interpellaErogatore</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/CoordinamentoRichiesteApi.html" title="interface in it.unina.picus.richieste.api">CoordinamentoRichiesteApi</a></code></dd>
 <dt>Parameters:</dt>
-<dd><code>attore</code> - identità verificata del Banco</dd>
-<dd><code>richiestaId</code> - pratica Presa in carico</dd>
-<dd><code>erogatoreId</code> - account scelto</dd>
-<dd><code>ambito</code> - opzione compatibile scelta</dd>
+<dd><code>attore</code> - identità verificata del Banco di coordinamento</dd>
+<dd><code>richiestaId</code> - identificativo della pratica</dd>
+<dd><code>erogatoreId</code> - account dell'erogatore scelto</dd>
+<dd><code>ambito</code> - opzione compatibile per cui si chiede disponibilità</dd>
 <dt>Returns:</dt>
-<dd>contatto in attesa</dd>
-<dt>See Also:</dt>
-<dd>
-<ul class="tag-list-long">
-<li><a href="../../api/RichiesteApi.html#interpellaErogatore(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID,java.util.UUID,it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione)"><code>RichiesteApi.interpellaErogatore(IdentitaAutenticata, UUID, UUID, AmbitoErogazione)</code></a></li>
-</ul>
-</dd>
+<dd>contatto creato in attesa, con identificativo proprio</dd>
 </dl>
 </div>
 </section>
@@ -341,21 +331,16 @@ implements <a href="../../api/CoordinamentoRichiesteApi.html" title="interface i
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../../api/RichiesteApi.RichiestaSintesi.html" title="class in it.unina.picus.richieste.api">RichiesteApi.RichiestaSintesi</a></span>&nbsp;<span class="element-name">assegnaErogatore</span><wbr><span class="parameters">(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;contattoId)</span></div>
 <div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../api/CoordinamentoRichiesteApi.html#assegnaErogatore(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)">CoordinamentoRichiesteApi</a></code></span></div>
-<div class="block">Assegna l'erogatore ancora abilitato che ha risposto positivamente.</div>
+<div class="block">Assegna la richiesta Presa in carico all'erogatore che ha risposto positivamente
+al contatto. Il passaggio a In programmazione registra l'assegnazione nello stesso esito.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
 <dd><code><a href="../../api/CoordinamentoRichiesteApi.html#assegnaErogatore(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)">assegnaErogatore</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/CoordinamentoRichiesteApi.html" title="interface in it.unina.picus.richieste.api">CoordinamentoRichiesteApi</a></code></dd>
 <dt>Parameters:</dt>
-<dd><code>attore</code> - identità verificata del Banco</dd>
-<dd><code>contattoId</code> - contatto che attesta disponibilità</dd>
+<dd><code>attore</code> - identità verificata del Banco di coordinamento</dd>
+<dd><code>contattoId</code> - identificativo del contatto con l'erogatore disponibile</dd>
 <dt>Returns:</dt>
-<dd>sintesi in In programmazione</dd>
-<dt>See Also:</dt>
-<dd>
-<ul class="tag-list-long">
-<li><a href="../../api/RichiesteApi.html#assegnaErogatore(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)"><code>RichiesteApi.assegnaErogatore(IdentitaAutenticata, UUID)</code></a></li>
-</ul>
-</dd>
+<dd>richiesta passata a In programmazione</dd>
 </dl>
 </div>
 </section>
@@ -369,7 +354,11 @@ implements <a href="../../api/CoordinamentoRichiesteApi.html" title="interface i
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
  <a href="../../api/RichiesteApi.DettagliAccordo.html" title="interface in it.unina.picus.richieste.api">RichiesteApi.DettagliAccordo</a>&nbsp;accordo)</span></div>
 <div class="block">Conferma l'accordo secondo l'ambito di assegnazione. Il lock della pratica
-serializza i comandi e consente di salvare stato e accordo insieme.</div>
+serializza i comandi e consente di salvare stato e accordo insieme.
+
+<p>Ricontrolla sotto lock che l'account dell'erogatore assegnato sia ancora attivo: una revoca
+avvenuta dopo l'assegnazione impedisce la conferma (#67). Misura disattivata, offerta ritirata
+o sede cambiata non la impediscono: la continuazione di queste pratiche resta a Q-20.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
 <dd><code><a href="../../api/CoordinamentoRichiesteApi.html#confermaAccordo(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo)">confermaAccordo</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/CoordinamentoRichiesteApi.html" title="interface in it.unina.picus.richieste.api">CoordinamentoRichiesteApi</a></code></dd>
@@ -383,12 +372,12 @@ serializza i comandi e consente di salvare stato e accordo insieme.</div>
 <dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/SecurityException.html" title="class or interface in java.lang" class="external-link">SecurityException</a></code> - se l'attore non è il Banco</dd>
 <dd><code><a href="../../api/RisorsaRichiesteNonTrovataException.html" title="class in it.unina.picus.richieste.api">RisorsaRichiesteNonTrovataException</a></code> - se la richiesta non esiste</dd>
 <dd><code><a href="../../api/DatiRichiestaNonValidiException.html" title="class in it.unina.picus.richieste.api">DatiRichiestaNonValidiException</a></code> - se i dettagli sono invalidi o la modalità è incompatibile</dd>
-<dd><code><a href="../../api/ConflittoRichiestaException.html" title="class in it.unina.picus.richieste.api">ConflittoRichiestaException</a></code> - se stato o assegnazione impediscono la conferma
-        o la misura non consente più l'erogazione a distanza</dd>
+<dd><code><a href="../../api/ConflittoRichiestaException.html" title="class in it.unina.picus.richieste.api">ConflittoRichiestaException</a></code> - se stato o assegnazione impediscono la conferma,
+        la misura non consente più l'erogazione a distanza o l'erogatore è stato revocato</dd>
 <dt>See Also:</dt>
 <dd>
 <ul class="tag-list-long">
-<li><a href="../../api/RichiesteApi.html#confermaAccordo(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo)"><code>RichiesteApi.confermaAccordo(UtenzeApi.IdentitaAutenticata, UUID, RichiesteApi.DettagliAccordo)</code></a></li>
+<li><a href="../../api/CoordinamentoRichiesteApi.html#confermaAccordo(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo)"><code>CoordinamentoRichiesteApi.confermaAccordo(UtenzeApi.IdentitaAutenticata, UUID, RichiesteApi.DettagliAccordo)</code></a></li>
 </ul>
 </dd>
 </dl>
@@ -422,7 +411,7 @@ l'esito della trattativa tenuta fuori dal flusso dei contatti.</div>
 <dt>See Also:</dt>
 <dd>
 <ul class="tag-list-long">
-<li><a href="../../api/RichiesteApi.html#rifiutaRichiesta(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)"><code>RichiesteApi.rifiutaRichiesta(UtenzeApi.IdentitaAutenticata, UUID)</code></a></li>
+<li><a href="../../api/CoordinamentoRichiesteApi.html#rifiutaRichiesta(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)"><code>CoordinamentoRichiesteApi.rifiutaRichiesta(UtenzeApi.IdentitaAutenticata, UUID)</code></a></li>
 </ul>
 </dd>
 </dl>

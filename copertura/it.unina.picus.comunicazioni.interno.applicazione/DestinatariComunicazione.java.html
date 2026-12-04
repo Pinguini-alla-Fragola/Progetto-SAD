@@ -52,8 +52,8 @@ class DestinatariComunicazione {
 <span class="fc" id="L52">        PlateaDestinatari platea = PlateaDestinatari.di(bozza.tipo());</span>
 <span class="fc" id="L53">        Set&lt;UUID&gt; attivi = attivi(platea).stream().map(AccountSintetico::id).collect(Collectors.toUnmodifiableSet());</span>
 <span class="fc bfc" id="L54" title="All 2 branches covered.">        if (!platea.gruppo()) {</span>
-<span class="pc bpc" id="L55" title="1 of 2 branches missed.">            if (attivi.isEmpty()) {</span>
-<span class="nc" id="L56">                errori.aggiungi(CampoComunicazione.DESTINATARI_TIPO,</span>
+<span class="fc bfc" id="L55" title="All 2 branches covered.">            if (attivi.isEmpty()) {</span>
+<span class="fc" id="L56">                errori.aggiungi(CampoComunicazione.DESTINATARI_TIPO,</span>
                         &quot;Non ci sono account attivi a cui inviare la comunicazione&quot;);
             }
 <span class="fc" id="L59">            return attivi;</span>

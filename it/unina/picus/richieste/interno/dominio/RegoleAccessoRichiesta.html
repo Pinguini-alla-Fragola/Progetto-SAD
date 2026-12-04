@@ -65,7 +65,12 @@ loadScripts(document, 'script');</script>
 <li><a href="#verificaOpt(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" tabindex="0">verificaOpt(UtenzeApi.IdentitaAutenticata)</a></li>
 <li><a href="#verificaErogatore(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" tabindex="0">verificaErogatore(UtenzeApi.IdentitaAutenticata)</a></li>
 <li><a href="#verificaConsultazione(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta.Soggetti)" tabindex="0">verificaConsultazione(UtenzeApi.IdentitaAutenticata, RegoleAccessoRichiesta.Soggetti)</a></li>
-<li><a href="#verificaAnnullamento(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta.Soggetti)" tabindex="0">verificaAnnullamento(UtenzeApi.IdentitaAutenticata, RegoleAccessoRichiesta.Soggetti)</a></li>
+<li><a href="#puoConsultare(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta.Soggetti)" tabindex="0">puoConsultare(UtenzeApi.IdentitaAutenticata, RegoleAccessoRichiesta.Soggetti)</a></li>
+<li><a href="#consente(it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta,it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta.Soggetti)" tabindex="0">consente(RichiesteApi.AzioneRichiesta, UtenzeApi.IdentitaAutenticata, RegoleAccessoRichiesta.Soggetti)</a></li>
+<li><a href="#richiedi(it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta,it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta.Soggetti)" tabindex="0">richiedi(RichiesteApi.AzioneRichiesta, UtenzeApi.IdentitaAutenticata, RegoleAccessoRichiesta.Soggetti)</a></li>
+<li><a href="#richiediRuolo(it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta,it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" tabindex="0">richiediRuolo(RichiesteApi.AzioneRichiesta, UtenzeApi.IdentitaAutenticata)</a></li>
+<li><a href="#verificaDestinatarioContatto(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)" tabindex="0">verificaDestinatarioContatto(UtenzeApi.IdentitaAutenticata, UUID)</a></li>
+<li><a href="#verificaIdentita(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" tabindex="0">verificaIdentita(UtenzeApi.IdentitaAutenticata)</a></li>
 <li><a href="#vedeDatiDelTitolare(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta.Soggetti)" tabindex="0">vedeDatiDelTitolare(UtenzeApi.IdentitaAutenticata, RegoleAccessoRichiesta.Soggetti)</a></li>
 </ol>
 </li>
@@ -84,7 +89,7 @@ loadScripts(document, 'script');</script>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="modifiers">public final class </span><span class="element-name type-name-label">RegoleAccessoRichiesta</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
-<div class="block">Regole di accesso alle richieste (#28), usate dall'implementazione di <a href="../../api/RichiesteApi.html" title="interface in it.unina.picus.richieste.api"><code>RichiesteApi</code></a>.
+<div class="block">Regole di accesso alle richieste (#28), usate da tutti i servizi del modulo.
 
 <p>Il contratto stabilisce che ogni operazione riceve l'identità verificata dal server e
 controlla il ruolo e il legame dell'attore con la pratica. Queste regole decidono con l'identità
@@ -94,7 +99,11 @@ contratto. Il livello web la traduce in <code>403</code> senza restituire dati.
 
 <p>Ciò che non è espressamente consentito è negato. Un'identità incompleta non ha mai accesso.
 Finché l'erogatore non è assegnato, la relazione «erogatore» non concede nulla a nessuno: il
-Banco e la OPT titolare mantengono il proprio accesso.</div>
+Banco e la OPT titolare mantengono il proprio accesso.
+
+<p>Per i comandi sulla pratica (<a href="../../api/RichiesteApi.AzioneRichiesta.html" title="enum class in it.unina.picus.richieste.api"><code>RichiesteApi.AzioneRichiesta</code></a>) l'unica regola è
+<a href="#consente(it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta,it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta.Soggetti)"><code>consente(AzioneRichiesta, IdentitaAutenticata, Soggetti)</code></a>: i servizi non ne tengono
+copie. Se il comando è ammesso dallo stato lo decide invece <a href="StatoPratica.html#azioniAmmesse()"><code>StatoPratica.azioniAmmesse()</code></a>.</div>
 </div>
 </section>
 <section class="summary">
@@ -128,37 +137,69 @@ Banco e la OPT titolare mantengono il proprio accesso.</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#consente(it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta,it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta.Soggetti)" class="member-name-link">consente</a><wbr>(<a href="../../api/RichiesteApi.AzioneRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.AzioneRichiesta</a>&nbsp;azione,
+ <a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+ <a href="RegoleAccessoRichiesta.Soggetti.html" title="class in it.unina.picus.richieste.interno.dominio">RegoleAccessoRichiesta.Soggetti</a>&nbsp;soggetti)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Unica regola dei comandi sulla pratica.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static boolean</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#puoConsultare(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta.Soggetti)" class="member-name-link">puoConsultare</a><wbr>(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+ <a href="RegoleAccessoRichiesta.Soggetti.html" title="class in it.unina.picus.richieste.interno.dominio">RegoleAccessoRichiesta.Soggetti</a>&nbsp;soggetti)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Versione booleana di <a href="#verificaConsultazione(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta.Soggetti)"><code>verificaConsultazione(UtenzeApi.IdentitaAutenticata, RegoleAccessoRichiesta.Soggetti)</code></a>, per omettere le pratiche non consultabili
+dalle letture in blocco.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#richiedi(it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta,it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta.Soggetti)" class="member-name-link">richiedi</a><wbr>(<a href="../../api/RichiesteApi.AzioneRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.AzioneRichiesta</a>&nbsp;azione,
+ <a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+ <a href="RegoleAccessoRichiesta.Soggetti.html" title="class in it.unina.picus.richieste.interno.dominio">RegoleAccessoRichiesta.Soggetti</a>&nbsp;soggetti)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Impone <a href="#consente(it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta,it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta.Soggetti)"><code>consente(AzioneRichiesta, IdentitaAutenticata, Soggetti)</code></a> sulla pratica letta.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#richiediRuolo(it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta,it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" class="member-name-link">richiediRuolo</a><wbr>(<a href="../../api/RichiesteApi.AzioneRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.AzioneRichiesta</a>&nbsp;azione,
+ <a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Controlla il ruolo prima di leggere la pratica.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static boolean</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#vedeDatiDelTitolare(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta.Soggetti)" class="member-name-link">vedeDatiDelTitolare</a><wbr>(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
  <a href="RegoleAccessoRichiesta.Soggetti.html" title="class in it.unina.picus.richieste.interno.dominio">RegoleAccessoRichiesta.Soggetti</a>&nbsp;soggetti)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Dice se l'attore può vedere titolare e descrizione nel <a href="../../api/RichiesteApi.RichiestaDettaglio.html" title="class in it.unina.picus.richieste.api"><code>RichiesteApi.RichiestaDettaglio</code></a>.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#verificaAnnullamento(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta.Soggetti)" class="member-name-link">verificaAnnullamento</a><wbr>(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
- <a href="RegoleAccessoRichiesta.Soggetti.html" title="class in it.unina.picus.richieste.interno.dominio">RegoleAccessoRichiesta.Soggetti</a>&nbsp;soggetti)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#verificaBanco(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" class="member-name-link">verificaBanco</a><wbr>(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
-<div class="block">Annullamento: il Banco, la OPT titolare o l'erogatore assegnato.</div>
+<div class="block">Letture riservate al Banco di coordinamento: coda, ricerca degli erogatori e storico dei
+contatti.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#verificaBanco(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" class="member-name-link">verificaBanco</a><wbr>(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#verificaConsultazione(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta.Soggetti)" class="member-name-link">verificaConsultazione</a><wbr>(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+ <a href="RegoleAccessoRichiesta.Soggetti.html" title="class in it.unina.picus.richieste.interno.dominio">RegoleAccessoRichiesta.Soggetti</a>&nbsp;soggetti)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
-<div class="block">Operazioni riservate al Banco di coordinamento: coda e archivio, presa in carico, ricerca e
-contatto degli erogatori, assegnazione, conferma dell'accordo e rifiuto definitivo.</div>
+<div class="block">Consultazione del dettaglio: il Banco, la OPT titolare o l'erogatore assegnato.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#verificaConsultazione(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta.Soggetti)" class="member-name-link">verificaConsultazione</a><wbr>(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
- <a href="RegoleAccessoRichiesta.Soggetti.html" title="class in it.unina.picus.richieste.interno.dominio">RegoleAccessoRichiesta.Soggetti</a>&nbsp;soggetti)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#verificaDestinatarioContatto(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)" class="member-name-link">verificaDestinatarioContatto</a><wbr>(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;destinatarioId)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
-<div class="block">Consultazione del dettaglio: il Banco, la OPT titolare o l'erogatore assegnato.</div>
+<div class="block">Risposta e consultazione di un contatto: solo l'account a cui il contatto è indirizzato.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#verificaErogatore(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" class="member-name-link">verificaErogatore</a><wbr>(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
-<div class="block">Elenco delle pratiche assegnate, riservato a chi può erogare: OPT e operatori.</div>
+<div class="block">Contatti di disponibilità, riservati a chi può erogare: OPT e operatori.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#verificaOpt(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" class="member-name-link">verificaOpt</a><wbr>(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#verificaIdentita(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" class="member-name-link">verificaIdentita</a><wbr>(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Le operazioni che non dipendono dal ruolo richiedono comunque un'identità completa.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#verificaOpt(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" class="member-name-link">verificaOpt</a><wbr>(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Operazioni della OPT richiedente: invio ed elenco delle proprie richieste.</div>
 </div>
 </div>
@@ -183,8 +224,8 @@ contatto degli erogatori, assegnazione, conferma dell'accordo e rifiuto definiti
 <h3>verificaBanco</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">verificaBanco</span><wbr><span class="parameters">(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore)</span></div>
-<div class="block">Operazioni riservate al Banco di coordinamento: coda e archivio, presa in carico, ricerca e
-contatto degli erogatori, assegnazione, conferma dell'accordo e rifiuto definitivo.</div>
+<div class="block">Letture riservate al Banco di coordinamento: coda, ricerca degli erogatori e storico dei
+contatti. I comandi del Banco passano da <a href="#richiediRuolo(it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta,it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)"><code>richiediRuolo(AzioneRichiesta, IdentitaAutenticata)</code></a>.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>attore</code> - identità verificata della sessione</dd>
@@ -193,9 +234,8 @@ contatto degli erogatori, assegnazione, conferma dell'accordo e rifiuto definiti
 <dt>See Also:</dt>
 <dd>
 <ul class="tag-list-long">
-<li><a href="../../api/RichiesteApi.html#prendiInCarico(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)"><code>RichiesteApi.prendiInCarico(UtenzeApi.IdentitaAutenticata, UUID)</code></a></li>
-<li><a href="../../api/RichiesteApi.html#confermaAccordo(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo)"><code>RichiesteApi.confermaAccordo(UtenzeApi.IdentitaAutenticata, UUID, RichiesteApi.DettagliAccordo)</code></a></li>
-<li><a href="../../api/RichiesteApi.html#rifiutaRichiesta(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)"><code>RichiesteApi.rifiutaRichiesta(UtenzeApi.IdentitaAutenticata, UUID)</code></a></li>
+<li><a href="../../api/InvioRichiesteApi.html#codaBanco(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)"><code>InvioRichiesteApi.codaBanco(UtenzeApi.IdentitaAutenticata)</code></a></li>
+<li><a href="../../api/CoordinamentoRichiesteApi.html#cercaErogatoriOrdinati(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)"><code>CoordinamentoRichiesteApi.cercaErogatoriOrdinati(UtenzeApi.IdentitaAutenticata, UUID)</code></a></li>
 </ul>
 </dd>
 </dl>
@@ -216,8 +256,8 @@ contatto degli erogatori, assegnazione, conferma dell'accordo e rifiuto definiti
 <dt>See Also:</dt>
 <dd>
 <ul class="tag-list-long">
-<li><a href="../../api/RichiesteApi.html#invia(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.richieste.api.RichiesteApi.DatiInvio,java.util.UUID)"><code>RichiesteApi.invia(UtenzeApi.IdentitaAutenticata, RichiesteApi.DatiInvio, UUID)</code></a></li>
-<li><a href="../../api/RichiesteApi.html#elencoRichiesteOpt(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)"><code>RichiesteApi.elencoRichiesteOpt(UtenzeApi.IdentitaAutenticata)</code></a></li>
+<li><a href="../../api/InvioRichiesteApi.html#invia(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.richieste.api.RichiesteApi.DatiInvio,java.util.UUID)"><code>InvioRichiesteApi.invia(UtenzeApi.IdentitaAutenticata, RichiesteApi.DatiInvio, UUID)</code></a></li>
+<li><a href="../../api/InvioRichiesteApi.html#elencoRichiesteOpt(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)"><code>InvioRichiesteApi.elencoRichiesteOpt(UtenzeApi.IdentitaAutenticata)</code></a></li>
 </ul>
 </dd>
 </dl>
@@ -229,18 +269,13 @@ contatto degli erogatori, assegnazione, conferma dell'accordo e rifiuto definiti
 <h3>verificaErogatore</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">verificaErogatore</span><wbr><span class="parameters">(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore)</span></div>
-<div class="block">Elenco delle pratiche assegnate, riservato a chi può erogare: OPT e operatori.</div>
+<div class="block">Contatti di disponibilità, riservati a chi può erogare: OPT e operatori. Il destinatario
+del singolo contatto si verifica poi con <a href="#verificaDestinatarioContatto(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)"><code>verificaDestinatarioContatto(UtenzeApi.IdentitaAutenticata, UUID)</code></a>.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>attore</code> - identità verificata della sessione</dd>
 <dt>Throws:</dt>
 <dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/SecurityException.html" title="class or interface in java.lang" class="external-link">SecurityException</a></code> - se l'identità è incompleta o l'attore non ha un ruolo da erogatore</dd>
-<dt>See Also:</dt>
-<dd>
-<ul class="tag-list-long">
-<li><a href="../../api/RichiesteApi.html#elencoAssegnazioni(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)"><code>RichiesteApi.elencoAssegnazioni(UtenzeApi.IdentitaAutenticata)</code></a></li>
-</ul>
-</dd>
 </dl>
 </div>
 </section>
@@ -262,7 +297,7 @@ contatto degli erogatori, assegnazione, conferma dell'accordo e rifiuto definiti
 <dt>See Also:</dt>
 <dd>
 <ul class="tag-list-long">
-<li><a href="../../api/RichiesteApi.html#consultaRichiesta(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)"><code>RichiesteApi.consultaRichiesta(UtenzeApi.IdentitaAutenticata, UUID)</code></a></li>
+<li><a href="../../api/InvioRichiesteApi.html#consultaRichiesta(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)"><code>InvioRichiesteApi.consultaRichiesta(UtenzeApi.IdentitaAutenticata, UUID)</code></a></li>
 </ul>
 </dd>
 </dl>
@@ -270,27 +305,122 @@ contatto degli erogatori, assegnazione, conferma dell'accordo e rifiuto definiti
 </section>
 </li>
 <li>
-<section class="detail" id="verificaAnnullamento(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta.Soggetti)">
-<h3>verificaAnnullamento</h3>
+<section class="detail" id="puoConsultare(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta.Soggetti)">
+<h3>puoConsultare</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">verificaAnnullamento</span><wbr><span class="parameters">(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">puoConsultare</span><wbr><span class="parameters">(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
  <a href="RegoleAccessoRichiesta.Soggetti.html" title="class in it.unina.picus.richieste.interno.dominio">RegoleAccessoRichiesta.Soggetti</a>&nbsp;soggetti)</span></div>
-<div class="block">Annullamento: il Banco, la OPT titolare o l'erogatore assegnato. Il solo contatto come
-candidato non basta, perché l'erogatore viene registrato solo con l'assegnazione. Le regole
-su motivo e stato sono in <a href="RegoleAnnullamento.html" title="class in it.unina.picus.richieste.interno.dominio"><code>RegoleAnnullamento</code></a>.</div>
+<div class="block">Versione booleana di <a href="#verificaConsultazione(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta.Soggetti)"><code>verificaConsultazione(UtenzeApi.IdentitaAutenticata, RegoleAccessoRichiesta.Soggetti)</code></a>, per omettere le pratiche non consultabili
+dalle letture in blocco.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>attore</code> - identità verificata della sessione</dd>
 <dd><code>soggetti</code> - titolare ed erogatore letti dalla richiesta salvata</dd>
+<dt>Returns:</dt>
+<dd><code>true</code> per il Banco, la OPT titolare o l'erogatore assegnato</dd>
 <dt>Throws:</dt>
-<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/SecurityException.html" title="class or interface in java.lang" class="external-link">SecurityException</a></code> - se l'identità è incompleta o l'attore non ha relazione con la richiesta</dd>
 <dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/NullPointerException.html" title="class or interface in java.lang" class="external-link">NullPointerException</a></code> - se i soggetti mancano per un attore con identità completa</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="consente(it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta,it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta.Soggetti)">
+<h3>consente</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">consente</span><wbr><span class="parameters">(<a href="../../api/RichiesteApi.AzioneRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.AzioneRichiesta</a>&nbsp;azione,
+ <a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+ <a href="RegoleAccessoRichiesta.Soggetti.html" title="class in it.unina.picus.richieste.interno.dominio">RegoleAccessoRichiesta.Soggetti</a>&nbsp;soggetti)</span></div>
+<div class="block">Unica regola dei comandi sulla pratica. Per l'annullamento bastano il Banco, la OPT titolare o
+l'erogatore assegnato: il solo contatto come candidato non basta, perché l'erogatore viene
+registrato solo con l'assegnazione. Gli altri comandi sono del solo Banco.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>azione</code> - comando da eseguire</dd>
+<dd><code>attore</code> - identità verificata della sessione</dd>
+<dd><code>soggetti</code> - titolare ed erogatore letti dalla richiesta salvata</dd>
+<dt>Returns:</dt>
+<dd><code>true</code> se l'attore può eseguire il comando su questa pratica</dd>
+<dt>Throws:</dt>
+<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/NullPointerException.html" title="class or interface in java.lang" class="external-link">NullPointerException</a></code> - se i soggetti mancano per un attore con identità completa</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="richiedi(it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta,it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta.Soggetti)">
+<h3>richiedi</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">richiedi</span><wbr><span class="parameters">(<a href="../../api/RichiesteApi.AzioneRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.AzioneRichiesta</a>&nbsp;azione,
+ <a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+ <a href="RegoleAccessoRichiesta.Soggetti.html" title="class in it.unina.picus.richieste.interno.dominio">RegoleAccessoRichiesta.Soggetti</a>&nbsp;soggetti)</span></div>
+<div class="block">Impone <a href="#consente(it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta,it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta.Soggetti)"><code>consente(AzioneRichiesta, IdentitaAutenticata, Soggetti)</code></a> sulla pratica letta.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>azione</code> - comando da eseguire</dd>
+<dd><code>attore</code> - identità verificata della sessione</dd>
+<dd><code>soggetti</code> - titolare ed erogatore letti dalla richiesta salvata</dd>
+<dt>Throws:</dt>
+<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/SecurityException.html" title="class or interface in java.lang" class="external-link">SecurityException</a></code> - se l'attore non può eseguire il comando su questa pratica</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="richiediRuolo(it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta,it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)">
+<h3>richiediRuolo</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">richiediRuolo</span><wbr><span class="parameters">(<a href="../../api/RichiesteApi.AzioneRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.AzioneRichiesta</a>&nbsp;azione,
+ <a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore)</span></div>
+<div class="block">Controlla il ruolo prima di leggere la pratica. Per i comandi del Banco è il controllo
+completo, perché la loro regola non dipende dai soggetti.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>azione</code> - comando da eseguire</dd>
+<dd><code>attore</code> - identità verificata della sessione</dd>
+<dt>Throws:</dt>
+<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/SecurityException.html" title="class or interface in java.lang" class="external-link">SecurityException</a></code> - se l'identità è incompleta o il ruolo non può eseguire il comando</dd>
 <dt>See Also:</dt>
 <dd>
 <ul class="tag-list-long">
-<li><a href="../../api/RichiesteApi.html#annullaRichiesta(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID,java.lang.String)"><code>RichiesteApi.annullaRichiesta(UtenzeApi.IdentitaAutenticata, UUID, String)</code></a></li>
+<li><a href="../../api/CoordinamentoRichiesteApi.html#prendiInCarico(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)"><code>CoordinamentoRichiesteApi.prendiInCarico(UtenzeApi.IdentitaAutenticata, UUID)</code></a></li>
+<li><a href="../../api/CoordinamentoRichiesteApi.html#confermaAccordo(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo)"><code>CoordinamentoRichiesteApi.confermaAccordo(UtenzeApi.IdentitaAutenticata, UUID, RichiesteApi.DettagliAccordo)</code></a></li>
+<li><a href="../../api/CoordinamentoRichiesteApi.html#rifiutaRichiesta(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)"><code>CoordinamentoRichiesteApi.rifiutaRichiesta(UtenzeApi.IdentitaAutenticata, UUID)</code></a></li>
 </ul>
 </dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="verificaDestinatarioContatto(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)">
+<h3>verificaDestinatarioContatto</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">verificaDestinatarioContatto</span><wbr><span class="parameters">(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;destinatarioId)</span></div>
+<div class="block">Risposta e consultazione di un contatto: solo l'account a cui il contatto è indirizzato.
+Va usato dopo <a href="#verificaErogatore(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)"><code>verificaErogatore(UtenzeApi.IdentitaAutenticata)</code></a>.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>attore</code> - identità verificata della sessione</dd>
+<dd><code>destinatarioId</code> - account a cui è indirizzato il contatto salvato</dd>
+<dt>Throws:</dt>
+<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/SecurityException.html" title="class or interface in java.lang" class="external-link">SecurityException</a></code> - se il contatto è indirizzato a un altro account</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="verificaIdentita(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)">
+<h3>verificaIdentita</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">verificaIdentita</span><wbr><span class="parameters">(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore)</span></div>
+<div class="block">Le operazioni che non dipendono dal ruolo richiedono comunque un'identità completa.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>attore</code> - identità verificata della sessione</dd>
+<dt>Throws:</dt>
+<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/SecurityException.html" title="class or interface in java.lang" class="external-link">SecurityException</a></code> - se mancano account o ruolo</dd>
 </dl>
 </div>
 </section>

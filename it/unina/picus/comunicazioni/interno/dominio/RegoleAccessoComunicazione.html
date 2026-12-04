@@ -95,14 +95,6 @@ restituire dati. Un'identità incompleta non ha mai accesso.
 sul singolo oggetto, ma ogni query deve usare l'<code>accountId</code> dell'identità verificata come
 filtro obbligatorio. Una query senza destinatario non è valida: le implementazioni delle storie
 #55 e #56 non devono restituire elenchi non filtrati per account.</div>
-<dl class="notes">
-<dt>See Also:</dt>
-<dd>
-<ul class="tag-list">
-<li><a href="../../api/ComunicazioniApi.html" title="interface in it.unina.picus.comunicazioni.api"><code>ComunicazioniApi</code></a></li>
-</ul>
-</dd>
-</dl>
 </div>
 </section>
 <section class="summary">
@@ -169,14 +161,6 @@ destinatario.</div>
 <dd><code>attore</code> - identità verificata della sessione</dd>
 <dt>Throws:</dt>
 <dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/SecurityException.html" title="class or interface in java.lang" class="external-link">SecurityException</a></code> - se l'identità è incompleta o l'attore non è il Banco</dd>
-<dt>See Also:</dt>
-<dd>
-<ul class="tag-list-long">
-<li><a href="../../api/ComunicazioniApi.html#inviaComunicazione(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.comunicazioni.api.ComunicazioniApi.DatiComunicazione)"><code>ComunicazioniApi.inviaComunicazione(UtenzeApi.IdentitaAutenticata, ComunicazioniApi.DatiComunicazione)</code></a></li>
-<li><a href="../../api/ComunicazioniApi.html#elencoInviate(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)"><code>ComunicazioniApi.elencoInviate(UtenzeApi.IdentitaAutenticata)</code></a></li>
-<li><a href="../../api/ComunicazioniApi.html#elencoRiscontri(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)"><code>ComunicazioniApi.elencoRiscontri(UtenzeApi.IdentitaAutenticata, UUID)</code></a></li>
-</ul>
-</dd>
 </dl>
 </div>
 </section>
@@ -196,13 +180,6 @@ destinatario. Per un allegato si usano i destinatari della comunicazione a cui a
 <dt>Throws:</dt>
 <dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/SecurityException.html" title="class or interface in java.lang" class="external-link">SecurityException</a></code> - se l'identità è incompleta o l'attore non è il Banco né un destinatario</dd>
 <dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/NullPointerException.html" title="class or interface in java.lang" class="external-link">NullPointerException</a></code> - se i destinatari mancano per un attore con identità completa</dd>
-<dt>See Also:</dt>
-<dd>
-<ul class="tag-list-long">
-<li><a href="../../api/ComunicazioniApi.html#consultaComunicazione(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)"><code>ComunicazioniApi.consultaComunicazione(UtenzeApi.IdentitaAutenticata, UUID)</code></a></li>
-<li><a href="../../api/ComunicazioniApi.html#scaricaAllegato(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)"><code>ComunicazioniApi.scaricaAllegato(UtenzeApi.IdentitaAutenticata, UUID)</code></a></li>
-</ul>
-</dd>
 </dl>
 </div>
 </section>
@@ -222,12 +199,6 @@ Chi chiama registra il riscontro per <code>attore.accountId()</code>.</div>
 <dt>Throws:</dt>
 <dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/SecurityException.html" title="class or interface in java.lang" class="external-link">SecurityException</a></code> - se l'identità è incompleta o l'attore non è un destinatario</dd>
 <dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/NullPointerException.html" title="class or interface in java.lang" class="external-link">NullPointerException</a></code> - se i destinatari mancano per un attore con identità completa</dd>
-<dt>See Also:</dt>
-<dd>
-<ul class="tag-list-long">
-<li><a href="../../api/ComunicazioniApi.html#confermaRicezione(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)"><code>ComunicazioniApi.confermaRicezione(UtenzeApi.IdentitaAutenticata, UUID)</code></a></li>
-</ul>
-</dd>
 </dl>
 </div>
 </section>

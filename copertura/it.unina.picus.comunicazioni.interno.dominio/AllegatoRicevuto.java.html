@@ -7,40 +7,77 @@ import java.util.Objects;
  * File allegato dal Banco, così come è arrivato, prima dei controlli.
  * L'uguaglianza comprende il nome e i byte del file.
  *
- * @param nomeFile nome del file, già ripulito dal percorso
- * @param contenuto contenuto del file
+ * &lt;p&gt;Il contenuto si copia una sola volta, quando il file entra nel modulo. Dentro il dominio i controlli e la
+ * preparazione dell'allegato da salvare leggono lo stesso array senza copiarlo (vedi
+ * {@link #contenutoCondiviso()}); chi sta fuori dal dominio riceve sempre una copia.
  */
-public record AllegatoRicevuto(String nomeFile, byte[] contenuto) {
+public final class AllegatoRicevuto {
 
-<span class="fc" id="L15">    public AllegatoRicevuto {</span>
-<span class="fc" id="L16">        contenuto = Objects.requireNonNull(contenuto, &quot;contenuto&quot;).clone();</span>
-<span class="fc" id="L17">    }</span>
+    private final String nomeFile;
+    private final byte[] contenuto;
 
-    @Override
+    /**
+     * @param nomeFile nome del file, già ripulito dal percorso
+     * @param contenuto contenuto del file, copiato
+     */
+<span class="fc" id="L23">    public AllegatoRicevuto(String nomeFile, byte[] contenuto) {</span>
+<span class="fc" id="L24">        this.nomeFile = nomeFile;</span>
+<span class="fc" id="L25">        this.contenuto = Objects.requireNonNull(contenuto, &quot;contenuto&quot;).clone();</span>
+<span class="fc" id="L26">    }</span>
+
+<span class="fc" id="L28">    private AllegatoRicevuto(AllegatoRicevuto origine, String nomeFile) {</span>
+<span class="fc" id="L29">        this.nomeFile = nomeFile;</span>
+<span class="fc" id="L30">        this.contenuto = origine.contenuto;</span>
+<span class="fc" id="L31">    }</span>
+
+    /**
+     * Lo stesso file con un altro nome, senza copiarne il contenuto.
+     *
+     * @param nomeFile nuovo nome del file
+     * @return allegato con il nome indicato e lo stesso contenuto
+     */
+    public AllegatoRicevuto conNomeFile(String nomeFile) {
+<span class="fc" id="L40">        return new AllegatoRicevuto(this, nomeFile);</span>
+    }
+
+    public String nomeFile() {
+<span class="fc" id="L44">        return nomeFile;</span>
+    }
+
+    /** Copia del contenuto del file. */
     public byte[] contenuto() {
-<span class="fc" id="L21">        return contenuto.clone();</span>
+<span class="fc" id="L49">        return contenuto.clone();</span>
+    }
+
+    /**
+     * Il contenuto senza copia, per i soli controlli del dominio: chi lo riceve lo legge e non lo modifica.
+     *
+     * @return array interno del file
+     */
+    byte[] contenutoCondiviso() {
+<span class="fc" id="L58">        return contenuto;</span>
+    }
+
+    /** Dimensione in byte, senza copiare il contenuto. */
+    public int dimensione() {
+<span class="fc" id="L63">        return contenuto.length;</span>
     }
 
     @Override
     public boolean equals(Object altro) {
-<span class="nc bnc" id="L26" title="All 2 branches missed.">        return altro instanceof AllegatoRicevuto allegato &amp;&amp; Objects.equals(nomeFile, allegato.nomeFile)</span>
-<span class="nc bnc" id="L27" title="All 4 branches missed.">                &amp;&amp; Arrays.equals(contenuto, allegato.contenuto);</span>
+<span class="nc bnc" id="L68" title="All 2 branches missed.">        return altro instanceof AllegatoRicevuto allegato &amp;&amp; Objects.equals(nomeFile, allegato.nomeFile)</span>
+<span class="nc bnc" id="L69" title="All 4 branches missed.">                &amp;&amp; Arrays.equals(contenuto, allegato.contenuto);</span>
     }
 
     @Override
     public int hashCode() {
-<span class="nc" id="L32">        return Objects.hash(nomeFile, Arrays.hashCode(contenuto));</span>
+<span class="nc" id="L74">        return Objects.hash(nomeFile, Arrays.hashCode(contenuto));</span>
     }
 
     /** Riporta il nome e la dimensione del file. */
     @Override
     public String toString() {
-<span class="nc" id="L38">        return &quot;AllegatoRicevuto[nomeFile=&quot; + nomeFile + &quot;, dimensioneByte=&quot; + contenuto.length + &quot;]&quot;;</span>
-    }
-
-    /** Dimensione in byte, senza copiare il contenuto. */
-    public int dimensione() {
-<span class="fc" id="L43">        return contenuto.length;</span>
+<span class="nc" id="L80">        return &quot;AllegatoRicevuto[nomeFile=&quot; + nomeFile + &quot;, dimensioneByte=&quot; + contenuto.length + &quot;]&quot;;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>
