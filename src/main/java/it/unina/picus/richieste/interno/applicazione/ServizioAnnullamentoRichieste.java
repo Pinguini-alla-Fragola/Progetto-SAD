@@ -1,10 +1,10 @@
 package it.unina.picus.richieste.interno.applicazione;
 
+import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
 import it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi;
 import it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi.RichiestaAnnullata;
 import it.unina.picus.richieste.api.ConflittoRichiestaException;
 import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
-import it.unina.picus.richieste.api.InvioRichiesteApi;
 import it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
@@ -30,7 +30,7 @@ public class ServizioAnnullamentoRichieste {
     public static final String MOTIVO_REVOCA_EROGATORE = ServizioAnnullamentoRevocaErogatore.MOTIVO_REVOCA_EROGATORE;
 
     private final RichiestaRepository richieste;
-    private final InvioRichiesteApi consultazione;
+    private final ProiezioniRichiesta proiezioni;
     private final UtenzeApi utenze;
     private final AvvisiAnnullamentoApi avvisi;
 
@@ -38,14 +38,14 @@ public class ServizioAnnullamentoRichieste {
      * Collega il comando alle porte usate per leggere, aggiornare e notificare la richiesta.
      *
      * @param richieste accesso alla richiesta sotto lock
-     * @param consultazione proiezione della richiesta per l'account autorizzato
+     * @param misure nomi delle misure riportati nella risposta e negli avvisi
      * @param utenze risoluzione dell'account di coordinamento del Banco
      * @param avvisi scrittura degli avvisi operativi
      */
-    public ServizioAnnullamentoRichieste(RichiestaRepository richieste, InvioRichiesteApi consultazione,
+    public ServizioAnnullamentoRichieste(RichiestaRepository richieste, ConsultazioneCatalogoApi misure,
                                          UtenzeApi utenze, AvvisiAnnullamentoApi avvisi) {
         this.richieste = richieste;
-        this.consultazione = consultazione;
+        this.proiezioni = new ProiezioniRichiesta(misure);
         this.utenze = utenze;
         this.avvisi = avvisi;
     }
@@ -110,12 +110,12 @@ public class ServizioAnnullamentoRichieste {
             if (!richieste.aggiorna(richiesta.stato(), annullata)) {
                 throw new ConflittoRichiestaException("La pratica è cambiata nel frattempo");
             }
-            var dettaglio = consultazione.consultaRichiesta(attore, richiestaId);
+            var sintesi = proiezioni.sintesi(annullata);
             avvisi.avvisaAnnullamento(new RichiestaAnnullata(
-                    richiestaId, dettaglio.richiesta().nomeMisura(), dettaglio.comuneCodice()), destinatari(soggetti));
-            return dettaglio.richiesta();
+                    richiestaId, sintesi.nomeMisura(), annullata.comuneCodice()), destinatari(soggetti));
+            return sintesi;
         }
-        return consultazione.consultaRichiesta(attore, richiestaId).richiesta();
+        return proiezioni.sintesi(richiesta);
     }
 
     /** {@return account del Banco, della OPT titolare e dell'eventuale erogatore assegnato} */

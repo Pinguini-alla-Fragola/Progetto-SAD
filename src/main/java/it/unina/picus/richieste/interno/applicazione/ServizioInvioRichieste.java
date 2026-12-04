@@ -19,11 +19,9 @@ import org.springframework.transaction.annotation.Isolation;
 
 import java.time.Clock;
 import java.util.Collection;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import it.unina.picus.richieste.api.ConflittoRichiestaException;
 import it.unina.picus.richieste.api.RisorsaRichiesteNonTrovataException;
@@ -164,24 +162,17 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
         return proiezioni.dettaglio(attore, richiesta);
     }
 
-    /** Limite di pratiche per consultazione in blocco, pari al massimo di avvisi mostrati insieme. */
-    static final int MASSIMO_CONSULTAZIONE_IN_BLOCCO = 200;
-
     @Override
     public List<RichiestaDettaglio> consultaRichieste(IdentitaAutenticata attore, Collection<UUID> richiestaIds) {
         RegoleAccessoRichiesta.verificaIdentita(attore);
-        List<UUID> ordinati = richiestaIds == null ? List.of()
-                : richiestaIds.stream().filter(Objects::nonNull).distinct().toList();
-        if (ordinati.size() > MASSIMO_CONSULTAZIONE_IN_BLOCCO) {
-            throw new DatiRichiestaNonValidiException(Map.of("ids", "Troppe richieste in una sola consultazione"));
-        }
+        List<UUID> ordinati = ConsultazioneInBlocco.identificativi(richiestaIds,
+                "Troppe richieste in una sola consultazione");
         if (ordinati.isEmpty()) {
             return List.of();
         }
-        Map<UUID, RichiestaDiMisura> trovate = new HashMap<>();
-        repository.cercaPerIds(ordinati).forEach(r -> trovate.put(r.id(), r));
-        List<RichiestaDiMisura> consultabili = ordinati.stream().map(trovate::get)
-                .filter(r -> r != null && RegoleAccessoRichiesta.puoConsultare(attore, r.soggetti())).toList();
+        List<RichiestaDiMisura> consultabili = ConsultazioneInBlocco.nellOrdine(ordinati,
+                repository.cercaPerIds(ordinati), RichiestaDiMisura::id,
+                r -> RegoleAccessoRichiesta.puoConsultare(attore, r.soggetti()));
         return proiezioni.dettagli(attore, consultabili);
     }
 }

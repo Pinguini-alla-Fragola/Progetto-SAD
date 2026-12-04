@@ -2,12 +2,12 @@ package it.unina.picus.richieste.interno.applicazione;
 
 import it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione;
 import it.unina.picus.catalogo.api.CatalogoApi.ErogatoreCompatibile;
+import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
 import it.unina.picus.catalogo.api.RicercaErogatoriApi;
 import it.unina.picus.comunicazioni.api.AvvisiOperativiApi;
 import it.unina.picus.richieste.api.ConflittoRichiestaException;
 import it.unina.picus.richieste.api.CoordinamentoRichiesteApi;
 import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
-import it.unina.picus.richieste.api.InvioRichiesteApi;
 import it.unina.picus.richieste.api.RisorsaRichiesteNonTrovataException;
 import it.unina.picus.richieste.api.RichiesteApi.AccordoADistanza;
 import it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta;
@@ -39,7 +39,7 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
     private final RichiestaRepository richieste;
     private final ContattiRepository contatti;
     private final RicercaErogatoriApi catalogo;
-    private final InvioRichiesteApi consultazione;
+    private final ProiezioniRichiesta proiezioni;
     private final AvvisiOperativiApi avvisi;
     private final Clock clock;
 
@@ -49,16 +49,16 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
      * @param richieste accesso alle pratiche e al loro lock
      * @param contatti accesso alle richieste di disponibilità
      * @param catalogo ricerca di erogatori compatibili
-     * @param consultazione lettura del dettaglio secondo le regole di visibilità
+     * @param misure nomi delle misure riportati nelle risposte e nei contatti
      * @param avvisi registrazione degli avvisi operativi
      * @param clock orologio dei contatti
      */
     public ServizioCoordinamentoRichieste(RichiestaRepository richieste, ContattiRepository contatti,
-            RicercaErogatoriApi catalogo, InvioRichiesteApi consultazione, AvvisiOperativiApi avvisi, Clock clock) {
+            RicercaErogatoriApi catalogo, ConsultazioneCatalogoApi misure, AvvisiOperativiApi avvisi, Clock clock) {
         this.richieste = richieste;
         this.contatti = contatti;
         this.catalogo = catalogo;
-        this.consultazione = consultazione;
+        this.proiezioni = new ProiezioniRichiesta(misure);
         this.avvisi = avvisi;
         this.clock = clock;
     }
@@ -75,8 +75,9 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
     public RichiestaSintesi prendiInCarico(IdentitaAutenticata attore, UUID richiestaId) {
         RegoleAccessoRichiesta.richiediRuolo(AzioneRichiesta.PRENDI_IN_CARICO, attore);
         var richiesta = blocca(richiestaId);
-        salva(richiesta.stato(), richiesta.prendiInCarico());
-        return consultazione.consultaRichiesta(attore, richiestaId).richiesta();
+        var presa = richiesta.prendiInCarico();
+        salva(richiesta.stato(), presa);
+        return proiezioni.sintesi(presa);
     }
 
     @Override
@@ -105,7 +106,7 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
         if (ambito == AmbitoErogazione.CENTRO_PICUS_A_DISTANZA) {
             verificaEsaurimentoLocale(richiestaId, opzioni);
         }
-        String nomeMisura = consultazione.consultaRichiesta(attore, richiestaId).richiesta().nomeMisura();
+        String nomeMisura = proiezioni.sintesi(richiesta).nomeMisura();
         var contatto = contatti.registra(richiestaId, erogatoreId, ambito, nomeMisura, clock.instant());
         avvisi.avvisaDisponibilita(richiestaId, contatto.id(), erogatoreId);
         return contatto;
@@ -135,8 +136,9 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
                 contatto.erogatoreId(), contatto.ambito())) {
             throw new ConflittoRichiestaException("L'erogatore non è più abilitato per questa opzione");
         }
-        salva(richiesta.stato(), richiesta.assegna(contatto.erogatoreId(), contatto.ambito()));
-        return consultazione.consultaRichiesta(attore, richiestaId).richiesta();
+        var assegnata = richiesta.assegna(contatto.erogatoreId(), contatto.ambito());
+        salva(richiesta.stato(), assegnata);
+        return proiezioni.sintesi(assegnata);
     }
 
     /**
@@ -174,7 +176,7 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
             throw new ConflittoRichiestaException("L'erogatore assegnato non è più disponibile");
         }
         salva(richiesta.stato(), confermata);
-        return consultazione.consultaRichiesta(attore, richiestaId);
+        return proiezioni.dettaglio(attore, confermata);
     }
 
     /**
@@ -204,7 +206,7 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
             throw new ConflittoRichiestaException("Restano opzioni compatibili da valutare");
         }
         salva(richiesta.stato(), rifiutata);
-        return consultazione.consultaRichiesta(attore, richiestaId).richiesta();
+        return proiezioni.sintesi(rifiutata);
     }
 
     /** Salva la transizione calcolata dalla pratica bloccata, se nel frattempo lo stato non è cambiato. */
