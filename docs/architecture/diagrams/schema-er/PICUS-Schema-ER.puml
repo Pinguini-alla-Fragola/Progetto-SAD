@@ -1,5 +1,5 @@
 @startuml
-' Schema PostgreSQL risultante dalle migrazioni Flyway fino a V34.
+' Schema PostgreSQL risultante dalle migrazioni Flyway fino a V35.
 skinparam linetype ortho
 skinparam roundCorner 0
 skinparam nodesep 70
@@ -54,6 +54,7 @@ package "Utenze" <<Rectangle>> {
 
 package "Richieste" <<Rectangle>> {
   entity richieste <<Richieste>>
+  entity richieste_annullamenti_revoca <<Richieste>>
   entity richieste_contatti_disponibilita <<Richieste>>
 }
 

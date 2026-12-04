@@ -1,5 +1,5 @@
 @startuml
-' Schema PostgreSQL risultante dalle migrazioni Flyway fino a V34.
+' Schema PostgreSQL risultante dalle migrazioni Flyway fino a V35.
 skinparam linetype ortho
 skinparam roundCorner 0
 skinparam nodesep 70
@@ -55,6 +55,13 @@ entity richieste <<Richieste>> {
   erogatore_ambito : varchar(30) [facoltativo]
   motivo_annullamento : text [facoltativo]
   stato_prima_annullamento : varchar(20) [facoltativo]
+}
+
+entity richieste_annullamenti_revoca <<Richieste>> {
+  erogatore_id : uuid [PK]
+  --
+  disponibile_dal : timestamptz
+  tentativi : int
 }
 
 entity richieste_contatti_disponibilita <<Richieste>> {
