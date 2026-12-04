@@ -9,6 +9,8 @@ import it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni;
 import it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni.FiltroAllegati;
 import it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni.FiltroRicezione;
 import it.unina.picus.comunicazioni.interno.dominio.GenereComunicazione;
+import it.unina.picus.shared.Testo;
+import it.unina.picus.shared.Testo.Impaginazione;
 
 /**
  * Trasforma la ricerca ricevuta dalla pagina in un filtro controllato. Un valore che manca vuol dire «nessun
@@ -62,7 +64,7 @@ final class NormalizzatoreFiltro {
         if (testo.length() > FiltroComunicazioni.LUNGHEZZA_MAX_TESTO) {
             errori.aggiungi(CAMPO_TESTO, "La ricerca può avere al massimo "
                     + FiltroComunicazioni.LUNGHEZZA_MAX_TESTO + " caratteri");
-        } else if (testo.chars().anyMatch(Character::isISOControl)) {
+        } else if (Testo.contieneCaratteriDiControllo(testo, Impaginazione.VIETATA)) {
             errori.aggiungi(CAMPO_TESTO, "La ricerca contiene caratteri non ammessi");
         }
         return testo;

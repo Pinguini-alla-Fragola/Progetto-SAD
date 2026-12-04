@@ -5,6 +5,8 @@ import java.util.Map;
 
 import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
 import it.unina.picus.richieste.api.RichiesteApi.DatiInvio;
+import it.unina.picus.shared.Testo;
+import it.unina.picus.shared.Testo.Impaginazione;
 
 /**
  * Regole di forma dei dati di invio (#48): campi obbligatori, lunghezze e caratteri ammessi.
@@ -66,15 +68,11 @@ public final class ValidazioneInvio {
 
     private static boolean comuneValido(String comune) {
         return comune != null && !comune.isEmpty() && comune.length() <= MASSIMO_COMUNE
-                && comune.codePoints().noneMatch(Character::isISOControl);
+                && !Testo.contieneCaratteriDiControllo(comune, Impaginazione.VIETATA);
     }
 
     private static boolean descrizioneValida(String descrizione) {
         return descrizione.length() <= MASSIMO_DESCRIZIONE
-                && descrizione.codePoints().noneMatch(ValidazioneInvio::controlloNonAmmesso);
-    }
-
-    private static boolean controlloNonAmmesso(int carattere) {
-        return Character.isISOControl(carattere) && carattere != '\n' && carattere != '\r' && carattere != '\t';
+                && !Testo.contieneCaratteriDiControllo(descrizione, Impaginazione.AMMESSA);
     }
 }

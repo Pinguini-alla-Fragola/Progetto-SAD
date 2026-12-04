@@ -4,6 +4,8 @@ import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
 import it.unina.picus.richieste.api.RichiesteApi.AccordoADistanza;
 import it.unina.picus.richieste.api.RichiesteApi.AccordoInPresenza;
 import it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo;
+import it.unina.picus.shared.Testo;
+import it.unina.picus.shared.Testo.Impaginazione;
 
 import java.net.URI;
 import java.time.Instant;
@@ -74,7 +76,8 @@ final class ValidazioneAccordo {
 
     private static String testo(String valore, String campo, String etichetta, int limite, Map<String, String> errori) {
         String pulito = valore == null ? "" : valore.strip();
-        if (pulito.isEmpty() || pulito.length() > limite || pulito.codePoints().anyMatch(Character::isISOControl)) {
+        if (pulito.isEmpty() || pulito.length() > limite
+                || Testo.contieneCaratteriDiControllo(pulito, Impaginazione.VIETATA)) {
             errori.put(campo, "Indica " + etichetta + " in testo semplice, fino a " + limite + " caratteri");
         }
         return pulito;

@@ -3,6 +3,9 @@ package it.unina.picus.comunicazioni.interno.dominio;
 import java.util.Objects;
 import java.util.Optional;
 
+import it.unina.picus.shared.Testo;
+import it.unina.picus.shared.Testo.Impaginazione;
+
 /**
  * Controlla gli allegati: al massimo {@value #MASSIMO_ALLEGATI} file, ciascuno non vuoto e non più grande di
  * 5 MB, con un nome valido e di un tipo ammesso, riconosciuto dal contenuto e coerente con l'estensione, e integro:
@@ -72,7 +75,7 @@ public final class RegolaAllegati implements RegolaComunicazione {
     private static boolean nomeValido(String nome) {
         return nome != null && !nome.isBlank() && nome.length() <= LUNGHEZZA_MAX_NOME
                 && !nome.equals(".") && !nome.equals("..")
-                && nome.chars().noneMatch(carattere -> Character.isISOControl(carattere)
-                        || carattere == '/' || carattere == '\\');
+                && !Testo.contieneCaratteriDiControllo(nome, Impaginazione.VIETATA)
+                && nome.indexOf('/') < 0 && nome.indexOf('\\') < 0;
     }
 }

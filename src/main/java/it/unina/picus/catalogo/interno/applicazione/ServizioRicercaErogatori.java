@@ -7,6 +7,8 @@ import it.unina.picus.catalogo.api.RicercaErogatoriApi;
 import it.unina.picus.catalogo.interno.dominio.MisuraDiCatalogo;
 import it.unina.picus.catalogo.interno.dominio.MisuraRepository;
 import it.unina.picus.catalogo.interno.dominio.OffertaTerritoriale;
+import it.unina.picus.shared.Testo;
+import it.unina.picus.shared.Testo.Impaginazione;
 import it.unina.picus.utenze.api.UtenzeApi;
 import it.unina.picus.utenze.api.UtenzeApi.ProfiloErogatore;
 import org.springframework.stereotype.Service;
@@ -40,7 +42,7 @@ public class ServizioRicercaErogatori implements RicercaErogatoriApi {
     public List<ErogatoreCompatibile> cercaErogatoriCompatibili(long misuraId, String comuneCodice) {
         var misura = catalogo.cercaMisura(misuraId).orElseThrow(() -> new NoSuchElementException("Misura non trovata"));
         if (comuneCodice == null || comuneCodice.length() > 50
-                || comuneCodice.codePoints().anyMatch(Character::isISOControl)) {
+                || Testo.contieneCaratteriDiControllo(comuneCodice, Impaginazione.VIETATA)) {
             throw new NoSuchElementException("Comune non trovato");
         }
         String codiceCanonico = catalogo.cercaComune(comuneCodice)
