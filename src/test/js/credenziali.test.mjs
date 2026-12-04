@@ -56,7 +56,9 @@ function pagina({ anteprima = false } = {}) {
         'troppi-tentativi': new Elemento({ hidden: true }),
         'gruppo-password': gruppo({ nascosto: true }),
         'gruppo-email': gruppo(),
-        'vai-al-login': new Elemento({ hidden: true })
+        'vai-al-login': new Elemento({ hidden: true }),
+        'riprova-verifica': new Elemento({ hidden: true }),
+        'pulsante-riprova-verifica': new Elemento()
     };
     return { form, fieldset, pulsante, elementi, ...elementi };
 }
@@ -148,6 +150,7 @@ test('link nel frammento: verifica il token con il CSRF, ripulisce l’indirizzo
     assert.equal(p['gruppo-email'].input.disabled, true, 'l’email nascosta non si valida e non si invia');
     assert.equal(p['descrizione-richiesta'].hidden, true);
     assert.equal(p.pulsante.textContent, 'Salva password');
+    assert.equal(p['riprova-verifica'].hidden, true, 'un link verificato non chiede di riprovare');
 });
 
 test('link nella query string, spedito prima del frammento: stessa verifica e stesso indirizzo ripulito', async t => {
@@ -208,6 +211,7 @@ test('link scaduto, usato o inventato: avviso, richiesta di un nuovo link per em
     assert.equal(p['gruppo-password'].hidden, true);
     assert.equal(p['gruppo-email'].hidden, false);
     assert.equal(p.pulsante.textContent, 'Richiedi un nuovo link');
+    assert.equal(p['riprova-verifica'].hidden, true, 'un link non valido non si riprova');
 
     await invia(p.form);
 
@@ -224,6 +228,91 @@ test('troppi tentativi con i link (429): avviso dedicato e nessuna richiesta di 
     assert.equal(p['link-non-valido'].hidden, true);
     assert.equal(p['gruppo-password'].hidden, true);
     assert.equal(p.pulsante.textContent, 'Richiedi un nuovo link');
+    assert.equal(p['riprova-verifica'].hidden, false, 'il link può essere ancora valido: si può riprovare la verifica');
+});
+
+/** Risposte della verifica nell'ordine indicato; le altre chiamate ricevono la conferma dell'attivazione. */
+function verificheInSequenza(...risposte) {
+    return url => url === VERIFICA ? risposte.shift()() : Response.json({ messaggio: 'Account attivato.' });
+}
+
+test('verifica non riuscita (503 o rete): il token resta in memoria e "Riprova la verifica" chiede la password', async t => {
+    formDataFinto(t, { nuovaPassword: 'Password-nuova-2026' });
+    const p = pagina();
+    const cronologia = [];
+    const chiamate = await caricaPagina(t, p, verificheInSequenza(
+        () => Response.json({ messaggio: 'Servizio non disponibile' }, { status: 503 }),
+        () => { throw new TypeError('Failed to fetch'); },
+        () => Response.json({ valido: true })),
+    { indirizzo: { hash: '#token=' + TOKEN }, cronologia });
+    assert.equal(p['riprova-verifica'].hidden, false);
+    assert.match(p.esito.textContent, /\S/, 'la pagina dice che la verifica non è riuscita');
+
+    await p['pulsante-riprova-verifica'].ascoltatori.click();
+    assert.equal(p['riprova-verifica'].hidden, false, 'anche il secondo errore lascia riprovare');
+    await p['pulsante-riprova-verifica'].ascoltatori.click();
+
+    assert.equal(p['gruppo-password'].hidden, false);
+    assert.equal(p.pulsante.textContent, 'Salva password');
+    assert.equal(p['riprova-verifica'].hidden, true);
+    assert.equal(p.esito.textContent, '');
+    assert.deepEqual(cronologia, ['/attiva'], 'il token non torna nell’indirizzo');
+
+    await invia(p.form);
+    assert.deepEqual(chiamate.filter(c => c.url === CONFERMA).map(c => c.corpo),
+        [{ nuovaPassword: 'Password-nuova-2026', token: TOKEN }]);
+});
+
+test('dopo un 429 la nuova verifica che risponde link non valido scarta il token', async t => {
+    const p = pagina();
+    const chiamate = await caricaPagina(t, p, verificheInSequenza(
+        () => Response.json({ messaggio: 'dal server' }, { status: 429 }),
+        () => Response.json({ valido: false })),
+    { indirizzo: { hash: '#token=' + TOKEN } });
+
+    await p['pulsante-riprova-verifica'].ascoltatori.click();
+    await p['pulsante-riprova-verifica'].ascoltatori.click();
+
+    assert.equal(chiamate.length, 2, 'dopo la risposta definitiva il token non viene più inviato');
+    assert.equal(p['troppi-tentativi'].hidden, true);
+    assert.equal(p['link-non-valido'].hidden, false);
+    assert.equal(p['riprova-verifica'].hidden, true);
+    assert.equal(p['gruppo-password'].hidden, true);
+});
+
+test('una risposta senza esito della verifica non scarta il token: si può riprovare', async t => {
+    const p = pagina();
+    const chiamate = await caricaPagina(t, p, verificheInSequenza(
+        () => Response.json({}),
+        () => Response.json({ valido: true })),
+    { indirizzo: { hash: '#token=' + TOKEN } });
+
+    assert.equal(p['link-non-valido'].hidden, true, 'senza una risposta definitiva il link non è dichiarato non valido');
+    assert.equal(p['riprova-verifica'].hidden, false);
+    assert.match(p.esito.textContent, /riprova/i);
+
+    await p['pulsante-riprova-verifica'].ascoltatori.click();
+
+    assert.equal(chiamate.length, 2);
+    assert.equal(p['gruppo-password'].hidden, false);
+});
+
+test('durante la nuova verifica il pulsante "Riprova la verifica" è disattivato', async t => {
+    const p = pagina();
+    let rispondi;
+    const risposta = new Promise(risolvi => { rispondi = risolvi; });
+    await caricaPagina(t, p, verificheInSequenza(
+        () => Response.json({}, { status: 500 }),
+        () => risposta),
+    { indirizzo: { hash: '#token=' + TOKEN } });
+
+    const inCorso = p['pulsante-riprova-verifica'].ascoltatori.click();
+    await new Promise(risolvi => setImmediate(risolvi));
+    assert.equal(p['pulsante-riprova-verifica'].disabled, true);
+
+    rispondi(Response.json({ valido: true }));
+    await inCorso;
+    assert.equal(p['gruppo-password'].hidden, false);
 });
 
 test('anteprima del modulo: non legge il link, non tocca l’indirizzo e non invia nulla', async t => {

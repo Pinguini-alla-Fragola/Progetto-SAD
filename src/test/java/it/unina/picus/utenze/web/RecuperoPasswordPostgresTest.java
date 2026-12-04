@@ -552,7 +552,8 @@ class RecuperoPasswordPostgresTest extends IntegrazionePostgresBase {
     private static final String SCRIPT_RECUPERO = "/js/recupero.js";
     /** Elementi che recupero.js cerca per id nella pagina. */
     private static final List<String> ID_PAGINA =
-            List.of("titolo-recupero", "descrizione-richiesta", "link-non-valido", "troppi-tentativi", "esito");
+            List.of("titolo-recupero", "descrizione-richiesta", "link-non-valido", "troppi-tentativi", "esito",
+                    "riprova-verifica", "pulsante-riprova-verifica");
     /** Elementi che recupero.js cerca per id nel modulo di cambio password. */
     private static final List<String> ID_MODULO_CAMBIO =
             List.of("errore-password", "errore-conferma-password", "nuova-richiesta");
@@ -580,7 +581,7 @@ class RecuperoPasswordPostgresTest extends IntegrazionePostgresBase {
         assertCaricaLoScript(pagina);
         assertContiene(pagina, "la pagina", ID_PAGINA);
         assertTrue(testo(pagina).contains("Il link vale 15 minuti."));
-        for (String nascosto : List.of("link-non-valido", "troppi-tentativi")) {
+        for (String nascosto : List.of("link-non-valido", "troppi-tentativi", "riprova-verifica")) {
             assertTrue(conId(pagina, nascosto).get(0).hasAttribute("hidden"), "#" + nascosto + " visibile");
         }
         assertTrue(modulo(pagina, "cambio-password").hasAttribute("hidden"), "cambio password visibile senza link");

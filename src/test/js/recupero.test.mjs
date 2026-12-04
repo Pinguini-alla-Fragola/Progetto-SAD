@@ -103,6 +103,8 @@ function pagina() {
     const troppiTentativi = new Elemento({ hidden: true });
     const errore = new Elemento({ hidden: true });
     const nuovaRichiesta = new Elemento({ hidden: true });
+    const riprova = new Elemento({ hidden: true });
+    const pulsanteRiprova = new Elemento();
     const password = new Elemento({ value: 'Password-nuova-2026' });
     const conferma = new Elemento({ value: password.value });
     const erroreConferma = new Elemento();
@@ -111,11 +113,12 @@ function pagina() {
         { campi: { nuovaPassword: password, confermaPassword: conferma }, nascosto: true, campiDisattivati: true });
     return {
         richiesta, cambio, esito, titolo, descrizione, linkNonValido, troppiTentativi,
-        errore, erroreConferma, nuovaRichiesta, password, conferma,
+        errore, erroreConferma, nuovaRichiesta, password, conferma, riprova, pulsanteRiprova,
         elementi: {
             'richiesta-recupero': richiesta, 'cambio-password': cambio, esito, 'titolo-recupero': titolo,
             'descrizione-richiesta': descrizione, 'link-non-valido': linkNonValido, 'troppi-tentativi': troppiTentativi,
-            'errore-password': errore, 'errore-conferma-password': erroreConferma, 'nuova-richiesta': nuovaRichiesta
+            'errore-password': errore, 'errore-conferma-password': erroreConferma, 'nuova-richiesta': nuovaRichiesta,
+            'riprova-verifica': riprova, 'pulsante-riprova-verifica': pulsanteRiprova
         }
     };
 }
@@ -202,6 +205,7 @@ test('link nel frammento: verifica il token con il CSRF, ripulisce l’indirizzo
     assert.equal(p.descrizione.hidden, true);
     assert.equal(p.titolo.textContent, 'Scegli una nuova password');
     assert.equal(p.password.messoAFuoco, 1);
+    assert.equal(p.riprova.hidden, true, 'un link verificato non chiede di riprovare');
 });
 
 test('link nella query string, spedito prima del frammento: stessa verifica e stesso indirizzo ripulito', async t => {
@@ -228,6 +232,7 @@ test('link scaduto, usato o inventato: avviso e richiesta di un nuovo link, camb
     assert.equal(p.richiesta.hidden, false);
     assert.equal(p.cambio.hidden, true);
     assert.equal(p.cambio.fieldset.disabled, true);
+    assert.equal(p.riprova.hidden, true, 'un link non valido non si riprova');
 });
 
 test('troppi tentativi con i link (429): avviso dedicato e cambio password chiuso', async t => {
@@ -239,6 +244,7 @@ test('troppi tentativi con i link (429): avviso dedicato e cambio password chius
     assert.equal(p.linkNonValido.hidden, true);
     assert.equal(p.cambio.hidden, true);
     assert.equal(p.richiesta.hidden, false);
+    assert.equal(p.riprova.hidden, false, 'il link può essere ancora valido: si può riprovare la verifica');
 });
 
 test('verifica non raggiungibile: messaggio di rete e cambio password chiuso', async t => {
@@ -249,6 +255,110 @@ test('verifica non raggiungibile: messaggio di rete e cambio password chiuso', a
     assert.match(p.esito.textContent, /riprova/i);
     assert.equal(p.cambio.hidden, true);
     assert.equal(p.cambio.fieldset.disabled, true);
+    assert.equal(p.riprova.hidden, false);
+});
+
+/** Risposte della verifica nell'ordine indicato; le altre chiamate ricevono {@code {}}. */
+function verificheInSequenza(...risposte) {
+    return url => url === VERIFICA ? risposte.shift()() : Response.json({});
+}
+
+test('verifica non riuscita (503): il token resta in memoria e "Riprova la verifica" apre la scelta della password', async t => {
+    const p = pagina();
+    const cronologia = [];
+    const chiamate = await caricaPagina(t, p.elementi, verificheInSequenza(
+        () => Response.json({ messaggio: 'Servizio non disponibile' }, { status: 503 }),
+        () => Response.json({ valido: true })),
+    { indirizzo: { hash: '#token=' + TOKEN }, cronologia });
+    assert.equal(p.riprova.hidden, false);
+
+    await p.pulsanteRiprova.ascoltatori.click();
+
+    assert.deepEqual(chiamate.map(c => [c.url, c.corpo]), [[VERIFICA, { token: TOKEN }], [VERIFICA, { token: TOKEN }]]);
+    assert.equal(p.cambio.hidden, false);
+    assert.equal(p.cambio.fieldset.disabled, false);
+    assert.equal(p.riprova.hidden, true);
+    assert.equal(p.esito.textContent, '', 'il messaggio dell’errore precedente non resta sulla pagina');
+    assert.deepEqual(cronologia, ['/recupera'], 'il token non torna nell’indirizzo');
+});
+
+test('dopo un 429 la nuova verifica riuscita toglie l’avviso e il salvataggio usa lo stesso token', async t => {
+    const p = pagina();
+    const chiamate = await caricaPagina(t, p.elementi, verificheInSequenza(
+        () => Response.json({ messaggio: 'dal server' }, { status: 429 }),
+        () => Response.json({ valido: true })),
+    { indirizzo: { hash: '#token=' + TOKEN } });
+
+    await p.pulsanteRiprova.ascoltatori.click();
+    await invia(p.cambio);
+
+    assert.equal(p.troppiTentativi.hidden, true);
+    assert.deepEqual(chiamate.at(-1).corpo, { token: TOKEN, nuovaPassword: 'Password-nuova-2026' });
+});
+
+test('una nuova verifica che risponde link non valido scarta il token e non si può più riprovare', async t => {
+    const p = pagina();
+    const chiamate = await caricaPagina(t, p.elementi, verificheInSequenza(
+        () => { throw new TypeError('Failed to fetch'); },
+        () => Response.json({ valido: false })),
+    { indirizzo: { hash: '#token=' + TOKEN } });
+
+    await p.pulsanteRiprova.ascoltatori.click();
+    await p.pulsanteRiprova.ascoltatori.click();
+
+    assert.equal(chiamate.length, 2, 'dopo la risposta definitiva il token non viene più inviato');
+    assert.equal(p.linkNonValido.hidden, false);
+    assert.equal(p.riprova.hidden, true);
+    assert.equal(p.cambio.hidden, true);
+});
+
+test('una verifica che fallisce di nuovo lascia la riprova disponibile', async t => {
+    const p = pagina();
+    const chiamate = await caricaPagina(t, p.elementi, verificheInSequenza(
+        () => Response.json({}, { status: 500 }),
+        () => { throw new TypeError('Failed to fetch'); }),
+    { indirizzo: { hash: '#token=' + TOKEN } });
+
+    await p.pulsanteRiprova.ascoltatori.click();
+
+    assert.equal(chiamate.length, 2);
+    assert.equal(p.riprova.hidden, false);
+    assert.equal(p.pulsanteRiprova.disabled, false);
+    assert.match(p.esito.textContent, /riprova/i);
+});
+test('una risposta senza esito della verifica non scarta il token: si può riprovare', async t => {
+    const p = pagina();
+    const chiamate = await caricaPagina(t, p.elementi, verificheInSequenza(
+        () => Response.json({}),
+        () => Response.json({ valido: true })),
+    { indirizzo: { hash: '#token=' + TOKEN } });
+
+    assert.equal(p.linkNonValido.hidden, true, 'senza una risposta definitiva il link non è dichiarato non valido');
+    assert.equal(p.riprova.hidden, false);
+    assert.match(p.esito.textContent, /riprova/i);
+
+    await p.pulsanteRiprova.ascoltatori.click();
+
+    assert.equal(chiamate.length, 2);
+    assert.equal(p.cambio.hidden, false);
+});
+
+test('durante la nuova verifica il pulsante "Riprova la verifica" è disattivato', async t => {
+    const p = pagina();
+    let rispondi;
+    const risposta = new Promise(risolvi => { rispondi = risolvi; });
+    await caricaPagina(t, p.elementi, verificheInSequenza(
+        () => Response.json({}, { status: 503 }),
+        () => risposta),
+    { indirizzo: { hash: '#token=' + TOKEN } });
+
+    const inCorso = p.pulsanteRiprova.ascoltatori.click();
+    await new Promise(risolvi => setImmediate(risolvi));
+    assert.equal(p.pulsanteRiprova.disabled, true);
+
+    rispondi(Response.json({ valido: true }));
+    await inCorso;
+    assert.equal(p.cambio.hidden, false);
 });
 
 test('cambio riuscito: invia il token del link e la password una sola volta e torna all’URL di accesso senza dati', async t => {

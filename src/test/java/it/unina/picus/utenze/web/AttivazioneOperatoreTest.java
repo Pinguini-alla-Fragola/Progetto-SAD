@@ -262,6 +262,8 @@ class AttivazioneOperatoreTest {
                     .andExpect(model().attribute("endpointPassword", "/api/auth/attiva/conferma"))
                     .andExpect(content().string(containsString("Richiedi il link")))
                     .andExpect(content().string(containsString("id=\"link-non-valido\" hidden")))
+                    .andExpect(content().string(containsString("id=\"riprova-verifica\" hidden")))
+                    .andExpect(content().string(containsString("id=\"pulsante-riprova-verifica\"")))
                     .andExpect(content().string(containsString("name=\"email\"")))
                     .andExpect(content().string(containsString("id=\"gruppo-password\" class=\"form-group\" hidden")))
                     .andExpect(content().string(not(containsString("name=\"token\""))));
