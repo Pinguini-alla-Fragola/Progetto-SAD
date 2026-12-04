@@ -104,6 +104,27 @@ class MonitoraggioOptServiceTest {
     }
 
     @Test
+    @DisplayName("Una correzione ammessa aggiorna la riga già bloccata senza un salvataggio esplicito")
+    void correzioneSenzaSave() {
+        UUID optId = UUID.randomUUID();
+        IdentitaAutenticata opt = mockIdentita(optId, RuoloUtente.OPT);
+        attivaCategorie("MINORI");
+        when(catalogo.cercaMisura(10L)).thenReturn(Optional.of(mock()));
+        when(configRepo.bloccaPerRegistrazione())
+                .thenReturn(Optional.of(new ConfigurazioneMonitoraggioJpa((short) 1, true, null)));
+        ConteggioOptJpa esistente = new ConteggioOptJpa(
+                UUID.randomUUID(), optId, 2026, 1, 10L, "MINORI", 15L, now.minusSeconds(60));
+        when(conteggiRepo.findByOptIdAndAnnoAndTrimestreAndMisuraIdAndVoce(optId, 2026, 1, 10L, "MINORI"))
+                .thenReturn(Optional.of(esistente));
+
+        service.registraConteggiOpt(opt, new Trimestre(2026, 1), List.of(new VoceMisura(10L, "MINORI", 18L)));
+
+        assertEquals(18L, esistente.getValore());
+        assertEquals(now, esistente.getAggiornatoIl());
+        verify(conteggiRepo, never()).save(any());
+    }
+
+    @Test
     @DisplayName("La ritrasmissione identica dello stesso invio è idempotente")
     void ritrasmissioneIdenticaIdempotente() {
         UUID optId = UUID.randomUUID();
