@@ -29,6 +29,11 @@ class ArchivioAvvisiJpa implements ArchivioAvvisi {
         registraAvvisoContatto(TipoAvviso.CONTATTO_RITIRATO, richiestaId, contattoId, destinatarioId, istante);
     }
 
+    @Override
+    public void registraRispostaTardiva(UUID richiestaId, UUID contattoId, UUID destinatarioId, Instant istante) {
+        registraAvvisoContatto(TipoAvviso.RISPOSTA_TARDIVA, richiestaId, contattoId, destinatarioId, istante);
+    }
+
     private void registraAvvisoContatto(TipoAvviso tipo, UUID richiestaId, UUID contattoId, UUID destinatarioId,
             Instant istante) {
         entityManager.createNativeQuery("""

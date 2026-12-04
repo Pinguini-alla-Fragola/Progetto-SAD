@@ -90,6 +90,21 @@ test('l’avviso di ritiro accompagna il contatto ritirato e lo toglie dal badge
     assert.deepEqual(risultato.contatti[0].ritiro, ritiro);
 });
 
+test('la risposta tardiva accompagna il contatto ritirato senza aggiungere righe', async () => {
+    const ritiro = { id: 'rit-c1', tipo: 'CONTATTO_RITIRATO', richiestaId: 'r1', contattoId: 'c1', registratoIl: '2026-10-03T08:00:00Z' };
+    const tardiva = { id: 'tar-c1', tipo: 'RISPOSTA_TARDIVA', richiestaId: 'r1', contattoId: 'c1', registratoIl: '2026-10-03T09:00:00Z' };
+    const lettura = creaLetturaAvvisi(async url => {
+        if (url === '/api/avvisi') return [richiedi('c1'), ritiro, tardiva];
+        if (url === '/api/catalogo/comuni') return catalogo;
+        return [dettaglioContatto('c1', 'RITIRATO')];
+    });
+    const risultato = await lettura.disponibilita();
+    assert.equal(risultato.contatti.length, 1);
+    assert.equal(risultato.inAttesa, 0);
+    assert.deepEqual(risultato.contatti[0].ritiro, ritiro);
+    assert.deepEqual(risultato.contatti[0].tardiva, tardiva);
+});
+
 test('letture sovrapposte condividono la stessa lista di avvisi e gli stessi dettagli', async () => {
     let sblocca;
     const risposta = new Promise(resolve => { sblocca = resolve; });
