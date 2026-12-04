@@ -76,6 +76,17 @@ entity richieste_contatti_disponibilita <<Richieste>> {
   ordine_invio : bigint [identity]
 }
 
+entity richieste_transizioni <<Richieste>> {
+  id : uuid [PK]
+  --
+  richiesta_id : uuid [FK]
+  stato_da : varchar(20) [facoltativo]
+  stato_a : varchar(20)
+  attore_id : uuid [FK, facoltativo]
+  ruolo_attore : varchar(20) [facoltativo]
+  avvenuta_il : timestamptz
+}
+
 entity catalogo_comuni <<Catalogo>>
 
 entity catalogo_misure <<Catalogo>>
@@ -90,4 +101,6 @@ utenze_account |o..o{ richieste : erogatore_id
 utenze_profili_opt ||..o{ richieste : titolare_id
 richieste ||..o{ richieste_contatti_disponibilita : richiesta_id
 utenze_account ||..o{ richieste_contatti_disponibilita : erogatore_id
+richieste ||..o{ richieste_transizioni : richiesta_id
+utenze_account |o..o{ richieste_transizioni : attore_id
 @enduml
