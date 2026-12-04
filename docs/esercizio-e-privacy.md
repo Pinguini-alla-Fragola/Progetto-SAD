@@ -44,6 +44,8 @@ I limitatori tengono lo stato in memoria, adatto a una sola istanza.
 
 | Richiesta | Chiave | Soglia | Proprietà |
 | --- | --- | --- | --- |
+| Login | email digitata | 5 tentativi falliti in 5 minuti, poi 1 al minuto | - |
+| Login, recupero e attivazione, in tutto | indirizzo IP | 60 ogni 5 minuti | `picus.utenze.ingressi.max-richieste` |
 | Richiesta del link di recupero | email digitata | 3 ogni 5 minuti | - |
 | Verifica del link di recupero e scelta della nuova password | indirizzo IP | 30 ogni 5 minuti | `picus.utenze.recupero.link.max-richieste` |
 | Richiesta di un nuovo link di attivazione | email digitata | 3 ogni 5 minuti | `picus.utenze.attivazione.reinvio.max-richieste` |
