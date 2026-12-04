@@ -1,4 +1,4 @@
-# ADR-005 — Salvare i destinatari quando parte una comunicazione
+# ADR-005: Salvare i destinatari quando parte una comunicazione
 
 - **Stato** Proposta
 - **Data di registrazione** 2026-12-03
