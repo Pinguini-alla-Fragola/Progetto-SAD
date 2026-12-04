@@ -21,4 +21,11 @@ public @interface FormatoJson {
      * @return messaggio del campo
      */
     String value();
+
+    /**
+     * Nome del campo nel modulo, se diverso dal nome JSON: l'errore arriva così sul campo che la pagina mostra.
+     *
+     * @return campo dell'errore; vuoto per usare il nome del componente
+     */
+    String campo() default "";
 }

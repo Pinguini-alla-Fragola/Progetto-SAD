@@ -10,6 +10,8 @@ import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.fasterxml.jackson.annotation.Nulls;
+
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.MapperFeature;
@@ -23,7 +25,8 @@ import tools.jackson.databind.type.LogicalType;
 /**
  * Unico modo con cui le API leggono un corpo JSON in un record annotato con {@link JsonRigoroso}. Oltre alle regole
  * globali (chiavi duplicate, contenuto dopo il JSON) rifiuta campi sconosciuti, numeri con decimali al posto di
- * interi, testi al posto di numeri, booleani o enumerazioni, e numeri o booleani al posto di testi. Un errore
+ * interi, testi al posto di numeri, booleani o enumerazioni, numeri o booleani al posto di testi ed elementi
+ * {@code null} nelle liste. Un errore
  * diventa una {@link DatiJsonNonValidiException} sul campo indicato dal record, senza il messaggio del parser.
  *
  * <p>I controller ricevono il record con {@code @RequestBody} o {@code @RequestPart}; chi deve controllare
@@ -36,12 +39,18 @@ public final class LettoreJsonRigoroso {
 
     private final ObjectMapper rigoroso;
 
-    LettoreJsonRigoroso(JsonMapper json) {
+    /**
+     * Parte dal mapper dell'applicazione, con le sue regole globali, e aggiunge i controlli sui tipi.
+     *
+     * @param json mapper JSON dell'applicazione
+     */
+    public LettoreJsonRigoroso(JsonMapper json) {
         this.rigoroso = json.rebuild()
                 .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
                 .disable(DeserializationFeature.ACCEPT_FLOAT_AS_INT)
                 .disable(MapperFeature.ALLOW_COERCION_OF_SCALARS)
                 .enable(EnumFeature.FAIL_ON_NUMBERS_FOR_ENUMS)
+                .changeDefaultNullHandling(regola -> regola.withContentNulls(Nulls.FAIL))
                 .withCoercionConfig(LogicalType.Textual, config -> config
                         .setCoercion(CoercionInputShape.Integer, CoercionAction.Fail)
                         .setCoercion(CoercionInputShape.Float, CoercionAction.Fail)
