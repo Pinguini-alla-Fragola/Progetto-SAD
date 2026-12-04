@@ -25,7 +25,6 @@ import it.unina.picus.monitoraggio.api.MonitoraggioApi.ConteggioOpt;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.VoceMisura;
 import it.unina.picus.monitoraggio.interno.dominio.CategorieOptRendicontabili;
-import it.unina.picus.monitoraggio.interno.dominio.ConfigurazioneTrimestre;
 import it.unina.picus.monitoraggio.interno.dominio.ConfigurazioneTrimestreAssenteException;
 import it.unina.picus.monitoraggio.interno.dominio.PeriodoRendicontazione;
 import it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoConteggi;
@@ -80,13 +79,9 @@ public class MonitoraggioOptService implements ConteggiOptApi, ConsultazioneCont
     @Transactional(readOnly = true)
     public List<CategoriaVoce> elencoCategoriePerTrimestre(Trimestre trimestre) {
         validaTrimestre(trimestre);
-        return switch (categorieOpt.configurazioneOptPer(trimestre)) {
-            case ConfigurazioneTrimestre.Pubblicata pubblicata -> vociOrdinate(pubblicata.versione());
-            case ConfigurazioneTrimestre.LegacyProvvisoria legacy -> vociOrdinate(legacy.versione());
-            case ConfigurazioneTrimestre.NonConfigurata nonConfigurata -> nonConfigurata.transitorioSenzaPubblicazioni()
-                    ? elencoCategorieAttive()
-                    : List.of();
-        };
+        return categorieOpt.configurazioneOptPer(trimestre).versioneInVigore(this::versioneProvvisoria)
+                .map(MonitoraggioOptService::vociOrdinate)
+                .orElseGet(List::of);
     }
 
     @Override
@@ -213,17 +208,10 @@ public class MonitoraggioOptService implements ConteggiOptApi, ConsultazioneCont
      * pubblicazione un trimestre non configurato rifiuta l'invio.
      */
     private Set<String> codiciAmmessiPer(Trimestre trimestre) {
-        return switch (categorieOpt.configurazioneOptPer(trimestre)) {
-            case ConfigurazioneTrimestre.Pubblicata pubblicata -> pubblicata.versione().codiciAmmessi();
-            case ConfigurazioneTrimestre.LegacyProvvisoria legacy -> legacy.versione().codiciAmmessi();
-            case ConfigurazioneTrimestre.NonConfigurata nonConfigurata -> {
-                if (!nonConfigurata.transitorioSenzaPubblicazioni()) {
-                    throw new ConfigurazioneTrimestreAssenteException(
-                            "Il Banco non ha ancora pubblicato le categorie TM-OPT-01 per il trimestre selezionato.");
-                }
-                yield versioneProvvisoria().codiciAmmessi();
-            }
-        };
+        return categorieOpt.configurazioneOptPer(trimestre).versioneInVigore(this::versioneProvvisoria)
+                .orElseThrow(() -> new ConfigurazioneTrimestreAssenteException(
+                        "Il Banco non ha ancora pubblicato le categorie TM-OPT-01 per il trimestre selezionato."))
+                .codiciAmmessi();
     }
 
     private VersioneCategorie versioneProvvisoria() {

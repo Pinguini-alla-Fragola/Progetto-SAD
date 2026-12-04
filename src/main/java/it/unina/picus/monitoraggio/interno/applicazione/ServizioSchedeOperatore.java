@@ -12,6 +12,7 @@ import it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoScheda;
 import it.unina.picus.monitoraggio.interno.dominio.StatoVersioneCategorie;
 import it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio;
 import it.unina.picus.monitoraggio.interno.dominio.TracciatoSchedaOperatore;
+import it.unina.picus.monitoraggio.interno.dominio.VersioneCategorie;
 import it.unina.picus.monitoraggio.interno.dominio.VersioniProvvisorie;
 import it.unina.picus.monitoraggio.interno.dominio.VoceCategoriaVersione;
 import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
@@ -36,6 +37,8 @@ import java.util.UUID;
 public class ServizioSchedeOperatore implements MonitoraggioApi {
 
     private static final ZoneId FUSO_RENDICONTAZIONE = ZoneId.of("Europe/Rome");
+    private static final String CONFIGURAZIONE_NON_PUBBLICATA =
+            "Configurazione delle categorie non ancora pubblicata dal Banco per il trimestre selezionato";
 
     private final ArchivioSchedeOperatore archivio;
     private final CategorieSchedeRendicontabili categorie;
@@ -98,24 +101,11 @@ public class ServizioSchedeOperatore implements MonitoraggioApi {
             throw new DatiSchedaNonValidiException(Map.of("trimestre", "Il periodo è obbligatorio"));
         }
         ConfigurazioneTrimestre conf = categorie.configurazionePer(trimestre);
-        return switch (conf) {
-            case ConfigurazioneTrimestre.Pubblicata p -> new ConfigurazioneModulo(
-                    p.versione().codiceVersione(),
-                    StatoVersioneCategorie.PUBBLICATA,
-                    p.versione().voci());
-            case ConfigurazioneTrimestre.LegacyProvvisoria l -> new ConfigurazioneModulo(
-                    l.versione().codiceVersione(),
-                    StatoVersioneCategorie.LEGACY,
-                    l.versione().voci());
-            case ConfigurazioneTrimestre.NonConfigurata n -> {
-                if (n.transitorioSenzaPubblicazioni()) {
-                    yield new ConfigurazioneModulo(
-                            TracciatoSchedaOperatore.VERSIONE, StatoVersioneCategorie.LEGACY, vociProvvisorie());
-                }
-                throw new ConfigurazioneTrimestreAssenteException(
-                        "Configurazione delle categorie non ancora pubblicata dal Banco per il trimestre selezionato");
-            }
-        };
+        conf.richiediInvii(CONFIGURAZIONE_NON_PUBBLICATA);
+        return conf.versioneAssegnata()
+                .map(versione -> new ConfigurazioneModulo(versione.codiceVersione(), versione.stato(), versione.voci()))
+                .orElseGet(() -> new ConfigurazioneModulo(
+                        TracciatoSchedaOperatore.VERSIONE, StatoVersioneCategorie.LEGACY, vociProvvisorie()));
     }
 
     /** Voci compilabili prima di ogni pubblicazione del Banco: quelle della versione {@code v0.1} di TM-OP-01. */
@@ -140,25 +130,15 @@ public class ServizioSchedeOperatore implements MonitoraggioApi {
 
         // Il blocco in lettura fa attendere una pubblicazione concorrente fino al commit dell'invio.
         ConfigurazioneTrimestre conf = categorie.configurazionePerInvio(trimestre);
-        UUID versioneCategorieId;
-        switch (conf) {
-            case ConfigurazioneTrimestre.Pubblicata p -> {
-                Set<String> ammesse = p.versione().codiciAmmessi();
-                if (!dati.conteggi().keySet().stream().allMatch(ammesse::contains)) {
-                    throw new DatiSchedaNonValidiException(Map.of("conteggi",
-                            "Contiene categorie non previste dalla configurazione pubblicata per il trimestre"));
-                }
-                versioneCategorieId = p.versione().id();
+        conf.richiediInvii(CONFIGURAZIONE_NON_PUBBLICATA);
+        conf.versionePubblicata().ifPresent(pubblicata -> {
+            Set<String> ammesse = pubblicata.codiciAmmessi();
+            if (!dati.conteggi().keySet().stream().allMatch(ammesse::contains)) {
+                throw new DatiSchedaNonValidiException(Map.of("conteggi",
+                        "Contiene categorie non previste dalla configurazione pubblicata per il trimestre"));
             }
-            case ConfigurazioneTrimestre.LegacyProvvisoria l -> versioneCategorieId = l.versione().id();
-            case ConfigurazioneTrimestre.NonConfigurata n -> {
-                if (!n.transitorioSenzaPubblicazioni()) {
-                    throw new ConfigurazioneTrimestreAssenteException(
-                            "Configurazione delle categorie non ancora pubblicata dal Banco per il trimestre selezionato");
-                }
-                versioneCategorieId = null;
-            }
-        }
+        });
+        UUID versioneCategorieId = conf.versioneAssegnata().map(VersioneCategorie::id).orElse(null);
 
         var sintesi = new SchedaSintesi(UUID.randomUUID(), attore.accountId(), trimestre, istanteInvio);
         archivio.registra(new SchedaOperatore(sintesi, dati), versioneCategorieId);
