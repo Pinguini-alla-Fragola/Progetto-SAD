@@ -23,7 +23,7 @@ import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService.DatiI
 @Service
 @Profile("!skeleton")
 @Transactional
-public class ConclusioneReinvio {
+class ConclusioneReinvio {
 
     private final CodaInvitiImportazioneOpt codaInviti;
     private final AttivazioneUtenzaService attivazione;

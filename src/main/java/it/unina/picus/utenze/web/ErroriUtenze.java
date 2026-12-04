@@ -22,7 +22,7 @@ import it.unina.picus.utenze.interno.applicazione.DatiOptNonValidiException;
         InvitiOperatoriController.class,
         RegistrazioneOptController.class,
         RevocaOperatoriController.class })
-public class ErroriUtenze {
+class ErroriUtenze {
 
     @ExceptionHandler(DatiOperatoreNonValidiException.class)
     public ResponseEntity<ErroreApi> datiNonValidi(DatiOperatoreNonValidiException ex) {

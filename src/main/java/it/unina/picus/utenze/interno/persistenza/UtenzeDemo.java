@@ -13,7 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @Profile("demo")
-public class UtenzeDemo implements ApplicationRunner {
+class UtenzeDemo implements ApplicationRunner {
     private final JdbcTemplate jdbc;
     private final String password;
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();

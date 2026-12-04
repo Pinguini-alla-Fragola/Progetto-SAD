@@ -25,7 +25,7 @@ import it.unina.picus.utenze.interno.dominio.CampoOperatore;
 @RestController
 @Profile("!skeleton")
 @RequestMapping(value = "/api/utenze/operatori", produces = MediaType.APPLICATION_JSON_VALUE)
-public class OperatoriController {
+class OperatoriController {
 
     /**
      * Campi del modulo così come li invia il browser. Restano valori JSON generici fino al controllo del tipo:

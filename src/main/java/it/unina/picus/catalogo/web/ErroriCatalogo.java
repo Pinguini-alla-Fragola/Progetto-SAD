@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
  * senza esporre valori ricevuti dal client o dettagli interni.
  */
 @RestControllerAdvice(basePackages = "it.unina.picus.catalogo.web")
-public class ErroriCatalogo {
+class ErroriCatalogo {
 
     /**
      * Gestisce il conflitto di unicità sul codice misura ({@code 409 Conflict}).

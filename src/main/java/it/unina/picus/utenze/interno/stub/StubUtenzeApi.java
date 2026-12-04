@@ -37,7 +37,7 @@ import it.unina.picus.utenze.api.UtenzeApi;
  */
 @Component
 @Profile("skeleton")
-public class StubUtenzeApi implements UtenzeApi, NomiAccountApi, AutenticazioneUtenze, AmministrazioneUtenze {
+class StubUtenzeApi implements UtenzeApi, NomiAccountApi, AutenticazioneUtenze, AmministrazioneUtenze {
 
     private static final Logger LOG = LoggerFactory.getLogger(StubUtenzeApi.class);
 

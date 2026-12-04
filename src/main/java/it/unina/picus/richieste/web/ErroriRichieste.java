@@ -16,7 +16,7 @@ import it.unina.picus.shared.ErroreApi;
  * del parser. Il formato illeggibile è gestito per tutte le API da {@code shared}.
  */
 @RestControllerAdvice(basePackages = "it.unina.picus.richieste.web")
-public class ErroriRichieste {
+class ErroriRichieste {
 
     @ExceptionHandler(DatiRichiestaNonValidiException.class)
     public ResponseEntity<ErroreApi> validazione(DatiRichiestaNonValidiException ex) {

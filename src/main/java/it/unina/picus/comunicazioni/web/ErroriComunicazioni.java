@@ -21,7 +21,7 @@ import it.unina.picus.shared.ErroreApi;
  * Il JSON illeggibile e i parametri del tipo sbagliato sono gestiti per tutte le API da {@code ErroriFormatoApi}.
  */
 @RestControllerAdvice(assignableTypes = {ComunicazioniController.class, ConsultazioneComunicazioniController.class})
-public class ErroriComunicazioni {
+class ErroriComunicazioni {
 
     private static final String CONTROLLA_CAMPI = "Controlla i campi della comunicazione";
 

@@ -12,7 +12,7 @@ import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService.LinkA
 
 @Component
 @Profile("!skeleton")
-public class InvioLinkAttivazioneListener {
+class InvioLinkAttivazioneListener {
 
     private final InvioEmail invioEmail;
 
