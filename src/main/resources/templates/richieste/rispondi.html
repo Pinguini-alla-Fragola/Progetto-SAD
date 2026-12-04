@@ -14,7 +14,7 @@
     <a th:replace="~{fragments/layout :: skip}" href="#contenuto">Vai al contenuto</a>
     <header th:replace="~{fragments/layout :: testata(${area}, ${dashboard}, 'Area di lavoro')}"></header>
 
-    <main id="contenuto" class="mobile-wrapper availability-response" th:attr="data-contatto-id=${contattoId},data-contatti-disponibili=${contattiDisponibili}" tabindex="-1">
+    <main id="contenuto" class="mobile-wrapper availability-response" th:attr="data-contatto-id=${contattoId}" tabindex="-1">
         <header class="mobile-header">
             <div>
                 <h1>Richiesta di disponibilità</h1>
@@ -23,7 +23,7 @@
         </header>
 
         <div class="mobile-body">
-            <p id="caricamento" class="picus-meta" role="status" th:hidden="${!contattiDisponibili}">Caricamento del contatto…</p>
+            <p id="caricamento" class="picus-meta" role="status">Caricamento del contatto…</p>
             <p id="errore-contatto" class="alert alert-danger" role="alert" tabindex="-1" hidden></p>
             <section id="dati-contatto" class="availability-summary" aria-labelledby="misura-titolo" hidden>
                 <h2 id="misura-titolo"></h2>
@@ -46,18 +46,18 @@
             </section>
 
             <p id="avviso-contatto-chiuso" class="picus-empty" role="status" hidden>Questo contatto non è più aperto alle risposte.</p>
-            <section id="sezione-azioni" class="availability-actions" aria-labelledby="titolo-risposta" th:hidden="${contattiDisponibili}">
+            <section id="sezione-azioni" class="availability-actions" aria-labelledby="titolo-risposta" hidden>
                 <h2 id="titolo-risposta">La tua risposta</h2>
                 <p>
                     Comunica al Banco la disponibilit&agrave; a prendere in carico questa misura di accompagnamento:
                 </p>
                 <div class="availability-buttons">
-                    <span class="azione-inattiva" th:attr="data-funzione-inattiva=${contattiDisponibili ? null : true}"><button type="button" th:disabled="${!contattiDisponibili}" class="btn btn-primary btn-block" id="btnDisponibile" data-disponibile="true">
+                    <button type="button" class="btn btn-primary btn-block" id="btnDisponibile" data-disponibile="true">
                         Conferma la disponibilità
-                    </button></span>
-                    <span class="azione-inattiva" th:attr="data-funzione-inattiva=${contattiDisponibili ? null : true}"><button type="button" th:disabled="${!contattiDisponibili}" class="btn btn-secondary btn-block" id="btnNonDisponibile" data-disponibile="false">
+                    </button>
+                    <button type="button" class="btn btn-secondary btn-block" id="btnNonDisponibile" data-disponibile="false">
                         Comunica indisponibilità
-                    </button></span>
+                    </button>
                 </div>
             </section>
 

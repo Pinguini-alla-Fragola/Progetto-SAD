@@ -5,11 +5,7 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
-import java.util.stream.Collectors;
 
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -20,7 +16,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.http.HttpStatus;
-import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
 import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
 import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
@@ -42,13 +37,11 @@ import it.unina.picus.richieste.interno.applicazione.ServizioAnnullamentoRichies
 @Controller
 class ContattiViewController {
 
-    private final ObjectProvider<RequestMappingHandlerMapping> rotte;
     private final InvioRichiesteApi richieste;
     private final ConsultazioneCatalogoApi catalogo;
     private final UtenzeApi utenze;
     private final ServizioAnnullamentoRichieste annullamento;
     private final AzioniConsentite azioni;
-    private volatile Set<String> percorsiRegistrati;
     private static final Map<StatoRichiesta, String> ETICHETTE_STATO = Map.of(
             StatoRichiesta.CREATA, "Creata", StatoRichiesta.PRESA_IN_CARICO, "Presa in carico",
             StatoRichiesta.IN_PROGRAMMAZIONE, "In programmazione", StatoRichiesta.CONFERMATA, "Confermata",
@@ -56,11 +49,8 @@ class ContattiViewController {
     private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern("d MMM uuuu, HH:mm", Locale.ITALIAN)
             .withZone(ZoneId.of("Europe/Rome"));
 
-    ContattiViewController(@Qualifier("requestMappingHandlerMapping")
-            ObjectProvider<RequestMappingHandlerMapping> rotte, InvioRichiesteApi richieste,
-            ConsultazioneCatalogoApi catalogo, UtenzeApi utenze, ServizioAnnullamentoRichieste annullamento,
-            AzioniConsentite azioni) {
-        this.rotte = rotte;
+    ContattiViewController(InvioRichiesteApi richieste, ConsultazioneCatalogoApi catalogo, UtenzeApi utenze,
+            ServizioAnnullamentoRichieste annullamento, AzioniConsentite azioni) {
         this.richieste = richieste;
         this.catalogo = catalogo;
         this.utenze = utenze;
@@ -131,17 +121,14 @@ class ContattiViewController {
         modello.addAttribute("azioni", consentite.stream().map(Enum::name).toList());
         annullamento.tappaRaggiunta(dettaglio.richiesta().stato())
                 .ifPresent(tappa -> modello.addAttribute("tappa", tappa));
-        if (dettaglio.richiesta().stato() == StatoRichiesta.ANNULLATA) {
-            var prima = dettaglio.statoPrimaAnnullamento();
-            annullamento.tappaRaggiunta(prima).ifPresent(tappa -> modello.addAttribute("tappaAnnullamento", tappa));
-            if (prima != null) {
-                modello.addAttribute("statoPrimaAnnullamento", ETICHETTE_STATO.get(prima));
-            }
-            modello.addAttribute("motivoAnnullamento", dettaglio.motivoAnnullamento());
+        // Stato precedente e motivo esistono solo per le pratiche annullate.
+        var prima = dettaglio.statoPrimaAnnullamento();
+        annullamento.tappaRaggiunta(prima).ifPresent(tappa -> modello.addAttribute("tappaAnnullamento", tappa));
+        if (prima != null) {
+            modello.addAttribute("statoPrimaAnnullamento", ETICHETTE_STATO.get(prima));
         }
-        boolean annullamentoDisponibile = endpointRegistrato("/api/richieste/{id}/annullamento")
-                && consentite.contains(AzioneRichiesta.ANNULLA);
-        modello.addAttribute("annullamentoDisponibile", annullamentoDisponibile);
+        modello.addAttribute("motivoAnnullamento", dettaglio.motivoAnnullamento());
+        modello.addAttribute("annullamentoDisponibile", consentite.contains(AzioneRichiesta.ANNULLA));
         modello.addAttribute("motivoAnnullamentoObbligatorio",
                 annullamento.motivoObbligatorio(dettaglio.richiesta().stato()));
         return "richieste/dettaglio";
@@ -154,14 +141,12 @@ class ContattiViewController {
         }
         impostaRitorno(identita.ruolo(), "assegnazioni", modello);
         modello.addAttribute("contattoId", contattoId);
-        modello.addAttribute("contattiDisponibili", endpointRegistrato("/api/contatti-disponibilita/{contattoId}"));
         return "richieste/rispondi";
     }
 
     @GetMapping("/banco/richieste/{richiestaId}/contatti")
     String storico(@PathVariable UUID richiestaId, Model modello) {
         modello.addAttribute("richiestaId", richiestaId);
-        modello.addAttribute("contattiDisponibili", endpointRegistrato("/api/richieste/{richiestaId}/contatti"));
         return "richieste/contatti";
     }
 
@@ -184,17 +169,5 @@ class ContattiViewController {
         modello.addAttribute("dashboard", valida
                 ? "/" + ruolo.name().toLowerCase(Locale.ROOT) + "/dashboard?vista=" + provenienza + "#richieste"
                 : "/dashboard");
-    }
-
-    /** Le rotte non cambiano dopo l'avvio: l'elenco dei percorsi viene calcolato una sola volta. */
-    private boolean endpointRegistrato(String percorso) {
-        Set<String> percorsi = percorsiRegistrati;
-        if (percorsi == null) {
-            percorsi = rotte.getObject().getHandlerMethods().keySet().stream()
-                    .flatMap(mapping -> mapping.getPatternValues().stream())
-                    .collect(Collectors.toUnmodifiableSet());
-            percorsiRegistrati = percorsi;
-        }
-        return percorsi.contains(percorso);
     }
 }
