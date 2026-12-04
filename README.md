@@ -115,14 +115,17 @@ che hai impostato in `PICUS_DEMO_PASSWORD`.
 ### Demo del coordinamento
 
 Con Docker avviato, le due password in `.env` e porta 8080 libera, lancia la
-demo dalla radice del repository. Il comando avvia PICUS con gli account di
-prova e Mailpit in un progetto Compose dedicato, poi carica i dati sintetici
-per il percorso dalla richiesta all'accordo. Le email di attivazione e
-recupero password arrivano nella casella su <http://localhost:8025>.
+demo dalla radice del repository. Il comando avvia PICUS con
+`docker-compose.demo.yml` e i suoi account di prova in un progetto Compose
+dedicato, poi carica i dati sintetici per il percorso dalla richiesta
+all'accordo.
 
 ```console
-python scripts/demo_coordinamento.py --mailpit
+python scripts/demo_coordinamento.py
 ```
+
+Con `--mailpit` avvia anche Mailpit: le email di attivazione e recupero
+password arrivano nella casella su <http://localhost:8025>.
 
 Gli account, i passaggi della demo e i comandi per arrestarla sono nella
 [guida al coordinamento](docs/reviews/demo-coordinamento.md).

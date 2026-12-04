@@ -14,7 +14,8 @@ from time import monotonic, sleep
 
 RADICE = Path(__file__).resolve().parents[1]
 PROGETTO = "picus-demo-coordinamento"
-COMPOSE = ("docker", "compose", "-f", "docker-compose.yml", "-p", PROGETTO)
+# Il file principale è lo stack di esercizio: gli account di prova arrivano dall'override del profilo demo.
+COMPOSE = ("docker", "compose", "-f", "docker-compose.yml", "-f", "docker-compose.demo.yml", "-p", PROGETTO)
 MAILPIT = ("-f", "docker-compose.mailpit.yml", "--profile", "mailpit")
 PSQL = ("exec", "-T", "picus-db", "psql", "-X", "-U", "picus", "-d", "picus", "-v", "ON_ERROR_STOP=1")
 FOTO_OPT = ("verdure.jpg", "lettura.jpg", "pianta.jpg", "maglia.jpg", "bicicletta.jpg")
