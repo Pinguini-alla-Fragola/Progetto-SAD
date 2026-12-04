@@ -3,10 +3,11 @@ package it.unina.picus.monitoraggio.interno.applicazione;
 import it.unina.picus.monitoraggio.api.DatiConteggiNonValidiException;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
 import it.unina.picus.monitoraggio.interno.dominio.ArchivioVersioniCategorie;
+import it.unina.picus.monitoraggio.interno.dominio.BozzaCategorie;
+import it.unina.picus.monitoraggio.interno.dominio.BozzaCategorie.VoceRichiesta;
 import it.unina.picus.monitoraggio.interno.dominio.PeriodoRendicontazione;
 import it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoConteggi;
 import it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio;
-import it.unina.picus.monitoraggio.interno.dominio.TracciatoSchedaOperatore;
 import it.unina.picus.monitoraggio.interno.dominio.VersioneCategorie;
 import it.unina.picus.monitoraggio.interno.dominio.VoceCategoriaVersione;
 import it.unina.picus.monitoraggio.interno.persistenza.ConfigurazioneMonitoraggioJpa;
@@ -19,13 +20,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.Instant;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -106,12 +104,11 @@ public class ConfigurazioneOptService {
         TracciatoMonitoraggio tracciato,
         String codiceVersione,
         String descrizione,
-        List<VoceCategoriaVersione> voci) {
+        List<VoceRichiesta> richieste) {
         RegoleAccessoConteggi.verificaBanco(attore);
-        String codice = codiceVersione == null || codiceVersione.isBlank()
-                ? "v-" + UUID.randomUUID()
-                : codiceVersione;
-        validaVersione(codice, descrizione, voci);
+        List<VoceCategoriaVersione> voci = BozzaCategorie.voci(richieste);
+        String codice = BozzaCategorie.codiceVersione(codiceVersione);
+        BozzaCategorie.verificaNuovaVersione(codice, descrizione, voci);
         return archivioVersioni.creaBozza(tracciato, codice, descrizione, Instant.now(clock), voci);
     }
 
@@ -122,8 +119,9 @@ public class ConfigurazioneOptService {
         UUID versioneId,
         Long versioneAttesa,
         String descrizione,
-        List<VoceCategoriaVersione> voci) {
+        List<VoceRichiesta> richieste) {
         RegoleAccessoConteggi.verificaBanco(attore);
+        List<VoceCategoriaVersione> voci = BozzaCategorie.voci(richieste);
         if (versioneId == null) {
             throw new DatiConteggiNonValidiException("Identificativo versione obbligatorio.", Map.of("versioneId", "Obbligatorio."));
         }
@@ -131,7 +129,7 @@ public class ConfigurazioneOptService {
             throw new DatiConteggiNonValidiException("Revisione della bozza obbligatoria.",
                     Map.of("versioneRecord", "Indica una revisione non negativa."));
         }
-        validaDescrizioneEVoci(descrizione, voci, new LinkedHashMap<>());
+        BozzaCategorie.verificaModifica(descrizione, voci);
         return archivioVersioni.aggiornaBozza(tracciato, versioneId, versioneAttesa, descrizione, voci);
     }
 
@@ -157,40 +155,5 @@ public class ConfigurazioneOptService {
                     Map.of("versioneRecord", "Indica una revisione non negativa."));
         }
         return archivioVersioni.pubblicaPerTrimestre(tracciato, versioneId, trimestre, versioneAttesa, Instant.now(clock));
-    }
-
-    private void validaVersione(String codiceVersione, String descrizione, List<VoceCategoriaVersione> voci) {
-        Map<String, String> errori = new LinkedHashMap<>();
-        if (!TracciatoSchedaOperatore.codiceCategoriaValido(codiceVersione)) {
-            errori.put("codiceVersione", "Codice versione non valido.");
-        }
-        validaDescrizioneEVoci(descrizione, voci, errori);
-    }
-
-    private void validaDescrizioneEVoci(
-        String descrizione,
-        List<VoceCategoriaVersione> voci,
-        Map<String, String> errori) {
-        if (descrizione == null || descrizione.trim().isEmpty() || descrizione.trim().length() > 255) {
-            errori.put("descrizione", "Descrizione della versione obbligatoria (max 255 caratteri).");
-        }
-        if (voci == null || voci.isEmpty()) {
-            errori.put("voci", "Inserisci almeno una categoria nel tracciato.");
-        } else {
-            Set<String> codici = new HashSet<>();
-            for (int i = 0; i < voci.size(); i++) {
-                VoceCategoriaVersione v = voci.get(i);
-                if (v == null) {
-                    errori.put("voci[" + i + "]", "Categoria non valida.");
-                    continue;
-                }
-                if (!codici.add(v.codice())) {
-                    errori.put("voci[" + i + "].codice", "Codice categoria duplicato nella stessa versione.");
-                }
-            }
-        }
-        if (!errori.isEmpty()) {
-            throw new DatiConteggiNonValidiException("Dati della versione categorie non validi.", errori);
-        }
     }
 }

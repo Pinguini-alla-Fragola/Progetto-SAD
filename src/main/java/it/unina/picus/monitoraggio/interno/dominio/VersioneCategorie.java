@@ -42,7 +42,7 @@ public record VersioneCategorie(
         Objects.requireNonNull(stato, "stato");
         Objects.requireNonNull(descrizione, "descrizione");
         descrizione = descrizione.trim();
-        if (descrizione.isEmpty() || descrizione.length() > 255) {
+        if (descrizione.isEmpty() || descrizione.length() > LimitiCategorie.MAX_DESCRIZIONE) {
             throw new IllegalArgumentException("Descrizione della versione non valida");
         }
         Objects.requireNonNull(creataIl, "creataIl");
