@@ -3,7 +3,10 @@ import assert from 'node:assert/strict';
 import { NodoFinto as FakeNode } from './supporto/dom-finto.mjs';
 
 /** Pagina di un elenco come la restituisce il server, con tutte le voci del caso. */
-const paginaDi = elementi => ({ elementi, pagina: 0, dimensione: 20, totale: elementi.length });
+const paginaDi = (elementi, operatori = {}) => ({ elementi, pagina: 0, dimensione: 20, totale: elementi.length, operatori });
+/** Nominativi come li restituisce il server con la pagina delle schede ricevute. */
+const MARIO_INTERNO = { nome: 'Mario Rossi', riferimento: 'INTERNO_BANCO', stato: 'ATTIVO', omonimo: true };
+const MARIO_ESTERNO = { nome: 'Mario Rossi', riferimento: 'ESTERNO_PAGATO_BANCO', stato: 'REVOCATO', omonimo: true };
 
 /** Attende che le letture avviate senza attesa (la pagina delle schede) abbiano finito. */
 async function attendiCoda(giri = 10) {
@@ -77,7 +80,7 @@ async function setupDom(t, fetchHandler, extraOps = []) {
     return { form, annoIn, trimIn, submitBtn, lista, totali, esito, riprova };
 }
 
-test('mostra omonimi senza email, Long.MAX_VALUE nel dettaglio da JSON grezzo, zeri e aggiorna rubrica senza reload', async t => {
+test('mostra omonimi e stato dai nominativi della pagina senza leggere la rubrica, Long.MAX_VALUE nel dettaglio da JSON grezzo, zeri e nomi aggiornati senza reload', async t => {
     const chiamate = [];
     let nuovoOperatoreAttivo = false;
     const ui = await setupDom(t, async url => {
@@ -90,21 +93,18 @@ test('mostra omonimi senza email, Long.MAX_VALUE nel dettaglio da JSON grezzo, z
                 { id: 'sch-3', operatoreId: 'op-nuovo', trimestre: { anno: 2025, numero: 1 }, inviataIl: '2025-04-04T10:00:00Z' }
             ] : [])
         ];
-        if (url === '/api/utenze/rubrica?ruolo=OPERATORE&pagina=0&dimensione=100') {
-            return Response.json(paginaDi([
-                { id: 'op-1', nome: 'Mario Rossi', riferimento: 'INTERNO_BANCO',
-                    stato: nuovoOperatoreAttivo ? 'REVOCATO' : 'ATTIVO' },
-                { id: 'op-2', nome: 'Mario Rossi', riferimento: 'ESTERNO_PAGATO_BANCO', stato: 'ATTIVO' },
-                ...(nuovoOperatoreAttivo ? [
-                    { id: 'op-nuovo', nome: 'Chiara Neri', riferimento: 'INTERNO_BANCO', stato: 'ATTIVO' }
-                ] : [])
-            ]));
-        }
+        const operatori = () => ({
+            'op-1': { ...MARIO_INTERNO, stato: nuovoOperatoreAttivo ? 'REVOCATO' : 'ATTIVO' },
+            'op-2': { ...MARIO_ESTERNO, stato: 'ATTIVO' },
+            ...(nuovoOperatoreAttivo ? {
+                'op-nuovo': { nome: 'Chiara Neri', riferimento: 'INTERNO_BANCO', stato: 'ATTIVO', omonimo: false }
+            } : {})
+        });
         if (url.startsWith('/api/monitoraggio/schede-operatore/ricevute/riepilogo')) {
             return Response.json({ numeroSchede: schede().length, conteggi: { donne: '9007199254740993', minori: '0' } });
         }
         if (url === '/api/monitoraggio/schede-operatore/ricevute?pagina=0&anno=2025&trimestre=1') {
-            return Response.json(paginaDi(schede()));
+            return Response.json(paginaDi(schede(), operatori()));
         }
         if (url === '/api/monitoraggio/schede-operatore/sch-1') {
             return new Response(JSON.stringify({
@@ -130,7 +130,9 @@ test('mostra omonimi senza email, Long.MAX_VALUE nel dettaglio da JSON grezzo, z
     nuovoOperatoreAttivo = true;
     await ui.form.dispatch('submit');
     await attendiCoda();
-    assert.equal(chiamate.filter(url => url.startsWith('/api/utenze/rubrica?')).length, 2);
+    assert.equal(chiamate.filter(url => url.startsWith('/api/utenze/rubrica?')).length, 0);
+    assert.match(ui.lista.textContent, /Interno del Banco/);
+    assert.match(ui.lista.textContent, /Esterno pagato dal Banco/);
     assert.equal(ui.lista.hidden, false);
     const txt = ui.lista.textContent;
     assert.match(txt, /Mario Rossi/);
@@ -166,11 +168,11 @@ test('mostra omonimi senza email, Long.MAX_VALUE nel dettaglio da JSON grezzo, z
 test('distingue assenza schede da schede presenti senza voci rendicontabili', async t => {
     let modo = 'vuoto';
     const ui = await setupDom(t, async url => {
-        if (url.startsWith('/api/utenze/rubrica?')) return Response.json({}, { status: 503 });
         if (url.startsWith('/api/monitoraggio/schede-operatore/ricevute?')) {
             assert.equal(modo, 'senza-voci', 'senza schede ricevute l’elenco non si chiede');
             return Response.json(paginaDi([
-                { id: 'sch-1', operatoreId: 'op-1', trimestre: { anno: 2025, numero: 2 }, inviataIl: '2025-07-01T08:00:00Z' }]));
+                { id: 'sch-1', operatoreId: 'op-1', trimestre: { anno: 2025, numero: 2 }, inviataIl: '2025-07-01T08:00:00Z' }],
+            { 'op-1': MARIO_INTERNO }));
         }
         if (modo === 'vuoto') return Response.json({ numeroSchede: 0, conteggi: {} });
         return Response.json({ numeroSchede: 1, conteggi: {} });
@@ -194,13 +196,13 @@ test('scarta risposte tardive di riepilogo e dettaglio al cambio periodo e gesti
     const d1 = Promise.withResolvers();
     let modo = 'p1';
     const ui = await setupDom(t, async url => {
-        if (url.startsWith('/api/utenze/rubrica?')) return Response.json({}, { status: 503 });
         if (url.includes('trimestre=1')) return p1.promise;
         if (url.includes('/ricevute/riepilogo?') && url.includes('trimestre=2')) {
             return Response.json({ numeroSchede: 1, conteggi: { donne: '2' } });
         }
         if (url.includes('/ricevute?') && url.includes('trimestre=2')) return Response.json(paginaDi([
-            { id: 'sch-2', operatoreId: 'op-2', trimestre: { anno: 2025, numero: 2 }, inviataIl: '2025-07-02T09:00:00Z' }]));
+            { id: 'sch-2', operatoreId: 'op-2', trimestre: { anno: 2025, numero: 2 }, inviataIl: '2025-07-02T09:00:00Z' }],
+        { 'op-2': MARIO_ESTERNO }));
         if (url.includes('/sch-2')) return d1.promise;
         if (modo === 'err503') return Response.json({}, { status: 503 });
         return new Response(null, { status: 401 });
@@ -242,4 +244,37 @@ test('scarta risposte tardive di riepilogo e dettaglio al cambio periodo e gesti
     await ui.riprova.dispatch('click');
     assert.match(ui.esito.textContent, /sessione/i);
     assert.match(ui.esito.textContent, /Accedi di nuovo/);
+});
+
+test('mostra riepilogo e totali senza aspettare la pagina delle schede; un titolare senza nominativo resta per ID', async t => {
+    const pagina = Promise.withResolvers();
+    const chiamate = [];
+    const ui = await setupDom(t, async url => {
+        chiamate.push(url);
+        if (url.startsWith('/api/monitoraggio/schede-operatore/ricevute/riepilogo')) {
+            return Response.json({ numeroSchede: 450, conteggi: { donne: '7' } });
+        }
+        if (url.startsWith('/api/monitoraggio/schede-operatore/ricevute?')) return pagina.promise;
+        throw new Error('URL imprevisto: ' + url);
+    });
+
+    await ui.form.dispatch('submit');
+    await attendiCoda();
+    assert.equal(ui.totali.hidden, false);
+    assert.match(ui.totali.textContent, /1º trimestre 2025, 450 schede ricevute/);
+    assert.match(ui.totali.textContent, /donne7/);
+    assert.equal(ui.esito.textContent, '');
+
+    pagina.resolve(Response.json({ ...paginaDi([
+        { id: 'sch-1', operatoreId: 'op-1', trimestre: { anno: 2025, numero: 1 }, inviataIl: '2025-04-02T09:00:00Z' },
+        { id: 'sch-9', operatoreId: 'op-ignoto', trimestre: { anno: 2025, numero: 1 }, inviataIl: '2025-04-03T09:00:00Z' }
+    ], { 'op-1': { ...MARIO_INTERNO, omonimo: false } }), totale: 450 }));
+    await attendiCoda();
+    const testo = ui.lista.textContent;
+    assert.match(testo, /Mario Rossi/);
+    assert.doesNotMatch(testo, /ID account op-1/, 'senza omonimi il nome basta');
+    assert.match(testo, /Operatore \(op-ignoto\)/);
+    assert.match(testo, /ID account op-ignoto/);
+    assert.deepEqual(chiamate.filter(url => !url.includes('/schede-operatore/ricevute')), [],
+        'nessuna lettura della rubrica');
 });

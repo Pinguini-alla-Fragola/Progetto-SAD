@@ -89,4 +89,18 @@ class ParametriElencoTest {
         assertThatThrownBy(controllo::verifica).isInstanceOfSatisfying(ParametriElencoNonValidiException.class,
                 errore -> assertThat(errore.campi()).containsEntry("testo", "Il testo da cercare contiene caratteri non ammessi"));
     }
+
+    @Test
+    @DisplayName("Il testo da cercare ammette al massimo 10 parole diverse; le ripetizioni non contano")
+    void paroleMassime() {
+        var ammesso = new ParametriElenco();
+        String dieci = "uno due tre quattro cinque sei sette otto nove dieci";
+        assertThat(ammesso.testo(dieci + " UNO Due")).isEqualTo(dieci + " UNO Due");
+        ammesso.verifica();
+
+        var troppe = new ParametriElenco();
+        assertThat(troppe.testo(dieci + " undici")).isEmpty();
+        assertThatThrownBy(troppe::verifica).isInstanceOfSatisfying(ParametriElencoNonValidiException.class,
+                errore -> assertThat(errore.campi()).containsEntry("testo", "Cerca al massimo 10 parole"));
+    }
 }

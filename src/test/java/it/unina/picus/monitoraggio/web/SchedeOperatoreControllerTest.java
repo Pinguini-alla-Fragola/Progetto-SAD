@@ -176,6 +176,41 @@ class SchedeOperatoreControllerTest {
     }
 
     @Test
+    void cercaLeSchedeRicevutePerPiuParoleEDaINominativiDeiSoliOperatoriDellaPagina() throws Exception {
+        UUID banco = dati.banco("Banco sintetico");
+        UUID giulia = dati.operatore("Giulia Róssi", "INTERNO_BANCO", "napoli", false);
+        UUID omonima = dati.operatore("GIULIA RÓSSI", "ESTERNO_PAGATO_BANCO", "napoli", false);
+        UUID diOperatore = inviata(operatore, "2025", "1", "2025-04-01T09:00:00Z");
+        UUID diGiulia = inviata(giulia, "2025", "1", "2025-04-02T09:00:00Z");
+        UUID diOmonima = inviata(omonima, "2025", "1", "2025-04-03T09:00:00Z");
+        dati.impostaStatoAccount(omonima, "REVOCATO");
+
+        ricevute(banco).param("testo", "rossi GIULIA").perform()
+                .andExpect(jsonPath("$.elementi[*].id", contains(diGiulia.toString(), diOmonima.toString())))
+                .andExpect(jsonPath("$.totale").value(2))
+                .andExpect(jsonPath("$.operatori.length()").value(2))
+                .andExpect(jsonPath("$.operatori['" + giulia + "'].nome").value("Giulia Róssi"))
+                .andExpect(jsonPath("$.operatori['" + giulia + "'].riferimento").value("INTERNO_BANCO"))
+                .andExpect(jsonPath("$.operatori['" + giulia + "'].stato").value("ATTIVO"))
+                .andExpect(jsonPath("$.operatori['" + giulia + "'].omonimo").value(true))
+                .andExpect(jsonPath("$.operatori['" + omonima + "'].stato").value("REVOCATO"));
+        ricevute(banco).param("testo", "róssi 1º trimestre").perform().andExpect(jsonPath("$.totale").value(2));
+        ricevute(banco).param("testo", "rossi " + diGiulia.toString().substring(0, 8)).perform()
+                .andExpect(jsonPath("$.elementi[*].id", contains(diGiulia.toString())));
+        ricevute(banco).param("testo", "rossi napoli").perform().andExpect(jsonPath("$.totale").value(0));
+        ricevute(banco).param("testo", "ross% giulia").perform().andExpect(jsonPath("$.totale").value(0));
+        ricevute(banco).param("dimensione", "1").perform()
+                .andExpect(jsonPath("$.elementi[*].id", contains(diOperatore.toString())))
+                .andExpect(jsonPath("$.operatori.length()").value(1))
+                .andExpect(jsonPath("$.operatori['" + operatore + "'].omonimo").value(false));
+        mie(giulia).param("testo", "2025 1º").perform().andExpect(jsonPath("$.totale").value(1));
+        mie(giulia).param("testo", "2025 2024").perform().andExpect(jsonPath("$.totale").value(0));
+        ricevute(banco).param("testo", "a b c d e f g h i l m").perform()
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.campi.testo").value("Cerca al massimo 10 parole"));
+    }
+
+    @Test
     void esponeIlRiepilogoVuotoAttraversoIlContrattoApplicativo() {
         UUID banco = dati.banco("Banco sintetico");
 

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import org.junit.jupiter.api.AfterEach;
@@ -21,6 +22,7 @@ import it.unina.picus.shared.IntegrazionePostgresql;
 import it.unina.picus.shared.Pagina;
 import it.unina.picus.shared.Paginazione;
 import it.unina.picus.utenze.api.NomiAccountApi;
+import it.unina.picus.utenze.api.NomiAccountApi.Nominativo;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
 import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.AccountAmministrativo;
@@ -101,6 +103,43 @@ class ElencoAccountBancoPostgresTest {
         assertThat(id(cerca("pozzuoli"))).containsExactly(luca);
         assertThat(cerca("nap%li").elementi()).isEmpty();
         assertThat(cerca("nap_li").elementi()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Ogni parola deve comparire in un campo della riga, anche in campi diversi, senza maiuscole né accenti")
+    void piuParoleSenzaAccenti() {
+        UUID giulia = dati.operatore("Giulia Róssi", "INTERNO_BANCO", "napoli", false);
+        UUID carita = dati.operatore("Paolo Neri", "INTERNO_BANCO", "063090", false);
+
+        assertThat(id(cerca("rossi napoli"))).containsExactly(giulia);
+        assertThat(id(cerca("NAPOLI   róssi giulia"))).containsExactly(giulia);
+        assertThat(id(cerca("rossi pozzuoli"))).isEmpty();
+        assertThat(id(cerca("carita"))).containsExactly(caritas, carita);
+        assertThat(id(cerca("maria CARITÀ"))).containsExactly(carita);
+        assertThat(id(cerca("verdi revocato"))).containsExactly(luca);
+        assertThat(id(cerca("operatore attivo napoli"))).containsExactly(anna, giulia);
+        assertThat(id(cerca("opt napoli"))).containsExactly(caritas);
+        assertThat(cerca("rossi napoli").totale()).isEqualTo(1);
+        assertThat(cerca("ross% napoli").elementi()).isEmpty();
+        assertThat(cerca("r_ssi napoli").elementi()).isEmpty();
+        assertThat(nomiAccount.cercaPerNome("ROSSI", RuoloUtente.OPERATORE)).containsExactly(giulia);
+    }
+
+    @Test
+    @DisplayName("I nominativi indicano riferimento, stato e omonimi dello stesso ruolo, anche revocati")
+    void nominativi() {
+        UUID omonimo = dati.operatore("LUCA verdi", "INTERNO_BANCO", "napoli", false);
+        UUID optOmonima = dati.opt("Anna Bianchi", "portici");
+
+        assertThat(nomiAccount.nominativi(Set.of(luca, anna, omonimo, mensa, UUID.randomUUID())))
+                .containsOnly(
+                        Map.entry(luca, new Nominativo("Luca Verdi", "ESTERNO_PAGATO_BANCO", StatoUtenza.REVOCATO, true)),
+                        Map.entry(omonimo, new Nominativo("LUCA verdi", "INTERNO_BANCO", StatoUtenza.ATTIVO, true)),
+                        Map.entry(anna, new Nominativo("Anna Bianchi", "INTERNO_BANCO", StatoUtenza.ATTIVO, false)),
+                        Map.entry(mensa, new Nominativo("Mensa San Gennaro",
+                                "S-" + mensa.toString().replace("-", "").substring(0, 20), StatoUtenza.ATTIVO, false)));
+        assertThat(nomiAccount.nominativi(Set.of(optOmonima)).get(optOmonima).omonimo()).isFalse();
+        assertThat(nomiAccount.nominativi(Set.of())).isEmpty();
     }
 
     @Test

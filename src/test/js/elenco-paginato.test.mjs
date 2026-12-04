@@ -8,7 +8,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NodoFinto } from './supporto/dom-finto.mjs';
 import { ErroreHttp } from '../../main/resources/static/js/area-client.js';
-import { DIMENSIONE_MASSIMA, ElencoPaginato, leggiTutteLePagine } from '../../main/resources/static/js/elenco-paginato.js';
+import { DIMENSIONE_MASSIMA, ElencoIncompleto, ElencoPaginato, leggiTutteLePagine }
+    from '../../main/resources/static/js/elenco-paginato.js';
 
 function installaDocumento(t) {
     const precedente = Object.getOwnPropertyDescriptor(globalThis, 'document');
@@ -215,4 +216,29 @@ test('leggiTutteLePagine chiede pagine da 100 finché ce ne sono e conserva l’
         return { elementi: Array.from({ length: 100 }, (_, i) => i), totale: 100 };
     });
     assert.equal(esatte.length, 1, 'una pagina piena che completa il totale non richiede la successiva');
+});
+
+test('leggiTutteLePagine segnala un elenco letto solo in parte invece di restituirlo come completo', async () => {
+    const pagina = (elementi, totale) => async () => ({ elementi, totale });
+    const cento = Array.from({ length: DIMENSIONE_MASSIMA }, (_, i) => i);
+
+    await assert.rejects(leggiTutteLePagine('/elenco', {}, pagina(undefined, 0)), ElencoIncompleto,
+        'una risposta senza elementi non vale come elenco vuoto');
+    await assert.rejects(leggiTutteLePagine('/elenco', {}, async () => [1, 2]), ElencoIncompleto);
+    await assert.rejects(leggiTutteLePagine('/elenco', {}, pagina([1], undefined)), ElencoIncompleto,
+        'senza totale non si sa se l’elenco è completo');
+    await assert.rejects(leggiTutteLePagine('/elenco', {}, pagina([1], '1')), ElencoIncompleto);
+    await assert.rejects(leggiTutteLePagine('/elenco', {}, pagina([1, 2], 3)), ElencoIncompleto,
+        'una pagina corta prima del totale vuol dire che l’elenco è cambiato durante la lettura');
+
+    let letture = 0;
+    await assert.rejects(leggiTutteLePagine('/elenco', {}, async () => {
+        letture++;
+        return { elementi: cento, totale: 20_001 };
+    }), ElencoIncompleto, 'oltre il limite di pagine l’elenco resta incompleto');
+    assert.equal(letture, 200);
+
+    assert.deepEqual(await leggiTutteLePagine('/elenco', {}, pagina([], 0)), []);
+    const errore = await leggiTutteLePagine('/elenco', {}, pagina([1], 2)).catch(causa => causa);
+    assert.match(errore.message, /elenco completo/);
 });

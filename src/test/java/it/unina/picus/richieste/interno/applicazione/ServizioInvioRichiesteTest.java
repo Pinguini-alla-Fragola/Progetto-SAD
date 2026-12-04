@@ -320,8 +320,27 @@ class ServizioInvioRichiesteTest {
             verify(repository).codaBanco(filtro.capture(), eq(Paginazione.PRIMA));
             assertThat(filtro.getValue().stato()).isEqualTo(StatoRichiesta.CREATA);
             assertThat(filtro.getValue().piuRecentiPrima()).isTrue();
-            assertThat(filtro.getValue().corrispondenze()).isEqualTo(
+            assertThat(filtro.getValue().parole()).containsExactly(
                     new Corrispondenze(Set.of(MISURA), Set.of(optTrovata), Set.of("F839")));
+        }
+
+        @Test
+        @DisplayName("Ogni parola cercata, senza accenti e ripetizioni, diventa un proprio insieme di riferimenti")
+        void piuParoleNellaCoda() {
+            UUID optTrovata = UUID.randomUUID();
+            when(catalogo.cercaMisurePerNome(any())).thenReturn(Set.of());
+            when(nomiAccount.cercaPerNome("rossi", RuoloUtente.OPT)).thenReturn(Set.of(optTrovata));
+            when(nomiAccount.cercaPerNome("napoli", RuoloUtente.OPT)).thenReturn(Set.of());
+            when(catalogo.cercaComuniPerNome("rossi")).thenReturn(Set.of());
+            when(catalogo.cercaComuniPerNome("napoli")).thenReturn(Set.of("F839"));
+
+            servizio.codaBanco(banco, new RicercaRichieste("Róssi  NAPOLI rossi", null, false, Paginazione.PRIMA));
+
+            ArgumentCaptor<FiltroRichieste> filtro = ArgumentCaptor.forClass(FiltroRichieste.class);
+            verify(repository).codaBanco(filtro.capture(), eq(Paginazione.PRIMA));
+            assertThat(filtro.getValue().parole()).containsExactly(
+                    new Corrispondenze(Set.of(), Set.of(optTrovata), Set.of()),
+                    new Corrispondenze(Set.of(), Set.of(), Set.of("F839")));
         }
 
         @Test
@@ -333,7 +352,7 @@ class ServizioInvioRichiesteTest {
 
             ArgumentCaptor<FiltroRichieste> filtro = ArgumentCaptor.forClass(FiltroRichieste.class);
             verify(repository).cercaPerTitolare(eq(opt.accountId()), filtro.capture(), eq(Paginazione.PRIMA));
-            assertThat(filtro.getValue().corrispondenze()).isEqualTo(new Corrispondenze(Set.of(MISURA), Set.of(), Set.of()));
+            assertThat(filtro.getValue().parole()).containsExactly(new Corrispondenze(Set.of(MISURA), Set.of(), Set.of()));
             verifyNoInteractions(nomiAccount);
             verify(catalogo, never()).cercaComuniPerNome(any());
         }

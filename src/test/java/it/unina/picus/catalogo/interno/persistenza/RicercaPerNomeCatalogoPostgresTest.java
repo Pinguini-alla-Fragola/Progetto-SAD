@@ -67,4 +67,12 @@ class RicercaPerNomeCatalogoPostgresTest {
         assertThat(catalogo.cercaComuniPerNome("%")).isEmpty();
         assertThat(catalogo.cercaMisurePerNome("_")).isEmpty();
     }
+
+    @Test
+    @DisplayName("I nomi si trovano senza distinguere gli accenti, scritti o no")
+    void senzaAccenti() {
+        assertThat(catalogo.cercaComuniPerNome("CARITA")).containsExactly("063090");
+        assertThat(catalogo.cercaComuniPerNome("carità")).containsExactly("063090");
+        assertThat(catalogo.cercaComuniPerNome("pòzzuoli")).containsExactly("pozzuoli");
+    }
 }

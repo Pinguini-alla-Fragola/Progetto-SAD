@@ -56,11 +56,4 @@ class PaginaTest {
         assertThatThrownBy(() -> new Paginazione(0, Paginazione.DIMENSIONE_MASSIMA + 1))
                 .isInstanceOf(IllegalArgumentException.class);
     }
-
-    @Test
-    @DisplayName("Il modello di ricerca trova il testo ovunque e lascia letterali i caratteri speciali di like")
-    void modelloDiRicerca() {
-        assertThat(RicercaTestuale.modello("Caritas")).isEqualTo("%caritas%");
-        assertThat(RicercaTestuale.modello("50%_a!b")).isEqualTo("%50!%!_a!!b%");
-    }
 }
