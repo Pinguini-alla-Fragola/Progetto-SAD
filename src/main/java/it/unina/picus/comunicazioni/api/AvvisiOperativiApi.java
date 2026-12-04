@@ -12,7 +12,6 @@ public interface AvvisiOperativiApi {
      * @param richiestaId pratica associata
      * @param contattoId contatto da aprire per rispondere
      * @param destinatarioId unico account interpellato
-     * @see ComunicazioniApi#avvisaDisponibilita(UUID, UUID, UUID)
      */
     void avvisaDisponibilita(UUID richiestaId, UUID contattoId, UUID destinatarioId);
 
@@ -20,7 +19,6 @@ public interface AvvisiOperativiApi {
      * Elenca gli avvisi del solo account autenticato.
      * @param attore identità verificata del destinatario
      * @return avvisi operativi, senza dati della pratica
-     * @see ComunicazioniApi#elencoAvvisiOperativi(IdentitaAutenticata)
      */
     List<AvvisoOperativo> elencoAvvisiOperativi(IdentitaAutenticata attore);
 }

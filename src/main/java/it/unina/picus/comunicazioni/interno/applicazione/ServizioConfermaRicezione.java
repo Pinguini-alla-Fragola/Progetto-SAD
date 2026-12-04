@@ -1,6 +1,5 @@
 package it.unina.picus.comunicazioni.interno.applicazione;
 
-import it.unina.picus.comunicazioni.api.ComunicazioniApi;
 import it.unina.picus.comunicazioni.interno.dominio.RegoleAccessoComunicazione;
 import it.unina.picus.comunicazioni.interno.dominio.RiscontroRicezioneRepository;
 import it.unina.picus.shared.AccessoNegatoException;
@@ -43,7 +42,6 @@ public class ServizioConfermaRicezione {
      * @return istante persistito del primo riscontro
      * @throws AccessoNegatoException se l'attore non può confermare per la comunicazione indicata
      * @throws NullPointerException se manca l'identificativo della comunicazione
-     * @see ComunicazioniApi#confermaRicezione
      */
     @Transactional
     public Instant confermaRicezione(IdentitaAutenticata attore, UUID comunicazioneId) {
