@@ -30,9 +30,12 @@ import it.unina.picus.utenze.interno.persistenza.AccountRepository;
  *
  * <p>Un indirizzo non valido o già usato da un account di un altro ruolo è un errore di configurazione e ferma
  * l'avvio. Il log non riporta né l'indirizzo né il link.</p>
+ *
+ * <p>Riguarda solo lo stack di esercizio: con il profilo demo, che ha già il suo Banco di prova e può ereditare la
+ * variabile dallo stesso {@code .env}, il componente non esiste.</p>
  */
 @Component
-@Profile("!skeleton")
+@Profile("!skeleton & !demo")
 class PrimoAccountBanco implements ApplicationRunner {
 
     static final String NOME = "Banco di coordinamento";

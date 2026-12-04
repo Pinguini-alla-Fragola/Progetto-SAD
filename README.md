@@ -123,7 +123,8 @@ l'indirizzo né il link. Se la posta non era configurata o l'invio non è
 riuscito, correggi la configurazione, riavvia e chiedi un nuovo link con lo
 stesso indirizzo dalla pagina di attivazione, <http://localhost:8080/attiva>.
 Un indirizzo non valido o già usato da un account di un altro ruolo ferma
-l'avvio.
+l'avvio. La demo ignora la variabile anche se resta in `.env`: il suo Banco è
+l'account di prova.
 
 ### Demo con account di prova
 
