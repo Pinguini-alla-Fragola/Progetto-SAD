@@ -16,6 +16,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 import static org.hamcrest.Matchers.aMapWithSize;
 import static org.hamcrest.Matchers.allOf;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.greaterThan;
 import static org.hamcrest.Matchers.not;
@@ -163,7 +164,14 @@ class ConfigurazioneMonitoraggioIntegrazioneTest {
     void primaDellaPrimaPubblicazioneLOperatoreDichiaraIConteggiProvvisoriAncheAZero() throws Exception {
         comeOperatore(get(SCHEDE + "/modulo?anno=2024&trimestre=1"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.configurazioneCategorie.categorie[?(@.codice == 'MINORI')]").exists());
+                .andExpect(jsonPath("$.configurazioneCategorie.codiceVersione").value("0.1"))
+                .andExpect(jsonPath("$.configurazioneCategorie.stato").value("LEGACY"))
+                .andExpect(jsonPath("$.configurazioneCategorie.categorie[*].codice")
+                        .value(contains("ANZIANI", "MINORI", "NUCLEI_FAMILIARI", "PERSONE_RAGGIUNTE")))
+                .andExpect(jsonPath("$.configurazioneCategorie.categorie[*].ordine").value(contains(0, 1, 2, 3)))
+                .andExpect(jsonPath("$.configurazioneCategorie.categorie[1].descrizione").value("Minori raggiunti"))
+                .andExpect(jsonPath("$.configurazioneCategorie.categorie[1].definizione")
+                        .value("Categoria provvisoria del tracciato v0.1."));
         comeOperatore(json(post(SCHEDE + "?anno=2024&trimestre=1"),
                 SCHEDA_VALIDA.replace("\"MINORI\":9", "\"MINORI\":0")).with(csrf()))
                 .andExpect(status().isCreated());

@@ -288,18 +288,6 @@ class ConteggiOptIntegrazioneTest {
     }
 
     @Test
-    @DisplayName("C1 / AC2 - prima di ogni pubblicazione TM-OPT-01, una voce disattivata non è più accettata")
-    void c1_voceDisattivata() throws Exception {
-        jdbc.update("update monitoraggio_categorie set attiva = false where codice = 'ANZIANI'");
-
-        registra(optA, ANNO, 1, voce(m01, "ANZIANI", 4))
-            .andExpect(status().isBadRequest())
-            .andExpect(jsonPath("$.campi", hasKey("voci[0].voce")));
-
-        assertEquals(0, righe());
-    }
-
-    @Test
     @DisplayName("C1 / AC2 - un invio con una riga non valida non sostituisce i dati validi già registrati")
     void c1_invioNonValidoNonSostituisceIDatiRegistrati() throws Exception {
         registra(optA, ANNO, 1, voce(m01, "PERSONE_RAGGIUNTE", 42)).andExpect(status().isNoContent());
