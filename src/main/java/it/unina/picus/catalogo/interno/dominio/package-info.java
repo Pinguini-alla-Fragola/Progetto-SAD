@@ -8,5 +8,6 @@
  *
  * @see it.unina.picus.catalogo.interno.dominio.MisuraDiCatalogo
  * @see it.unina.picus.catalogo.interno.dominio.MisuraRepository
+ * @see it.unina.picus.catalogo.interno.dominio.OffertaTerritoriale
  */
 package it.unina.picus.catalogo.interno.dominio;

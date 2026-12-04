@@ -4,6 +4,7 @@ import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
 import it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi;
 import it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi.RichiestaAnnullata;
 import it.unina.picus.richieste.api.AnnullamentoRevocaErogatoreApi;
+import it.unina.picus.richieste.api.ConflittoRichiestaException;
 import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta.Soggetti;
 import it.unina.picus.richieste.interno.dominio.RichiestaRepository;
 import it.unina.picus.utenze.api.UtenzeApi;
@@ -11,7 +12,6 @@ import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,7 +26,7 @@ public class ServizioAnnullamentoRevocaErogatore implements AnnullamentoRevocaEr
     public static final String MOTIVO_REVOCA_EROGATORE = "Revoca dell'utenza dell'erogatore assegnato";
 
     private final RichiestaRepository richieste;
-    private final ObjectProvider<UtenzeApi> utenzeProvider;
+    private final UtenzeApi utenze;
     private final AvvisiAnnullamentoApi avvisi;
     private final ConsultazioneCatalogoApi catalogo;
 
@@ -34,17 +34,17 @@ public class ServizioAnnullamentoRevocaErogatore implements AnnullamentoRevocaEr
      * Collega il comando alle porte di persistenza, notifica e risoluzione degli account del Banco.
      *
      * @param richieste accesso alle richieste assegnate sotto lock
-     * @param utenzeProvider provider per risolvere gli account attivi del Banco senza cicli tra bean
+     * @param utenze lettura degli account attivi del Banco
      * @param avvisi scrittura degli avvisi operativi
      * @param catalogo lettura dei nomi delle misure riportati negli avvisi
      */
     public ServizioAnnullamentoRevocaErogatore(
         RichiestaRepository richieste,
-        ObjectProvider<UtenzeApi> utenzeProvider,
+        UtenzeApi utenze,
         AvvisiAnnullamentoApi avvisi,
         ConsultazioneCatalogoApi catalogo) {
         this.richieste = richieste;
-        this.utenzeProvider = utenzeProvider;
+        this.utenze = utenze;
         this.avvisi = avvisi;
         this.catalogo = catalogo;
     }
@@ -64,9 +64,11 @@ public class ServizioAnnullamentoRevocaErogatore implements AnnullamentoRevocaEr
         int annullate = 0;
         for (var richiesta : daAnnullare) {
             var annullata = richiesta.annulla(MOTIVO_REVOCA_EROGATORE);
-            if (!annullata.equals(richiesta)) {
-                richieste.aggiorna(annullata);
-                var soggetti = new Soggetti(richiesta.titolareId(), richiesta.erogatoreId());
+            if (annullata.stato() != richiesta.stato()) {
+                if (!richieste.aggiorna(richiesta.stato(), annullata)) {
+                    throw new ConflittoRichiestaException("La pratica è cambiata nel frattempo");
+                }
+                var soggetti = richiesta.soggetti();
                 var misura = misure.get(richiesta.misuraId());
                 var riferimento = new RichiestaAnnullata(richiesta.id(),
                         misura == null ? null : misura.dati().nome(), richiesta.comuneCodice());
@@ -80,10 +82,7 @@ public class ServizioAnnullamentoRevocaErogatore implements AnnullamentoRevocaEr
     /** {@return identificativi degli account attivi del Banco caricati una sola volta per revoca} */
     private Set<UUID> caricaDestinatariBanco() {
         Set<UUID> bancoIds = new HashSet<>();
-        UtenzeApi utenze = utenzeProvider.getIfAvailable();
-        if (utenze != null) {
-            utenze.elencoAccountAttivi(RuoloUtente.BANCO).forEach(banco -> bancoIds.add(banco.id()));
-        }
+        utenze.elencoAccountAttivi(RuoloUtente.BANCO).forEach(banco -> bancoIds.add(banco.id()));
         return Set.copyOf(bancoIds);
     }
 

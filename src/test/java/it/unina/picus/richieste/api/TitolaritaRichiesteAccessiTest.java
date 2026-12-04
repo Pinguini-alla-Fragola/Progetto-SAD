@@ -12,8 +12,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
 import it.unina.picus.monitoraggio.api.MonitoraggioApi;
-import it.unina.picus.richieste.api.RichiesteApi;
-import it.unina.picus.catalogo.api.CatalogoApi;
+import it.unina.picus.richieste.interno.applicazione.ServizioAnnullamentoRichieste;
+import it.unina.picus.catalogo.api.GestioneOffertaOptApi;
 import it.unina.picus.shared.AccessiBlackBoxTest;
 import it.unina.picus.shared.ScenarioAccessi;
 import it.unina.picus.shared.ScenarioAccessi.Account;
@@ -75,7 +75,7 @@ class TitolaritaRichiesteAccessiTest extends AccessiBlackBoxTest {
     @Test
     @DisplayName("CA-01 · la OPT estranea non modifica la richiesta altrui")
     void optEstraneaNonAnnullaLaRichiestaAltrui() {
-        RichiesteApi richieste = scenario.richieste(); // prima di preparare dati: sospensione immediata
+        ServizioAnnullamentoRichieste richieste = scenario.annullamento();
         Account titolare = scenario.optRichiedente();
         Account estranea = scenario.optRichiedente();
         UUID id = scenario.richiestaCreata(titolare);
@@ -87,7 +87,7 @@ class TitolaritaRichiesteAccessiTest extends AccessiBlackBoxTest {
     @Test
     @DisplayName("CA-01 · l'offerta di una OPT è consultabile dalla titolare e negata all'estranea")
     void offertaOptRiservataAllaTitolare() {
-        CatalogoApi catalogo = scenario.catalogo(); // prima di preparare dati: sospensione immediata
+        GestioneOffertaOptApi catalogo = scenario.offertaOpt();
         Account titolare = scenario.erogatore(TipoErogatore.OPT);
         Account estranea = scenario.optRichiedente();
 

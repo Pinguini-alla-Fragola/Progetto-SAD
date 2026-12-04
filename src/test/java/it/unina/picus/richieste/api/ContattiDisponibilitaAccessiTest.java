@@ -22,7 +22,6 @@ import org.springframework.web.context.WebApplicationContext;
 
 import com.jayway.jsonpath.JsonPath;
 
-import it.unina.picus.richieste.api.RichiesteApi;
 import it.unina.picus.shared.AccessiBlackBoxTest;
 import it.unina.picus.shared.ClientHttp;
 import it.unina.picus.shared.ScenarioAccessi;
@@ -33,6 +32,7 @@ import it.unina.picus.richieste.api.RichiesteApi.DettaglioContatto;
 import it.unina.picus.richieste.api.RichiesteApi.EsitoContatto;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario;
+import it.unina.picus.richieste.interno.applicazione.ServizioAnnullamentoRichieste;
 import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
 
 /**
@@ -160,7 +160,7 @@ class ContattiDisponibilitaAccessiTest extends AccessiBlackBoxTest {
     @ParameterizedTest(name = "CA-02 · {0} interpellato non annulla un'altra pratica della richiedente")
     @EnumSource(TipoErogatore.class)
     void altrePraticheDellaRichiedenteNonAnnullabili(TipoErogatore tipo) {
-        RichiesteApi richieste = scenario.richieste(); // prima di preparare dati: sospensione immediata
+        ServizioAnnullamentoRichieste richieste = scenario.annullamento();
         Account titolare = scenario.optRichiedente();
         Account interpellato = scenario.erogatore(tipo);
         scenario.richiestaConContatto(titolare, interpellato);

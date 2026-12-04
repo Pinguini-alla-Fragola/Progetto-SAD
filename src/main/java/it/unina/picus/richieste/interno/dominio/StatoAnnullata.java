@@ -1,0 +1,32 @@
+package it.unina.picus.richieste.interno.dominio;
+
+import it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta;
+import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
+
+import java.util.Set;
+
+/** Stato terminale: ogni comando è in conflitto, tranne la ripetizione dell'annullamento. */
+record StatoAnnullata() implements StatoPratica {
+
+    @Override
+    public StatoRichiesta codice() {
+        return StatoRichiesta.ANNULLATA;
+    }
+
+    /** Nessun comando: la ripetizione dell'annullamento è accettata ma non proposta. */
+    @Override
+    public Set<AzioneRichiesta> azioniAmmesse() {
+        return Set.of();
+    }
+
+    /** La ripetizione è idempotente: restituisce la pratica invariata e ignora il nuovo motivo. */
+    @Override
+    public RichiestaDiMisura annulla(RichiestaDiMisura pratica, String motivo) {
+        return pratica;
+    }
+
+    @Override
+    public boolean motivoAnnullamentoObbligatorio() {
+        return false;
+    }
+}

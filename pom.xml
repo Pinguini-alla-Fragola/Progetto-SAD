@@ -81,11 +81,6 @@
             <artifactId>spring-boot-starter-test</artifactId>
             <scope>test</scope>
         </dependency>
-        <dependency>
-            <groupId>com.h2database</groupId>
-            <artifactId>h2</artifactId>
-            <scope>test</scope>
-        </dependency>
         <!-- Auto-configurazione di MockMvc nei test (@AutoConfigureMockMvc, @WebMvcTest).
              La classe MockMvc arriva già da spring-boot-starter-test tramite spring-test. -->
         <dependency>

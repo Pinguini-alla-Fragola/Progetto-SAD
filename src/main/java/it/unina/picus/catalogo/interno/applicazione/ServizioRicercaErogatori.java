@@ -4,7 +4,9 @@ import it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione;
 import it.unina.picus.catalogo.api.CatalogoApi.ErogatoreCompatibile;
 import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
 import it.unina.picus.catalogo.api.RicercaErogatoriApi;
-import it.unina.picus.catalogo.interno.persistenza.OffertaTerritorialeJpa;
+import it.unina.picus.catalogo.interno.dominio.MisuraDiCatalogo;
+import it.unina.picus.catalogo.interno.dominio.MisuraRepository;
+import it.unina.picus.catalogo.interno.dominio.OffertaTerritoriale;
 import it.unina.picus.utenze.api.UtenzeApi;
 import it.unina.picus.utenze.api.UtenzeApi.ProfiloErogatore;
 import org.springframework.stereotype.Service;
@@ -22,12 +24,15 @@ import java.util.UUID;
 @Transactional(readOnly = true)
 public class ServizioRicercaErogatori implements RicercaErogatoriApi {
     private final ConsultazioneCatalogoApi catalogo;
-    private final OffertaTerritorialeJpa offerta;
+    private final OffertaTerritoriale offerta;
+    private final MisuraRepository misure;
     private final UtenzeApi utenze;
 
-    public ServizioRicercaErogatori(ConsultazioneCatalogoApi catalogo, OffertaTerritorialeJpa offerta, UtenzeApi utenze) {
+    public ServizioRicercaErogatori(ConsultazioneCatalogoApi catalogo, OffertaTerritoriale offerta,
+            MisuraRepository misure, UtenzeApi utenze) {
         this.catalogo = catalogo;
         this.offerta = offerta;
+        this.misure = misure;
         this.utenze = utenze;
     }
 
@@ -62,7 +67,7 @@ public class ServizioRicercaErogatori implements RicercaErogatoriApi {
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public boolean bloccaCompatibilita(long misuraId, String comune, UUID accountId, AmbitoErogazione ambito) {
-        var misura = offerta.bloccaMisura(misuraId);
+        var misura = misure.bloccaInLettura(misuraId);
         if (misura.isEmpty() || !misura.get().attiva()) {
             return false;
         }
@@ -79,14 +84,14 @@ public class ServizioRicercaErogatori implements RicercaErogatoriApi {
         return switch (ambito) {
             case STESSO_COMUNE -> codiceCanonico.equals(p.comuneCodice());
             case COMUNE_LIMITROFO -> offerta.bloccaAdiacenza(codiceCanonico, p.comuneCodice());
-            case CENTRO_PICUS_A_DISTANZA -> p.centroPicus() && misura.get().dati().erogabileADistanza();
+            case CENTRO_PICUS_A_DISTANZA -> p.centroPicus() && misura.get().erogabileADistanza();
         };
     }
 
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public boolean bloccaAbilitazioneADistanza(long misuraId) {
-        return offerta.bloccaMisura(misuraId).filter(misura -> misura.dati().erogabileADistanza()).isPresent();
+        return misure.bloccaInLettura(misuraId).filter(MisuraDiCatalogo::erogabileADistanza).isPresent();
     }
 
     private static void aggiungiLocale(List<ErogatoreCompatibile> risultato, ProfiloErogatore profilo,

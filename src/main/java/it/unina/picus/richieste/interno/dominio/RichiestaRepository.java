@@ -7,6 +7,8 @@ import java.util.UUID;
 import java.time.Instant;
 import java.util.Map;
 
+import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
+
 /** Porta di persistenza del modulo Richieste. */
 public interface RichiestaRepository {
     /** Registra atomicamente l'invio oppure restituisce quello già presente con la stessa chiave. */
@@ -34,8 +36,15 @@ public interface RichiestaRepository {
     /** Rilegge e blocca la pratica fino alla fine della transazione chiamante. */
     Optional<RichiestaDiMisura> cercaPerAggiornamento(UUID id);
 
-    /** Salva la transizione della pratica già bloccata nella stessa transazione. */
-    void aggiorna(RichiestaDiMisura richiesta);
+    /**
+     * Salva la transizione della pratica già bloccata nella stessa transazione, solo se lo stato
+     * salvato è ancora quello da cui la transizione è partita.
+     *
+     * @param statoAtteso stato della pratica letta prima della transizione
+     * @param richiesta pratica dopo la transizione
+     * @return {@code false} se lo stato salvato non è {@code statoAtteso}: in quel caso nulla cambia
+     */
+    boolean aggiorna(StatoRichiesta statoAtteso, RichiestaDiMisura richiesta);
 
     /** Conta gli appuntamenti confermati futuri per erogatore con una query aggregata. */
     Map<UUID, Integer> carichiConfermati(Instant da);

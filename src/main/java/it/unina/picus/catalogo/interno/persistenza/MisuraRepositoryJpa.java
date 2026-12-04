@@ -2,6 +2,7 @@ package it.unina.picus.catalogo.interno.persistenza;
 
 import it.unina.picus.catalogo.interno.dominio.MisuraDiCatalogo;
 import it.unina.picus.catalogo.interno.dominio.MisuraRepository;
+import it.unina.picus.shared.LetturaConLock;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import jakarta.persistence.PersistenceException;
@@ -18,7 +19,7 @@ import java.util.Optional;
  *
  * <p>Applica il pattern GoF <em>Adapter</em> per tradurre le operazioni del dominio su
  * {@link MisuraJpa} mantenendo lock pessimistici in aggiornamento e segnalando le violazioni
- * concorrenti di unicità del database tramite risultato vuoto.</p>
+ * di unicità del database tramite risultato vuoto.</p>
  */
 @Repository
 public class MisuraRepositoryJpa implements MisuraRepository {
@@ -51,23 +52,14 @@ public class MisuraRepositoryJpa implements MisuraRepository {
         if (misuraId <= 0) {
             return Optional.empty();
         }
-        MisuraJpa entita = entityManager.find(MisuraJpa.class, misuraId, LockModeType.PESSIMISTIC_WRITE);
-        if (entita == null) {
-            return Optional.empty();
-        }
-        // Se l'entità era già gestita, il lock non ricarica necessariamente i suoi attributi.
-        entityManager.refresh(entita, LockModeType.PESSIMISTIC_WRITE);
-        return Optional.of(entita.aDominio());
+        return LetturaConLock.blocca(entityManager, MisuraJpa.class, misuraId, LockModeType.PESSIMISTIC_WRITE)
+                .map(MisuraJpa::aDominio);
     }
 
     @Override
-    public boolean esisteCodice(String codice) {
-        return esisteCodiceEscludendo(codice, null);
-    }
-
-    @Override
-    public boolean esisteCodiceSuAltraMisura(String codice, long misuraIdEsclusa) {
-        return esisteCodiceEscludendo(codice, misuraIdEsclusa);
+    public Optional<MisuraDiCatalogo> bloccaInLettura(long misuraId) {
+        return LetturaConLock.blocca(entityManager, MisuraJpa.class, misuraId, LockModeType.PESSIMISTIC_READ)
+                .map(MisuraJpa::aDominio);
     }
 
     @Override
@@ -109,22 +101,6 @@ public class MisuraRepositoryJpa implements MisuraRepository {
         // nella stessa transazione acquisisce sempre esplicitamente PESSIMISTIC_WRITE.
         entityManager.detach(entita);
         return salvata;
-    }
-
-    private boolean esisteCodiceEscludendo(String codice, Long misuraIdEsclusa) {
-        if (codice == null) {
-            return false;
-        }
-        String jpql = misuraIdEsclusa == null
-                ? "select m.id from MisuraJpa m where lower(m.codice) = lower(:codice)"
-                : "select m.id from MisuraJpa m where lower(m.codice) = lower(:codice) and m.id <> :esclusa";
-        var query = entityManager.createQuery(jpql, Long.class)
-                .setParameter("codice", codice)
-                .setMaxResults(1);
-        if (misuraIdEsclusa != null) {
-            query.setParameter("esclusa", misuraIdEsclusa);
-        }
-        return !query.getResultList().isEmpty();
     }
 
     private boolean eseguiConControlloUnicita(Runnable operazione) {

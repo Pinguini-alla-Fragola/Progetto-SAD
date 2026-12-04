@@ -27,25 +27,19 @@ public interface MisuraRepository {
     Optional<MisuraDiCatalogo> cercaPerAggiornamento(long misuraId);
 
     /**
-     * Verifica in modo case-insensitive se esiste già una misura con il codice indicato.
+     * Rilegge la misura con un lock condiviso ({@code PESSIMISTIC_READ}) che dura fino al termine della
+     * transazione del chiamante: chi la usa per una richiesta o un'offerta resta in contesa con la
+     * disattivazione e la modifica della misura.
      *
-     * @param codice codice normalizzato da verificare
-     * @return {@code true} se il codice è già utilizzato
+     * @param misuraId identificativo stabile della misura
+     * @return misura aggiornata sotto lock, oppure vuoto se assente
      */
-    boolean esisteCodice(String codice);
-
-    /**
-     * Verifica in modo case-insensitive se il codice è usato da una misura diversa da quella indicata.
-     *
-     * @param codice codice normalizzato da verificare
-     * @param misuraIdEsclusa identificativo della misura corrente da escludere dal confronto
-     * @return {@code true} se esiste un'altra misura con il medesimo codice
-     */
-    boolean esisteCodiceSuAltraMisura(String codice, long misuraIdEsclusa);
+    Optional<MisuraDiCatalogo> bloccaInLettura(long misuraId);
 
     /**
      * Persiste una nuova misura e restituisce l'istanza completa dell'identificativo generato,
-     * oppure vuoto se il database rileva un conflitto concorrente di unicità sul codice.
+     * oppure vuoto se il codice è già usato da un'altra misura, anche con maiuscole diverse.
+     * L'unicità è garantita dall'indice del database, non da una lettura preventiva.
      *
      * @param misura nuova misura valida con {@code id == null}
      * @return misura persistita con identificativo assegnato, oppure vuoto in caso di codice duplicato
@@ -54,7 +48,7 @@ public interface MisuraRepository {
 
     /**
      * Persiste l'aggiornamento di una misura precedentemente caricata in scrittura,
-     * oppure restituisce vuoto se il database rileva un conflitto concorrente di unicità sul codice.
+     * oppure restituisce vuoto se il nuovo codice è già usato da un'altra misura.
      *
      * @param misura misura aggiornata con identificativo persistito
      * @return stato salvato della misura, oppure vuoto in caso di codice duplicato

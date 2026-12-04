@@ -11,8 +11,6 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Embedded;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import it.unina.picus.richieste.interno.dominio.RichiestaDiMisura;
@@ -23,6 +21,8 @@ import it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione;
  *
  * <p>La relativa riga è usata per coordinare gli aggiornamenti concorrenti dei contatti.
  * L'aggiornamento persiste stato, assegnazione, accordo e motivo di annullamento sulla riga bloccata.
+ * L'inserimento passa solo da {@link RichiestaRepositoryJpa#registra}, con SQL nativo e
+ * l'identificativo assegnato dal dominio, per rendere idempotente l'invio.
  *
  * @see RichiestaRepositoryJpa#cercaPerAggiornamento(UUID)
  */
@@ -30,10 +30,10 @@ import it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione;
 @Table(name = "richieste")
 public class RichiestaJpa {
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
     private UUID titolareId;
-    private Long misuraId;
+    @Column(nullable = false)
+    private long misuraId;
     private String comuneCodice;
     @Enumerated(EnumType.STRING)
     private TipoDestinatario tipoDestinatario;
@@ -74,22 +74,22 @@ public class RichiestaJpa {
     }
 
     /** {@return identificativo della richiesta} */
-    public UUID getId() {
+    UUID getId() {
         return id;
     }
 
     /** {@return identificativo della misura richiesta} */
-    public long getMisuraId() {
+    long getMisuraId() {
         return misuraId;
     }
 
     /** {@return codice del comune della richiesta} */
-    public String getComuneCodice() {
+    String getComuneCodice() {
         return comuneCodice;
     }
 
     /** {@return tipo di destinatario della misura} */
-    public TipoDestinatario getTipoDestinatario() {
+    TipoDestinatario getTipoDestinatario() {
         return tipoDestinatario;
     }
 
