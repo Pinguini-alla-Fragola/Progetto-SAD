@@ -1,0 +1,46 @@
+package it.unina.picus.richieste.interno.dominio;
+
+import it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione;
+import it.unina.picus.richieste.api.ConflittoRichiestaException;
+import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
+import it.unina.picus.richieste.api.RichiesteApi.AccordoADistanza;
+import it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo;
+import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
+
+import java.util.Map;
+
+/** Erogatore assegnato e accordo in via di definizione. */
+record StatoInProgrammazione() implements StatoPratica {
+
+    @Override
+    public StatoRichiesta codice() {
+        return StatoRichiesta.IN_PROGRAMMAZIONE;
+    }
+
+    /**
+     * Valida l'accordo e verifica che la modalità corrisponda all'ambito dell'assegnazione.
+     *
+     * @throws ConflittoRichiestaException se manca l'erogatore assegnato
+     * @throws DatiRichiestaNonValidiException se i dati sono incompleti o incompatibili
+     */
+    @Override
+    public RichiestaDiMisura conferma(RichiestaDiMisura pratica, DettagliAccordo dettagli) {
+        if (pratica.erogatoreId() == null) {
+            throw new ConflittoRichiestaException("Serve una richiesta In programmazione con erogatore assegnato");
+        }
+        var accordoValidato = ValidazioneAccordo.valida(dettagli);
+        boolean assegnazioneADistanza = pratica.erogatoreAmbito() == AmbitoErogazione.CENTRO_PICUS_A_DISTANZA;
+        if (assegnazioneADistanza != (accordoValidato instanceof AccordoADistanza)) {
+            throw new DatiRichiestaNonValidiException(Map.of("modalita",
+                    "La modalità dell'accordo deve corrispondere all'ambito dell'assegnazione"));
+        }
+        return pratica.transita(StatoRichiesta.CONFERMATA, pratica.erogatoreId(), pratica.erogatoreAmbito(),
+                accordoValidato);
+    }
+
+    /** Il rifiuto conserva l'erogatore registrato e scarta l'accordo non ancora confermato. */
+    @Override
+    public RichiestaDiMisura rifiuta(RichiestaDiMisura pratica) {
+        return pratica.transita(StatoRichiesta.RIFIUTATA, pratica.erogatoreId(), pratica.erogatoreAmbito(), null);
+    }
+}

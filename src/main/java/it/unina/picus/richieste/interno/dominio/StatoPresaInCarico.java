@@ -1,0 +1,33 @@
+package it.unina.picus.richieste.interno.dominio;
+
+import it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione;
+import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
+
+import java.util.Objects;
+import java.util.UUID;
+
+/** Pratica in lavorazione: il Banco cerca, interpella e assegna un erogatore. */
+record StatoPresaInCarico() implements StatoPratica {
+
+    @Override
+    public StatoRichiesta codice() {
+        return StatoRichiesta.PRESA_IN_CARICO;
+    }
+
+    @Override
+    public void verificaRicercaAperta(RichiestaDiMisura pratica) {
+        // La ricerca è aperta proprio in questo stato.
+    }
+
+    @Override
+    public RichiestaDiMisura assegna(RichiestaDiMisura pratica, UUID accountId, AmbitoErogazione ambito) {
+        Objects.requireNonNull(accountId, "Assegnatario obbligatorio");
+        Objects.requireNonNull(ambito, "Ambito obbligatorio");
+        return pratica.transita(StatoRichiesta.IN_PROGRAMMAZIONE, accountId, ambito, pratica.accordo());
+    }
+
+    @Override
+    public RichiestaDiMisura rifiuta(RichiestaDiMisura pratica) {
+        return pratica.transita(StatoRichiesta.RIFIUTATA, pratica.erogatoreId(), pratica.erogatoreAmbito(), null);
+    }
+}

@@ -10,8 +10,8 @@ import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.richieste.api.RisorsaRichiesteNonTrovataException;
 import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta;
 import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta.Soggetti;
-import it.unina.picus.richieste.interno.dominio.RegoleAnnullamento;
 import it.unina.picus.richieste.interno.dominio.RichiestaRepository;
+import it.unina.picus.richieste.interno.dominio.StatiPratica;
 import it.unina.picus.utenze.api.UtenzeApi;
 import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
 import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
@@ -91,7 +91,7 @@ public class ServizioAnnullamentoRichieste {
      * @return {@code false} in Creata o Annullata, {@code true} negli altri stati
      */
     public boolean motivoObbligatorio(StatoRichiesta stato) {
-        return RegoleAnnullamento.motivoObbligatorio(stato);
+        return StatiPratica.di(stato).motivoAnnullamentoObbligatorio();
     }
 
     /**
@@ -116,7 +116,8 @@ public class ServizioAnnullamentoRichieste {
         RegoleAccessoRichiesta.verificaAnnullamento(attore, soggetti);
 
         var annullata = richiesta.annulla(motivo);
-        if (!annullata.equals(richiesta)) {
+        // La ripetizione su una pratica già Annullata non cambia lo stato: nessun aggiornamento né avviso.
+        if (annullata.stato() != richiesta.stato()) {
             richieste.aggiorna(annullata);
             var dettaglio = consultazione.consultaRichiesta(attore, richiestaId);
             avvisi.avvisaAnnullamento(new RichiestaAnnullata(

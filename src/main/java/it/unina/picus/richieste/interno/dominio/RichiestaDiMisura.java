@@ -1,7 +1,6 @@
 package it.unina.picus.richieste.interno.dominio;
 
 import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
-import it.unina.picus.richieste.api.RichiesteApi.AccordoADistanza;
 import it.unina.picus.richieste.api.RichiesteApi.DatiInvio;
 import it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
@@ -10,15 +9,14 @@ import it.unina.picus.richieste.api.ConflittoRichiestaException;
 import it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione;
 
 import java.time.Instant;
-import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
 /**
  * Rappresenta lo stato persistito della pratica. Una lettura non esegue transizioni.
  *
- * <p>Secondo il principio GRASP <em>Information Expert</em>, la pratica usa il proprio stato
- * e l'assegnazione registrata per decidere se può accettare un esito definitivo.
+ * <p>È il contesto del pattern <em>State</em>: ogni comando è delegato allo stato concreto
+ * ({@link StatoPratica}) che decide se la transizione è ammessa e quale pratica ne risulta.
  */
 public record RichiestaDiMisura(
         UUID id, UUID titolareId, long misuraId, TipoDestinatario tipoDestinatario,
@@ -55,27 +53,40 @@ public record RichiestaDiMisura(
                 dati.comuneCodice(), dati.description(), istante, StatoRichiesta.CREATA, null, null, riferimento, null);
     }
 
-    /** Esegue la presa in carico esplicita del Banco. */
+    /** {@return stato concreto che decide le transizioni ammesse dalla pratica} */
+    public StatoPratica statoPratica() {
+        return StatiPratica.di(stato);
+    }
+
+    /**
+     * Esegue la presa in carico esplicita del Banco.
+     *
+     * @return pratica Presa in carico
+     * @throws ConflittoRichiestaException se la pratica non è Creata
+     */
     public RichiestaDiMisura prendiInCarico() {
-        if (stato != StatoRichiesta.CREATA) {
-            throw new ConflittoRichiestaException("La richiesta non è Creata");
-        }
-        return transita(StatoRichiesta.PRESA_IN_CARICO, erogatoreId, erogatoreAmbito, accordo);
+        return statoPratica().prendiInCarico(this);
     }
 
-    /** Impone lo stato previsto per contatto e assegnazione. */
+    /**
+     * Impone lo stato previsto per contatto e assegnazione.
+     *
+     * @throws ConflittoRichiestaException se la pratica non è Presa in carico
+     */
     public void verificaPresaInCarico() {
-        if (stato != StatoRichiesta.PRESA_IN_CARICO) {
-            throw new ConflittoRichiestaException("La richiesta non è Presa in carico");
-        }
+        statoPratica().verificaRicercaAperta(this);
     }
 
-    /** Registra insieme assegnatario, ambito e passaggio In programmazione. */
+    /**
+     * Registra insieme assegnatario, ambito e passaggio In programmazione.
+     *
+     * @param accountId account dell'erogatore assegnato
+     * @param ambito ambito dell'assegnazione
+     * @return pratica In programmazione
+     * @throws ConflittoRichiestaException se la pratica non è Presa in carico
+     */
     public RichiestaDiMisura assegna(UUID accountId, AmbitoErogazione ambito) {
-        verificaPresaInCarico();
-        Objects.requireNonNull(accountId, "Assegnatario obbligatorio");
-        Objects.requireNonNull(ambito, "Ambito obbligatorio");
-        return transita(StatoRichiesta.IN_PROGRAMMAZIONE, accountId, ambito, accordo);
+        return statoPratica().assegna(this, accountId, ambito);
     }
 
     /**
@@ -87,16 +98,7 @@ public record RichiestaDiMisura(
      * @throws DatiRichiestaNonValidiException se i dati sono incompleti o incompatibili
      */
     public RichiestaDiMisura conferma(DettagliAccordo dettagli) {
-        if (stato != StatoRichiesta.IN_PROGRAMMAZIONE || erogatoreId == null) {
-            throw new ConflittoRichiestaException("Serve una richiesta In programmazione con erogatore assegnato");
-        }
-        var accordoValidato = ValidazioneAccordo.valida(dettagli);
-        boolean assegnazioneADistanza = erogatoreAmbito == AmbitoErogazione.CENTRO_PICUS_A_DISTANZA;
-        if (assegnazioneADistanza != (accordoValidato instanceof AccordoADistanza)) {
-            throw new DatiRichiestaNonValidiException(Map.of("modalita",
-                    "La modalità dell'accordo deve corrispondere all'ambito dell'assegnazione"));
-        }
-        return transita(StatoRichiesta.CONFERMATA, erogatoreId, erogatoreAmbito, accordoValidato);
+        return statoPratica().conferma(this, dettagli);
     }
 
     /**
@@ -106,10 +108,7 @@ public record RichiestaDiMisura(
      * @throws ConflittoRichiestaException se la pratica non è in ricerca o in programmazione
      */
     public RichiestaDiMisura rifiuta() {
-        if (stato != StatoRichiesta.PRESA_IN_CARICO && stato != StatoRichiesta.IN_PROGRAMMAZIONE) {
-            throw new ConflittoRichiestaException("Serve una richiesta Presa in carico o In programmazione");
-        }
-        return transita(StatoRichiesta.RIFIUTATA, erogatoreId, erogatoreAmbito, null);
+        return statoPratica().rifiuta(this);
     }
 
     /**
@@ -117,23 +116,26 @@ public record RichiestaDiMisura(
      * si è annullato, così la pratica chiusa mostra fin dove era arrivata.
      *
      * @param motivo testo indicato da chi annulla, facoltativo da Creata
-     * @return pratica Annullata, con il motivo originale in caso di ripetizione
+     * @return pratica Annullata; la stessa pratica, con il motivo originale, in caso di ripetizione
      * @throws DatiRichiestaNonValidiException se al primo annullamento il motivo è obbligatorio
      *         e assente, oppure contiene caratteri non ammessi
      */
     public RichiestaDiMisura annulla(String motivo) {
-        if (RegoleAnnullamento.valuta(stato, motivo) == RegoleAnnullamento.Decisione.GIA_ANNULLATA) {
-            return this;
-        }
-        return new RichiestaDiMisura(id, titolareId, misuraId, tipoDestinatario, comuneCodice, description,
-                inviataIl, StatoRichiesta.ANNULLATA, erogatoreId, accordo, riferimentoInvio, erogatoreAmbito,
-                RegoleAnnullamento.motivoDaRegistrare(motivo), stato);
+        return statoPratica().annulla(this, motivo);
     }
 
-    private RichiestaDiMisura transita(StatoRichiesta nuovoStato, UUID accountId,
+    /** Crea la pratica nel nuovo stato: solo gli stati concreti decidono quando chiamarlo. */
+    RichiestaDiMisura transita(StatoRichiesta nuovoStato, UUID accountId,
             AmbitoErogazione ambito, DettagliAccordo dettagli) {
         return new RichiestaDiMisura(id, titolareId, misuraId, tipoDestinatario, comuneCodice, description,
                 inviataIl, nuovoStato, accountId, dettagli, riferimentoInvio, ambito);
+    }
+
+    /** Crea la pratica Annullata con il motivo già validato e lo stato di partenza. */
+    RichiestaDiMisura annullata(String motivoRegistrato) {
+        return new RichiestaDiMisura(id, titolareId, misuraId, tipoDestinatario, comuneCodice, description,
+                inviataIl, StatoRichiesta.ANNULLATA, erogatoreId, accordo, riferimentoInvio, erogatoreAmbito,
+                motivoRegistrato, stato);
     }
 
     /** Confronta tutti i dati dell'invio, senza confondere richieste distinte con contenuto uguale. */
