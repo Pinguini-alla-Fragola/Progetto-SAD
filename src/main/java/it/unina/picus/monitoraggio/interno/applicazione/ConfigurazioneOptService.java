@@ -70,7 +70,9 @@ public class ConfigurazioneOptService {
      * Aggiorna le regole delle rettifiche soltanto se la revisione attesa è quella salvata.
      *
      * @param versioneAttesa revisione letta dal client
-     * @throws IllegalStateException se nel frattempo le regole sono cambiate
+     * @throws IllegalStateException se nel frattempo le regole sono cambiate o se la revisione manca, come accade a una
+     *         pagina aperta prima che diventasse obbligatoria
+     * @throws DatiConteggiNonValidiException se la revisione è negativa
      */
     @Transactional
     public StatoCorrezioniOpt aggiornaConfigurazioneCorrezioni(
@@ -79,8 +81,9 @@ public class ConfigurazioneOptService {
         Instant scadenzaCorrezioni,
         Long versioneAttesa) {
         RegoleAccessoMonitoraggio.verificaGestioneConfigurazione(attore);
-        if (versioneAttesa == null || versioneAttesa < 0) {
-            throw new DatiConteggiNonValidiException("Revisione delle regole obbligatoria.",
+        verificaRevisionePresente(versioneAttesa);
+        if (versioneAttesa < 0) {
+            throw new DatiConteggiNonValidiException("Revisione delle regole non valida.",
                     Map.of("versioneRecord", "Indica una revisione non negativa."));
         }
         // Il blocco esclusivo fa attendere un salvataggio concorrente, che poi trova la revisione già cambiata.
@@ -168,10 +171,22 @@ public class ConfigurazioneOptService {
                 Map.of("trimestre", "Anno e trimestre sono obbligatori."));
         }
         PeriodoRendicontazione.verifica(trimestre, "anno", "trimestre");
-        if (versioneAttesa == null || versioneAttesa < 0) {
+        verificaRevisionePresente(versioneAttesa);
+        if (versioneAttesa < 0) {
             throw new DatiConteggiNonValidiException("Revisione della versione non valida.",
                     Map.of("versioneRecord", "Indica una revisione non negativa."));
         }
         return archivioVersioni.pubblicaPerTrimestre(tracciato, versioneId, trimestre, versioneAttesa, Instant.now(clock));
+    }
+
+    /**
+     * Una richiesta senza revisione viene da una pagina aperta prima che la revisione diventasse obbligatoria: non è
+     * un dato da correggere ma una vista da ricaricare, quindi la risposta è un conflitto.
+     */
+    private static void verificaRevisionePresente(Long versioneAttesa) {
+        if (versioneAttesa == null) {
+            throw new IllegalStateException(
+                    "La pagina è stata aperta prima di un aggiornamento. Ricaricala e ripeti l'operazione.");
+        }
     }
 }
