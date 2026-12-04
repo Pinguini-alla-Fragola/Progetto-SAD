@@ -81,7 +81,7 @@ class StoricoTransizioniTest extends BlackBoxPostgresTest {
         Account erogatore = scenario.erogatore(TipoErogatore.OPT);
         UUID id = scenario.richiestaInProgrammazione(titolare, erogatore);
 
-        scenario.utenze().revocaUtenzaOpt(erogatore.id());
+        scenario.amministrazione().revocaUtenzaOpt(scenario.banco().identita(), erogatore.id());
 
         assertEquals(StatoRichiesta.ANNULLATA, scenario.istantanea(id).richiesta().stato());
         assertEquals(new Riga("IN_PROGRAMMAZIONE", "ANNULLATA", null, null), storico(id).getLast());
