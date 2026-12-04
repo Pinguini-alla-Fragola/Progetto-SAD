@@ -4,20 +4,32 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.BrokenBarrierException;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.AdditionalAnswers;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
@@ -30,6 +42,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
 import it.unina.picus.shared.InvioEmail;
+import it.unina.picus.utenze.interno.persistenza.AccountJpa;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
 import it.unina.picus.utenze.web.OperatoriDiProva;
 
@@ -47,6 +60,7 @@ import it.unina.picus.utenze.web.OperatoriDiProva;
 class PrimoAccountBancoTest {
 
     private static final String EMAIL = "primo.banco@picus.test";
+    private static final String ALTRA_EMAIL = "altro.banco@picus.test";
     private static final String PASSWORD = "Password-del-primo-Banco-1";
 
     @Autowired
@@ -149,6 +163,57 @@ class PrimoAccountBancoTest {
     }
 
     @Nested
+    @DisplayName("Avvii concorrenti sullo stesso database")
+    class AvviiConcorrenti {
+
+        @Test
+        @DisplayName("Con indirizzi diversi nasce un solo Banco e parte un solo link")
+        void indirizziDiversi() throws Exception {
+            assertThat(avviaInsieme(EMAIL, ALTRA_EMAIL)).containsExactlyInAnyOrder(true, false);
+
+            assertThat(prove.conta("select count(*) from utenze_account where ruolo = 'BANCO'")).isEqualTo(1);
+            verify(posta, times(1)).inviaLinkAttivazione(anyString(), anyString(), anyString());
+        }
+
+        @Test
+        @DisplayName("Con lo stesso indirizzo nessun avvio fallisce e parte un solo link")
+        void stessoIndirizzo() throws Exception {
+            assertThat(avviaInsieme(EMAIL, EMAIL)).containsExactlyInAnyOrder(true, false);
+
+            assertThat(prove.conta("select count(*) from utenze_account where ruolo = 'BANCO'")).isEqualTo(1);
+            verify(posta, times(1)).inviaLinkAttivazione(eq(EMAIL), anyString(), anyString());
+        }
+
+        /**
+         * Due avvii in parallelo. Dopo la ricerca dei Banco esistenti ciascuno aspetta che anche l'altro l'abbia fatta:
+         * senza serializzazione sul database entrambi vedono zero Banco. Se il secondo avvio resta fermo prima della
+         * ricerca, l'attesa del primo scade e prosegue da solo.
+         */
+        private List<Boolean> avviaInsieme(String prima, String seconda) throws Exception {
+            CyclicBarrier ricerche = new CyclicBarrier(2);
+            AccountRepository sincronizzato = mock(AccountRepository.class, AdditionalAnswers.delegatesTo(accounts));
+            doAnswer(invocazione -> {
+                List<AccountJpa> trovati = accounts.findByRuolo(invocazione.getArgument(0));
+                try {
+                    ricerche.await(2, TimeUnit.SECONDS);
+                } catch (TimeoutException | BrokenBarrierException altroAvvioFermo) {
+                    // l'altro avvio non è arrivato alla ricerca: si prosegue da soli
+                }
+                return trovati;
+            }).when(sincronizzato).findByRuolo(anyString());
+
+            ExecutorService avvii = Executors.newFixedThreadPool(2);
+            try {
+                Future<Boolean> primo = avvii.submit(() -> componente(sincronizzato, prima).inizializza(prima));
+                Future<Boolean> secondo = avvii.submit(() -> componente(sincronizzato, seconda).inizializza(seconda));
+                return List.of(primo.get(30, TimeUnit.SECONDS), secondo.get(30, TimeUnit.SECONDS));
+            } finally {
+                avvii.shutdownNow();
+            }
+        }
+    }
+
+    @Nested
     @DisplayName("Configurazione non valida")
     class ConfigurazioneNonValida {
 
@@ -196,7 +261,11 @@ class PrimoAccountBancoTest {
         }
 
         private PrimoAccountBanco componente(String emailConfigurata) {
-            return new PrimoAccountBanco(accounts, attivazione, consegna, transazioni, emailConfigurata);
+            return PrimoAccountBancoTest.this.componente(accounts, emailConfigurata);
         }
+    }
+
+    private PrimoAccountBanco componente(AccountRepository repository, String emailConfigurata) {
+        return new PrimoAccountBanco(repository, attivazione, consegna, transazioni, jdbc, emailConfigurata);
     }
 }
