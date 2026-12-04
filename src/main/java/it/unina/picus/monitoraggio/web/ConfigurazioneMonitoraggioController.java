@@ -5,10 +5,11 @@ import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
 import it.unina.picus.monitoraggio.interno.applicazione.ConfigurazioneOptService;
 import it.unina.picus.monitoraggio.interno.applicazione.ConfigurazioneOptService.PianoCategorie;
 import it.unina.picus.monitoraggio.interno.applicazione.ConfigurazioneOptService.StatoCorrezioniOpt;
+import it.unina.picus.monitoraggio.interno.dominio.ArchivioVersioniCategorie.Assegnazione;
+import it.unina.picus.monitoraggio.interno.dominio.BozzaCategorie.VoceRichiesta;
+import it.unina.picus.monitoraggio.interno.dominio.PeriodoRendicontazione;
 import it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio;
-import it.unina.picus.monitoraggio.interno.dominio.TracciatoSchedaOperatore;
 import it.unina.picus.monitoraggio.interno.dominio.VersioneCategorie;
-import it.unina.picus.monitoraggio.interno.dominio.VoceCategoriaVersione;
 import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
@@ -22,16 +23,10 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.text.Normalizer;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -44,9 +39,6 @@ import java.util.UUID;
 @RequestMapping(value = "/api/monitoraggio", produces = MediaType.APPLICATION_JSON_VALUE)
 class ConfigurazioneMonitoraggioController {
 
-    private static final int MAX_DESCRIZIONE = 255;
-    private static final int MAX_DEFINIZIONE = 1000;
-
     private final ConfigurazioneOptService configurazione;
 
     ConfigurazioneMonitoraggioController(ConfigurazioneOptService configurazione) {
@@ -54,82 +46,101 @@ class ConfigurazioneMonitoraggioController {
     }
 
     @GetMapping("/configurazione-opt")
-    StatoCorrezioniOpt leggiCorrezioni(IdentitaAutenticata attore) {
-        return configurazione.leggiConfigurazioneCorrezioni(attore);
+    CorrezioniJson leggiCorrezioni(IdentitaAutenticata attore) {
+        return CorrezioniJson.da(configurazione.leggiConfigurazioneCorrezioni(attore));
     }
 
     @PutMapping(value = "/configurazione-opt", consumes = MediaType.APPLICATION_JSON_VALUE)
-    StatoCorrezioniOpt aggiornaCorrezioni(@RequestBody Map<String, Object> corpo, IdentitaAutenticata attore) {
+    CorrezioniJson aggiornaCorrezioni(@RequestBody Map<String, Object> corpo, IdentitaAutenticata attore) {
         if (corpo == null || !(corpo.get("correzioniAbilitate") instanceof Boolean abilitate)) {
             throw new DatiConteggiNonValidiException(
                 "Indica se le correzioni sono abilitate.",
                 Map.of("correzioniAbilitate", "Campo booleano obbligatorio."));
         }
-        Instant scadenza = null;
-        Object scadenzaObj = corpo.get("scadenzaCorrezioni");
-        if (scadenzaObj != null) {
-            if (!(scadenzaObj instanceof String testo) || testo.isBlank()) {
-                throw new DatiConteggiNonValidiException(
-                    "Formato scadenza non valido.",
-                    Map.of("scadenzaCorrezioni", "Usa un timestamp ISO-8601 valido oppure null."));
-            }
-            try {
-                scadenza = Instant.parse(testo.trim());
-            } catch (DateTimeParseException ex) {
-                throw new DatiConteggiNonValidiException(
-                    "Formato scadenza non valido.",
-                    Map.of("scadenzaCorrezioni", "Usa un timestamp ISO-8601 valido."));
-            }
+        return CorrezioniJson.da(configurazione.aggiornaConfigurazioneCorrezioni(attore, abilitate,
+            scadenza(corpo.get("scadenzaCorrezioni")),
+            revisione(corpo.get("versioneRecord"), "Revisione delle regole non valida.")));
+    }
+
+    /**
+     * Legge la revisione così come è arrivata nel JSON: assente, e allora la rifiuta il caso d'uso, oppure un intero.
+     * Un numero con decimali o una stringa danno 400 invece di essere convertiti in un'altra revisione.
+     */
+    private static Long revisione(Object valore, String messaggio) {
+        if (valore == null) {
+            return null;
         }
-        return configurazione.aggiornaConfigurazioneCorrezioni(attore, abilitate, scadenza);
+        if (valore instanceof Integer || valore instanceof Long) {
+            return ((Number) valore).longValue();
+        }
+        throw new DatiConteggiNonValidiException(
+            messaggio,
+            Map.of("versioneRecord", "Indica una revisione non negativa."));
+    }
+
+    /** Legge la scadenza facoltativa delle correzioni: assente oppure un istante ISO-8601. */
+    private static Instant scadenza(Object valore) {
+        if (valore == null) {
+            return null;
+        }
+        if (!(valore instanceof String testo) || testo.isBlank()) {
+            throw new DatiConteggiNonValidiException(
+                "Formato scadenza non valido.",
+                Map.of("scadenzaCorrezioni", "Usa un timestamp ISO-8601 valido oppure null."));
+        }
+        try {
+            return Instant.parse(testo.trim());
+        } catch (DateTimeParseException ex) {
+            throw new DatiConteggiNonValidiException(
+                "Formato scadenza non valido.",
+                Map.of("scadenzaCorrezioni", "Usa un timestamp ISO-8601 valido."));
+        }
     }
 
     @GetMapping("/tracciati/{tracciato}/configurazioni")
-    PianoCategorie leggiPianoCategorie(@PathVariable String tracciato, IdentitaAutenticata attore) {
-        return configurazione.leggiPianoCategorie(attore, TracciatoMonitoraggio.daCodice(tracciato));
+    PianoJson leggiPianoCategorie(@PathVariable String tracciato, IdentitaAutenticata attore) {
+        return PianoJson.da(configurazione.leggiPianoCategorie(attore, TracciatoMonitoraggio.daCodice(tracciato)));
     }
 
     @GetMapping("/tracciati/{tracciato}/versioni")
-    List<VersioneCategorie> elencaVersioni(@PathVariable String tracciato, IdentitaAutenticata attore) {
-        return configurazione.elencaVersioni(attore, TracciatoMonitoraggio.daCodice(tracciato));
+    List<VersioneJson> elencaVersioni(@PathVariable String tracciato, IdentitaAutenticata attore) {
+        return configurazione.elencaVersioni(attore, TracciatoMonitoraggio.daCodice(tracciato)).stream()
+                .map(VersioneJson::da)
+                .toList();
     }
 
     @GetMapping("/tracciati/{tracciato}/versioni/{versioneId}")
-    VersioneCategorie trovaVersione(@PathVariable String tracciato, @PathVariable UUID versioneId,
+    VersioneJson trovaVersione(@PathVariable String tracciato, @PathVariable UUID versioneId,
             IdentitaAutenticata attore) {
-        return configurazione.trovaVersione(attore, TracciatoMonitoraggio.daCodice(tracciato), versioneId);
+        return VersioneJson.da(
+                configurazione.trovaVersione(attore, TracciatoMonitoraggio.daCodice(tracciato), versioneId));
     }
 
     @PostMapping(value = "/tracciati/{tracciato}/bozze", consumes = MediaType.APPLICATION_JSON_VALUE)
-    ResponseEntity<VersioneCategorie> creaBozza(
+    ResponseEntity<VersioneJson> creaBozza(
         @PathVariable String tracciato,
         @RequestBody BozzaJson corpo,
         IdentitaAutenticata attore) {
         TracciatoMonitoraggio t = TracciatoMonitoraggio.daCodice(tracciato);
-        if (corpo == null) {
-            throw new DatiConteggiNonValidiException("Corpo della richiesta obbligatorio.", Map.of());
-        }
         VersioneCategorie creata = configurazione.creaBozza(
-            attore, t, corpo.codiceVersione(), corpo.descrizione(), mappaVoci(corpo.voci()));
-        return ResponseEntity.status(HttpStatus.CREATED).body(creata);
+            attore, t, corpo.codiceVersione(), corpo.descrizione(), VoceBozzaJson.richieste(corpo.voci()));
+        return ResponseEntity.status(HttpStatus.CREATED).body(VersioneJson.da(creata));
     }
 
     @PutMapping(value = "/tracciati/{tracciato}/bozze/{versioneId}", consumes = MediaType.APPLICATION_JSON_VALUE)
-    VersioneCategorie aggiornaBozza(
+    VersioneJson aggiornaBozza(
         @PathVariable String tracciato,
         @PathVariable UUID versioneId,
         @RequestBody AggiornaBozzaJson corpo,
         IdentitaAutenticata attore) {
         TracciatoMonitoraggio t = TracciatoMonitoraggio.daCodice(tracciato);
-        if (corpo == null) {
-            throw new DatiConteggiNonValidiException("Corpo della richiesta obbligatorio.", Map.of());
-        }
-        return configurazione.aggiornaBozza(
-            attore, t, versioneId, corpo.versioneRecord(), corpo.descrizione(), mappaVoci(corpo.voci()));
+        Long versioneAttesa = revisione(corpo.versioneRecord(), "Revisione della bozza non valida.");
+        return VersioneJson.da(configurazione.aggiornaBozza(attore, t, versioneId, versioneAttesa,
+            corpo.descrizione(), VoceBozzaJson.richieste(corpo.voci())));
     }
 
     @PostMapping(value = "/tracciati/{tracciato}/versioni/{versioneId}/pubblica", consumes = MediaType.APPLICATION_JSON_VALUE)
-    VersioneCategorie pubblicaVersione(
+    VersioneJson pubblicaVersione(
         @PathVariable String tracciato,
         @PathVariable UUID versioneId,
         @RequestBody(required = false) PubblicaVersioneJson corpo,
@@ -140,91 +151,66 @@ class ConfigurazioneMonitoraggioController {
                 "Indica sia anno sia trimestre di destinazione.",
                 Map.of("trimestre", "Anno e trimestre sono obbligatori per la pubblicazione."));
         }
-        if (corpo.trimestre() < 1 || corpo.trimestre() > 4) {
-            throw new DatiConteggiNonValidiException(
-                "Trimestre di destinazione non valido.",
-                Map.of("trimestre", "Il trimestre deve essere compreso tra 1 e 4."));
-        }
-        if (corpo.anno() < 1) {
-            throw new DatiConteggiNonValidiException(
-                "Anno di destinazione non valido.", Map.of("anno", "Indica un anno valido."));
-        }
-        Trimestre trimestre = new Trimestre(corpo.anno(), corpo.trimestre());
-        return configurazione.pubblicaVersione(attore, t, versioneId, trimestre, corpo.versioneRecord());
+        Trimestre trimestre = PeriodoRendicontazione.leggi(corpo.anno(), corpo.trimestre());
+        Long versioneAttesa = revisione(corpo.versioneRecord(), "Revisione della versione non valida.");
+        return VersioneJson.da(
+                configurazione.pubblicaVersione(attore, t, versioneId, trimestre, versioneAttesa));
     }
 
-    private static List<VoceCategoriaVersione> mappaVoci(List<VoceBozzaJson> vociJson) {
-        if (vociJson == null) {
-            return List.of();
-        }
-        Map<String, String> errori = new LinkedHashMap<>();
-        for (int i = 0; i < vociJson.size(); i++) {
-            validaVoce(vociJson.get(i), "voci[" + i + "]", errori);
-        }
-        if (!errori.isEmpty()) {
-            throw new DatiConteggiNonValidiException("Dati della versione categorie non validi.", errori);
-        }
-        Set<String> codiciUsati = new HashSet<>();
-        for (VoceBozzaJson voce : vociJson) {
-            if (voce.codice() != null && !voce.codice().isBlank()) codiciUsati.add(voce.codice());
-        }
-        List<VoceCategoriaVersione> risultato = new ArrayList<>(vociJson.size());
-        for (int i = 0; i < vociJson.size(); i++) {
-            VoceBozzaJson v = vociJson.get(i);
-            String definizione = (v.definizione() == null || v.definizione().trim().isBlank())
-                ? v.descrizione()
-                : v.definizione();
-            int ordine = v.ordine() != null ? v.ordine() : i;
-            String codice = v.codice() == null || v.codice().isBlank()
-                    ? generaCodiceCategoria(v.descrizione(), codiciUsati)
-                    : v.codice();
-            risultato.add(new VoceCategoriaVersione(codice, v.descrizione(), definizione, ordine));
-        }
-        return List.copyOf(risultato);
-    }
+    record VoceBozzaJson(String codice, String descrizione, String definizione, Integer ordine) {
 
-    private static String generaCodiceCategoria(String nome, Set<String> codiciUsati) {
-        String base = Normalizer.normalize(nome, Normalizer.Form.NFD)
-                .replaceAll("\\p{M}+", "")
-                .toUpperCase(Locale.ROOT)
-                .replaceAll("[^A-Z0-9]+", "_")
-                .replaceAll("(^_)|(_$)", "");
-        if (base.isEmpty()) base = "CATEGORIA";
-        if (base.length() > 48) base = base.substring(0, 48);
-        String candidato;
-        do {
-            // Una categoria nuova non deve riusare per errore il codice di una voce storica.
-            candidato = base + "_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
-        } while (!codiciUsati.add(candidato));
-        return candidato;
-    }
-
-    /** Controlla la voce prima di costruire il record, così ogni errore indica la riga e il campo da correggere. */
-    private static void validaVoce(VoceBozzaJson v, String prefisso, Map<String, String> errori) {
-        if (v == null) {
-            errori.put(prefisso, "Oggetto categoria obbligatorio.");
-            return;
-        }
-        if (v.codice() != null && !v.codice().isBlank() && !TracciatoSchedaOperatore.codiceCategoriaValido(v.codice())) {
-            errori.put(prefisso + ".codice", "Codice categoria non valido.");
-        }
-        if (v.descrizione() == null || v.descrizione().trim().isEmpty() || v.descrizione().trim().length() > MAX_DESCRIZIONE) {
-            errori.put(prefisso + ".descrizione", "Descrizione della categoria obbligatoria (max 255 caratteri).");
-        }
-        if (v.definizione() != null && !v.definizione().trim().isBlank()
-                && v.definizione().trim().length() > MAX_DEFINIZIONE) {
-            errori.put(prefisso + ".definizione", "Definizione operativa troppo lunga (max 1000 caratteri).");
-        }
-        if (v.ordine() != null && v.ordine() < 0) {
-            errori.put(prefisso + ".ordine", "Ordine della categoria non negativo richiesto.");
+        /** Le voci come le riceve il caso d'uso; una voce {@code null} resta tale e viene segnalata con la riga. */
+        static List<VoceRichiesta> richieste(List<VoceBozzaJson> voci) {
+            return voci == null ? null : voci.stream()
+                    .map(v -> v == null ? null : new VoceRichiesta(v.codice(), v.descrizione(), v.definizione(),
+                            v.ordine()))
+                    .toList();
         }
     }
-
-    record VoceBozzaJson(String codice, String descrizione, String definizione, Integer ordine) {}
 
     record BozzaJson(String codiceVersione, String descrizione, List<VoceBozzaJson> voci) {}
 
-    record AggiornaBozzaJson(Long versioneRecord, String descrizione, List<VoceBozzaJson> voci) {}
+    /** La revisione resta il valore JSON ricevuto: un {@code Long} accetterebbe 1.5 troncandolo a 1. */
+    record AggiornaBozzaJson(Object versioneRecord, String descrizione, List<VoceBozzaJson> voci) {}
 
-    record PubblicaVersioneJson(Integer anno, Integer trimestre, Long versioneRecord) {}
+    /** La revisione resta il valore JSON ricevuto: un {@code Long} accetterebbe 1.5 troncandolo a 1. */
+    record PubblicaVersioneJson(Integer anno, Integer trimestre, Object versioneRecord) {}
+
+    /** Stato delle correzioni dei conteggi OPT, con la revisione da rimandare al salvataggio. */
+    record CorrezioniJson(boolean correzioniAbilitate, Instant scadenzaCorrezioni, long versioneRecord) {
+
+        static CorrezioniJson da(StatoCorrezioniOpt stato) {
+            return new CorrezioniJson(stato.correzioniAbilitate(), stato.scadenzaCorrezioni(), stato.versioneRecord());
+        }
+    }
+
+    /** Trimestri configurati di un tracciato e periodi che hanno già invii. */
+    record PianoJson(List<AssegnazioneJson> assegnazioni, List<Trimestre> periodiConInvii) {
+
+        static PianoJson da(PianoCategorie piano) {
+            return new PianoJson(piano.assegnazioni().stream().map(AssegnazioneJson::da).toList(),
+                    piano.periodiConInvii());
+        }
+    }
+
+    /** Versione associata a un trimestre. */
+    record AssegnazioneJson(Trimestre periodo, UUID versioneId, String codiceVersione, String descrizione,
+                            String stato) {
+
+        static AssegnazioneJson da(Assegnazione assegnazione) {
+            return new AssegnazioneJson(assegnazione.periodo(), assegnazione.versioneId(),
+                    assegnazione.codiceVersione(), assegnazione.descrizione(), assegnazione.stato().name());
+        }
+    }
+
+    /** Versione delle categorie; il tracciato resta il nome dell'enum, come nel contratto in uso. */
+    record VersioneJson(UUID id, String tracciato, String codiceVersione, String stato, String descrizione,
+                        Instant creataIl, Instant pubblicataIl, long versioneRecord, List<VoceCategoriaJson> voci) {
+
+        static VersioneJson da(VersioneCategorie versione) {
+            return new VersioneJson(versione.id(), versione.tracciato().name(), versione.codiceVersione(),
+                    versione.stato().name(), versione.descrizione(), versione.creataIl(), versione.pubblicataIl(),
+                    versione.versioneRecord(), VoceCategoriaJson.di(versione.voci()));
+        }
+    }
 }

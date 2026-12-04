@@ -8,21 +8,48 @@ import java.util.UUID;
  * Allegato già controllato, pronto da salvare insieme alla comunicazione.
  * L'uguaglianza comprende tutti i metadati e i byte del file.
  *
- * @param id identificativo dell'allegato
- * @param nomeFile nome del file
- * @param tipo tipo riconosciuto dal contenuto
- * @param contenuto contenuto del file
+ * <p>Nasce da un {@link AllegatoRicevuto} e ne condivide il contenuto, senza copiarlo: la copia si fa solo quando
+ * il contenuto esce dal dominio con {@link #contenuto()}.
  */
-public record NuovoAllegato(UUID id, String nomeFile, TipoAllegato tipo, byte[] contenuto) {
+public final class NuovoAllegato {
 
-    public NuovoAllegato {
-        Objects.requireNonNull(id, "id");
-        Objects.requireNonNull(nomeFile, "nomeFile");
-        Objects.requireNonNull(tipo, "tipo");
-        contenuto = Objects.requireNonNull(contenuto, "contenuto").clone();
+    private final UUID id;
+    private final String nomeFile;
+    private final TipoAllegato tipo;
+    private final byte[] contenuto;
+
+    private NuovoAllegato(UUID id, String nomeFile, TipoAllegato tipo, byte[] contenuto) {
+        this.id = Objects.requireNonNull(id, "id");
+        this.nomeFile = Objects.requireNonNull(nomeFile, "nomeFile");
+        this.tipo = Objects.requireNonNull(tipo, "tipo");
+        this.contenuto = contenuto;
     }
 
-    @Override
+    /**
+     * Prepara l'allegato da salvare con il tipo riconosciuto dai controlli.
+     *
+     * @param id identificativo dell'allegato
+     * @param allegato file ricevuto e già controllato
+     * @param tipo tipo riconosciuto dal contenuto
+     * @return allegato pronto da salvare
+     */
+    public static NuovoAllegato da(UUID id, AllegatoRicevuto allegato, TipoAllegato tipo) {
+        return new NuovoAllegato(id, allegato.nomeFile(), tipo, allegato.contenutoCondiviso());
+    }
+
+    public UUID id() {
+        return id;
+    }
+
+    public String nomeFile() {
+        return nomeFile;
+    }
+
+    public TipoAllegato tipo() {
+        return tipo;
+    }
+
+    /** Copia del contenuto del file. */
     public byte[] contenuto() {
         return contenuto.clone();
     }

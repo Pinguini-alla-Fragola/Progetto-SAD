@@ -2,6 +2,8 @@ package it.unina.picus.monitoraggio.interno.persistenza;
 
 import java.time.Instant;
 import java.util.UUID;
+
+import it.unina.picus.monitoraggio.interno.dominio.CodiceMonitoraggio;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -31,7 +33,7 @@ public class ConteggioOptJpa {
     @Column(name = "misura_id", nullable = false)
     private long misuraId;
 
-    @Column(name = "voce", length = 64, nullable = false)
+    @Column(name = "voce", length = CodiceMonitoraggio.LUNGHEZZA_MASSIMA, nullable = false)
     private String voce;
 
     @Column(name = "valore", nullable = false)

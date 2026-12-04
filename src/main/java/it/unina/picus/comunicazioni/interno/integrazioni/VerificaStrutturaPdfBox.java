@@ -1,10 +1,7 @@
-package it.unina.picus.comunicazioni.interno.dominio;
+package it.unina.picus.comunicazioni.interno.integrazioni;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
-import java.nio.ByteBuffer;
-import java.nio.charset.CharacterCodingException;
-import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
 import java.util.Iterator;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -22,20 +19,26 @@ import org.apache.pdfbox.io.MemoryUsageSetting;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
+import org.springframework.stereotype.Component;
+
+import it.unina.picus.comunicazioni.interno.dominio.TipoAllegato;
+import it.unina.picus.comunicazioni.interno.dominio.VerificaStrutturaAllegato;
 
 /**
- * Controlla che un allegato sia completo e si possa aprire, non solo che inizi con i byte del suo formato. Un file
- * troncato o rovinato viene rifiutato all'invio invece di arrivare ai destinatari.
+ * Controlla con Apache PDFBox e {@link ImageIO} che un PDF o un'immagine siano completi e si possano aprire, non
+ * solo che inizino con i byte del loro formato. Un file troncato o rovinato viene rifiutato all'invio invece di
+ * arrivare ai destinatari.
  *
  * <p>I controlli restano leggeri anche con un file costruito apposta: le immagini vengono lette fino in fondo ma
  * ridotte, così la memoria usata non dipende dalle dimensioni dichiarate, e oltre {@value #MASSIMO_PIXEL} pixel
  * vengono rifiutate senza leggerle. I PDF li apre Apache PDFBox, limitando la cache dei suoi flussi e le pagine esaminate; la dimensione
  * dell'allegato è già limitata prima di questi controlli. Si legge tutto in memoria, mai su file temporanei.
  */
-final class StrutturaAllegato {
+@Component
+class VerificaStrutturaPdfBox implements VerificaStrutturaAllegato {
 
     /** Oltre ai 48 megapixel delle fotocamere più diffuse: un'immagine più grande non serve in una comunicazione. */
-    static final long MASSIMO_PIXEL = 50_000_000L;
+    private static final long MASSIMO_PIXEL = 50_000_000L;
     /** Pixel tenuti in memoria durante la lettura: l'immagine viene ridotta fino a starci. */
     private static final long PIXEL_LETTI = 1_000_000L;
     /** Un PDF finisce con «startxref», la posizione dell'indice e «%%EOF», più al massimo qualche byte vuoto. */
@@ -54,7 +57,15 @@ final class StrutturaAllegato {
     /** Pagine di cui si controllano le dimensioni: bastano a capire che il documento si apre e ha pagine vere. */
     private static final int PAGINE_CONTROLLATE = 100;
 
-    private StrutturaAllegato() {
+    /** Il testo semplice lo controlla per intero il dominio mentre lo riconosce: qui non c'è altro da verificare. */
+    @Override
+    public boolean integro(TipoAllegato tipo, byte[] contenuto) {
+        return switch (tipo) {
+            case PDF -> pdfApribile(contenuto);
+            case PNG -> immagineLeggibile(contenuto, "png");
+            case JPEG -> immagineLeggibile(contenuto, "jpeg");
+            case TESTO -> true;
+        };
     }
 
     /**
@@ -70,7 +81,7 @@ final class StrutturaAllegato {
      * @param contenuto file che inizia con la firma PDF
      * @return vero se il PDF si apre e ha almeno una pagina
      */
-    static boolean pdfApribile(byte[] contenuto) {
+    private static boolean pdfApribile(byte[] contenuto) {
         return indiceTrovato(contenuto) && pagineLeggibili(contenuto);
     }
 
@@ -123,7 +134,7 @@ final class StrutturaAllegato {
      * @param formato nome del formato per {@link ImageIO}, per esempio {@code png}
      * @return vero se l'immagine si legge tutta
      */
-    static boolean immagineLeggibile(byte[] contenuto, String formato) {
+    private static boolean immagineLeggibile(byte[] contenuto, String formato) {
         Iterator<ImageReader> lettori = ImageIO.getImageReadersByFormatName(formato);
         if (!lettori.hasNext()) {
             return false;
@@ -148,25 +159,6 @@ final class StrutturaAllegato {
             return false;
         } finally {
             lettore.dispose();
-        }
-    }
-
-    /**
-     * Testo semplice: UTF-8 valido, senza caratteri di controllo oltre a a capo e tabulazioni.
-     *
-     * @param contenuto contenuto del file
-     * @return vero se il file è testo semplice
-     */
-    static boolean testoSemplice(byte[] contenuto) {
-        try {
-            String testo = StandardCharsets.UTF_8.newDecoder()
-                    .onMalformedInput(CodingErrorAction.REPORT)
-                    .onUnmappableCharacter(CodingErrorAction.REPORT)
-                    .decode(ByteBuffer.wrap(contenuto)).toString();
-            return testo.chars().noneMatch(carattere -> Character.isISOControl(carattere)
-                    && carattere != '\n' && carattere != '\r' && carattere != '\t');
-        } catch (CharacterCodingException e) {
-            return false;
         }
     }
 }

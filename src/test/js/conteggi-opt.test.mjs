@@ -65,7 +65,11 @@ class Elemento {
     invia() { return this.eventi.submit({ preventDefault() {} }); }
 }
 
-async function schermata(t, area, rispostaConteggi) {
+/**
+ * Monta la vista con il server simulato. rispostaConteggi risponde alle letture dei conteggi; per il Banco le righe
+ * ricevute finiscono nel riepilogo insieme ai totali che totaliDi ricava da quelle righe e dall'URL della richiesta.
+ */
+async function schermata(t, area, rispostaConteggi, totaliDi = () => []) {
     const nodi = new Map();
     const nodo = id => {
         if (!nodi.has(id)) nodi.set(id, new Elemento());
@@ -95,7 +99,7 @@ async function schermata(t, area, rispostaConteggi) {
         Object.defineProperty(globalThis, nome, { value: valore, configurable: true });
         t.after(() => prima ? Object.defineProperty(globalThis, nome, prima) : delete globalThis[nome]);
     }
-    t.mock.method(globalThis, 'fetch', (url, opzioni) => {
+    t.mock.method(globalThis, 'fetch', async (url, opzioni) => {
         if (url.startsWith('/api/monitoraggio/categorie')) {
             return Response.json([
                 { codice: 'MINORI', descrizione: 'Minori' },
@@ -108,7 +112,14 @@ async function schermata(t, area, rispostaConteggi) {
         }
         if (url === '/api/utenze/rubrica?ruolo=OPT') return Response.json([]);
         if (url === '/api/auth/csrf') return Response.json({ headerName: 'X-CSRF-TOKEN', token: 'prova' });
-        return rispostaConteggi(new URL(url, 'http://picus.test'), opzioni);
+        const indirizzo = new URL(url, 'http://picus.test');
+        if (indirizzo.pathname === '/api/monitoraggio/conteggi-opt/riepilogo') {
+            const risposta = await rispostaConteggi(indirizzo, opzioni);
+            if (!risposta.ok) return risposta;
+            const righe = await risposta.json();
+            return Response.json({ righe, totali: totaliDi(righe, indirizzo) });
+        }
+        return rispostaConteggi(indirizzo, opzioni);
     });
 
     await initConteggiOpt(area);
@@ -273,23 +284,33 @@ test('il form OPT rimuove una voce e invia soltanto quelle rimaste', async t => 
     assert.equal(prima.querySelector('.rimuovi-voce').hidden, true);
 });
 
-test('i totali delle OPT sommano in modo esatto per misura e voce, senza unire voci o misure diverse', async t => {
+test('i totali delle OPT arrivano dal server per misura e voce e il browser li mostra senza ricalcolarli', async t => {
     const riga = (optId, misuraId, voce, valore) => ({ optId, conteggio: { misuraId, voce, valore } });
     let dati = [
         riga('opt-1', 1, 'MINORI', '9007199254740993'), riga('opt-2', 1, 'MINORI', 2),
         riga('opt-1', 1, 'ANZIANI', 0), riga('opt-2', 2, 'MINORI', 40)
     ];
+    let totali = [
+        { misuraId: 1, voce: 'MINORI', valore: '9007199254740995' }, { misuraId: 1, voce: 'ANZIANI', valore: 0 },
+        { misuraId: 2, voce: 'MINORI', valore: 40 }
+    ];
     const misureLette = [];
+    const letture = [];
     const ui = await schermata(t, 'banco', url => {
-        if (url.pathname !== '/api/catalogo/misure') return Response.json(dati);
+        if (url.pathname !== '/api/catalogo/misure') {
+            letture.push(url.pathname + url.search);
+            return Response.json(dati);
+        }
         misureLette.push(url.searchParams.get('ids'));
         return Response.json([]);
-    });
+    }, () => totali);
     await ui.filtro.invia();
     await new Promise(r => setImmediate(r));
 
     assert.equal(ui.esito.textContent, '');
     assert.deepEqual(misureLette, ['2'], 'la misura sconosciuta si legge in una sola richiesta in blocco');
+    assert.deepEqual(letture, ['/api/monitoraggio/conteggi-opt/riepilogo?anno=2025&trimestre=1'],
+        'righe e totali di tutte le OPT arrivano con una sola richiesta, per il periodo della consultazione');
     assert.equal(ui.totali.hidden, false);
     const gruppi = ui.totali.querySelectorAll('.totali-misura').map(gruppo =>
         gruppo.children.map(tr => tr.children.map(cella => cella.textContent)));
@@ -301,7 +322,24 @@ test('i totali delle OPT sommano in modo esatto per misura e voce, senza unire v
     ui.filtro.eventi.input();
     assert.equal(ui.totali.hidden, true);
     dati = [];
+    totali = [];
     await ui.filtro.invia();
     await new Promise(r => setImmediate(r));
     assert.match(ui.totali.textContent, /Nessun conteggio registrato/);
+});
+
+test('se il riepilogo non si legge, il Banco non vede né righe né totali parziali e può riprovare', async t => {
+    const letture = [];
+    const ui = await schermata(t, 'banco', url => {
+        letture.push(url.pathname);
+        return Response.json({ codice: 'ERRORE_INTERNO', messaggio: 'Riepilogo non disponibile.' }, { status: 500 });
+    });
+    await ui.filtro.invia();
+    await new Promise(r => setImmediate(r));
+
+    assert.deepEqual(letture, ['/api/monitoraggio/conteggi-opt/riepilogo']);
+    assert.equal(ui.esito.textContent, 'Riepilogo non disponibile.');
+    assert.equal(ui.riprova.hidden, false);
+    assert.equal(ui.lista.hidden, true);
+    assert.equal(ui.totali.hidden, true);
 });

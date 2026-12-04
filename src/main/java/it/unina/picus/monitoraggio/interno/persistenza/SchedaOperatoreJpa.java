@@ -5,6 +5,8 @@ import it.unina.picus.monitoraggio.api.MonitoraggioApi.SchedaOperatore;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.SchedaSintesi;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
 import it.unina.picus.monitoraggio.interno.dominio.ArchivioSchedeRendicontabili.VersioneInviata;
+import it.unina.picus.monitoraggio.interno.dominio.CodiceMonitoraggio;
+import it.unina.picus.monitoraggio.interno.dominio.LimitiScheda;
 import it.unina.picus.monitoraggio.interno.dominio.TracciatoSchedaOperatore;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
@@ -45,17 +47,17 @@ public class SchedaOperatoreJpa {
     private String qualifica;
     private String tipologiaContratto;
     private String areaLivello;
-    @Column(precision = 19, scale = 6)
+    @Column(precision = LimitiScheda.PRECISIONE, scale = LimitiScheda.CIFRE_DECIMALI)
     private BigDecimal ore;
     // La colonna numerica ha scala fissa. Questi campi conservano la precisione dichiarata.
     private int scalaOre;
-    @Column(precision = 19, scale = 6)
+    @Column(precision = LimitiScheda.PRECISIONE, scale = LimitiScheda.CIFRE_DECIMALI)
     private BigDecimal costoOrarioLordo;
     private int scalaCostoOrarioLordo;
 
     @ElementCollection
     @CollectionTable(name = "monitoraggio_conteggi_scheda", joinColumns = @JoinColumn(name = "scheda_id"))
-    @MapKeyColumn(name = "categoria", length = 64)
+    @MapKeyColumn(name = "categoria", length = CodiceMonitoraggio.LUNGHEZZA_MASSIMA)
     @Column(name = "valore", nullable = false)
     private Map<String, Long> conteggi = new HashMap<>();
 
