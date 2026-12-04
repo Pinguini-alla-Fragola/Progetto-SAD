@@ -1,3 +1,10 @@
 # Solo questi due account sono code owner della configurazione del repository.
 /.gitignore @CapHello @giob22
 /.github/ @CapHello @giob22
+
+# Script e file di build eseguiti dai workflow, alcuni con segreti o permessi di scrittura.
+/scripts/ @CapHello @giob22
+/pom.xml @CapHello @giob22
+/mvnw @CapHello @giob22
+/.mvn/ @CapHello @giob22
+/Dockerfile @CapHello @giob22

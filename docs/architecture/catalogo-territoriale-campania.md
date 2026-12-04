@@ -40,8 +40,10 @@ Per la prima versione PICUS adotta l'**adiacenza amministrativa basata su tratto
 Lo script Python (solo libreria standard Python 3) scarica le fonti ufficiali ISTAT, verifica l'allineamento 1-a-1 tra elenco e shapefile, riproietta le geometrie in WGS84 (`EPSG:4326`) preservando l'orientamento sferico di `d3-geo` per poligoni, multipoligoni e buchi interni, e rigenera la migrazione SQL e il GeoJSON statico:
 
 ```bash
-python scripts/genera_catalogo_campania.py --cache-dir ../work/istat-cache
+python scripts/genera_catalogo_campania.py --cache-dir ../work/istat-cache --sql-out ../work/catalogo-comuni.sql
 ```
+
+`V27__catalogo_comuni_campania.sql` è già applicata e non va rigenerata: cambiarne il contenuto modifica il checksum e Flyway rifiuta l'avvio sui database esistenti. Per questo `--sql-out` è obbligatorio e lo script si ferma se il file esiste già. Il file prodotto ripete lo schema di V27, comprese le `alter table`: per aggiornare il catalogo se ne ricava una nuova migrazione con le sole istruzioni necessarie.
 
 ## Rete stradale comunale su richiesta (`dati/strade/{codiceIstat}.json`)
 

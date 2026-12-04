@@ -18,7 +18,7 @@ import java.util.UUID;
 
 import org.springframework.context.ApplicationContext;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.context.WebApplicationContext;
 
 import it.unina.picus.catalogo.api.CatalogoApi;
@@ -108,7 +108,7 @@ public final class ScenarioAccessi {
     }
 
     private final ApplicationContext contesto;
-    private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
+    private final PasswordEncoder encoder;
     private final Map<UUID, Account> account = new HashMap<>();
     private Account banco;
     private Long misuraId;
@@ -121,6 +121,8 @@ public final class ScenarioAccessi {
      */
     public ScenarioAccessi(ApplicationContext contesto) {
         this.contesto = contesto;
+        // Encoder dell'applicazione: gli account di prova hanno il costo BCrypt della build (5 nei test).
+        this.encoder = contesto.getBean(PasswordEncoder.class);
     }
 
     // ------------------------------------------------------------------ capacità
