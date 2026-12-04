@@ -1,5 +1,5 @@
 import { api } from './area-client.js';
-import { avviaCoordinamento } from './richieste-area.js';
+import { avviaCoordinamento } from './coordinamento-richiesta.js';
 import { avviaEsitoRichiesta } from './accordo.js';
 import { confermaOperazione } from './conferma.js';
 import { segnalaFunzioniInattive } from './funzioni-inattive.js';
