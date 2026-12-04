@@ -1,12 +1,11 @@
 package it.unina.picus.richieste.web;
 
-import it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione;
 import it.unina.picus.richieste.api.CoordinamentoRichiesteApi;
-import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
 import it.unina.picus.richieste.api.RichiesteApi.Candidato;
 import it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
+import it.unina.picus.shared.ComandoSenzaCampiJson;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -18,8 +17,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import java.net.URI;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 
 /** Adattatore REST dei comandi del Banco, senza logica di presentazione. */
@@ -39,8 +36,7 @@ public class CoordinamentoRichiesteController {
 
     @PostMapping("/richieste/{id}/presa-in-carico")
     public RichiestaSintesi prendiInCarico(IdentitaAutenticata attore, @PathVariable UUID id,
-            @RequestBody(required = false) CorpoJson corpo) {
-        verificaCorpoVuoto(corpo);
+            @RequestBody(required = false) ComandoSenzaCampiJson corpo) {
         return coordinamento.prendiInCarico(attore, id);
     }
 
@@ -51,33 +47,9 @@ public class CoordinamentoRichiesteController {
 
     @PostMapping(value = "/richieste/{id}/contatti", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<ContattoDisponibilita> interpella(IdentitaAutenticata attore, @PathVariable UUID id,
-            @RequestBody CorpoJson ingresso) {
-        var corpo = ingresso.campi();
-        if (corpo == null || !corpo.keySet().equals(Set.of("erogatoreId", "ambito"))) {
-            throw nonValido("contatto", "Indica soltanto erogatoreId e ambito");
-        }
-        UUID erogatoreId;
-        try {
-            if (!(corpo.get("erogatoreId") instanceof String testo)) {
-                throw new IllegalArgumentException();
-            }
-            erogatoreId = UUID.fromString(testo);
-            if (!erogatoreId.toString().equalsIgnoreCase(testo)) {
-                throw new IllegalArgumentException();
-            }
-        } catch (IllegalArgumentException ex) {
-            throw nonValido("erogatoreId", "Seleziona un account erogatore valido");
-        }
-        AmbitoErogazione ambito;
-        try {
-            if (!(corpo.get("ambito") instanceof String testo)) {
-                throw new IllegalArgumentException();
-            }
-            ambito = AmbitoErogazione.valueOf(testo);
-        } catch (IllegalArgumentException ex) {
-            throw nonValido("ambito", "Seleziona un ambito di erogazione valido");
-        }
-        var contatto = coordinamento.interpellaErogatore(attore, id, erogatoreId, ambito);
+            @RequestBody InterpelloJson ingresso) {
+        InterpelloJson corpo = ingresso.completo();
+        var contatto = coordinamento.interpellaErogatore(attore, id, corpo.erogatoreId(), corpo.ambito());
         return ResponseEntity.created(URI.create("/api/richieste/" + id + "/contatti/" + contatto.id())).body(contatto);
     }
 
@@ -89,8 +61,7 @@ public class CoordinamentoRichiesteController {
 
     @PostMapping("/contatti-disponibilita/{id}/assegnazione")
     public RichiestaSintesi assegna(IdentitaAutenticata attore, @PathVariable UUID id,
-            @RequestBody(required = false) CorpoJson corpo) {
-        verificaCorpoVuoto(corpo);
+            @RequestBody(required = false) ComandoSenzaCampiJson corpo) {
         return coordinamento.assegnaErogatore(attore, id);
     }
 
@@ -104,8 +75,9 @@ public class CoordinamentoRichiesteController {
      * @see CoordinamentoRichiesteApi#confermaAccordo
      */
     @PostMapping(value = "/richieste/{id}/conferma", consumes = MediaType.APPLICATION_JSON_VALUE)
-    public RichiestaDettaglio conferma(IdentitaAutenticata attore, @PathVariable UUID id, @RequestBody CorpoJson corpo) {
-        return coordinamento.confermaAccordo(attore, id, AccordoJson.leggi(corpo.campi()));
+    public RichiestaDettaglio conferma(IdentitaAutenticata attore, @PathVariable UUID id,
+            @RequestBody AccordoJson corpo) {
+        return coordinamento.confermaAccordo(attore, id, corpo.dettagli());
     }
 
     /**
@@ -119,18 +91,7 @@ public class CoordinamentoRichiesteController {
      */
     @PostMapping("/richieste/{id}/rifiuta")
     public RichiestaSintesi rifiuta(IdentitaAutenticata attore, @PathVariable UUID id,
-            @RequestBody(required = false) CorpoJson corpo) {
-        verificaCorpoVuoto(corpo);
+            @RequestBody(required = false) ComandoSenzaCampiJson corpo) {
         return coordinamento.rifiutaRichiesta(attore, id);
-    }
-
-    private static void verificaCorpoVuoto(CorpoJson corpo) {
-        if (corpo != null && (corpo.campi() == null || !corpo.campi().isEmpty())) {
-            throw nonValido("comando", "Questo comando non prevede campi aggiuntivi");
-        }
-    }
-
-    private static DatiRichiestaNonValidiException nonValido(String campo, String messaggio) {
-        return new DatiRichiestaNonValidiException(Map.of(campo, messaggio));
     }
 }
