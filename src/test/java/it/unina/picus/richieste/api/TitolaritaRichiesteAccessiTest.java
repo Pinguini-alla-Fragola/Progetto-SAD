@@ -23,6 +23,8 @@ import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
+import it.unina.picus.richieste.api.InvioRichiesteApi.RicercaRichieste;
+import it.unina.picus.shared.Paginazione;
 
 /**
  * #28 — CA-01 (OPT titolare e OPT estranea) e CA-09 (identità e permessi ricavati dal server).
@@ -32,6 +34,10 @@ import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
  */
 @DisplayName("#28 CA-01/CA-09 · Titolarità delle richieste e dati della OPT")
 class TitolaritaRichiesteAccessiTest extends AccessiBlackBoxTest {
+
+    /** Le richieste più recenti, in una pagina ampia: quella appena creata è sempre tra queste. */
+    private static final RicercaRichieste PIU_RECENTI =
+            new RicercaRichieste("", null, true, new Paginazione(0, Paginazione.DIMENSIONE_MASSIMA));
 
     @Test
     @DisplayName("CA-01 · la OPT titolare consulta la propria richiesta")
@@ -66,9 +72,9 @@ class TitolaritaRichiesteAccessiTest extends AccessiBlackBoxTest {
         Account estranea = scenario.optRichiedente();
         UUID id = scenario.richiestaCreata(titolare);
 
-        assertTrue(scenario.invio().elencoRichiesteOpt(titolare.identita()).stream()
+        assertTrue(scenario.invio().elencoRichiesteOpt(titolare.identita(), PIU_RECENTI).elementi().stream()
                 .map(RichiestaSintesi::id).anyMatch(id::equals));
-        assertFalse(scenario.invio().elencoRichiesteOpt(estranea.identita()).stream()
+        assertFalse(scenario.invio().elencoRichiesteOpt(estranea.identita(), PIU_RECENTI).elementi().stream()
                 .map(RichiestaSintesi::id).anyMatch(id::equals), "la OPT estranea non deve vedere la richiesta");
     }
 

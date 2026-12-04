@@ -29,6 +29,8 @@ import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
+import it.unina.picus.richieste.api.InvioRichiesteApi.RicercaRichieste;
+import it.unina.picus.shared.Paginazione;
 
 /**
  * #28 — CA-05 e CA-06: il Banco di coordinamento consulta richieste, disponibilità e schede necessarie alle
@@ -46,6 +48,10 @@ import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
 @DisplayName("#28 CA-05/CA-06 · Funzioni di coordinamento e rendicontazione del Banco")
 class BancoCoordinamentoAccessiTest extends AccessiBlackBoxTest {
 
+    /** Le richieste più recenti, in una pagina ampia: quella appena creata è sempre tra queste. */
+    private static final RicercaRichieste PIU_RECENTI =
+            new RicercaRichieste("", null, true, new Paginazione(0, Paginazione.DIMENSIONE_MASSIMA));
+
     @Test
     @DisplayName("CA-05 · il Banco consulta la coda e il dettaglio completo della richiesta")
     void bancoConsultaCodaEDettaglio() {
@@ -53,7 +59,7 @@ class BancoCoordinamentoAccessiTest extends AccessiBlackBoxTest {
         UUID id = scenario.richiestaCreata(titolare);
         IdentitaAutenticata banco = scenario.banco().identita();
 
-        assertTrue(scenario.invio().codaBanco(banco).stream().map(RichiestaSintesi::id).anyMatch(id::equals));
+        assertTrue(scenario.invio().codaBanco(banco, PIU_RECENTI).elementi().stream().map(RichiestaSintesi::id).anyMatch(id::equals));
         RichiestaDettaglio dettaglio = scenario.invio().consultaRichiesta(banco, id);
         assertEquals(titolare.id(), dettaglio.titolareId());
         assertEquals(ScenarioAccessi.DESCRIZIONE, dettaglio.description());

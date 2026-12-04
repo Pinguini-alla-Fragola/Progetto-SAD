@@ -116,9 +116,9 @@ class RiepilogoSchedeBlackBoxTest extends BlackBoxPostgresTest {
         MockHttpSession banco = http.accedi(scenario.banco());
 
         assertSchede(ricevute(banco, p), interna, esterna);
-        assertSchede(schedeDelRiepilogo(banco, p), interna, esterna);
+        assertEquals(2, numeroSchede(riepilogo(banco, p)));
         assertSchede(ricevute(banco, q), altroPeriodo);
-        assertSchede(schedeDelRiepilogo(banco, q), altroPeriodo);
+        assertEquals(1, numeroSchede(riepilogo(banco, q)));
     }
 
     // ------------------------------------------------------------------ CA-02 totali per voce
@@ -176,7 +176,7 @@ class RiepilogoSchedeBlackBoxTest extends BlackBoxPostgresTest {
         Map<String, Object> prima = scheda(banco, inviata.id());
         assertScheda(prima, inviata);
         assertEquals(List.of(prima.get("sintesi")), ricevute(banco, periodo), "stessi riferimenti della scheda");
-        assertEquals(List.of(prima.get("sintesi")), schedeDelRiepilogo(banco, periodo));
+        assertEquals(1, numeroSchede(riepilogo(banco, periodo)));
 
         assertEquals(prima, scheda(banco, inviata.id()), "la consultazione non modifica la scheda");
     }
@@ -210,12 +210,13 @@ class RiepilogoSchedeBlackBoxTest extends BlackBoxPostgresTest {
         MockHttpSession banco = http.accedi(scenario.banco());
 
         Map<String, Object> riepilogo = riepilogo(banco, vuoto);
-        assertEquals(List.of(), riepilogo.get("schede"));
+        assertEquals(0, numeroSchede(riepilogo));
         assertEquals(Map.of(), riepilogo.get("conteggi"));
         assertEquals(List.of(), ricevute(banco, vuoto));
 
         // controllo positivo: la scheda esiste, ma solo nel suo periodo
-        assertSchede(schedeDelRiepilogo(banco, precedente), inviata);
+        assertSchede(ricevute(banco, precedente), inviata);
+        assertEquals(1, numeroSchede(riepilogo(banco, precedente)));
     }
 
     // ------------------------------------------------------------------ CA-06 account non autorizzati
@@ -266,9 +267,9 @@ class RiepilogoSchedeBlackBoxTest extends BlackBoxPostgresTest {
         // controllo positivo: la stessa richiesta del Banco restituisce i dati
         Object consentita = corpo(leggi(banco, risorsa.richiesta(altrui)));
         switch (risorsa) {
-            case RICEVUTE -> assertSchede(comeLista(consentita), altrui, altra);
+            case RICEVUTE -> assertSchede(elementi(consentita), altrui, altra);
             case RIEPILOGO -> {
-                assertSchede(comeLista(comeMappa(consentita).get("schede")), altrui, altra);
+                assertEquals(2, numeroSchede(comeMappa(consentita)));
                 assertEquals("5", conteggi(comeMappa(consentita)).get("donne"));
                 assertEquals("2", conteggi(comeMappa(consentita)).get("minori"));
             }
@@ -320,7 +321,7 @@ class RiepilogoSchedeBlackBoxTest extends BlackBoxPostgresTest {
         assertSchede(ricevuteDopo, daRevocare, attiva);
         assertEquals(ricevutePrima, ricevuteDopo);
         Map<String, Object> riepilogoDopo = riepilogo(banco, periodo);
-        assertSchede(comeLista(riepilogoDopo.get("schede")), daRevocare, attiva);
+        assertEquals(2, numeroSchede(riepilogoDopo));
         assertEquals("7", conteggi(riepilogoDopo).get("donne"), "il totale comprende la scheda del revocato");
         assertEquals("0", conteggi(riepilogoDopo).get("minori"));
         assertEquals(riepilogoPrima, riepilogoDopo, "riepilogo invariato dopo la revoca");
@@ -375,16 +376,25 @@ class RiepilogoSchedeBlackBoxTest extends BlackBoxPostgresTest {
         return comeMappa(corpo(leggi(sessione, get(SCHEDA, id))));
     }
 
+    /** Schede ricevute nel periodo: ogni caso usa un trimestre proprio, quindi stanno in una pagina. */
     private List<Map<String, Object>> ricevute(MockHttpSession sessione, Periodo periodo) throws Exception {
-        return comeLista(corpo(leggi(sessione, conPeriodo(get(RICEVUTE), periodo))));
+        return elementi(corpo(leggi(sessione, conPeriodo(get(RICEVUTE), periodo))));
     }
 
     private Map<String, Object> riepilogo(MockHttpSession sessione, Periodo periodo) throws Exception {
         return comeMappa(corpo(leggi(sessione, conPeriodo(get(RIEPILOGO), periodo))));
     }
 
-    private List<Map<String, Object>> schedeDelRiepilogo(MockHttpSession sessione, Periodo periodo) throws Exception {
-        return comeLista(riepilogo(sessione, periodo).get("schede"));
+    /** Elementi di una pagina che contiene tutto l'elenco. */
+    private static List<Map<String, Object>> elementi(Object pagina) {
+        Map<String, Object> letta = comeMappa(pagina);
+        List<Map<String, Object>> elementi = comeLista(letta.get("elementi"));
+        assertEquals(((Number) letta.get("totale")).intValue(), elementi.size(), "l'elenco sta in una pagina");
+        return elementi;
+    }
+
+    private static int numeroSchede(Map<String, Object> riepilogo) {
+        return ((Number) riepilogo.get("numeroSchede")).intValue();
     }
 
     // ------------------------------------------------------------------ lettura e verifiche

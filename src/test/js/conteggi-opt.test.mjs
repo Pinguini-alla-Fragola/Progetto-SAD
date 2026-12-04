@@ -110,7 +110,9 @@ async function schermata(t, area, rispostaConteggi, totaliDi = () => []) {
         if (url === '/api/catalogo/misure' || url === '/api/catalogo/misure/tutte') {
             return Response.json([{ id: 1, nome: 'Misura sintetica' }]);
         }
-        if (url === '/api/utenze/rubrica?ruolo=OPT') return Response.json([]);
+        if (url.startsWith('/api/utenze/rubrica?ruolo=OPT&')) {
+            return Response.json({ elementi: [], pagina: 0, dimensione: 100, totale: 0 });
+        }
         if (url === '/api/auth/csrf') return Response.json({ headerName: 'X-CSRF-TOKEN', token: 'prova' });
         const indirizzo = new URL(url, 'http://picus.test');
         if (indirizzo.pathname === '/api/monitoraggio/conteggi-opt/riepilogo') {

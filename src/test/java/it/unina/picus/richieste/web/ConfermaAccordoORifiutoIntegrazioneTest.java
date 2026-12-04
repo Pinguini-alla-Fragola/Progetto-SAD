@@ -186,7 +186,7 @@ class ConfermaAccordoORifiutoIntegrazioneTest {
                 .andExpect(jsonPath("$.titolareId").doesNotExist())
                 .andExpect(jsonPath("$.description").doesNotExist());
         come(titolare).get("/api/richieste/mie")
-                .andExpect(jsonPath("$[?(@.id == '" + richiestaId + "')].stato", hasItem("CONFERMATA")));
+                .andExpect(jsonPath("$.elementi[?(@.id == '" + richiestaId + "')].stato", hasItem("CONFERMATA")));
         for (UUID autorizzato : List.of(titolare, erogatrice)) {
             assertPaginaDelDettaglioMostra(autorizzato, richiestaId, LUOGO, NOME + " " + COGNOME, TELEFONO);
         }
@@ -621,7 +621,7 @@ class ConfermaAccordoORifiutoIntegrazioneTest {
 
         come(optEstranea).get("/api/richieste/mie")
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.id == '" + richiestaId + "')]").isEmpty());
+                .andExpect(jsonPath("$.elementi[?(@.id == '" + richiestaId + "')]").isEmpty());
     }
 
     // ------------------------------------------------------------------ comandi concorrenti (#116)
@@ -1091,7 +1091,7 @@ class ConfermaAccordoORifiutoIntegrazioneTest {
                 .andExpect(jsonPath("$.richiesta.stato").value("RIFIUTATA"))
                 .andExpect(jsonPath("$.accordo").doesNotExist());
         come(titolare).get("/api/richieste/mie")
-                .andExpect(jsonPath("$[?(@.id == '" + richiestaId + "')].stato", hasItem("RIFIUTATA")));
+                .andExpect(jsonPath("$.elementi[?(@.id == '" + richiestaId + "')].stato", hasItem("RIFIUTATA")));
         assertPaginaDelDettaglioMostra(titolare, richiestaId, NESSUN_EROGATORE);
     }
 

@@ -374,14 +374,14 @@ class RevocaManualeAccountPostgresTest extends IntegrazionePostgresBase {
                 .session(sessioneBanco))
             .andExpect(status().isOk())
             .andReturn().getResponse().getContentAsString();
-        List<String> idRicevute = JsonPath.read(ricevute, "$[*].id");
+        List<String> idRicevute = JsonPath.read(ricevute, "$.elementi[*].id");
         assertTrue(idRicevute.contains(schedaId.toString()), "scheda dell'Operatore revocato assente dalle ricevute");
         String riepilogo = mvc.perform(get(SCHEDE + "/ricevute/riepilogo").param("anno", ANNO)
                 .param("trimestre", TRIMESTRE).session(sessioneBanco))
             .andExpect(status().isOk())
             .andReturn().getResponse().getContentAsString();
-        List<String> idRiepilogo = JsonPath.read(riepilogo, "$.schede[*].id");
-        assertTrue(idRiepilogo.contains(schedaId.toString()), "scheda dell'Operatore revocato assente dal riepilogo");
+        assertEquals(idRicevute.size(), (int) JsonPath.read(riepilogo, "$.numeroSchede"),
+            "scheda dell'Operatore revocato assente dal riepilogo");
         // Database: scheda e conteggi non cambiano.
         assertEquals(rigaPrima, riga("select * from monitoraggio_schede_operatore where id = ?", schedaId));
         assertEquals(conteggiPrima, conteggiDellaScheda(schedaId));
@@ -404,7 +404,10 @@ class RevocaManualeAccountPostgresTest extends IntegrazionePostgresBase {
         accountDopo.remove("stato");
         assertEquals(accountPrima, accountDopo);
 
-        MvcResult pagina = mvc.perform(get("/banco/dashboard").session(sessioneBanco))
+        mvc.perform(get("/banco/dashboard").session(sessioneBanco)).andExpect(status().isOk());
+        // L'elenco mostra una pagina alla volta: l'operatore si cerca per email su tutti gli account.
+        MvcResult pagina = mvc.perform(get("/banco/dashboard/account").param("testo", operatore.email())
+                .session(sessioneBanco))
             .andExpect(status().isOk())
             .andReturn();
         @SuppressWarnings("unchecked")

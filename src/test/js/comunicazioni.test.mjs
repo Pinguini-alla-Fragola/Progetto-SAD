@@ -328,7 +328,7 @@ function simulaServer(t) {
         if (metodo === 'GET' && url === '/api/auth/csrf') return Response.json(CSRF);
         if (metodo === 'GET' && url.startsWith('/api/comunicazioni/destinatari?tipo=')) return Response.json(ACCOUNT);
         if (metodo === 'GET' && url.startsWith('/api/monitoraggio/schede-operatore/ricevute?')) {
-            return Response.json([{ operatoreId: ACCOUNT[0].id }]);
+            return Response.json({ elementi: [{ operatoreId: ACCOUNT[0].id }], pagina: 0, dimensione: 100, totale: 1 });
         }
         if (metodo === 'GET' && /^\/api\/comunicazioni\/(inviate|ricevute)\?/.test(url)) return Response.json(PAGINA_VUOTA);
         if (metodo === 'POST' && url === '/api/comunicazioni') {
@@ -506,7 +506,8 @@ test('«Chi non ha inviato la scheda» seleziona solo gli operatori mancanti e i
     tipo.dispatchEvent({ type: 'change' });
     await finche(() => promemoria.querySelectorAll('input[name="gruppo"]').length === 1, 'solo chi manca');
     assert.equal(promemoria.querySelector('input[name="gruppo"]').checked, true);
-    assert.ok(chiamate.some(({ url }) => url === '/api/monitoraggio/schede-operatore/ricevute?anno=2026&trimestre=3'));
+    assert.ok(chiamate.some(({ url }) =>
+        url === '/api/monitoraggio/schede-operatore/ricevute?anno=2026&trimestre=3&pagina=0&dimensione=100'));
     const post = await invia(promemoria, chiamate);
     await verificaInvio(chiamate, post, {
         titolo: TITOLO_PROMEMORIA, contenuto: TESTO_PROMEMORIA, genere: 'PROMEMORIA',

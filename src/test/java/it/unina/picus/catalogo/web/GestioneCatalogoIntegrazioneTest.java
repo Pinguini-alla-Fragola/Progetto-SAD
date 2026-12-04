@@ -907,8 +907,10 @@ class GestioneCatalogoIntegrazioneTest {
     /** Nome della misura mostrato per la richiesta nell'elenco indicato; la richiesta deve comparire una volta. */
     private String nomeMisuraNellElenco(String percorso, UUID attore, String ruolo, UUID richiesta)
             throws Exception {
-        List<String> nomi = JsonPath.read(testo(mvc.perform(get(percorso).with(come(attore, ruolo)))
-                .andExpect(status().isOk()).andReturn()), "$[?(@.id == '" + richiesta + "')].nomeMisura");
+        // Gli elenchi sono a pagine: le richieste del test sono le più recenti.
+        List<String> nomi = JsonPath.read(testo(mvc.perform(get(percorso).param("ordine", "recenti")
+                        .param("dimensione", "100").with(come(attore, ruolo)))
+                .andExpect(status().isOk()).andReturn()), "$.elementi[?(@.id == '" + richiesta + "')].nomeMisura");
         assertThat(nomi).as("richiesta %s in %s", richiesta, percorso).hasSize(1);
         return nomi.get(0);
     }
