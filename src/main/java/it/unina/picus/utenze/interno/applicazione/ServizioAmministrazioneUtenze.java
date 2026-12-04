@@ -20,7 +20,6 @@ import it.unina.picus.utenze.api.OperazioneUtenzaNonConsentitaException;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzaNonTrovataException;
 import it.unina.picus.utenze.api.UtenzaRevocata;
-import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
 import it.unina.picus.utenze.interno.dominio.RegoleAccessoUtenze;
 import it.unina.picus.utenze.interno.persistenza.AccountJpa;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
@@ -67,7 +66,7 @@ class ServizioAmministrazioneUtenze implements AmministrazioneUtenze {
     @Override
     @Transactional(readOnly = true)
     public List<AccountAmministrativo> elencoAccountPerRuolo(RuoloUtente ruolo) {
-        List<AccountJpa> lista = accounts.findByRuolo(ruolo.name());
+        List<AccountJpa> lista = accounts.findByRuolo(ruolo);
         if (lista.isEmpty()) {
             return List.of();
         }
@@ -75,8 +74,8 @@ class ServizioAmministrazioneUtenze implements AmministrazioneUtenze {
         return lista.stream().map(account -> {
             Riferimenti profilo = riferimenti.getOrDefault(account.getId(), Riferimenti.NESSUNO);
             return new AccountAmministrativo(account.getId(), account.getNome(), account.getEmail(),
-                    profilo.riferimento(), profilo.comune(), RuoloUtente.valueOf(account.getRuolo()),
-                    StatoUtenza.valueOf(account.getStato()));
+                    profilo.riferimento(), profilo.comune(), account.getRuolo(),
+                    account.getStato());
         }).toList();
     }
 
@@ -104,7 +103,7 @@ class ServizioAmministrazioneUtenze implements AmministrazioneUtenze {
         UUID id = identita.accountId();
         return accounts.findById(id)
                 .filter(AccountJpa::isAttivo)
-                .filter(account -> RuoloUtente.OPT.name().equals(account.getRuolo()))
+                .filter(account -> account.haRuolo(RuoloUtente.OPT))
                 .flatMap(account -> profiliOpt.findById(id).map(profilo ->
                         new ProfiloOrganizzazione(account.getEmail(), profilo.getCodiceStruttura(),
                                 profilo.getComuneCodice(), profilo.getCodiceFiscale())));
@@ -134,11 +133,11 @@ class ServizioAmministrazioneUtenze implements AmministrazioneUtenze {
                 .orElseThrow(() -> new UtenzaNonTrovataException("Account non trovato."));
 
         // 2. Verifica ruolo e stato sotto lock esclusivo dell'account
-        if (!ruoloAtteso.name().equals(account.getRuolo())) {
+        if (!account.haRuolo(ruoloAtteso)) {
             throw new OperazioneUtenzaNonConsentitaException(messaggioErroreRuolo);
         }
 
-        if (StatoUtenza.REVOCATO.name().equals(account.getStato())) {
+        if (account.isRevocato()) {
             throw new OperazioneUtenzaNonConsentitaException("L'account è già stato revocato.");
         }
 

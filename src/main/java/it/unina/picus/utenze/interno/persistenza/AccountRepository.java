@@ -5,6 +5,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
+import it.unina.picus.utenze.api.RuoloUtente;
+import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -37,8 +39,8 @@ public interface AccountRepository extends JpaRepository<AccountJpa, UUID> {
     @Query("select count(a) > 0 from AccountJpa a where lower(a.email) = lower(:email)")
     boolean existsByEmailIgnoreCase(@Param("email") String email);
 
-    List<AccountJpa> findByRuoloAndStato(String ruolo, String stato);
-    List<AccountJpa> findByRuolo(String ruolo);
+    List<AccountJpa> findByRuoloAndStato(RuoloUtente ruolo, StatoUtenza stato);
+    List<AccountJpa> findByRuolo(RuoloUtente ruolo);
 
     /**
      * Proietta i soli identificativi e nomi degli account richiesti, in qualsiasi stato.

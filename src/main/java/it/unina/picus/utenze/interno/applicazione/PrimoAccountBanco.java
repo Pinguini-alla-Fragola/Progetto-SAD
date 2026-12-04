@@ -108,7 +108,7 @@ class PrimoAccountBanco implements ApplicationRunner {
     private Optional<DatiInvioAttivazione> creaSeManca(String email) {
         // rilasciato da PostgreSQL alla fine della transazione, con il commit o con il rollback
         jdbc.query("select pg_advisory_xact_lock(?)", risultato -> null, BLOCCO_PRIMO_BANCO);
-        if (!accounts.findByRuolo(RuoloUtente.BANCO.name()).isEmpty()) {
+        if (!accounts.findByRuolo(RuoloUtente.BANCO).isEmpty()) {
             return Optional.empty();
         }
         if (accounts.existsByEmailIgnoreCase(email)) {

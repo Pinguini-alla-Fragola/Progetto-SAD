@@ -43,7 +43,7 @@ class RegistroOperatoriJpa implements RegistroOperatori {
     @Transactional(readOnly = true)
     public DisponibilitaEmail disponibilitaEmail(String email) {
         return accounts.findByEmailIgnoreCase(email)
-                .map(account -> StatoUtenza.REVOCATO.name().equals(account.getStato())
+                .map(account -> account.isRevocato()
                         ? DisponibilitaEmail.ACCOUNT_REVOCATO : DisponibilitaEmail.GIA_IN_USO)
                 .orElse(DisponibilitaEmail.LIBERA);
     }
@@ -58,8 +58,8 @@ class RegistroOperatoriJpa implements RegistroOperatori {
     public OperatoreRegistrato registra(DatiOperatore dati, String hashPassword) {
         try {
             AccountJpa account = accounts.saveAndFlush(new AccountJpa(dati.email(), hashPassword,
-                    dati.nomeVisualizzato(), RuoloUtente.OPERATORE.name(),
-                    StatoUtenza.IN_ATTESA_DI_ATTIVAZIONE.name()));
+                    dati.nomeVisualizzato(), RuoloUtente.OPERATORE,
+                    StatoUtenza.IN_ATTESA_DI_ATTIVAZIONE));
             profili.saveAndFlush(new ProfiloOperatoreJpa(account.getId(), dati.tipologia(), dati.comuneCodice(),
                     dati.centroPicus(), dati.telefono(), dati.codiceFiscale()));
             misure.saveAllAndFlush(dati.misure().stream()

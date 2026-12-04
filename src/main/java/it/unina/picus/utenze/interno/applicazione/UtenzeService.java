@@ -68,7 +68,7 @@ class UtenzeService implements UtenzeApi, NomiAccountApi {
 
     @Override
     public List<AccountSintetico> elencoAccountAttivi(RuoloUtente ruolo) {
-        return accounts.findByRuoloAndStato(ruolo.name(), StatoUtenza.ATTIVO.name()).stream()
+        return accounts.findByRuoloAndStato(ruolo, StatoUtenza.ATTIVO).stream()
                 .map(UtenzeService::sintetico).toList();
     }
 
@@ -105,7 +105,7 @@ class UtenzeService implements UtenzeApi, NomiAccountApi {
         if (account == null || !account.isAttivo()) {
             return Optional.empty();
         }
-        return switch (RuoloUtente.valueOf(account.getRuolo())) {
+        return switch (account.getRuolo()) {
             case OPT -> Optional.ofNullable(blocca(ProfiloOptJpa.class, accountId))
                     .map(p -> new ProfiloErogatore(accountId, account.getNome(), TipoErogatore.OPT,
                             p.getComuneCodice(), false));
@@ -145,6 +145,6 @@ class UtenzeService implements UtenzeApi, NomiAccountApi {
 
     private static AccountSintetico sintetico(AccountJpa a) {
         return new AccountSintetico(a.getId(), a.getNome(),
-                RuoloUtente.valueOf(a.getRuolo()), StatoUtenza.valueOf(a.getStato()));
+                a.getRuolo(), a.getStato());
     }
 }

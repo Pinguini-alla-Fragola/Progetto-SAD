@@ -14,7 +14,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
 import it.unina.picus.utenze.interno.dominio.FormatoEmail;
 import it.unina.picus.utenze.interno.persistenza.AccountJpa;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
@@ -92,7 +91,7 @@ public class RecuperoPasswordService {
         }
         return accounts.findIdByEmailIgnoreCase(chiave)
                 .flatMap(accounts::findByIdForUpdate)
-                .filter(a -> StatoUtenza.ATTIVO.name().equals(a.getStato()))
+                .filter(AccountJpa::isAttivo)
                 .map(this::creaLink);
     }
 
@@ -106,7 +105,7 @@ public class RecuperoPasswordService {
     public void confermaConsegna(UUID idLink) {
         tokens.findById(idLink).ifPresent(link -> {
             Optional<AccountJpa> account = accounts.findByIdForUpdate(link.getAccountId());
-            if (account.filter(a -> StatoUtenza.ATTIVO.name().equals(a.getStato())).isPresent()) {
+            if (account.filter(AccountJpa::isAttivo).isPresent()) {
                 tokens.invalidaPrecedenti(link.getAccountId(), link.getCreatoIl(), Instant.now(clock));
             }
         });
@@ -156,7 +155,7 @@ public class RecuperoPasswordService {
 
         // 3. Con entrambi i lock si rileggono stato, uso e scadenza
         Instant ora = Instant.now(clock);
-        if (!StatoUtenza.ATTIVO.name().equals(account.getStato()) || link.isUsato() || link.isScaduto(ora)) {
+        if (!account.isAttivo() || link.isUsato() || link.isScaduto(ora)) {
             throw new LinkRecuperoNonValidoException();
         }
         PoliticaPassword.verifica(nuovaPassword);
@@ -184,7 +183,7 @@ public class RecuperoPasswordService {
         return tokens.findByTokenHash(TokenMonouso.impronta(tokenInChiaro.strip()))
                 .filter(t -> !t.isUsato() && !t.isScaduto(ora))
                 .flatMap(t -> accounts.findById(t.getAccountId()))
-                .filter(a -> StatoUtenza.ATTIVO.name().equals(a.getStato()))
+                .filter(AccountJpa::isAttivo)
                 .isPresent();
     }
 

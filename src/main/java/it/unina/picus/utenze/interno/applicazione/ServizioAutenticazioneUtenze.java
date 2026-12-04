@@ -10,7 +10,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import it.unina.picus.utenze.api.IdentitaAutenticata;
-import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.interno.dominio.FormatoEmail;
 import it.unina.picus.utenze.interno.persistenza.AccountJpa;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
@@ -90,6 +89,6 @@ class ServizioAutenticazioneUtenze implements AutenticazioneUtenze {
     }
 
     private static IdentitaAutenticata identita(AccountJpa account) {
-        return new IdentitaAutenticata(account.getId(), RuoloUtente.valueOf(account.getRuolo()));
+        return new IdentitaAutenticata(account.getId(), account.getRuolo());
     }
 }

@@ -10,7 +10,6 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import it.unina.picus.shared.InvioEmail;
-import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
 import it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.DatiOpt;
 import it.unina.picus.utenze.interno.applicazione.ReportImportazioneOpt.Esito;
 import it.unina.picus.utenze.interno.applicazione.ReportImportazioneOpt.RisultatoRiga;
@@ -68,7 +67,7 @@ class ElaborazioneRigaOpt {
     /** Rilegge lo stato corrente sotto lock prima di modificare l'anagrafica. */
     private RisultatoRiga aggiorna(long numeroRiga, DatiOpt dati, UUID accountId) {
         var account = accounts.findByIdForUpdate(accountId).orElseThrow();
-        if (StatoUtenza.REVOCATO.name().equals(account.getStato())) {
+        if (account.isRevocato()) {
             return new RisultatoRiga(numeroRiga, Esito.SCARTATA,
                     List.of("Utenza OPT revocata. Gestire la riga manualmente."));
         }

@@ -18,9 +18,9 @@ import it.unina.picus.utenze.api.SediOptApi;
 import it.unina.picus.utenze.api.SedeOptNonValidaException;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
-import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
 import it.unina.picus.utenze.interno.dominio.FotoProfiloOpt;
 import it.unina.picus.utenze.interno.dominio.IndirizzoSede;
+import it.unina.picus.utenze.interno.persistenza.AccountJpa;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
 import it.unina.picus.utenze.interno.persistenza.FotoOptJpa;
 import it.unina.picus.utenze.interno.persistenza.FotoOptRepository;
@@ -149,8 +149,8 @@ class SediOptService implements SediOptApi {
     private ProfiloOptJpa profiloAttivo(IdentitaAutenticata opt) {
         ControlloAccesso.richiedi(opt != null && opt.ruolo() == RuoloUtente.OPT, SOLO_OPT);
         boolean attiva = accounts.findById(opt.accountId())
-                .filter(a -> RuoloUtente.OPT.name().equals(a.getRuolo()))
-                .filter(a -> StatoUtenza.ATTIVO.name().equals(a.getStato()))
+                .filter(a -> a.haRuolo(RuoloUtente.OPT))
+                .filter(AccountJpa::isAttivo)
                 .isPresent();
         ControlloAccesso.richiedi(attiva, SOLO_OPT);
         return profili.findById(opt.accountId())

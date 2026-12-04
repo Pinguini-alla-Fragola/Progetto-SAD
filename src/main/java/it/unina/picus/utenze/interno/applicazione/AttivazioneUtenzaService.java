@@ -18,7 +18,6 @@ import org.springframework.transaction.annotation.Transactional;
 import it.unina.picus.utenze.api.OperazioneUtenzaNonConsentitaException;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzaNonTrovataException;
-import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
 import it.unina.picus.utenze.interno.dominio.FormatoEmail;
 import it.unina.picus.utenze.interno.persistenza.AccountJpa;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
@@ -87,7 +86,7 @@ public class AttivazioneUtenzaService {
      */
     public DatiInvioAttivazione preparaTokenAttivazione(AccountJpa account) {
         Objects.requireNonNull(account, "account obbligatorio");
-        if (!StatoUtenza.IN_ATTESA_DI_ATTIVAZIONE.name().equals(account.getStato())) {
+        if (!account.isInAttesaDiAttivazione()) {
             throw new IllegalStateException("L'account non è in stato IN_ATTESA_DI_ATTIVAZIONE");
         }
 
@@ -127,11 +126,11 @@ public class AttivazioneUtenzaService {
                 .orElseThrow(() -> new UtenzaNonTrovataException("Account non trovato."));
 
         // 2. Verifica ruolo e stato sotto lock esclusivo dell'account
-        if (!ruoloAtteso.name().equals(account.getRuolo())) {
+        if (!account.haRuolo(ruoloAtteso)) {
             throw new OperazioneUtenzaNonConsentitaException(
                     "Il reinvio dell'invito è consentito solo per account con ruolo " + ruoloAtteso.name() + ".");
         }
-        if (!StatoUtenza.IN_ATTESA_DI_ATTIVAZIONE.name().equals(account.getStato())) {
+        if (!account.isInAttesaDiAttivazione()) {
             throw new OperazioneUtenzaNonConsentitaException("L'account non è in attesa di attivazione.");
         }
 
@@ -161,7 +160,7 @@ public class AttivazioneUtenzaService {
         }
         return accounts.findIdByEmailIgnoreCase(chiave)
                 .flatMap(accounts::findByIdForUpdate)
-                .filter(a -> StatoUtenza.IN_ATTESA_DI_ATTIVAZIONE.name().equals(a.getStato()))
+                .filter(AccountJpa::isInAttesaDiAttivazione)
                 .map(a -> new LinkPreparato(a.getId(), creaToken(a, Instant.now(clock), false)));
     }
 
@@ -192,7 +191,7 @@ public class AttivazioneUtenzaService {
         return tokens.findByTokenHash(TokenMonouso.impronta(tokenInChiaro.strip()))
                 .filter(t -> !t.isUsato() && !t.isScaduto(ora))
                 .flatMap(t -> accounts.findById(t.getAccountId()))
-                .filter(a -> StatoUtenza.IN_ATTESA_DI_ATTIVAZIONE.name().equals(a.getStato()))
+                .filter(AccountJpa::isInAttesaDiAttivazione)
                 .isPresent();
     }
 
@@ -227,7 +226,7 @@ public class AttivazioneUtenzaService {
         Instant ora = Instant.now(clock);
 
         // 4. Verifica stato account, validità, scadenza e uso sotto lock
-        if (!StatoUtenza.IN_ATTESA_DI_ATTIVAZIONE.name().equals(account.getStato())) {
+        if (!account.isInAttesaDiAttivazione()) {
             throw new TokenAttivazioneNonValidoException("L'account non è più attivabile.");
         }
 
@@ -260,7 +259,7 @@ public class AttivazioneUtenzaService {
      */
     void concludeReinvio(UUID accountId, DatiInvioAttivazione dati, boolean riuscito) {
         var account = accounts.findByIdForUpdate(accountId);
-        if (account.isEmpty() || !StatoUtenza.IN_ATTESA_DI_ATTIVAZIONE.name().equals(account.get().getStato())) {
+        if (account.isEmpty() || !account.get().isInAttesaDiAttivazione()) {
             return;
         }
 

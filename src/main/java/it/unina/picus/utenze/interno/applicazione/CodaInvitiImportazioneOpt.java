@@ -13,7 +13,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
 import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService.DatiInvioAttivazione;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
 
@@ -58,7 +57,7 @@ class CodaInvitiImportazioneOpt {
 
         var invito = prossimo.orElseThrow();
         var account = accounts.findByIdForUpdate(invito.accountId()).orElseThrow();
-        if (!StatoUtenza.IN_ATTESA_DI_ATTIVAZIONE.name().equals(account.getStato())) {
+        if (!account.isInAttesaDiAttivazione()) {
             rimuovi(invito.accountId());
             return Optional.empty();
         }
