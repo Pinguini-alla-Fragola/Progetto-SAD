@@ -10,9 +10,15 @@ import java.net.InetSocketAddress;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Function;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -86,5 +92,89 @@ class GeocodificatoreNominatimTest {
         } finally {
             server.stop(0);
         }
+    }
+
+    @Test
+    @DisplayName("Con molte ricerche insieme ne attendono il turno solo poche: le altre sono rifiutate subito")
+    void codaDelleRicercheLimitata() throws Exception {
+        AtomicInteger chiamate = new AtomicInteger();
+        HttpServer server = servizio(query -> {
+            chiamate.incrementAndGet();
+            return "[{\"lat\":\"40.84\",\"lon\":\"14.25\"}]";
+        });
+        // Turni ogni 200 ms e attesa massima di 900 ms: trovano posto 5 ricerche (0, 200, 400, 600 e 800 ms).
+        var locale = new GeocodificatoreNominatim(HttpClient.newHttpClient(), JsonMapper.builder().build(),
+                indirizzo(server), "prova", Duration.ofMillis(200), Duration.ofMillis(900));
+        ExecutorService esecutore = Executors.newFixedThreadPool(20);
+        try {
+            var via = new CountDownLatch(1);
+            List<Future<Boolean>> esiti = new ArrayList<>();
+            for (int i = 0; i < 20; i++) {
+                String strada = "Via Toledo " + (i + 1);
+                esiti.add(esecutore.submit(() -> {
+                    via.await();
+                    try {
+                        return locale.cerca(strada, "Napoli", "Napoli").isPresent();
+                    } catch (LocalizzazioneNonDisponibileException e) {
+                        return false;
+                    }
+                }));
+            }
+            via.countDown();
+            int riuscite = 0;
+            for (Future<Boolean> esito : esiti) {
+                riuscite += esito.get() ? 1 : 0;
+            }
+
+            assertThat(chiamate.get()).as("chiamate al servizio esterno").isEqualTo(5);
+            assertThat(riuscite).isEqualTo(5);
+        } finally {
+            esecutore.shutdownNow();
+            server.stop(0);
+        }
+    }
+
+    @Test
+    @DisplayName("Un indirizzo già trovato non interroga di nuovo il servizio; uno non trovato sì")
+    void indirizziTrovatiInCache() throws Exception {
+        AtomicInteger chiamate = new AtomicInteger();
+        HttpServer server = servizio(query -> {
+            chiamate.incrementAndGet();
+            return query.contains("Inesistente") ? "[]" : "[{\"lat\":\"40.84\",\"lon\":\"14.25\"}]";
+        });
+        var locale = new GeocodificatoreNominatim(HttpClient.newHttpClient(), JsonMapper.builder().build(),
+                indirizzo(server), "prova", Duration.ofMillis(10), Duration.ofSeconds(1));
+        try {
+            assertThat(locale.cerca("Via Toledo 156", "Napoli", "Napoli")).contains(new Coordinate(40.84, 14.25));
+            assertThat(locale.cerca("via  TOLEDO 156 ", "Napoli", "Napoli")).contains(new Coordinate(40.84, 14.25));
+            assertThat(chiamate.get()).as("stesso indirizzo, scritto in modo diverso").isEqualTo(1);
+
+            assertThat(locale.cerca("Via Toledo 156", "Pozzuoli", "Napoli")).isPresent();
+            assertThat(chiamate.get()).as("stessa via in un altro comune").isEqualTo(2);
+
+            assertThat(locale.cerca("Via Inesistente 3", "Napoli", "Napoli")).isEmpty();
+            assertThat(locale.cerca("Via Inesistente 3", "Napoli", "Napoli")).isEmpty();
+            assertThat(chiamate.get()).as("un indirizzo non trovato si cerca di nuovo").isEqualTo(4);
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    /** Servizio locale che risponde 200 con il corpo calcolato dalla query decodificata. */
+    private static HttpServer servizio(Function<String, String> risposta) throws IOException {
+        HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+        server.setExecutor(Executors.newCachedThreadPool());
+        server.createContext("/search", scambio -> {
+            byte[] corpo = risposta.apply(scambio.getRequestURI().getQuery()).getBytes(StandardCharsets.UTF_8);
+            scambio.sendResponseHeaders(200, corpo.length);
+            scambio.getResponseBody().write(corpo);
+            scambio.close();
+        });
+        server.start();
+        return server;
+    }
+
+    private static URI indirizzo(HttpServer server) {
+        return URI.create("http://127.0.0.1:" + server.getAddress().getPort() + "/search");
     }
 }
