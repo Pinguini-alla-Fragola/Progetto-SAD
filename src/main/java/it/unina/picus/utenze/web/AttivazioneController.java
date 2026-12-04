@@ -5,12 +5,9 @@ import java.util.Map;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.ResponseBody;
+import org.springframework.web.bind.annotation.RestController;
 
 import it.unina.picus.shared.ErroreApi;
 import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService;
@@ -19,13 +16,14 @@ import it.unina.picus.utenze.interno.applicazione.TokenAttivazioneNonValidoExcep
 import jakarta.servlet.http.HttpServletRequest;
 
 /**
- * Attivazione dell'account con il link ricevuto per email.
+ * API dell'attivazione dell'account con il link ricevuto per email: verifica del link e scelta della password.
  *
  * <p>Il link porta il token nel frammento ({@code /attiva#token=...}), che il browser non invia al server: il
- * token non finisce nei log di accesso né nell'header Referer. La pagina lo legge e lo
- * verifica con {@code POST /api/auth/attiva/verifica}; la richiesta {@code GET /attiva} non riceve mai il token.</p>
+ * token non finisce nei log di accesso né nell'header Referer. La pagina ({@link AttivazioneViewController}) lo
+ * legge e lo verifica con {@code POST /api/auth/attiva/verifica}; la richiesta {@code GET /attiva} non riceve mai
+ * il token. Gli errori seguono il formato comune delle API, anche per un corpo JSON illeggibile.</p>
  */
-@Controller
+@RestController
 class AttivazioneController {
 
     static final String MESSAGGIO_TROPPI_TENTATIVI =
@@ -38,15 +36,6 @@ class AttivazioneController {
             @Qualifier(ConfigurazioneLimitatori.USO_LINK_ATTIVAZIONE) LimitatoreRichieste limitatoreLink) {
         this.attivazioneService = attivazioneService;
         this.limitatoreLink = limitatoreLink;
-    }
-
-    /** La pagina è la stessa per tutti: con un link valido è lo script a mostrare la scelta della password. */
-    @GetMapping("/attiva")
-    String mostraPaginaAttivazione(Model modello) {
-        modello.addAttribute("attivazione", true);
-        modello.addAttribute("endpoint", "/api/auth/attiva/reinvio");
-        modello.addAttribute("endpointPassword", "/api/auth/attiva/conferma");
-        return "credenziali";
     }
 
     /** Il token resta un valore JSON generico fino al controllo del tipo: un numero o un booleano non diventano testo. */
@@ -62,7 +51,6 @@ class AttivazioneController {
      * risponde allo stesso modo, {@code valido: false}. Le verifiche sono limitate per indirizzo IP.
      */
     @PostMapping("/api/auth/attiva/verifica")
-    @ResponseBody
     ResponseEntity<?> verificaLink(@RequestBody VerificaLink corpo, HttpServletRequest richiestaHttp) {
         if (limitatoreLink.ammetti(richiestaHttp.getRemoteAddr()).isEmpty()) {
             return ErroreApi.risposta(HttpStatus.TOO_MANY_REQUESTS, MESSAGGIO_TROPPI_TENTATIVI);
@@ -75,7 +63,6 @@ class AttivazioneController {
     record RichiestaAttivazione(String token, String nuovaPassword) {}
 
     @PostMapping("/api/auth/attiva/conferma")
-    @ResponseBody
     ResponseEntity<?> confermaAttivazione(@RequestBody RichiestaAttivazione body) {
         try {
             attivazioneService.attivaAccount(body.token(), body.nuovaPassword());

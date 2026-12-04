@@ -10,6 +10,8 @@ import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import tools.jackson.databind.json.JsonMapper;
+
 /** Soglie dei limitatori delle richieste senza sessione: una istanza per ciascun uso, con valori propri. */
 @Configuration(proxyBeanMethods = false)
 class ConfigurazioneLimitatori {
@@ -104,9 +106,9 @@ class ConfigurazioneLimitatori {
     /** Il limite per IP agisce prima della catena di sicurezza, quindi prima di ogni verifica della password. */
     @Bean
     FilterRegistrationBean<LimitatoreIngressiFilter> limitatoreIngressiFilter(
-            @Qualifier(INGRESSI_PER_IP) LimitatoreRichieste limitatore) {
+            @Qualifier(INGRESSI_PER_IP) LimitatoreRichieste limitatore, JsonMapper json) {
         FilterRegistrationBean<LimitatoreIngressiFilter> registrazione =
-                new FilterRegistrationBean<>(new LimitatoreIngressiFilter(limitatore));
+                new FilterRegistrationBean<>(new LimitatoreIngressiFilter(limitatore, json));
         registrazione.setOrder(SecurityFilterProperties.DEFAULT_FILTER_ORDER - 1);
         return registrazione;
     }
