@@ -1,5 +1,7 @@
 package it.unina.picus.shared;
 
+import java.util.function.Supplier;
+
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -22,12 +24,18 @@ import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.access.AccessDeniedHandlerImpl;
 import org.springframework.security.web.authentication.AuthenticationFailureHandler;
 import org.springframework.security.web.context.SecurityContextHolderFilter;
+import org.springframework.security.web.csrf.CsrfToken;
+import org.springframework.security.web.csrf.CsrfTokenRequestHandler;
+import org.springframework.security.web.csrf.XorCsrfTokenRequestAttributeHandler;
 import org.springframework.security.web.header.writers.CrossOriginOpenerPolicyHeaderWriter.CrossOriginOpenerPolicy;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.util.matcher.OrRequestMatcher;
 
 import tools.jackson.databind.json.JsonMapper;
+
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
 /**
  * Configurazione tecnica della sicurezza web. Non importa nulla dai moduli applicativi:
@@ -107,6 +115,7 @@ class SecurityConfig {
                 // subito dopo il caricamento della sessione: prima di CSRF e dei permessi di ruolo
                 .addFilterAfter(controlloSessione, SecurityContextHolderFilter.class)
                 .sessionManagement(Customizer.withDefaults())
+                .csrf(csrf -> csrf.csrfTokenRequestHandler(new TokenCsrfDaIntestazioneNeiMultipart()))
                 .with(new LoginJsonConfigurer(json), Customizer.withDefaults())
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.GET, "/api/auth/csrf", "/recupera", "/attiva").permitAll()
@@ -199,5 +208,35 @@ class SecurityConfig {
     @Bean
     PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder(12);
+    }
+
+    /**
+     * Nelle richieste multipart il token CSRF si legge solo dall'header: cercarlo tra i parametri farebbe leggere a
+     * Tomcat tutte le parti, fino a 26 MB, prima di respingere una richiesta senza sessione. I moduli multipart
+     * dell'interfaccia inviano già il token nell'header (area-client.js); per il resto vale il gestore predefinito.
+     */
+    private static final class TokenCsrfDaIntestazioneNeiMultipart implements CsrfTokenRequestHandler {
+
+        private static final String MULTIPART = "multipart/";
+
+        private final XorCsrfTokenRequestAttributeHandler predefinito = new XorCsrfTokenRequestAttributeHandler();
+
+        @Override
+        public void handle(HttpServletRequest request, HttpServletResponse response, Supplier<CsrfToken> token) {
+            predefinito.handle(request, response, token);
+        }
+
+        @Override
+        public String resolveCsrfTokenValue(HttpServletRequest request, CsrfToken token) {
+            if (multipart(request) && request.getHeader(token.getHeaderName()) == null) {
+                return null;
+            }
+            return predefinito.resolveCsrfTokenValue(request, token);
+        }
+
+        private static boolean multipart(HttpServletRequest request) {
+            String tipo = request.getContentType();
+            return tipo != null && tipo.regionMatches(true, 0, MULTIPART, 0, MULTIPART.length());
+        }
     }
 }
