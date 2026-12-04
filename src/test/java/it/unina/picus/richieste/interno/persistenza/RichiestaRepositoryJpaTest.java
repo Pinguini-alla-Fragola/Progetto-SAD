@@ -31,6 +31,7 @@ import it.unina.picus.richieste.api.RichiesteApi.DatiInvio;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario;
+import it.unina.picus.richieste.interno.dominio.OrigineTransizione;
 import it.unina.picus.richieste.interno.dominio.RichiestaRepository;
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
@@ -48,6 +49,8 @@ class RichiestaRepositoryJpaTest {
 
     private static final UUID PARI_MINORE = UUID.fromString("00000000-0000-0000-0000-000000000001");
     private static final UUID PARI_MAGGIORE = UUID.fromString("00000000-0000-0000-0000-000000000002");
+    private static final OrigineTransizione ORIGINE =
+            OrigineTransizione.automatica(Instant.parse("2026-11-10T10:00:00Z"));
 
     @Autowired
     private InvioRichiesteApi invio;
@@ -162,7 +165,7 @@ class RichiestaRepositoryJpaTest {
 
         Boolean daStatoErrato = transazione.execute(stato -> {
             var richiesta = repository.cercaPerAggiornamento(id).orElseThrow();
-            return repository.aggiorna(StatoRichiesta.PRESA_IN_CARICO, richiesta.prendiInCarico());
+            return repository.aggiorna(StatoRichiesta.PRESA_IN_CARICO, richiesta.prendiInCarico(), ORIGINE);
         });
         assertThat(daStatoErrato).as("stato atteso diverso da quello salvato").isFalse();
         assertThat(statoSalvato(id)).isEqualTo("CREATA");
@@ -170,9 +173,9 @@ class RichiestaRepositoryJpaTest {
         Boolean soloLaPrima = transazione.execute(stato -> {
             var richiesta = repository.cercaPerAggiornamento(id).orElseThrow();
             var presa = richiesta.prendiInCarico();
-            boolean prima = repository.aggiorna(richiesta.stato(), presa);
+            boolean prima = repository.aggiorna(richiesta.stato(), presa, ORIGINE);
             // La stessa transizione ripetuta nella transazione parte da uno stato ormai superato.
-            boolean ripetuta = repository.aggiorna(richiesta.stato(), presa);
+            boolean ripetuta = repository.aggiorna(richiesta.stato(), presa, ORIGINE);
             return prima && !ripetuta;
         });
         assertThat(soloLaPrima).isTrue();
