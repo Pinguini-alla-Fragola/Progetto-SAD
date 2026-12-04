@@ -15,8 +15,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.ApplicationContext;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -28,11 +26,11 @@ import org.springframework.transaction.annotation.Transactional;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
 import it.unina.picus.shared.DatiSintetici;
+import it.unina.picus.shared.IntegrazionePostgresql;
 import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
 import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
 
-@SpringBootTest(properties = "spring.datasource.url=${PICUS_TEST_SCHEDE_DB:jdbc:h2:mem:schede-operatore}")
-@AutoConfigureMockMvc
+@IntegrazionePostgresql
 @Transactional
 class SchedeOperatoreControllerTest {
 
@@ -52,6 +50,7 @@ class SchedeOperatoreControllerTest {
     @BeforeEach
     void preparaOperatore() {
         dati = new DatiSintetici(jdbc);
+        dati.svuota();
         operatore = dati.operatore("Operatore sintetico", "INTERNO_BANCO", "napoli", false);
     }
 

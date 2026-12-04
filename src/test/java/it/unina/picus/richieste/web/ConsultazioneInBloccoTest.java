@@ -18,21 +18,22 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 import it.unina.picus.shared.ContatoreQuery;
+import it.unina.picus.shared.PostgresqlDiProva;
 
 /**
  * Le letture in blocco usate dagli avvisi applicano a ogni elemento le stesse regole di accesso della lettura
  * singola e non fanno una query per elemento.
  */
-@SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:h2:mem:consultazione-blocco",
-        "spring.jpa.properties.hibernate.generate_statistics=true"})
+@SpringBootTest(properties = "spring.jpa.properties.hibernate.generate_statistics=true")
 @AutoConfigureMockMvc
+@Import(PostgresqlDiProva.class)
 @Transactional
 class ConsultazioneInBloccoTest {
     @Autowired MockMvc mvc;
@@ -78,9 +79,9 @@ class ConsultazioneInBloccoTest {
 
     @Test
     void contattiInBloccoOmettonoQuelliDiAltriErogatori() throws Exception {
-        UUID pratica = richiesta(titolare);
-        UUID mio = contatto(pratica, erogatore);
-        UUID altrui = contatto(pratica, altraOpt);
+        // Una pratica ha al più un contatto in attesa (V11): ogni contatto ha la sua pratica.
+        UUID mio = contatto(richiesta(titolare), erogatore);
+        UUID altrui = contatto(richiesta(titolare), altraOpt);
         mvc.perform(get("/api/contatti-disponibilita").param("ids", mio + "," + altrui)
                         .accept(MediaType.APPLICATION_JSON).with(user(erogatore.toString()).roles("OPT")))
                 .andExpect(status().isOk())
