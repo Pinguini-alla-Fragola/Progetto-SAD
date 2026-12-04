@@ -132,7 +132,8 @@ class UtenzeService implements UtenzeApi, NomiAccountApi {
         }
         // Anche un eventuale link di recupero password ancora valido non deve sopravvivere alla revoca.
         tokensRecupero.invalidaTokenAttiviPerAccount(accountId, ora);
-        // 4. Gli altri moduli reagiscono dopo il commit, senza tenere il lock dell'account (BUG-001).
+        // 4. Chi ascolta registra qui il proprio lavoro e lo svolge dopo il commit,
+        //    senza tenere il lock dell'account (BUG-001).
         eventi.publishEvent(new UtenzaRevocata(accountId, ruoloAtteso));
     }
 

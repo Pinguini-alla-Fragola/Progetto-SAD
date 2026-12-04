@@ -15,9 +15,9 @@ public interface AnnullamentoRevocaErogatoreApi {
      * nella transazione corrente del chiamante.
      *
      * <p><strong>Prerequisiti:</strong> richiede una transazione attiva ({@code Propagation.MANDATORY}).
-     * Il modulo richieste la invoca da sé quando Utenze pubblica
-     * {@link it.unina.picus.utenze.api.UtenzaRevocata}, in una transazione nuova aperta dopo il commit
-     * della revoca; invocato senza transazione solleva
+     * Il modulo richieste registra l'erogatore nella transazione in cui Utenze pubblica
+     * {@link it.unina.picus.utenze.api.UtenzaRevocata} e la invoca dopo il commit della revoca, in una
+     * transazione nuova, riprovando finché l'annullamento non riesce; invocato senza transazione solleva
      * {@link org.springframework.transaction.IllegalTransactionStateException}.</p>
      *
      * @param erogatoreId identificativo dell'account OPT o Operatore revocato
