@@ -1,4 +1,4 @@
-# ADR-009 — Spedire gli inviti dopo l’importazione delle OPT
+# ADR-009: Spedire gli inviti dopo l’importazione delle OPT
 
 - **Stato** Proposta
 - **Data di registrazione** 2026-12-03
