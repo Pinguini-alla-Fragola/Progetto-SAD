@@ -79,19 +79,18 @@ function mostraAccount() {
 async function mostraRicezioni() {
     const { elementi } = await api('/api/comunicazioni/inviate?pagina=0');
     const lista = el('ul', null, 'pan-barre');
-    lista.append(...await Promise.all(elementi.slice(0, MASSIMO_VOCI).map(async messaggio => {
-        const riscontri = await api('/api/comunicazioni/' + messaggio.id + '/riscontri');
-        const confermate = riscontri.filter(riscontro => riscontro.confermataIl).length;
-        const titolo = messaggio.titolo || 'Senza oggetto';
+    // L'elenco delle inviate porta già destinatari e conferme: una sola richiesta per tutto il riepilogo.
+    lista.append(...elementi.slice(0, MASSIMO_VOCI).map(({ titolo: oggetto, destinatari, confermate }) => {
+        const titolo = oggetto || 'Senza oggetto';
         const riga = el('li');
-        riga.title = `${titolo}: ${confermate} di ${riscontri.length} hanno confermato`;
+        riga.title = `${titolo}: ${confermate} di ${destinatari} hanno confermato`;
         const piena = el('span', null, 'pan-piena');
-        piena.style.width = riscontri.length ? `${(confermate / riscontri.length) * 100}%` : '0';
+        piena.style.width = destinatari ? `${(confermate / destinatari) * 100}%` : '0';
         const traccia = el('span', null, 'pan-traccia');
         traccia.append(piena);
-        riga.append(el('span', titolo, 'pan-nome'), traccia, el('strong', `${confermate} di ${riscontri.length}`));
+        riga.append(el('span', titolo, 'pan-nome'), traccia, el('strong', `${confermate} di ${destinatari}`));
         return riga;
-    })));
+    }));
     byId('pan-comunicazioni').replaceChildren(elementi.length ? lista : el('p', 'Nessuna comunicazione inviata.', 'pan-vuoto'));
 }
 

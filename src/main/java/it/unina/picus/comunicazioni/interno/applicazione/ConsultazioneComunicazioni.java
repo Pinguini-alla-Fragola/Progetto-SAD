@@ -3,7 +3,6 @@ package it.unina.picus.comunicazioni.interno.applicazione;
 import java.util.List;
 import java.util.UUID;
 
-import it.unina.picus.comunicazioni.api.ComunicazioniApi;
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.Riscontro;
 import it.unina.picus.comunicazioni.interno.dominio.ComunicazioneSalvata;
 import it.unina.picus.comunicazioni.interno.dominio.FileSalvato;
@@ -58,7 +57,6 @@ public interface ConsultazioneComunicazioni {
      * @return destinatari ordinati per nome, con l'eventuale istante di conferma
      * @throws SecurityException se l'attore non è il Banco
      * @throws RisorsaComunicazioniNonTrovataException se la comunicazione non esiste
-     * @see ComunicazioniApi#elencoRiscontri
      */
     List<Riscontro> elencoRiscontri(IdentitaAutenticata attore, UUID comunicazioneId);
 

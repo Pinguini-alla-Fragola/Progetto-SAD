@@ -1,5 +1,6 @@
 package it.unina.picus.comunicazioni.interno.dominio;
 
+import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -13,6 +14,17 @@ public final class RegolaAllegati implements RegolaComunicazione {
     public static final int DIMENSIONE_MASSIMA_BYTE = 5 * 1024 * 1024;
     static final int LUNGHEZZA_MAX_NOME = 200;
 
+    private final VerificaStrutturaAllegato struttura;
+
+    /**
+     * Crea la regola.
+     *
+     * @param struttura controllo dei PDF e delle immagini, che richiede librerie esterne al dominio
+     */
+    public RegolaAllegati(VerificaStrutturaAllegato struttura) {
+        this.struttura = Objects.requireNonNull(struttura, "struttura");
+    }
+
     @Override
     public void verifica(BozzaComunicazione bozza, Errori errori) {
         if (bozza.allegati().size() > MASSIMO_ALLEGATI) {
@@ -20,11 +32,23 @@ public final class RegolaAllegati implements RegolaComunicazione {
                     "Si possono allegare al massimo " + MASSIMO_ALLEGATI + " file");
             return;
         }
-        bozza.allegati().stream().map(RegolaAllegati::problema).flatMap(Optional::stream).findFirst()
+        bozza.allegati().stream().map(this::problema).flatMap(Optional::stream).findFirst()
                 .ifPresent(problema -> errori.aggiungi(CampoComunicazione.ALLEGATI, problema));
     }
 
-    private static Optional<String> problema(AllegatoRicevuto allegato) {
+    /**
+     * Riconosce il tipo dal contenuto, senza copiarlo, e lo accetta solo se è coerente con l'estensione del nome.
+     * Un file senza la firma di un formato binario è riconosciuto come testo solo se è testo semplice.
+     *
+     * @param allegato file ricevuto
+     * @return il tipo ammesso, oppure vuoto se il file non è di un tipo ammesso
+     */
+    public static Optional<TipoAllegato> tipoAmmesso(AllegatoRicevuto allegato) {
+        return TipoAllegato.riconosci(allegato.contenutoCondiviso())
+                .filter(riconosciuto -> riconosciuto.ammette(allegato.nomeFile()));
+    }
+
+    private Optional<String> problema(AllegatoRicevuto allegato) {
         if (!nomeValido(allegato.nomeFile())) {
             return Optional.of("Il nome di un allegato non è valido");
         }
@@ -34,13 +58,14 @@ public final class RegolaAllegati implements RegolaComunicazione {
         if (allegato.dimensione() > DIMENSIONE_MASSIMA_BYTE) {
             return Optional.of("Ogni allegato può pesare al massimo 5 MB");
         }
-        Optional<TipoAllegato> tipo = TipoAllegato.riconosci(allegato.contenuto())
-                .filter(riconosciuto -> riconosciuto.ammette(allegato.nomeFile()));
+        Optional<TipoAllegato> tipo = tipoAmmesso(allegato);
         if (tipo.isEmpty()) {
             return Optional.of("Si possono allegare solo PDF, immagini PNG o JPEG e file di testo");
         }
-        // Il controllo più costoso per ultimo, solo su un file già riconosciuto e della dimensione giusta.
-        return tipo.get().integro(allegato.contenuto()) ? Optional.empty()
+        // Il controllo più costoso per ultimo, solo su un file già riconosciuto e della dimensione giusta. Il testo
+        // è già stato controllato per intero mentre lo si riconosceva.
+        return tipo.get() == TipoAllegato.TESTO || struttura.integro(tipo.get(), allegato.contenutoCondiviso())
+                ? Optional.empty()
                 : Optional.of("Un allegato è danneggiato o incompleto e non si può aprire");
     }
 

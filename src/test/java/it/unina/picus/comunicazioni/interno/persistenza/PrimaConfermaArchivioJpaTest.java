@@ -30,12 +30,12 @@ import org.springframework.transaction.IllegalTransactionStateException;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import it.unina.picus.comunicazioni.interno.dominio.RiscontroRicezioneRepository;
+import it.unina.picus.comunicazioni.interno.dominio.ArchivioComunicazioni;
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
 
 /**
- * Test black box della porta {@link RiscontroRicezioneRepository} nell'adattatore JDBC su PostgreSQL
+ * Test black box della prima conferma nell'archivio delle comunicazioni ({@link ArchivioComunicazioni}) su PostgreSQL
  * (#145, codice della #143), ricavati dal Javadoc della porta e dell'adattatore.
  *
  * La conferma richiede una transazione del chiamante. Salva l'istante della prima conferma con
@@ -48,7 +48,7 @@ import it.unina.picus.shared.IntegrazionePostgresql;
 @IntegrazionePostgresql
 @Tag("issue-145")
 @DisplayName("#145 Persistenza dei riscontri di ricezione su PostgreSQL")
-class RiscontroRicezioneRepositoryJdbcTest {
+class PrimaConfermaArchivioJpaTest {
 
     /** Precisione di {@code timestamp with time zone} in PostgreSQL. */
     private static final Duration MICROSECONDO = Duration.ofNanos(1_000);
@@ -57,7 +57,7 @@ class RiscontroRicezioneRepositoryJdbcTest {
     private static final int CONFERME_CONCORRENTI = 6;
 
     @Autowired
-    private RiscontroRicezioneRepository repository;
+    private ArchivioComunicazioni repository;
 
     @Autowired
     private JdbcTemplate jdbc;
@@ -149,6 +149,20 @@ class RiscontroRicezioneRepositoryJdbcTest {
         assertThatThrownBy(() -> repository.registraPrimaConferma(comunicazione, optA, Instant.now()))
                 .isInstanceOf(IllegalTransactionStateException.class);
         assertThat(confermataIl(comunicazione, optA)).isNull();
+    }
+
+    @Test
+    @DisplayName("registraPrimaConferma: chi ha già letto la comunicazione nella stessa transazione vede la conferma")
+    void letturaNellaStessaTransazione() {
+        UUID comunicazione = comunicazione(optA);
+
+        Instant vista = inTransazione.execute(stato -> {
+            assertThat(repository.cerca(comunicazione, optA).orElseThrow().confermataIl()).isNull();
+            repository.registraPrimaConferma(comunicazione, optA, Instant.parse("2026-11-22T10:00:00Z"));
+            return repository.cerca(comunicazione, optA).orElseThrow().confermataIl();
+        });
+
+        assertThat(vista).isEqualTo(confermataIl(comunicazione, optA)).isNotNull();
     }
 
     @RepeatedTest(3)

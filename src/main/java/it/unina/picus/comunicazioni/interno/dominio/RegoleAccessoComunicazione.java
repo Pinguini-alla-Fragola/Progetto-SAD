@@ -5,7 +5,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiPredicate;
 
-import it.unina.picus.comunicazioni.api.ComunicazioniApi;
 import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
 import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
 
@@ -26,8 +25,6 @@ import static it.unina.picus.shared.ControlloAccesso.richiedi;
  * sul singolo oggetto, ma ogni query deve usare l'{@code accountId} dell'identità verificata come
  * filtro obbligatorio. Una query senza destinatario non è valida: le implementazioni delle storie
  * #55 e #56 non devono restituire elenchi non filtrati per account.
- *
- * @see ComunicazioniApi
  */
 public final class RegoleAccessoComunicazione {
 
@@ -59,9 +56,6 @@ public final class RegoleAccessoComunicazione {
      *
      * @param attore identità verificata della sessione
      * @throws SecurityException se l'identità è incompleta o l'attore non è il Banco
-     * @see ComunicazioniApi#inviaComunicazione
-     * @see ComunicazioniApi#elencoInviate
-     * @see ComunicazioniApi#elencoRiscontri
      */
     public static void verificaBanco(IdentitaAutenticata attore) {
         richiediRuolo(attore, SOLO_BANCO, "Operazione riservata al Banco");
@@ -75,8 +69,6 @@ public final class RegoleAccessoComunicazione {
      * @param destinatari account destinatari registrati all'invio, letti dai dati salvati
      * @throws SecurityException se l'identità è incompleta o l'attore non è il Banco né un destinatario
      * @throws NullPointerException se i destinatari mancano per un attore con identità completa
-     * @see ComunicazioniApi#consultaComunicazione
-     * @see ComunicazioniApi#scaricaAllegato
      */
     public static void verificaConsultazione(IdentitaAutenticata attore, Set<UUID> destinatari) {
         richiedi(consente(PUO_CONSULTARE, attore, destinatari), "Accesso negato alla comunicazione");
@@ -90,7 +82,6 @@ public final class RegoleAccessoComunicazione {
      * @param destinatari account destinatari registrati all'invio, letti dai dati salvati
      * @throws SecurityException se l'identità è incompleta o l'attore non è un destinatario
      * @throws NullPointerException se i destinatari mancano per un attore con identità completa
-     * @see ComunicazioniApi#confermaRicezione
      */
     public static void verificaConfermaRicezione(IdentitaAutenticata attore, Set<UUID> destinatari) {
         richiedi(consente(PUO_CONFERMARE, attore, destinatari), "Conferma riservata ai destinatari");

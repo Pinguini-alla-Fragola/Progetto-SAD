@@ -3,9 +3,11 @@ package it.unina.picus.monitoraggio.interno.applicazione;
 import it.unina.picus.monitoraggio.api.DatiConteggiNonValidiException;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
 import it.unina.picus.monitoraggio.interno.dominio.ArchivioVersioniCategorie;
-import it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoConteggi;
+import it.unina.picus.monitoraggio.interno.dominio.BozzaCategorie;
+import it.unina.picus.monitoraggio.interno.dominio.BozzaCategorie.VoceRichiesta;
+import it.unina.picus.monitoraggio.interno.dominio.PeriodoRendicontazione;
+import it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoMonitoraggio;
 import it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio;
-import it.unina.picus.monitoraggio.interno.dominio.TracciatoSchedaOperatore;
 import it.unina.picus.monitoraggio.interno.dominio.VersioneCategorie;
 import it.unina.picus.monitoraggio.interno.dominio.VoceCategoriaVersione;
 import it.unina.picus.monitoraggio.interno.persistenza.ConfigurazioneMonitoraggioJpa;
@@ -18,13 +20,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.Instant;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
-import java.util.Optional;
-import java.util.Set;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -35,7 +34,14 @@ import java.util.UUID;
 @Profile("!skeleton")
 public class ConfigurazioneOptService {
 
-    public record StatoCorrezioniOpt(boolean correzioniAbilitate, Instant scadenzaCorrezioni) {}
+    /** Regole delle rettifiche con la revisione da rimandare al salvataggio. */
+    public record StatoCorrezioniOpt(boolean correzioniAbilitate, Instant scadenzaCorrezioni, long versioneRecord) {
+
+        static StatoCorrezioniOpt di(ConfigurazioneMonitoraggioJpa config) {
+            return new StatoCorrezioniOpt(config.isCorrezioniAbilitate(), config.getScadenzaCorrezioni(),
+                    config.getVersioneRecord());
+        }
+    }
 
     /** Associazioni pubblicate o storiche e periodi con invii per la vista Banco. */
     public record PianoCategorie(List<ArchivioVersioniCategorie.Assegnazione> assegnazioni,
@@ -48,53 +54,67 @@ public class ConfigurazioneOptService {
     public ConfigurazioneOptService(
         ConfigurazioneMonitoraggioRepository configRepo,
         ArchivioVersioniCategorie archivioVersioni,
-        Optional<Clock> clock) {
+        Clock clock) {
         this.configRepo = configRepo;
         this.archivioVersioni = archivioVersioni;
-        this.clock = clock.orElse(Clock.systemUTC());
+        this.clock = Objects.requireNonNull(clock, "clock");
     }
 
     @Transactional(readOnly = true)
     public StatoCorrezioniOpt leggiConfigurazioneCorrezioni(IdentitaAutenticata attore) {
-        RegoleAccessoConteggi.verificaBanco(attore);
-        ConfigurazioneMonitoraggioJpa config = configRepo.findById((short) 1).orElse(null);
-        if (config == null) {
-            return new StatoCorrezioniOpt(false, null);
-        }
-        return new StatoCorrezioniOpt(config.isCorrezioniAbilitate(), config.getScadenzaCorrezioni());
+        RegoleAccessoMonitoraggio.verificaGestioneConfigurazione(attore);
+        return StatoCorrezioniOpt.di(configRepo.unica());
     }
 
+    /**
+     * Aggiorna le regole delle rettifiche soltanto se la revisione attesa è quella salvata.
+     *
+     * @param versioneAttesa revisione letta dal client
+     * @throws IllegalStateException se nel frattempo le regole sono cambiate o se la revisione manca, come accade a una
+     *         pagina aperta prima che diventasse obbligatoria
+     * @throws DatiConteggiNonValidiException se la revisione è negativa
+     */
     @Transactional
     public StatoCorrezioniOpt aggiornaConfigurazioneCorrezioni(
         IdentitaAutenticata attore,
         boolean correzioniAbilitate,
-        Instant scadenzaCorrezioni) {
-        RegoleAccessoConteggi.verificaBanco(attore);
-        ConfigurazioneMonitoraggioJpa config = configRepo.findById((short) 1)
-            .orElseGet(() -> new ConfigurazioneMonitoraggioJpa((short) 1, false, null));
+        Instant scadenzaCorrezioni,
+        Long versioneAttesa) {
+        RegoleAccessoMonitoraggio.verificaGestioneConfigurazione(attore);
+        verificaRevisionePresente(versioneAttesa);
+        if (versioneAttesa < 0) {
+            throw new DatiConteggiNonValidiException("Revisione delle regole non valida.",
+                    Map.of("versioneRecord", "Indica una revisione non negativa."));
+        }
+        // Il blocco esclusivo fa attendere un salvataggio concorrente, che poi trova la revisione già cambiata.
+        ConfigurazioneMonitoraggioJpa config = configRepo.bloccaInScrittura()
+                .orElseThrow(ConfigurazioneMonitoraggioRepository::assente);
+        if (config.getVersioneRecord() != versioneAttesa) {
+            throw new IllegalStateException("Le regole sono cambiate. Ricaricale prima di salvarle.");
+        }
         config.aggiornaCorrezioni(correzioniAbilitate, scadenzaCorrezioni);
-        configRepo.save(config);
-        return new StatoCorrezioniOpt(config.isCorrezioniAbilitate(), config.getScadenzaCorrezioni());
+        configRepo.flush();
+        return StatoCorrezioniOpt.di(config);
     }
 
     /** {@return configurazioni dei trimestri e periodi già rendicontati per il tracciato richiesto} */
     @Transactional(readOnly = true)
     public PianoCategorie leggiPianoCategorie(IdentitaAutenticata attore, TracciatoMonitoraggio tracciato) {
-        RegoleAccessoConteggi.verificaBanco(attore);
+        RegoleAccessoMonitoraggio.verificaGestioneConfigurazione(attore);
         return new PianoCategorie(archivioVersioni.elencaAssegnazioni(tracciato),
                 archivioVersioni.elencaPeriodiRendicontati(tracciato));
     }
 
     @Transactional(readOnly = true)
     public List<VersioneCategorie> elencaVersioni(IdentitaAutenticata attore, TracciatoMonitoraggio tracciato) {
-        RegoleAccessoConteggi.verificaBanco(attore);
+        RegoleAccessoMonitoraggio.verificaGestioneConfigurazione(attore);
         return archivioVersioni.elencaVersioni(tracciato);
     }
 
     @Transactional(readOnly = true)
     public VersioneCategorie trovaVersione(IdentitaAutenticata attore, TracciatoMonitoraggio tracciato,
             UUID versioneId) {
-        RegoleAccessoConteggi.verificaBanco(attore);
+        RegoleAccessoMonitoraggio.verificaGestioneConfigurazione(attore);
         return archivioVersioni.trovaVersione(tracciato, versioneId)
                 .orElseThrow(() -> new NoSuchElementException("Versione categorie non trovata per il tracciato."));
     }
@@ -105,12 +125,11 @@ public class ConfigurazioneOptService {
         TracciatoMonitoraggio tracciato,
         String codiceVersione,
         String descrizione,
-        List<VoceCategoriaVersione> voci) {
-        RegoleAccessoConteggi.verificaBanco(attore);
-        String codice = codiceVersione == null || codiceVersione.isBlank()
-                ? "v-" + UUID.randomUUID()
-                : codiceVersione;
-        validaVersione(codice, descrizione, voci);
+        List<VoceRichiesta> richieste) {
+        RegoleAccessoMonitoraggio.verificaGestioneConfigurazione(attore);
+        List<VoceCategoriaVersione> voci = BozzaCategorie.voci(richieste);
+        String codice = BozzaCategorie.codiceVersione(codiceVersione);
+        BozzaCategorie.verificaNuovaVersione(codice, descrizione, voci);
         return archivioVersioni.creaBozza(tracciato, codice, descrizione, Instant.now(clock), voci);
     }
 
@@ -121,8 +140,9 @@ public class ConfigurazioneOptService {
         UUID versioneId,
         Long versioneAttesa,
         String descrizione,
-        List<VoceCategoriaVersione> voci) {
-        RegoleAccessoConteggi.verificaBanco(attore);
+        List<VoceRichiesta> richieste) {
+        RegoleAccessoMonitoraggio.verificaGestioneConfigurazione(attore);
+        List<VoceCategoriaVersione> voci = BozzaCategorie.voci(richieste);
         if (versioneId == null) {
             throw new DatiConteggiNonValidiException("Identificativo versione obbligatorio.", Map.of("versioneId", "Obbligatorio."));
         }
@@ -130,7 +150,7 @@ public class ConfigurazioneOptService {
             throw new DatiConteggiNonValidiException("Revisione della bozza obbligatoria.",
                     Map.of("versioneRecord", "Indica una revisione non negativa."));
         }
-        validaDescrizioneEVoci(descrizione, voci, new LinkedHashMap<>());
+        BozzaCategorie.verificaModifica(descrizione, voci);
         return archivioVersioni.aggiornaBozza(tracciato, versioneId, versioneAttesa, descrizione, voci);
     }
 
@@ -141,7 +161,7 @@ public class ConfigurazioneOptService {
         UUID versioneId,
         Trimestre trimestre,
         Long versioneAttesa) {
-        RegoleAccessoConteggi.verificaBanco(attore);
+        RegoleAccessoMonitoraggio.verificaGestioneConfigurazione(attore);
         if (versioneId == null) {
             throw new DatiConteggiNonValidiException("Identificativo versione obbligatorio.", Map.of("versioneId", "Obbligatorio."));
         }
@@ -150,46 +170,23 @@ public class ConfigurazioneOptService {
                 "Indica anno e trimestre di destinazione prima di pubblicare.",
                 Map.of("trimestre", "Anno e trimestre sono obbligatori."));
         }
-        ConteggiTrimestrali.validaPeriodo(trimestre, "anno", "trimestre");
-        if (versioneAttesa != null && versioneAttesa < 0) {
+        PeriodoRendicontazione.verifica(trimestre, "anno", "trimestre");
+        verificaRevisionePresente(versioneAttesa);
+        if (versioneAttesa < 0) {
             throw new DatiConteggiNonValidiException("Revisione della versione non valida.",
                     Map.of("versioneRecord", "Indica una revisione non negativa."));
         }
         return archivioVersioni.pubblicaPerTrimestre(tracciato, versioneId, trimestre, versioneAttesa, Instant.now(clock));
     }
 
-    private void validaVersione(String codiceVersione, String descrizione, List<VoceCategoriaVersione> voci) {
-        Map<String, String> errori = new LinkedHashMap<>();
-        if (!TracciatoSchedaOperatore.codiceCategoriaValido(codiceVersione)) {
-            errori.put("codiceVersione", "Codice versione non valido.");
-        }
-        validaDescrizioneEVoci(descrizione, voci, errori);
-    }
-
-    private void validaDescrizioneEVoci(
-        String descrizione,
-        List<VoceCategoriaVersione> voci,
-        Map<String, String> errori) {
-        if (descrizione == null || descrizione.trim().isEmpty() || descrizione.trim().length() > 255) {
-            errori.put("descrizione", "Descrizione della versione obbligatoria (max 255 caratteri).");
-        }
-        if (voci == null || voci.isEmpty()) {
-            errori.put("voci", "Inserisci almeno una categoria nel tracciato.");
-        } else {
-            Set<String> codici = new HashSet<>();
-            for (int i = 0; i < voci.size(); i++) {
-                VoceCategoriaVersione v = voci.get(i);
-                if (v == null) {
-                    errori.put("voci[" + i + "]", "Categoria non valida.");
-                    continue;
-                }
-                if (!codici.add(v.codice())) {
-                    errori.put("voci[" + i + "].codice", "Codice categoria duplicato nella stessa versione.");
-                }
-            }
-        }
-        if (!errori.isEmpty()) {
-            throw new DatiConteggiNonValidiException("Dati della versione categorie non validi.", errori);
+    /**
+     * Una richiesta senza revisione viene da una pagina aperta prima che la revisione diventasse obbligatoria: non è
+     * un dato da correggere ma una vista da ricaricare, quindi la risposta è un conflitto.
+     */
+    private static void verificaRevisionePresente(Long versioneAttesa) {
+        if (versioneAttesa == null) {
+            throw new IllegalStateException(
+                    "La pagina è stata aperta prima di un aggiornamento. Ricaricala e ripeti l'operazione.");
         }
     }
 }

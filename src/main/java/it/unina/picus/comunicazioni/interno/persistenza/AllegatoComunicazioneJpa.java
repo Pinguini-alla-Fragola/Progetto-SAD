@@ -21,17 +21,22 @@ public class AllegatoComunicazioneJpa {
     protected AllegatoComunicazioneJpa() {
     }
 
-    public AllegatoComunicazioneJpa(UUID id, UUID comunicazioneId, String nomeFile, String tipoMime, byte[] contenuto) {
+    /**
+     * L'entità tiene l'array ricevuto senza copiarlo: l'archivio le passa sempre una copia tutta sua.
+     */
+    AllegatoComunicazioneJpa(UUID id, UUID comunicazioneId, String nomeFile, String tipoMime, byte[] contenuto) {
         this.id = id;
         this.comunicazioneId = comunicazioneId;
         this.nomeFile = nomeFile;
         this.tipoMime = tipoMime;
         this.dimensioneByte = contenuto.length;
-        this.contenuto = contenuto.clone();
+        this.contenuto = contenuto;
     }
 
-    public UUID getComunicazioneId() { return comunicazioneId; }
-    public String getNomeFile() { return nomeFile; }
-    public String getTipoMime() { return tipoMime; }
-    public byte[] getContenuto() { return contenuto.clone(); }
+    UUID getComunicazioneId() { return comunicazioneId; }
+    String getNomeFile() { return nomeFile; }
+    String getTipoMime() { return tipoMime; }
+
+    /** Array gestito dall'entità, senza copia: chi lo legge ne fa una copia propria e non lo modifica. */
+    byte[] getContenuto() { return contenuto; }
 }

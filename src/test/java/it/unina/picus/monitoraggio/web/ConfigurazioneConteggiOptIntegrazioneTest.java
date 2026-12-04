@@ -629,7 +629,7 @@ class ConfigurazioneConteggiOptIntegrazioneTest {
 
         // la versione di TM-OPT-01 non si pubblica passando dal percorso dell'altro tracciato
         sessione(banco).post("/api/monitoraggio/tracciati/TM-OP-01/versioni/{id}/pubblica",
-                "{\"anno\": 2026, \"trimestre\": 2}", versione)
+                "{\"anno\": 2026, \"trimestre\": 2, \"versioneRecord\": 0}", versione)
             .andExpect(status().isNotFound());
         pubblica(versione, ANNO, 2).andExpect(status().isOk());
 
@@ -725,8 +725,11 @@ class ConfigurazioneConteggiOptIntegrazioneTest {
             Arguments.of("revisione come testo", "/versioni/" + esistente + "/pubblica",
                 "{\"anno\": 2026, \"trimestre\": 2, \"versioneRecord\": \"ultima\"}", 400),
             Arguments.of("versione che non è un UUID", "/versioni/abc/pubblica", "{\"anno\": 2026, \"trimestre\": 2}", 400),
+            // Una pagina aperta prima che la revisione fosse obbligatoria va ricaricata: è un conflitto, non un dato errato.
+            Arguments.of("revisione assente", "/versioni/" + esistente + "/pubblica",
+                "{\"anno\": 2026, \"trimestre\": 2}", 409),
             Arguments.of("versione inesistente", "/versioni/" + UUID.randomUUID() + "/pubblica",
-                "{\"anno\": 2026, \"trimestre\": 2}", 404));
+                "{\"anno\": 2026, \"trimestre\": 2, \"versioneRecord\": 0}", 404));
     }
 
     @ParameterizedTest(name = "{0} -> {3}")
@@ -840,7 +843,15 @@ class ConfigurazioneConteggiOptIntegrazioneTest {
     private ResultActions configuraCorrezioni(boolean abilitate, Instant termine) throws Exception {
         String scadenza = termine == null ? "null" : "\"" + termine + "\"";
         return sessione(banco).put(CONFIGURAZIONE,
-            "{\"correzioniAbilitate\": " + abilitate + ", \"scadenzaCorrezioni\": " + scadenza + "}");
+            "{\"correzioniAbilitate\": " + abilitate + ", \"scadenzaCorrezioni\": " + scadenza
+                + ", \"versioneRecord\": " + revisioneRegole() + "}");
+    }
+
+    /** Revisione delle regole delle correzioni, letta come la legge il Banco prima di salvarle. */
+    private long revisioneRegole() throws Exception {
+        String json = sessione(banco).get(CONFIGURAZIONE).andExpect(status().isOk())
+            .andReturn().getResponse().getContentAsString();
+        return ((Number) JsonPath.read(json, "$.versioneRecord")).longValue();
     }
 
     private Instant scadenzaLetta() throws Exception {
@@ -863,8 +874,7 @@ class ConfigurazioneConteggiOptIntegrazioneTest {
     }
 
     private ResultActions pubblica(UUID versione, int anno, int trimestre) throws Exception {
-        return sessione(banco).post(VERSIONI + "/{id}/pubblica",
-            "{\"anno\": " + anno + ", \"trimestre\": " + trimestre + "}", versione);
+        return pubblica(versione, anno, trimestre, revisione(versione));
     }
 
     /** Pubblicazione che dichiara la revisione controllata dal Banco. */

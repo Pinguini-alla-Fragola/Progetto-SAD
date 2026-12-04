@@ -26,7 +26,6 @@ import it.unina.picus.catalogo.api.GestioneOffertaOptApi;
 import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
 import it.unina.picus.catalogo.api.RicercaErogatoriApi;
 import it.unina.picus.comunicazioni.api.AvvisiOperativiApi;
-import it.unina.picus.comunicazioni.api.ComunicazioniApi;
 import it.unina.picus.monitoraggio.api.ConteggiOptApi;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.DatiSchedaOperatore;
@@ -222,15 +221,6 @@ public final class ScenarioAccessi {
      */
     public ConteggiOptApi conteggiOpt() {
         return capacita(Capacita.CONTEGGI_OPT, ConteggiOptApi.class);
-    }
-
-    /**
-     * Contratto del modulo Comunicazioni.
-     *
-     * @return implementazione, oppure caso sospeso
-     */
-    public ComunicazioniApi comunicazioni() {
-        return capacita(Capacita.COMUNICAZIONI, ComunicazioniApi.class);
     }
 
     /**

@@ -7,7 +7,9 @@ import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoDestinatari;
 import it.unina.picus.comunicazioni.interno.dominio.AllegatoRicevuto;
@@ -18,27 +20,33 @@ import it.unina.picus.comunicazioni.interno.dominio.Errori;
 import it.unina.picus.comunicazioni.interno.dominio.NuovaComunicazione;
 import it.unina.picus.comunicazioni.interno.dominio.NuovoAllegato;
 import it.unina.picus.comunicazioni.interno.dominio.PlateaDestinatari;
+import it.unina.picus.comunicazioni.interno.dominio.RegolaAllegati;
 import it.unina.picus.comunicazioni.interno.dominio.RegoleAccessoComunicazione;
 import it.unina.picus.comunicazioni.interno.dominio.TipoAllegato;
 import it.unina.picus.comunicazioni.interno.dominio.ValidatoreComunicazione;
 import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
 
-/** Coordina i passi dell'invio: permesso, pulizia dei dati, controlli, scelta dei destinatari e registrazione. */
+/**
+ * Coordina i passi dell'invio: permesso, pulizia dei dati, controlli, scelta dei destinatari e registrazione.
+ * I controlli sugli allegati, che aprono PDF e immagini, avvengono prima della transazione: la connessione al
+ * database serve solo per cercare i destinatari e registrare la comunicazione.
+ */
 @Service
-@Transactional
 class ServizioInvioComunicazioni implements InvioComunicazioni {
 
     private final ValidatoreComunicazione validatore;
     private final DestinatariComunicazione destinatari;
     private final ArchivioComunicazioni archivio;
     private final Clock clock;
+    private final TransactionTemplate scrittura;
 
     ServizioInvioComunicazioni(ValidatoreComunicazione validatore, DestinatariComunicazione destinatari,
-            ArchivioComunicazioni archivio, Clock clock) {
+            ArchivioComunicazioni archivio, Clock clock, PlatformTransactionManager transazioni) {
         this.validatore = validatore;
         this.destinatari = destinatari;
         this.archivio = archivio;
         this.clock = clock;
+        this.scrittura = new TransactionTemplate(transazioni);
     }
 
     @Override
@@ -47,12 +55,21 @@ class ServizioInvioComunicazioni implements InvioComunicazioni {
         BozzaComunicazione bozza = NormalizzatoreComunicazione.normalizza(comando);
         Errori errori = validatore.verifica(bozza);
         // I destinatari si cercano solo se i campi sono già corretti: con un tipo sconosciuto non c'è chi cercare.
-        Set<UUID> account = errori.vuoto() ? destinatari.risolvi(bozza, errori) : Set.of();
+        if (!errori.vuoto()) {
+            throw new DatiComunicazioneNonValidiException(errori.perCampo());
+        }
+        List<NuovoAllegato> allegati = allegati(bozza);
+        return scrittura.execute(stato -> registra(attore, bozza, allegati, errori));
+    }
+
+    private ComunicazioneInviata registra(IdentitaAutenticata attore, BozzaComunicazione bozza,
+            List<NuovoAllegato> allegati, Errori errori) {
+        Set<UUID> account = destinatari.risolvi(bozza, errori);
         if (!errori.vuoto()) {
             throw new DatiComunicazioneNonValidiException(errori.perCampo());
         }
         NuovaComunicazione comunicazione = new NuovaComunicazione(UUID.randomUUID(), attore.accountId(),
-                bozza.titolo(), bozza.contenuto(), bozza.tipo(), clock.instant(), account, allegati(bozza), bozza.genere());
+                bozza.titolo(), bozza.contenuto(), bozza.tipo(), clock.instant(), account, allegati, bozza.genere());
         archivio.registra(comunicazione);
         return new ComunicazioneInviata(comunicazione.id(), comunicazione.titolo(), comunicazione.inviataIl(),
                 comunicazione.tipo(), comunicazione.destinatari().size());
@@ -77,8 +94,8 @@ class ServizioInvioComunicazioni implements InvioComunicazioni {
     }
 
     private static NuovoAllegato nuovoAllegato(AllegatoRicevuto allegato) {
-        byte[] contenuto = allegato.contenuto();
-        TipoAllegato tipo = TipoAllegato.riconosci(contenuto).orElseThrow();
-        return new NuovoAllegato(UUID.randomUUID(), allegato.nomeFile(), tipo, contenuto);
+        TipoAllegato tipo = RegolaAllegati.tipoAmmesso(allegato)
+                .orElseThrow(() -> new IllegalStateException("Allegato non verificato"));
+        return NuovoAllegato.da(UUID.randomUUID(), allegato, tipo);
     }
 }
