@@ -37,6 +37,7 @@ import java.util.Set;
 import it.unina.picus.richieste.api.ConflittoRichiestaException;
 import it.unina.picus.richieste.api.RisorsaRichiesteNonTrovataException;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * Casi d'uso della #48, senza comandi di transizione appartenenti al coordinamento: invio idempotente,
@@ -225,9 +226,13 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
         return proiezioni.dettagli(attore, consultabili, esiti(consultabili));
     }
 
-    /** Legge dallo storico l'istante dell'esito, solo per le pratiche che ne hanno uno. */
+    /**
+     * Legge dallo storico l'istante dell'esito, solo per le pratiche che ne hanno uno, legato allo
+     * stato appena letto: un cambio concorrente non mescola lo stato di prima con l'istante di dopo.
+     */
     private Map<UUID, Instant> esiti(List<RichiestaDiMisura> richieste) {
-        var concluse = richieste.stream().filter(r -> r.statoPratica().esito()).map(RichiestaDiMisura::id).toList();
-        return concluse.isEmpty() ? Map.of() : repository.entrateNelloStatoAttuale(concluse);
+        Map<UUID, StatoRichiesta> concluse = richieste.stream().filter(r -> r.statoPratica().esito())
+                .collect(Collectors.toMap(RichiestaDiMisura::id, RichiestaDiMisura::stato));
+        return concluse.isEmpty() ? Map.of() : repository.entrateNegliStati(concluse);
     }
 }

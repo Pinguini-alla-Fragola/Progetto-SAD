@@ -134,20 +134,22 @@ public class RichiestaRepositoryJpa implements RichiestaRepository {
     }
 
     @Override
-    public Map<UUID, Instant> entrateNelloStatoAttuale(Collection<UUID> ids) {
-        if (ids.isEmpty()) {
+    public Map<UUID, Instant> entrateNegliStati(Map<UUID, StatoRichiesta> statiLetti) {
+        if (statiLetti.isEmpty()) {
             return Map.of();
         }
+        // Lo stato viene da chi ha letto la pratica, non dalla riga attuale: una transizione
+        // registrata nel frattempo non può dare a quello stato l'istante di un altro.
         var righe = entityManager.createQuery("""
-                select t.richiestaId, max(t.avvenutaIl) from TransizioneRichiestaJpa t
-                join RichiestaJpa r on r.id = t.richiestaId and r.stato = t.statoA
+                select t.richiestaId, t.statoA, max(t.avvenutaIl) from TransizioneRichiestaJpa t
                 where t.richiestaId in :ids
-                group by t.richiestaId
+                group by t.richiestaId, t.statoA
                 """, Object[].class)
-                .setParameter("ids", Set.copyOf(ids))
+                .setParameter("ids", Set.copyOf(statiLetti.keySet()))
                 .getResultList();
         Map<UUID, Instant> risultato = new HashMap<>();
-        righe.forEach(r -> risultato.put((UUID) r[0], (Instant) r[1]));
+        righe.stream().filter(r -> r[1] == statiLetti.get((UUID) r[0]))
+                .forEach(r -> risultato.put((UUID) r[0], (Instant) r[2]));
         return Map.copyOf(risultato);
     }
 

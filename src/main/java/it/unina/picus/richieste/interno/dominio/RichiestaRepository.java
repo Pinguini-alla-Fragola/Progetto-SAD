@@ -52,13 +52,15 @@ public interface RichiestaRepository {
     boolean aggiorna(StatoRichiesta statoAtteso, RichiestaDiMisura richiesta, OrigineTransizione origine);
 
     /**
-     * Legge dallo storico quando le pratiche indicate sono entrate nel loro stato attuale.
+     * Legge dallo storico quando le pratiche indicate sono entrate nello stato letto dal chiamante.
+     * Lo stato va passato insieme all'identificativo: se nel frattempo la pratica è cambiata,
+     * l'istante resta quello dello stato letto.
      *
-     * @param ids pratiche da consultare
-     * @return istante dell'ultima transizione verso lo stato attuale; mancano le pratiche
-     *         sconosciute e quelle il cui stato è precedente allo storico
+     * @param statiLetti stato letto di ciascuna pratica
+     * @return istante dell'ultima transizione verso lo stato letto; mancano le pratiche sconosciute
+     *         e quelle il cui stato è precedente allo storico
      */
-    Map<UUID, Instant> entrateNelloStatoAttuale(Collection<UUID> ids);
+    Map<UUID, Instant> entrateNegliStati(Map<UUID, StatoRichiesta> statiLetti);
 
     /** Conta gli appuntamenti confermati futuri per erogatore con una query aggregata. */
     Map<UUID, Integer> carichiConfermati(Instant da);
