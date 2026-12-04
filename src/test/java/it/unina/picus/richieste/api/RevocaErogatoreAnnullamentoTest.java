@@ -22,7 +22,7 @@ import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
 
 /**
  * #67: la revoca dell'erogatore annulla le sue pratiche In programmazione e Confermate (BUG-001); la
- * conferma dell'accordo ricontrolla l'erogatore assegnato (BUG-002).
+ * conferma dell'accordo ricontrolla che l'erogatore assegnato non sia stato revocato (BUG-002).
  */
 @DisplayName("#67 · Revoca dell'erogatore e conferma dell'accordo")
 class RevocaErogatoreAnnullamentoTest extends BlackBoxPostgresTest {
@@ -68,14 +68,18 @@ class RevocaErogatoreAnnullamentoTest extends BlackBoxPostgresTest {
     }
 
     @Test
-    @DisplayName("la conferma rifiuta una OPT che ha ritirato l'offerta dopo l'assegnazione")
-    void confermaRifiutaOffertaRitirata() {
+    @DisplayName("il ritiro dell'offerta dopo l'assegnazione non blocca la conferma, rimandata a Q-20")
+    void confermaDopoRitiroOfferta() {
         Account titolare = scenario.optRichiedente();
         Account erogatore = scenario.erogatore(TipoErogatore.OPT);
         UUID id = scenario.richiestaInProgrammazione(titolare, erogatore);
         scenario.offertaOpt().ritiraOffertaOpt(erogatore.identita(), scenario.misura());
 
-        assertConfermaRifiutataSenzaModifiche(id);
+        var confermata = scenario.coordinamento()
+                .confermaAccordo(scenario.banco().identita(), id, ScenarioAccessi.ACCORDO);
+
+        assertEquals(StatoRichiesta.CONFERMATA, confermata.richiesta().stato());
+        assertEquals(erogatore.id(), confermata.erogatoreAssegnatoId());
     }
 
     private void revoca(TipoErogatore tipo, Account erogatore) {

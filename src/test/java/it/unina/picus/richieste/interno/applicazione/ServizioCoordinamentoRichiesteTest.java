@@ -42,7 +42,9 @@ import it.unina.picus.catalogo.api.RicercaErogatoriApi;
 import it.unina.picus.comunicazioni.api.AvvisiOperativiApi;
 import it.unina.picus.richieste.api.ConflittoRichiestaException;
 import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
+import it.unina.picus.richieste.api.RichiesteApi.AccordoInPresenza;
 import it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita;
+import it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo;
 import it.unina.picus.richieste.api.RichiesteApi.EsitoContatto;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario;
@@ -51,6 +53,7 @@ import it.unina.picus.richieste.interno.dominio.ContattiRepository;
 import it.unina.picus.richieste.interno.dominio.RichiestaDiMisura;
 import it.unina.picus.richieste.interno.dominio.RichiestaRepository;
 import it.unina.picus.shared.AccessoNegatoException;
+import it.unina.picus.utenze.api.UtenzeApi;
 import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
 import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
@@ -80,6 +83,8 @@ class ServizioCoordinamentoRichiesteTest {
     private ConsultazioneCatalogoApi misure;
     @Mock
     private AvvisiOperativiApi avvisi;
+    @Mock
+    private UtenzeApi utenze;
 
     private final IdentitaAutenticata banco = new IdentitaAutenticata(UUID.randomUUID(), RuoloUtente.BANCO);
     private final UUID richiestaId = UUID.randomUUID();
@@ -90,7 +95,7 @@ class ServizioCoordinamentoRichiesteTest {
 
     @BeforeEach
     void crea() {
-        servizio = new ServizioCoordinamentoRichieste(richieste, contatti, catalogo, misure, avvisi,
+        servizio = new ServizioCoordinamentoRichieste(richieste, contatti, catalogo, misure, avvisi, utenze,
                 Clock.fixed(ORA, ZoneOffset.UTC));
     }
 
@@ -118,7 +123,7 @@ class ServizioCoordinamentoRichiesteTest {
         assertThatThrownBy(() -> servizio.consultaContattoBanco(attore, richiestaId, contatto))
                 .isInstanceOf(AccessoNegatoException.class);
 
-        verifyNoInteractions(richieste, contatti, catalogo, misure, avvisi);
+        verifyNoInteractions(richieste, contatti, catalogo, misure, avvisi, utenze);
     }
 
     @Nested
@@ -451,6 +456,45 @@ class ServizioCoordinamentoRichiesteTest {
             when(richieste.cercaPerAggiornamento(richiestaId))
                     .thenReturn(Optional.of(richiesta(StatoRichiesta.PRESA_IN_CARICO)));
             when(contatti.cerca(contatto.id())).thenReturn(Optional.of(contatto));
+        }
+    }
+
+    @Nested
+    @DisplayName("Conferma dell'accordo")
+    class Conferma {
+
+        private final DettagliAccordo accordo = new AccordoInPresenza(Instant.parse("2026-12-01T09:30:00Z"),
+                "Sede sintetica, Napoli", "Nome", "Referente", "0810000000");
+
+        @Test
+        @DisplayName("Ricontrolla solo la revoca dell'erogatore, non le regole di una nuova assegnazione")
+        void soloRevocaRicontrollata() {
+            when(richieste.cercaPerAggiornamento(richiestaId)).thenReturn(Optional.of(inProgrammazione()));
+            when(utenze.bloccaAccountAttivo(locale)).thenReturn(true);
+            when(richieste.aggiorna(eq(StatoRichiesta.IN_PROGRAMMAZIONE), any())).thenReturn(true);
+            when(misure.cercaMisura(MISURA)).thenReturn(Optional.of(misura()));
+
+            var dettaglio = servizio.confermaAccordo(banco, richiestaId, accordo);
+
+            assertThat(dettaglio.richiesta().stato()).isEqualTo(StatoRichiesta.CONFERMATA);
+            verify(catalogo, never()).bloccaCompatibilita(anyLong(), any(), any(), any());
+        }
+
+        @Test
+        @DisplayName("Un erogatore revocato dopo l'assegnazione impedisce la conferma")
+        void erogatoreRevocato() {
+            when(richieste.cercaPerAggiornamento(richiestaId)).thenReturn(Optional.of(inProgrammazione()));
+            when(utenze.bloccaAccountAttivo(locale)).thenReturn(false);
+
+            assertThatThrownBy(() -> servizio.confermaAccordo(banco, richiestaId, accordo))
+                    .isInstanceOf(ConflittoRichiestaException.class);
+            verify(richieste, never()).aggiorna(any(), any());
+        }
+
+        private RichiestaDiMisura inProgrammazione() {
+            return new RichiestaDiMisura(richiestaId, titolare, MISURA, TipoDestinatario.PERSONA, COMUNE,
+                    null, Instant.parse("2026-11-01T09:00:00Z"), StatoRichiesta.IN_PROGRAMMAZIONE, locale, null, null,
+                    AmbitoErogazione.STESSO_COMUNE);
         }
     }
 
