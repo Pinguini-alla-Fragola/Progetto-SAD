@@ -65,7 +65,11 @@ class Elemento {
     invia() { return this.eventi.submit({ preventDefault() {} }); }
 }
 
-async function schermata(t, area, rispostaConteggi, rispostaTotali = () => Response.json([])) {
+/**
+ * Monta la vista con il server simulato. rispostaConteggi risponde alle letture dei conteggi; per il Banco le righe
+ * ricevute finiscono nel riepilogo insieme ai totali che totaliDi ricava da quelle righe e dall'URL della richiesta.
+ */
+async function schermata(t, area, rispostaConteggi, totaliDi = () => []) {
     const nodi = new Map();
     const nodo = id => {
         if (!nodi.has(id)) nodi.set(id, new Elemento());
@@ -95,7 +99,7 @@ async function schermata(t, area, rispostaConteggi, rispostaTotali = () => Respo
         Object.defineProperty(globalThis, nome, { value: valore, configurable: true });
         t.after(() => prima ? Object.defineProperty(globalThis, nome, prima) : delete globalThis[nome]);
     }
-    t.mock.method(globalThis, 'fetch', (url, opzioni) => {
+    t.mock.method(globalThis, 'fetch', async (url, opzioni) => {
         if (url.startsWith('/api/monitoraggio/categorie')) {
             return Response.json([
                 { codice: 'MINORI', descrizione: 'Minori' },
@@ -108,8 +112,14 @@ async function schermata(t, area, rispostaConteggi, rispostaTotali = () => Respo
         }
         if (url === '/api/utenze/rubrica?ruolo=OPT') return Response.json([]);
         if (url === '/api/auth/csrf') return Response.json({ headerName: 'X-CSRF-TOKEN', token: 'prova' });
-        if (url.startsWith('/api/monitoraggio/conteggi-opt/totali')) return rispostaTotali(new URL(url, 'http://picus.test'));
-        return rispostaConteggi(new URL(url, 'http://picus.test'), opzioni);
+        const indirizzo = new URL(url, 'http://picus.test');
+        if (indirizzo.pathname === '/api/monitoraggio/conteggi-opt/riepilogo') {
+            const risposta = await rispostaConteggi(indirizzo, opzioni);
+            if (!risposta.ok) return risposta;
+            const righe = await risposta.json();
+            return Response.json({ righe, totali: totaliDi(righe, indirizzo) });
+        }
+        return rispostaConteggi(indirizzo, opzioni);
     });
 
     await initConteggiOpt(area);
@@ -285,21 +295,22 @@ test('i totali delle OPT arrivano dal server per misura e voce e il browser li m
         { misuraId: 2, voce: 'MINORI', valore: 40 }
     ];
     const misureLette = [];
-    const richiesteTotali = [];
+    const letture = [];
     const ui = await schermata(t, 'banco', url => {
-        if (url.pathname !== '/api/catalogo/misure') return Response.json(dati);
+        if (url.pathname !== '/api/catalogo/misure') {
+            letture.push(url.pathname + url.search);
+            return Response.json(dati);
+        }
         misureLette.push(url.searchParams.get('ids'));
         return Response.json([]);
-    }, url => {
-        richiesteTotali.push(url.search);
-        return Response.json(totali);
-    });
+    }, () => totali);
     await ui.filtro.invia();
     await new Promise(r => setImmediate(r));
 
     assert.equal(ui.esito.textContent, '');
     assert.deepEqual(misureLette, ['2'], 'la misura sconosciuta si legge in una sola richiesta in blocco');
-    assert.deepEqual(richiesteTotali, ['?anno=2025&trimestre=1'], 'stesso periodo della consultazione, per tutte le OPT');
+    assert.deepEqual(letture, ['/api/monitoraggio/conteggi-opt/riepilogo?anno=2025&trimestre=1'],
+        'righe e totali di tutte le OPT arrivano con una sola richiesta, per il periodo della consultazione');
     assert.equal(ui.totali.hidden, false);
     const gruppi = ui.totali.querySelectorAll('.totali-misura').map(gruppo =>
         gruppo.children.map(tr => tr.children.map(cella => cella.textContent)));
@@ -317,15 +328,18 @@ test('i totali delle OPT arrivano dal server per misura e voce e il browser li m
     assert.match(ui.totali.textContent, /Nessun conteggio registrato/);
 });
 
-test('se i totali non si leggono, i conteggi per organizzazione restano visibili', async t => {
-    const ui = await schermata(t, 'banco', () => conteggio(3),
-        () => Response.json({ codice: 'ERRORE_INTERNO', messaggio: 'Totali non disponibili.' }, { status: 500 }));
+test('se il riepilogo non si legge, il Banco non vede né righe né totali parziali e può riprovare', async t => {
+    const letture = [];
+    const ui = await schermata(t, 'banco', url => {
+        letture.push(url.pathname);
+        return Response.json({ codice: 'ERRORE_INTERNO', messaggio: 'Riepilogo non disponibile.' }, { status: 500 });
+    });
     await ui.filtro.invia();
     await new Promise(r => setImmediate(r));
 
-    assert.equal(ui.esito.textContent, '');
-    assert.equal(ui.lista.hidden, false);
-    assert.equal(ui.totali.hidden, false);
-    assert.match(ui.totali.textContent, /totali/i);
-    assert.equal(ui.totali.querySelectorAll('.totali-misura').length, 0);
+    assert.deepEqual(letture, ['/api/monitoraggio/conteggi-opt/riepilogo']);
+    assert.equal(ui.esito.textContent, 'Riepilogo non disponibile.');
+    assert.equal(ui.riprova.hidden, false);
+    assert.equal(ui.lista.hidden, true);
+    assert.equal(ui.totali.hidden, true);
 });

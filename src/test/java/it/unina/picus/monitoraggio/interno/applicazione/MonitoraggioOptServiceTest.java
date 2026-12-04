@@ -13,8 +13,10 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
+import java.math.BigInteger;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -38,6 +40,8 @@ import it.unina.picus.monitoraggio.api.MonitoraggioApi.ConteggioOpt;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.VoceMisura;
 import it.unina.picus.monitoraggio.api.ConteggiOptApi.CategoriaVoce;
+import it.unina.picus.monitoraggio.interno.applicazione.ConsultazioneConteggiOpt.ConteggioEsatto;
+import it.unina.picus.monitoraggio.interno.applicazione.ConsultazioneConteggiOpt.TotaleEsatto;
 import it.unina.picus.monitoraggio.interno.dominio.ConfigurazioneTrimestre;
 import it.unina.picus.monitoraggio.interno.dominio.StatoVersioneCategorie;
 import it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio;
@@ -181,6 +185,42 @@ class MonitoraggioOptServiceTest {
                 opt, optId, new Trimestre(2026, 1), new Trimestre(2026, 2));
 
         assertEquals(List.of(new ConteggioOpt(optId, new VoceMisura(10L, "PERSONE_RAGGIUNTE", 50L))), risultato);
+    }
+
+    @Test
+    @DisplayName("Il riepilogo del Banco ricava righe e totali da un'unica lettura dei conteggi")
+    void riepilogoDaUnaSolaLettura() {
+        IdentitaAutenticata banco = mockIdentita(UUID.randomUUID(), RuoloUtente.BANCO);
+        UUID optA = UUID.randomUUID();
+        UUID optB = UUID.randomUUID();
+        when(conteggiRepo.cercaNelPeriodo(null, 2026, 1, 2026, 2)).thenReturn(List.of(
+                new ConteggioOptJpa(UUID.randomUUID(), optA, 2026, 1, 10L, "MINORI", Long.MAX_VALUE, now),
+                new ConteggioOptJpa(UUID.randomUUID(), optA, 2026, 1, 10L, "ANZIANI", 0L, now),
+                new ConteggioOptJpa(UUID.randomUUID(), optB, 2026, 2, 10L, "MINORI", 2L, now)));
+
+        var riepilogo = service.consultaRiepilogoEsatto(banco, new Trimestre(2026, 1), new Trimestre(2026, 2));
+
+        verify(conteggiRepo).cercaNelPeriodo(null, 2026, 1, 2026, 2);
+        verifyNoMoreInteractions(conteggiRepo);
+        assertEquals(List.of(
+                new ConteggioEsatto(optA, 10L, "MINORI", BigInteger.valueOf(Long.MAX_VALUE)),
+                new ConteggioEsatto(optA, 10L, "ANZIANI", BigInteger.ZERO),
+                new ConteggioEsatto(optB, 10L, "MINORI", BigInteger.TWO)), riepilogo.righe());
+        assertEquals(List.of(
+                new TotaleEsatto(10L, "MINORI", BigInteger.valueOf(Long.MAX_VALUE).add(BigInteger.TWO)),
+                new TotaleEsatto(10L, "ANZIANI", BigInteger.ZERO)), riepilogo.totali(),
+                "lo zero dichiarato ha un totale, le voci mai dichiarate no");
+    }
+
+    @Test
+    @DisplayName("Il riepilogo di tutte le OPT è riservato al Banco e un rifiuto non legge i conteggi")
+    void riepilogoSoloBanco() {
+        Trimestre q1 = new Trimestre(2026, 1);
+        for (RuoloUtente ruolo : List.of(RuoloUtente.OPT, RuoloUtente.OPERATORE)) {
+            IdentitaAutenticata attore = mockIdentita(UUID.randomUUID(), ruolo);
+            assertThrows(SecurityException.class, () -> service.consultaRiepilogoEsatto(attore, q1, q1));
+        }
+        verifyNoInteractions(conteggiRepo);
     }
 
     @Test
