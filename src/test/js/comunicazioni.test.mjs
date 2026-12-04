@@ -346,11 +346,10 @@ function simulaServer(t) {
     return chiamate;
 }
 
-let istanza = 0;
-
-/** Importa un'istanza nuova del modulo, che si avvia sul DOM finto appena preparato. */
+/** Avvia il modulo sul DOM finto appena preparato, come fa la dashboard. */
 async function avvia() {
-    await import(MODULO.href + '?caso=' + (++istanza));
+    const { avviaComunicazioni } = await import(MODULO.href);
+    avviaComunicazioni();
 }
 
 /** Attende i passi asincroni del modulo (fetch simulate, aggiornamento del gruppo, invio). */

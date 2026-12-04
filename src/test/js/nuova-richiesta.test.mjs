@@ -24,7 +24,8 @@ async function pagina(t, storage, fetch, utente = 'opt-a', token = 'csrf-' + ute
         Object.defineProperty(globalThis, nome, { value, configurable: true, writable: true });
         t.after(() => originali[nome] ? Object.defineProperty(globalThis, nome, originali[nome]) : delete globalThis[nome]);
     }
-    await import('../../main/resources/static/js/nuova-richiesta.js?test=' + crypto.randomUUID());
+    const { avviaNuovaRichiesta } = await import('../../main/resources/static/js/nuova-richiesta.js?test=' + crypto.randomUUID());
+    avviaNuovaRichiesta();
     return { nodo, form, invia: () => form.eventi.submit({ preventDefault() {} }), nuovo: () => nodo('nuovo-invio').eventi.click() };
 }
 
