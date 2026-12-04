@@ -43,6 +43,11 @@ spring:
             enable: true
 
 server:
+  # Dietro un reverse proxy impostare PICUS_FORWARD_HEADERS=native: Tomcat ricava indirizzo del client e HTTPS da
+  # X-Forwarded-For e X-Forwarded-Proto, ma solo se la connessione arriva da un proxy fidato
+  # (server.tomcat.remoteip.internal-proxies; il valore predefinito comprende loopback e reti private).
+  # Senza proxy resta "none", così un client non può dichiarare un indirizzo diverso dal proprio.
+  forward-headers-strategy: "${PICUS_FORWARD_HEADERS:none}"
   compression:
     enabled: true
     min-response-size: 1KB

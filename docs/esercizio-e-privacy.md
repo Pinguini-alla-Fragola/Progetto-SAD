@@ -49,9 +49,25 @@ I limitatori tengono lo stato in memoria, adatto a una sola istanza.
 | Verifica del link di attivazione | indirizzo IP | 30 ogni 5 minuti | `picus.utenze.attivazione.link.max-richieste` |
 | Caricamento della foto dell'OPT | account | 10 ogni 5 minuti | `picus.utenze.foto.max-richieste` |
 
-Il limite per IP usa l'indirizzo del client visto dall'applicazione. Dietro un
-reverse proxy fidato impostare `server.forward-headers-strategy=native` (o
-`framework`). Altrimenti tutte le richieste risultano dallo stesso indirizzo.
+Il limite per IP usa l'indirizzo del client visto dall'applicazione.
+
+## Reverse proxy
+
+Dietro un reverse proxy impostare `PICUS_FORWARD_HEADERS=native`. Tomcat
+ricava l'indirizzo del client da `X-Forwarded-For` e il protocollo da
+`X-Forwarded-Proto`: così i limiti per IP distinguono i client e, con HTTPS
+sul proxy, l'applicazione invia l'header HSTS. Senza questa impostazione
+tutte le richieste risultano dall'indirizzo del proxy e un solo client può
+esaurire il limite per tutti.
+
+Tomcat accetta quegli header solo dai proxy fidati, indicati dall'espressione
+regolare `server.tomcat.remoteip.internal-proxies` (variabile
+`SERVER_TOMCAT_REMOTEIP_INTERNAL_PROXIES`). Il valore predefinito comprende il
+loopback e le reti private, quindi anche la rete di Docker. Se l'applicazione
+è raggiungibile da altri host di una rete privata, restringere l'espressione
+all'indirizzo del proxy. Il proxy deve sovrascrivere `X-Forwarded-For` o
+aggiungere in coda l'indirizzo del client. Senza proxy il valore resta `none`
+e un client non può dichiarare un indirizzo diverso dal proprio.
 
 ## Sessioni dopo il cambio della password
 
