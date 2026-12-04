@@ -7,6 +7,7 @@ import it.unina.picus.monitoraggio.interno.dominio.ConfigurazioneTrimestre;
 import it.unina.picus.monitoraggio.interno.dominio.StatoVersioneCategorie;
 import it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio;
 import it.unina.picus.monitoraggio.interno.dominio.VersioneCategorie;
+import it.unina.picus.monitoraggio.interno.dominio.VersioniProvvisorie;
 import jakarta.persistence.EntityManager;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Repository;
@@ -18,7 +19,10 @@ import java.util.UUID;
 /** Configurazione delle categorie applicabile a un trimestre, per le schede (TM-OP-01) e i conteggi (TM-OPT-01). */
 @Repository
 @Profile("!skeleton")
-class ConfigurazioniTrimestreJpa implements CategorieSchedeRendicontabili, CategorieOptRendicontabili {
+class ConfigurazioniTrimestreJpa
+        implements CategorieSchedeRendicontabili, CategorieOptRendicontabili, VersioniProvvisorie {
+
+    private static final String CODICE_VERSIONE_PROVVISORIA = "v0.1";
 
     private final EntityManager entita;
     private final ConfigurazioneMonitoraggioRepository configurazioni;
@@ -46,6 +50,24 @@ class ConfigurazioniTrimestreJpa implements CategorieSchedeRendicontabili, Categ
     @Transactional(readOnly = true)
     public ConfigurazioneTrimestre configurazionePer(Trimestre trimestre) {
         return configurazionePer(TracciatoMonitoraggio.TM_OP_01, trimestre);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public VersioneCategorie versioneProvvisoria(TracciatoMonitoraggio tracciato) {
+        return entita.createQuery("""
+                select distinct v from VersioneCategorieJpa v
+                left join fetch v.voci
+                where v.tracciato = :tracciato and v.stato = :legacy and v.codiceVersione = :codice
+                """, VersioneCategorieJpa.class)
+            .setParameter("tracciato", tracciato.codice())
+            .setParameter("legacy", StatoVersioneCategorie.LEGACY)
+            .setParameter("codice", CODICE_VERSIONE_PROVVISORIA)
+            .getResultStream()
+            .findFirst()
+            .map(VersioneCategorieJpa::aDominio)
+            .orElseThrow(() -> new IllegalStateException(
+                    "Versione provvisoria " + CODICE_VERSIONE_PROVVISORIA + " assente per " + tracciato.codice()));
     }
 
     private ConfigurazioneTrimestre configurazionePer(TracciatoMonitoraggio tracciato, Trimestre trimestre) {

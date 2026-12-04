@@ -10,7 +10,9 @@ import it.unina.picus.monitoraggio.interno.dominio.ConfigurazioneTrimestreAssent
 import it.unina.picus.monitoraggio.interno.dominio.DatiSchedaNonValidiException;
 import it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoScheda;
 import it.unina.picus.monitoraggio.interno.dominio.StatoVersioneCategorie;
+import it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio;
 import it.unina.picus.monitoraggio.interno.dominio.TracciatoSchedaOperatore;
+import it.unina.picus.monitoraggio.interno.dominio.VersioniProvvisorie;
 import it.unina.picus.monitoraggio.interno.dominio.VoceCategoriaVersione;
 import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
 import org.springframework.context.annotation.Profile;
@@ -26,7 +28,6 @@ import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Set;
 import java.util.UUID;
-import java.util.stream.IntStream;
 
 /** Coordina l'invio, la consultazione e il riepilogo delle schede personali. */
 @Service
@@ -38,6 +39,7 @@ public class ServizioSchedeOperatore implements MonitoraggioApi {
 
     private final ArchivioSchedeOperatore archivio;
     private final CategorieSchedeRendicontabili categorie;
+    private final VersioniProvvisorie provvisorie;
     private final ServizioRiepilogoSchede riepilogo;
     private final ConteggiOptApi conteggiOpt;
     private final Clock orologio;
@@ -48,6 +50,7 @@ public class ServizioSchedeOperatore implements MonitoraggioApi {
      * @param archivio persistenza delle schede personali
      * @param archivioRendicontabile sorgente delle schede accettate per il riepilogo
      * @param categorie fonte delle configurazioni per trimestre di TM-OP-01
+     * @param provvisorie fonte delle voci del regime transitorio {@code v0.1}
      * @param conteggiOpt servizio dei conteggi trimestrali delle OPT
      * @param orologio sorgente dell'istante di invio
      */
@@ -55,10 +58,12 @@ public class ServizioSchedeOperatore implements MonitoraggioApi {
             ArchivioSchedeOperatore archivio,
             ArchivioSchedeRendicontabili archivioRendicontabile,
             CategorieSchedeRendicontabili categorie,
+            VersioniProvvisorie provvisorie,
             ConteggiOptApi conteggiOpt,
             Clock orologio) {
         this.archivio = archivio;
         this.categorie = categorie;
+        this.provvisorie = provvisorie;
         this.riepilogo = new ServizioRiepilogoSchede(archivioRendicontabile, categorie);
         this.conteggiOpt = conteggiOpt;
         this.orologio = orologio;
@@ -98,12 +103,10 @@ public class ServizioSchedeOperatore implements MonitoraggioApi {
                     p.versione().codiceVersione(),
                     StatoVersioneCategorie.PUBBLICATA,
                     p.versione().voci());
-            // La versione storica assegnata dalla migrazione non ha voci: chi non ha ancora rendicontato
-            // il trimestre compila le stesse categorie provvisorie del regime v0.1.
             case ConfigurazioneTrimestre.LegacyProvvisoria l -> new ConfigurazioneModulo(
                     l.versione().codiceVersione(),
                     StatoVersioneCategorie.LEGACY,
-                    l.versione().voci().isEmpty() ? vociProvvisorie() : l.versione().voci());
+                    l.versione().voci());
             case ConfigurazioneTrimestre.NonConfigurata n -> {
                 if (n.transitorioSenzaPubblicazioni()) {
                     yield new ConfigurazioneModulo(
@@ -115,16 +118,9 @@ public class ServizioSchedeOperatore implements MonitoraggioApi {
         };
     }
 
-    /**
-     * Voci compilabili nel regime provvisorio {@code v0.1}, prima di ogni pubblicazione del Banco:
-     * le categorie attive del monitoraggio, nello stesso ordine esposto alle OPT.
-     */
+    /** Voci compilabili prima di ogni pubblicazione del Banco: quelle della versione {@code v0.1} di TM-OP-01. */
     private List<VoceCategoriaVersione> vociProvvisorie() {
-        var attive = conteggiOpt.elencoCategorieAttive();
-        return IntStream.range(0, attive.size())
-                .mapToObj(i -> new VoceCategoriaVersione(attive.get(i).codice(), attive.get(i).descrizione(),
-                        "Categoria provvisoria del tracciato v0.1.", i))
-                .toList();
+        return provvisorie.versioneProvvisoria(TracciatoMonitoraggio.TM_OP_01).voci();
     }
 
     /** {@inheritDoc} */
