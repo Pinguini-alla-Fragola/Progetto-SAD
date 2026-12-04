@@ -10,6 +10,7 @@ import java.util.UUID;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.ConteggioOpt;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.VoceMisura;
 import it.unina.picus.monitoraggio.interno.applicazione.ConsultazioneConteggiOpt.ConteggioEsatto;
+import it.unina.picus.monitoraggio.interno.applicazione.ConsultazioneConteggiOpt.TotaleEsatto;
 import it.unina.picus.utenze.api.UtenzeApi;
 import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
 
@@ -51,6 +52,23 @@ final class ConteggiTrimestrali {
                     var chiave = entry.getKey();
                     return new ConteggioEsatto(chiave.optId(), chiave.misuraId(), chiave.voce(), entry.getValue());
                 })
+                .toList();
+    }
+
+    /**
+     * Somma i conteggi di tutte le OPT per misura e voce. Una chiave nasce solo da una dichiarazione effettiva.
+     *
+     * @param conteggi conteggi esatti per OPT, misura e voce
+     * @return totali nell'ordine in cui misura e voce compaiono nei conteggi
+     */
+    static List<TotaleEsatto> totaliTraLeOpt(List<ConteggioEsatto> conteggi) {
+        record Chiave(long misuraId, String voce) {}
+        Map<Chiave, BigInteger> totali = new LinkedHashMap<>();
+        for (ConteggioEsatto conteggio : conteggi) {
+            totali.merge(new Chiave(conteggio.misuraId(), conteggio.voce()), conteggio.valore(), BigInteger::add);
+        }
+        return totali.entrySet().stream()
+                .map(entry -> new TotaleEsatto(entry.getKey().misuraId(), entry.getKey().voce(), entry.getValue()))
                 .toList();
     }
 
