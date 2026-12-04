@@ -14,6 +14,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Profile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -23,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 import it.unina.picus.utenze.api.NomiAccountApi;
 import it.unina.picus.utenze.api.OperazioneUtenzaNonConsentitaException;
 import it.unina.picus.utenze.api.UtenzaNonTrovataException;
+import it.unina.picus.utenze.api.UtenzaRevocata;
 import it.unina.picus.utenze.api.UtenzeApi;
 import it.unina.picus.utenze.interno.dominio.FormatoEmail;
 import it.unina.picus.utenze.interno.persistenza.AccountJpa;
@@ -53,6 +55,7 @@ class UtenzeService implements UtenzeApi, NomiAccountApi {
     private final TokenRecuperoPasswordRepository tokensRecupero;
     private final PasswordEncoder encoder;
     private final EntityManager em;
+    private final ApplicationEventPublisher eventi;
     private final Clock clock;
     private final String hashFittizio;
 
@@ -61,8 +64,8 @@ class UtenzeService implements UtenzeApi, NomiAccountApi {
                   ProfiloOperatoreRepository profiliOperatore,
                   TokenAttivazioneRepository tokensAttivazione,
                   TokenRecuperoPasswordRepository tokensRecupero,
-                  PasswordEncoder encoder, EntityManager em) {
-        this(accounts, profiliOpt, profiliOperatore, tokensAttivazione, tokensRecupero, encoder, em,
+                  PasswordEncoder encoder, EntityManager em, ApplicationEventPublisher eventi) {
+        this(accounts, profiliOpt, profiliOperatore, tokensAttivazione, tokensRecupero, encoder, em, eventi,
                 Clock.systemUTC());
     }
 
@@ -70,7 +73,7 @@ class UtenzeService implements UtenzeApi, NomiAccountApi {
                   ProfiloOperatoreRepository profiliOperatore,
                   TokenAttivazioneRepository tokensAttivazione,
                   TokenRecuperoPasswordRepository tokensRecupero,
-                  PasswordEncoder encoder, EntityManager em, Clock clock) {
+                  PasswordEncoder encoder, EntityManager em, ApplicationEventPublisher eventi, Clock clock) {
         this.accounts = accounts;
         this.profiliOpt = profiliOpt;
         this.profiliOperatore = profiliOperatore;
@@ -78,6 +81,7 @@ class UtenzeService implements UtenzeApi, NomiAccountApi {
         this.tokensRecupero = tokensRecupero;
         this.encoder = encoder;
         this.em = em;
+        this.eventi = eventi;
         this.clock = Objects.requireNonNull(clock);
         this.hashFittizio = encoder.encode(UUID.randomUUID().toString());
     }
@@ -128,6 +132,8 @@ class UtenzeService implements UtenzeApi, NomiAccountApi {
         }
         // Anche un eventuale link di recupero password ancora valido non deve sopravvivere alla revoca.
         tokensRecupero.invalidaTokenAttiviPerAccount(accountId, ora);
+        // 4. Gli altri moduli reagiscono dopo il commit, senza tenere il lock dell'account (BUG-001).
+        eventi.publishEvent(new UtenzaRevocata(accountId, ruoloAtteso));
     }
 
     /** {@inheritDoc} */
