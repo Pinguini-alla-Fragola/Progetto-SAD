@@ -218,6 +218,40 @@ test('leggiTutteLePagine chiede pagine da 100 finché ce ne sono e conserva l’
     assert.equal(esatte.length, 1, 'una pagina piena che completa il totale non richiede la successiva');
 });
 
+test('leggiTutteLePagine segnala un elenco cambiato tra una pagina e l’altra invece di restituirlo come completo',
+    async () => {
+        const account = numero => ({ id: `account-${numero}`, nome: `Account ${numero}` });
+        const da = (primo, quanti) => Array.from({ length: quanti }, (_, i) => account(primo + i));
+        const pagine = (...risposte) => async indirizzo =>
+            risposte[Number(new URL(indirizzo, 'http://picus.test').searchParams.get('pagina'))];
+
+        await assert.rejects(leggiTutteLePagine('/api/utenze/rubrica', {}, pagine(
+            { elementi: da(0, 100), totale: 102 },
+            { elementi: da(99, 4), totale: 103 }
+        )), ElencoIncompleto, 'un account aggiunto dopo la prima pagina cambia il totale e fa ripetere l’ultimo letto');
+
+        await assert.rejects(leggiTutteLePagine('/api/utenze/rubrica', {}, pagine(
+            { elementi: da(0, 100), totale: 102 },
+            { elementi: da(99, 2), totale: 102 }
+        )), ElencoIncompleto, 'con un account aggiunto e uno tolto il totale resta uguale ma la pagina si sovrappone');
+
+        await assert.rejects(leggiTutteLePagine('/api/utenze/rubrica', {}, pagine(
+            { elementi: da(0, 100), totale: 102 },
+            { elementi: da(100, 1), totale: 101 }
+        )), ElencoIncompleto, 'un account tolto dopo la prima pagina cambia il totale');
+
+        await assert.rejects(leggiTutteLePagine('/elenco', {}, pagine({ elementi: [1, 2, 1], totale: 3 })),
+            ElencoIncompleto, 'anche un valore semplice ripetuto è una sovrapposizione');
+        await assert.rejects(leggiTutteLePagine('/elenco', {}, pagine({ elementi: [1, 2, 3], totale: 2 })),
+            ElencoIncompleto, 'più elementi del totale non sono un elenco coerente');
+
+        const completo = await leggiTutteLePagine('/api/utenze/rubrica', {}, pagine(
+            { elementi: da(0, 100), totale: 102 },
+            { elementi: da(100, 2), totale: 102 }
+        ));
+        assert.deepEqual(completo.map(voce => voce.id), da(0, 102).map(voce => voce.id));
+    });
+
 test('leggiTutteLePagine segnala un elenco letto solo in parte invece di restituirlo come completo', async () => {
     const pagina = (elementi, totale) => async () => ({ elementi, totale });
     const cento = Array.from({ length: DIMENSIONE_MASSIMA }, (_, i) => i);
@@ -234,7 +268,7 @@ test('leggiTutteLePagine segnala un elenco letto solo in parte invece di restitu
     let letture = 0;
     await assert.rejects(leggiTutteLePagine('/elenco', {}, async () => {
         letture++;
-        return { elementi: cento, totale: 20_001 };
+        return { elementi: cento.map(i => letture * 100 + i), totale: 20_001 };
     }), ElencoIncompleto, 'oltre il limite di pagine l’elenco resta incompleto');
     assert.equal(letture, 200);
 

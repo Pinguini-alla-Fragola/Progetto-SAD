@@ -3,6 +3,7 @@ package it.unina.picus.utenze.interno.applicazione;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.text.Normalizer;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -123,6 +124,26 @@ class ElencoAccountBancoPostgresTest {
         assertThat(cerca("ross% napoli").elementi()).isEmpty();
         assertThat(cerca("r_ssi napoli").elementi()).isEmpty();
         assertThat(nomiAccount.cercaPerNome("ROSSI", RuoloUtente.OPERATORE)).containsExactly(giulia);
+    }
+
+    @Test
+    @DisplayName("Un nome salvato come lettera più accento combinante si trova come quello con la lettera accentata unica")
+    void accentiScomposti() {
+        String scomposto = Normalizer.normalize("Giulia Róssi", Normalizer.Form.NFD);
+        UUID giulia = dati.operatore(scomposto, "INTERNO_BANCO", "napoli", false);
+        UUID omonima = dati.operatore(Normalizer.normalize("Giulia Róssi", Normalizer.Form.NFC), "INTERNO_BANCO",
+                "portici", false);
+
+        assertThat(jdbc.queryForObject("select nome from utenze_account where id = ?", String.class, giulia))
+                .isEqualTo(scomposto).hasSize(13);
+        assertThat(id(cerca("rossi"))).containsExactlyInAnyOrder(giulia, omonima);
+        assertThat(id(cerca("Róssi"))).containsExactlyInAnyOrder(giulia, omonima);
+        assertThat(id(cerca(Normalizer.normalize("RÓSSI", Normalizer.Form.NFD)))).containsExactlyInAnyOrder(giulia, omonima);
+        assertThat(id(cerca("rossi napoli"))).containsExactly(giulia);
+        assertThat(nomiAccount.cercaPerNome("rossi", RuoloUtente.OPERATORE)).containsExactlyInAnyOrder(giulia, omonima);
+        assertThat(cerca("ross% napoli").elementi()).isEmpty();
+        assertThat(cerca("r_ssi napoli").elementi()).isEmpty();
+        assertThat(cerca("giulia r!ssi").elementi()).isEmpty();
     }
 
     @Test

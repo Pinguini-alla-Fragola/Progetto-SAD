@@ -31,21 +31,26 @@ class RicercaTestualeTest {
     }
 
     @Test
-    @DisplayName("La condizione toglie gli accenti dal campo con la stessa tabella usata per la parola")
-    void condizione() {
-        String condizione = RicercaTestuale.contiene("a.nome", "modello0");
+    @DisplayName("Lettere accentate uniche e lettere seguite dall'accento combinante danno la stessa parola")
+    void accentiScomposti() {
+        String composto = Normalizer.normalize("Róssi Carità", Normalizer.Form.NFC);
+        String scomposto = Normalizer.normalize("Róssi Carità", Normalizer.Form.NFD);
 
-        assertThat(condizione).startsWith("cast(function('translate', lower(a.nome), '")
-                .endsWith("') as String) like :modello0 escape '!'");
-        String[] tabelle = condizione.split("'");
-        String con = tabelle[3];
-        String senza = tabelle[5];
-        assertThat(con).hasSameSizeAs(senza).contains("à", "Ó", "ç", "Ž");
-        for (int i = 0; i < con.length(); i++) {
-            String lettera = String.valueOf(con.charAt(i));
-            assertThat(RicercaTestuale.modello(lettera)).isEqualTo("%" + senza.charAt(i) + "%");
-            assertThat(Normalizer.normalize(lettera, Normalizer.Form.NFD).toLowerCase().charAt(0)).isEqualTo(senza.charAt(i));
-        }
+        assertThat(scomposto).isNotEqualTo(composto);
+        assertThat(RicercaTestuale.termini(scomposto)).containsExactly("rossi", "carita");
+        assertThat(RicercaTestuale.modello(scomposto)).isEqualTo(RicercaTestuale.modello(composto));
+        assertThat(RicercaTestuale.contieneParola(scomposto, "rossi")).isTrue();
+        assertThat(RicercaTestuale.contieneParola("Rossi", scomposto.substring(0, 5))).isTrue();
+        assertThat(RicercaTestuale.termini("Ελλάδα Ṭhāṇe")).containsExactly("ελλαδα", "thane");
+    }
+
+    @Test
+    @DisplayName("La condizione applica al campo la funzione che usa la stessa regola della parola")
+    void condizione() {
+        assertThat(RicercaTestuale.contiene("a.nome", "modello0"))
+                .isEqualTo("senza_accenti(a.nome) like :modello0 escape '!'");
+        assertThat("x\u0301\u1dc0\u20d7\ufe20".replaceAll(RicercaTestuale.SEGNI_DIACRITICI, ""))
+                .isEqualTo("x");
     }
 
     @Test
