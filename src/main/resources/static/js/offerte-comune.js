@@ -1,26 +1,8 @@
 /** Parti comuni alle viste delle offerte OPT lato organizzazione e lato Banco. */
 import { leggiMisurePerId } from './catalogo-condiviso.js';
-import { el } from './dom.js';
 import { registraErrore } from './registro-errori.js';
 
 export const URL_RUBRICA_OPT = '/api/utenze/rubrica?ruolo=OPT';
-
-export function mostraErroriForm(form, campi) {
-    let primo = null;
-    for (const [campo, testo] of Object.entries(campi || {})) {
-        const controllo = form.elements?.[campo] ?? form.querySelector(`[name="${campo}"]`);
-        const msg = el('span', testo, 'picus-errore');
-        msg.setAttribute('role', 'alert');
-        if (controllo) {
-            controllo.setAttribute('aria-invalid', 'true');
-            (controllo.closest?.('label') ?? controllo.parentElement ?? form).append(msg);
-            if (!primo) primo = controllo;
-        } else {
-            form.querySelector('.form-submit')?.append(msg);
-        }
-    }
-    primo?.focus?.();
-}
 
 export function descrizioneModalita(tramiteProfessionista) {
     return tramiteProfessionista ? 'Tramite professionista esterno' : 'Direttamente dall’organizzazione';

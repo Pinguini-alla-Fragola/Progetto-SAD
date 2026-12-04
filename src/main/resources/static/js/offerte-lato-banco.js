@@ -4,8 +4,8 @@ import { leggiElenco, ricordaElenco } from './catalogo-condiviso.js';
 import { renderList, listRow } from './list-view.js';
 import { leggiRubricaAccount } from './rubrica-banco.js';
 import { el } from './dom.js';
-import { mostraEsito, pulisciErroriForm } from './esiti-form.js';
-import { mostraErroriForm, descrizioneModalita, risolviEtichettaMisura, risolviMisureSconosciute, URL_RUBRICA_OPT } from './offerte-comune.js';
+import { mostraEsito, mostraErroriForm, pulisciErroriForm } from './esiti-form.js';
+import { descrizioneModalita, risolviEtichettaMisura, risolviMisureSconosciute, URL_RUBRICA_OPT } from './offerte-comune.js';
 import { ripiega } from './registro-errori.js';
 
 let aggiornamentoCatalogoBanco = null;

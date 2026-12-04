@@ -1,14 +1,14 @@
-import { api, ErroreHttp } from './area-client.js';
+import { api } from './area-client.js';
+import { messaggioErrore } from './esiti-form.js';
 import { leggiTokenDelLink } from './link-monouso.js';
 
-const MESSAGGIO_RETE = 'Connessione non disponibile. Riprova.';
 const MESSAGGIO_TROPPE_RICHIESTE = 'Hai fatto troppe richieste per questo indirizzo. Riprova tra qualche minuto.';
 const LINK_NON_VALIDO = 410;
 
 /** Il server dà già un messaggio leggibile; il limite di richieste ha il suo testo, perché non dura un minuto. */
-function messaggioErrore(causa) {
+function descriviErrore(causa) {
     if (causa?.stato === 429) return MESSAGGIO_TROPPE_RICHIESTE;
-    return causa instanceof ErroreHttp ? causa.message : MESSAGGIO_RETE;
+    return messaggioErrore(causa);
 }
 
 /** Richiesta del link: la risposta è la stessa per ogni indirizzo, quindi non dice se l'account esiste. */
@@ -25,7 +25,7 @@ if (richiesta) {
             esito.textContent = risultato.messaggio || 'Richiesta inviata.';
             richiesta.reset();
         } catch (causa) {
-            esito.textContent = messaggioErrore(causa);
+            esito.textContent = descriviErrore(causa);
         } finally {
             button.disabled = false;
         }
@@ -112,7 +112,7 @@ if (cambio) {
                 password.setAttribute('aria-invalid', 'true');
                 password.focus();
             } else {
-                esito.textContent = messaggioErrore(causa);
+                esito.textContent = descriviErrore(causa);
             }
         } finally {
             inCorso = false;
@@ -169,7 +169,7 @@ if (cambio) {
             }
         } catch (causa) {
             if (causa?.stato === 429) mostraAvviso('troppi-tentativi');
-            else esito.textContent = messaggioErrore(causa);
+            else esito.textContent = descriviErrore(causa);
             riprova.hidden = false;
         }
     }

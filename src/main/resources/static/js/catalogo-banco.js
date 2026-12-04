@@ -1,10 +1,10 @@
-import { api, ErroreHttp } from './area-client.js';
+import { api } from './area-client.js';
 import { renderList, listRow } from './list-view.js';
 import { leggiElenco, ricordaElenco } from './catalogo-condiviso.js';
 import { aggiornaScelteMisureOperatore } from './operatori.js';
 import { aggiornaCatalogoOfferteBanco } from './offerte-opt.js';
 import { el } from './dom.js';
-import { pulisciErroriForm } from './esiti-form.js';
+import { messaggioErrore, mostraErroriForm, pulisciErroriForm } from './esiti-form.js';
 import { confermaOperazione } from './conferma.js';
 
 const URL_CATALOGO = '/api/catalogo/misure/tutte';
@@ -15,29 +15,9 @@ const MAPPA_CAMPI_NUOVA = {
     erogabileADistanza: 'remoto'
 };
 
-function messaggioErrore(causa, predefinito) {
-    if (causa instanceof ErroreHttp) {
-        return causa.stato === 409 && causa.messaggioServer ? causa.messaggioServer : causa.message;
-    }
-    return predefinito;
-}
-
-function mostraErroriForm(form, campi, mappaCampi = null) {
-    let primo = null;
-    for (const [campoServer, testo] of Object.entries(campi || {})) {
-        const nomeControllo = mappaCampi ? (mappaCampi[campoServer] || campoServer) : campoServer;
-        const controllo = form.elements?.[nomeControllo] ?? form.querySelector(`[name="${nomeControllo}"]`);
-        const msg = el('span', testo, 'picus-errore');
-        msg.setAttribute('role', 'alert');
-        if (controllo) {
-            controllo.setAttribute('aria-invalid', 'true');
-            (controllo.closest?.('label') ?? controllo.parentElement ?? form).append(msg);
-            if (!primo) primo = controllo;
-        } else {
-            form.querySelector('.form-submit')?.append(msg);
-        }
-    }
-    primo?.focus?.();
+/** Su un conflitto il server spiega che cosa è cambiato nel catalogo: il suo testo vale più del ripiego. */
+function messaggioCatalogo(causa, ripiego) {
+    return messaggioErrore(causa, { ripiego, preferisciServerSu409: true });
 }
 
 function creaCampoInput(etichetta, nome, valore, maxLength, tipo = 'text', esteso = false) {
@@ -280,7 +260,7 @@ class CatalogoBanco {
             } catch (causa) {
                 this.salvaBozza(misura.id, editor);
                 esitoEditor.classList.add('picus-errore');
-                esitoEditor.textContent = messaggioErrore(causa, 'Impossibile aggiornare la misura. Riprova.');
+                esitoEditor.textContent = messaggioCatalogo(causa, 'Impossibile aggiornare la misura. Riprova.');
                 mostraErroriForm(editor, causa?.campi);
             } finally {
                 salvataggioInCorso = false;
@@ -310,7 +290,7 @@ class CatalogoBanco {
                 this.applicaAggiornamento(disattivata, this.focusInternoOPagina() ? { misuraId: disattivata.id, azione: 'modifica' } : null);
                 await this.aggiornaDopoSalvataggio(`Misura ${disattivata.dati.codice} disattivata per le nuove selezioni.`);
             } catch (causa) {
-                this.mostraEsito(messaggioErrore(causa, 'Impossibile disattivare la misura. Riprova.'), {
+                this.mostraEsito(messaggioCatalogo(causa, 'Impossibile disattivare la misura. Riprova.'), {
                     errore: true,
                     mostraLogin: causa?.stato === 401
                 });
@@ -402,7 +382,7 @@ class CatalogoBanco {
             return true;
         } catch (causa) {
             if (richiesta !== this.progressivo) return false;
-            this.mostraEsito(messaggioErrore(causa, 'Connessione interrotta durante il caricamento del catalogo.'), {
+            this.mostraEsito(messaggioCatalogo(causa, 'Connessione interrotta durante il caricamento del catalogo.'), {
                 errore: true,
                 mostraLogin: causa?.stato === 401,
                 azioneRiprova: () => this.carica()
@@ -457,7 +437,7 @@ class CatalogoBanco {
         } catch (causa) {
             if (esitoNuova) {
                 esitoNuova.classList.add('picus-errore');
-                esitoNuova.textContent = messaggioErrore(causa, 'Impossibile salvare la misura. Riprova.');
+                esitoNuova.textContent = messaggioCatalogo(causa, 'Impossibile salvare la misura. Riprova.');
             }
             mostraErroriForm(formNuova, causa?.campi, MAPPA_CAMPI_NUOVA);
         } finally {

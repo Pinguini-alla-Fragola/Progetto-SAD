@@ -1,14 +1,9 @@
-import { api, ErroreHttp } from './area-client.js';
+import { api } from './area-client.js';
+import { messaggioErrore, mostraErroriForm, pulisciErroriForm } from './esiti-form.js';
 import { caricaComuni, leggiElenco } from './catalogo-condiviso.js';
 
 const TIPOLOGIA_INTERNA = 'INTERNO_BANCO';
-const MESSAGGIO_RETE = 'Connessione non disponibile. Riprova tra poco.';
 let versioneMisure = 0;
-
-/** Un errore del server ha già un messaggio leggibile; un errore di rete no. */
-function messaggioErrore(causa) {
-    return causa instanceof ErroreHttp ? causa.message : MESSAGGIO_RETE;
-}
 
 /** Il Centro PICUS riguarda solo gli operatori interni del Banco. */
 function aggiornaCentroPicus(form) {
@@ -76,31 +71,8 @@ function leggiDati(form) {
     };
 }
 
-function pulisciErrori(form) {
-    for (const nodo of form.querySelectorAll('.picus-errore')) nodo.remove();
-    for (const nodo of form.querySelectorAll('[aria-invalid]')) nodo.removeAttribute('aria-invalid');
-}
-
-/** Un gruppo di scelte, come le misure, si riconosce dall'attributo data-<nome>; gli altri campi dal nome. */
-function trovaControllo(form, nome) {
-    return form.querySelector('[data-' + nome + ']') ?? form.elements.namedItem(nome);
-}
-
-function mostraErrori(form, campi) {
-    for (const [nome, messaggio] of Object.entries(campi)) {
-        const controllo = trovaControllo(form, nome);
-        if (!controllo) continue;
-        const errore = document.createElement('span');
-        errore.className = 'picus-errore';
-        errore.setAttribute('role', 'alert');
-        errore.textContent = messaggio;
-        (controllo.closest('label') ?? controllo.parentElement).append(errore);
-        if (controllo.matches('input, select')) controllo.setAttribute('aria-invalid', 'true');
-    }
-}
-
 async function invia(form, esito, bottone) {
-    pulisciErrori(form);
+    pulisciErroriForm(form);
     const dati = leggiDati(form);
     bottone.disabled = true;
     esito.textContent = 'Creazione in corso…';
@@ -112,7 +84,7 @@ async function invia(form, esito, bottone) {
             + '). Stato: in attesa di attivazione. ' + descriviInvito(creato);
     } catch (causa) {
         esito.textContent = messaggioErrore(causa);
-        mostraErrori(form, causa.campi ?? {});
+        mostraErroriForm(form, causa.campi);
     } finally {
         bottone.disabled = false;
     }

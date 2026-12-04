@@ -4,8 +4,8 @@ import { leggiElenco } from './catalogo-condiviso.js';
 import { renderList, listRow } from './list-view.js';
 import { confermaOperazione } from './conferma.js';
 import { el } from './dom.js';
-import { mostraEsito, pulisciErroriForm } from './esiti-form.js';
-import { mostraErroriForm, descrizioneModalita, risolviEtichettaMisura, risolviMisureSconosciute } from './offerte-comune.js';
+import { mostraEsito, mostraErroriForm, pulisciErroriForm } from './esiti-form.js';
+import { descrizioneModalita, risolviEtichettaMisura, risolviMisureSconosciute } from './offerte-comune.js';
 
 /**
  * Offerta della OPT: le misure dichiarate con la loro modalità di erogazione, il calendario delle disponibilità e

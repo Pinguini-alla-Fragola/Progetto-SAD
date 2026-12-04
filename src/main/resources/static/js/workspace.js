@@ -1,10 +1,13 @@
+import { CHIAVE_MENU, SCHERMO_STRETTO } from './navigazione.js';
+
+/** Menu laterale e schede delle viste; il titolo della sezione lo aggiorna la navigazione. */
 export function setupWorkspace() {
     const toggle = document.getElementById('sidebar-toggle');
     const sidebar = document.getElementById('workspace-sidebar');
     const backdrop = document.querySelector('.sidebar-backdrop');
-    const narrow = window.matchMedia('(max-width: 900px)');
+    const narrow = window.matchMedia(SCHERMO_STRETTO);
     let desktopOpen = true;
-    try { desktopOpen = localStorage.getItem('picus.sidebar') !== 'closed'; } catch { /* Storage may be disabled. */ }
+    try { desktopOpen = localStorage.getItem(CHIAVE_MENU) !== 'closed'; } catch { /* Storage may be disabled. */ }
 
     function setSidebar(open, restoreFocus = false) {
         if (!toggle || !sidebar) return;
@@ -20,7 +23,7 @@ export function setupWorkspace() {
         const open = toggle.getAttribute('aria-expanded') !== 'true';
         if (!narrow.matches) {
             desktopOpen = open;
-            try { localStorage.setItem('picus.sidebar', open ? 'open' : 'closed'); } catch { /* Optional preference. */ }
+            try { localStorage.setItem(CHIAVE_MENU, open ? 'open' : 'closed'); } catch { /* Optional preference. */ }
         }
         setSidebar(open);
         if (open && narrow.matches) sidebar.querySelector('[aria-current]')?.focus();
@@ -84,24 +87,10 @@ export function setupWorkspace() {
         }
     }
 
-    function updateSection() {
-        const current = sidebar?.querySelector('[aria-current]');
-        const title = document.getElementById('workspace-title');
-        if (current && title) {
-            // Il nome della sezione è nella prima etichetta della voce: elementi aggiunti dopo, come il contatore
-            // delle comunicazioni, non devono finire nel titolo.
-            title.textContent = (current.querySelector(':scope > span') ?? current).textContent.trim();
-            document.title = title.textContent + ' · PICUS';
-        }
-    }
     for (const link of sidebar?.querySelectorAll('a') || []) {
         link.addEventListener('click', event => {
             if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
             if (narrow.matches) setSidebar(false);
-            // area.js activates the section in the same event dispatch.
-            queueMicrotask(updateSection);
         });
     }
-    window.addEventListener('hashchange', updateSection);
-    queueMicrotask(updateSection);
 }
