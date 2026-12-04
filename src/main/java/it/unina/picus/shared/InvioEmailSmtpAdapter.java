@@ -96,10 +96,14 @@ public class InvioEmailSmtpAdapter implements InvioEmail {
         return costruisciLink(PERCORSO_ATTIVAZIONE, tokenInChiaro);
     }
 
+    /**
+     * Il token va nel frammento dell'URL ({@code #token=}): il browser non lo invia al server, quindi non compare
+     * nei log di accesso né nell'header Referer. Lo legge e lo verifica lo script della pagina.
+     */
     private String costruisciLink(String percorso, String tokenInChiaro) {
         String baseNormalizzata = baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl;
         String tokenEncoded = URLEncoder.encode(tokenInChiaro, StandardCharsets.UTF_8);
-        return baseNormalizzata + percorso + "?token=" + tokenEncoded;
+        return baseNormalizzata + percorso + "#token=" + tokenEncoded;
     }
 
     private String costruisciCorpoEmailTesto(String nomeDestinatario, String emailDestinatario, String linkAttivazione) {

@@ -7,12 +7,10 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.support.RequestContextUtils;
 
@@ -71,25 +69,37 @@ class RecuperoPasswordController {
     }
 
     /**
-     * Senza link mostra il modulo di richiesta. Con un link valido mostra il cambio password; con un link scaduto,
-     * già usato o inventato invita a ripetere la richiesta, senza dire quale dei casi sia.
+     * Pagina di richiesta del link e di scelta della nuova password. Il link porta il token nel frammento
+     * ({@code /recupera#token=...}), che il browser non invia al server: la pagina è la stessa per tutti e lo
+     * script la completa dopo aver verificato il token con {@link #verificaLink}.
      */
     @GetMapping("/recupera")
-    String mostraPagina(@RequestParam(name = "token", required = false) String token, Model modello,
-            HttpServletRequest richiestaHttp, HttpServletResponse rispostaHttp) {
-        boolean conLink = token != null && !token.isBlank();
-        if (conLink && limitatoreLink.ammetti(richiestaHttp.getRemoteAddr()).isEmpty()) {
-            rispostaHttp.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
-            modello.addAttribute("cambioPassword", false);
-            modello.addAttribute("linkNonValido", false);
-            modello.addAttribute("troppiTentativi", true);
-            return "recupero";
-        }
-        boolean linkValido = conLink && recupero.map(s -> s.isLinkValido(token)).orElse(false);
-        modello.addAttribute("cambioPassword", linkValido);
-        modello.addAttribute("linkNonValido", conLink && !linkValido);
-        modello.addAttribute("token", linkValido ? token : null);
+    String mostraPagina() {
         return "recupero";
+    }
+
+    /** Il token resta un valore JSON generico fino al controllo del tipo, e non compare nel testo del record. */
+    record VerificaLink(Object token) {
+        @Override
+        public String toString() {
+            return "VerificaLink[...]";
+        }
+    }
+
+    /**
+     * Dice se il link di recupero si può ancora usare, senza consumarlo. Un link scaduto, già usato o inventato
+     * risponde allo stesso modo, {@code valido: false}, senza dire quale dei casi sia. Verifiche e cambi di
+     * password con il link condividono il limite per indirizzo IP.
+     */
+    @PostMapping("/api/auth/recupera/verifica")
+    @ResponseBody
+    ResponseEntity<Map<String, Object>> verificaLink(@RequestBody VerificaLink corpo, HttpServletRequest richiestaHttp) {
+        if (limitatoreLink.ammetti(richiestaHttp.getRemoteAddr()).isEmpty()) {
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(Map.of("messaggio", MESSAGGIO_TROPPI_TENTATIVI));
+        }
+        boolean valido = corpo.token() instanceof String token && !token.isBlank()
+                && recupero.map(s -> s.isLinkValido(token)).orElse(false);
+        return ResponseEntity.ok(Map.of("valido", valido));
     }
 
     /**

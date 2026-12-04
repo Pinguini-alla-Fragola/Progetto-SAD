@@ -1,5 +1,7 @@
 package it.unina.picus.shared;
 
+import java.util.function.Supplier;
+
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -22,11 +24,18 @@ import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.access.AccessDeniedHandlerImpl;
 import org.springframework.security.web.authentication.AuthenticationFailureHandler;
 import org.springframework.security.web.context.SecurityContextHolderFilter;
+import org.springframework.security.web.csrf.CsrfToken;
+import org.springframework.security.web.csrf.CsrfTokenRequestHandler;
+import org.springframework.security.web.csrf.XorCsrfTokenRequestAttributeHandler;
+import org.springframework.security.web.header.writers.CrossOriginOpenerPolicyHeaderWriter.CrossOriginOpenerPolicy;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.util.matcher.OrRequestMatcher;
 
 import tools.jackson.databind.json.JsonMapper;
+
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
 /**
  * Configurazione tecnica della sicurezza web. Non importa nulla dai moduli applicativi:
@@ -43,6 +52,15 @@ class SecurityConfig {
             "base-uri 'self'",
             "form-action 'self'",
             "frame-ancestors 'none'");
+
+    /** Funzioni del browser non usate da PICUS: resta solo lo schermo intero, per la mappa degli erogatori. */
+    private static final String PERMISSIONS_POLICY = String.join(", ",
+            "camera=()",
+            "microphone=()",
+            "geolocation=()",
+            "payment=()",
+            "usb=()",
+            "fullscreen=(self)");
 
     private static final PathPatternRequestMatcher USCITA_API =
             PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/auth/logout");
@@ -97,12 +115,15 @@ class SecurityConfig {
                 // subito dopo il caricamento della sessione: prima di CSRF e dei permessi di ruolo
                 .addFilterAfter(controlloSessione, SecurityContextHolderFilter.class)
                 .sessionManagement(Customizer.withDefaults())
+                .csrf(csrf -> csrf.csrfTokenRequestHandler(new TokenCsrfDaIntestazioneNeiMultipart()))
                 .with(new LoginJsonConfigurer(json), Customizer.withDefaults())
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.GET, "/api/auth/csrf", "/recupera", "/attiva").permitAll()
                         .requestMatchers(HttpMethod.GET, "/dati/modello-opt.csv").permitAll()
+                        // Stato di salute per l'healthcheck di Docker: solo UP/DOWN, senza dettagli (application.yml).
+                        .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/login", "/attiva", "/api/auth/attiva/**", "/api/auth/recupera",
-                                "/api/auth/recupera/conferma").permitAll()
+                                "/api/auth/recupera/verifica", "/api/auth/recupera/conferma").permitAll()
                         .requestMatchers("/login", "/error", "/css/**", "/js/**", "/img/**", "/fonts/**", "/favicon.ico").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/opt", "/api/opt/*/revoca", "/api/opt/*/reinvia-invito", "/api/operatori/*/revoca",
                                 "/api/operatori/*/reinvia-invito").hasRole("BANCO")
@@ -173,9 +194,13 @@ class SecurityConfig {
                         })
                         .invalidateHttpSession(true)
                         .deleteCookies("JSESSIONID"))
+                // HSTS resta il predefinito di Spring Security: solo sulle richieste HTTPS, anche dietro il proxy
+                // quando PICUS_FORWARD_HEADERS=native.
                 .headers(headers -> headers
                         .contentSecurityPolicy(csp -> csp.policyDirectives(CSP))
-                        .referrerPolicy(ref -> ref.policy(ReferrerPolicy.NO_REFERRER)));
+                        .referrerPolicy(ref -> ref.policy(ReferrerPolicy.NO_REFERRER))
+                        .permissionsPolicyHeader(permessi -> permessi.policy(PERMISSIONS_POLICY))
+                        .crossOriginOpenerPolicy(coop -> coop.policy(CrossOriginOpenerPolicy.SAME_ORIGIN)));
         // CSRF attivo di default, session fixation: la sessione viene rigenerata dopo il login.
         return http.build();
     }
@@ -183,5 +208,35 @@ class SecurityConfig {
     @Bean
     PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder(12);
+    }
+
+    /**
+     * Nelle richieste multipart il token CSRF si legge solo dall'header: cercarlo tra i parametri farebbe leggere a
+     * Tomcat tutte le parti, fino a 26 MB, prima di respingere una richiesta senza sessione. I moduli multipart
+     * dell'interfaccia inviano già il token nell'header (area-client.js); per il resto vale il gestore predefinito.
+     */
+    private static final class TokenCsrfDaIntestazioneNeiMultipart implements CsrfTokenRequestHandler {
+
+        private static final String MULTIPART = "multipart/";
+
+        private final XorCsrfTokenRequestAttributeHandler predefinito = new XorCsrfTokenRequestAttributeHandler();
+
+        @Override
+        public void handle(HttpServletRequest request, HttpServletResponse response, Supplier<CsrfToken> token) {
+            predefinito.handle(request, response, token);
+        }
+
+        @Override
+        public String resolveCsrfTokenValue(HttpServletRequest request, CsrfToken token) {
+            if (multipart(request) && request.getHeader(token.getHeaderName()) == null) {
+                return null;
+            }
+            return predefinito.resolveCsrfTokenValue(request, token);
+        }
+
+        private static boolean multipart(HttpServletRequest request) {
+            String tipo = request.getContentType();
+            return tipo != null && tipo.regionMatches(true, 0, MULTIPART, 0, MULTIPART.length());
+        }
     }
 }

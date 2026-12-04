@@ -26,6 +26,9 @@ import it.unina.picus.utenze.api.UtenzeApi;
  * Stub in memoria di {@link UtenzeApi} per il walking skeleton: l'applicazione parte e si usa da
  * capo a coda (login, area per ruolo, logout) senza database. Attivo solo con il profilo
  * {@code skeleton}; sostituisce {@code UtenzeService}. Non usare in produzione.
+ *
+ * <p>La password comune degli account di prova è obbligatoria e viene dalla configurazione
+ * ({@code PICUS_SKELETON_PASSWORD} o {@code picus.skeleton.password}): nel codice non c'è alcuna password.</p>
  */
 @Component
 @Profile("skeleton")
@@ -49,7 +52,11 @@ public class StubUtenzeApi implements UtenzeApi, NomiAccountApi {
     private final PasswordEncoder encoder;
     private final String hash;
 
-    StubUtenzeApi(PasswordEncoder encoder, @Value("${picus.skeleton.password:picus-demo}") String password) {
+    StubUtenzeApi(PasswordEncoder encoder, @Value("${picus.skeleton.password:}") String password) {
+        if (password == null || password.isBlank()) {
+            throw new IllegalStateException(
+                    "Profilo 'skeleton': imposta PICUS_SKELETON_PASSWORD con la password degli account di prova");
+        }
         this.encoder = encoder;
         this.hash = encoder.encode(password); // un solo hash per tutti gli account di prova
         aggiungi(BANCO, "Banco Demo", RuoloUtente.BANCO, StatoUtenza.ATTIVO);

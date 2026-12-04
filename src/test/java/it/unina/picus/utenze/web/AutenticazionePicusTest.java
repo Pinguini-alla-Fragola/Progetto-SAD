@@ -10,6 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -53,7 +54,7 @@ class AutenticazionePicusTest {
     void prepara() {
         utenze = new UtenzeFinte(PASSWORD);
         Clock fermo = Clock.fixed(Instant.parse("2026-11-17T10:00:00Z"), ZoneOffset.UTC);
-        provider = new AutenticazionePicus(utenze, new LimitatoreAccessi(fermo));
+        provider = new AutenticazionePicus(utenze, new LimitatoreAccessi(fermo), utenze::registrata);
     }
 
     // accesso riuscito
@@ -122,6 +123,31 @@ class AutenticazionePicusTest {
         assertThrows(LockedException.class, () -> accedi("nessuno@picus.test", "x"));
     }
 
+    @Test
+    @DisplayName("Un'ondata di email sconosciute non azzera i tentativi falliti di un account esistente")
+    void ondataDiEmailSconosciuteNonAzzeraUnAccount() {
+        utenze.aggiungi(EMAIL, RuoloUtente.OPT);
+        for (int i = 0; i < MAX - 1; i++) {
+            assertThrows(BadCredentialsException.class, () -> accedi(EMAIL, "sbagliata"));
+        }
+        for (int i = 0; i < LimitatoreAccessi.MAX_CHIAVI + 10; i++) {
+            String inventata = "inventata" + i + "@picus.test";
+            assertThrows(BadCredentialsException.class, () -> accedi(inventata, "x"));
+        }
+
+        assertThrows(BadCredentialsException.class, () -> accedi(EMAIL, "sbagliata"), "ultimo tentativo ammesso");
+        assertThrows(LockedException.class, () -> accedi(EMAIL, PASSWORD));
+    }
+
+    @Test
+    @DisplayName("L'email è consultata così come è stata digitata, prima della verifica delle credenziali")
+    void indirizzarioConsultatoPrimaDellaVerifica() {
+        utenze.aggiungi(EMAIL, RuoloUtente.OPT);
+
+        assertThrows(BadCredentialsException.class, () -> accedi(" Opt@Picus.Test ", "sbagliata"));
+
+        assertEquals(List.of(" Opt@Picus.Test "), utenze.consultate);
+    }
     @Test
     @DisplayName("Varianti con spazi e maiuscole della stessa email consumano lo stesso contatore")
     void variantiDellaStessaEmail() {
@@ -215,6 +241,13 @@ class AutenticazionePicusTest {
             this.passwordValida = passwordValida;
         }
 
+        /** Indirizzi consultati per sapere se appartengono a un account, nell'ordine. */
+        final List<String> consultate = new ArrayList<>();
+
+        boolean registrata(String email) {
+            consultate.add(email);
+            return email != null && attivi.containsKey(normalizza(email));
+        }
         IdentitaAutenticata aggiungi(String email, RuoloUtente ruolo) {
             IdentitaAutenticata identita = new IdentitaAutenticata(UUID.randomUUID(), ruolo);
             attivi.put(normalizza(email), identita);

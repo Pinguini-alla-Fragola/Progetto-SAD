@@ -10,7 +10,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -252,9 +251,11 @@ class RevocaManualeAccountPostgresTest extends IntegrazionePostgresBase {
         String hashPrima = hashPassword(operatore.id());
         revocaDalBanco(operatore.id()).andExpect(status().isOk());
 
-        mvc.perform(get("/attiva").param("token", operatore.tokenAttivazione()))
+        mvc.perform(post("/api/auth/attiva/verifica").with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(corpoSoloToken(operatore.tokenAttivazione())))
             .andExpect(status().isOk())
-            .andExpect(model().attribute("valido", false));
+            .andExpect(jsonPath("$.valido").value(false));
         mvc.perform(post("/api/auth/attiva/conferma").with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(corpoConToken(operatore.tokenAttivazione(), NUOVA_PASSWORD)))
@@ -273,10 +274,11 @@ class RevocaManualeAccountPostgresTest extends IntegrazionePostgresBase {
         String hashPrima = hashPassword(operatore.id());
         revocaDalBanco(operatore.id()).andExpect(status().isOk());
 
-        mvc.perform(get("/recupera").param("token", link.tokenInChiaro()))
+        mvc.perform(post("/api/auth/recupera/verifica").with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(corpoSoloToken(link.tokenInChiaro())))
             .andExpect(status().isOk())
-            .andExpect(model().attribute("linkNonValido", true))
-            .andExpect(model().attribute("cambioPassword", false));
+            .andExpect(jsonPath("$.valido").value(false));
         mvc.perform(post("/api/auth/recupera/conferma").with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(corpoConToken(link.tokenInChiaro(), NUOVA_PASSWORD)))
@@ -666,6 +668,10 @@ class RevocaManualeAccountPostgresTest extends IntegrazionePostgresBase {
 
     private Map<String, Object> riga(String sql, UUID id) {
         return new LinkedHashMap<>(jdbc.queryForMap(sql, id));
+    }
+
+    private static String corpoSoloToken(String token) {
+        return "{\"token\":\"" + token + "\"}";
     }
 
     private static String corpoConToken(String token, String password) {

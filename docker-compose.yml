@@ -1,6 +1,8 @@
+# Stack di esercizio: nessun profilo demo e nessun account di prova.
+# Demo locale con account di prova: docker compose -f docker-compose.yml -f docker-compose.demo.yml up --build
 services:
   picus-db:
-    image: postgres:17
+    image: postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
     environment:
       POSTGRES_DB: picus
       POSTGRES_USER: picus
@@ -21,17 +23,23 @@ services:
     ports:
       - "127.0.0.1:8080:8080"
     environment:
-      SPRING_PROFILES_ACTIVE: demo
       PICUS_DB_URL: jdbc:postgresql://picus-db:5432/picus
       PICUS_DB_PASSWORD: "${PICUS_DB_PASSWORD:?Imposta PICUS_DB_PASSWORD nel file .env}"
-      PICUS_DEMO_PASSWORD: "${PICUS_DEMO_PASSWORD:?Imposta PICUS_DEMO_PASSWORD nel file .env}"
-      # Variabili email opzionali: se PICUS_MAIL_HOST è vuoto in demo rimane attivo InvioEmailLogAdapter
-      PICUS_MAIL_HOST: "${PICUS_MAIL_HOST:-}"
-      PICUS_MAIL_PORT: "${PICUS_MAIL_PORT:-587}"
-      PICUS_MAIL_USERNAME: "${PICUS_MAIL_USERNAME:-}"
-      PICUS_MAIL_PASSWORD: "${PICUS_MAIL_PASSWORD:-}"
-      PICUS_MAIL_FROM: "${PICUS_MAIL_FROM:-noreply@strawberrypenguin.it}"
-      PICUS_APP_BASE_URL: "${PICUS_APP_BASE_URL:-http://localhost:8080}"
+      # La porta è pubblicata solo su 127.0.0.1, quindi le richieste arrivano dal reverse proxy locale: indirizzo del
+      # client e HTTPS si leggono dalle sue intestazioni, altrimenti tutti i client condividono il limite per IP.
+      PICUS_FORWARD_HEADERS: "${PICUS_FORWARD_HEADERS:-native}"
+      # Senza valore: Compose passa quello del file .env, se c'è; altrimenti vale il predefinito di application.yml.
+      # Variabili email opzionali: se PICUS_MAIL_HOST è vuoto i link non partono e restano solo nel log
+      PICUS_MAIL_HOST:
+      PICUS_MAIL_PORT:
+      PICUS_MAIL_USERNAME:
+      PICUS_MAIL_PASSWORD:
+      PICUS_MAIL_FROM:
+      PICUS_APP_BASE_URL:
+      PICUS_COOKIE_SECURE:
+      PICUS_LOCALIZZAZIONE_USER_AGENT:
+      PICUS_LOCALIZZAZIONE_URL:
+      PICUS_BANCO_INIZIALE_EMAIL:
 
 volumes:
   picus-dati:

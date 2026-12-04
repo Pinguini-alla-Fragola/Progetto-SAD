@@ -9,6 +9,7 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
@@ -25,38 +26,68 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Converte gli indirizzi con Nominatim (OpenStreetMap). Si usa la ricerca strutturata, che vincola il risultato al
- * comune del profilo, e si rispetta la politica d'uso del servizio: un'identità esplicita dell'applicazione e al
- * massimo una richiesta al secondo. Le OPT salvano la sede di rado, quindi l'attesa non pesa.
+ * comune del profilo, e si rispetta la politica d'uso del servizio: un'identità esplicita dell'applicazione, al
+ * massimo una richiesta al secondo e i risultati conservati in cache.
+ *
+ * <p>Le ricerche aspettano il proprio turno, ma per non più di {@code ATTESA_MASSIMA}: oltre, sono rifiutate subito
+ * come servizio non disponibile. Così le ricerche in coda, e i thread del server che le attendono, restano poche
+ * anche se molte OPT salvano la sede insieme. Gli indirizzi trovati restano in una cache in memoria di
+ * {@value #MAX_INDIRIZZI_IN_CACHE} voci, dalla meno usata; quelli non trovati si cercano di nuovo, perché l'OPT li
+ * corregge.</p>
  */
 @Component
 class GeocodificatoreNominatim implements Geocodificatore {
 
+    static final int MAX_INDIRIZZI_IN_CACHE = 1_000;
     private static final Duration TIMEOUT = Duration.ofSeconds(6);
-    private static final long INTERVALLO_MINIMO_NANOS = Duration.ofMillis(1100).toNanos();
+    private static final Duration INTERVALLO_MINIMO = Duration.ofMillis(1100);
+    private static final Duration ATTESA_MASSIMA = Duration.ofSeconds(5);
 
     private final HttpClient http;
     private final JsonMapper json;
     private final URI indirizzoServizio;
     private final String userAgent;
-    private long ultimaRichiesta;
+    private final long intervalloMinimoNanos;
+    private final long attesaMassimaNanos;
+    // In ordine di uso, dalla voce usata meno di recente; protetta dal proprio monitor.
+    private final Map<String, Coordinate> trovati = new LinkedHashMap<>(16, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, Coordinate> menoRecente) {
+            return size() > MAX_INDIRIZZI_IN_CACHE;
+        }
+    };
+    private boolean turnoPrenotato; // protetto da this
+    private long ultimoTurno; // System.nanoTime() dell'ultimo turno prenotato; protetto da this
 
     @Autowired
     GeocodificatoreNominatim(
-            @Value("${picus.localizzazione.url:https://nominatim.openstreetmap.org/search}") String indirizzoServizio,
-            @Value("${picus.localizzazione.user-agent:PICUS/1.0}") String userAgent) {
+            @Value("${picus.localizzazione.url}") String indirizzoServizio,
+            @Value("${picus.localizzazione.user-agent}") String userAgent) {
         this(HttpClient.newBuilder().connectTimeout(TIMEOUT).followRedirects(HttpClient.Redirect.NEVER).build(),
                 JsonMapper.builder().build(), URI.create(indirizzoServizio), userAgent);
     }
 
     GeocodificatoreNominatim(HttpClient http, JsonMapper json, URI indirizzoServizio, String userAgent) {
+        this(http, json, indirizzoServizio, userAgent, INTERVALLO_MINIMO, ATTESA_MASSIMA);
+    }
+
+    GeocodificatoreNominatim(HttpClient http, JsonMapper json, URI indirizzoServizio, String userAgent,
+            Duration intervalloMinimo, Duration attesaMassima) {
         this.http = http;
         this.json = json;
         this.indirizzoServizio = indirizzoServizio;
         this.userAgent = userAgent;
+        this.intervalloMinimoNanos = intervalloMinimo.toNanos();
+        this.attesaMassimaNanos = attesaMassima.toNanos();
     }
 
     @Override
     public Optional<Coordinate> cerca(String indirizzo, String comune, String provincia) {
+        String chiave = chiave(indirizzo, comune, provincia);
+        Optional<Coordinate> giaTrovato = inCache(chiave);
+        if (giaTrovato.isPresent()) {
+            return giaTrovato;
+        }
         var parametri = new LinkedHashMap<String, String>();
         parametri.put("street", indirizzo);
         parametri.put("city", comune);
@@ -76,13 +107,24 @@ class GeocodificatoreNominatim implements Geocodificatore {
                 .GET()
                 .build();
         try {
-            attendiTurno();
+            TimeUnit.NANOSECONDS.sleep(prenotaTurno());
+            // Durante l'attesa del turno una ricerca uguale può aver già trovato l'indirizzo.
+            giaTrovato = inCache(chiave);
+            if (giaTrovato.isPresent()) {
+                return giaTrovato;
+            }
             HttpResponse<String> risposta = http.send(richiesta, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             if (risposta.statusCode() != 200) {
                 throw new LocalizzazioneNonDisponibileException(
                         new IOException("Risposta " + risposta.statusCode() + " dal servizio di localizzazione"));
             }
-            return primoRisultato(risposta.body());
+            var trovato = primoRisultato(risposta.body());
+            trovato.ifPresent(punto -> {
+                synchronized (trovati) {
+                    trovati.put(chiave, punto);
+                }
+            });
+            return trovato;
         } catch (IOException e) {
             throw new LocalizzazioneNonDisponibileException(e);
         } catch (InterruptedException e) {
@@ -111,17 +153,41 @@ class GeocodificatoreNominatim implements Geocodificatore {
         }
     }
 
-    /** Distanzia le richieste di almeno un secondo, anche quando più OPT salvano la sede insieme. */
-    private synchronized void attendiTurno() throws InterruptedException {
-        while (ultimaRichiesta != 0) {
-            long attesa = INTERVALLO_MINIMO_NANOS - (System.nanoTime() - ultimaRichiesta);
-            if (attesa <= 0) {
-                break;
-            }
-            // Il monitor viene rilasciato durante l'attesa, quindi al risveglio serve un nuovo controllo.
-            TimeUnit.NANOSECONDS.timedWait(this, attesa);
+    /**
+     * Prenota il primo turno libero, distanziato dal precedente di almeno l'intervallo minimo anche quando più OPT
+     * salvano la sede insieme.
+     *
+     * @return nanosecondi da attendere prima della richiesta
+     * @throws LocalizzazioneNonDisponibileException se il turno libero è oltre l'attesa massima
+     */
+    private synchronized long prenotaTurno() {
+        long ora = System.nanoTime();
+        long turno = ora;
+        if (turnoPrenotato && ultimoTurno + intervalloMinimoNanos - ora > 0) {
+            turno = ultimoTurno + intervalloMinimoNanos;
         }
-        ultimaRichiesta = System.nanoTime();
+        if (turno - ora > attesaMassimaNanos) {
+            throw new LocalizzazioneNonDisponibileException(
+                    new IOException("Troppe ricerche in attesa del servizio di localizzazione"));
+        }
+        turnoPrenotato = true;
+        ultimoTurno = turno;
+        return turno - ora;
+    }
+
+    private Optional<Coordinate> inCache(String chiave) {
+        synchronized (trovati) {
+            return Optional.ofNullable(trovati.get(chiave));
+        }
+    }
+
+    /** Lo stesso indirizzo dà la stessa chiave anche con maiuscole o spazi diversi. */
+    private static String chiave(String indirizzo, String comune, String provincia) {
+        return String.join("|", normalizza(indirizzo), normalizza(comune), normalizza(provincia));
+    }
+
+    private static String normalizza(String testo) {
+        return testo == null ? "" : testo.strip().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
     }
 
     private static String query(Map<String, String> parametri) {

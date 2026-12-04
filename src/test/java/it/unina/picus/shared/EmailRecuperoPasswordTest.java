@@ -29,7 +29,7 @@ costruito è quello vero, con destinatario, oggetto e le due versioni del corpo.
 @DisplayName("Email con il link di recupero password")
 class EmailRecuperoPasswordTest {
 
-    private static final String LINK = "https://picus.test/recupera?token=abc_DEF-123";
+    private static final String LINK = "https://picus.test/recupera#token=abc_DEF-123";
 
     // testo dell'email
 
@@ -62,7 +62,7 @@ class EmailRecuperoPasswordTest {
     @Test
     @DisplayName("Nome e link sono resi sicuri per l'HTML")
     void htmlSicuro() {
-        String link = "https://picus.test/recupera?token=a&x=\"b\"";
+        String link = "https://picus.test/recupera#token=a&x=\"b\"";
         ModelloEmailLink.Contenuto email = ModelloEmailLink.recuperoPassword("<script>alert(1)</script>", link);
 
         assertFalse(email.html().contains("<script>"));
@@ -87,10 +87,25 @@ class EmailRecuperoPasswordTest {
         assertEquals("noreply@picus.test", ((InternetAddress) messaggio.getFrom()[0]).getAddress());
         assertEquals("PICUS | Recupero della password", messaggio.getSubject());
         String corpo = testoDi(messaggio);
-        // una sola barra dopo l'host e token codificato per l'indirizzo
-        assertTrue(corpo.contains("https://picus.test/recupera?token=a%2Bb%2Fc%3D"), corpo);
+        // una sola barra dopo l'host, token nel frammento (non arriva al server) e codificato per l'indirizzo
+        assertTrue(corpo.contains("https://picus.test/recupera#token=a%2Bb%2Fc%3D"), corpo);
+        assertFalse(corpo.contains("?token="), corpo);
         assertFalse(corpo.contains("token=a+b/c="));
         assertTrue(corpo.contains("15 minuti"));
+    }
+
+    @Test
+    @DisplayName("Anche il link di attivazione porta il token nel frammento dell'URL, mai nella query string")
+    void linkDiAttivazioneNelFrammento() throws Exception {
+        PostaTrattenuta posta = new PostaTrattenuta();
+        InvioEmailSmtpAdapter adattatore =
+                new InvioEmailSmtpAdapter(posta, "https://picus.test", "noreply@picus.test", "PICUS");
+
+        adattatore.inviaLinkAttivazione("utente@picus.test", "Mario", "a+b/c=");
+
+        String corpo = testoDi(posta.trattenute.get(0));
+        assertTrue(corpo.contains("https://picus.test/attiva#token=a%2Bb%2Fc%3D"), corpo);
+        assertFalse(corpo.contains("?token="), corpo);
     }
 
     @Test

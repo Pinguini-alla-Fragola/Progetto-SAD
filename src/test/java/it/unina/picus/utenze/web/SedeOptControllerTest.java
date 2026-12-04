@@ -204,13 +204,40 @@ class SedeOptControllerTest {
                 .andExpect(jsonPath("$.campi.foto").exists());
         mvc.perform(multipart(HttpMethod.PUT, "/api/opt/profilo/foto")
                         .file(new MockMultipartFile("foto", "logo.png", "image/png", immagine))
-                        .with(user(altraOpt.toString()).roles("OPT")).with(csrf()))
+                        .with(user(altraOpt.toString()).roles("OPT")).with(csrf().asHeader()))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("Nel caricamento multipart il token CSRF vale solo nell'header, non come campo del modulo")
+    void tokenCsrfDelMultipartSoloNellHeader() throws Exception {
+        mvc.perform(multipart(HttpMethod.PUT, "/api/opt/profilo/foto")
+                        .file(new MockMultipartFile("foto", "logo.png", "image/png", png(64, 64, false)))
+                        .with(user(opt.toString()).roles("OPT")).with(csrf()))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("Oltre dieci salvataggi della sede in cinque minuti l'OPT riceve 429, le altre OPT no")
+    void salvataggiDellaSedeLimitatiPerAccount() throws Exception {
+        for (int i = 0; i < 10; i++) {
+            mvc.perform(salvaSede(opt)).andExpect(status().isOk());
+        }
+        mvc.perform(salvaSede(opt))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.campi.indirizzo").exists());
+        mvc.perform(salvaSede(altraOpt)).andExpect(status().isOk());
+    }
+
+    private static org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder salvaSede(UUID account) {
+        return put("/api/opt/profilo/sede").with(user(account.toString()).roles("OPT")).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"indirizzo\":\"" + GeocodificatoreDiProva.INDIRIZZO_NOTO + "\"}");
     }
 
     private org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder caricaFoto(MockMultipartFile file) {
         var richiesta = multipart(HttpMethod.PUT, "/api/opt/profilo/foto").file(file);
-        richiesta.with(user(opt.toString()).roles("OPT")).with(csrf());
+        richiesta.with(user(opt.toString()).roles("OPT")).with(csrf().asHeader());
         return richiesta;
     }
 

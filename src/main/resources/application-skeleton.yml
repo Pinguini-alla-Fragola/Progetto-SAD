@@ -16,8 +16,5 @@ spring:
       - org.springframework.boot.hibernate.autoconfigure.HibernateJpaAutoConfiguration
       - org.springframework.boot.data.jpa.autoconfigure.DataJpaRepositoriesAutoConfiguration
       - org.springframework.boot.flyway.autoconfigure.FlywayAutoConfiguration
-server:
-  servlet:
-    session:
-      cookie:
-        secure: false # sviluppo locale in http
+# Cookie di sessione come negli altri profili: Secure salvo PICUS_COOKIE_SECURE=false (sviluppo in http fuori da
+# localhost). La password degli account di prova è obbligatoria: PICUS_SKELETON_PASSWORD.

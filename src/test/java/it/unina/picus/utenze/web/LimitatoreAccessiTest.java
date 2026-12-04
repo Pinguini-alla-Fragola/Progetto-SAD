@@ -88,7 +88,7 @@ class LimitatoreAccessiTest {
         @DisplayName("I tentativi fino al limite sono ammessi, quello successivo è rifiutato")
         void oltreIlLimiteRifiutato() {
             ammettiN(EMAIL, MAX);
-            assertFalse(limitatore.ammetti(EMAIL));
+            assertFalse(limitatore.ammetti(EMAIL, true));
         }
 
         @Test
@@ -97,16 +97,16 @@ class LimitatoreAccessiTest {
             // Un tentativo al secondo: primo e ultimo cadono in istanti diversi.
             for (int i = 0; i < MAX; i++) {
                 orologio.imposta(T0.plusSeconds(i));
-                assertTrue(limitatore.ammetti(EMAIL), "tentativo " + (i + 1));
+                assertTrue(limitatore.ammetti(EMAIL, true), "tentativo " + (i + 1));
             }
             Instant ultimo = T0.plusSeconds(MAX - 1);
 
             // Un limitatore che contasse dal primo tentativo qui sarebbe già sbloccato.
             orologio.imposta(ultimo.plus(ATTESA).minus(UN_MS));
-            assertFalse(limitatore.ammetti(EMAIL));
+            assertFalse(limitatore.ammetti(EMAIL, true));
 
             orologio.imposta(ultimo.plus(ATTESA));
-            assertTrue(limitatore.ammetti(EMAIL));
+            assertTrue(limitatore.ammetti(EMAIL, true));
         }
 
         @Test
@@ -115,11 +115,11 @@ class LimitatoreAccessiTest {
             ammettiN(EMAIL, MAX);
 
             orologio.imposta(T0.plus(ATTESA.dividedBy(2)));
-            assertFalse(limitatore.ammetti(EMAIL));
+            assertFalse(limitatore.ammetti(EMAIL, true));
 
             // Se il rifiuto fosse registrato, il blocco durerebbe fino a T0 + 1,5 × ATTESA.
             orologio.imposta(T0.plus(ATTESA));
-            assertTrue(limitatore.ammetti(EMAIL));
+            assertTrue(limitatore.ammetti(EMAIL, true));
         }
     }
 
@@ -133,8 +133,8 @@ class LimitatoreAccessiTest {
             ammettiN(EMAIL, MAX - 1);
 
             orologio.imposta(T0.plus(FINESTRA).minus(UN_MS));
-            assertTrue(limitatore.ammetti(EMAIL));   // raggiunge il limite insieme a quelli di T0
-            assertFalse(limitatore.ammetti(EMAIL));
+            assertTrue(limitatore.ammetti(EMAIL, true));   // raggiunge il limite insieme a quelli di T0
+            assertFalse(limitatore.ammetti(EMAIL, true));
         }
 
         @Test
@@ -143,8 +143,8 @@ class LimitatoreAccessiTest {
             ammettiN(EMAIL, MAX - 1);
 
             orologio.imposta(T0.plus(FINESTRA));
-            assertTrue(limitatore.ammetti(EMAIL));   // quelli di T0 sono ancora nella finestra
-            assertFalse(limitatore.ammetti(EMAIL));
+            assertTrue(limitatore.ammetti(EMAIL, true));   // quelli di T0 sono ancora nella finestra
+            assertFalse(limitatore.ammetti(EMAIL, true));
         }
 
         @Test
@@ -154,17 +154,17 @@ class LimitatoreAccessiTest {
 
             Instant ultimoUtile = T0.plus(FINESTRA).minus(ATTESA);
             orologio.imposta(ultimoUtile);
-            assertTrue(limitatore.ammetti(EMAIL));          // raggiunge il limite
+            assertTrue(limitatore.ammetti(EMAIL, true));          // raggiunge il limite
             orologio.imposta(ultimoUtile.plus(ATTESA.dividedBy(2)));
-            assertFalse(limitatore.ammetti(EMAIL));
+            assertFalse(limitatore.ammetti(EMAIL, true));
 
             // Escono i tentativi di T0 e il blocco è finito: resta solo quello di ultimoUtile,
             // quindi ne servono MAX - 1 per tornare al limite.
             orologio.imposta(T0.plus(FINESTRA).plus(UN_MS));
             for (int i = 0; i < MAX - 1; i++) {
-                assertTrue(limitatore.ammetti(EMAIL), "tentativo " + (i + 1) + " dopo la finestra");
+                assertTrue(limitatore.ammetti(EMAIL, true), "tentativo " + (i + 1) + " dopo la finestra");
             }
-            assertFalse(limitatore.ammetti(EMAIL));
+            assertFalse(limitatore.ammetti(EMAIL, true));
         }
     }
 
@@ -176,8 +176,8 @@ class LimitatoreAccessiTest {
         @DisplayName("Ogni email ha il proprio contatore")
         void contatoriIndipendenti() {
             ammettiN(EMAIL, MAX);
-            assertFalse(limitatore.ammetti(EMAIL));
-            assertTrue(limitatore.ammetti("b@picus.test"));
+            assertFalse(limitatore.ammetti(EMAIL, true));
+            assertTrue(limitatore.ammetti("b@picus.test", true));
         }
 
         @Test
@@ -193,15 +193,15 @@ class LimitatoreAccessiTest {
         void variantiDellaStessaEmail() {
             // Il limitatore riceve chiavi già normalizzate: è AutenticazionePicus a chiamare chiave().
             ammettiN(LimitatoreAccessi.chiave(EMAIL), MAX - 1);
-            assertTrue(limitatore.ammetti(LimitatoreAccessi.chiave("  A@PICUS.test ")));
-            assertFalse(limitatore.ammetti(LimitatoreAccessi.chiave("a@Picus.Test")));
+            assertTrue(limitatore.ammetti(LimitatoreAccessi.chiave("  A@PICUS.test "), true));
+            assertFalse(limitatore.ammetti(LimitatoreAccessi.chiave("a@Picus.Test"), true));
         }
 
         @Test
         @DisplayName("Un'email null diventa la chiave vuota e non provoca eccezioni")
         void emailNull() {
             String chiave = LimitatoreAccessi.chiave(null);
-            assertDoesNotThrow(() -> limitatore.ammetti(chiave));
+            assertDoesNotThrow(() -> limitatore.ammetti(chiave, true));
             assertDoesNotThrow(() -> limitatore.azzera(chiave));
         }
     }
@@ -217,7 +217,7 @@ class LimitatoreAccessiTest {
             limitatore.azzera(EMAIL);
 
             ammettiN(EMAIL, MAX);
-            assertFalse(limitatore.ammetti(EMAIL));
+            assertFalse(limitatore.ammetti(EMAIL, true));
         }
 
         @Test
@@ -226,7 +226,7 @@ class LimitatoreAccessiTest {
             ammettiN(EMAIL, MAX);
             limitatore.azzera(LimitatoreAccessi.chiave("  A@Picus.Test "));
 
-            assertTrue(limitatore.ammetti(EMAIL));
+            assertTrue(limitatore.ammetti(EMAIL, true));
         }
 
         @Test
@@ -235,41 +235,117 @@ class LimitatoreAccessiTest {
             ammettiN(EMAIL, MAX);
             limitatore.azzera("b@picus.test");
 
-            assertFalse(limitatore.ammetti(EMAIL));
+            assertFalse(limitatore.ammetti(EMAIL, true));
         }
     }
 
+    /**
+     * Le email registrate hanno contatori esatti, mai dimenticati dentro la finestra (#25); il limite di memoria vale
+     * solo per le email che non appartengono a un account, dove dimenticare un contatore non protegge meno nessuno.
+     */
     @Nested
     @DisplayName("Limite di memoria")
     class LimiteDiMemoria {
 
         @Test
-        @DisplayName("A mappa piena un'email nuova è rifiutata, finché le chiavi scadute non si liberano")
-        void numeroMassimoDiChiavi() {
-            riempiMappa(LimitatoreAccessi.MAX_CHIAVI, "k");
+        @DisplayName("Email sconosciute oltre il massimo: un'email nuova è ammessa e si dimentica la meno recente")
+        void numeroMassimoDiChiaviSconosciute() {
+            riempiSconosciute(LimitatoreAccessi.MAX_CHIAVI, "k");
             assertEquals(LimitatoreAccessi.MAX_CHIAVI, limitatore.numeroChiavi());
 
-            assertFalse(limitatore.ammetti("nuova@picus.test"));
+            assertTrue(limitatore.ammetti("nuova@picus.test", false), "nessun blocco globale del login");
             assertEquals(LimitatoreAccessi.MAX_CHIAVI, limitatore.numeroChiavi());
 
-            // Scadute tutte le chiavi, la mappa deve tornare a contenerne di nuovo il massimo...
-            orologio.imposta(T0.plus(FINESTRA).plus(UN_MS));
-            riempiMappa(LimitatoreAccessi.MAX_CHIAVI, "n");
-            // ...e il limite continua a valere.
-            assertFalse(limitatore.ammetti("ancora@picus.test"));
+            // La chiave dimenticata è la prima inserita: riparte da zero tentativi.
+            ammettiN("k0", MAX, false);
+            assertFalse(limitatore.ammetti("k0", false));
         }
 
         @Test
-        @DisplayName("Un'ondata di email inventate non svuota il contatore di un account già sotto tentativo")
-        void ondataDiEmailNonCancellaIlContatore() {
+        @DisplayName("Un'ondata di email sconosciute non azzera un account registrato con tentativi nella finestra")
+        void ondataNonAzzeraUnAccountSottoTentativo() {
             ammettiN("vittima@picus.test", MAX - 1);
-            riempiMappa(LimitatoreAccessi.MAX_CHIAVI - 1, "k");
-            assertEquals(LimitatoreAccessi.MAX_CHIAVI, limitatore.numeroChiavi());
+            riempiSconosciute(LimitatoreAccessi.MAX_CHIAVI + 10, "inventata");
 
-            assertFalse(limitatore.ammetti("inventata@picus.test"));
+            assertTrue(limitatore.ammetti("vittima@picus.test", true), "ultimo tentativo ammesso");
+            assertFalse(limitatore.ammetti("vittima@picus.test", true), "il contatore dell'account è intatto");
+        }
 
-            assertTrue(limitatore.ammetti("vittima@picus.test"));   // raggiunge il limite
-            assertFalse(limitatore.ammetti("vittima@picus.test"));  // il contatore era intatto
+        @Test
+        @DisplayName("Con tutte le email sconosciute bloccate, un account registrato bloccato resta bloccato")
+        void ondataDiChiaviBloccateNonSbloccaUnAccount() {
+            ammettiN("vittima@picus.test", MAX);
+            for (int i = 0; i < LimitatoreAccessi.MAX_CHIAVI; i++) {
+                ammettiN("b" + i + "@picus.test", MAX, false);
+            }
+
+            assertTrue(limitatore.ammetti("nuova@picus.test", false));
+
+            assertFalse(limitatore.ammetti("vittima@picus.test", true), "il blocco in corso non si perde");
+        }
+
+        @Test
+        @DisplayName("Le email registrate sotto tentativo non si dimenticano, nemmeno oltre il massimo")
+        void registrateMaiDimenticateNellaFinestra() {
+            for (int i = 0; i <= LimitatoreAccessi.MAX_CHIAVI; i++) {
+                assertTrue(limitatore.ammetti("r" + i + "@picus.test", true));
+            }
+
+            assertEquals(LimitatoreAccessi.MAX_CHIAVI + 1, limitatore.numeroChiavi());
+            ammettiN("r0@picus.test", MAX - 1);
+            assertFalse(limitatore.ammetti("r0@picus.test", true));
+        }
+
+        @Test
+        @DisplayName("Le email registrate fuori dalla finestra si liberano")
+        void registrateScaduteLiberate() {
+            for (int i = 0; i < LimitatoreAccessi.MAX_CHIAVI; i++) {
+                assertTrue(limitatore.ammetti("r" + i + "@picus.test", true));
+            }
+            orologio.imposta(T0.plus(FINESTRA).plus(UN_MS));
+
+            assertTrue(limitatore.ammetti("nuova@picus.test", true));
+
+            assertEquals(1, limitatore.numeroChiavi());
+        }
+
+        @Test
+        @DisplayName("Un'email sconosciuta che diventa registrata conserva i suoi tentativi")
+        void passaggioARegistrataConservaIlContatore() {
+            ammettiN("nuovo-account@picus.test", MAX - 1, false);
+
+            assertTrue(limitatore.ammetti("nuovo-account@picus.test", true));
+            riempiSconosciute(LimitatoreAccessi.MAX_CHIAVI + 10, "inventata");
+
+            assertFalse(limitatore.ammetti("nuovo-account@picus.test", true));
+            assertEquals(LimitatoreAccessi.MAX_CHIAVI + 1, limitatore.numeroChiavi());
+        }
+
+        @Test
+        @DisplayName("Tra le email sconosciute si liberano prima le scadute, anche se usate di recente")
+        void primaLeChiaviScadute() {
+            riempiSconosciute(LimitatoreAccessi.MAX_CHIAVI - 1, "k");
+            orologio.imposta(T0.plus(FINESTRA).minus(UN_MS));
+            ammettiN("recente@picus.test", MAX - 1, false);
+            orologio.imposta(T0.plus(FINESTRA).plus(UN_MS));
+
+            assertTrue(limitatore.ammetti("nuova@picus.test", false));
+
+            assertEquals(2, limitatore.numeroChiavi());
+            assertTrue(limitatore.ammetti("recente@picus.test", false));
+            assertFalse(limitatore.ammetti("recente@picus.test", false), "il contatore della chiave valida è intatto");
+        }
+
+        @Test
+        @DisplayName("Un accesso riuscito azzera il contatore in entrambi i gruppi")
+        void azzeraEntrambiIGruppi() {
+            ammettiN("a@picus.test", MAX, false);
+            ammettiN("b@picus.test", MAX);
+
+            limitatore.azzera("a@picus.test");
+            limitatore.azzera("b@picus.test");
+
+            assertEquals(0, limitatore.numeroChiavi());
         }
     }
 
@@ -286,7 +362,7 @@ class LimitatoreAccessiTest {
         void concorrenzaSullaStessaChiave() throws Exception {
             List<Callable<Boolean>> compiti = new ArrayList<>();
             for (int i = 0; i < 100; i++) {
-                compiti.add(() -> limitatore.ammetti(EMAIL));
+                compiti.add(() -> limitatore.ammetti(EMAIL, true));
             }
 
             assertEquals(MAX, contaAmmessi(eseguiInParallelo(compiti)));
@@ -302,7 +378,7 @@ class LimitatoreAccessiTest {
             for (int k = 0; k < chiavi; k++) {
                 String chiave = "utente" + k + "@picus.test";
                 for (int i = 0; i < tentativiPerChiave; i++) {
-                    compiti.add(() -> limitatore.ammetti(chiave));
+                    compiti.add(() -> limitatore.ammetti(chiave, true));
                 }
             }
 
@@ -422,15 +498,21 @@ class LimitatoreAccessiTest {
 
     // ---------------------------------------------------------------- supporto
 
+    /** Tentativi su un'email registrata: il caso dei criteri della #25. */
     private void ammettiN(String chiave, int n) {
+        ammettiN(chiave, n, true);
+    }
+
+    private void ammettiN(String chiave, int n, boolean registrata) {
         for (int i = 0; i < n; i++) {
-            assertTrue(limitatore.ammetti(chiave), "tentativo " + (i + 1) + " di " + n);
+            assertTrue(limitatore.ammetti(chiave, registrata), "tentativo " + (i + 1) + " di " + n);
         }
     }
 
-    private void riempiMappa(int quante, String prefisso) {
+    /** Un tentativo per ciascuna di {@code quante} email che non appartengono a un account. */
+    private void riempiSconosciute(int quante, String prefisso) {
         for (int i = 0; i < quante; i++) {
-            assertTrue(limitatore.ammetti(prefisso + i), "chiave " + prefisso + i);
+            assertTrue(limitatore.ammetti(prefisso + i, false), "chiave " + prefisso + i);
         }
     }
 
