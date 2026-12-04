@@ -14,6 +14,7 @@ import it.unina.picus.monitoraggio.api.DatiConteggiNonValidiException;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.ConteggioOpt;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.VoceMisura;
+import it.unina.picus.monitoraggio.interno.dominio.PeriodoRendicontazione;
 import it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoConteggi;
 import it.unina.picus.utenze.api.UtenzeApi;
 import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
@@ -48,7 +49,7 @@ public class SkeletonMonitoraggioService implements ConteggiOptApi, Consultazion
             throw new DatiConteggiNonValidiException("Trimestre obbligatorio.",
                     Map.of("trimestre", "Seleziona anno e trimestre."));
         }
-        ConteggiTrimestrali.validaPeriodo(trimestre, "anno", "trimestre");
+        PeriodoRendicontazione.verifica(trimestre, "anno", "trimestre");
         return CATEGORIE;
     }
 
@@ -59,7 +60,7 @@ public class SkeletonMonitoraggioService implements ConteggiOptApi, Consultazion
             throw new DatiConteggiNonValidiException("Trimestre obbligatorio.",
                     Map.of("trimestre", "Seleziona anno e trimestre."));
         }
-        ConteggiTrimestrali.validaPeriodo(trimestre, "anno", "trimestre");
+        PeriodoRendicontazione.verifica(trimestre, "anno", "trimestre");
         if (conteggi == null || conteggi.isEmpty()) {
             throw new DatiConteggiNonValidiException("Dati mancanti.", Map.of("voci", "Inserisci almeno una voce."));
         }
@@ -96,10 +97,10 @@ public class SkeletonMonitoraggioService implements ConteggiOptApi, Consultazion
     public synchronized List<ConteggioEsatto> consultaConteggiEsatti(
             IdentitaAutenticata attore, UUID optId, Trimestre da, Trimestre a) {
         RegoleAccessoConteggi.verificaConsultazione(attore, optId);
-        ConteggiTrimestrali.validaIntervallo(da, a);
+        PeriodoRendicontazione.verificaIntervallo(da, a);
         ConteggiTrimestrali.verificaOpt(utenze, optId);
 
-        var ordine = ConteggiTrimestrali.ORDINE_PERIODI;
+        var ordine = PeriodoRendicontazione.ORDINE;
         var righe = archivio.entrySet().stream()
                 .filter(entry -> {
                     var chiave = entry.getKey();

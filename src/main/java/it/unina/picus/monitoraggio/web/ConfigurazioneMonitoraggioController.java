@@ -5,6 +5,7 @@ import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
 import it.unina.picus.monitoraggio.interno.applicazione.ConfigurazioneOptService;
 import it.unina.picus.monitoraggio.interno.applicazione.ConfigurazioneOptService.PianoCategorie;
 import it.unina.picus.monitoraggio.interno.applicazione.ConfigurazioneOptService.StatoCorrezioniOpt;
+import it.unina.picus.monitoraggio.interno.dominio.PeriodoRendicontazione;
 import it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio;
 import it.unina.picus.monitoraggio.interno.dominio.TracciatoSchedaOperatore;
 import it.unina.picus.monitoraggio.interno.dominio.VersioneCategorie;
@@ -140,16 +141,7 @@ class ConfigurazioneMonitoraggioController {
                 "Indica sia anno sia trimestre di destinazione.",
                 Map.of("trimestre", "Anno e trimestre sono obbligatori per la pubblicazione."));
         }
-        if (corpo.trimestre() < 1 || corpo.trimestre() > 4) {
-            throw new DatiConteggiNonValidiException(
-                "Trimestre di destinazione non valido.",
-                Map.of("trimestre", "Il trimestre deve essere compreso tra 1 e 4."));
-        }
-        if (corpo.anno() < 1) {
-            throw new DatiConteggiNonValidiException(
-                "Anno di destinazione non valido.", Map.of("anno", "Indica un anno valido."));
-        }
-        Trimestre trimestre = new Trimestre(corpo.anno(), corpo.trimestre());
+        Trimestre trimestre = PeriodoRendicontazione.leggi(corpo.anno(), corpo.trimestre());
         return configurazione.pubblicaVersione(attore, t, versioneId, trimestre, corpo.versioneRecord());
     }
 

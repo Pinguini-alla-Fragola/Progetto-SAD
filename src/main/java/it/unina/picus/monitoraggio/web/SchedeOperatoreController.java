@@ -2,11 +2,13 @@ package it.unina.picus.monitoraggio.web;
 
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.SchedaOperatore;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.SchedaSintesi;
+import it.unina.picus.monitoraggio.api.DatiConteggiNonValidiException;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
 import it.unina.picus.monitoraggio.interno.applicazione.ServizioSchedeOperatore;
 import it.unina.picus.monitoraggio.interno.applicazione.ServizioSchedeOperatore.ConfigurazioneModulo;
 import it.unina.picus.monitoraggio.interno.dominio.ConfigurazioneTrimestreAssenteException;
 import it.unina.picus.monitoraggio.interno.dominio.DatiSchedaNonValidiException;
+import it.unina.picus.monitoraggio.interno.dominio.PeriodoRendicontazione;
 import it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoScheda;
 import it.unina.picus.monitoraggio.interno.dominio.SchedaGiaInviataException;
 import it.unina.picus.monitoraggio.interno.dominio.TracciatoSchedaOperatore;
@@ -28,7 +30,6 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
@@ -104,17 +105,11 @@ class SchedeOperatoreController {
 
     /** Traduce i parametri di periodo in un riferimento valido, segnalando i campi da correggere. */
     private static Trimestre periodo(Integer anno, Integer trimestre) {
-        Map<String, String> errori = new LinkedHashMap<>();
-        if (anno == null || anno < 1) {
-            errori.put("anno", "Indica un anno positivo");
+        try {
+            return PeriodoRendicontazione.leggi(anno, trimestre);
+        } catch (DatiConteggiNonValidiException ex) {
+            throw new DatiSchedaNonValidiException(ex.campi());
         }
-        if (trimestre == null || trimestre < 1 || trimestre > 4) {
-            errori.put("trimestre", "Indica un trimestre da 1 a 4");
-        }
-        if (!errori.isEmpty()) {
-            throw new DatiSchedaNonValidiException(errori);
-        }
-        return new Trimestre(anno, trimestre);
     }
 
     /** Espone i soli messaggi controllati della validazione. */

@@ -19,6 +19,7 @@ import it.unina.picus.monitoraggio.api.ConteggiOptApi;
 import it.unina.picus.monitoraggio.api.ConteggiOptApi.CategoriaVoce;
 import it.unina.picus.monitoraggio.api.DatiConteggiNonValidiException;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
+import it.unina.picus.monitoraggio.interno.dominio.PeriodoRendicontazione;
 import it.unina.picus.monitoraggio.interno.applicazione.ConsultazioneConteggiOpt;
 import it.unina.picus.monitoraggio.interno.applicazione.ConsultazioneConteggiOpt.ConteggioEsatto;
 import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
@@ -50,7 +51,7 @@ class ConteggiOptController {
         }
         return anno == null
                 ? monitoraggio.elencoCategorieAttive()
-                : monitoraggio.elencoCategoriePerTrimestre(new Trimestre(anno, trimestre));
+                : monitoraggio.elencoCategoriePerTrimestre(PeriodoRendicontazione.leggi(anno, trimestre));
     }
 
     @PostMapping(value = "/conteggi-opt", consumes = MediaType.APPLICATION_JSON_VALUE)
@@ -75,8 +76,9 @@ class ConteggiOptController {
                     annoFine == null ? Map.of("annoFine", "Indica l'anno finale.")
                             : Map.of("trimestreFine", "Indica il trimestre finale."));
         }
-        Trimestre da = new Trimestre(anno, trimestre);
-        Trimestre a = annoFine == null ? da : new Trimestre(annoFine, trimestreFine);
+        Trimestre da = PeriodoRendicontazione.leggi(anno, trimestre);
+        Trimestre a = annoFine == null ? da
+                : PeriodoRendicontazione.leggi(annoFine, trimestreFine, "annoFine", "trimestreFine");
 
         return consultazione.consultaConteggiEsatti(attore, optId, da, a).stream()
                 .map(ConteggioJson::da)

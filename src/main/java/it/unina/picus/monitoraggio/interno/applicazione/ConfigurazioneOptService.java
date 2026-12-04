@@ -3,6 +3,7 @@ package it.unina.picus.monitoraggio.interno.applicazione;
 import it.unina.picus.monitoraggio.api.DatiConteggiNonValidiException;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
 import it.unina.picus.monitoraggio.interno.dominio.ArchivioVersioniCategorie;
+import it.unina.picus.monitoraggio.interno.dominio.PeriodoRendicontazione;
 import it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoConteggi;
 import it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio;
 import it.unina.picus.monitoraggio.interno.dominio.TracciatoSchedaOperatore;
@@ -150,7 +151,7 @@ public class ConfigurazioneOptService {
                 "Indica anno e trimestre di destinazione prima di pubblicare.",
                 Map.of("trimestre", "Anno e trimestre sono obbligatori."));
         }
-        ConteggiTrimestrali.validaPeriodo(trimestre, "anno", "trimestre");
+        PeriodoRendicontazione.verifica(trimestre, "anno", "trimestre");
         if (versioneAttesa != null && versioneAttesa < 0) {
             throw new DatiConteggiNonValidiException("Revisione della versione non valida.",
                     Map.of("versioneRecord", "Indica una revisione non negativa."));

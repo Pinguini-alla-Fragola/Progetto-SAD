@@ -28,6 +28,7 @@ import it.unina.picus.monitoraggio.api.MonitoraggioApi.VoceMisura;
 import it.unina.picus.monitoraggio.interno.dominio.CategorieOptRendicontabili;
 import it.unina.picus.monitoraggio.interno.dominio.ConfigurazioneTrimestre;
 import it.unina.picus.monitoraggio.interno.dominio.ConfigurazioneTrimestreAssenteException;
+import it.unina.picus.monitoraggio.interno.dominio.PeriodoRendicontazione;
 import it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoConteggi;
 import it.unina.picus.monitoraggio.interno.dominio.VersioneCategorie;
 import it.unina.picus.monitoraggio.interno.dominio.VoceCategoriaVersione;
@@ -182,7 +183,7 @@ public class MonitoraggioOptService implements ConteggiOptApi, ConsultazioneCont
             IdentitaAutenticata attore, UUID optId, Trimestre da, Trimestre a) {
         RegoleAccessoConteggi.verificaConsultazione(attore, optId);
 
-        ConteggiTrimestrali.validaIntervallo(da, a);
+        PeriodoRendicontazione.verificaIntervallo(da, a);
         ConteggiTrimestrali.verificaOpt(utenze, optId);
 
         // La #43 conserva una sola riga per OPT, trimestre, misura e voce. Una correzione la aggiorna.
@@ -199,7 +200,7 @@ public class MonitoraggioOptService implements ConteggiOptApi, ConsultazioneCont
                     "Trimestre obbligatorio.",
                     Map.of("trimestre", "Seleziona anno e trimestre."));
         }
-        ConteggiTrimestrali.validaPeriodo(trimestre, "anno", "trimestre");
+        PeriodoRendicontazione.verifica(trimestre, "anno", "trimestre");
     }
 
     private static List<CategoriaVoce> vociOrdinate(VersioneCategorie versione) {
