@@ -94,6 +94,9 @@ picus:
     attivazione:
       # Validità del link monouso di attivazione di OPT e Operatori (regole degli accessi: 72 ore).
       validita: PT72H
+    banco-iniziale:
+      # Primo account Banco di un'installazione nuova: riceve il link di attivazione solo se non esiste ancora un Banco.
+      email: "${PICUS_BANCO_INIZIALE_EMAIL:}"
   app:
     base-url: "${PICUS_APP_BASE_URL:http://localhost:8080}"
   localizzazione:

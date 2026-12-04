@@ -100,6 +100,31 @@ docker compose up --build
 Le altre variabili di `.env.example` sono facoltative; il commento accanto a
 ciascuna spiega quando serve.
 
+### Primo account Banco
+
+Su un'installazione nuova non esiste alcun account, e OPT e Operatori li
+registra solo il Banco. Il primo account Banco nasce dalla variabile
+`PICUS_BANCO_INIZIALE_EMAIL`, senza password nella configurazione.
+
+1. In `.env` configura la posta (`PICUS_MAIL_HOST`, `PICUS_MAIL_USERNAME`,
+   `PICUS_MAIL_PASSWORD` e l'indirizzo pubblico `PICUS_APP_BASE_URL`) e
+   imposta `PICUS_BANCO_INIZIALE_EMAIL` con l'indirizzo del Banco.
+2. Avvia lo stack con `docker compose up --build`. Se il database non ha
+   ancora un account Banco, PICUS lo crea in attesa di attivazione e invia a
+   quell'indirizzo il link di attivazione, valido 72 ore. Se un Banco esiste
+   già, non crea nulla.
+3. Apri il link, scegli la password e accedi da <http://localhost:8080/login>.
+   Il primo accesso è riuscito se si apre l'area del Banco, da cui si
+   registrano OPT e Operatori.
+4. Togli `PICUS_BANCO_INIZIALE_EMAIL` da `.env`.
+
+Il log di `picus-webapp` indica se il link è partito, senza riportare
+l'indirizzo né il link. Se la posta non era configurata o l'invio non è
+riuscito, correggi la configurazione, riavvia e chiedi un nuovo link con lo
+stesso indirizzo dalla pagina di attivazione, <http://localhost:8080/attiva>.
+Un indirizzo non valido o già usato da un account di un altro ruolo ferma
+l'avvio.
+
 ### Demo con account di prova
 
 Imposta in `.env` anche `PICUS_DEMO_PASSWORD` e aggiungi il file
