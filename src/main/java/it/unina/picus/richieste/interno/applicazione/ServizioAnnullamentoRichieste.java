@@ -4,7 +4,6 @@ import it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi;
 import it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi.RichiestaAnnullata;
 import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
 import it.unina.picus.richieste.api.InvioRichiesteApi;
-import it.unina.picus.richieste.api.RichiesteApi;
 import it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
@@ -96,7 +95,6 @@ public class ServizioAnnullamentoRichieste {
      * @throws SecurityException se l'attore non ha il permesso di annullare la richiesta
      * @throws RisorsaRichiesteNonTrovataException se la richiesta non esiste
      * @throws DatiRichiestaNonValidiException se il motivo richiesto manca o non è valido
-     * @see RichiesteApi#annullaRichiesta(IdentitaAutenticata, UUID, String)
      */
     @Transactional
     public RichiestaSintesi annullaRichiesta(IdentitaAutenticata attore, UUID richiestaId, String motivo) {

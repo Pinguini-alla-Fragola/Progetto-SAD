@@ -5,6 +5,8 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
 
+import it.unina.picus.richieste.api.CoordinamentoRichiesteApi;
+import it.unina.picus.richieste.api.InvioRichiesteApi;
 import it.unina.picus.richieste.api.RichiesteApi;
 import it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta;
 import it.unina.picus.shared.ControlloAccesso;
@@ -13,7 +15,7 @@ import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
 
 
 /**
- * Regole di accesso alle richieste (#28), usate dall'implementazione di {@link RichiesteApi}.
+ * Regole di accesso alle richieste (#28), usate da tutti i servizi del modulo.
  *
  * <p>Il contratto stabilisce che ogni operazione riceve l'identità verificata dal server e
  * controlla il ruolo e il legame dell'attore con la pratica. Queste regole decidono con l'identità
@@ -104,14 +106,13 @@ public final class RegoleAccessoRichiesta {
     }
 
     /**
-     * Operazioni riservate al Banco di coordinamento: coda e archivio, presa in carico, ricerca e
-     * contatto degli erogatori, assegnazione, conferma dell'accordo e rifiuto definitivo.
+     * Letture riservate al Banco di coordinamento: coda, ricerca degli erogatori e storico dei
+     * contatti. I comandi del Banco passano da {@link #richiediRuolo(AzioneRichiesta, IdentitaAutenticata)}.
      *
      * @param attore identità verificata della sessione
      * @throws SecurityException se l'identità è incompleta o l'attore non è il Banco
-     * @see RichiesteApi#prendiInCarico
-     * @see RichiesteApi#confermaAccordo
-     * @see RichiesteApi#rifiutaRichiesta
+     * @see InvioRichiesteApi#codaBanco
+     * @see CoordinamentoRichiesteApi#cercaErogatoriOrdinati
      */
     public static void verificaBanco(IdentitaAutenticata attore) {
         richiediRuolo(attore, SOLO_BANCO, "Operazione riservata al Banco");
@@ -122,19 +123,19 @@ public final class RegoleAccessoRichiesta {
      *
      * @param attore identità verificata della sessione
      * @throws SecurityException se l'identità è incompleta o l'attore non è una OPT
-     * @see RichiesteApi#invia
-     * @see RichiesteApi#elencoRichiesteOpt
+     * @see InvioRichiesteApi#invia
+     * @see InvioRichiesteApi#elencoRichiesteOpt
      */
     public static void verificaOpt(IdentitaAutenticata attore) {
         richiediRuolo(attore, SOLO_OPT, "Operazione riservata alle OPT");
     }
 
     /**
-     * Elenco delle pratiche assegnate, riservato a chi può erogare: OPT e operatori.
+     * Contatti di disponibilità, riservati a chi può erogare: OPT e operatori. Il destinatario
+     * del singolo contatto si verifica poi con {@link #verificaDestinatarioContatto}.
      *
      * @param attore identità verificata della sessione
      * @throws SecurityException se l'identità è incompleta o l'attore non ha un ruolo da erogatore
-     * @see RichiesteApi#elencoAssegnazioni
      */
     public static void verificaErogatore(IdentitaAutenticata attore) {
         richiediRuolo(attore, EROGATORI, "Operazione riservata agli erogatori");
@@ -147,7 +148,7 @@ public final class RegoleAccessoRichiesta {
      * @param soggetti titolare ed erogatore letti dalla richiesta salvata
      * @throws SecurityException se l'identità è incompleta o l'attore non ha relazione con la richiesta
      * @throws NullPointerException se i soggetti mancano per un attore con identità completa
-     * @see RichiesteApi#consultaRichiesta
+     * @see InvioRichiesteApi#consultaRichiesta
      */
     public static void verificaConsultazione(IdentitaAutenticata attore, Soggetti soggetti) {
         ControlloAccesso.richiedi(puoConsultare(attore, soggetti), "Accesso negato alla richiesta");
@@ -190,7 +191,6 @@ public final class RegoleAccessoRichiesta {
      * @param attore identità verificata della sessione
      * @param soggetti titolare ed erogatore letti dalla richiesta salvata
      * @throws SecurityException se l'attore non può eseguire il comando su questa pratica
-     * @see RichiesteApi#annullaRichiesta
      */
     public static void richiedi(AzioneRichiesta azione, IdentitaAutenticata attore, Soggetti soggetti) {
         ControlloAccesso.richiedi(consente(azione, attore, soggetti), politica(azione).messaggio());
@@ -203,9 +203,9 @@ public final class RegoleAccessoRichiesta {
      * @param azione comando da eseguire
      * @param attore identità verificata della sessione
      * @throws SecurityException se l'identità è incompleta o il ruolo non può eseguire il comando
-     * @see RichiesteApi#prendiInCarico
-     * @see RichiesteApi#confermaAccordo
-     * @see RichiesteApi#rifiutaRichiesta
+     * @see CoordinamentoRichiesteApi#prendiInCarico
+     * @see CoordinamentoRichiesteApi#confermaAccordo
+     * @see CoordinamentoRichiesteApi#rifiutaRichiesta
      */
     public static void richiediRuolo(AzioneRichiesta azione, IdentitaAutenticata attore) {
         var politica = politica(azione);
@@ -219,8 +219,6 @@ public final class RegoleAccessoRichiesta {
      * @param attore identità verificata della sessione
      * @param destinatarioId account a cui è indirizzato il contatto salvato
      * @throws SecurityException se il contatto è indirizzato a un altro account
-     * @see RichiesteApi#consultaContatto
-     * @see RichiesteApi#rispondiDisponibilita
      */
     public static void verificaDestinatarioContatto(IdentitaAutenticata attore, UUID destinatarioId) {
         ControlloAccesso.richiedi(identitaCompleta(attore) && attore.accountId().equals(destinatarioId),

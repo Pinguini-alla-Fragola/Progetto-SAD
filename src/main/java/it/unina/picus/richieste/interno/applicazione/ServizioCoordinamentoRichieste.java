@@ -9,7 +9,6 @@ import it.unina.picus.richieste.api.CoordinamentoRichiesteApi;
 import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
 import it.unina.picus.richieste.api.InvioRichiesteApi;
 import it.unina.picus.richieste.api.RisorsaRichiesteNonTrovataException;
-import it.unina.picus.richieste.api.RichiesteApi;
 import it.unina.picus.richieste.api.RichiesteApi.AccordoADistanza;
 import it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.Candidato;
@@ -148,7 +147,7 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
      * @throws DatiRichiestaNonValidiException se i dettagli sono invalidi o la modalità è incompatibile
      * @throws ConflittoRichiestaException se stato o assegnazione impediscono la conferma
      *         o la misura non consente più l'erogazione a distanza
-     * @see RichiesteApi#confermaAccordo
+     * @see CoordinamentoRichiesteApi#confermaAccordo
      */
     @Override
     @Transactional
@@ -177,7 +176,7 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
      * @throws RisorsaRichiesteNonTrovataException se la richiesta non esiste
      * @throws ConflittoRichiestaException se lo stato è incompatibile, un contatto è in attesa
      *         o, durante la ricerca, resta un'opzione compatibile senza diniego
-     * @see RichiesteApi#rifiutaRichiesta
+     * @see CoordinamentoRichiesteApi#rifiutaRichiesta
      */
     @Override
     @Transactional

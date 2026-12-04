@@ -13,7 +13,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import it.unina.picus.richieste.api.ConflittoRichiestaException;
 import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
-import it.unina.picus.richieste.api.RichiesteApi;
 import it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita;
 import it.unina.picus.richieste.api.RichiesteApi.DettaglioContatto;
 import it.unina.picus.richieste.api.RichiesteApi.EsitoContatto;
@@ -55,7 +54,6 @@ public class DisponibilitaService {
      * @return contatto e dati essenziali della richiesta
      * @throws SecurityException se l'attore non è un erogatore o non è il destinatario
      * @throws NoSuchElementException se il contatto non esiste
-     * @see RichiesteApi#consultaContatto(IdentitaAutenticata, UUID)
      */
     public DettaglioContatto consultaContatto(IdentitaAutenticata attore, UUID contattoId) {
         RegoleAccessoRichiesta.verificaErogatore(attore);
@@ -106,7 +104,6 @@ public class DisponibilitaService {
      * @throws NoSuchElementException se il contatto o la richiesta non esistono
      * @throws ConflittoRichiestaException se il contatto non è in attesa o la richiesta
      *         non è in presa in carico
-     * @see RichiesteApi#rispondiDisponibilita(IdentitaAutenticata, UUID, boolean)
      */
     @Transactional
     public ContattoDisponibilita rispondiDisponibilita(IdentitaAutenticata attore, UUID contattoId,
@@ -137,7 +134,6 @@ public class DisponibilitaService {
      * @return contatti in ordine di invio, eventualmente nessuno
      * @throws SecurityException se l'attore non è il Banco
      * @throws NoSuchElementException se la richiesta non esiste
-     * @see RichiesteApi#elencoContatti(IdentitaAutenticata, UUID)
      */
     public List<ContattoDisponibilita> elencoContatti(IdentitaAutenticata attore, UUID richiestaId) {
         RegoleAccessoRichiesta.verificaBanco(attore);

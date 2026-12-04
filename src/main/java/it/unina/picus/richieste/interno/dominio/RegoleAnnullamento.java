@@ -12,8 +12,6 @@ import it.unina.picus.richieste.api.RichiesteApi;
  * {@link RichiesteApi.AzioneRichiesta#ANNULLA}, da chiamare per prima: a un account non
  * autorizzato non si rivela nulla sulle regole di stato. Se il motivo è obbligatorio lo decide lo
  * stato concreto ({@link StatoPratica#motivoAnnullamentoObbligatorio()}); qui restano la definizione di motivo vuoto e la validazione del testo da registrare.
- *
- * @see RichiesteApi#annullaRichiesta
  */
 public final class RegoleAnnullamento {
 
