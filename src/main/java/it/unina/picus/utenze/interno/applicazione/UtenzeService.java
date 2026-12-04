@@ -1,5 +1,6 @@
 package it.unina.picus.utenze.interno.applicazione;
 
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -11,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import it.unina.picus.shared.RicercaTestuale;
 import it.unina.picus.utenze.api.NomiAccountApi;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi;
@@ -54,6 +56,11 @@ class UtenzeService implements UtenzeApi, NomiAccountApi {
         }
         return accounts.findNomiByIdIn(accountIds).stream()
                 .collect(Collectors.toUnmodifiableMap(NomeAccount::getId, NomeAccount::getNome));
+    }
+
+    @Override
+    public Set<UUID> cercaPerNome(String testo, RuoloUtente ruolo) {
+        return new LinkedHashSet<>(accounts.findIdByRuoloAndNomeLike(RicercaTestuale.modello(testo), ruolo));
     }
 
     @Override

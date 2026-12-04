@@ -14,4 +14,14 @@ public interface NomiAccountApi {
      * @return nomi per identificativo, senza voci per gli account sconosciuti
      */
     Map<UUID, String> nomiVisualizzati(Set<UUID> accountIds);
+
+    /**
+     * Cerca gli account di un ruolo, anche revocati, il cui nome visualizzato contiene il testo indicato, senza
+     * distinguere le maiuscole: serve agli elenchi degli altri moduli che registrano solo l'identificativo.
+     *
+     * @param testo testo da cercare, non vuoto
+     * @param ruolo ruolo degli account cercati
+     * @return identificativi degli account trovati, eventualmente nessuno
+     */
+    Set<UUID> cercaPerNome(String testo, RuoloUtente ruolo);
 }

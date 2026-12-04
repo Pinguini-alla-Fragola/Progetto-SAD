@@ -4,6 +4,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Component;
@@ -59,6 +60,11 @@ class VerificaRiferimentiCatalogo implements RiferimentiCatalogo {
     public Map<String, String> nomiComuni(Collection<String> codici) {
         return catalogo.cercaComuni(codici).values().stream()
                 .collect(Collectors.toMap(Comune::codice, Comune::nome, (primo, secondo) -> primo));
+    }
+
+    @Override
+    public Set<String> cercaComuniPerNome(String testo) {
+        return catalogo.cercaComuniPerNome(testo);
     }
 
     @Override

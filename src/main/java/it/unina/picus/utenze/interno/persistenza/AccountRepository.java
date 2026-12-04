@@ -50,6 +50,16 @@ public interface AccountRepository extends JpaRepository<AccountJpa, UUID> {
      */
     List<NomeAccount> findNomiByIdIn(Set<UUID> ids);
 
+    /**
+     * Identificativi degli account di un ruolo il cui nome corrisponde al modello, in qualsiasi stato.
+     *
+     * @param modello modello {@code like} già in minuscolo, con {@code !} come escape
+     * @param ruolo ruolo degli account
+     * @return identificativi trovati
+     */
+    @Query("select a.id from AccountJpa a where a.ruolo = :ruolo and lower(a.nome) like :modello escape '!'")
+    List<UUID> findIdByRuoloAndNomeLike(@Param("modello") String modello, @Param("ruolo") RuoloUtente ruolo);
+
     /** Proiezione usata per risolvere i nomi negli storici degli altri moduli. */
     interface NomeAccount {
 
