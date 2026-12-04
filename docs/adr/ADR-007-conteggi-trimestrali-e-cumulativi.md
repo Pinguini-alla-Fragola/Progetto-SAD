@@ -1,4 +1,4 @@
-# ADR-007 — Inserire i conteggi una volta e calcolare il cumulativo
+# ADR-007: Inserire i conteggi una volta e calcolare il cumulativo
 
 - **Stato** Proposta
 - **Data di registrazione** 2026-12-03
