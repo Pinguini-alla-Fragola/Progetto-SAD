@@ -44,6 +44,13 @@ public class AvvisiOperativiJpa implements AvvisiOperativiApi, AvvisiAnnullament
         avvisaContatto(TipoAvviso.CONTATTO_RITIRATO, richiestaId, contattoId, destinatarioId);
     }
 
+    /** {@inheritDoc} */
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void avvisaRispostaTardiva(UUID richiestaId, UUID contattoId, UUID destinatarioId) {
+        avvisaContatto(TipoAvviso.RISPOSTA_TARDIVA, richiestaId, contattoId, destinatarioId);
+    }
+
     /** Un solo avviso per contatto e tipo, consegnato al solo destinatario del contatto. */
     private void avvisaContatto(TipoAvviso tipo, UUID richiestaId, UUID contattoId, UUID destinatarioId) {
         if (richiestaId == null || contattoId == null || destinatarioId == null) {

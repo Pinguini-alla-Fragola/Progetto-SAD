@@ -242,7 +242,7 @@ public interface ComunicazioniApi extends AvvisiOperativiApi, AvvisiAnnullamento
         RICHIESTA_ANNULLATA,
         /** Contatto di disponibilità ritirato dal Banco o chiuso dall'annullamento della richiesta. */
         CONTATTO_RITIRATO,
-        /** Avviso previsto quando il destinatario risponde a un contatto ritirato. */
+        /** Risposta del destinatario arrivata dopo il ritiro del contatto e respinta (#66). */
         RISPOSTA_TARDIVA,
         /** Avviso previsto quando una proposta di appuntamento è disponibile nella pratica. */
         PROPOSTA_APPUNTAMENTO

@@ -27,6 +27,17 @@ public interface AvvisiOperativiApi {
     void avvisaRitiro(UUID richiestaId, UUID contattoId, UUID destinatarioId);
 
     /**
+     * Avvisa il destinatario che la sua risposta è arrivata dopo il ritiro del contatto ed è stata
+     * respinta. Va chiamato nella transazione che respinge la risposta; i ritenti dello stesso
+     * destinatario producono un solo avviso.
+     * @param richiestaId pratica associata
+     * @param contattoId contatto ritirato
+     * @param destinatarioId account interpellato con il contatto
+     * @throws IllegalArgumentException se i riferimenti mancano o non corrispondono al contatto
+     */
+    void avvisaRispostaTardiva(UUID richiestaId, UUID contattoId, UUID destinatarioId);
+
+    /**
      * Elenca gli avvisi del solo account autenticato.
      * @param attore identità verificata del destinatario
      * @return avvisi operativi, senza dati della pratica
