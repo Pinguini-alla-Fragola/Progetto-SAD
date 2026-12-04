@@ -19,10 +19,9 @@ import it.unina.picus.richieste.api.RichiesteApi.DettaglioContatto;
 import it.unina.picus.richieste.api.RichiesteApi.EsitoContatto;
 import it.unina.picus.richieste.api.RisorsaRichiesteNonTrovataException;
 import it.unina.picus.richieste.interno.dominio.ContattiRepository;
+import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta;
 import it.unina.picus.richieste.interno.dominio.RichiestaRepository;
-import it.unina.picus.shared.ControlloAccesso;
 import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
-import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
 
 /**
  * Coordina la consultazione e la risposta per un contatto di disponibilità già aperto.
@@ -59,10 +58,10 @@ public class DisponibilitaService {
      * @see RichiesteApi#consultaContatto(IdentitaAutenticata, UUID)
      */
     public DettaglioContatto consultaContatto(IdentitaAutenticata attore, UUID contattoId) {
-        verificaRuoloErogatore(attore);
+        RegoleAccessoRichiesta.verificaErogatore(attore);
         var dettaglio = contatti.cercaDettaglio(contattoId)
                 .orElseThrow(RisorsaRichiesteNonTrovataException::new);
-        verificaDestinatario(attore, dettaglio.contatto().erogatoreId());
+        RegoleAccessoRichiesta.verificaDestinatarioContatto(attore, dettaglio.contatto().erogatoreId());
         return dettaglio;
     }
 
@@ -79,7 +78,7 @@ public class DisponibilitaService {
      * @return dettagli consultabili, nell'ordine degli identificativi richiesti
      */
     public List<DettaglioContatto> consultaContatti(IdentitaAutenticata attore, Collection<UUID> contattoIds) {
-        verificaRuoloErogatore(attore);
+        RegoleAccessoRichiesta.verificaErogatore(attore);
         List<UUID> ordinati = contattoIds == null ? List.of()
                 : contattoIds.stream().filter(Objects::nonNull).distinct().toList();
         if (ordinati.size() > MASSIMO_CONSULTAZIONE_IN_BLOCCO) {
@@ -112,10 +111,10 @@ public class DisponibilitaService {
     @Transactional
     public ContattoDisponibilita rispondiDisponibilita(IdentitaAutenticata attore, UUID contattoId,
             boolean disponibile) {
-        verificaRuoloErogatore(attore);
+        RegoleAccessoRichiesta.verificaErogatore(attore);
         var riferimento = contatti.cercaRiferimento(contattoId)
                 .orElseThrow(RisorsaRichiesteNonTrovataException::new);
-        verificaDestinatario(attore, riferimento.erogatoreId());
+        RegoleAccessoRichiesta.verificaDestinatarioContatto(attore, riferimento.erogatoreId());
 
         var richiesta = richieste.cercaPerAggiornamento(riferimento.richiestaId())
                 .orElseThrow(RisorsaRichiesteNonTrovataException::new);
@@ -141,22 +140,10 @@ public class DisponibilitaService {
      * @see RichiesteApi#elencoContatti(IdentitaAutenticata, UUID)
      */
     public List<ContattoDisponibilita> elencoContatti(IdentitaAutenticata attore, UUID richiestaId) {
-        ControlloAccesso.richiedi(attore != null && attore.accountId() != null && attore.ruolo() == RuoloUtente.BANCO,
-                "Lo storico dei contatti è riservato al Banco");
+        RegoleAccessoRichiesta.verificaBanco(attore);
         if (!richieste.esiste(richiestaId)) {
             throw new RisorsaRichiesteNonTrovataException();
         }
         return contatti.storico(richiestaId);
     }
-
-    private static void verificaRuoloErogatore(IdentitaAutenticata attore) {
-        ControlloAccesso.richiedi(attore != null && attore.accountId() != null
-                && (attore.ruolo() == RuoloUtente.OPT || attore.ruolo() == RuoloUtente.OPERATORE),
-                "Operazione riservata agli erogatori");
-    }
-
-    private static void verificaDestinatario(IdentitaAutenticata attore, UUID erogatoreId) {
-        ControlloAccesso.richiedi(attore.accountId().equals(erogatoreId), "Contatto indirizzato a un altro account");
-    }
-
 }

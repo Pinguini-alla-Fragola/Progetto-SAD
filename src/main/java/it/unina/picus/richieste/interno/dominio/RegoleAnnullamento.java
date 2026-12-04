@@ -8,10 +8,10 @@ import it.unina.picus.richieste.api.RichiesteApi;
 /**
  * Regole sul motivo dell'annullamento di una richiesta (#28, criteri 10, 11, 12 e 15).
  *
- * <p>Chi può annullare lo decide {@link RegoleAccessoRichiesta#verificaAnnullamento}, che va chiamata
- * per prima: a un account non autorizzato non si rivela nulla sulle regole di stato. Se il motivo
- * è obbligatorio lo decide lo stato concreto ({@link StatoPratica#motivoAnnullamentoObbligatorio()});
- * qui restano la definizione di motivo vuoto e la validazione del testo da registrare.
+ * <p>Chi può annullare lo decide {@link RegoleAccessoRichiesta#richiedi} con
+ * {@link RichiesteApi.AzioneRichiesta#ANNULLA}, da chiamare per prima: a un account non
+ * autorizzato non si rivela nulla sulle regole di stato. Se il motivo è obbligatorio lo decide lo
+ * stato concreto ({@link StatoPratica#motivoAnnullamentoObbligatorio()}); qui restano la definizione di motivo vuoto e la validazione del testo da registrare.
  *
  * @see RichiesteApi#annullaRichiesta
  */

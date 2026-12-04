@@ -409,6 +409,28 @@ public interface RichiesteApi extends InvioRichiesteApi, CoordinamentoRichiesteA
         ANNULLATA
     }
 
+    /**
+     * Comandi che cambiano lo stato della pratica. Ognuno è ammesso solo in alcuni stati e solo
+     * per alcuni attori; la vista mostra i comandi che superano entrambe le regole.
+     *
+     * <p>La risposta a un contatto di disponibilità non compare: riguarda il contatto e il suo
+     * destinatario, non i soggetti della pratica.
+     */
+    enum AzioneRichiesta {
+        /** Presa in carico esplicita del Banco. */
+        PRENDI_IN_CARICO,
+        /** Contatto di un erogatore compatibile durante la ricerca. */
+        INTERPELLA,
+        /** Assegnazione all'erogatore che ha dato disponibilità. */
+        ASSEGNA,
+        /** Conferma dell'accordo con l'erogatore assegnato. */
+        CONFERMA,
+        /** Rifiuto definitivo per assenza di soluzioni praticabili. */
+        RIFIUTA,
+        /** Annullamento da parte di un account coinvolto. */
+        ANNULLA
+    }
+
     /** Tipo di destinatario della misura, senza identificativi personali. */
     enum TipoDestinatario {
         /** Singola persona. */

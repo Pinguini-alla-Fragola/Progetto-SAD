@@ -4,11 +4,13 @@ import it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione;
 import it.unina.picus.richieste.api.ConflittoRichiestaException;
 import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
 import it.unina.picus.richieste.api.RichiesteApi.AccordoADistanza;
+import it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 
 import java.util.Map;
 import java.util.OptionalInt;
+import java.util.Set;
 
 /** Erogatore assegnato e accordo in via di definizione. */
 record StatoInProgrammazione() implements StatoPratica {
@@ -16,6 +18,11 @@ record StatoInProgrammazione() implements StatoPratica {
     @Override
     public StatoRichiesta codice() {
         return StatoRichiesta.IN_PROGRAMMAZIONE;
+    }
+
+    @Override
+    public Set<AzioneRichiesta> azioniAmmesse() {
+        return Set.of(AzioneRichiesta.CONFERMA, AzioneRichiesta.RIFIUTA, AzioneRichiesta.ANNULLA);
     }
 
     /**

@@ -11,6 +11,7 @@ import it.unina.picus.richieste.api.InvioRichiesteApi;
 import it.unina.picus.richieste.api.RisorsaRichiesteNonTrovataException;
 import it.unina.picus.richieste.api.RichiesteApi;
 import it.unina.picus.richieste.api.RichiesteApi.AccordoADistanza;
+import it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.Candidato;
 import it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita;
 import it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo;
@@ -19,11 +20,10 @@ import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
 import it.unina.picus.richieste.interno.dominio.ContattiRepository;
 import it.unina.picus.richieste.interno.dominio.OrdinamentoErogatori;
+import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta;
 import it.unina.picus.richieste.interno.dominio.RichiestaDiMisura;
 import it.unina.picus.richieste.interno.dominio.RichiestaRepository;
-import it.unina.picus.shared.ControlloAccesso;
 import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
-import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
@@ -65,7 +65,7 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
 
     @Override
     public ContattoDisponibilita consultaContattoBanco(IdentitaAutenticata attore, UUID richiestaId, UUID contattoId) {
-        verificaBanco(attore);
+        RegoleAccessoRichiesta.verificaBanco(attore);
         return contatti.cerca(contattoId).filter(c -> c.richiestaId().equals(richiestaId))
                 .orElseThrow(RisorsaRichiesteNonTrovataException::new);
     }
@@ -73,14 +73,14 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
     @Override
     @Transactional
     public RichiestaSintesi prendiInCarico(IdentitaAutenticata attore, UUID richiestaId) {
-        verificaBanco(attore);
+        RegoleAccessoRichiesta.richiediRuolo(AzioneRichiesta.PRENDI_IN_CARICO, attore);
         richieste.aggiorna(blocca(richiestaId).prendiInCarico());
         return consultazione.consultaRichiesta(attore, richiestaId).richiesta();
     }
 
     @Override
     public List<Candidato> cercaErogatoriOrdinati(IdentitaAutenticata attore, UUID richiestaId) {
-        verificaBanco(attore);
+        RegoleAccessoRichiesta.verificaBanco(attore);
         var richiesta = richieste.cercaPerId(richiestaId).orElseThrow(RisorsaRichiesteNonTrovataException::new);
         richiesta.verificaPresaInCarico();
         return OrdinamentoErogatori.ordina(compatibili(richiesta), richieste.carichiConfermati(clock.instant()));
@@ -90,7 +90,7 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
     @Transactional
     public ContattoDisponibilita interpellaErogatore(IdentitaAutenticata attore, UUID richiestaId,
             UUID erogatoreId, AmbitoErogazione ambito) {
-        verificaBanco(attore);
+        RegoleAccessoRichiesta.richiediRuolo(AzioneRichiesta.INTERPELLA, attore);
         if (erogatoreId == null || ambito == null) {
             throw new DatiRichiestaNonValidiException(Map.of("contatto", "Erogatore e ambito obbligatori"));
         }
@@ -113,7 +113,7 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
     @Override
     @Transactional
     public RichiestaSintesi assegnaErogatore(IdentitaAutenticata attore, UUID contattoId) {
-        verificaBanco(attore);
+        RegoleAccessoRichiesta.richiediRuolo(AzioneRichiesta.ASSEGNA, attore);
         var richiestaId = contatti.cercaRiferimento(contattoId).map(ContattiRepository.Riferimento::richiestaId)
                 .orElseThrow(RisorsaRichiesteNonTrovataException::new);
         var richiesta = blocca(richiestaId);
@@ -154,7 +154,7 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
     @Transactional
     public RichiestaDettaglio confermaAccordo(IdentitaAutenticata attore, UUID richiestaId,
             DettagliAccordo accordo) {
-        verificaBanco(attore);
+        RegoleAccessoRichiesta.richiediRuolo(AzioneRichiesta.CONFERMA, attore);
         var confermata = blocca(richiestaId).conferma(accordo);
         if (confermata.accordo() instanceof AccordoADistanza
                 && !catalogo.bloccaAbilitazioneADistanza(confermata.misuraId())) {
@@ -182,7 +182,7 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
     @Override
     @Transactional
     public RichiestaSintesi rifiutaRichiesta(IdentitaAutenticata attore, UUID richiestaId) {
-        verificaBanco(attore);
+        RegoleAccessoRichiesta.richiediRuolo(AzioneRichiesta.RIFIUTA, attore);
         var richiesta = blocca(richiestaId);
         var rifiutata = richiesta.rifiuta();
         verificaAssenzaContattiInAttesa(richiestaId);
@@ -230,11 +230,6 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
 
     private RichiestaDiMisura blocca(UUID richiestaId) {
         return richieste.cercaPerAggiornamento(richiestaId).orElseThrow(RisorsaRichiesteNonTrovataException::new);
-    }
-
-    private static void verificaBanco(IdentitaAutenticata attore) {
-        ControlloAccesso.richiedi(attore != null && attore.accountId() != null && attore.ruolo() == RuoloUtente.BANCO,
-                "Operazione riservata al Banco");
     }
 
     private record Opzione(UUID accountId, AmbitoErogazione ambito) {}

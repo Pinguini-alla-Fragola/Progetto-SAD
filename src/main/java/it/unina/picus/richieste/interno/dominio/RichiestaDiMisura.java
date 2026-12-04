@@ -58,6 +58,11 @@ public record RichiestaDiMisura(
         return StatiPratica.di(stato);
     }
 
+    /** {@return titolare ed erogatore assegnato, su cui {@link RegoleAccessoRichiesta} decide} */
+    public RegoleAccessoRichiesta.Soggetti soggetti() {
+        return new RegoleAccessoRichiesta.Soggetti(titolareId, erogatoreId);
+    }
+
     /**
      * Esegue la presa in carico esplicita del Banco.
      *

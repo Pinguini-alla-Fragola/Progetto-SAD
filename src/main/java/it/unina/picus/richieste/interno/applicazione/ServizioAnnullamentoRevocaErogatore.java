@@ -66,7 +66,7 @@ public class ServizioAnnullamentoRevocaErogatore implements AnnullamentoRevocaEr
             var annullata = richiesta.annulla(MOTIVO_REVOCA_EROGATORE);
             if (annullata.stato() != richiesta.stato()) {
                 richieste.aggiorna(annullata);
-                var soggetti = new Soggetti(richiesta.titolareId(), richiesta.erogatoreId());
+                var soggetti = richiesta.soggetti();
                 var misura = misure.get(richiesta.misuraId());
                 var riferimento = new RichiestaAnnullata(richiesta.id(),
                         misura == null ? null : misura.dati().nome(), richiesta.comuneCodice());

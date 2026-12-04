@@ -3,11 +3,13 @@ package it.unina.picus.richieste.interno.dominio;
 import it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione;
 import it.unina.picus.richieste.api.ConflittoRichiestaException;
 import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
+import it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 
 import java.util.Map;
 import java.util.OptionalInt;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -23,6 +25,17 @@ public sealed interface StatoPratica permits StatoCreata, StatoPresaInCarico, St
 
     /** {@return valore persistito che corrisponde a questo stato} */
     StatoRichiesta codice();
+
+    /**
+     * Comandi che lo stato ammette, a prescindere da chi li esegue. Coincide con le transizioni
+     * ridefinite dallo stato concreto; l'annullamento è ammesso ovunque tranne che in Annullata,
+     * dove la ripetizione resta idempotente ma non viene proposta.
+     *
+     * @return comandi ammessi, non modificabile
+     */
+    default Set<AzioneRichiesta> azioniAmmesse() {
+        return Set.of(AzioneRichiesta.ANNULLA);
+    }
 
     /**
      * Esegue la presa in carico esplicita del Banco.

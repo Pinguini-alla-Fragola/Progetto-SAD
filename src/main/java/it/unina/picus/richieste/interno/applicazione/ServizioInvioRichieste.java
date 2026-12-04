@@ -8,10 +8,10 @@ import it.unina.picus.richieste.api.InvioRichiesteApi;
 import it.unina.picus.richieste.api.RichiesteApi.DatiInvio;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
+import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta;
 import it.unina.picus.richieste.interno.dominio.RichiestaDiMisura;
 import it.unina.picus.richieste.interno.dominio.RichiestaRepository;
 import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
-import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.annotation.Isolation;
@@ -26,7 +26,6 @@ import java.util.Objects;
 import java.util.Optional;
 import it.unina.picus.richieste.api.ConflittoRichiestaException;
 import it.unina.picus.richieste.api.RisorsaRichiesteNonTrovataException;
-import it.unina.picus.shared.ControlloAccesso;
 import java.util.UUID;
 
 /** Casi d'uso della #48, senza comandi di transizione appartenenti al coordinamento. */
@@ -76,7 +75,7 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public RichiestaSintesi invia(IdentitaAutenticata attore, DatiInvio dati, UUID riferimentoInvio) {
-        richiediRuolo(attore, RuoloUtente.OPT);
+        RegoleAccessoRichiesta.verificaOpt(attore);
         DatiInvio validati = validaENormalizza(dati);
         var comuneCatalogo = catalogo.cercaComune(validati.comuneCodice());
         DatiInvio normalizzati = comuneCatalogo
@@ -131,19 +130,19 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
 
     @Override
     public List<RichiestaSintesi> elencoRichiesteOpt(IdentitaAutenticata attore) {
-        richiediRuolo(attore, RuoloUtente.OPT);
+        RegoleAccessoRichiesta.verificaOpt(attore);
         return sintesi(repository.cercaPerTitolare(attore.accountId()));
     }
 
     @Override
     public List<RichiestaSintesi> codaBanco(IdentitaAutenticata attore) {
-        richiediRuolo(attore, RuoloUtente.BANCO);
+        RegoleAccessoRichiesta.verificaBanco(attore);
         return sintesi(repository.codaBanco());
     }
 
     @Override
     public List<VoceCodaBanco> codaBancoConRiferimenti(IdentitaAutenticata attore) {
-        richiediRuolo(attore, RuoloUtente.BANCO);
+        RegoleAccessoRichiesta.verificaBanco(attore);
         List<RichiestaDiMisura> coda = repository.codaBanco();
         Map<Long, String> nomiMisure = nomiMisure(coda);
         return coda.stream()
@@ -153,13 +152,13 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
 
     @Override
     public RichiestaDettaglio consultaRichiesta(IdentitaAutenticata attore, UUID richiestaId) {
-        richiediIdentita(attore);
+        RegoleAccessoRichiesta.verificaIdentita(attore);
         if (richiestaId == null) {
             throw new DatiRichiestaNonValidiException(Map.of("richiestaId", "Identificativo obbligatorio"));
         }
         var richiesta = repository.cercaPerId(richiestaId)
                 .orElseThrow(() -> new RisorsaRichiesteNonTrovataException());
-        ControlloAccesso.richiedi(consultabile(attore, richiesta), "Accesso alla richiesta non consentito");
+        RegoleAccessoRichiesta.verificaConsultazione(attore, richiesta.soggetti());
         return dettaglio(attore, richiesta, new HashMap<>());
     }
 
@@ -168,7 +167,7 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
 
     @Override
     public List<RichiestaDettaglio> consultaRichieste(IdentitaAutenticata attore, Collection<UUID> richiestaIds) {
-        richiediIdentita(attore);
+        RegoleAccessoRichiesta.verificaIdentita(attore);
         List<UUID> ordinati = richiestaIds == null ? List.of()
                 : richiestaIds.stream().filter(Objects::nonNull).distinct().toList();
         if (ordinati.size() > MASSIMO_CONSULTAZIONE_IN_BLOCCO) {
@@ -180,24 +179,14 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
         Map<UUID, RichiestaDiMisura> trovate = new HashMap<>();
         repository.cercaPerIds(ordinati).forEach(r -> trovate.put(r.id(), r));
         List<RichiestaDiMisura> consultabili = ordinati.stream().map(trovate::get)
-                .filter(r -> r != null && consultabile(attore, r)).toList();
+                .filter(r -> r != null && RegoleAccessoRichiesta.puoConsultare(attore, r.soggetti())).toList();
         Map<Long, String> nomiMisure = nomiMisure(consultabili);
         return consultabili.stream().map(r -> dettaglio(attore, r, nomiMisure)).toList();
     }
 
-    private static boolean consultabile(IdentitaAutenticata attore, RichiestaDiMisura richiesta) {
-        boolean banco = attore.ruolo() == RuoloUtente.BANCO;
-        boolean titolare = attore.ruolo() == RuoloUtente.OPT
-                && attore.accountId().equals(richiesta.titolareId());
-        boolean assegnato = (attore.ruolo() == RuoloUtente.OPT || attore.ruolo() == RuoloUtente.OPERATORE)
-                && attore.accountId().equals(richiesta.erogatoreId());
-        return banco || titolare || assegnato;
-    }
-
     private RichiestaDettaglio dettaglio(IdentitaAutenticata attore, RichiestaDiMisura richiesta,
             Map<Long, String> nomiMisure) {
-        boolean riservati = attore.ruolo() == RuoloUtente.BANCO
-                || (attore.ruolo() == RuoloUtente.OPT && attore.accountId().equals(richiesta.titolareId()));
+        boolean riservati = RegoleAccessoRichiesta.vedeDatiDelTitolare(attore, richiesta.soggetti());
         return new RichiestaDettaglio(sintesi(richiesta, nomiMisure),
                 riservati ? richiesta.titolareId() : null,
                 richiesta.tipoDestinatario(), richiesta.comuneCodice(),
@@ -250,15 +239,5 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
         }
         return new DatiInvio(dati.misuraId(), dati.tipoDestinatario(), comune,
                 descrizione == null || descrizione.isEmpty() ? null : descrizione);
-    }
-
-    private static void richiediRuolo(IdentitaAutenticata attore, RuoloUtente ruolo) {
-        richiediIdentita(attore);
-        ControlloAccesso.richiedi(attore.ruolo() == ruolo, "Ruolo non autorizzato per questa operazione");
-    }
-
-    private static void richiediIdentita(IdentitaAutenticata attore) {
-        ControlloAccesso.richiedi(attore != null && attore.accountId() != null && attore.ruolo() != null,
-                "Identità verificata obbligatoria");
     }
 }

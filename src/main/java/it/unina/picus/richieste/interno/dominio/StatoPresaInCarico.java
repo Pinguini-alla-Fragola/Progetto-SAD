@@ -1,10 +1,12 @@
 package it.unina.picus.richieste.interno.dominio;
 
 import it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione;
+import it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 
 import java.util.Objects;
 import java.util.OptionalInt;
+import java.util.Set;
 import java.util.UUID;
 
 /** Pratica in lavorazione: il Banco cerca, interpella e assegna un erogatore. */
@@ -13,6 +15,11 @@ record StatoPresaInCarico() implements StatoPratica {
     @Override
     public StatoRichiesta codice() {
         return StatoRichiesta.PRESA_IN_CARICO;
+    }
+
+    @Override
+    public Set<AzioneRichiesta> azioniAmmesse() {
+        return Set.of(AzioneRichiesta.INTERPELLA, AzioneRichiesta.ASSEGNA, AzioneRichiesta.RIFIUTA, AzioneRichiesta.ANNULLA);
     }
 
     @Override

@@ -30,7 +30,9 @@ import it.unina.picus.richieste.api.InvioRichiesteApi;
 import it.unina.picus.richieste.api.RisorsaRichiesteNonTrovataException;
 import it.unina.picus.richieste.api.RichiesteApi.AccordoADistanza;
 import it.unina.picus.richieste.api.RichiesteApi.AccordoInPresenza;
+import it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
+import it.unina.picus.richieste.interno.applicazione.AzioniConsentite;
 import it.unina.picus.richieste.interno.applicazione.ServizioAnnullamentoRichieste;
 
 /**
@@ -45,6 +47,7 @@ class ContattiViewController {
     private final ConsultazioneCatalogoApi catalogo;
     private final UtenzeApi utenze;
     private final ServizioAnnullamentoRichieste annullamento;
+    private final AzioniConsentite azioni;
     private volatile Set<String> percorsiRegistrati;
     private static final Map<StatoRichiesta, String> ETICHETTE_STATO = Map.of(
             StatoRichiesta.CREATA, "Creata", StatoRichiesta.PRESA_IN_CARICO, "Presa in carico",
@@ -55,12 +58,14 @@ class ContattiViewController {
 
     ContattiViewController(@Qualifier("requestMappingHandlerMapping")
             ObjectProvider<RequestMappingHandlerMapping> rotte, InvioRichiesteApi richieste,
-            ConsultazioneCatalogoApi catalogo, UtenzeApi utenze, ServizioAnnullamentoRichieste annullamento) {
+            ConsultazioneCatalogoApi catalogo, UtenzeApi utenze, ServizioAnnullamentoRichieste annullamento,
+            AzioniConsentite azioni) {
         this.rotte = rotte;
         this.richieste = richieste;
         this.catalogo = catalogo;
         this.utenze = utenze;
         this.annullamento = annullamento;
+        this.azioni = azioni;
     }
 
     /** Area dell'account, per mostrare in ogni vista il menu delle sue sezioni. */
@@ -121,8 +126,7 @@ class ContattiViewController {
             modello.addAttribute("accordoRemoto", accordo);
             modello.addAttribute("dataAccordo", DATA.format(accordo.dataOra()));
         }
-        boolean giaAnnullata = dettaglio.richiesta().stato() == StatoRichiesta.ANNULLATA;
-        if (giaAnnullata) {
+        if (dettaglio.richiesta().stato() == StatoRichiesta.ANNULLATA) {
             var prima = dettaglio.statoPrimaAnnullamento();
             annullamento.tappaRaggiunta(prima).ifPresent(tappa -> modello.addAttribute("tappaAnnullamento", tappa));
             if (prima != null) {
@@ -130,9 +134,8 @@ class ContattiViewController {
             }
             modello.addAttribute("motivoAnnullamento", dettaglio.motivoAnnullamento());
         }
-        boolean annullamentoDisponibile = !giaAnnullata
-                && endpointRegistrato("/api/richieste/{id}/annullamento")
-                && annullamento.puoAnnullare(identita, richiestaId);
+        boolean annullamentoDisponibile = endpointRegistrato("/api/richieste/{id}/annullamento")
+                && azioni.per(identita, richiestaId).contains(AzioneRichiesta.ANNULLA);
         modello.addAttribute("annullamentoDisponibile", annullamentoDisponibile);
         modello.addAttribute("motivoAnnullamentoObbligatorio",
                 annullamento.motivoObbligatorio(dettaglio.richiesta().stato()));
