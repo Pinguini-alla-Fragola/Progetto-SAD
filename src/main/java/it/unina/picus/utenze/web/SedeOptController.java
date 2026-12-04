@@ -36,14 +36,18 @@ import it.unina.picus.utenze.web.ErroriUtenze.Errore;
 class SedeOptController {
 
     static final String MESSAGGIO_TROPPI_CARICAMENTI = "Hai caricato troppe immagini di seguito. Riprova tra qualche minuto";
+    static final String MESSAGGIO_TROPPI_SALVATAGGI = "Hai salvato la sede troppe volte di seguito. Riprova tra qualche minuto";
 
     private final SediOptApi sedi;
     private final LimitatoreRichieste limitatoreFoto;
+    private final LimitatoreRichieste limitatoreSede;
 
     SedeOptController(SediOptApi sedi,
-            @Qualifier(ConfigurazioneLimitatori.FOTO_PROFILO) LimitatoreRichieste limitatoreFoto) {
+            @Qualifier(ConfigurazioneLimitatori.FOTO_PROFILO) LimitatoreRichieste limitatoreFoto,
+            @Qualifier(ConfigurazioneLimitatori.SEDE_PROFILO) LimitatoreRichieste limitatoreSede) {
         this.sedi = sedi;
         this.limitatoreFoto = limitatoreFoto;
+        this.limitatoreSede = limitatoreSede;
     }
 
     @GetMapping("/sede")
@@ -60,6 +64,10 @@ class SedeOptController {
      */
     @PutMapping(value = "/sede", consumes = MediaType.APPLICATION_JSON_VALUE)
     SedeOpt aggiornaSede(IdentitaAutenticata opt, @RequestBody CorpoSede corpo) {
+        // Ogni salvataggio interroga il servizio esterno di localizzazione: un limite per account ne protegge l'uso.
+        if (limitatoreSede.ammetti(opt.accountId().toString()).isEmpty()) {
+            throw new TroppiSalvataggiException();
+        }
         return sedi.aggiornaSede(opt, corpo == null ? null : corpo.indirizzo());
     }
 
@@ -109,6 +117,21 @@ class SedeOptController {
         TroppiCaricamentiException() {
             super(MESSAGGIO_TROPPI_CARICAMENTI, null, false, false);
         }
+    }
+
+    /** Salvataggi della sede oltre il limite per account. */
+    static final class TroppiSalvataggiException extends RuntimeException {
+        private static final long serialVersionUID = 1L;
+
+        TroppiSalvataggiException() {
+            super(MESSAGGIO_TROPPI_SALVATAGGI, null, false, false);
+        }
+    }
+
+    @ExceptionHandler(TroppiSalvataggiException.class)
+    ResponseEntity<Errore> troppiSalvataggi() {
+        return errore(HttpStatus.TOO_MANY_REQUESTS, MESSAGGIO_TROPPI_SALVATAGGI,
+                Map.of(IndirizzoSede.CAMPO, MESSAGGIO_TROPPI_SALVATAGGI));
     }
 
     @ExceptionHandler(TroppiCaricamentiException.class)

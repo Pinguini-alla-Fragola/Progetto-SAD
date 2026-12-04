@@ -2,8 +2,11 @@ package it.unina.picus.utenze.interno.applicazione;
 
 import java.util.Objects;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Profile;
+import org.springframework.mail.MailException;
 import org.springframework.stereotype.Component;
 
 import it.unina.picus.shared.InvioEmail;
@@ -20,6 +23,8 @@ import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService.DatiI
 @Component
 @Profile("!skeleton")
 public class ConsegnaLinkAttivazione {
+
+    private static final Logger LOG = LoggerFactory.getLogger(ConsegnaLinkAttivazione.class);
 
     /** Risultato di un tentativo di consegna. */
     public enum Esito {
@@ -41,13 +46,22 @@ public class ConsegnaLinkAttivazione {
     /**
      * Spedisce il link e attende l'esito, per chi deve dire al Banco se l'invio è riuscito.
      *
+     * <p>Un invio non riuscito resta nel log con il solo tipo di errore: il messaggio può contenere l'indirizzo.</p>
+     *
      * @param dati destinatario e token da consegnare
      * @return esito dell'invio; non lancia mai errori di posta
      */
     public Esito consegna(DatiInvioAttivazione dati) {
         try {
             invioEmail.inviaLinkAttivazione(dati.emailDestinatario(), dati.nomeDestinatario(), dati.tokenInChiaro());
+        } catch (MailException | IllegalStateException e) {
+            // Server di posta in errore: l'adattatore SMTP lo segnala con IllegalStateException.
+            LOG.warn("Consegna del link di attivazione non riuscita (causa={})", e.getClass().getSimpleName());
+            return Esito.NON_RIUSCITO;
         } catch (RuntimeException e) {
+            // Errore inatteso, per esempio un difetto del modello dell'email: va corretto, non solo riprovato.
+            LOG.error("Consegna del link di attivazione non riuscita per un errore inatteso (causa={})",
+                    e.getClass().getSimpleName());
             return Esito.NON_RIUSCITO;
         }
         return invioEmail.isSimulato() ? Esito.SIMULATO : Esito.INVIATO;

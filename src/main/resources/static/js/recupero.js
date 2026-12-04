@@ -1,4 +1,5 @@
 import { api, ErroreHttp } from './area-client.js';
+import { leggiTokenDelLink } from './link-monouso.js';
 
 const MESSAGGIO_RETE = 'Connessione non disponibile. Riprova.';
 const MESSAGGIO_TROPPE_RICHIESTE = 'Hai fatto troppe richieste per questo indirizzo. Riprova tra qualche minuto.';
@@ -32,6 +33,8 @@ if (richiesta) {
 }
 
 const cambio = document.getElementById('cambio-password');
+// Il token del link resta in memoria: non passa dal server con la pagina e non viene scritto nel documento.
+let tokenLink = null;
 if (cambio) {
     const campi = cambio.querySelector('fieldset');
     const button = cambio.querySelector('button[type="submit"]');
@@ -84,7 +87,7 @@ if (cambio) {
         try {
             const risultato = await api(cambio.dataset.endpoint, {
                 method: 'POST',
-                body: { token: cambio.elements.token.value, nuovaPassword: password.value }
+                body: { token: tokenLink, nuovaPassword: password.value }
             });
             if (typeof risultato?.messaggio !== 'string' || !risultato.messaggio.trim()) {
                 esito.textContent = 'Salvataggio non confermato. Riprova.';
@@ -116,4 +119,71 @@ if (cambio) {
             aggiornaConferma();
         }
     });
+
+    /** Mostra la scelta della password al posto della richiesta del link. */
+    function mostraCambioPassword() {
+        const titolo = document.getElementById('titolo-recupero');
+        titolo.textContent = titolo.dataset.titoloCambio;
+        document.getElementById('descrizione-richiesta').hidden = true;
+        if (richiesta) richiesta.hidden = true;
+        cambio.hidden = false;
+        campi.disabled = false;
+        aggiornaConferma();
+        password.focus();
+    }
+
+    /** Link non utilizzabile o troppi tentativi: resta la richiesta di un nuovo link, con il motivo sopra il modulo. */
+    function mostraAvviso(id) {
+        document.getElementById('descrizione-richiesta').hidden = true;
+        document.getElementById(id).hidden = false;
+    }
+
+    const riprova = document.getElementById('riprova-verifica');
+    const pulsanteRiprova = document.getElementById('pulsante-riprova-verifica');
+    // Token del link non ancora verificato: resta in memoria finché il server non lo dichiara non valido, così una
+    // verifica non riuscita si può ripetere senza riaprire l'email. Non va nel documento, nell'URL o nello storage.
+    let tokenDaVerificare = null;
+
+    /**
+     * Con un link, verifica il token prima di mostrare la scelta della password. Un link scaduto, già usato o
+     * inventato ha la stessa risposta; il limite di tentativi ha un avviso proprio. Errori di rete, del server o
+     * del limite non dicono nulla sul link: si può riprovare la verifica.
+     */
+    async function verificaLink(token) {
+        esito.textContent = '';
+        document.getElementById('troppi-tentativi').hidden = true;
+        try {
+            const { valido } = await api(cambio.dataset.endpointVerifica, { method: 'POST', body: { token } });
+            if (valido === true) {
+                riprova.hidden = true;
+                tokenDaVerificare = null;
+                tokenLink = token;
+                mostraCambioPassword();
+            } else if (valido === false) {
+                riprova.hidden = true;
+                tokenDaVerificare = null;
+                mostraAvviso('link-non-valido');
+            } else {
+                esito.textContent = 'Verifica del link non confermata. Riprova.';
+                riprova.hidden = false;
+            }
+        } catch (causa) {
+            if (causa?.stato === 429) mostraAvviso('troppi-tentativi');
+            else esito.textContent = messaggioErrore(causa);
+            riprova.hidden = false;
+        }
+    }
+
+    pulsanteRiprova.addEventListener('click', async () => {
+        if (pulsanteRiprova.disabled || !tokenDaVerificare) return;
+        pulsanteRiprova.disabled = true;
+        try {
+            await verificaLink(tokenDaVerificare);
+        } finally {
+            pulsanteRiprova.disabled = false;
+        }
+    });
+
+    tokenDaVerificare = leggiTokenDelLink();
+    if (tokenDaVerificare) await verificaLink(tokenDaVerificare);
 }

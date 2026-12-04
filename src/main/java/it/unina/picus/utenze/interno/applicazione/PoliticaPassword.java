@@ -5,7 +5,7 @@ import java.nio.charset.StandardCharsets;
 /**
  * Regola concordata per le password: la stessa all'attivazione e al recupero, così una password accettata in un
  * caso non viene rifiutata nell'altro. Almeno 12 caratteri Unicode; al massimo 72 byte, il limite oltre il quale BCrypt
- * ignorerebbe il resto della password.
+ * ignorerebbe il resto della password; non tra le password più comuni ({@link PasswordComuni}).
  */
 final class PoliticaPassword {
 
@@ -18,7 +18,7 @@ final class PoliticaPassword {
      * Controlla la password scelta dall'utente.
      *
      * @param password valore inserito, può essere nullo
-     * @throws PasswordNonValidaException se manca, è troppo corta o supera i 72 byte
+     * @throws PasswordNonValidaException se manca, è troppo corta, supera i 72 byte o è troppo comune
      */
     static void verifica(String password) {
         if (password == null || password.isBlank()) {
@@ -33,6 +33,9 @@ final class PoliticaPassword {
                 || password.getBytes(StandardCharsets.UTF_8).length > UtenzeService.LUNGHEZZA_MAX_PASSWORD_BYTE) {
             throw new PasswordNonValidaException("La password supera la lunghezza massima consentita di "
                     + UtenzeService.LUNGHEZZA_MAX_PASSWORD_BYTE + " byte.");
+        }
+        if (PasswordComuni.contiene(password)) {
+            throw new PasswordNonValidaException("La password è troppo comune: scegline una meno prevedibile.");
         }
     }
 }

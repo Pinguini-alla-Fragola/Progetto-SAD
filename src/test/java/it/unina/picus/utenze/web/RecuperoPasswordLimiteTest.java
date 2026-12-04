@@ -12,7 +12,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
-import org.springframework.ui.ExtendedModelMap;
 
 /** Apertura e uso dei link di recupero limitati per indirizzo IP, prima di qualsiasi lettura dei token. */
 @DisplayName("Limite per IP sull'uso dei link di recupero della password")
@@ -26,27 +25,24 @@ class RecuperoPasswordLimiteTest {
             new ConfigurazioneLimitatori().limitatoreUsoLinkRecupero(OROLOGIO, 2));
 
     @Test
-    @DisplayName("Oltre la soglia la pagina del link risponde 429 senza dire se il link è valido")
-    void paginaDelLinkLimitata() {
+    @DisplayName("Oltre la soglia la verifica del link risponde 429 senza dire se il link è valido")
+    void verificaDelLinkLimitata() {
+        var corpo = new RecuperoPasswordController.VerificaLink("token-qualsiasi");
         for (int i = 0; i < 2; i++) {
-            var risposta = new MockHttpServletResponse();
-            controller.mostraPagina("token-qualsiasi", new ExtendedModelMap(), richiesta("192.0.2.1"), risposta);
-            assertThat(risposta.getStatus()).isEqualTo(HttpStatus.OK.value());
+            var esito = controller.verificaLink(corpo, richiesta("192.0.2.1"));
+            assertThat(esito.getStatusCode()).isEqualTo(HttpStatus.OK);
+            assertThat(esito.getBody()).containsEntry("valido", false);
         }
-        var modello = new ExtendedModelMap();
-        var risposta = new MockHttpServletResponse();
 
-        assertThat(controller.mostraPagina("token-qualsiasi", modello, richiesta("192.0.2.1"), risposta)).isEqualTo("recupero");
-        assertThat(risposta.getStatus()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS.value());
-        assertThat(modello.get("troppiTentativi")).isEqualTo(true);
-        assertThat(modello.get("linkNonValido")).isEqualTo(false);
+        var esito = controller.verificaLink(corpo, richiesta("192.0.2.1"));
 
-        var altroIndirizzo = new MockHttpServletResponse();
-        controller.mostraPagina("token-qualsiasi", new ExtendedModelMap(), richiesta("192.0.2.2"), altroIndirizzo);
-        assertThat(altroIndirizzo.getStatus()).isEqualTo(HttpStatus.OK.value());
-        var senzaLink = new MockHttpServletResponse();
-        controller.mostraPagina(null, new ExtendedModelMap(), richiesta("192.0.2.1"), senzaLink);
-        assertThat(senzaLink.getStatus()).as("il modulo di richiesta resta raggiungibile").isEqualTo(HttpStatus.OK.value());
+        assertThat(esito.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
+        assertThat(esito.getBody()).containsOnlyKeys("messaggio")
+                .containsEntry("messaggio", RecuperoPasswordController.MESSAGGIO_TROPPI_TENTATIVI);
+        assertThat(controller.verificaLink(corpo, richiesta("192.0.2.2")).getStatusCode())
+                .as("un altro indirizzo ha il suo limite").isEqualTo(HttpStatus.OK);
+        assertThat(controller.mostraPagina()).as("la pagina con il modulo di richiesta resta raggiungibile")
+                .isEqualTo("recupero");
     }
 
     @Test

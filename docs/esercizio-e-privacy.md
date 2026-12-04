@@ -14,20 +14,37 @@ anche nell'informativa sul trattamento dei dati.
 La [politica d'uso di Nominatim](https://operations.osmfoundation.org/policies/nominatim/)
 chiede al massimo una richiesta al secondo e un'identità esplicita
 dell'applicazione. `GeocodificatoreNominatim` distanzia le richieste di
-almeno 1,1 secondi anche quando più OPT salvano la sede insieme.
+almeno 1,1 secondi anche quando più OPT salvano la sede insieme. Una
+ricerca che dovrebbe attendere più di 5 secondi riceve subito l'errore di
+servizio non disponibile (503). Gli indirizzi già trovati restano in una
+cache in memoria e non si chiedono di nuovo. Ogni OPT può salvare la sede
+al massimo 10 volte ogni 5 minuti.
 L'importazione CSV delle OPT non interroga Nominatim: se cambia il comune,
 cancella la sede e l'OPT la indica di nuovo. In produzione impostare:
 
-- `picus.localizzazione.user-agent` con nome e contatto dell'installazione;
-- `picus.localizzazione.url` solo per usare un'istanza Nominatim propria.
+- `PICUS_LOCALIZZAZIONE_USER_AGENT` con nome e contatto dell'installazione;
+- `PICUS_LOCALIZZAZIONE_URL` solo per usare un'istanza Nominatim propria.
 
-## Link di recupero della password
+## Link di attivazione e di recupero della password
 
-Il link inviato per email contiene il token nella query string
-(`/recupera?token=...`). La pagina invia `Referrer-Policy: no-referrer`, ma il
-token può comparire nei log di accesso del reverse proxy. Configurare il proxy
-in modo che non registri la query string di `/recupera`, oppure che ne mascheri
-il parametro `token`. Il link vale 15 minuti ed è monouso.
+I link inviati per email portano il token nel frammento dell'URL
+(`/attiva#token=...` e `/recupera#token=...`). Il browser non invia il
+frammento al server: il token non compare nei log di accesso del reverse proxy
+né nell'header `Referer`. La pagina legge il token, lo toglie dalla barra degli
+indirizzi e lo verifica con `POST /api/auth/attiva/verifica` o
+`POST /api/auth/recupera/verifica`. Le richieste `GET /attiva` e
+`GET /recupera` non ricevono mai il token. Il link di attivazione vale 72 ore,
+quello di recupero 15 minuti; entrambi sono monouso. Se la verifica non
+riesce per un errore di rete, del server o per il limite di richieste, la
+pagina tiene il token solo in memoria e offre "Riprova la verifica": non lo
+salva nel browser e non lo rimette nell'indirizzo. Lo scarta quando il server
+risponde che il link non è valido.
+
+I link spediti prima di questo cambio portano ancora il token nella query
+string (`?token=...`). La pagina li accetta finché non scadono, al più 72 ore
+dopo il rilascio. In quella finestra il token può comparire nei log di accesso:
+configurare il proxy in modo che non registri la query string di `/attiva` e
+`/recupera`, oppure che ne mascheri il parametro `token`.
 
 ## Limiti di frequenza
 
@@ -35,13 +52,46 @@ I limitatori tengono lo stato in memoria, adatto a una sola istanza.
 
 | Richiesta | Chiave | Soglia | Proprietà |
 | --- | --- | --- | --- |
+| Login | email digitata | 5 tentativi falliti in 5 minuti, poi 1 al minuto | - |
+| Login, recupero e attivazione, in tutto | indirizzo IP | 60 ogni 5 minuti | `picus.utenze.ingressi.max-richieste` |
 | Richiesta del link di recupero | email digitata | 3 ogni 5 minuti | - |
-| Apertura del link e scelta della nuova password | indirizzo IP | 30 ogni 5 minuti | `picus.utenze.recupero.link.max-richieste` |
+| Verifica del link di recupero e scelta della nuova password | indirizzo IP | 30 ogni 5 minuti | `picus.utenze.recupero.link.max-richieste` |
+| Richiesta di un nuovo link di attivazione | email digitata | 3 ogni 5 minuti | `picus.utenze.attivazione.reinvio.max-richieste` |
+| Verifica del link di attivazione | indirizzo IP | 30 ogni 5 minuti | `picus.utenze.attivazione.link.max-richieste` |
 | Caricamento della foto dell'OPT | account | 10 ogni 5 minuti | `picus.utenze.foto.max-richieste` |
+| Salvataggio della sede dell'OPT | account | 10 ogni 5 minuti | `picus.utenze.sede.max-richieste` |
 
-Il limite per IP usa l'indirizzo del client visto dall'applicazione. Dietro un
-reverse proxy fidato impostare `server.forward-headers-strategy=native` (o
-`framework`). Altrimenti tutte le richieste risultano dallo stesso indirizzo.
+Il limite per IP usa l'indirizzo del client visto dall'applicazione.
+
+Il limite del login conta in modo esatto i tentativi sulle email che
+appartengono a un account, in qualsiasi stato: un contatore con tentativi
+nella finestra non si dimentica mai, anche sotto un'ondata di indirizzi
+inventati. Le email senza account occupano al massimo 10.000 contatori: a
+memoria piena si dimenticano prima quelli scaduti, poi il meno recente, e
+un'email nuova è sempre ammessa, così nessuna ondata blocca il login di
+tutti. Messaggio e tempi di risposta sono gli stessi per ogni email. Solo
+sotto un'ondata di indirizzi inventati il contatore di un'email senza
+account può ripartire da zero prima della fine della finestra.
+
+## Reverse proxy
+
+Dietro un reverse proxy impostare `PICUS_FORWARD_HEADERS=native`; con Docker
+Compose è già il valore predefinito, perché il compose pubblica la porta solo
+su 127.0.0.1 e le richieste arrivano dal proxy locale. Tomcat
+ricava l'indirizzo del client da `X-Forwarded-For` e il protocollo da
+`X-Forwarded-Proto`: così i limiti per IP distinguono i client e, con HTTPS
+sul proxy, l'applicazione invia l'header HSTS. Senza questa impostazione
+tutte le richieste risultano dall'indirizzo del proxy e un solo client può
+esaurire il limite per tutti.
+
+Tomcat accetta quegli header solo dai proxy fidati, indicati dall'espressione
+regolare `server.tomcat.remoteip.internal-proxies` (variabile
+`SERVER_TOMCAT_REMOTEIP_INTERNAL_PROXIES`). Il valore predefinito comprende il
+loopback e le reti private, quindi anche la rete di Docker. Se l'applicazione
+è raggiungibile da altri host di una rete privata, restringere l'espressione
+all'indirizzo del proxy. Il proxy deve sovrascrivere `X-Forwarded-For` o
+aggiungere in coda l'indirizzo del client. Senza proxy il valore resta `none`
+e un client non può dichiarare un indirizzo diverso dal proprio.
 
 ## Sessioni dopo il cambio della password
 

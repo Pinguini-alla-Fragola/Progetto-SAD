@@ -64,7 +64,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-import org.springframework.web.servlet.ModelAndView;
 
 import com.jayway.jsonpath.JsonPath;
 
@@ -75,7 +74,8 @@ import it.unina.picus.utenze.interno.applicazione.RichiestaRecuperoPassword;
 /*
 Recupero autonomo della password (US #33) e nuovo accesso, verificati dal task #162 con la catena di Spring
 Security reale e PostgreSQL reale. Ogni test parte da righe di utenze_account e percorre le stesse chiamate del
-browser: POST /api/auth/recupera, pagina /recupera?token=..., POST /api/auth/recupera/conferma e login JSON.
+browser: POST /api/auth/recupera, pagina /recupera#token=... con la verifica POST /api/auth/recupera/verifica,
+POST /api/auth/recupera/conferma e login JSON.
 
 Il contesto ha due sostituti, registrati qui e non con @MockitoBean perché servono a tutte le classi del gruppo:
 - PostaFinta registra le email al posto dell'SMTP: è l'unico modo per leggere il token in chiaro, che nel database
@@ -164,9 +164,7 @@ class RecuperoPasswordPostgresTest extends IntegrazionePostgresBase {
         String token = ricevute.get(0).token();
 
         // Il link apre il modulo di cambio password
-        ModelAndView pagina = paginaRecupero(token);
-        assertEquals(Boolean.TRUE, pagina.getModel().get("cambioPassword"));
-        assertEquals(Boolean.FALSE, pagina.getModel().get("linkNonValido"));
+        assertTrue(linkValido(token));
 
         // AC3: password aggiornata e conferma del cambiamento
         MvcResult cambio = conferma(token, PASSWORD_NUOVA);
@@ -182,7 +180,7 @@ class RecuperoPasswordPostgresTest extends IntegrazionePostgresBase {
         MvcResult riuso = conferma(token, "Un-altra-password-99");
         assertEquals(410, riuso.getResponse().getStatus());
         assertTrue(messaggio(riuso).contains(INVITO_NUOVA_RICHIESTA));
-        assertEquals(Boolean.TRUE, paginaRecupero(token).getModel().get("linkNonValido"));
+        assertFalse(linkValido(token));
         assertEquals(204, statoLogin(account.email(), PASSWORD_NUOVA));
     }
 
@@ -300,7 +298,7 @@ class RecuperoPasswordPostgresTest extends IntegrazionePostgresBase {
         assertEquals(204, statoLogin(account.email(), PASSWORD_VECCHIA), caso);
 
         // Corretta la password, lo stesso link funziona
-        assertEquals(Boolean.TRUE, paginaRecupero(token).getModel().get("cambioPassword"), caso);
+        assertTrue(linkValido(token), caso);
         assertEquals(200, conferma(token, PASSWORD_NUOVA).getResponse().getStatus(), caso);
         assertEquals(204, statoLogin(account.email(), PASSWORD_NUOVA), caso);
     }
@@ -330,7 +328,7 @@ class RecuperoPasswordPostgresTest extends IntegrazionePostgresBase {
 
         orologio.imposta(T0.plus(VALIDITA_DELLA_STORIA).minus(UN_MS));
 
-        assertEquals(Boolean.TRUE, paginaRecupero(token).getModel().get("cambioPassword"));
+        assertTrue(linkValido(token));
         assertEquals(200, conferma(token, PASSWORD_NUOVA).getResponse().getStatus());
         assertEquals(204, statoLogin(account.email(), PASSWORD_NUOVA));
     }
@@ -350,11 +348,8 @@ class RecuperoPasswordPostgresTest extends IntegrazionePostgresBase {
         assertEquals(hashPrima, hashDi(account));
         assertEquals(204, statoLogin(account.email(), PASSWORD_VECCHIA));
 
-        // La pagina del link propone una nuova richiesta e non riporta il token
-        ModelAndView pagina = paginaRecupero(token);
-        assertEquals(Boolean.TRUE, pagina.getModel().get("linkNonValido"));
-        assertEquals(Boolean.FALSE, pagina.getModel().get("cambioPassword"));
-        assertNull(pagina.getModel().get("token"));
+        // La verifica del link dice solo che non vale: la pagina propone una nuova richiesta
+        assertFalse(linkValido(token));
 
         // Si può chiedere subito un nuovo link, che funziona
         String nuovo = richiediLinkValido(account);
@@ -370,7 +365,9 @@ class RecuperoPasswordPostgresTest extends IntegrazionePostgresBase {
             assertEquals(410, esito.getResponse().getStatus(), "token «" + token + "»");
             assertTrue(messaggio(esito).contains(INVITO_NUOVA_RICHIESTA));
         }
-        assertEquals(Boolean.TRUE, paginaRecupero("token-inventato").getModel().get("linkNonValido"));
+        for (String token : List.of("token-inventato", "", "   ")) {
+            assertFalse(linkValido(token), "token «" + token + "»");
+        }
     }
 
     @Test
@@ -395,7 +392,7 @@ class RecuperoPasswordPostgresTest extends IntegrazionePostgresBase {
         String secondo = richiediLinkValido(account);
         assertNotEquals(primo, secondo);
 
-        assertEquals(Boolean.TRUE, paginaRecupero(primo).getModel().get("linkNonValido"));
+        assertFalse(linkValido(primo));
         assertEquals(410, conferma(primo, PASSWORD_NUOVA).getResponse().getStatus());
         assertEquals(204, statoLogin(account.email(), PASSWORD_VECCHIA));
 
@@ -434,7 +431,7 @@ class RecuperoPasswordPostgresTest extends IntegrazionePostgresBase {
         utenze.revocaUtenzaOpt(account.id());
 
         assertEquals(410, conferma(token, PASSWORD_NUOVA).getResponse().getStatus());
-        assertEquals(Boolean.TRUE, paginaRecupero(token).getModel().get("linkNonValido"));
+        assertFalse(linkValido(token));
         assertEquals(hashPrima, hashDi(account));
         assertEquals(401, statoLogin(account.email(), PASSWORD_NUOVA));
         assertEquals(0, linkAperti(account));
@@ -538,7 +535,7 @@ class RecuperoPasswordPostgresTest extends IntegrazionePostgresBase {
 
         assertEquals(1, posta.inviateA(account.email()).size());
         assertEquals(hashPrima, hashDi(account));
-        assertEquals(Boolean.TRUE, paginaRecupero(token).getModel().get("cambioPassword"));
+        assertTrue(linkValido(token));
     }
 
     // pagina /recupera: elementi del documento renderizzato che recupero.js usa
@@ -547,15 +544,21 @@ class RecuperoPasswordPostgresTest extends IntegrazionePostgresBase {
     I test JavaScript (src/test/js/recupero.test.mjs) verificano il comportamento dello script su un DOM finto. Qui si
     verifica l'altra metà del collegamento, sul documento che il server invia davvero, letto con il parser HTML che
     Thymeleaf usa per i template (AttoParser): i commenti restano fuori dagli elementi e gli attributi valgono con
-    qualunque tipo di apici. La pagina deve caricare lo script come modulo e i form devono esporre l'endpoint, gli
-    elementi e i campi che lo script usa; l'invio parte dall'endpoint e dai campi letti dal documento.
+    qualunque tipo di apici. La pagina è la stessa con e senza link, perché il token sta nel frammento e il server non
+    lo riceve: deve caricare lo script come modulo e i form devono esporre gli endpoint, gli elementi e i campi che lo
+    script usa; verifica e invio partono dagli endpoint e dai campi letti dal documento.
     */
 
     private static final String SCRIPT_RECUPERO = "/js/recupero.js";
-    /** Form ed elementi che recupero.js cerca per id nella pagina di richiesta e in quella di cambio password. */
-    private static final List<String> ID_PAGINA_RICHIESTA = List.of("richiesta-recupero", "esito");
-    private static final List<String> ID_PAGINA_CAMBIO =
-            List.of("cambio-password", "esito", "errore-password", "errore-conferma-password", "nuova-richiesta");
+    /** Elementi che recupero.js cerca per id nella pagina. */
+    private static final List<String> ID_PAGINA =
+            List.of("titolo-recupero", "descrizione-richiesta", "link-non-valido", "troppi-tentativi", "esito",
+                    "riprova-verifica", "pulsante-riprova-verifica");
+    /** Elementi che recupero.js cerca per id nel modulo di cambio password. */
+    private static final List<String> ID_MODULO_CAMBIO =
+            List.of("errore-password", "errore-conferma-password", "nuova-richiesta");
+    private static final String AVVISO_LINK_NON_VALIDO =
+            "Il link di recupero non è valido, è scaduto oppure è già stato utilizzato.";
 
     @Test
     @DisplayName("recupero.js è servito come JavaScript, come richiede il browser per un modulo")
@@ -569,17 +572,21 @@ class RecuperoPasswordPostgresTest extends IntegrazionePostgresBase {
     }
 
     @Test
-    @DisplayName("Pagina senza link: carica lo script e il modulo di richiesta porta all'API che invia il link")
+    @DisplayName("Pagina: carica lo script, mostra la richiesta del link e nasconde avvisi e cambio password")
     void paginaDiRichiesta() throws Exception {
         Account account = nuovoAccount("OPERATORE", "ATTIVO");
 
-        Document pagina = documento(htmlRecupero(null));
+        Document pagina = documento(htmlRecupero());
 
         assertCaricaLoScript(pagina);
+        assertContiene(pagina, "la pagina", ID_PAGINA);
         assertTrue(testo(pagina).contains("Il link vale 15 minuti."));
-        assertTrue(conId(pagina, "cambio-password").isEmpty());
+        for (String nascosto : List.of("link-non-valido", "troppi-tentativi", "riprova-verifica")) {
+            assertTrue(conId(pagina, nascosto).get(0).hasAttribute("hidden"), "#" + nascosto + " visibile");
+        }
+        assertTrue(modulo(pagina, "cambio-password").hasAttribute("hidden"), "cambio password visibile senza link");
         Element modulo = modulo(pagina, "richiesta-recupero");
-        assertContiene(modulo, ID_PAGINA_RICHIESTA);
+        assertFalse(modulo.hasAttribute("hidden"));
         assertPulsanteDiInvio(modulo);
         assertEquals(List.of("email"), nomiDeiCampi(modulo));
 
@@ -594,33 +601,36 @@ class RecuperoPasswordPostgresTest extends IntegrazionePostgresBase {
     }
 
     @Test
-    @DisplayName("Pagina con link valido: carica lo script e il modulo, con il token nascosto, cambia la password")
+    @DisplayName("Link valido: la verifica apre il modulo, che cambia la password senza token nel documento")
     void paginaConLinkValido() throws Exception {
         Account account = nuovoAccount("OPT", "ATTIVO");
         String token = richiediLinkValido(account);
 
-        Document pagina = documento(htmlRecupero(token));
+        String html = htmlRecupero();
+        Document pagina = documento(html);
 
         assertCaricaLoScript(pagina);
-        assertTrue(conId(pagina, "richiesta-recupero").isEmpty());
+        assertFalse(html.contains(token), "il token non passa dal server con la pagina");
         assertTrue(testo(pagina).contains("Usa almeno 12 caratteri."));
         Element modulo = modulo(pagina, "cambio-password");
-        assertContiene(modulo, ID_PAGINA_CAMBIO);
+        assertContiene(modulo, "il modulo #cambio-password", ID_MODULO_CAMBIO);
         assertEquals(1, elementi(modulo, "fieldset").size(), "lo script disattiva il fieldset del modulo");
         assertPulsanteDiInvio(modulo);
-        assertEquals(Set.of("token", "nuovaPassword", "confermaPassword"), Set.copyOf(nomiDeiCampi(modulo)));
-        assertEquals("hidden", campo(modulo, "token").getAttributeValue("type"));
-        assertEquals(token, campo(modulo, "token").getAttributeValue("value"));
+        assertEquals(Set.of("nuovaPassword", "confermaPassword"), Set.copyOf(nomiDeiCampi(modulo)));
         for (String nome : List.of("nuovaPassword", "confermaPassword")) {
             assertEquals("password", campo(modulo, nome).getAttributeValue("type"));
             assertEquals("new-password", campo(modulo, nome).getAttributeValue("autocomplete"));
         }
 
-        // Invio come fa lo script: endpoint e token letti dal documento
+        // Verifica come fa lo script: endpoint letto dal documento, token letto dal frammento
+        MvcResult verifica = verificaLink(endpointVerifica(modulo), token);
+        assertEquals(200, verifica.getResponse().getStatus());
+        assertEquals("{\"valido\":true}", verifica.getResponse().getContentAsString(StandardCharsets.UTF_8));
+
+        // Invio come fa lo script: endpoint letto dal documento, token tenuto in memoria
         MvcResult invio = mvc.perform(post(endpoint(modulo)).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"token\":\"" + campo(modulo, "token").getAttributeValue("value")
-                                + "\",\"nuovaPassword\":\"" + PASSWORD_NUOVA + "\"}"))
+                        .content("{\"token\":\"" + token + "\",\"nuovaPassword\":\"" + PASSWORD_NUOVA + "\"}"))
                 .andReturn();
         assertEquals(200, invio.getResponse().getStatus());
         var sessione = (MockHttpSession) invio.getRequest().getSession(false);
@@ -635,22 +645,20 @@ class RecuperoPasswordPostgresTest extends IntegrazionePostgresBase {
     }
 
     @Test
-    @DisplayName("Pagina con link usato: avviso di link non valido, modulo di nuova richiesta e nessun token")
+    @DisplayName("Link usato: la verifica risponde solo non valido, la pagina ha l'avviso e la richiesta di un nuovo link")
     void paginaConLinkUsato() throws Exception {
         Account account = nuovoAccount("OPT", "ATTIVO");
         String token = richiediLinkValido(account);
         assertEquals(200, conferma(token, PASSWORD_NUOVA).getResponse().getStatus());
 
-        String html = htmlRecupero(token);
-        Document pagina = documento(html);
+        Document pagina = documento(htmlRecupero());
 
+        MvcResult verifica = verificaLink(endpointVerifica(modulo(pagina, "cambio-password")), token);
+        assertEquals(200, verifica.getResponse().getStatus());
+        assertEquals("{\"valido\":false}", verifica.getResponse().getContentAsString(StandardCharsets.UTF_8));
         assertCaricaLoScript(pagina);
-        assertTrue(testo(pagina).contains("Il link di recupero non è valido, è scaduto oppure è già stato utilizzato."));
-        Element modulo = modulo(pagina, "richiesta-recupero");
-        assertContiene(modulo, ID_PAGINA_RICHIESTA);
-        assertEquals("/api/auth/recupera", endpoint(modulo));
-        assertTrue(conId(pagina, "cambio-password").isEmpty());
-        assertFalse(html.contains(token));
+        assertTrue(testo(conId(pagina, "link-non-valido").get(0)).contains(AVVISO_LINK_NON_VALIDO));
+        assertEquals("/api/auth/recupera", endpoint(modulo(pagina, "richiesta-recupero")));
     }
 
     // helper
@@ -709,18 +717,22 @@ class RecuperoPasswordPostgresTest extends IntegrazionePostgresBase {
                 .andReturn();
     }
 
-    private ModelAndView paginaRecupero(String token) throws Exception {
-        MvcResult esito = mvc.perform(get("/recupera").param("token", token)).andReturn();
-        assertEquals(200, esito.getResponse().getStatus());
-        return esito.getModelAndView();
+    private MvcResult verificaLink(String endpoint, String token) throws Exception {
+        return mvc.perform(post(endpoint).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"token\":\"" + token + "\"}"))
+                .andReturn();
     }
 
-    private String htmlRecupero(String token) throws Exception {
-        var richiesta = get("/recupera").accept(MediaType.TEXT_HTML);
-        if (token != null) {
-            richiesta.param("token", token);
-        }
-        MvcResult esito = mvc.perform(richiesta).andReturn();
+    /** Verifica del link come la fa recupero.js: vero se il link apre la scelta della nuova password. */
+    private boolean linkValido(String token) throws Exception {
+        MvcResult esito = verificaLink("/api/auth/recupera/verifica", token);
+        assertEquals(200, esito.getResponse().getStatus());
+        return JsonPath.read(esito.getResponse().getContentAsString(StandardCharsets.UTF_8), "$.valido");
+    }
+
+    private String htmlRecupero() throws Exception {
+        MvcResult esito = mvc.perform(get("/recupera").accept(MediaType.TEXT_HTML)).andReturn();
         assertEquals(200, esito.getResponse().getStatus());
         return esito.getResponse().getContentAsString(StandardCharsets.UTF_8);
     }
@@ -818,9 +830,9 @@ class RecuperoPasswordPostgresTest extends IntegrazionePostgresBase {
         return trovati.get(0);
     }
 
-    private static void assertContiene(Element modulo, List<String> id) {
+    private static void assertContiene(INestableNode radice, String dove, List<String> id) {
         for (String atteso : id) {
-            assertEquals(1, conId(modulo, atteso).size(), "#" + atteso + " nel modulo #" + modulo.getAttributeValue("id"));
+            assertEquals(1, conId(radice, atteso).size(), "#" + atteso + " in " + dove);
         }
     }
 
@@ -832,6 +844,12 @@ class RecuperoPasswordPostgresTest extends IntegrazionePostgresBase {
     private static String endpoint(Element modulo) {
         String endpoint = modulo.getAttributeValue("data-endpoint");
         assertNotNull(endpoint, "data-endpoint assente nel modulo #" + modulo.getAttributeValue("id"));
+        return endpoint;
+    }
+
+    private static String endpointVerifica(Element modulo) {
+        String endpoint = modulo.getAttributeValue("data-endpoint-verifica");
+        assertNotNull(endpoint, "data-endpoint-verifica assente nel modulo #" + modulo.getAttributeValue("id"));
         return endpoint;
     }
 

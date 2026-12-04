@@ -1,0 +1,8 @@
+# Demo locale con account di prova (profilo demo), da aggiungere al file principale:
+#   docker compose -f docker-compose.yml -f docker-compose.demo.yml up --build
+# Tutti gli account demo usano PICUS_DEMO_PASSWORD. Non usare per l'esercizio.
+services:
+  picus-webapp:
+    environment:
+      SPRING_PROFILES_ACTIVE: demo
+      PICUS_DEMO_PASSWORD: "${PICUS_DEMO_PASSWORD:?Imposta PICUS_DEMO_PASSWORD nel file .env}"

@@ -3,6 +3,7 @@ package it.unina.picus.utenze.web;
 import java.util.Map;
 import java.util.Optional;
 
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -36,9 +37,10 @@ class ReinvioAttivazioneController {
     record RichiestaReinvio(Object email) {}
 
     private final ReinvioLinkSuRichiesta reinvio;
-    private final LimitatoreReinvii limitatore;
+    private final LimitatoreRichieste limitatore;
 
-    ReinvioAttivazioneController(ReinvioLinkSuRichiesta reinvio, LimitatoreReinvii limitatore) {
+    ReinvioAttivazioneController(ReinvioLinkSuRichiesta reinvio,
+            @Qualifier(ConfigurazioneLimitatori.REINVIO_ATTIVAZIONE) LimitatoreRichieste limitatore) {
         this.reinvio = reinvio;
         this.limitatore = limitatore;
     }
@@ -50,7 +52,7 @@ class ReinvioAttivazioneController {
             return emailNonValida();
         }
         String email = indirizzo.orElseThrow();
-        Optional<LimitatoreReinvii.Ammissione> ammissione = limitatore.ammetti(email);
+        Optional<LimitatoreRichieste.Ammissione> ammissione = limitatore.ammetti(email);
         if (ammissione.isEmpty()) {
             return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
                     .body(Map.of("messaggio", MESSAGGIO_TROPPE_RICHIESTE));
