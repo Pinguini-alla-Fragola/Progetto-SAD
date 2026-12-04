@@ -1,5 +1,6 @@
 package it.unina.picus.shared;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -180,8 +181,9 @@ class SecurityConfig {
         return http.build();
     }
 
+    // In produzione il costo resta 12: solo la build dei test lo abbassa (vedi pom.xml).
     @Bean
-    PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder(12);
+    PasswordEncoder passwordEncoder(@Value("${picus.sicurezza.bcrypt.costo:12}") int costo) {
+        return new BCryptPasswordEncoder(costo);
     }
 }

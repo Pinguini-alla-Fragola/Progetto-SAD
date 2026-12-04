@@ -118,6 +118,17 @@
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
             </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <systemPropertyVariables>
+                        <!-- BCrypt a costo 5 solo nei test (produzione: 12). Non 4: UtenzeServicePostgresTest
+                             verifica che un hash a costo 4 venga aggiornato al costo dell'applicazione. -->
+                        <picus.sicurezza.bcrypt.costo>5</picus.sicurezza.bcrypt.costo>
+                    </systemPropertyVariables>
+                </configuration>
+            </plugin>
         </plugins>
     </build>
 
