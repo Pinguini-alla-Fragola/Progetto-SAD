@@ -134,16 +134,41 @@ jobs:
               ;;
           esac
 
-          # Allegati e checksum devono venire dalla stessa build: se ne manca anche uno solo,
-          # li sostituisce tutti insieme.
-          caricati=0
-          for file in "${files[@]}"; do
-            state="$(jq -r --arg name "$file" '.[0].assets[]? | select(.name == $name) | .state' <<< "$releases")"
-            if [[ "$state" == uploaded ]]; then
-              caricati=$((caricati + 1))
+          # Allegati e checksum devono venire dalla stessa build. Lo stato `uploaded` dice solo che un
+          # caricamento è finito: il confronto usa il digest SHA-256 che GitHub calcola su ogni allegato.
+          release_id="$(gh release view "$RELEASE_TAG" --json databaseId --jq '.databaseId')"
+          allegati_remoti() {
+            gh api "repos/{owner}/{repo}/releases/$release_id/assets?per_page=100"
+          }
+          allegati_coerenti() {
+            local remoti file atteso
+            remoti="$(allegati_remoti)" || return 1
+            for file in "$@"; do
+              atteso="sha256:$(sha256sum "$payload/$file" | cut -d ' ' -f 1)"
+              if [[ "$(jq -r --arg name "$file" '.[] | select(.name == $name and .state == "uploaded") | .digest // ""' <<< "$remoti")" != "$atteso" ]]; then
+                return 1
+              fi
+            done
+          }
+          verifica_caricati() {
+            local tentativo
+            for tentativo in 1 2 3; do
+              allegati_coerenti "$@" && return 0
+              sleep 5
+            done
+            echo "::error::Gli allegati remoti non corrispondono alla build: $*."
+            return 1
+          }
+
+          if ! allegati_coerenti "${files[@]}"; then
+            # Il manifest va per ultimo: prima lo toglie, poi lo ricarica solo quando JAR e PDF remoti
+            # corrispondono alla build.
+            if allegati_remoti | jq -e '.[] | select(.name == "SHA256SUMS")' > /dev/null; then
+              gh release delete-asset "$RELEASE_TAG" SHA256SUMS --yes
             fi
-          done
-          if (( caricati != ${#files[@]} )); then
-            gh release upload "$RELEASE_TAG" --clobber "${files[@]/#/$payload/}"
+            gh release upload "$RELEASE_TAG" --clobber "$payload/PICUS.jar" "$payload/Documentazione_SAD_2026.pdf"
+            verifica_caricati PICUS.jar Documentazione_SAD_2026.pdf
+            gh release upload "$RELEASE_TAG" --clobber "$payload/SHA256SUMS"
+            verifica_caricati "${files[@]}"
           fi
           gh release view "$RELEASE_TAG" --json url --jq '"[Apri la bozza di release](\(.url))"' >> "$GITHUB_STEP_SUMMARY"
