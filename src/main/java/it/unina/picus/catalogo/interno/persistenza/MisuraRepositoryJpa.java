@@ -18,7 +18,7 @@ import java.util.Optional;
  *
  * <p>Applica il pattern GoF <em>Adapter</em> per tradurre le operazioni del dominio su
  * {@link MisuraJpa} mantenendo lock pessimistici in aggiornamento e segnalando le violazioni
- * concorrenti di unicità del database tramite risultato vuoto.</p>
+ * di unicità del database tramite risultato vuoto.</p>
  */
 @Repository
 public class MisuraRepositoryJpa implements MisuraRepository {
@@ -71,16 +71,6 @@ public class MisuraRepositoryJpa implements MisuraRepository {
     }
 
     @Override
-    public boolean esisteCodice(String codice) {
-        return esisteCodiceEscludendo(codice, null);
-    }
-
-    @Override
-    public boolean esisteCodiceSuAltraMisura(String codice, long misuraIdEsclusa) {
-        return esisteCodiceEscludendo(codice, misuraIdEsclusa);
-    }
-
-    @Override
     public Optional<MisuraDiCatalogo> salvaNuova(MisuraDiCatalogo misura) {
         Objects.requireNonNull(misura, "misura");
         if (misura.id() != null) {
@@ -119,22 +109,6 @@ public class MisuraRepositoryJpa implements MisuraRepository {
         // nella stessa transazione acquisisce sempre esplicitamente PESSIMISTIC_WRITE.
         entityManager.detach(entita);
         return salvata;
-    }
-
-    private boolean esisteCodiceEscludendo(String codice, Long misuraIdEsclusa) {
-        if (codice == null) {
-            return false;
-        }
-        String jpql = misuraIdEsclusa == null
-                ? "select m.id from MisuraJpa m where lower(m.codice) = lower(:codice)"
-                : "select m.id from MisuraJpa m where lower(m.codice) = lower(:codice) and m.id <> :esclusa";
-        var query = entityManager.createQuery(jpql, Long.class)
-                .setParameter("codice", codice)
-                .setMaxResults(1);
-        if (misuraIdEsclusa != null) {
-            query.setParameter("esclusa", misuraIdEsclusa);
-        }
-        return !query.getResultList().isEmpty();
     }
 
     private boolean eseguiConControlloUnicita(Runnable operazione) {
