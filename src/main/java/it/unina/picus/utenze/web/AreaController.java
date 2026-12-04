@@ -14,23 +14,27 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 
+import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RiferimentiCatalogo;
 import it.unina.picus.utenze.api.RiferimentiCatalogo.ComuneSelezionabile;
+import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi;
-import it.unina.picus.utenze.api.UtenzeApi.AccountAmministrativo;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
-import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
+import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze;
+import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.AccountAmministrativo;
 
 /** Adattatore MVC per il login e le aree riservate dei tre ruoli. */
 @Controller
 class AreaController {
 
     private final UtenzeApi utenze;
+    private final AmministrazioneUtenze amministrazione;
     private final RiferimentiCatalogo catalogo;
     private final Environment ambiente;
 
-    AreaController(UtenzeApi utenze, RiferimentiCatalogo catalogo, Environment ambiente) {
+    AreaController(UtenzeApi utenze, AmministrazioneUtenze amministrazione, RiferimentiCatalogo catalogo,
+            Environment ambiente) {
         this.utenze = utenze;
+        this.amministrazione = amministrazione;
         this.catalogo = catalogo;
         this.ambiente = ambiente;
     }
@@ -67,7 +71,7 @@ class AreaController {
                     .collect(Collectors.toMap(ComuneSelezionabile::codice, ComuneSelezionabile::nome)));
             aggiungiElencoAccount(modello);
         } else if (identita.ruolo() == RuoloUtente.OPT) {
-            utenze.consultaPropriaOpt(identita).ifPresent(profilo -> {
+            amministrazione.consultaPropriaOpt(identita).ifPresent(profilo -> {
                 modello.addAttribute("profiloOpt", profilo);
                 modello.addAttribute("comuneProfiloOpt",
                         catalogo.etichettaComune(profilo.comuneCodice()).orElse(profilo.comuneCodice()));
@@ -90,8 +94,8 @@ class AreaController {
     }
 
     private List<AccountAmministrativo> aggiungiElencoAccount(Model modello) {
-        var opt = utenze.elencoAccountPerRuolo(RuoloUtente.OPT);
-        var operatori = utenze.elencoAccountPerRuolo(RuoloUtente.OPERATORE);
+        var opt = amministrazione.elencoAccountPerRuolo(RuoloUtente.OPT);
+        var operatori = amministrazione.elencoAccountPerRuolo(RuoloUtente.OPERATORE);
         var elenco = new ArrayList<AccountAmministrativo>(opt.size() + operatori.size());
         elenco.addAll(opt);
         elenco.addAll(operatori);

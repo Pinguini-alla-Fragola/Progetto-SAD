@@ -10,9 +10,13 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
+import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.NomiAccountApi;
 import it.unina.picus.utenze.api.OperazioneUtenzaNonConsentitaException;
+import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzaNonTrovataException;
+import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze;
+import it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -32,7 +36,7 @@ import it.unina.picus.utenze.api.UtenzeApi;
  */
 @Component
 @Profile("skeleton")
-public class StubUtenzeApi implements UtenzeApi, NomiAccountApi {
+public class StubUtenzeApi implements UtenzeApi, NomiAccountApi, AutenticazioneUtenze, AmministrazioneUtenze {
 
     private static final Logger LOG = LoggerFactory.getLogger(StubUtenzeApi.class);
 
@@ -106,8 +110,9 @@ public class StubUtenzeApi implements UtenzeApi, NomiAccountApi {
         perEmail.computeIfPresent(email, (e, a) -> new Account(a.id(), a.nome(), a.ruolo(), StatoUtenza.REVOCATO));
     }
 
+    /** Gli account di prova non cambiano mai password: la versione delle credenziali resta sempre zero. */
     @Override
-    public Optional<IdentitaAutenticata> verificaCredenziali(String email, String password) {
+    public Optional<AccessoVerificato> verificaAccesso(String email, String password) {
         Account account = email == null ? null : perEmail.get(email.strip().toLowerCase(Locale.ROOT));
         // confronto sempre eseguito: i tempi non rivelano se l'account esiste
         boolean passwordOk = password != null && !password.isEmpty() && password.getBytes(StandardCharsets.UTF_8).length <= LUNGHEZZA_MAX_PASSWORD_BYTE
@@ -115,11 +120,16 @@ public class StubUtenzeApi implements UtenzeApi, NomiAccountApi {
         if (account == null || !passwordOk || account.stato() != StatoUtenza.ATTIVO) {
             return Optional.empty();
         }
-        return Optional.of(new IdentitaAutenticata(account.id(), account.ruolo()));
+        return Optional.of(new AccessoVerificato(new IdentitaAutenticata(account.id(), account.ruolo()), 0));
     }
 
     @Override
-    public Optional<IdentitaAutenticata> verificaAccountSessione(UUID accountId) {
+    public Optional<IdentitaAutenticata> verificaAccountSessione(UUID accountId, long versioneCredenziali) {
+        return versioneCredenziali == 0 ? verificaAccountAttivo(accountId) : Optional.empty();
+    }
+
+    @Override
+    public Optional<IdentitaAutenticata> verificaAccountAttivo(UUID accountId) {
         return trova(accountId).filter(a -> a.stato() == StatoUtenza.ATTIVO)
                 .map(a -> new IdentitaAutenticata(a.id(), a.ruolo()));
     }
@@ -156,29 +166,35 @@ public class StubUtenzeApi implements UtenzeApi, NomiAccountApi {
                 .map(StubUtenzeApi::sintetico).toList();
     }
 
+    /** Nello skeleton ogni operatore attivo ha tutte le competenze. */
     @Override
-    public Optional<ProfiloErogatore> cercaProfiloErogatoreAttivo(UUID accountId) {
-        return trova(accountId).filter(a -> a.stato() == StatoUtenza.ATTIVO).flatMap(StubUtenzeApi::profilo);
-    }
-
-    @Override
-    public List<ProfiloErogatore> elencoOperatoriAttiviPerMisura(long misuraId) {
+    public List<ProfiloErogatore> elencoOperatoriAttiviPerMisura(
+            long misuraId, Set<String> comuni, boolean includiCentriPicus) {
         return perEmail.values().stream()
                 .filter(a -> a.ruolo() == RuoloUtente.OPERATORE && a.stato() == StatoUtenza.ATTIVO)
-                .flatMap(a -> profilo(a).stream()).toList();
+                .flatMap(a -> profilo(a).stream())
+                .filter(p -> comuni.contains(p.comuneCodice()) || (includiCentriPicus && p.centroPicus()))
+                .toList();
     }
 
     @Override
-    public List<ProfiloErogatore> elencoOptAttive(Set<UUID> ids) {
+    public List<ProfiloErogatore> elencoOptAttiveNeiComuni(Set<UUID> ids, Set<String> comuni) {
         return perEmail.values().stream()
                 .filter(a -> ids.contains(a.id()) && a.ruolo() == RuoloUtente.OPT && a.stato() == StatoUtenza.ATTIVO)
-                .flatMap(a -> profilo(a).stream()).toList();
+                .flatMap(a -> profilo(a).stream())
+                .filter(p -> comuni.contains(p.comuneCodice()))
+                .toList();
     }
 
     @Override
     public Optional<ProfiloErogatore> bloccaProfiloPerMisura(UUID accountId, long misuraId) {
         // Lo skeleton offre solo consultazione in memoria; non esegue assegnazioni persistite.
-        return cercaProfiloErogatoreAttivo(accountId);
+        return trova(accountId).filter(a -> a.stato() == StatoUtenza.ATTIVO).flatMap(StubUtenzeApi::profilo);
+    }
+
+    @Override
+    public Optional<ProfiloOrganizzazione> consultaPropriaOpt(IdentitaAutenticata identita) {
+        return Optional.empty();
     }
 
     @Override

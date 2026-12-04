@@ -1,6 +1,6 @@
 package it.unina.picus.monitoraggio.api;
 
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;

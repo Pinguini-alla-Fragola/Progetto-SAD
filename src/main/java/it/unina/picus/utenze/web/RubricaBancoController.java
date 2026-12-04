@@ -16,10 +16,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import it.unina.picus.utenze.api.UtenzeApi;
-import it.unina.picus.utenze.api.UtenzeApi.AccountAmministrativo;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
-import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.RuoloUtente;
+import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze;
+import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.AccountAmministrativo;
 import it.unina.picus.utenze.interno.dominio.RegoleAccessoUtenze;
 
 /**
@@ -33,9 +33,9 @@ class RubricaBancoController {
 
     private static final String MESSAGGIO_RUOLO = "Indica un ruolo valido (OPT o OPERATORE)";
 
-    private final UtenzeApi utenze;
+    private final AmministrazioneUtenze utenze;
 
-    RubricaBancoController(UtenzeApi utenze) {
+    RubricaBancoController(AmministrazioneUtenze utenze) {
         this.utenze = utenze;
     }
 

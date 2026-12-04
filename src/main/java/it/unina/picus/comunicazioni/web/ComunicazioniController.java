@@ -29,7 +29,7 @@ import it.unina.picus.comunicazioni.interno.dominio.AllegatoRicevuto;
 import it.unina.picus.comunicazioni.interno.dominio.CampoComunicazione;
 import it.unina.picus.comunicazioni.interno.dominio.RegolaAllegati;
 import it.unina.picus.comunicazioni.interno.dominio.RegolaDestinatari;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
 
 /**
  * Riceve l'invio delle comunicazioni del Banco, l'elenco degli account da scegliere per un gruppo e la richiesta

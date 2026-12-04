@@ -13,14 +13,15 @@ import org.springframework.web.bind.annotation.RestController;
 import it.unina.picus.utenze.api.OperazioneUtenzaNonConsentitaException;
 import it.unina.picus.utenze.api.UtenzaNonTrovataException;
 import it.unina.picus.utenze.api.UtenzeApi;
+import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze;
 
 @RestController
 @RequestMapping("/api/operatori")
 class RevocaOperatoriController {
 
-    private final UtenzeApi utenze;
+    private final AmministrazioneUtenze utenze;
 
-    RevocaOperatoriController(UtenzeApi utenze) {
+    RevocaOperatoriController(AmministrazioneUtenze utenze) {
         this.utenze = utenze;
     }
 

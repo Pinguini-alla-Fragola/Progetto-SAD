@@ -4,7 +4,7 @@ import java.io.Serializable;
 import java.security.Principal;
 import java.util.UUID;
 
-import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
+import it.unina.picus.utenze.api.RuoloUtente;
 
 /**
  * Identità conservata nella sessione HTTP: ID, ruolo e versione delle credenziali all'accesso, nessun dato

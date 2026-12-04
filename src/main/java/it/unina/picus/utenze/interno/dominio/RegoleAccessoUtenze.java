@@ -1,8 +1,8 @@
 package it.unina.picus.utenze.interno.dominio;
 
 import it.unina.picus.shared.ControlloAccesso;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
-import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.RuoloUtente;
 
 /** Chi può gestire gli account degli Operatori. */
 public final class RegoleAccessoUtenze {

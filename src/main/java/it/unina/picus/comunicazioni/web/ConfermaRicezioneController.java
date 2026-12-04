@@ -1,7 +1,7 @@
 package it.unina.picus.comunicazioni.web;
 
 import it.unina.picus.comunicazioni.interno.applicazione.ServizioConfermaRicezione;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
 import org.springframework.context.annotation.Profile;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;

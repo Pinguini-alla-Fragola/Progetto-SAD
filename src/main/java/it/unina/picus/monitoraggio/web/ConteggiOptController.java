@@ -24,7 +24,7 @@ import it.unina.picus.monitoraggio.interno.applicazione.ConsultazioneConteggiOpt
 import it.unina.picus.monitoraggio.interno.applicazione.ConsultazioneConteggiOpt.ConteggioEsatto;
 import it.unina.picus.monitoraggio.interno.applicazione.ConsultazioneConteggiOpt.RiepilogoEsatto;
 import it.unina.picus.monitoraggio.interno.applicazione.ConsultazioneConteggiOpt.TotaleEsatto;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
 
 /** Endpoint backend per registrazione e consultazione dei conteggi trimestrali delle OPT. */
 @RestController

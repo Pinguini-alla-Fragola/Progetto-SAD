@@ -24,7 +24,7 @@ import it.unina.picus.utenze.api.LocalizzazioneNonDisponibileException;
 import it.unina.picus.utenze.api.SediOptApi;
 import it.unina.picus.utenze.api.SediOptApi.SedeOpt;
 import it.unina.picus.utenze.api.SedeOptNonValidaException;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.interno.dominio.FotoProfiloOpt;
 import it.unina.picus.utenze.interno.dominio.IndirizzoSede;
 import it.unina.picus.utenze.web.ErroriUtenze.Errore;

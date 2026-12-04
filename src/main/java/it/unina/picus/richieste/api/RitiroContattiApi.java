@@ -1,7 +1,7 @@
 package it.unina.picus.richieste.api;
 
 import it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
 
 import java.util.NoSuchElementException;
 import java.util.UUID;

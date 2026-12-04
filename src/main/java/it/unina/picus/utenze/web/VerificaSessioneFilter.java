@@ -18,7 +18,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import it.unina.picus.shared.ControlloSessione;
 import it.unina.picus.shared.RichiestaApi;
-import it.unina.picus.utenze.api.UtenzeApi;
+import it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -54,11 +54,11 @@ class VerificaSessioneFilter extends OncePerRequestFilter implements ControlloSe
     /** Attributo di sessione con l'istante, in millisecondi, della prima richiesta autenticata. */
     static final String INIZIO_SESSIONE = VerificaSessioneFilter.class.getName() + ".inizio";
 
-    private final UtenzeApi utenze;
+    private final AutenticazioneUtenze utenze;
     private final Clock clock;
     private final Duration durataMassima;
 
-    VerificaSessioneFilter(UtenzeApi utenze, Clock clock,
+    VerificaSessioneFilter(AutenticazioneUtenze utenze, Clock clock,
             @Value("${picus.utenze.sessione.durata-massima}") Duration durataMassima) {
         this.utenze = utenze;
         this.clock = clock;

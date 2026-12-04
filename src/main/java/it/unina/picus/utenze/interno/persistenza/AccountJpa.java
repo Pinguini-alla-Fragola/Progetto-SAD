@@ -3,7 +3,7 @@ package it.unina.picus.utenze.interno.persistenza;
 import java.util.Objects;
 import java.util.UUID;
 
-import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
+import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;

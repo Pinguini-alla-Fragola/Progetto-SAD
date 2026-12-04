@@ -14,13 +14,13 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.stereotype.Component;
 
-import it.unina.picus.utenze.api.UtenzeApi;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze;
 import it.unina.picus.utenze.interno.applicazione.IndirizziRegistrati;
 
 /**
  * Collega il form di login di Spring Security alla verifica del modulo Utenze, applicando il limite
- * sui tentativi. Funziona con qualunque implementazione di {@link UtenzeApi} (reale o stub).
+ * sui tentativi. Funziona con qualunque implementazione di {@link AutenticazioneUtenze} (reale o stub).
  *
  * <p>Prima di ogni tentativo dice al limitatore se l'email appartiene a un account, così il contatore di un
  * account non si perde sotto un'ondata di indirizzi inventati (#25). La consultazione avviene per ogni email,
@@ -30,16 +30,17 @@ import it.unina.picus.utenze.interno.applicazione.IndirizziRegistrati;
 @Component
 class AutenticazionePicus implements AuthenticationProvider {
 
-    private final UtenzeApi utenze;
+    private final AutenticazioneUtenze utenze;
     private final LimitatoreAccessi limitatore;
     private final Predicate<String> registrata;
 
     @Autowired
-    AutenticazionePicus(UtenzeApi utenze, LimitatoreAccessi limitatore, ObjectProvider<IndirizziRegistrati> indirizzi) {
+    AutenticazionePicus(AutenticazioneUtenze utenze, LimitatoreAccessi limitatore,
+            ObjectProvider<IndirizziRegistrati> indirizzi) {
         this(utenze, limitatore, consultazione(indirizzi.getIfAvailable()));
     }
 
-    AutenticazionePicus(UtenzeApi utenze, LimitatoreAccessi limitatore, Predicate<String> registrata) {
+    AutenticazionePicus(AutenticazioneUtenze utenze, LimitatoreAccessi limitatore, Predicate<String> registrata) {
         this.utenze = utenze;
         this.limitatore = limitatore;
         this.registrata = registrata;

@@ -3,7 +3,6 @@ package it.unina.picus.utenze.api;
 import java.util.Objects;
 import java.util.UUID;
 
-import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
 
 /**
  * Evento pubblicato nella transazione che revoca un account OPT od operatore. Chi deve reagire lo

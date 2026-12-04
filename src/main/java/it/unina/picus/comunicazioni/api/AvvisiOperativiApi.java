@@ -1,7 +1,7 @@
 package it.unina.picus.comunicazioni.api;
 
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.AvvisoOperativo;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
 import java.util.List;
 import java.util.UUID;
 

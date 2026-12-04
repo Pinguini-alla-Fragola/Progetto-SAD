@@ -21,8 +21,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.NomiAccountApi;
 import it.unina.picus.utenze.api.OperazioneUtenzaNonConsentitaException;
+import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzaNonTrovataException;
 import it.unina.picus.utenze.api.UtenzaRevocata;
 import it.unina.picus.utenze.api.UtenzeApi;
@@ -44,7 +46,7 @@ import jakarta.persistence.LockModeType;
 @Service
 @Profile("!skeleton")
 @Transactional
-class UtenzeService implements UtenzeApi, NomiAccountApi {
+class UtenzeService implements UtenzeApi, NomiAccountApi, AutenticazioneUtenze, AmministrazioneUtenze {
 
     static final int LUNGHEZZA_MAX_PASSWORD_BYTE = 72;
 
@@ -187,11 +189,6 @@ class UtenzeService implements UtenzeApi, NomiAccountApi {
     }
 
     @Override
-    public Optional<IdentitaAutenticata> verificaCredenziali(String email, String password) {
-        return verificaAccesso(email, password).map(AccessoVerificato::identita);
-    }
-
-    @Override
     public Optional<AccessoVerificato> verificaAccesso(String email, String password) {
         String chiave = normalizzaEmail(email);
         if (chiave == null || password == null || password.isEmpty()
@@ -227,7 +224,7 @@ class UtenzeService implements UtenzeApi, NomiAccountApi {
 
     @Override
     @Transactional(readOnly = true)
-    public Optional<IdentitaAutenticata> verificaAccountSessione(UUID accountId) {
+    public Optional<IdentitaAutenticata> verificaAccountAttivo(UUID accountId) {
         if (accountId == null) {
             return Optional.empty();
         }
@@ -279,34 +276,6 @@ class UtenzeService implements UtenzeApi, NomiAccountApi {
 
     @Override
     @Transactional(readOnly = true)
-    public Optional<ProfiloErogatore> cercaProfiloErogatoreAttivo(UUID accountId) {
-        if (accountId == null) {
-            return Optional.empty();
-        }
-        return accounts.findById(accountId).filter(UtenzeService::attivo).flatMap(a -> {
-            RuoloUtente ruolo = RuoloUtente.valueOf(a.getRuolo());
-            return switch (ruolo) {
-                case OPT -> profiliOpt.findById(a.getId()).map(p -> new ProfiloErogatore(
-                        a.getId(), a.getNome(), TipoErogatore.OPT, p.getComuneCodice(), false));
-                case OPERATORE -> profiliOperatore.findById(a.getId()).map(p -> new ProfiloErogatore(
-                        a.getId(), a.getNome(), TipoErogatore.valueOf(p.getTipologia()),
-                        p.getComuneCodice(), p.isCentroPicus()));
-                case BANCO -> Optional.empty();
-            };
-        });
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public List<ProfiloErogatore> elencoOperatoriAttiviPerMisura(long misuraId) {
-        return profiliOperatore.perMisura(misuraId).stream()
-                .map(p -> new ProfiloErogatore(p.getAccountId(), p.getNome(),
-                        TipoErogatore.valueOf(p.getTipologia()), p.getComuneCodice(), p.isCentroPicus()))
-                .toList();
-    }
-
-    @Override
-    @Transactional(readOnly = true)
     public List<ProfiloErogatore> elencoOperatoriAttiviPerMisura(
             long misuraId, Set<String> comuni, boolean includiCentriPicus) {
         if (comuni.isEmpty() && !includiCentriPicus) {
@@ -327,16 +296,6 @@ class UtenzeService implements UtenzeApi, NomiAccountApi {
             return List.of();
         }
         return profiliOpt.attiveNeiComuni(ids, comuni).stream().map(p -> new ProfiloErogatore(
-                p.getAccountId(), p.getNome(), TipoErogatore.OPT, p.getComuneCodice(), false)).toList();
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public List<ProfiloErogatore> elencoOptAttive(Set<UUID> ids) {
-        if (ids.isEmpty()) {
-            return List.of();
-        }
-        return profiliOpt.attive(ids).stream().map(p -> new ProfiloErogatore(
                 p.getAccountId(), p.getNome(), TipoErogatore.OPT, p.getComuneCodice(), false)).toList();
     }
 

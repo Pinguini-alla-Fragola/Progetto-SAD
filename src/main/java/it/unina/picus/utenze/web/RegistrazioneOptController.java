@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 import it.unina.picus.utenze.api.OperazioneUtenzaNonConsentitaException;
 import it.unina.picus.utenze.api.UtenzaNonTrovataException;
 import it.unina.picus.utenze.api.UtenzeApi;
+import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze;
 import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService.DatiInvioAttivazione;
 import it.unina.picus.utenze.interno.applicazione.ConsegnaLinkAttivazione;
 import it.unina.picus.utenze.interno.applicazione.ConsegnaLinkAttivazione.Esito;
@@ -31,12 +32,12 @@ class RegistrazioneOptController {
 
     private final Optional<RegistrazioneOptService> registrazioneService;
     private final Optional<ConsegnaLinkAttivazione> consegna;
-    private final UtenzeApi utenze;
+    private final AmministrazioneUtenze utenze;
 
     RegistrazioneOptController(
             Optional<RegistrazioneOptService> registrazioneService,
             Optional<ConsegnaLinkAttivazione> consegna,
-            UtenzeApi utenze) {
+            AmministrazioneUtenze utenze) {
         this.registrazioneService = registrazioneService;
         this.consegna = consegna;
         this.utenze = utenze;
