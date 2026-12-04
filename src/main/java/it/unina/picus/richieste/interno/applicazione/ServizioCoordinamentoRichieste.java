@@ -20,6 +20,7 @@ import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.richieste.interno.dominio.ContattiRepository;
 import it.unina.picus.richieste.interno.dominio.OrdinamentoErogatori;
+import it.unina.picus.richieste.interno.dominio.OrigineTransizione;
 import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta;
 import it.unina.picus.richieste.interno.dominio.RichiestaDiMisura;
 import it.unina.picus.richieste.interno.dominio.RichiestaRepository;
@@ -28,6 +29,7 @@ import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -54,7 +56,7 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
      * @param misure nomi delle misure riportati nelle risposte e nei contatti
      * @param avvisi registrazione degli avvisi operativi
      * @param utenze stato dell'account dell'erogatore assegnato
-     * @param clock orologio dei contatti
+     * @param clock orologio dei contatti e dello storico dei cambi di stato
      */
     public ServizioCoordinamentoRichieste(RichiestaRepository richieste, ContattiRepository contatti,
             RicercaErogatoriApi catalogo, ConsultazioneCatalogoApi misure, AvvisiOperativiApi avvisi,
@@ -81,7 +83,7 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
         RegoleAccessoRichiesta.richiediRuolo(AzioneRichiesta.PRENDI_IN_CARICO, attore);
         var richiesta = blocca(richiestaId);
         var presa = richiesta.prendiInCarico();
-        salva(richiesta.stato(), presa);
+        salva(attore, richiesta.stato(), presa);
         return proiezioni.sintesi(presa);
     }
 
@@ -142,7 +144,7 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
             throw new ConflittoRichiestaException("L'erogatore non è più abilitato per questa opzione");
         }
         var assegnata = richiesta.assegna(contatto.erogatoreId(), contatto.ambito());
-        salva(richiesta.stato(), assegnata);
+        salva(attore, richiesta.stato(), assegnata);
         return proiezioni.sintesi(assegnata);
     }
 
@@ -179,8 +181,8 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
         if (!utenze.bloccaAccountAttivo(confermata.erogatoreId())) {
             throw new ConflittoRichiestaException("L'erogatore assegnato non è più disponibile");
         }
-        salva(richiesta.stato(), confermata);
-        return proiezioni.dettaglio(attore, confermata);
+        var confermataIl = salva(attore, richiesta.stato(), confermata);
+        return proiezioni.dettaglio(attore, confermata, confermataIl);
     }
 
     /**
@@ -209,15 +211,22 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
                 && haOpzioniNonDeclinate(richiestaId, compatibili(richiesta))) {
             throw new ConflittoRichiestaException("Restano opzioni compatibili da valutare");
         }
-        salva(richiesta.stato(), rifiutata);
+        salva(attore, richiesta.stato(), rifiutata);
         return proiezioni.sintesi(rifiutata);
     }
 
-    /** Salva la transizione calcolata dalla pratica bloccata, se nel frattempo lo stato non è cambiato. */
-    private void salva(StatoRichiesta statoAtteso, RichiestaDiMisura richiesta) {
-        if (!richieste.aggiorna(statoAtteso, richiesta)) {
+    /**
+     * Salva la transizione calcolata dalla pratica bloccata, se nel frattempo lo stato non è cambiato,
+     * e la registra nello storico a nome dell'attore.
+     *
+     * @return istante registrato per la transizione
+     */
+    private Instant salva(IdentitaAutenticata attore, StatoRichiesta statoAtteso, RichiestaDiMisura richiesta) {
+        var origine = OrigineTransizione.comando(attore, clock.instant());
+        if (!richieste.aggiorna(statoAtteso, richiesta, origine)) {
             throw new ConflittoRichiestaException("La pratica è cambiata nel frattempo");
         }
+        return origine.avvenutaIl();
     }
 
     /** Erogatori compatibili con misura e comune della pratica, esclusa la OPT che l'ha inviata. */

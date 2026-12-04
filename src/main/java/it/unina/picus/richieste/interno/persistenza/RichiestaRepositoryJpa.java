@@ -1,6 +1,7 @@
 package it.unina.picus.richieste.interno.persistenza;
 
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
+import it.unina.picus.richieste.interno.dominio.OrigineTransizione;
 import it.unina.picus.richieste.interno.dominio.RichiestaDiMisura;
 import it.unina.picus.richieste.interno.dominio.RichiestaRepository;
 import it.unina.picus.richieste.interno.dominio.StatiPratica;
@@ -72,6 +73,7 @@ public class RichiestaRepositoryJpa implements RichiestaRepository {
                 .setParameter("riferimento", richiesta.riferimentoInvio())
                 .executeUpdate();
         if (inserite == 1) {
+            registraTransizione(richiesta.id(), null, richiesta.stato(), OrigineTransizione.invio(richiesta));
             return richiesta;
         }
         // READ COMMITTED: dopo il conflitto il secondo comando vede l'invio già committato.
@@ -107,7 +109,7 @@ public class RichiestaRepositoryJpa implements RichiestaRepository {
     }
 
     @Override
-    public boolean aggiorna(StatoRichiesta statoAtteso, RichiestaDiMisura richiesta) {
+    public boolean aggiorna(StatoRichiesta statoAtteso, RichiestaDiMisura richiesta, OrigineTransizione origine) {
         var entita = entityManager.find(RichiestaJpa.class, richiesta.id());
         if (entita == null || !entityManager.getLockMode(entita).equals(LockModeType.PESSIMISTIC_WRITE)) {
             throw new IllegalStateException("Aggiornamento senza lock della richiesta");
@@ -117,8 +119,36 @@ public class RichiestaRepositoryJpa implements RichiestaRepository {
         if (entita.getStato() != statoAtteso) {
             return false;
         }
+        if (richiesta.stato() == statoAtteso) {
+            throw new IllegalArgumentException("La transizione non cambia lo stato della pratica");
+        }
         entita.aggiorna(richiesta);
+        registraTransizione(richiesta.id(), statoAtteso, richiesta.stato(), origine);
         return true;
+    }
+
+    @Override
+    public Map<UUID, Instant> entrateNelloStatoAttuale(Collection<UUID> ids) {
+        if (ids.isEmpty()) {
+            return Map.of();
+        }
+        var righe = entityManager.createQuery("""
+                select t.richiestaId, max(t.avvenutaIl) from TransizioneRichiestaJpa t
+                join RichiestaJpa r on r.id = t.richiestaId and r.stato = t.statoA
+                where t.richiestaId in :ids
+                group by t.richiestaId
+                """, Object[].class)
+                .setParameter("ids", Set.copyOf(ids))
+                .getResultList();
+        Map<UUID, Instant> risultato = new HashMap<>();
+        righe.forEach(r -> risultato.put((UUID) r[0], (Instant) r[1]));
+        return Map.copyOf(risultato);
+    }
+
+    /** Aggiunge allo storico il cambio di stato, che si salva con la transazione chiamante. */
+    private void registraTransizione(UUID richiestaId, StatoRichiesta da, StatoRichiesta a,
+            OrigineTransizione origine) {
+        entityManager.persist(new TransizioneRichiestaJpa(richiestaId, da, a, origine));
     }
 
     @Override
