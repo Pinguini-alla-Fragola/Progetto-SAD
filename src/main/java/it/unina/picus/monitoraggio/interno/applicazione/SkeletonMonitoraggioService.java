@@ -14,6 +14,7 @@ import it.unina.picus.monitoraggio.api.DatiConteggiNonValidiException;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.ConteggioOpt;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.VoceMisura;
+import it.unina.picus.monitoraggio.interno.dominio.ConflittoMonitoraggioException;
 import it.unina.picus.monitoraggio.interno.dominio.PeriodoRendicontazione;
 import it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoConteggi;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
@@ -80,7 +81,7 @@ public class SkeletonMonitoraggioService implements ConteggiOptApi, Consultazion
         dichiarazione.forEach((chiave, valore) -> {
             Long precedente = archivio.get(chiave);
             if (precedente != null && !precedente.equals(valore)) {
-                throw new IllegalStateException("Correzioni disattivate.");
+                throw new ConflittoMonitoraggioException("Correzioni disattivate.");
             }
         });
         archivio.putAll(dichiarazione);

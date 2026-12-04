@@ -4,7 +4,9 @@ import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
 import it.unina.picus.monitoraggio.interno.dominio.ArchivioVersioniCategorie;
 import it.unina.picus.monitoraggio.interno.dominio.ConfigurazioneTrimestreGiaPubblicataException;
 import it.unina.picus.monitoraggio.interno.dominio.ConfigurazioneTrimestreIncompatibileException;
+import it.unina.picus.monitoraggio.interno.dominio.ConflittoMonitoraggioException;
 import it.unina.picus.monitoraggio.interno.dominio.DichiarazioniTracciato;
+import it.unina.picus.monitoraggio.interno.dominio.RisorsaMonitoraggioNonTrovataException;
 import it.unina.picus.monitoraggio.interno.dominio.StatoVersioneCategorie;
 import it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio;
 import it.unina.picus.monitoraggio.interno.dominio.VersioneCategorie;
@@ -23,7 +25,6 @@ import java.time.Instant;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
-import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -116,7 +117,7 @@ class ArchivioVersioniCategorieJpa implements ArchivioVersioniCategorie {
             entita.flush();
         } catch (PersistenceException ex) {
             if (violaUnicita(ex)) {
-                throw new IllegalStateException("Esiste già una versione con codice " + codiceVersione.trim()
+                throw new ConflittoMonitoraggioException("Esiste già una versione con codice " + codiceVersione.trim()
                     + " per il tracciato " + tracciato.codice() + ".", ex);
             }
             throw ex;
@@ -134,7 +135,7 @@ class ArchivioVersioniCategorieJpa implements ArchivioVersioniCategorie {
         List<VoceCategoriaVersione> voci) {
         VersioneCategorieJpa bozza = caricaVersionePerTracciatoConLock(tracciato, versioneId);
         if (bozza.versioneRecord() != versioneAttesa) {
-            throw new IllegalStateException("La versione è cambiata. Riapri la bozza prima di salvarla.");
+            throw new ConflittoMonitoraggioException("La versione è cambiata. Riapri la bozza prima di salvarla.");
         }
         bozza.aggiornaBozza(descrizione, voci);
         entita.flush();
@@ -160,7 +161,7 @@ class ArchivioVersioniCategorieJpa implements ArchivioVersioniCategorie {
                 .orElseThrow(ConfigurazioneMonitoraggioRepository::assente);
         VersioneCategorieJpa versione = caricaVersionePerTracciatoConLock(tracciato, versioneId);
         if (versione.versioneRecord() != versioneAttesa) {
-            throw new IllegalStateException("La versione è cambiata. Controllala di nuovo prima di pubblicarla.");
+            throw new ConflittoMonitoraggioException("La versione è cambiata. Controllala di nuovo prima di pubblicarla.");
         }
         ConfigurazioneTrimestreJpa.Id idTrimestre =
             new ConfigurazioneTrimestreJpa.Id(tracciato.codice(), trimestre.anno(), trimestre.numero());
@@ -212,7 +213,7 @@ class ArchivioVersioniCategorieJpa implements ArchivioVersioniCategorie {
     private VersioneCategorieJpa caricaVersionePerTracciatoConLock(TracciatoMonitoraggio tracciato, UUID versioneId) {
         VersioneCategorieJpa trovata = entita.find(VersioneCategorieJpa.class, versioneId, LockModeType.PESSIMISTIC_WRITE);
         if (trovata == null || !tracciato.codice().equals(trovata.tracciato())) {
-            throw new NoSuchElementException("Versione categorie non trovata per il tracciato " + tracciato.codice() + ".");
+            throw new RisorsaMonitoraggioNonTrovataException("Versione categorie non trovata per il tracciato " + tracciato.codice() + ".");
         }
         return trovata;
     }

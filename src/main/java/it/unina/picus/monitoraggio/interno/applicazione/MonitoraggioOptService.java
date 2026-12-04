@@ -25,6 +25,7 @@ import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.VoceMisura;
 import it.unina.picus.monitoraggio.interno.dominio.CategorieOptRendicontabili;
 import it.unina.picus.monitoraggio.interno.dominio.ConfigurazioneTrimestreAssenteException;
+import it.unina.picus.monitoraggio.interno.dominio.ConflittoMonitoraggioException;
 import it.unina.picus.monitoraggio.interno.dominio.PeriodoRendicontazione;
 import it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoConteggi;
 import it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio;
@@ -230,11 +231,11 @@ public class MonitoraggioOptService implements ConteggiOptApi, ConsultazioneCont
 
     private static void verificaCorrezioneConsentita(ConfigurazioneMonitoraggioJpa config, Instant adesso) {
         if (!config.isCorrezioniAbilitate()) {
-            throw new IllegalStateException(
+            throw new ConflittoMonitoraggioException(
                     "I conteggi per questa voce risultano già registrati e le correzioni sono disattivate dal Banco.");
         }
         if (config.getScadenzaCorrezioni() != null && adesso.isAfter(config.getScadenzaCorrezioni())) {
-            throw new IllegalStateException(
+            throw new ConflittoMonitoraggioException(
                     "Il termine fissato dal Banco per le correzioni dei conteggi è scaduto.");
         }
     }

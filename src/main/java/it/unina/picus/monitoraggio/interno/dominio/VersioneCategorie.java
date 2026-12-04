@@ -37,13 +37,13 @@ public record VersioneCategorie(
         Objects.requireNonNull(id, "id");
         Objects.requireNonNull(tracciato, "tracciato");
         if (!CodiceMonitoraggio.valido(codiceVersione)) {
-            throw new IllegalArgumentException("Codice versione non valido");
+            throw new DatiMonitoraggioNonValidiException("Codice versione non valido");
         }
         Objects.requireNonNull(stato, "stato");
         Objects.requireNonNull(descrizione, "descrizione");
         descrizione = descrizione.trim();
         if (descrizione.isEmpty() || descrizione.length() > LimitiCategorie.MAX_DESCRIZIONE) {
-            throw new IllegalArgumentException("Descrizione della versione non valida");
+            throw new DatiMonitoraggioNonValidiException("Descrizione della versione non valida");
         }
         Objects.requireNonNull(creataIl, "creataIl");
         if (stato == StatoVersioneCategorie.BOZZA && pubblicataIl != null) {

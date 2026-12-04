@@ -1,6 +1,7 @@
 package it.unina.picus.monitoraggio.interno.persistenza;
 
 import it.unina.picus.monitoraggio.interno.dominio.CodiceMonitoraggio;
+import it.unina.picus.monitoraggio.interno.dominio.ConflittoMonitoraggioException;
 import it.unina.picus.monitoraggio.interno.dominio.LimitiCategorie;
 import it.unina.picus.monitoraggio.interno.dominio.StatoVersioneCategorie;
 import it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio;
@@ -97,7 +98,7 @@ public class VersioneCategorieJpa {
             throw new VersioneCategorieImmutabileException("Solo una versione in BOZZA può essere pubblicata.");
         }
         if (voci.isEmpty()) {
-            throw new IllegalStateException("Impossibile pubblicare una versione priva di categorie.");
+            throw new ConflittoMonitoraggioException("Impossibile pubblicare una versione priva di categorie.");
         }
         this.stato = StatoVersioneCategorie.PUBBLICATA;
         this.pubblicataIl = pubblicataIl;

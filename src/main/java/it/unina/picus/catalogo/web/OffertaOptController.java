@@ -106,8 +106,8 @@ public class OffertaOptController {
 
     /** Segnala una OPT sconosciuta o una dichiarazione corrente assente. */
     @ExceptionHandler(NoSuchElementException.class)
-    ResponseEntity<ErroreApi> nonTrovata(NoSuchElementException ex) {
-        return ErroreApi.risposta(HttpStatus.NOT_FOUND, ex.getMessage());
+    ResponseEntity<ErroreApi> nonTrovata() {
+        return ErroreApi.risposta(HttpStatus.NOT_FOUND, "OPT o offerta non trovata");
     }
 
     private static ResponseEntity<ErroreApi> erroreFormatoOfferta() {

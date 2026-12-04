@@ -30,12 +30,12 @@ public enum TracciatoMonitoraggio {
      */
     public static TracciatoMonitoraggio daCodice(String codice) {
         if (codice == null) {
-            throw new IllegalArgumentException("Il tracciato è obbligatorio");
+            throw new DatiMonitoraggioNonValidiException("Il tracciato è obbligatorio");
         }
         String normalizzato = codice.trim();
         return Arrays.stream(values())
                 .filter(v -> Objects.equals(v.codice, normalizzato))
                 .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Tracciato non valido: " + normalizzato));
+                .orElseThrow(() -> new DatiMonitoraggioNonValidiException("Tracciato non valido: " + normalizzato));
     }
 }

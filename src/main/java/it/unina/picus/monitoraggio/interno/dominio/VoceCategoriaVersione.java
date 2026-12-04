@@ -18,20 +18,20 @@ public record VoceCategoriaVersione(
 
     public VoceCategoriaVersione {
         if (!CodiceMonitoraggio.valido(codice)) {
-            throw new IllegalArgumentException("Codice categoria non valido");
+            throw new DatiMonitoraggioNonValidiException("Codice categoria non valido");
         }
         Objects.requireNonNull(descrizione, "descrizione");
         descrizione = descrizione.trim();
         if (descrizione.isEmpty() || descrizione.length() > LimitiCategorie.MAX_DESCRIZIONE) {
-            throw new IllegalArgumentException("Descrizione della categoria non valida");
+            throw new DatiMonitoraggioNonValidiException("Descrizione della categoria non valida");
         }
         Objects.requireNonNull(definizione, "definizione");
         definizione = definizione.trim();
         if (definizione.isEmpty() || definizione.length() > LimitiCategorie.MAX_DEFINIZIONE) {
-            throw new IllegalArgumentException("Definizione della categoria non valida");
+            throw new DatiMonitoraggioNonValidiException("Definizione della categoria non valida");
         }
         if (ordine < 0) {
-            throw new IllegalArgumentException("Ordine della categoria non negativo richiesto");
+            throw new DatiMonitoraggioNonValidiException("Ordine della categoria non negativo richiesto");
         }
     }
 }

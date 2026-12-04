@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.ResponseBody;
 
 import it.unina.picus.shared.ErroreApi;
 import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService;
+import it.unina.picus.utenze.interno.applicazione.PasswordNonValidaException;
 import it.unina.picus.utenze.interno.applicazione.TokenAttivazioneNonValidoException;
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -87,7 +88,7 @@ class AttivazioneController {
             return ResponseEntity.ok(Map.of(
                     "messaggio", "Account attivato con successo. Ora puoi accedere da Accedi."
             ));
-        } catch (TokenAttivazioneNonValidoException | IllegalArgumentException ex) {
+        } catch (TokenAttivazioneNonValidoException | PasswordNonValidaException ex) {
             return ErroreApi.risposta(HttpStatus.BAD_REQUEST, ex.getMessage());
         }
     }

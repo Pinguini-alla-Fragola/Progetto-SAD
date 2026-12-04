@@ -1,5 +1,6 @@
 package it.unina.picus.monitoraggio.api;
 
+import it.unina.picus.monitoraggio.interno.dominio.DatiMonitoraggioNonValidiException;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 
 import java.math.BigDecimal;
@@ -97,7 +98,7 @@ public interface MonitoraggioApi extends SchedeOperatoreApi {
          */
         public Trimestre {
             if (anno < 1 || numero < 1 || numero > 4) {
-                throw new IllegalArgumentException("Anno o trimestre non valido");
+                throw new DatiMonitoraggioNonValidiException("Anno o trimestre non valido");
             }
         }
     }
