@@ -459,7 +459,10 @@ def main() -> int:
         "--sql-out",
         type=Path,
         required=True,
-        help="File della migrazione da creare. Deve essere una nuova versione: lo script non sovrascrive file esistenti.",
+        help=(
+            "File SQL di riferimento da creare, da cui ricavare una nuova migrazione incrementale. "
+            "Lo script non sovrascrive file esistenti."
+        ),
     )
     parser.add_argument(
         "--geojson-out",
@@ -470,7 +473,7 @@ def main() -> int:
     if argomenti.sql_out.exists():
         raise SystemExit(
             f"{argomenti.sql_out} esiste già. Le migrazioni Flyway applicate sono immutabili: "
-            "indica il file di una nuova versione."
+            "indica un nuovo file di riferimento."
         )
 
     dati_xlsx = scarica_o_leggi(URL_ELENCO_ISTAT, argomenti.cache_dir, "Elenco-comuni-italiani.xlsx")
@@ -496,7 +499,14 @@ def main() -> int:
     geojson = genera_geojson(comuni, geometrie_utm)
 
     argomenti.sql_out.parent.mkdir(parents=True, exist_ok=True)
-    argomenti.sql_out.write_text(sql, encoding="utf-8", newline="\n")
+    # Creazione esclusiva: il file potrebbe essere comparso durante download ed elaborazione.
+    try:
+        with argomenti.sql_out.open("x", encoding="utf-8", newline="\n") as file_sql:
+            file_sql.write(sql)
+    except FileExistsError:
+        raise SystemExit(
+            f"{argomenti.sql_out} è stato creato durante l'elaborazione: lo script non lo sovrascrive."
+        ) from None
 
     argomenti.geojson_out.parent.mkdir(parents=True, exist_ok=True)
     argomenti.geojson_out.write_text(
