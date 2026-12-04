@@ -1,17 +1,9 @@
 import { api } from './area-client.js';
 import { formattaDataOra } from './formato-data.js';
+import { daIsoAOraDiRoma } from './fuso-roma.js';
 import { collegaCategorie } from './impostazioni-categorie.js';
 
 const byId = id => document.getElementById(id);
-
-function daIsoALocaleInput(iso) {
-    if (!iso) return '';
-    const data = new Date(iso);
-    if (Number.isNaN(data.getTime())) return '';
-    const dueCifre = n => String(n).padStart(2, '0');
-    return [data.getFullYear(), dueCifre(data.getMonth() + 1), dueCifre(data.getDate())].join('-')
-        + 'T' + [dueCifre(data.getHours()), dueCifre(data.getMinutes())].join(':');
-}
 
 /** Stato delle rettifiche come titolo breve, frase di spiegazione e tono del riquadro. */
 function descriviRettifiche({ correzioniAbilitate, scadenzaCorrezioni }) {
@@ -67,7 +59,7 @@ function collegaRettifiche() {
     form.elements.correzioniAbilitate.addEventListener?.('change', aggiornaScadenza);
     const riempiForm = () => {
         form.elements.correzioniAbilitate.checked = regole.correzioniAbilitate;
-        form.elements.scadenzaCorrezioni.value = daIsoALocaleInput(regole.scadenzaCorrezioni);
+        form.elements.scadenzaCorrezioni.value = daIsoAOraDiRoma(regole.scadenzaCorrezioni);
         revisioneForm = regole.versioneRecord;
         aggiornaScadenza();
     };
@@ -131,7 +123,8 @@ function collegaRettifiche() {
                 method: 'PUT',
                 body: {
                     correzioniAbilitate: form.elements.correzioniAbilitate.checked,
-                    scadenzaCorrezioni: scadenza ? new Date(scadenza).toISOString() : null,
+                    // In ora di Roma, come dice il campo: la converte il server.
+                    scadenzaCorrezioni: scadenza || null,
                     // La revisione da cui partono i valori: il server rifiuta con 409 regole nel frattempo cambiate.
                     versioneRecord: revisioneForm
                 }

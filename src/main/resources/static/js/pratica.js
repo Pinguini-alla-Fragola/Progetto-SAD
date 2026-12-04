@@ -1,3 +1,4 @@
+import { istanteDaOraDiRoma } from './fuso-roma.js';
 import { api } from './area-client.js';
 
 const ESITI = { IN_ATTESA: 'In attesa di risposta', DISPONIBILE: 'Disponibile', NON_DISPONIBILE: 'Non disponibile' };
@@ -36,10 +37,9 @@ if (form) {
     const aggiorna = () => {
         const { modalita, dataOra, luogo, nomeReferente, cognomeReferente, telefonoReferente, link } = form.elements;
         const remoto = modalita.value === 'A_DISTANZA';
-        const data = new Date(dataOra.value);
-        const valida = Boolean(dataOra.value) && !Number.isNaN(data.getTime());
-        blocco.classList.toggle('segnaposto', !valida);
-        if (valida) mostraData(blocco, data);
+        const data = istanteDaOraDiRoma(dataOra.value);
+        blocco.classList.toggle('segnaposto', !data);
+        if (data) mostraData(blocco, data, 'Europe/Rome');
         else [...blocco.children].forEach((nodo, i) => { nodo.textContent = iniziale[i]; });
         voce('luogo-nome').textContent = remoto ? 'Link' : 'Luogo';
         scrivi(voce('luogo'), (remoto ? link : luogo).value.trim());
