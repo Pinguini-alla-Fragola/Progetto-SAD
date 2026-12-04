@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -128,11 +129,12 @@ class ServizioCoordinamentoRichiesteTest {
         void presaInCarico() {
             when(richieste.cercaPerAggiornamento(richiestaId)).thenReturn(Optional.of(richiesta(StatoRichiesta.CREATA)));
             when(consultazione.consultaRichiesta(banco, richiestaId)).thenReturn(dettaglio(StatoRichiesta.PRESA_IN_CARICO));
+            when(richieste.aggiorna(eq(StatoRichiesta.CREATA), any())).thenReturn(true);
 
             var sintesi = servizio.prendiInCarico(banco, richiestaId);
 
             var salvata = ArgumentCaptor.forClass(RichiestaDiMisura.class);
-            verify(richieste).aggiorna(salvata.capture());
+            verify(richieste).aggiorna(eq(StatoRichiesta.CREATA), salvata.capture());
             assertThat(salvata.getValue().stato()).isEqualTo(StatoRichiesta.PRESA_IN_CARICO);
             assertThat(sintesi.stato()).isEqualTo(StatoRichiesta.PRESA_IN_CARICO);
         }
@@ -145,7 +147,7 @@ class ServizioCoordinamentoRichiesteTest {
 
             assertThatThrownBy(() -> servizio.prendiInCarico(banco, richiestaId))
                     .isInstanceOf(ConflittoRichiestaException.class);
-            verify(richieste, never()).aggiorna(any());
+            verify(richieste, never()).aggiorna(any(), any());
         }
 
         @Test
@@ -171,7 +173,7 @@ class ServizioCoordinamentoRichiesteTest {
             assertThat(candidati).extracting(c -> c.erogatore().accountId()).containsExactly(locale, opt.accountId());
             assertThat(candidati.getFirst().caricoAppuntamenti()).isEqualTo(4);
             verify(richieste, never()).cercaPerAggiornamento(any());
-            verify(richieste, never()).aggiorna(any());
+            verify(richieste, never()).aggiorna(any(), any());
             verifyNoInteractions(contatti, avvisi);
         }
 
@@ -204,7 +206,7 @@ class ServizioCoordinamentoRichiesteTest {
             assertThat(risultato).isEqualTo(creato);
             verify(avvisi).avvisaDisponibilita(richiestaId, creato.id(), locale);
             verifyNoMoreInteractions(avvisi);
-            verify(richieste, never()).aggiorna(any());
+            verify(richieste, never()).aggiorna(any(), any());
         }
 
         @Test
@@ -336,7 +338,7 @@ class ServizioCoordinamentoRichiesteTest {
 
             assertThatThrownBy(() -> servizio.assegnaErogatore(banco, contatto.id()))
                     .isInstanceOf(ConflittoRichiestaException.class);
-            verify(richieste, never()).aggiorna(any());
+            verify(richieste, never()).aggiorna(any(), any());
         }
 
         @Test
@@ -349,7 +351,7 @@ class ServizioCoordinamentoRichiesteTest {
 
             assertThatThrownBy(() -> servizio.assegnaErogatore(banco, positivo.id()))
                     .isInstanceOf(ConflittoRichiestaException.class);
-            verify(richieste, never()).aggiorna(any());
+            verify(richieste, never()).aggiorna(any(), any());
         }
 
         @Test
@@ -364,7 +366,7 @@ class ServizioCoordinamentoRichiesteTest {
             assertThatThrownBy(() -> servizio.assegnaErogatore(banco, positivo.id()))
                     .isInstanceOf(ConflittoRichiestaException.class);
             verifyNoInteractions(catalogo);
-            verify(richieste, never()).aggiorna(any());
+            verify(richieste, never()).aggiorna(any(), any());
         }
 
         @Test
@@ -378,7 +380,7 @@ class ServizioCoordinamentoRichiesteTest {
 
             assertThatThrownBy(() -> servizio.assegnaErogatore(banco, positivo.id()))
                     .isInstanceOf(ConflittoRichiestaException.class);
-            verify(richieste, never()).aggiorna(any());
+            verify(richieste, never()).aggiorna(any(), any());
         }
 
         @Test
@@ -390,11 +392,12 @@ class ServizioCoordinamentoRichiesteTest {
             when(contatti.inAttesa(richiestaId)).thenReturn(false);
             when(catalogo.bloccaCompatibilita(MISURA, COMUNE, locale, AmbitoErogazione.COMUNE_LIMITROFO)).thenReturn(true);
             when(consultazione.consultaRichiesta(banco, richiestaId)).thenReturn(dettaglio(StatoRichiesta.IN_PROGRAMMAZIONE));
+            when(richieste.aggiorna(eq(StatoRichiesta.PRESA_IN_CARICO), any())).thenReturn(true);
 
             var sintesi = servizio.assegnaErogatore(banco, positivo.id());
 
             var salvata = ArgumentCaptor.forClass(RichiestaDiMisura.class);
-            verify(richieste).aggiorna(salvata.capture());
+            verify(richieste).aggiorna(eq(StatoRichiesta.PRESA_IN_CARICO), salvata.capture());
             assertThat(salvata.getValue().stato()).isEqualTo(StatoRichiesta.IN_PROGRAMMAZIONE);
             assertThat(salvata.getValue().erogatoreId()).isEqualTo(locale);
             assertThat(salvata.getValue().erogatoreAmbito()).isEqualTo(AmbitoErogazione.COMUNE_LIMITROFO);

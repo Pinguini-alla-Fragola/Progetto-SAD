@@ -290,7 +290,7 @@ class ServizioInvioRichiesteTest {
                 assertThat(dettaglio.richiesta().stato()).isEqualTo(StatoRichiesta.CREATA);
             }
             verify(repository, never()).registra(any());
-            verify(repository, never()).aggiorna(any());
+            verify(repository, never()).aggiorna(any(), any());
             verify(repository, never()).cercaPerAggiornamento(any());
         }
 
