@@ -1,4 +1,4 @@
-# ADR-002 — Un solo stato per la richiesta e il suo appuntamento
+# ADR-002: Un solo stato per la richiesta e il suo appuntamento
 
 - **Stato** Accettata
 - **Data** 2026-11-07
