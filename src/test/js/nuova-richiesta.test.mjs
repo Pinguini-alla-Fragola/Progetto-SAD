@@ -215,3 +215,24 @@ test('dopo la verifica può inviare dati diversi e riprendere il riferimento pre
     assert.equal(pratiche.size, 2);
     assert.equal(storage.valori.size, 0);
 });
+
+test('un riferimento alterato nella memoria della scheda si toglie e il modulo resta usabile', async t => {
+    const storage = memoria();
+    storage.setItem('picus:invio-pendente:opt-a', '{non è JSON');
+    const avvisi = t.mock.method(console, 'warn', () => {});
+    const chiavi = [];
+    const fetch = async (url, options) => {
+        if (url.endsWith('/csrf')) return Response.json({ headerName: 'X-CSRF-TOKEN', token: 'csrf' });
+        chiavi.push(options.headers['Idempotency-Key']);
+        return Response.json({ id: 'pratica' });
+    };
+    const ui = await pagina(t, storage, fetch);
+    assert.equal(ui.nodo('btnInvia').disabled, false, 'il modulo si sblocca');
+    assert.equal(ui.nodo('invio-incerto').hidden, true, 'nessun invio da verificare');
+    assert.equal(avvisi.mock.callCount(), 1, 'la causa resta nella console');
+    await ui.invia();
+    assert.equal(chiavi.length, 1);
+    assert.match(chiavi[0], /^[0-9a-f-]{36}$/i, 'il nuovo invio ha un riferimento nuovo');
+    assert.equal(ui.nodo('conferma').hidden, false);
+    assert.equal(storage.valori.size, 0);
+});
