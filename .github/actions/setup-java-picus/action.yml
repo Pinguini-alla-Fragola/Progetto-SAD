@@ -1,0 +1,19 @@
+name: Java 25 per PICUS
+description: Configura Temurin 25 per i workflow di PICUS, con la cache Maven basata sui pom.xml.
+
+inputs:
+  cache:
+    description: "Cache delle dipendenze: 'maven' oppure vuoto per non usarla."
+    required: false
+    default: maven
+
+runs:
+  using: composite
+  steps:
+    - name: Configura Temurin 25
+      uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+      with:
+        distribution: temurin
+        java-version: '25'
+        cache: ${{ inputs.cache }}
+        cache-dependency-path: '**/pom.xml'

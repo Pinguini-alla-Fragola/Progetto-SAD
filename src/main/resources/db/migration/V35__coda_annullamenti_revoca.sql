@@ -11,3 +11,14 @@ create table richieste_annullamenti_revoca (
 
 create index ix_richieste_annullamenti_revoca_disponibile_dal
     on richieste_annullamenti_revoca (disponibile_dal, erogatore_id);
+
+-- Prima di V35 la revoca non annullava le pratiche assegnate e ripeterla non è ammesso:
+-- gli erogatori già revocati con pratiche In programmazione o Confermate entrano subito in coda,
+-- così la ripresa le annulla come per una revoca nuova.
+insert into richieste_annullamenti_revoca (erogatore_id)
+select distinct r.erogatore_id
+  from richieste r
+  join utenze_account a on a.id = r.erogatore_id
+ where a.stato = 'REVOCATO'
+   and r.stato in ('IN_PROGRAMMAZIONE', 'CONFERMATA')
+on conflict (erogatore_id) do nothing;

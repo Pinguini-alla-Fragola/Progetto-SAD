@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Genera migrazione Flyway V27 e GeoJSON della Campania da fonti ufficiali ISTAT 2026."""
+"""Genera una migrazione Flyway del catalogo e il GeoJSON della Campania da fonti ufficiali ISTAT 2026."""
 
 from __future__ import annotations
 
@@ -13,6 +13,8 @@ import struct
 import urllib.request
 import xml.etree.ElementTree as ET
 import zipfile
+
+from geo_comune import punto_in_anello
 
 URL_ELENCO_ISTAT = (
     "https://www.istat.it/storage/codici-unita-amministrative/Elenco-comuni-italiani.xlsx"
@@ -35,7 +37,7 @@ def scarica_o_leggi(url: str, cache_dir: Path | None, nome_file: str) -> bytes:
         locale = cache_dir / nome_file
         if locale.exists() and locale.stat().st_size > 0:
             return locale.read_bytes()
-    richiesta = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (PICUS)"})
+    richiesta = urllib.request.Request(url, headers={"User-Agent": "PICUS-Catalogo-Comuni/1.0"})
     with urllib.request.urlopen(richiesta, timeout=60) as risposta:
         dati = risposta.read()
     if cache_dir is not None:
@@ -182,17 +184,6 @@ def area_firmata(anello: list[tuple[float, float]]) -> float:
     return 0.5 * totale
 
 
-def punto_in_anello(punto: tuple[float, float], anello: list[tuple[float, float]]) -> bool:
-    px, py = punto
-    dentro = False
-    for (x1, y1), (x2, y2) in zip(anello, anello[1:]):
-        if (y1 > py) != (y2 > py):
-            inter = (x2 - x1) * (py - y1) / (y2 - y1) + x1
-            if px < inter:
-                dentro = not dentro
-    return dentro
-
-
 def normalizza_anello_wgs84(
     punti_utm: list[tuple[float, float]], orario: bool
 ) -> list[list[float]] | None:
@@ -242,7 +233,7 @@ def costruisci_geometria(anelli_utm: list[list[tuple[float, float]]]) -> dict:
         contenitori = [
             (area_ext, idx)
             for idx, (area_ext, ext_utm, _) in enumerate(esterni)
-            if punto_in_anello(punto, ext_utm)
+            if punto_in_anello(*punto, ext_utm)
         ]
         if contenitori:
             _, idx_min = min(contenitori, key=lambda coppia: coppia[0])
@@ -467,7 +458,11 @@ def main() -> int:
     parser.add_argument(
         "--sql-out",
         type=Path,
-        default=radice / "src/main/resources/db/migration/V27__catalogo_comuni_campania.sql",
+        required=True,
+        help=(
+            "File SQL di riferimento da creare, da cui ricavare una nuova migrazione incrementale. "
+            "Lo script non sovrascrive file esistenti."
+        ),
     )
     parser.add_argument(
         "--geojson-out",
@@ -475,6 +470,11 @@ def main() -> int:
         default=radice / "src/main/resources/static/dati/comuni-campania-istat-2026.json",
     )
     argomenti = parser.parse_args()
+    if argomenti.sql_out.exists():
+        raise SystemExit(
+            f"{argomenti.sql_out} esiste già. Le migrazioni Flyway applicate sono immutabili: "
+            "indica un nuovo file di riferimento."
+        )
 
     dati_xlsx = scarica_o_leggi(URL_ELENCO_ISTAT, argomenti.cache_dir, "Elenco-comuni-italiani.xlsx")
     dati_zip = scarica_o_leggi(URL_CONFINI_ISTAT, argomenti.cache_dir, "Limiti01012026_g.zip")
@@ -499,7 +499,14 @@ def main() -> int:
     geojson = genera_geojson(comuni, geometrie_utm)
 
     argomenti.sql_out.parent.mkdir(parents=True, exist_ok=True)
-    argomenti.sql_out.write_text(sql, encoding="utf-8", newline="\n")
+    # Creazione esclusiva: il file potrebbe essere comparso durante download ed elaborazione.
+    try:
+        with argomenti.sql_out.open("x", encoding="utf-8", newline="\n") as file_sql:
+            file_sql.write(sql)
+    except FileExistsError:
+        raise SystemExit(
+            f"{argomenti.sql_out} è stato creato durante l'elaborazione: lo script non lo sovrascrive."
+        ) from None
 
     argomenti.geojson_out.parent.mkdir(parents=True, exist_ok=True)
     argomenti.geojson_out.write_text(
