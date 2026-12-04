@@ -38,6 +38,10 @@ jobs:
     name: Rendering e anteprime dei diagrammi
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    env:
+      MERMAID_CLI_VERSION: 12.2.0
+      MERMAID_VERSION: 12.3.0
+      PUPPETEER_VERSION: 25.18.1
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -46,10 +50,9 @@ jobs:
           persist-credentials: false
 
       - name: Configura Java 25
-        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        uses: ./.github/actions/setup-java-picus
         with:
-          distribution: temurin
-          java-version: '25'
+          cache: ''
 
       - name: Configura Node.js 24
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
@@ -57,8 +60,19 @@ jobs:
           node-version: '24'
           package-manager-cache: false
 
+      # Mermaid CLI e Chromium di Puppeteer cambiano solo con le versioni indicate sopra.
+      - name: Recupera i renderer dalla cache
+        id: renderer-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ${{ runner.temp }}/mermaid
+            ${{ runner.temp }}/puppeteer
+          key: renderer-${{ runner.os }}-mermaid-cli${{ env.MERMAID_CLI_VERSION }}-mermaid${{ env.MERMAID_VERSION }}-puppeteer${{ env.PUPPETEER_VERSION }}
+
       - name: Prepara i renderer
         env:
+          INSTALLA_MERMAID: ${{ steps.renderer-cache.outputs.cache-hit != 'true' }}
           PUPPETEER_CACHE_DIR: ${{ runner.temp }}/puppeteer
         run: |
           sudo apt-get update -qq
@@ -70,8 +84,11 @@ jobs:
           printf '%s  %s\n' \
             e9bc9e6b2eb715e8c0c929f3dcb5fc1923be13f37599b09c293c66d354e88686 \
             "$RUNNER_TEMP/plantuml.jar" | sha256sum --check
-          npm install --prefix "$RUNNER_TEMP/mermaid" --no-audit --no-fund \
-            --save-exact @mermaid-js/mermaid-cli@12.2.0 mermaid@12.3.0 puppeteer@25.18.1
+          if [[ "$INSTALLA_MERMAID" == 'true' ]]; then
+            npm install --prefix "$RUNNER_TEMP/mermaid" --no-audit --no-fund \
+              --save-exact "@mermaid-js/mermaid-cli@$MERMAID_CLI_VERSION" \
+              "mermaid@$MERMAID_VERSION" "puppeteer@$PUPPETEER_VERSION"
+          fi
           printf '%s\n' '{"args":["--no-sandbox"]}' > "$RUNNER_TEMP/puppeteer.json"
 
       - name: Verifica le regressioni del controllo

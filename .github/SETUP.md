@@ -8,8 +8,10 @@ GitHub li mostri; `CODEOWNERS` deve esistere nei branch di destinazione delle PR
 
 ## Code owner e protezione dei branch
 
-Il [CODEOWNERS](CODEOWNERS) assegna `.gitignore` e tutti i file di `.github/`
-esclusivamente a **@CapHello e @giob22**. Sugli altri file, senza un proprietario
+Il [CODEOWNERS](CODEOWNERS) assegna esclusivamente a **@CapHello e @giob22**
+`.gitignore`, tutti i file di `.github/` e i file che i workflow eseguono:
+gli script in `scripts/`, `pom.xml`, il Maven Wrapper (`mvnw` e `.mvn/`) e il
+`Dockerfile`. Sugli altri file, senza un proprietario
 generale, non parte più la richiesta automatica di review a tutto il team
 `developers`. Resta comunque in vigore il ruleset di `main`: richiede almeno
 un'approvazione da un revisore autorizzato diverso da chi ha effettuato l'ultimo
@@ -33,8 +35,13 @@ Dopo la pubblicazione umana dei file nel branch di destinazione:
 6. Impedire force push e cancellazione dei branch protetti; controllare che
    bypass di amministratori, app o ruoli non aggirino la review richiesta.
 7. Dopo la prima esecuzione dei workflow, selezionare come controlli richiesti
-   **Markdown e link locali** e **Build e test Java**, verificando i nomi
-   effettivamente mostrati da GitHub.
+   quelli che partono su ogni PR: **Markdown e link locali**, **Build e test
+   Java**, **Test JavaScript**, **Vulnerabilità delle dipendenze introdotte**,
+   **Vulnerabilità nel grafo Maven risolto** e le analisi **CodeQL**,
+   verificando i nomi effettivamente mostrati da GitHub.
+   Non rendere obbligatori i workflow filtrati per percorso (Controllo Javadoc,
+   Avvio Docker, Verifica diagrammi): sulle PR che non li avviano il controllo
+   resterebbe in attesa.
 
 Una delle due approvazioni è sufficiente: `CODEOWNERS` non richiede che
 approvino entrambi. Non limita chi può creare modifiche o proporre PR. La regola
@@ -91,12 +98,26 @@ alla riapertura e a ogni push sulla PR. Le etichette già presenti si conservano
 e chi fa la review può rimuovere quelle non più pertinenti. La configurazione
 è letta tramite API dal ramo base.
 
-[Java CI](workflows/ci.yml) dichiara esplicitamente l'assenza di build e test
-finché non esiste `pom.xml`. Quando il POM compare, esige il Maven Wrapper e
-usa Java 25 con `verify`. Su `main` genera automaticamente il report JaCoCo.
+[Java CI](workflows/ci.yml) esige il Maven Wrapper e usa Java 25 con `verify`;
+sulle PR che modificano soltanto documentazione salta la suite. Su `main`
+genera automaticamente il report JaCoCo.
 Per generarlo su un altro branch della repository, aprire **Actions → Java CI →
 Run workflow**, selezionare il branch e attivare **Genera il report JaCoCo**.
 A fine esecuzione il report compare tra gli artefatti come **copertura-java**.
+I workflow che usano Java configurano Temurin 25 con l'action locale
+[setup-java-picus](actions/setup-java-picus/action.yml).
+
+Per i push su `main` e le PR del repository verso `main`, Java CI invia anche
+l'analisi a SonarQube Cloud con la copertura JaCoCo. L'analisi gira nel job
+**Analisi SonarQube Cloud**, l'unico con il permesso `id-token`, sulle classi e
+sui report della build, senza rieseguire i test. È l'unica analisi del
+progetto: l'analisi automatica di SonarQube Cloud deve restare disattivata,
+altrimenti quella della CI viene rifiutata. Sorgenti analizzati ed esclusioni
+dalle duplicazioni sono indicati nel workflow.
+
+[Avvio Docker](workflows/docker-smoke.yml) costruisce l'immagine con la cache
+di GitHub Actions, avvia lo stack Compose con un database vuoto e verifica
+`/login` quando cambiano il codice in `src/main`, la build o i file Docker.
 
 [JavaScript CI](workflows/javascript.yml) esegue `node --test src/test/js/*.test.mjs`
 con Node.js 24 sulle pull request, sui push a `main` e `develop` e su avvio manuale.
@@ -113,14 +134,35 @@ diagrammi → Run workflow** controlla l'intero insieme di diagrammi.
 In **Settings → Actions → General** mantenere il token di default in sola
 lettura, limitare le Action consentite a quelle revisionate e non abilitare
 la creazione/approvazione automatica delle PR. Le Action nei workflow sono
-fissate a SHA completo e il checkout non conserva credenziali Git. Non eseguire
-codice delle PR in workflow privilegiati `pull_request_target`.
+fissate a SHA completo e il checkout non conserva credenziali Git. In
+[Revisione dipendenze](workflows/dependency-review.yml) l'immagine di
+OSV-Scanner è usata come container `docker://` fissato per digest e il plugin
+CycloneDX è invocato con la versione esplicita: Dependabot non aggiorna questi
+riferimenti, quindi digest, versione e commenti vanno aggiornati a mano. Non
+eseguire codice delle PR in workflow privilegiati `pull_request_target`.
 
-La [configurazione Dependabot](dependabot.yml) è predisposta per le Action,
-con limite delle PR di versione pari a zero. Gli aggiornamenti e i commit
-restano umani. Abilitare **Dependabot alerts**, ma lasciare disattivate le PR
-automatiche di **Dependabot security updates** se si mantiene questa policy.
-Aggiungere l'ecosistema Maven soltanto quando esiste il relativo POM.
+La [configurazione Dependabot](dependabot.yml) copre GitHub Actions, Maven,
+Docker e Docker Compose, con limite delle PR di versione pari a zero. Gli
+aggiornamenti e i commit restano umani. Abilitare **Dependabot alerts**, ma
+lasciare disattivate le PR automatiche di **Dependabot security updates** se si
+mantiene questa policy.
+
+[Revisione dipendenze](workflows/dependency-review.yml) ha due controlli. Il
+primo, **Vulnerabilità delle dipendenze introdotte**, confronta il dependency
+graph della PR con quello della base e fallisce se la PR introduce dipendenze
+con vulnerabilità note di gravità `moderate` o superiore. Richiede il
+dependency graph attivo nelle impostazioni della repository. Per Maven quel
+grafo contiene solo le dipendenze dirette del `pom.xml`, quasi sempre senza
+versione, quindi non vede un cambio di parent, BOM o dipendenza transitiva. Il
+secondo, **Vulnerabilità nel grafo Maven risolto**, fa risolvere il grafo a
+Maven: il plugin CycloneDX genera uno SBOM con tutte le dipendenze tranne
+quelle di test per il merge commit della PR e per il suo primo genitore, cioè
+la base effettiva come in Java CI. OSV-Scanner analizza i due SBOM e il
+controllo fallisce per ogni vulnerabilità nota presente solo nella PR, di
+qualunque gravità. Il riepilogo della run riporta il numero di componenti dei
+due SBOM; SBOM e risultati restano 7 giorni nell'artefatto
+**sbom-e-vulnerabilita-maven**. Il job esegue Maven sul codice della PR, quindi
+ha solo il permesso `contents: read` e nessun secret.
 
 Riferimenti: [sicurezza delle Action](https://docs.github.com/en/actions/reference/security/secure-use)
 e [opzioni Dependabot](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference).
@@ -179,8 +221,11 @@ e [configurare le segnalazioni private](https://docs.github.com/en/code-security
 
 ### Altri controlli di sicurezza
 
-Abilitare la scansione del codice quando sarà presente codice supportato,
-verificando la compatibilità degli strumenti con Java 25.
+La scansione del codice usa il workflow [CodeQL](workflows/codeql.yml) in
+configurazione avanzata: analizza Java, JavaScript e i workflow GitHub Actions
+senza compilare il progetto, sulle PR, sui push a `main` e ogni lunedì. In
+**Settings → Advanced Security** lasciare disattivato il *default setup* di
+CodeQL: con il default setup attivo, i risultati del workflow vengono rifiutati.
 
 Verificare i permessi dei team dopo il trasferimento: assegnare solo gli accessi
 necessari e limitare il ruolo Admin ai maintainer che gestiscono la repository.
@@ -192,11 +237,15 @@ Riferimento: [impostazioni di sicurezza](https://docs.github.com/en/repositories
 
 In **Actions → Prepara la release dello sprint → Run workflow**, selezionare
 `main` e indicare il tag dello sprint già presente su GitHub. Il
-[workflow](workflows/release-sprint.yml) usa il commit del tag per generare
-`PICUS.jar` e allegare il PDF di progetto. La bozza contiene le
+[workflow](workflows/release-sprint.yml) esegue `verify` sul commit del tag,
+quindi genera `PICUS.jar` solo se build e test riescono, e allega il PDF di
+progetto e `SHA256SUMS` con i checksum dei due file. La bozza contiene le
 [note di rilascio generate](release.yml) e il riepilogo della run contiene
-il link per aprirla. Si può ripetere l'esecuzione per completare la bozza
-con gli allegati mancanti.
+il link per aprirla. Si può ripetere l'esecuzione per completare la bozza:
+se un allegato manca o il suo digest SHA-256 su GitHub non corrisponde alla
+build, il workflow toglie `SHA256SUMS`, ricarica JAR e PDF, ne verifica i
+digest e solo allora pubblica di nuovo `SHA256SUMS`, così i checksum restano
+coerenti con il JAR.
 
 ## Burndown: perimetro e aggiornamento
 
@@ -209,6 +258,12 @@ I punti di un task sono solo il valore del campo `Estimate`: la taglia `Size`
 non viene usata. Un task senza `Estimate` vale 0 punti, quindi va stimato per
 comparire nel grafico. Il riepilogo della run elenca i task dello sprint
 senza stima e quelli `In progress` senza assegnatario, con i link alle issue.
+
+Il secret `PROJECT_TOKEN` serve solo a leggere il Project: usare un token a
+grana fine con l'organizzazione come proprietario e il solo permesso
+**Projects** in lettura. Il push su `burndown-data` usa il `GITHUB_TOKEN` del
+workflow. Dopo aver configurato il nuovo token, revocare il token classico con
+scope `repo`.
 
 Dopo aver integrato i file in `main`, aprire **Actions → burndown → Run workflow**,
 selezionare `main` e lasciare vuoto il titolo per aggiornare l'iterazione corrente.

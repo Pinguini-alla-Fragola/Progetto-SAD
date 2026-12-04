@@ -46,6 +46,11 @@ Il software non riassegna né elimina automaticamente avvisi già consegnati.
 Ripristino e aggiornamento devono essere provati sulla copia riconciliata
 prima del database condiviso; non usare `flyway repair` per aggirare il controllo.
 
+L'aggiornamento a V35 mette in coda gli erogatori già revocati che hanno ancora
+pratiche In programmazione o Confermate. Al primo passaggio della ripresa, circa
+un minuto dopo l'avvio, quelle pratiche diventano Annullate con il motivo della
+revoca e gli avvisi a Banco, OPT titolare ed erogatore.
+
 Durante l'aggiornamento a V14, PostgreSQL verifica lo stato, l'assegnazione
 e i dettagli degli accordi già presenti. Se trova una riga incoerente,
 interrompe la migrazione e conserva i dati. Riconciliare le righe con i dati
@@ -85,11 +90,22 @@ persone interessate, quale account tiene l'indirizzo. Non eliminare né unire
 account e non spostare righe da un account all'altro: ogni account conserva il
 proprio identificativo, il ruolo, lo stato e tutto ciò che lo richiama.
 All'altro account si assegna un indirizzo diverso, concordato con il suo
-titolare, con una modifica puntuale e tracciata, provata prima sulla copia:
+titolare e verificato con lui, con lo script
+[cambia-email-account.sql](../scripts/db/cambia-email-account.sql), provato
+prima sulla copia:
 
-```sql
-update utenze_account set email = '<nuovo indirizzo>' where id = '<account_id>';
+```powershell
+Get-Content -Raw scripts/db/cambia-email-account.sql | docker compose exec -T picus-db psql -U picus -d picus -v ON_ERROR_STOP=1 -v account_id=<account_id> -v nuova_email=<nuovo indirizzo>
 ```
+
+In una sola transazione lo script blocca l'account, rifiuta un indirizzo già
+usato da un altro account anche con maiuscole diverse, scrive il nuovo
+indirizzo in minuscolo, chiude i link di attivazione e di recupero password
+ancora aperti, inviati al vecchio indirizzo, e chiude le sessioni aperte. Se un
+controllo fallisce non cambia nulla. Per un account in attesa di attivazione,
+dopo l'aggiornamento il Banco usa "Reinvia invito" nella gestione utenze: il
+nuovo link arriva all'indirizzo verificato, quello vecchio non funziona più.
+Un account attivo accede subito con il nuovo indirizzo e la password di sempre.
 
 Se un account non serve più, il Banco lo revoca dall'applicazione dopo
 l'aggiornamento: la revoca conserva i riferimenti. Se per un account non si
