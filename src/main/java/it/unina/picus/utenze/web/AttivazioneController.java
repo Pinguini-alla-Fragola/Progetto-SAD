@@ -13,6 +13,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.ResponseBody;
 
 import it.unina.picus.shared.ErroreApi;
+import it.unina.picus.shared.FormatoJson;
+import it.unina.picus.shared.JsonRigoroso;
 import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService;
 import it.unina.picus.utenze.interno.applicazione.PasswordNonValidaException;
 import it.unina.picus.utenze.interno.applicazione.TokenAttivazioneNonValidoException;
@@ -30,6 +32,8 @@ class AttivazioneController {
 
     static final String MESSAGGIO_TROPPI_TENTATIVI =
             "Hai fatto troppi tentativi con i link di attivazione. Riprova tra qualche minuto.";
+    static final String MESSAGGIO_TOKEN = "Indica il token del link come testo.";
+    static final String MESSAGGIO_PASSWORD = "Inserisci la nuova password.";
 
     private final AttivazioneUtenzaService attivazioneService;
     private final LimitatoreRichieste limitatoreLink;
@@ -72,7 +76,21 @@ class AttivazioneController {
         return ResponseEntity.ok(Map.of("valido", valido));
     }
 
-    record RichiestaAttivazione(String token, String nuovaPassword) {}
+    /**
+     * Corpo della scelta della password con il link. Token e password non compaiono nel testo del record, così non
+     * finiscono nei log.
+     *
+     * @param token token del link
+     * @param nuovaPassword password scelta
+     */
+    @JsonRigoroso(campo = "token", messaggio = MESSAGGIO_TOKEN)
+    record RichiestaAttivazione(@FormatoJson(MESSAGGIO_TOKEN) String token,
+            @FormatoJson(MESSAGGIO_PASSWORD) String nuovaPassword) {
+        @Override
+        public String toString() {
+            return "RichiestaAttivazione[...]";
+        }
+    }
 
     @PostMapping("/api/auth/attiva/conferma")
     @ResponseBody
