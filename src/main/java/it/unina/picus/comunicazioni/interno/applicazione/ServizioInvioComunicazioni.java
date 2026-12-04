@@ -18,6 +18,7 @@ import it.unina.picus.comunicazioni.interno.dominio.Errori;
 import it.unina.picus.comunicazioni.interno.dominio.NuovaComunicazione;
 import it.unina.picus.comunicazioni.interno.dominio.NuovoAllegato;
 import it.unina.picus.comunicazioni.interno.dominio.PlateaDestinatari;
+import it.unina.picus.comunicazioni.interno.dominio.RegolaAllegati;
 import it.unina.picus.comunicazioni.interno.dominio.RegoleAccessoComunicazione;
 import it.unina.picus.comunicazioni.interno.dominio.TipoAllegato;
 import it.unina.picus.comunicazioni.interno.dominio.ValidatoreComunicazione;
@@ -77,8 +78,8 @@ class ServizioInvioComunicazioni implements InvioComunicazioni {
     }
 
     private static NuovoAllegato nuovoAllegato(AllegatoRicevuto allegato) {
-        byte[] contenuto = allegato.contenuto();
-        TipoAllegato tipo = TipoAllegato.riconosci(contenuto).orElseThrow();
-        return new NuovoAllegato(UUID.randomUUID(), allegato.nomeFile(), tipo, contenuto);
+        TipoAllegato tipo = RegolaAllegati.tipoAmmesso(allegato)
+                .orElseThrow(() -> new IllegalStateException("Allegato non verificato"));
+        return NuovoAllegato.da(UUID.randomUUID(), allegato, tipo);
     }
 }

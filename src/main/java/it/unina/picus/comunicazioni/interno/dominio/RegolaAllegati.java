@@ -24,6 +24,18 @@ public final class RegolaAllegati implements RegolaComunicazione {
                 .ifPresent(problema -> errori.aggiungi(CampoComunicazione.ALLEGATI, problema));
     }
 
+    /**
+     * Riconosce il tipo dal contenuto, senza copiarlo, e lo accetta solo se è coerente con l'estensione del nome.
+     * Un file senza la firma di un formato binario è riconosciuto come testo solo se è testo semplice.
+     *
+     * @param allegato file ricevuto
+     * @return il tipo ammesso, oppure vuoto se il file non è di un tipo ammesso
+     */
+    public static Optional<TipoAllegato> tipoAmmesso(AllegatoRicevuto allegato) {
+        return TipoAllegato.riconosci(allegato.contenutoCondiviso())
+                .filter(riconosciuto -> riconosciuto.ammette(allegato.nomeFile()));
+    }
+
     private static Optional<String> problema(AllegatoRicevuto allegato) {
         if (!nomeValido(allegato.nomeFile())) {
             return Optional.of("Il nome di un allegato non è valido");
@@ -34,13 +46,14 @@ public final class RegolaAllegati implements RegolaComunicazione {
         if (allegato.dimensione() > DIMENSIONE_MASSIMA_BYTE) {
             return Optional.of("Ogni allegato può pesare al massimo 5 MB");
         }
-        Optional<TipoAllegato> tipo = TipoAllegato.riconosci(allegato.contenuto())
-                .filter(riconosciuto -> riconosciuto.ammette(allegato.nomeFile()));
+        Optional<TipoAllegato> tipo = tipoAmmesso(allegato);
         if (tipo.isEmpty()) {
             return Optional.of("Si possono allegare solo PDF, immagini PNG o JPEG e file di testo");
         }
-        // Il controllo più costoso per ultimo, solo su un file già riconosciuto e della dimensione giusta.
-        return tipo.get().integro(allegato.contenuto()) ? Optional.empty()
+        // Il controllo più costoso per ultimo, solo su un file già riconosciuto e della dimensione giusta. Il testo
+        // è già stato controllato per intero mentre lo si riconosceva.
+        return tipo.get() == TipoAllegato.TESTO || tipo.get().integro(allegato.contenutoCondiviso())
+                ? Optional.empty()
                 : Optional.of("Un allegato è danneggiato o incompleto e non si può aprire");
     }
 
