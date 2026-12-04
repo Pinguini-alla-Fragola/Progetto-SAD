@@ -14,8 +14,8 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 
-import it.unina.picus.catalogo.api.CatalogoApi.Comune;
-import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
+import it.unina.picus.utenze.api.RiferimentiCatalogo;
+import it.unina.picus.utenze.api.RiferimentiCatalogo.ComuneSelezionabile;
 import it.unina.picus.utenze.api.UtenzeApi;
 import it.unina.picus.utenze.api.UtenzeApi.AccountAmministrativo;
 import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
@@ -26,10 +26,10 @@ import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
 class AreaController {
 
     private final UtenzeApi utenze;
-    private final ConsultazioneCatalogoApi catalogo;
+    private final RiferimentiCatalogo catalogo;
     private final Environment ambiente;
 
-    AreaController(UtenzeApi utenze, ConsultazioneCatalogoApi catalogo, Environment ambiente) {
+    AreaController(UtenzeApi utenze, RiferimentiCatalogo catalogo, Environment ambiente) {
         this.utenze = utenze;
         this.catalogo = catalogo;
         this.ambiente = ambiente;
@@ -61,16 +61,16 @@ class AreaController {
         modello.addAttribute("skeleton", skeleton);
 
         if (identita.ruolo() == RuoloUtente.BANCO) {
-            var comuni = skeleton ? List.<Comune>of() : catalogo.elencoComuni();
+            var comuni = skeleton ? List.<ComuneSelezionabile>of() : catalogo.comuniSelezionabili();
             modello.addAttribute("comuni", comuni);
             modello.addAttribute("nomiComuni", comuni.stream()
-                    .collect(Collectors.toMap(Comune::codice, Comune::nome)));
+                    .collect(Collectors.toMap(ComuneSelezionabile::codice, ComuneSelezionabile::nome)));
             aggiungiElencoAccount(modello);
         } else if (identita.ruolo() == RuoloUtente.OPT) {
             utenze.consultaPropriaOpt(identita).ifPresent(profilo -> {
                 modello.addAttribute("profiloOpt", profilo);
-                modello.addAttribute("comuneProfiloOpt", catalogo.cercaComune(profilo.comuneCodice())
-                        .map(Comune::etichettaCompleta).orElse(profilo.comuneCodice()));
+                modello.addAttribute("comuneProfiloOpt",
+                        catalogo.etichettaComune(profilo.comuneCodice()).orElse(profilo.comuneCodice()));
             });
         }
         return vistaArea(identita.ruolo());
@@ -85,8 +85,7 @@ class AreaController {
         var elenco = aggiungiElencoAccount(modello);
         var codici = elenco.stream().map(AccountAmministrativo::comuneCodice)
                 .filter(Objects::nonNull).collect(Collectors.toSet());
-        modello.addAttribute("nomiComuni", catalogo.cercaComuni(codici).values().stream()
-                .collect(Collectors.toMap(Comune::codice, Comune::nome, (a, b) -> a)));
+        modello.addAttribute("nomiComuni", catalogo.nomiComuni(codici));
         return "banco/dashboard :: elencoAccount";
     }
 
