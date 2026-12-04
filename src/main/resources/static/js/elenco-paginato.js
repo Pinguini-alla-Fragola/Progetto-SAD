@@ -32,7 +32,8 @@ function leggiStato(chiave) {
 
 /**
  * Un elenco letto per intero non ha raggiunto il totale del server: una pagina senza elementi o senza totale, un
- * elenco cambiato durante la lettura o più lungo del limite. Chi lo usa non deve trattarlo come completo.
+ * elenco cambiato durante la lettura (totale diverso, pagine sovrapposte) o più lungo del limite. Chi lo usa non deve
+ * trattarlo come completo.
  */
 export class ElencoIncompleto extends Error {
     constructor() {
@@ -45,24 +46,44 @@ export class ElencoIncompleto extends Error {
  * Legge tutte le pagine di un elenco paginato, per chi lo usa come rubrica e non lo mostra: per esempio i nomi degli
  * account o le schede di un trimestre.
  *
+ * Le pagine arrivano in richieste separate: se l'elenco cambia nel frattempo, il totale non è più quello della prima
+ * pagina oppure gli elementi scorrono e una pagina ripete elementi già letti. In entrambi i casi la lettura si
+ * interrompe con {@link ElencoIncompleto}, che chi la usa mostra con la possibilità di riprovare.
+ *
  * @param {string} indirizzo percorso dell'elenco, senza parametri
  * @param {Record<string, string>} [parametri] parametri fissi della ricerca
  * @param {(url: string) => Promise<any>} [leggi] funzione che legge una pagina
  * @returns {Promise<any[]>} elementi di tutte le pagine, nell'ordine del server
- * @throws {ElencoIncompleto} se la risposta non ha la forma di una pagina o gli elementi letti non arrivano al totale
+ * @throws {ElencoIncompleto} se la risposta non ha la forma di una pagina, se il totale cambia, se un elemento torna
+ *     due volte (gli oggetti si riconoscono dal campo {@code id}) o se gli elementi letti non arrivano al totale
  */
 export async function leggiTutteLePagine(indirizzo, parametri = {}, leggi = api) {
     const elementi = [];
+    const letti = new Set();
+    let totaleIniziale;
     for (let pagina = 0; pagina < PAGINE_MASSIME; pagina++) {
         const query = new URLSearchParams({ ...parametri, pagina: String(pagina), dimensione: String(DIMENSIONE_MASSIMA) });
         const risposta = await leggi(indirizzo + '?' + query);
         const totale = risposta?.totale;
         if (!Array.isArray(risposta?.elementi) || !Number.isInteger(totale) || totale < 0) throw new ElencoIncompleto();
-        elementi.push(...risposta.elementi);
-        if (elementi.length >= totale) return elementi;
+        totaleIniziale ??= totale;
+        if (totale !== totaleIniziale) throw new ElencoIncompleto();
+        for (const elemento of risposta.elementi) {
+            const chiave = identita(elemento);
+            if (letti.has(chiave)) throw new ElencoIncompleto();
+            letti.add(chiave);
+            elementi.push(elemento);
+        }
+        if (elementi.length > totale) throw new ElencoIncompleto();
+        if (elementi.length === totale) return elementi;
         if (risposta.elementi.length < DIMENSIONE_MASSIMA) throw new ElencoIncompleto();
     }
     throw new ElencoIncompleto();
+}
+
+/** Identità di un elemento letto: il campo {@code id} per gli oggetti, il valore stesso per gli altri. */
+function identita(elemento) {
+    return elemento !== null && typeof elemento === 'object' ? elemento.id : elemento;
 }
 
 /**
