@@ -3,6 +3,7 @@ package it.unina.picus.catalogo.web;
 import it.unina.picus.catalogo.api.CatalogoApi.OffertaOpt;
 import it.unina.picus.catalogo.api.GestioneOffertaOptApi;
 import it.unina.picus.catalogo.interno.applicazione.MisuraNonOffribileException;
+import it.unina.picus.catalogo.interno.dominio.OffertaNonTrovataException;
 import it.unina.picus.shared.ErroreApi;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import org.springframework.http.HttpStatus;
@@ -25,7 +26,6 @@ import tools.jackson.databind.json.JsonMapper;
 import java.io.InputStream;
 import java.util.List;
 import java.util.Map;
-import java.util.NoSuchElementException;
 import java.util.UUID;
 
 /** Adattatore REST per consultare, dichiarare e ritirare le offerte delle OPT. */
@@ -105,9 +105,9 @@ public class OffertaOptController {
     }
 
     /** Segnala una OPT sconosciuta o una dichiarazione corrente assente. */
-    @ExceptionHandler(NoSuchElementException.class)
-    ResponseEntity<ErroreApi> nonTrovata() {
-        return ErroreApi.risposta(HttpStatus.NOT_FOUND, "OPT o offerta non trovata");
+    @ExceptionHandler(OffertaNonTrovataException.class)
+    ResponseEntity<ErroreApi> nonTrovata(OffertaNonTrovataException ex) {
+        return ErroreApi.risposta(HttpStatus.NOT_FOUND, ex.getMessage());
     }
 
     private static ResponseEntity<ErroreApi> erroreFormatoOfferta() {

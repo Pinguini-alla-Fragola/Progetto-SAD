@@ -4,7 +4,9 @@ import it.unina.picus.catalogo.api.CatalogoApi.OffertaOpt;
 import it.unina.picus.catalogo.api.GestioneOffertaOptApi;
 import it.unina.picus.catalogo.interno.dominio.MisuraDiCatalogo;
 import it.unina.picus.catalogo.interno.dominio.MisuraRepository;
+import it.unina.picus.catalogo.interno.dominio.OffertaNonTrovataException;
 import it.unina.picus.catalogo.interno.dominio.OffertaTerritoriale;
+import it.unina.picus.catalogo.interno.dominio.RegoleAccessoCatalogo;
 import it.unina.picus.shared.AccessoNegatoException;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
@@ -14,7 +16,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.NoSuchElementException;
 import java.util.UUID;
 
 /** Coordina le operazioni sull'offerta delle OPT e delimita le relative transazioni. */
@@ -41,13 +42,9 @@ public class ServizioOffertaOpt implements GestioneOffertaOptApi {
     /** {@inheritDoc} */
     @Override
     public List<OffertaOpt> elencoOffertaOpt(IdentitaAutenticata attore, UUID optId) {
-        if (attore == null || attore.accountId() == null
-                || (attore.ruolo() != RuoloUtente.BANCO
-                        && !(attore.ruolo() == RuoloUtente.OPT && attore.accountId().equals(optId)))) {
-            throw new AccessoNegatoException("Consultazione dell'offerta non consentita");
-        }
+        RegoleAccessoCatalogo.verificaLetturaOfferta(attore, optId);
         utenze.cercaAccount(optId).filter(account -> account.ruolo() == RuoloUtente.OPT)
-                .orElseThrow(() -> new NoSuchElementException("OPT non trovata"));
+                .orElseThrow(() -> new OffertaNonTrovataException("OPT non trovata"));
         return offerta.elencoOffertaOpt(optId);
     }
 
@@ -60,7 +57,7 @@ public class ServizioOffertaOpt implements GestioneOffertaOptApi {
     @Override
     @Transactional
     public void registraOffertaOpt(IdentitaAutenticata attore, long misuraId, boolean tramiteProfessionista) {
-        UUID optId = verificaOpt(attore);
+        UUID optId = RegoleAccessoCatalogo.verificaOpt(attore);
         misure.bloccaInLettura(misuraId).filter(MisuraDiCatalogo::attiva)
                 .orElseThrow(MisuraNonOffribileException::new);
         bloccaProfiloOpt(optId, misuraId);
@@ -75,18 +72,11 @@ public class ServizioOffertaOpt implements GestioneOffertaOptApi {
     @Override
     @Transactional
     public void ritiraOffertaOpt(IdentitaAutenticata attore, long misuraId) {
-        UUID optId = verificaOpt(attore);
+        UUID optId = RegoleAccessoCatalogo.verificaOpt(attore);
         bloccaProfiloOpt(optId, misuraId);
         if (!offerta.ritiraOffertaOpt(optId, misuraId)) {
-            throw new NoSuchElementException("Offerta corrente non trovata");
+            throw new OffertaNonTrovataException("Offerta corrente non trovata");
         }
-    }
-
-    private static UUID verificaOpt(IdentitaAutenticata attore) {
-        if (attore == null || attore.ruolo() != RuoloUtente.OPT || attore.accountId() == null) {
-            throw new AccessoNegatoException("Comando riservato alle OPT");
-        }
-        return attore.accountId();
     }
 
     private void bloccaProfiloOpt(UUID optId, long misuraId) {
