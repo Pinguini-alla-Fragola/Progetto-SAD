@@ -5,15 +5,22 @@ import it.unina.picus.monitoraggio.api.MonitoraggioApi.SchedaSintesi;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
 import it.unina.picus.monitoraggio.interno.dominio.ArchivioSchedeOperatore;
 import it.unina.picus.monitoraggio.interno.dominio.ArchivioSchedeRendicontabili;
+import it.unina.picus.monitoraggio.interno.dominio.RicercaSchede;
 import it.unina.picus.monitoraggio.interno.dominio.SchedaGiaInviataException;
+import it.unina.picus.shared.Paginazione;
+import it.unina.picus.shared.RicercaTestuale;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.TypedQuery;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -73,11 +80,49 @@ public class ArchivioSchedeJpa implements ArchivioSchedeOperatore, ArchivioSched
 
     /** {@inheritDoc} */
     @Override
-    public List<SchedaSintesi> perTrimestre(Trimestre trimestre) {
-        return entita.createQuery(PROIEZIONE_SINTESI + PER_PERIODO + ORDINE_INVIO, RigaSintesi.class)
-                .setParameter("anno", trimestre.anno())
-                .setParameter("trimestre", trimestre.numero())
+    public List<SchedaSintesi> perOperatore(UUID operatoreId, RicercaSchede ricerca, Paginazione pagina) {
+        return leggi(Condizioni.perOperatore(operatoreId, ricerca), " order by s.inviataIl desc, s.id desc", pagina);
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public long contaPerOperatore(UUID operatoreId, RicercaSchede ricerca) {
+        return conta(Condizioni.perOperatore(operatoreId, ricerca));
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public List<Integer> anniPerOperatore(UUID operatoreId) {
+        return entita.createQuery("select distinct s.anno from SchedaOperatoreJpa s where s.operatoreId = :id"
+                        + " order by s.anno desc", Integer.class)
+                .setParameter("id", operatoreId)
+                .getResultList();
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public List<SchedaSintesi> perTrimestre(Trimestre trimestre, RicercaSchede ricerca, Paginazione pagina) {
+        return leggi(Condizioni.perTrimestre(trimestre, ricerca), ORDINE_INVIO, pagina);
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public long contaPerTrimestre(Trimestre trimestre, RicercaSchede ricerca) {
+        return conta(Condizioni.perTrimestre(trimestre, ricerca));
+    }
+
+    private List<SchedaSintesi> leggi(Condizioni condizioni, String ordine, Paginazione pagina) {
+        return condizioni.parametri(entita.createQuery(
+                        PROIEZIONE_SINTESI + " where " + condizioni.clausola() + ordine, RigaSintesi.class))
+                .setFirstResult(pagina.primo())
+                .setMaxResults(pagina.dimensione())
                 .getResultList().stream().map(RigaSintesi::aSintesi).toList();
+    }
+
+    private long conta(Condizioni condizioni) {
+        return condizioni.parametri(entita.createQuery(
+                "select count(s) from SchedaOperatoreJpa s where " + condizioni.clausola(), Long.class))
+                .getSingleResult();
     }
 
     /** {@inheritDoc} */
@@ -99,6 +144,53 @@ public class ArchivioSchedeJpa implements ArchivioSchedeOperatore, ArchivioSched
         String normalizzato = nome.toLowerCase(Locale.ROOT);
         return normalizzato.equals(VINCOLO_PRIMO_INVIO)
                 || normalizzato.startsWith("public." + VINCOLO_PRIMO_INVIO + "_index_");
+    }
+
+    /**
+     * Condizioni di un elenco di schede: il perimetro (titolare o periodo) più anno e testo cercato. Il testo trova
+     * l'identificativo o l'anno della scheda, oppure il titolare se il suo nome lo contiene.
+     */
+    private static final class Condizioni {
+        private final StringBuilder clausola;
+        private final Map<String, Object> valori = new HashMap<>();
+
+        private Condizioni(String perimetro, Map<String, Object> parametri, RicercaSchede ricerca) {
+            clausola = new StringBuilder(perimetro);
+            valori.putAll(parametri);
+            if (ricerca.anno() != null) {
+                clausola.append(" and s.anno = :annoCercato");
+                valori.put("annoCercato", ricerca.anno());
+            }
+            if (!ricerca.testo().isEmpty()) {
+                List<String> alternative = new ArrayList<>(List.of(
+                        "lower(cast(s.id as String)) like :modello escape '!'",
+                        "cast(s.anno as String) like :modello escape '!'"));
+                valori.put("modello", RicercaTestuale.modello(ricerca.testo()));
+                if (ricerca.operatori() != null && !ricerca.operatori().isEmpty()) {
+                    alternative.add("s.operatoreId in :operatori");
+                    valori.put("operatori", ricerca.operatori());
+                }
+                clausola.append(" and (").append(String.join(" or ", alternative)).append(')');
+            }
+        }
+
+        static Condizioni perOperatore(UUID operatoreId, RicercaSchede ricerca) {
+            return new Condizioni("s.operatoreId = :id", Map.of("id", operatoreId), ricerca);
+        }
+
+        static Condizioni perTrimestre(Trimestre trimestre, RicercaSchede ricerca) {
+            return new Condizioni("s.anno = :anno and s.trimestre = :trimestre",
+                    Map.of("anno", trimestre.anno(), "trimestre", trimestre.numero()), ricerca);
+        }
+
+        String clausola() {
+            return clausola.toString();
+        }
+
+        <T> TypedQuery<T> parametri(TypedQuery<T> query) {
+            valori.forEach(query::setParameter);
+            return query;
+        }
     }
 
     /** Proiezione delle sole colonne di sintesi, senza anagrafica e conteggi. */

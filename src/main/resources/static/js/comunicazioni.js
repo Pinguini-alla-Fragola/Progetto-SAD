@@ -1,6 +1,7 @@
 import { api, ErroreHttp } from './area-client.js';
 import { ElencoComunicazioni, ultimaRichiesta } from './elenco-comunicazioni.js';
 import { ultimoTrimestreConcluso } from './periodo-monitoraggio.js';
+import { leggiTutteLePagine } from './elenco-paginato.js';
 
 const MESSAGGIO_RETE = 'Connessione non disponibile. Riprova tra poco.';
 const MASSIMO_ALLEGATI = 5;
@@ -70,10 +71,10 @@ function problemaAllegati(files) {
 
 /** Operatori attivi che non hanno ancora inviato la scheda del trimestre scelto. */
 async function operatoriSenzaScheda(form) {
-    const periodo = new URLSearchParams({ anno: form.elements.anno.value, trimestre: form.elements.trimestre.value });
+    const periodo = { anno: form.elements.anno.value, trimestre: form.elements.trimestre.value };
     const [operatori, schede] = await Promise.all([
         api('/api/comunicazioni/destinatari?tipo=GRUPPO_OPERATORI'),
-        api('/api/monitoraggio/schede-operatore/ricevute?' + periodo)
+        leggiTutteLePagine('/api/monitoraggio/schede-operatore/ricevute', periodo)
     ]);
     const inviate = new Set(schede.map(scheda => scheda.operatoreId));
     return operatori.filter(operatore => !inviate.has(operatore.id));
