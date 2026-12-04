@@ -60,13 +60,19 @@ loadScripts(document, 'script');</script>
 <li><a href="#field-summary" tabindex="0">Field Summary</a></li>
 <li><a href="#constructor-summary" tabindex="0">Constructor Summary</a></li>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
+<li><a href="#field-detail" tabindex="0">Field Details</a>
+<ol class="toc-list">
+<li><a href="#INIZIO_SESSIONE" tabindex="0">INIZIO_SESSIONE</a></li>
+</ol>
+</li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.utenze.api.UtenzeApi)" tabindex="0">VerificaSessioneFilter(UtenzeApi)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.utenze.api.UtenzeApi,java.time.Clock,java.time.Duration)" tabindex="0">VerificaSessioneFilter(UtenzeApi, Clock, Duration)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
+<li><a href="#shouldNotFilter(jakarta.servlet.http.HttpServletRequest)" tabindex="0">shouldNotFilter(HttpServletRequest)</a></li>
 <li><a href="#doFilterInternal(jakarta.servlet.http.HttpServletRequest,jakarta.servlet.http.HttpServletResponse,jakarta.servlet.FilterChain)" tabindex="0">doFilterInternal(HttpServletRequest, HttpServletResponse, FilterChain)</a></li>
 </ol>
 </li>
@@ -99,7 +105,14 @@ implements <a href="../../shared/ControlloSessione.html" title="interface in it.
 dell'accesso: una revoca o un cambio di password chiude la sessione alla richiesta successiva (302 al login per le pagine HTML, 401 per le API,
 come in <a href="../../shared/RichiestaApi.html" title="class in it.unina.picus.shared"><code>RichiestaApi</code></a>). Fa parte della catena di Spring Security, subito dopo il caricamento
 della sessione e prima di CSRF e dei permessi di ruolo: una sessione revocata riceve lo stesso esito
-qualunque area o metodo la prima richiesta usi.</div>
+qualunque area o metodo la prima richiesta usi.
+
+<p>Una sessione dura al massimo <code>picus.utenze.sessione.durata-massima</code> dalla prima richiesta autenticata,
+cioè dall'accesso, anche se resta sempre attiva: oltre, si chiude come una sessione revocata. L'accesso stesso
+cambia l'identificativo della sessione (Spring Security, per il login da modulo e per quello JSON).</p>
+
+<p>Gli asset statici sono pubblici e non mostrano dati dell'account: per loro la verifica, che legge l'account
+dal database, non si esegue.</p></div>
 </div>
 </section>
 <section class="summary">
@@ -108,6 +121,17 @@ qualunque area o metodo la prima richiesta usi.</div>
 <li>
 <section class="field-summary" id="field-summary">
 <h2>Field Summary</h2>
+<div class="caption"><span>Fields</span></div>
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Field</div>
+<div class="table-header col-last">Description</div>
+<div class="col-first even-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color"><code><a href="#INIZIO_SESSIONE" class="member-name-link">INIZIO_SESSIONE</a></code></div>
+<div class="col-last even-row-color">
+<div class="block">Attributo di sessione con l'istante, in millisecondi, della prima richiesta autenticata.</div>
+</div>
+</div>
 <div class="inherited-list">
 <h3 id="fields-inherited-from-class-org.springframework.web.filter.OncePerRequestFilter">Fields inherited from class&nbsp;org.springframework.web.filter.OncePerRequestFilter</h3>
 <code>ALREADY_FILTERED_SUFFIX</code></div>
@@ -124,7 +148,9 @@ qualunque area o metodo la prima richiesta usi.</div>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.api.UtenzeApi)" class="member-name-link">VerificaSessioneFilter</a><wbr>(<a href="../api/UtenzeApi.html" title="interface in it.unina.picus.utenze.api">UtenzeApi</a>&nbsp;utenze)</code></div>
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.api.UtenzeApi,java.time.Clock,java.time.Duration)" class="member-name-link">VerificaSessioneFilter</a><wbr>(<a href="../api/UtenzeApi.html" title="interface in it.unina.picus.utenze.api">UtenzeApi</a>&nbsp;utenze,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;durataMassima)</code></div>
 <div class="col-last even-row-color">&nbsp;</div>
 </div>
 </section>
@@ -145,12 +171,15 @@ qualunque area o metodo la prima richiesta usi.</div>
  jakarta.servlet.http.HttpServletResponse&nbsp;response,
  jakarta.servlet.FilterChain&nbsp;chain)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>protected boolean</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#shouldNotFilter(jakarta.servlet.http.HttpServletRequest)" class="member-name-link">shouldNotFilter</a><wbr>(jakarta.servlet.http.HttpServletRequest&nbsp;request)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 </div>
 </div>
 </div>
 <div class="inherited-list">
 <h3 id="methods-inherited-from-class-org.springframework.web.filter.OncePerRequestFilter">Methods inherited from class&nbsp;org.springframework.web.filter.OncePerRequestFilter</h3>
-<code>doFilter, doFilterNestedErrorDispatch, getAlreadyFilteredAttributeName, isAsyncDispatch, isAsyncStarted, shouldNotFilter, shouldNotFilterAsyncDispatch, shouldNotFilterErrorDispatch</code></div>
+<code>doFilter, doFilterNestedErrorDispatch, getAlreadyFilteredAttributeName, isAsyncDispatch, isAsyncStarted, shouldNotFilterAsyncDispatch, shouldNotFilterErrorDispatch</code></div>
 <div class="inherited-list">
 <h3 id="methods-inherited-from-class-org.springframework.web.filter.GenericFilterBean">Methods inherited from class&nbsp;org.springframework.web.filter.GenericFilterBean</h3>
 <code>addRequiredProperty, afterPropertiesSet, createEnvironment, destroy, getEnvironment, getFilterConfig, getFilterName, getServletContext, init, initBeanWrapper, initFilterBean, setBeanName, setEnvironment, setServletContext</code></div>
@@ -166,16 +195,36 @@ qualunque area o metodo la prima richiesta usi.</div>
 </section>
 <section class="details">
 <ul class="details-list">
+<!-- ============ FIELD DETAIL =========== -->
+<li>
+<section class="field-details" id="field-detail">
+<h2>Field Details</h2>
+<ul class="member-list">
+<li>
+<section class="detail" id="INIZIO_SESSIONE">
+<h3>INIZIO_SESSIONE</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">INIZIO_SESSIONE</span></div>
+<div class="block">Attributo di sessione con l'istante, in millisecondi, della prima richiesta autenticata.</div>
+</div>
+</section>
+</li>
+</ul>
+</section>
+</li>
 <!-- ========= CONSTRUCTOR DETAIL ======== -->
 <li>
 <section class="constructor-details" id="constructor-detail">
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.api.UtenzeApi)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.api.UtenzeApi,java.time.Clock,java.time.Duration)">
 <h3>VerificaSessioneFilter</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="element-name">VerificaSessioneFilter</span><wbr><span class="parameters">(<a href="../api/UtenzeApi.html" title="interface in it.unina.picus.utenze.api">UtenzeApi</a>&nbsp;utenze)</span></div>
+<div class="member-signature"><span class="element-name">VerificaSessioneFilter</span><wbr><span class="parameters">(<a href="../api/UtenzeApi.html" title="interface in it.unina.picus.utenze.api">UtenzeApi</a>&nbsp;utenze,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock,
+ @Value("${picus.utenze.sessione.durata-massima}")
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;durataMassima)</span></div>
 </div>
 </section>
 </li>
@@ -187,6 +236,18 @@ qualunque area o metodo la prima richiesta usi.</div>
 <section class="method-details" id="method-detail">
 <h2>Method Details</h2>
 <ul class="member-list">
+<li>
+<section class="detail" id="shouldNotFilter(jakarta.servlet.http.HttpServletRequest)">
+<h3>shouldNotFilter</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">protected</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">shouldNotFilter</span><wbr><span class="parameters">(jakarta.servlet.http.HttpServletRequest&nbsp;request)</span></div>
+<dl class="notes">
+<dt>Overrides:</dt>
+<dd><code>shouldNotFilter</code>&nbsp;in class&nbsp;<code>org.springframework.web.filter.OncePerRequestFilter</code></dd>
+</dl>
+</div>
+</section>
+</li>
 <li>
 <section class="detail" id="doFilterInternal(jakarta.servlet.http.HttpServletRequest,jakarta.servlet.http.HttpServletResponse,jakarta.servlet.FilterChain)">
 <h3>doFilterInternal</h3>

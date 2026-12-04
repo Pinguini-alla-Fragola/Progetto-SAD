@@ -77,7 +77,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#chiave(java.lang.String)" tabindex="0">chiave(String)</a></li>
-<li><a href="#ammetti(java.lang.String)" tabindex="0">ammetti(String)</a></li>
+<li><a href="#ammetti(java.lang.String,boolean)" tabindex="0">ammetti(String, boolean)</a></li>
 <li><a href="#azzera(java.lang.String)" tabindex="0">azzera(String)</a></li>
 <li><a href="#numeroChiavi()" tabindex="0">numeroChiavi()</a></li>
 <li><a href="#azzeraTutto()" tabindex="0">azzeraTutto()</a></li>
@@ -107,9 +107,14 @@ scoprire quali account esistono. Ogni tentativo viene registrato <em>prima</em> 
 (e cancellato se riesce), così richieste parallele non aggirano il limite. Lo stato è in memoria
 (MVP a istanza singola): per più istanze va spostato in uno store condiviso.</p>
 
-<p>Le email distinte memorizzate non superano mai <a href="#MAX_CHIAVI">10000</a>: a mappa piena si eliminano
-prima le chiavi scadute; se non basta, l'email nuova è rifiutata finché non si libera spazio, così
-un'ondata di indirizzi inventati non svuota il contatore di un account già sotto tentativo.</p>
+<p>Chi chiama dice se l'email appartiene a un account. I contatori delle email registrate sono esatti: non si
+dimenticano mai finché hanno tentativi nella finestra, così il criterio della #25 vale per ogni account anche
+sotto un'ondata di indirizzi inventati. Sono limitati dal numero degli account; quelli fuori dalla finestra si
+liberano quando ne superano <a href="#MAX_CHIAVI">10000</a>. Le email che non appartengono a un account restano invece al
+massimo <a href="#MAX_CHIAVI">10000</a>: a mappa piena si dimenticano prima le scadute, poi la meno usata di recente, e
+un'email nuova è sempre ammessa, perché nessuna ondata deve bloccare il login di tutti. Dimenticare il
+contatore di un'email senza account non protegge meno nessun account; chi prova molte email dallo stesso
+indirizzo è fermato prima, dal limite per IP (<a href="LimitatoreIngressiFilter.html" title="class in it.unina.picus.utenze.web"><code>LimitatoreIngressiFilter</code></a>).</p>
 
 <p>Conteggio, pulizia e rimozione avvengono sotto un unico lock: una pulizia non può togliere la
 coda di una chiave mentre un tentativo sta per registrarvisi. La verifica BCrypt avviene
@@ -169,7 +174,8 @@ fuori dal lock.</p></div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) boolean</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#ammetti(java.lang.String)" class="member-name-link">ammetti</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;chiave)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#ammetti(java.lang.String,boolean)" class="member-name-link">ammetti</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;chiave,
+ boolean&nbsp;registrata)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) void</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#azzera(java.lang.String)" class="member-name-link">azzera</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;chiave)</code></div>
@@ -296,13 +302,17 @@ fuori dal lock.</p></div>
 </section>
 </li>
 <li>
-<section class="detail" id="ammetti(java.lang.String)">
+<section class="detail" id="ammetti(java.lang.String,boolean)">
 <h3>ammetti</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type">boolean</span>&nbsp;<span class="element-name">ammetti</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;chiave)</span></div>
+<div class="member-signature"><span class="return-type">boolean</span>&nbsp;<span class="element-name">ammetti</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;chiave,
+ boolean&nbsp;registrata)</span></div>
 <dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>chiave</code> - email normalizzata con <a href="#chiave(java.lang.String)"><code>chiave(String)</code></a></dd>
+<dd><code>registrata</code> - se l'email appartiene a un account, in qualsiasi stato</dd>
 <dt>Returns:</dt>
-<dd>false se il tentativo va rifiutato; altrimenti lo registra e lo ammette.</dd>
+<dd>false se il tentativo va rifiutato; altrimenti lo registra e lo ammette</dd>
 </dl>
 </div>
 </section>

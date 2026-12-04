@@ -64,11 +64,12 @@ loadScripts(document, 'script');</script>
 <li><a href="#field-detail" tabindex="0">Field Details</a>
 <ol class="toc-list">
 <li><a href="#MESSAGGIO_TROPPI_CARICAMENTI" tabindex="0">MESSAGGIO_TROPPI_CARICAMENTI</a></li>
+<li><a href="#MESSAGGIO_TROPPI_SALVATAGGI" tabindex="0">MESSAGGIO_TROPPI_SALVATAGGI</a></li>
 </ol>
 </li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.utenze.api.SediOptApi,it.unina.picus.utenze.web.LimitatoreRichieste)" tabindex="0">SedeOptController(SediOptApi, LimitatoreRichieste)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.utenze.api.SediOptApi,it.unina.picus.utenze.web.LimitatoreRichieste,it.unina.picus.utenze.web.LimitatoreRichieste)" tabindex="0">SedeOptController(SediOptApi, LimitatoreRichieste, LimitatoreRichieste)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -79,6 +80,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#rimuoviFoto(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" tabindex="0">rimuoviFoto(UtenzeApi.IdentitaAutenticata)</a></li>
 <li><a href="#nonValida(it.unina.picus.utenze.api.SedeOptNonValidaException)" tabindex="0">nonValida(SedeOptNonValidaException)</a></li>
 <li><a href="#localizzazioneNonDisponibile()" tabindex="0">localizzazioneNonDisponibile()</a></li>
+<li><a href="#troppiSalvataggi()" tabindex="0">troppiSalvataggi()</a></li>
 <li><a href="#troppiCaricamenti()" tabindex="0">troppiCaricamenti()</a></li>
 <li><a href="#troppoGrande()" tabindex="0">troppoGrande()</a></li>
 <li><a href="#multipartNonValido()" tabindex="0">multipartNonValido()</a></li>
@@ -127,6 +129,11 @@ loadScripts(document, 'script');</script>
 <div class="col-last odd-row-color">
 <div class="block">Caricamenti della foto oltre il limite per account.</div>
 </div>
+<div class="col-first even-row-color"><code>(package private) static final class&nbsp;</code></div>
+<div class="col-second even-row-color"><code><a href="SedeOptController.TroppiSalvataggiException.html" class="type-name-link" title="class in it.unina.picus.utenze.web">SedeOptController.TroppiSalvataggiException</a></code></div>
+<div class="col-last even-row-color">
+<div class="block">Salvataggi della sede oltre il limite per account.</div>
+</div>
 </div>
 </section>
 </li>
@@ -142,6 +149,9 @@ loadScripts(document, 'script');</script>
 <div class="col-first even-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
 <div class="col-second even-row-color"><code><a href="#MESSAGGIO_TROPPI_CARICAMENTI" class="member-name-link">MESSAGGIO_TROPPI_CARICAMENTI</a></code></div>
 <div class="col-last even-row-color">&nbsp;</div>
+<div class="col-first odd-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color"><code><a href="#MESSAGGIO_TROPPI_SALVATAGGI" class="member-name-link">MESSAGGIO_TROPPI_SALVATAGGI</a></code></div>
+<div class="col-last odd-row-color">&nbsp;</div>
 </div>
 </section>
 </li>
@@ -153,8 +163,9 @@ loadScripts(document, 'script');</script>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.api.SediOptApi,it.unina.picus.utenze.web.LimitatoreRichieste)" class="member-name-link">SedeOptController</a><wbr>(<a href="../api/SediOptApi.html" title="interface in it.unina.picus.utenze.api">SediOptApi</a>&nbsp;sedi,
- <a href="LimitatoreRichieste.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste</a>&nbsp;limitatoreFoto)</code></div>
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.api.SediOptApi,it.unina.picus.utenze.web.LimitatoreRichieste,it.unina.picus.utenze.web.LimitatoreRichieste)" class="member-name-link">SedeOptController</a><wbr>(<a href="../api/SediOptApi.html" title="interface in it.unina.picus.utenze.api">SediOptApi</a>&nbsp;sedi,
+ <a href="LimitatoreRichieste.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste</a>&nbsp;limitatoreFoto,
+ <a href="LimitatoreRichieste.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste</a>&nbsp;limitatoreSede)</code></div>
 <div class="col-last even-row-color">&nbsp;</div>
 </div>
 </section>
@@ -199,8 +210,11 @@ loadScripts(document, 'script');</script>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#troppiCaricamenti()" class="member-name-link">troppiCaricamenti</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="ErroriUtenze.Errore.html" title="class in it.unina.picus.utenze.web">ErroriUtenze.Errore</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#troppoGrande()" class="member-name-link">troppoGrande</a>()</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#troppiSalvataggi()" class="member-name-link">troppiSalvataggi</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="ErroriUtenze.Errore.html" title="class in it.unina.picus.utenze.web">ErroriUtenze.Errore</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#troppoGrande()" class="member-name-link">troppoGrande</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 </div>
 </div>
 </div>
@@ -234,6 +248,22 @@ loadScripts(document, 'script');</script>
 </div>
 </section>
 </li>
+<li>
+<section class="detail" id="MESSAGGIO_TROPPI_SALVATAGGI">
+<h3>MESSAGGIO_TROPPI_SALVATAGGI</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">MESSAGGIO_TROPPI_SALVATAGGI</span></div>
+<dl class="notes">
+<dt>See Also:</dt>
+<dd>
+<ul class="tag-list">
+<li><a href="../../../../../constant-values.html#it.unina.picus.utenze.web.SedeOptController.MESSAGGIO_TROPPI_SALVATAGGI">Constant Field Values</a></li>
+</ul>
+</dd>
+</dl>
+</div>
+</section>
+</li>
 </ul>
 </section>
 </li>
@@ -243,12 +273,14 @@ loadScripts(document, 'script');</script>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.api.SediOptApi,it.unina.picus.utenze.web.LimitatoreRichieste)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.api.SediOptApi,it.unina.picus.utenze.web.LimitatoreRichieste,it.unina.picus.utenze.web.LimitatoreRichieste)">
 <h3>SedeOptController</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="element-name">SedeOptController</span><wbr><span class="parameters">(<a href="../api/SediOptApi.html" title="interface in it.unina.picus.utenze.api">SediOptApi</a>&nbsp;sedi,
  @Qualifier("limitatoreFotoProfilo")
- <a href="LimitatoreRichieste.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste</a>&nbsp;limitatoreFoto)</span></div>
+ <a href="LimitatoreRichieste.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste</a>&nbsp;limitatoreFoto,
+ @Qualifier("limitatoreSedeProfilo")
+ <a href="LimitatoreRichieste.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste</a>&nbsp;limitatoreSede)</span></div>
 </div>
 </section>
 </li>
@@ -325,6 +357,15 @@ loadScripts(document, 'script');</script>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@ExceptionHandler(<a href="../api/LocalizzazioneNonDisponibileException.html" title="class in it.unina.picus.utenze.api">LocalizzazioneNonDisponibileException</a>.class)
 </span><span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="ErroriUtenze.Errore.html" title="class in it.unina.picus.utenze.web">ErroriUtenze.Errore</a>&gt;</span>&nbsp;<span class="element-name">localizzazioneNonDisponibile</span>()</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="troppiSalvataggi()">
+<h3>troppiSalvataggi</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@ExceptionHandler(<a href="SedeOptController.TroppiSalvataggiException.html" title="class in it.unina.picus.utenze.web">SedeOptController.TroppiSalvataggiException</a>.class)
+</span><span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="ErroriUtenze.Errore.html" title="class in it.unina.picus.utenze.web">ErroriUtenze.Errore</a>&gt;</span>&nbsp;<span class="element-name">troppiSalvataggi</span>()</div>
 </div>
 </section>
 </li>

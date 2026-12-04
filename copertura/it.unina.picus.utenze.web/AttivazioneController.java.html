@@ -3,6 +3,7 @@
 import java.util.Map;
 import java.util.Optional;
 
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
@@ -10,53 +11,85 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 
 import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService;
 import it.unina.picus.utenze.interno.applicazione.TokenAttivazioneNonValidoException;
+import jakarta.servlet.http.HttpServletRequest;
 
+/**
+ * Attivazione dell'account con il link ricevuto per email.
+ *
+ * &lt;p&gt;Il link porta il token nel frammento ({@code /attiva#token=...}), che il browser non invia al server: il
+ * token non finisce nei log di accesso né nell'header Referer. La pagina lo legge e lo
+ * verifica con {@code POST /api/auth/attiva/verifica}; la richiesta {@code GET /attiva} non riceve mai il token.&lt;/p&gt;
+ */
 @Controller
 class AttivazioneController {
 
+    static final String MESSAGGIO_TROPPI_TENTATIVI =
+            &quot;Hai fatto troppi tentativi con i link di attivazione. Riprova tra qualche minuto.&quot;;
+
     private final Optional&lt;AttivazioneUtenzaService&gt; attivazioneService;
+    private final LimitatoreRichieste limitatoreLink;
 
-<span class="fc" id="L24">    AttivazioneController(Optional&lt;AttivazioneUtenzaService&gt; attivazioneService) {</span>
-<span class="fc" id="L25">        this.attivazioneService = attivazioneService;</span>
-<span class="fc" id="L26">    }</span>
+    AttivazioneController(Optional&lt;AttivazioneUtenzaService&gt; attivazioneService,
+<span class="fc" id="L37">            @Qualifier(ConfigurazioneLimitatori.USO_LINK_ATTIVAZIONE) LimitatoreRichieste limitatoreLink) {</span>
+<span class="fc" id="L38">        this.attivazioneService = attivazioneService;</span>
+<span class="fc" id="L39">        this.limitatoreLink = limitatoreLink;</span>
+<span class="fc" id="L40">    }</span>
 
+    /** La pagina è la stessa per tutti: con un link valido è lo script a mostrare la scelta della password. */
     @GetMapping(&quot;/attiva&quot;)
-    String mostraPaginaAttivazione(@RequestParam(name = &quot;token&quot;, required = false) String token, Model modello) {
-<span class="fc bfc" id="L30" title="All 2 branches covered.">        boolean valido = token != null &amp;&amp; attivazioneService</span>
-<span class="fc" id="L31">                .map(s -&gt; s.isTokenValido(token))</span>
-<span class="fc bfc" id="L32" title="All 2 branches covered.">                .orElse(false);</span>
-
-<span class="fc" id="L34">        modello.addAttribute(&quot;attivazione&quot;, true);</span>
-<span class="fc" id="L35">        modello.addAttribute(&quot;valido&quot;, valido);</span>
-<span class="fc" id="L36">        modello.addAttribute(&quot;token&quot;, token);</span>
-        // Link valido: si sceglie la password. Altrimenti si può chiedere un nuovo link con la propria email.
-<span class="fc bfc" id="L38" title="All 2 branches covered.">        modello.addAttribute(&quot;endpoint&quot;, valido ? &quot;/api/auth/attiva/conferma&quot; : &quot;/api/auth/attiva/reinvio&quot;);</span>
-<span class="fc" id="L39">        return &quot;credenziali&quot;;</span>
+    String mostraPaginaAttivazione(Model modello) {
+<span class="fc" id="L45">        modello.addAttribute(&quot;attivazione&quot;, true);</span>
+<span class="fc" id="L46">        modello.addAttribute(&quot;endpoint&quot;, &quot;/api/auth/attiva/reinvio&quot;);</span>
+<span class="fc" id="L47">        modello.addAttribute(&quot;endpointPassword&quot;, &quot;/api/auth/attiva/conferma&quot;);</span>
+<span class="fc" id="L48">        return &quot;credenziali&quot;;</span>
     }
 
-<span class="fc" id="L42">    record RichiestaAttivazione(String token, String nuovaPassword) {}</span>
+    /** Il token resta un valore JSON generico fino al controllo del tipo: un numero o un booleano non diventano testo. */
+<span class="fc" id="L52">    record VerificaLink(Object token) {</span>
+        @Override
+        public String toString() {
+<span class="nc" id="L55">            return &quot;VerificaLink[...]&quot;;</span>
+        }
+    }
+
+    /**
+     * Dice se il link di attivazione si può ancora usare, senza consumarlo. Un link scaduto, già usato o inventato
+     * risponde allo stesso modo, {@code valido: false}. Le verifiche sono limitate per indirizzo IP.
+     */
+    @PostMapping(&quot;/api/auth/attiva/verifica&quot;)
+    @ResponseBody
+    ResponseEntity&lt;Map&lt;String, Object&gt;&gt; verificaLink(@RequestBody VerificaLink corpo, HttpServletRequest richiestaHttp) {
+<span class="fc bfc" id="L66" title="All 2 branches covered.">        if (limitatoreLink.ammetti(richiestaHttp.getRemoteAddr()).isEmpty()) {</span>
+<span class="fc" id="L67">            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)</span>
+<span class="fc" id="L68">                    .body(Map.of(&quot;messaggio&quot;, MESSAGGIO_TROPPI_TENTATIVI));</span>
+        }
+<span class="pc bpc" id="L70" title="1 of 4 branches missed.">        boolean valido = corpo.token() instanceof String token &amp;&amp; !token.isBlank()</span>
+<span class="fc bfc" id="L71" title="All 2 branches covered.">                &amp;&amp; attivazioneService.map(s -&gt; s.isTokenValido(token)).orElse(false);</span>
+<span class="fc" id="L72">        return ResponseEntity.ok(Map.of(&quot;valido&quot;, valido));</span>
+    }
+
+<span class="fc" id="L75">    record RichiestaAttivazione(String token, String nuovaPassword) {}</span>
 
     @PostMapping(&quot;/api/auth/attiva/conferma&quot;)
     @ResponseBody
     ResponseEntity&lt;?&gt; confermaAttivazione(@RequestBody RichiestaAttivazione body) {
-<span class="pc bpc" id="L47" title="1 of 2 branches missed.">        if (attivazioneService.isEmpty()) {</span>
-<span class="nc" id="L48">            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)</span>
-<span class="nc" id="L49">                    .body(Map.of(&quot;messaggio&quot;, &quot;Funzionalità non disponibile nel profilo skeleton&quot;));</span>
+<span class="pc bpc" id="L80" title="1 of 2 branches missed.">        if (attivazioneService.isEmpty()) {</span>
+<span class="nc" id="L81">            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)</span>
+<span class="nc" id="L82">                    .body(Map.of(&quot;messaggio&quot;, &quot;Funzionalità non disponibile nel profilo skeleton&quot;));</span>
         }
 
         try {
-<span class="fc" id="L53">            attivazioneService.get().attivaAccount(body.token(), body.nuovaPassword());</span>
-<span class="fc" id="L54">            return ResponseEntity.ok(Map.of(</span>
+<span class="fc" id="L86">            attivazioneService.get().attivaAccount(body.token(), body.nuovaPassword());</span>
+<span class="fc" id="L87">            return ResponseEntity.ok(Map.of(</span>
                     &quot;messaggio&quot;, &quot;Account attivato con successo. Ora puoi accedere da Accedi.&quot;
             ));
-<span class="fc" id="L57">        } catch (TokenAttivazioneNonValidoException | IllegalArgumentException ex) {</span>
-<span class="fc" id="L58">            return ResponseEntity.badRequest()</span>
-<span class="fc" id="L59">                    .body(Map.of(&quot;messaggio&quot;, ex.getMessage()));</span>
+<span class="fc" id="L90">        } catch (TokenAttivazioneNonValidoException | IllegalArgumentException ex) {</span>
+<span class="fc" id="L91">            return ResponseEntity.badRequest()</span>
+<span class="fc" id="L92">                    .body(Map.of(&quot;messaggio&quot;, ex.getMessage()));</span>
         }
     }
 }

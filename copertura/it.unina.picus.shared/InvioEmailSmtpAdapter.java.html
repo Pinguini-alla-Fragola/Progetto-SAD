@@ -42,28 +42,28 @@ public class InvioEmailSmtpAdapter implements InvioEmail {
 
     @Override
     public void inviaLinkAttivazione(String emailDestinatario, String nomeDestinatario, String tokenInChiaro) {
-<span class="nc" id="L45">        String linkAttivazione = costruisciLink(tokenInChiaro);</span>
-<span class="nc" id="L46">        String oggetto = &quot;PICUS | Attivazione del tuo account&quot;;</span>
-<span class="nc" id="L47">        String corpoHtml = costruisciCorpoEmailHtml(nomeDestinatario, emailDestinatario, linkAttivazione);</span>
-<span class="nc" id="L48">        String corpoTesto = costruisciCorpoEmailTesto(nomeDestinatario, emailDestinatario, linkAttivazione);</span>
+<span class="fc" id="L45">        String linkAttivazione = costruisciLink(tokenInChiaro);</span>
+<span class="fc" id="L46">        String oggetto = &quot;PICUS | Attivazione del tuo account&quot;;</span>
+<span class="fc" id="L47">        String corpoHtml = costruisciCorpoEmailHtml(nomeDestinatario, emailDestinatario, linkAttivazione);</span>
+<span class="fc" id="L48">        String corpoTesto = costruisciCorpoEmailTesto(nomeDestinatario, emailDestinatario, linkAttivazione);</span>
 
         try {
-<span class="nc" id="L51">            MimeMessage messaggio = mailSender.createMimeMessage();</span>
-<span class="nc" id="L52">            MimeMessageHelper helper = new MimeMessageHelper(messaggio, true, StandardCharsets.UTF_8.name());</span>
+<span class="fc" id="L51">            MimeMessage messaggio = mailSender.createMimeMessage();</span>
+<span class="fc" id="L52">            MimeMessageHelper helper = new MimeMessageHelper(messaggio, true, StandardCharsets.UTF_8.name());</span>
 
-<span class="nc" id="L54">            helper.setFrom(mittente, nomeMittente);</span>
-<span class="nc" id="L55">            helper.setTo(emailDestinatario);</span>
-<span class="nc" id="L56">            helper.setSubject(oggetto);</span>
-<span class="nc" id="L57">            helper.setText(corpoTesto, corpoHtml);</span>
+<span class="fc" id="L54">            helper.setFrom(mittente, nomeMittente);</span>
+<span class="fc" id="L55">            helper.setTo(emailDestinatario);</span>
+<span class="fc" id="L56">            helper.setSubject(oggetto);</span>
+<span class="fc" id="L57">            helper.setText(corpoTesto, corpoHtml);</span>
 
-<span class="nc" id="L59">            mailSender.send(messaggio);</span>
-<span class="nc" id="L60">            LOG.info(&quot;Email di attivazione inviata con successo (trasporto=SMTP)&quot;);</span>
+<span class="fc" id="L59">            mailSender.send(messaggio);</span>
+<span class="fc" id="L60">            LOG.info(&quot;Email di attivazione inviata con successo (trasporto=SMTP)&quot;);</span>
 
 <span class="nc" id="L62">        } catch (MessagingException | MailException | UnsupportedEncodingException e) {</span>
 <span class="nc" id="L63">            LOG.error(&quot;Invio email di attivazione fallito (trasporto=SMTP, causa={})&quot;, e.getClass().getSimpleName());</span>
 <span class="nc" id="L64">            throw new IllegalStateException(&quot;Impossibile inviare l'email di attivazione&quot;, e);</span>
-<span class="nc" id="L65">        }</span>
-<span class="nc" id="L66">    }</span>
+<span class="fc" id="L65">        }</span>
+<span class="fc" id="L66">    }</span>
 
     @Override
     public void inviaLinkResetPassword(String emailDestinatario, String nomeDestinatario, String tokenInChiaro) {
@@ -93,21 +93,25 @@ public class InvioEmailSmtpAdapter implements InvioEmail {
 <span class="fc" id="L93">    }</span>
 
     String costruisciLink(String tokenInChiaro) {
-<span class="nc" id="L96">        return costruisciLink(PERCORSO_ATTIVAZIONE, tokenInChiaro);</span>
+<span class="fc" id="L96">        return costruisciLink(PERCORSO_ATTIVAZIONE, tokenInChiaro);</span>
     }
 
+    /**
+     * Il token va nel frammento dell'URL ({@code #token=}): il browser non lo invia al server, quindi non compare
+     * nei log di accesso né nell'header Referer. Lo legge e lo verifica lo script della pagina.
+     */
     private String costruisciLink(String percorso, String tokenInChiaro) {
-<span class="fc bfc" id="L100" title="All 2 branches covered.">        String baseNormalizzata = baseUrl.endsWith(&quot;/&quot;) ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl;</span>
-<span class="fc" id="L101">        String tokenEncoded = URLEncoder.encode(tokenInChiaro, StandardCharsets.UTF_8);</span>
-<span class="fc" id="L102">        return baseNormalizzata + percorso + &quot;?token=&quot; + tokenEncoded;</span>
+<span class="fc bfc" id="L104" title="All 2 branches covered.">        String baseNormalizzata = baseUrl.endsWith(&quot;/&quot;) ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl;</span>
+<span class="fc" id="L105">        String tokenEncoded = URLEncoder.encode(tokenInChiaro, StandardCharsets.UTF_8);</span>
+<span class="fc" id="L106">        return baseNormalizzata + percorso + &quot;#token=&quot; + tokenEncoded;</span>
     }
 
     private String costruisciCorpoEmailTesto(String nomeDestinatario, String emailDestinatario, String linkAttivazione) {
-<span class="nc bnc" id="L106" title="All 4 branches missed.">        String saluto = (nomeDestinatario != null &amp;&amp; !nomeDestinatario.isBlank())</span>
-<span class="nc" id="L107">                ? &quot;Gentile &quot; + nomeDestinatario + &quot;,&quot;</span>
-<span class="nc" id="L108">                : &quot;Gentile Utente,&quot;;</span>
+<span class="pc bpc" id="L110" title="2 of 4 branches missed.">        String saluto = (nomeDestinatario != null &amp;&amp; !nomeDestinatario.isBlank())</span>
+<span class="fc" id="L111">                ? &quot;Gentile &quot; + nomeDestinatario + &quot;,&quot;</span>
+<span class="pc" id="L112">                : &quot;Gentile Utente,&quot;;</span>
 
-<span class="nc" id="L110">        return &quot;&quot;&quot;</span>
+<span class="fc" id="L114">        return &quot;&quot;&quot;</span>
                 %s
 
                 L'Amministratore del Banco ha creato il tuo accesso alla piattaforma PICUS.
@@ -124,17 +128,17 @@ public class InvioEmailSmtpAdapter implements InvioEmail {
                 Cordiali saluti,
                 Team PICUS
                 (Questa è un'email generata automaticamente, si prega di non rispondere a questo indirizzo.)
-<span class="nc" id="L127">                &quot;&quot;&quot;.formatted(saluto, emailDestinatario, linkAttivazione);</span>
+<span class="fc" id="L131">                &quot;&quot;&quot;.formatted(saluto, emailDestinatario, linkAttivazione);</span>
     }
 
     private String costruisciCorpoEmailHtml(String nomeDestinatario, String emailDestinatario, String linkAttivazione) {
-<span class="nc bnc" id="L131" title="All 4 branches missed.">        String nomeSicuro = (nomeDestinatario != null &amp;&amp; !nomeDestinatario.isBlank())</span>
-<span class="nc" id="L132">                ? HtmlUtils.htmlEscape(nomeDestinatario.trim())</span>
-<span class="nc" id="L133">                : &quot;Utente&quot;;</span>
-<span class="nc" id="L134">        String emailSicura = HtmlUtils.htmlEscape(emailDestinatario);</span>
-<span class="nc" id="L135">        String linkSicuro = HtmlUtils.htmlEscape(linkAttivazione);</span>
+<span class="pc bpc" id="L135" title="2 of 4 branches missed.">        String nomeSicuro = (nomeDestinatario != null &amp;&amp; !nomeDestinatario.isBlank())</span>
+<span class="fc" id="L136">                ? HtmlUtils.htmlEscape(nomeDestinatario.trim())</span>
+<span class="pc" id="L137">                : &quot;Utente&quot;;</span>
+<span class="fc" id="L138">        String emailSicura = HtmlUtils.htmlEscape(emailDestinatario);</span>
+<span class="fc" id="L139">        String linkSicuro = HtmlUtils.htmlEscape(linkAttivazione);</span>
 
-<span class="nc" id="L137">        return &quot;&quot;&quot;</span>
+<span class="fc" id="L141">        return &quot;&quot;&quot;</span>
                 &lt;!DOCTYPE html&gt;
                 &lt;html lang=&quot;it&quot;&gt;
                 &lt;head&gt;
@@ -213,7 +217,7 @@ public class InvioEmailSmtpAdapter implements InvioEmail {
                     &lt;/table&gt;
                 &lt;/body&gt;
                 &lt;/html&gt;
-<span class="nc" id="L216">                &quot;&quot;&quot;.formatted(nomeSicuro, emailSicura, linkSicuro, linkSicuro, linkSicuro);</span>
+<span class="fc" id="L220">                &quot;&quot;&quot;.formatted(nomeSicuro, emailSicura, linkSicuro, linkSicuro, linkSicuro);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

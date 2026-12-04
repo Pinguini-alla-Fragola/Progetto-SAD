@@ -26,12 +26,15 @@ import it.unina.picus.utenze.api.UtenzeApi;
  * Stub in memoria di {@link UtenzeApi} per il walking skeleton: l'applicazione parte e si usa da
  * capo a coda (login, area per ruolo, logout) senza database. Attivo solo con il profilo
  * {@code skeleton}; sostituisce {@code UtenzeService}. Non usare in produzione.
+ *
+ * &lt;p&gt;La password comune degli account di prova è obbligatoria e viene dalla configurazione
+ * ({@code PICUS_SKELETON_PASSWORD} o {@code picus.skeleton.password}): nel codice non c'è alcuna password.&lt;/p&gt;
  */
 @Component
 @Profile(&quot;skeleton&quot;)
 public class StubUtenzeApi implements UtenzeApi, NomiAccountApi {
 
-<span class="nc" id="L34">    private static final Logger LOG = LoggerFactory.getLogger(StubUtenzeApi.class);</span>
+<span class="fc" id="L37">    private static final Logger LOG = LoggerFactory.getLogger(StubUtenzeApi.class);</span>
 
     /** Come in UtenzeService: BCrypt considera solo i primi 72 byte UTF-8. */
     static final int LUNGHEZZA_MAX_PASSWORD_BYTE = 72;
@@ -43,152 +46,156 @@ public class StubUtenzeApi implements UtenzeApi, NomiAccountApi {
     /** Account attivo di prova, da revocare nei test di sessione. */
     public static final String REVOCABILE = &quot;revocabile@picus.test&quot;;
 
-<span class="nc" id="L46">    private record Account(UUID id, String nome, RuoloUtente ruolo, StatoUtenza stato) {}</span>
+<span class="fc" id="L49">    private record Account(UUID id, String nome, RuoloUtente ruolo, StatoUtenza stato) {}</span>
 
-<span class="nc" id="L48">    private final Map&lt;String, Account&gt; perEmail = new ConcurrentHashMap&lt;&gt;();</span>
+<span class="fc" id="L51">    private final Map&lt;String, Account&gt; perEmail = new ConcurrentHashMap&lt;&gt;();</span>
     private final PasswordEncoder encoder;
     private final String hash;
 
-<span class="nc" id="L52">    StubUtenzeApi(PasswordEncoder encoder, @Value(&quot;${picus.skeleton.password:picus-demo}&quot;) String password) {</span>
-<span class="nc" id="L53">        this.encoder = encoder;</span>
-<span class="nc" id="L54">        this.hash = encoder.encode(password); // un solo hash per tutti gli account di prova</span>
-<span class="nc" id="L55">        aggiungi(BANCO, &quot;Banco Demo&quot;, RuoloUtente.BANCO, StatoUtenza.ATTIVO);</span>
-<span class="nc" id="L56">        aggiungi(OPT, &quot;OPT Demo&quot;, RuoloUtente.OPT, StatoUtenza.ATTIVO);</span>
-<span class="nc" id="L57">        aggiungi(OPERATORE, &quot;Operatore Demo&quot;, RuoloUtente.OPERATORE, StatoUtenza.ATTIVO);</span>
-<span class="nc" id="L58">        aggiungi(REVOCATO, &quot;Operatore Revocato&quot;, RuoloUtente.OPERATORE, StatoUtenza.REVOCATO);</span>
-<span class="nc" id="L59">        aggiungi(REVOCABILE, &quot;Operatore Temporaneo&quot;, RuoloUtente.OPERATORE, StatoUtenza.ATTIVO);</span>
-<span class="nc" id="L60">        LOG.warn(&quot;Profilo 'skeleton': utenze in memoria (banco/opt/operatore@picus.test). Solo sviluppo e test.&quot;);</span>
-<span class="nc" id="L61">    }</span>
+<span class="fc" id="L55">    StubUtenzeApi(PasswordEncoder encoder, @Value(&quot;${picus.skeleton.password:}&quot;) String password) {</span>
+<span class="fc bfc" id="L56" title="All 4 branches covered.">        if (password == null || password.isBlank()) {</span>
+<span class="fc" id="L57">            throw new IllegalStateException(</span>
+                    &quot;Profilo 'skeleton': imposta PICUS_SKELETON_PASSWORD con la password degli account di prova&quot;);
+        }
+<span class="fc" id="L60">        this.encoder = encoder;</span>
+<span class="fc" id="L61">        this.hash = encoder.encode(password); // un solo hash per tutti gli account di prova</span>
+<span class="fc" id="L62">        aggiungi(BANCO, &quot;Banco Demo&quot;, RuoloUtente.BANCO, StatoUtenza.ATTIVO);</span>
+<span class="fc" id="L63">        aggiungi(OPT, &quot;OPT Demo&quot;, RuoloUtente.OPT, StatoUtenza.ATTIVO);</span>
+<span class="fc" id="L64">        aggiungi(OPERATORE, &quot;Operatore Demo&quot;, RuoloUtente.OPERATORE, StatoUtenza.ATTIVO);</span>
+<span class="fc" id="L65">        aggiungi(REVOCATO, &quot;Operatore Revocato&quot;, RuoloUtente.OPERATORE, StatoUtenza.REVOCATO);</span>
+<span class="fc" id="L66">        aggiungi(REVOCABILE, &quot;Operatore Temporaneo&quot;, RuoloUtente.OPERATORE, StatoUtenza.ATTIVO);</span>
+<span class="fc" id="L67">        LOG.warn(&quot;Profilo 'skeleton': utenze in memoria (banco/opt/operatore@picus.test). Solo sviluppo e test.&quot;);</span>
+<span class="fc" id="L68">    }</span>
 
     @Override
     public void revocaUtenzaOpt(UUID optAccountId) {
-<span class="nc" id="L65">        revocaAccountConRuolo(optAccountId, RuoloUtente.OPT,</span>
+<span class="nc" id="L72">        revocaAccountConRuolo(optAccountId, RuoloUtente.OPT,</span>
                 &quot;La revoca manuale è consentita solo per account con ruolo OPT.&quot;);
-<span class="nc" id="L67">    }</span>
+<span class="nc" id="L74">    }</span>
 
     @Override
     public void revocaUtenzaOperatore(UUID operatoreAccountId) {
-<span class="nc" id="L71">        revocaAccountConRuolo(operatoreAccountId, RuoloUtente.OPERATORE,</span>
+<span class="nc" id="L78">        revocaAccountConRuolo(operatoreAccountId, RuoloUtente.OPERATORE,</span>
                 &quot;La revoca manuale è consentita solo per account con ruolo OPERATORE.&quot;);
-<span class="nc" id="L73">    }</span>
+<span class="nc" id="L80">    }</span>
 
     private void revocaAccountConRuolo(UUID accountId, RuoloUtente ruoloAtteso, String messaggioErroreRuolo) {
-<span class="nc bnc" id="L76" title="All 2 branches missed.">        if (accountId == null) {</span>
-<span class="nc" id="L77">            throw new UtenzaNonTrovataException(&quot;Identificativo account obbligatorio.&quot;);</span>
+<span class="nc bnc" id="L83" title="All 2 branches missed.">        if (accountId == null) {</span>
+<span class="nc" id="L84">            throw new UtenzaNonTrovataException(&quot;Identificativo account obbligatorio.&quot;);</span>
         }
-<span class="nc" id="L79">        Account trovato = trova(accountId)</span>
-<span class="nc" id="L80">                .orElseThrow(() -&gt; new UtenzaNonTrovataException(&quot;Account non trovato.&quot;));</span>
-<span class="nc bnc" id="L81" title="All 2 branches missed.">        if (trovato.ruolo() != ruoloAtteso) {</span>
-<span class="nc" id="L82">            throw new OperazioneUtenzaNonConsentitaException(messaggioErroreRuolo);</span>
+<span class="nc" id="L86">        Account trovato = trova(accountId)</span>
+<span class="nc" id="L87">                .orElseThrow(() -&gt; new UtenzaNonTrovataException(&quot;Account non trovato.&quot;));</span>
+<span class="nc bnc" id="L88" title="All 2 branches missed.">        if (trovato.ruolo() != ruoloAtteso) {</span>
+<span class="nc" id="L89">            throw new OperazioneUtenzaNonConsentitaException(messaggioErroreRuolo);</span>
         }
-<span class="nc bnc" id="L84" title="All 2 branches missed.">        if (trovato.stato() == StatoUtenza.REVOCATO) {</span>
-<span class="nc" id="L85">            throw new OperazioneUtenzaNonConsentitaException(&quot;L'account è già stato revocato.&quot;);</span>
+<span class="nc bnc" id="L91" title="All 2 branches missed.">        if (trovato.stato() == StatoUtenza.REVOCATO) {</span>
+<span class="nc" id="L92">            throw new OperazioneUtenzaNonConsentitaException(&quot;L'account è già stato revocato.&quot;);</span>
         }
-<span class="nc" id="L87">        perEmail.entrySet().stream()</span>
-<span class="nc" id="L88">                .filter(e -&gt; e.getValue().id().equals(accountId))</span>
-<span class="nc" id="L89">                .findFirst()</span>
-<span class="nc" id="L90">                .ifPresent(e -&gt; perEmail.put(e.getKey(),</span>
-<span class="nc" id="L91">                        new Account(trovato.id(), trovato.nome(), trovato.ruolo(), StatoUtenza.REVOCATO)));</span>
-<span class="nc" id="L92">    }</span>
+<span class="nc" id="L94">        perEmail.entrySet().stream()</span>
+<span class="nc" id="L95">                .filter(e -&gt; e.getValue().id().equals(accountId))</span>
+<span class="nc" id="L96">                .findFirst()</span>
+<span class="nc" id="L97">                .ifPresent(e -&gt; perEmail.put(e.getKey(),</span>
+<span class="nc" id="L98">                        new Account(trovato.id(), trovato.nome(), trovato.ruolo(), StatoUtenza.REVOCATO)));</span>
+<span class="nc" id="L99">    }</span>
     private void aggiungi(String email, String nome, RuoloUtente ruolo, StatoUtenza stato) {
-<span class="nc" id="L94">        perEmail.put(email, new Account(UUID.nameUUIDFromBytes(email.getBytes()), nome, ruolo, stato));</span>
-<span class="nc" id="L95">    }</span>
+<span class="fc" id="L101">        perEmail.put(email, new Account(UUID.nameUUIDFromBytes(email.getBytes()), nome, ruolo, stato));</span>
+<span class="fc" id="L102">    }</span>
 
     /** Simula la revoca di un account mentre ha una sessione aperta. */
     public void revoca(String email) {
-<span class="nc" id="L99">        perEmail.computeIfPresent(email, (e, a) -&gt; new Account(a.id(), a.nome(), a.ruolo(), StatoUtenza.REVOCATO));</span>
-<span class="nc" id="L100">    }</span>
+<span class="nc" id="L106">        perEmail.computeIfPresent(email, (e, a) -&gt; new Account(a.id(), a.nome(), a.ruolo(), StatoUtenza.REVOCATO));</span>
+<span class="nc" id="L107">    }</span>
 
     @Override
     public Optional&lt;IdentitaAutenticata&gt; verificaCredenziali(String email, String password) {
-<span class="nc bnc" id="L104" title="All 2 branches missed.">        Account account = email == null ? null : perEmail.get(email.strip().toLowerCase(Locale.ROOT));</span>
+<span class="pc bpc" id="L111" title="1 of 2 branches missed.">        Account account = email == null ? null : perEmail.get(email.strip().toLowerCase(Locale.ROOT));</span>
         // confronto sempre eseguito: i tempi non rivelano se l'account esiste
-<span class="nc bnc" id="L106" title="All 6 branches missed.">        boolean passwordOk = password != null &amp;&amp; !password.isEmpty() &amp;&amp; password.getBytes(StandardCharsets.UTF_8).length &lt;= LUNGHEZZA_MAX_PASSWORD_BYTE</span>
-<span class="nc bnc" id="L107" title="All 2 branches missed.">                &amp;&amp; encoder.matches(password, hash);</span>
-<span class="nc bnc" id="L108" title="All 6 branches missed.">        if (account == null || !passwordOk || account.stato() != StatoUtenza.ATTIVO) {</span>
-<span class="nc" id="L109">            return Optional.empty();</span>
+<span class="pc bpc" id="L113" title="3 of 6 branches missed.">        boolean passwordOk = password != null &amp;&amp; !password.isEmpty() &amp;&amp; password.getBytes(StandardCharsets.UTF_8).length &lt;= LUNGHEZZA_MAX_PASSWORD_BYTE</span>
+<span class="fc bfc" id="L114" title="All 2 branches covered.">                &amp;&amp; encoder.matches(password, hash);</span>
+<span class="pc bpc" id="L115" title="2 of 6 branches missed.">        if (account == null || !passwordOk || account.stato() != StatoUtenza.ATTIVO) {</span>
+<span class="fc" id="L116">            return Optional.empty();</span>
         }
-<span class="nc" id="L111">        return Optional.of(new IdentitaAutenticata(account.id(), account.ruolo()));</span>
+<span class="fc" id="L118">        return Optional.of(new IdentitaAutenticata(account.id(), account.ruolo()));</span>
     }
 
     @Override
     public Optional&lt;IdentitaAutenticata&gt; verificaAccountSessione(UUID accountId) {
-<span class="nc bnc" id="L116" title="All 2 branches missed.">        return trova(accountId).filter(a -&gt; a.stato() == StatoUtenza.ATTIVO)</span>
-<span class="nc" id="L117">                .map(a -&gt; new IdentitaAutenticata(a.id(), a.ruolo()));</span>
+<span class="nc bnc" id="L123" title="All 2 branches missed.">        return trova(accountId).filter(a -&gt; a.stato() == StatoUtenza.ATTIVO)</span>
+<span class="nc" id="L124">                .map(a -&gt; new IdentitaAutenticata(a.id(), a.ruolo()));</span>
     }
 
     @Override
     public Optional&lt;AccountSintetico&gt; cercaAccount(UUID accountId) {
-<span class="nc" id="L122">        return trova(accountId).map(StubUtenzeApi::sintetico);</span>
+<span class="nc" id="L129">        return trova(accountId).map(StubUtenzeApi::sintetico);</span>
     }
 
     /** {@inheritDoc} */
     @Override
     public Map&lt;UUID, String&gt; nomiVisualizzati(Set&lt;UUID&gt; accountIds) {
-<span class="nc" id="L128">        return perEmail.values().stream()</span>
-<span class="nc" id="L129">                .filter(account -&gt; accountIds.contains(account.id()))</span>
-<span class="nc" id="L130">                .collect(Collectors.toUnmodifiableMap(Account::id, Account::nome));</span>
+<span class="nc" id="L135">        return perEmail.values().stream()</span>
+<span class="nc" id="L136">                .filter(account -&gt; accountIds.contains(account.id()))</span>
+<span class="nc" id="L137">                .collect(Collectors.toUnmodifiableMap(Account::id, Account::nome));</span>
     }
 
     @Override
     public List&lt;AccountAmministrativo&gt; elencoAccountPerRuolo(RuoloUtente ruolo) {
-<span class="nc" id="L135">        return perEmail.entrySet().stream()</span>
-<span class="nc bnc" id="L136" title="All 2 branches missed.">                .filter(e -&gt; e.getValue().ruolo() == ruolo)</span>
-<span class="nc" id="L137">                .map(e -&gt; {</span>
-<span class="nc" id="L138">                    Account a = e.getValue();</span>
-<span class="nc" id="L139">                    return new AccountAmministrativo(</span>
-<span class="nc" id="L140">                            a.id(), a.nome(), e.getKey(), a.id().toString().substring(0, 8).toUpperCase(),</span>
-<span class="nc" id="L141">                            null, a.ruolo(), a.stato());</span>
+<span class="nc" id="L142">        return perEmail.entrySet().stream()</span>
+<span class="nc bnc" id="L143" title="All 2 branches missed.">                .filter(e -&gt; e.getValue().ruolo() == ruolo)</span>
+<span class="nc" id="L144">                .map(e -&gt; {</span>
+<span class="nc" id="L145">                    Account a = e.getValue();</span>
+<span class="nc" id="L146">                    return new AccountAmministrativo(</span>
+<span class="nc" id="L147">                            a.id(), a.nome(), e.getKey(), a.id().toString().substring(0, 8).toUpperCase(),</span>
+<span class="nc" id="L148">                            null, a.ruolo(), a.stato());</span>
                 })
-<span class="nc" id="L143">                .toList();</span>
+<span class="nc" id="L150">                .toList();</span>
     }
     @Override
     public List&lt;AccountSintetico&gt; elencoAccountAttivi(RuoloUtente ruolo) {
-<span class="nc" id="L147">        return perEmail.values().stream()</span>
-<span class="nc bnc" id="L148" title="All 4 branches missed.">                .filter(a -&gt; a.ruolo() == ruolo &amp;&amp; a.stato() == StatoUtenza.ATTIVO)</span>
-<span class="nc" id="L149">                .map(StubUtenzeApi::sintetico).toList();</span>
+<span class="nc" id="L154">        return perEmail.values().stream()</span>
+<span class="nc bnc" id="L155" title="All 4 branches missed.">                .filter(a -&gt; a.ruolo() == ruolo &amp;&amp; a.stato() == StatoUtenza.ATTIVO)</span>
+<span class="nc" id="L156">                .map(StubUtenzeApi::sintetico).toList();</span>
     }
 
     @Override
     public Optional&lt;ProfiloErogatore&gt; cercaProfiloErogatoreAttivo(UUID accountId) {
-<span class="nc bnc" id="L154" title="All 2 branches missed.">        return trova(accountId).filter(a -&gt; a.stato() == StatoUtenza.ATTIVO).flatMap(StubUtenzeApi::profilo);</span>
+<span class="nc bnc" id="L161" title="All 2 branches missed.">        return trova(accountId).filter(a -&gt; a.stato() == StatoUtenza.ATTIVO).flatMap(StubUtenzeApi::profilo);</span>
     }
 
     @Override
     public List&lt;ProfiloErogatore&gt; elencoOperatoriAttiviPerMisura(long misuraId) {
-<span class="nc" id="L159">        return perEmail.values().stream()</span>
-<span class="nc bnc" id="L160" title="All 4 branches missed.">                .filter(a -&gt; a.ruolo() == RuoloUtente.OPERATORE &amp;&amp; a.stato() == StatoUtenza.ATTIVO)</span>
-<span class="nc" id="L161">                .flatMap(a -&gt; profilo(a).stream()).toList();</span>
+<span class="nc" id="L166">        return perEmail.values().stream()</span>
+<span class="nc bnc" id="L167" title="All 4 branches missed.">                .filter(a -&gt; a.ruolo() == RuoloUtente.OPERATORE &amp;&amp; a.stato() == StatoUtenza.ATTIVO)</span>
+<span class="nc" id="L168">                .flatMap(a -&gt; profilo(a).stream()).toList();</span>
     }
 
     @Override
     public List&lt;ProfiloErogatore&gt; elencoOptAttive(Set&lt;UUID&gt; ids) {
-<span class="nc" id="L166">        return perEmail.values().stream()</span>
-<span class="nc bnc" id="L167" title="All 6 branches missed.">                .filter(a -&gt; ids.contains(a.id()) &amp;&amp; a.ruolo() == RuoloUtente.OPT &amp;&amp; a.stato() == StatoUtenza.ATTIVO)</span>
-<span class="nc" id="L168">                .flatMap(a -&gt; profilo(a).stream()).toList();</span>
+<span class="nc" id="L173">        return perEmail.values().stream()</span>
+<span class="nc bnc" id="L174" title="All 6 branches missed.">                .filter(a -&gt; ids.contains(a.id()) &amp;&amp; a.ruolo() == RuoloUtente.OPT &amp;&amp; a.stato() == StatoUtenza.ATTIVO)</span>
+<span class="nc" id="L175">                .flatMap(a -&gt; profilo(a).stream()).toList();</span>
     }
 
     @Override
     public Optional&lt;ProfiloErogatore&gt; bloccaProfiloPerMisura(UUID accountId, long misuraId) {
         // Lo skeleton offre solo consultazione in memoria; non esegue assegnazioni persistite.
-<span class="nc" id="L174">        return cercaProfiloErogatoreAttivo(accountId);</span>
+<span class="nc" id="L181">        return cercaProfiloErogatoreAttivo(accountId);</span>
     }
 
     private Optional&lt;Account&gt; trova(UUID id) {
-<span class="nc bnc" id="L178" title="All 2 branches missed.">        return id == null ? Optional.empty()</span>
-<span class="nc" id="L179">                : perEmail.values().stream().filter(a -&gt; a.id().equals(id)).findFirst();</span>
+<span class="nc bnc" id="L185" title="All 2 branches missed.">        return id == null ? Optional.empty()</span>
+<span class="nc" id="L186">                : perEmail.values().stream().filter(a -&gt; a.id().equals(id)).findFirst();</span>
     }
 
     private static AccountSintetico sintetico(Account a) {
-<span class="nc" id="L183">        return new AccountSintetico(a.id(), a.nome(), a.ruolo(), a.stato());</span>
+<span class="nc" id="L190">        return new AccountSintetico(a.id(), a.nome(), a.ruolo(), a.stato());</span>
     }
 
     private static Optional&lt;ProfiloErogatore&gt; profilo(Account a) {
-<span class="nc bnc" id="L187" title="All 3 branches missed.">        return switch (a.ruolo()) {</span>
-<span class="nc" id="L188">            case OPT -&gt; Optional.of(new ProfiloErogatore(a.id(), a.nome(), TipoErogatore.OPT, &quot;napoli&quot;, false));</span>
-<span class="nc" id="L189">            case OPERATORE -&gt; Optional.of(</span>
-<span class="nc" id="L190">                    new ProfiloErogatore(a.id(), a.nome(), TipoErogatore.INTERNO_BANCO, &quot;napoli&quot;, false));</span>
-<span class="nc" id="L191">            case BANCO -&gt; Optional.empty();</span>
+<span class="nc bnc" id="L194" title="All 3 branches missed.">        return switch (a.ruolo()) {</span>
+<span class="nc" id="L195">            case OPT -&gt; Optional.of(new ProfiloErogatore(a.id(), a.nome(), TipoErogatore.OPT, &quot;napoli&quot;, false));</span>
+<span class="nc" id="L196">            case OPERATORE -&gt; Optional.of(</span>
+<span class="nc" id="L197">                    new ProfiloErogatore(a.id(), a.nome(), TipoErogatore.INTERNO_BANCO, &quot;napoli&quot;, false));</span>
+<span class="nc" id="L198">            case BANCO -&gt; Optional.empty();</span>
         };
     }
 }

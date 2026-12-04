@@ -2,8 +2,11 @@
 
 import java.util.Objects;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Profile;
+import org.springframework.mail.MailException;
 import org.springframework.stereotype.Component;
 
 import it.unina.picus.shared.InvioEmail;
@@ -21,36 +24,47 @@ import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService.DatiI
 @Profile(&quot;!skeleton&quot;)
 public class ConsegnaLinkAttivazione {
 
+<span class="fc" id="L27">    private static final Logger LOG = LoggerFactory.getLogger(ConsegnaLinkAttivazione.class);</span>
+
     /** Risultato di un tentativo di consegna. */
-<span class="fc" id="L25">    public enum Esito {</span>
+<span class="fc" id="L30">    public enum Esito {</span>
         /** Email spedita al server di posta. */
-<span class="fc" id="L27">        INVIATO,</span>
+<span class="fc" id="L32">        INVIATO,</span>
         /** Modalità demo: il link è stato generato ma nessuna email è partita. */
-<span class="fc" id="L29">        SIMULATO,</span>
+<span class="fc" id="L34">        SIMULATO,</span>
         /** Il server di posta ha rifiutato o non ha risposto. */
-<span class="fc" id="L31">        NON_RIUSCITO</span>
+<span class="fc" id="L36">        NON_RIUSCITO</span>
     }
 
     private final InvioEmail invioEmail;
 
     @Autowired
-<span class="fc" id="L37">    ConsegnaLinkAttivazione(InvioEmail invioEmail) {</span>
-<span class="fc" id="L38">        this.invioEmail = Objects.requireNonNull(invioEmail);</span>
-<span class="fc" id="L39">    }</span>
+<span class="fc" id="L42">    ConsegnaLinkAttivazione(InvioEmail invioEmail) {</span>
+<span class="fc" id="L43">        this.invioEmail = Objects.requireNonNull(invioEmail);</span>
+<span class="fc" id="L44">    }</span>
 
     /**
      * Spedisce il link e attende l'esito, per chi deve dire al Banco se l'invio è riuscito.
+     *
+     * &lt;p&gt;Un invio non riuscito resta nel log con il solo tipo di errore: il messaggio può contenere l'indirizzo.&lt;/p&gt;
      *
      * @param dati destinatario e token da consegnare
      * @return esito dell'invio; non lancia mai errori di posta
      */
     public Esito consegna(DatiInvioAttivazione dati) {
         try {
-<span class="fc" id="L49">            invioEmail.inviaLinkAttivazione(dati.emailDestinatario(), dati.nomeDestinatario(), dati.tokenInChiaro());</span>
-<span class="fc" id="L50">        } catch (RuntimeException e) {</span>
-<span class="fc" id="L51">            return Esito.NON_RIUSCITO;</span>
-<span class="fc" id="L52">        }</span>
-<span class="fc bfc" id="L53" title="All 2 branches covered.">        return invioEmail.isSimulato() ? Esito.SIMULATO : Esito.INVIATO;</span>
+<span class="fc" id="L56">            invioEmail.inviaLinkAttivazione(dati.emailDestinatario(), dati.nomeDestinatario(), dati.tokenInChiaro());</span>
+<span class="fc" id="L57">        } catch (MailException | IllegalStateException e) {</span>
+            // Server di posta in errore: l'adattatore SMTP lo segnala con IllegalStateException.
+<span class="fc" id="L59">            LOG.warn(&quot;Consegna del link di attivazione non riuscita (causa={})&quot;, e.getClass().getSimpleName());</span>
+<span class="fc" id="L60">            return Esito.NON_RIUSCITO;</span>
+<span class="fc" id="L61">        } catch (RuntimeException e) {</span>
+            // Errore inatteso, per esempio un difetto del modello dell'email: va corretto, non solo riprovato.
+<span class="fc" id="L63">            LOG.error(&quot;Consegna del link di attivazione non riuscita per un errore inatteso (causa={})&quot;,</span>
+<span class="fc" id="L64">                    e.getClass().getSimpleName());</span>
+<span class="fc" id="L65">            return Esito.NON_RIUSCITO;</span>
+<span class="fc" id="L66">        }</span>
+<span class="fc bfc" id="L67" title="All 2 branches covered.">        return invioEmail.isSimulato() ? Esito.SIMULATO : Esito.INVIATO;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

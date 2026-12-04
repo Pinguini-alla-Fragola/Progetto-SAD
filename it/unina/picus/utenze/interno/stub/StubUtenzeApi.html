@@ -117,7 +117,10 @@ loadScripts(document, 'script');</script>
 implements <a href="../../api/UtenzeApi.html" title="interface in it.unina.picus.utenze.api">UtenzeApi</a>, <a href="../../api/NomiAccountApi.html" title="interface in it.unina.picus.utenze.api">NomiAccountApi</a></span></div>
 <div class="block">Stub in memoria di <a href="../../api/UtenzeApi.html" title="interface in it.unina.picus.utenze.api"><code>UtenzeApi</code></a> per il walking skeleton: l'applicazione parte e si usa da
 capo a coda (login, area per ruolo, logout) senza database. Attivo solo con il profilo
-<code>skeleton</code>; sostituisce <code>UtenzeService</code>. Non usare in produzione.</div>
+<code>skeleton</code>; sostituisce <code>UtenzeService</code>. Non usare in produzione.
+
+<p>La password comune degli account di prova è obbligatoria e viene dalla configurazione
+(<code>PICUS_SKELETON_PASSWORD</code> o <code>picus.skeleton.password</code>): nel codice non c'è alcuna password.</p></div>
 </div>
 </section>
 <section class="summary">
@@ -388,7 +391,7 @@ capo a coda (login, area per ruolo, logout) senza database. Attivo solo con il p
 <h3>StubUtenzeApi</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="element-name">StubUtenzeApi</span><wbr><span class="parameters">(org.springframework.security.crypto.password.PasswordEncoder&nbsp;encoder,
- @Value("${picus.skeleton.password:picus-demo}")
+ @Value("${picus.skeleton.password:}")
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;password)</span></div>
 </div>
 </section>

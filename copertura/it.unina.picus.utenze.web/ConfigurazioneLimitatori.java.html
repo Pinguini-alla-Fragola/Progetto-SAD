@@ -3,39 +3,70 @@
 import java.time.Clock;
 import java.time.Duration;
 
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.security.autoconfigure.web.servlet.SecurityFilterProperties;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /** Soglie dei limitatori delle richieste senza sessione: una istanza per ciascun uso, con valori propri. */
 @Configuration(proxyBeanMethods = false)
-<span class="fc" id="L12">class ConfigurazioneLimitatori {</span>
+<span class="fc" id="L15">class ConfigurazioneLimitatori {</span>
 
     static final String RECUPERO_PASSWORD = &quot;limitatoreRecuperoPassword&quot;;
     static final String USO_LINK_RECUPERO = &quot;limitatoreUsoLinkRecupero&quot;;
+    static final String USO_LINK_ATTIVAZIONE = &quot;limitatoreUsoLinkAttivazione&quot;;
+    static final String REINVIO_ATTIVAZIONE = &quot;limitatoreReinvioAttivazione&quot;;
     static final String FOTO_PROFILO = &quot;limitatoreFotoProfilo&quot;;
+    static final String SEDE_PROFILO = &quot;limitatoreSedeProfilo&quot;;
+    static final String INGRESSI_PER_IP = &quot;limitatoreIngressiPerIp&quot;;
 
     static final int RECUPERI_MAX_RICHIESTE = 3;
-<span class="fc" id="L19">    static final Duration RECUPERI_FINESTRA = Duration.ofMinutes(5);</span>
+<span class="fc" id="L26">    static final Duration RECUPERI_FINESTRA = Duration.ofMinutes(5);</span>
+<span class="fc" id="L27">    static final Duration REINVII_FINESTRA = Duration.ofMinutes(5);</span>
     static final int MAX_INDIRIZZI_RICORDATI = 10_000;
-<span class="fc" id="L21">    static final Duration USO_LINK_FINESTRA = Duration.ofMinutes(5);</span>
-<span class="fc" id="L22">    static final Duration FOTO_FINESTRA = Duration.ofMinutes(5);</span>
+<span class="fc" id="L29">    static final Duration USO_LINK_FINESTRA = Duration.ofMinutes(5);</span>
+<span class="fc" id="L30">    static final Duration FOTO_FINESTRA = Duration.ofMinutes(5);</span>
+<span class="fc" id="L31">    static final Duration SEDE_FINESTRA = Duration.ofMinutes(5);</span>
+<span class="fc" id="L32">    static final Duration INGRESSI_FINESTRA = Duration.ofMinutes(5);</span>
 
     /** Al massimo 3 richieste di recupero ogni 5 minuti per indirizzo (soglia da validare con il PO). */
     @Bean(RECUPERO_PASSWORD)
     LimitatoreRichieste limitatoreRecuperoPassword(Clock clock) {
-<span class="fc" id="L27">        return new LimitatoreRichieste(clock, RECUPERI_MAX_RICHIESTE, RECUPERI_FINESTRA, MAX_INDIRIZZI_RICORDATI);</span>
+<span class="fc" id="L37">        return new LimitatoreRichieste(clock, RECUPERI_MAX_RICHIESTE, RECUPERI_FINESTRA, MAX_INDIRIZZI_RICORDATI);</span>
     }
 
     /**
-     * Apertura del link di recupero e scelta della nuova password: al massimo {@code maxRichieste} ogni 5 minuti
+     * Verifica del link di recupero e scelta della nuova password: al massimo {@code maxRichieste} ogni 5 minuti
      * per indirizzo IP. Il token non si indovina, ma il limite rende uniforme il comportamento delle pagine senza
      * sessione.
      */
     @Bean(USO_LINK_RECUPERO)
     LimitatoreRichieste limitatoreUsoLinkRecupero(Clock clock,
             @Value(&quot;${picus.utenze.recupero.link.max-richieste:30}&quot;) int maxRichieste) {
-<span class="fc" id="L38">        return new LimitatoreRichieste(clock, maxRichieste, USO_LINK_FINESTRA, MAX_INDIRIZZI_RICORDATI);</span>
+<span class="fc" id="L48">        return new LimitatoreRichieste(clock, maxRichieste, USO_LINK_FINESTRA, MAX_INDIRIZZI_RICORDATI);</span>
+    }
+
+    /**
+     * Verifica del link di attivazione aperto dalla pagina: al massimo {@code maxRichieste} ogni 5 minuti per
+     * indirizzo IP, come per i link di recupero.
+     */
+    @Bean(USO_LINK_ATTIVAZIONE)
+    LimitatoreRichieste limitatoreUsoLinkAttivazione(Clock clock,
+            @Value(&quot;${picus.utenze.attivazione.link.max-richieste:30}&quot;) int maxRichieste) {
+<span class="fc" id="L58">        return new LimitatoreRichieste(clock, maxRichieste, USO_LINK_FINESTRA, MAX_INDIRIZZI_RICORDATI);</span>
+    }
+
+    /**
+     * Nuovo link di attivazione chiesto senza sessione: al massimo {@code maxRichieste} ogni 5 minuti per email
+     * digitata, esista o no l'account. Ogni nuovo link sostituisce il precedente: senza limite chiunque conosca
+     * l'indirizzo potrebbe riempirne la casella o rendere inutilizzabile ogni link appena ricevuto.
+     */
+    @Bean(REINVIO_ATTIVAZIONE)
+    LimitatoreRichieste limitatoreReinvioAttivazione(Clock clock,
+            @Value(&quot;${picus.utenze.attivazione.reinvio.max-richieste:3}&quot;) int maxRichieste) {
+<span class="fc" id="L69">        return new LimitatoreRichieste(clock, maxRichieste, REINVII_FINESTRA, MAX_INDIRIZZI_RICORDATI);</span>
     }
 
     /**
@@ -45,7 +76,39 @@ import org.springframework.context.annotation.Configuration;
     @Bean(FOTO_PROFILO)
     LimitatoreRichieste limitatoreFotoProfilo(Clock clock,
             @Value(&quot;${picus.utenze.foto.max-richieste:10}&quot;) int maxRichieste) {
-<span class="fc" id="L48">        return new LimitatoreRichieste(clock, maxRichieste, FOTO_FINESTRA, MAX_INDIRIZZI_RICORDATI);</span>
+<span class="fc" id="L79">        return new LimitatoreRichieste(clock, maxRichieste, FOTO_FINESTRA, MAX_INDIRIZZI_RICORDATI);</span>
+    }
+
+    /**
+     * Salvataggio della sede dell'OPT: al massimo {@code maxRichieste} ogni 5 minuti per account, perché ogni
+     * salvataggio interroga il servizio esterno di localizzazione, che ammette una richiesta al secondo.
+     */
+    @Bean(SEDE_PROFILO)
+    LimitatoreRichieste limitatoreSedeProfilo(Clock clock,
+            @Value(&quot;${picus.utenze.sede.max-richieste:10}&quot;) int maxRichieste) {
+<span class="fc" id="L89">        return new LimitatoreRichieste(clock, maxRichieste, SEDE_FINESTRA, MAX_INDIRIZZI_RICORDATI);</span>
+    }
+
+    /**
+     * Login, recupero e attivazione senza sessione: al massimo {@code maxRichieste} ogni 5 minuti per indirizzo IP,
+     * in tutto. Ferma chi prova molte email o molti link dallo stesso indirizzo, che i limiti per email e per link
+     * non vedono; la soglia è larga perché più utenti possono uscire dallo stesso indirizzo (per esempio la rete
+     * di un ente).
+     */
+    @Bean(INGRESSI_PER_IP)
+    LimitatoreRichieste limitatoreIngressiPerIp(Clock clock,
+            @Value(&quot;${picus.utenze.ingressi.max-richieste:60}&quot;) int maxRichieste) {
+<span class="fc" id="L101">        return new LimitatoreRichieste(clock, maxRichieste, INGRESSI_FINESTRA, MAX_INDIRIZZI_RICORDATI);</span>
+    }
+
+    /** Il limite per IP agisce prima della catena di sicurezza, quindi prima di ogni verifica della password. */
+    @Bean
+    FilterRegistrationBean&lt;LimitatoreIngressiFilter&gt; limitatoreIngressiFilter(
+            @Qualifier(INGRESSI_PER_IP) LimitatoreRichieste limitatore) {
+<span class="fc" id="L108">        FilterRegistrationBean&lt;LimitatoreIngressiFilter&gt; registrazione =</span>
+                new FilterRegistrationBean&lt;&gt;(new LimitatoreIngressiFilter(limitatore));
+<span class="fc" id="L110">        registrazione.setOrder(SecurityFilterProperties.DEFAULT_FILTER_ORDER - 1);</span>
+<span class="fc" id="L111">        return registrazione;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>
