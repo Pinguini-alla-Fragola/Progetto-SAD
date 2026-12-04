@@ -1,0 +1,86 @@
+@startuml
+' Schema PostgreSQL risultante dalle migrazioni Flyway fino a V34.
+skinparam linetype ortho
+skinparam roundCorner 0
+skinparam nodesep 70
+skinparam ranksep 60
+skinparam shadowing false
+skinparam dpi 140
+skinparam defaultFontName Arial
+skinparam defaultFontColor #172B3A
+skinparam classFontStyle bold
+skinparam classAttributeIconSize 0
+skinparam ArrowColor #465D71
+
+skinparam class {
+  BorderColor #60768A
+  BackgroundColor #F6FAFD
+  BackgroundColor<<Catalogo>> #EAF3FC
+  BorderColor<<Catalogo>> #5F85AB
+  BackgroundColor<<Utenze>> #EAF5F0
+  BorderColor<<Utenze>> #508873
+  BackgroundColor<<Richieste>> #FFF2E3
+  BorderColor<<Richieste>> #B07848
+  BackgroundColor<<Comunicazioni>> #F4EEFA
+  BorderColor<<Comunicazioni>> #7E63A3
+  BackgroundColor<<Monitoraggio>> #FBF6E1
+  BorderColor<<Monitoraggio>> #9A8240
+}
+
+hide circle
+hide stereotype
+hide empty members
+
+title <size:20><b>PICUS · Schema ER · Richieste</b></size>
+
+entity richieste <<Richieste>> {
+  id : uuid [PK]
+  --
+  titolare_id : uuid [FK]
+  misura_id : bigint [FK]
+  comune_codice : varchar(50) [FK]
+  tipo_destinatario : varchar(10)
+  description : text [facoltativo]
+  inviata_il : timestamptz
+  stato : varchar(20)
+  erogatore_id : uuid [FK, facoltativo]
+  riferimento_invio : uuid [facoltativo]
+  accordo_modalita : varchar(20) [facoltativo]
+  accordo_data_ora : timestamptz [facoltativo]
+  accordo_luogo : varchar(500) [facoltativo]
+  accordo_link : varchar(2048) [facoltativo]
+  accordo_nome_referente : varchar(255) [facoltativo]
+  accordo_cognome_referente : varchar(255) [facoltativo]
+  accordo_telefono_referente : varchar(50) [facoltativo]
+  erogatore_ambito : varchar(30) [facoltativo]
+  motivo_annullamento : text [facoltativo]
+  stato_prima_annullamento : varchar(20) [facoltativo]
+}
+
+entity richieste_contatti_disponibilita <<Richieste>> {
+  id : uuid [PK]
+  --
+  richiesta_id : uuid [FK]
+  erogatore_id : uuid [FK]
+  ambito : varchar(30)
+  nome_misura : varchar(255)
+  inviato_il : timestamptz
+  esito : varchar(20)
+  ordine_invio : bigint [identity]
+}
+
+entity catalogo_comuni <<Catalogo>>
+
+entity catalogo_misure <<Catalogo>>
+
+entity utenze_account <<Utenze>>
+
+entity utenze_profili_opt <<Utenze>>
+
+catalogo_comuni ||..o{ richieste : comune_codice
+catalogo_misure ||..o{ richieste : misura_id
+utenze_account |o..o{ richieste : erogatore_id
+utenze_profili_opt ||..o{ richieste : titolare_id
+richieste ||..o{ richieste_contatti_disponibilita : richiesta_id
+utenze_account ||..o{ richieste_contatti_disponibilita : erogatore_id
+@enduml

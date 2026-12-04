@@ -1,0 +1,124 @@
+@startuml
+' Schema PostgreSQL risultante dalle migrazioni Flyway fino a V34.
+skinparam linetype ortho
+skinparam roundCorner 0
+skinparam nodesep 70
+skinparam ranksep 60
+skinparam shadowing false
+skinparam dpi 140
+skinparam defaultFontName Arial
+skinparam defaultFontColor #172B3A
+skinparam classFontStyle bold
+skinparam classAttributeIconSize 0
+skinparam ArrowColor #465D71
+
+skinparam class {
+  BorderColor #60768A
+  BackgroundColor #F6FAFD
+  BackgroundColor<<Catalogo>> #EAF3FC
+  BorderColor<<Catalogo>> #5F85AB
+  BackgroundColor<<Utenze>> #EAF5F0
+  BorderColor<<Utenze>> #508873
+  BackgroundColor<<Richieste>> #FFF2E3
+  BorderColor<<Richieste>> #B07848
+  BackgroundColor<<Comunicazioni>> #F4EEFA
+  BorderColor<<Comunicazioni>> #7E63A3
+  BackgroundColor<<Monitoraggio>> #FBF6E1
+  BorderColor<<Monitoraggio>> #9A8240
+}
+
+hide circle
+hide stereotype
+hide empty members
+
+title <size:20><b>PICUS · Schema ER · Utenze</b></size>
+
+entity utenze_account <<Utenze>> {
+  id : uuid [PK]
+  --
+  email : varchar(254) [UK]
+  password_hash : varchar(255) [facoltativo]
+  nome : varchar(255)
+  ruolo : varchar(20)
+  stato : varchar(30)
+  versione_credenziali : bigint
+}
+
+entity utenze_foto_opt <<Utenze>> {
+  account_id : uuid [PK, FK]
+  --
+  tipo_mime : varchar(20)
+  contenuto : bytea
+}
+
+entity utenze_inviti_importazione_opt <<Utenze>> {
+  account_id : uuid [PK, FK]
+  --
+  disponibile_dal : timestamptz [facoltativo]
+  tentativi : int
+}
+
+entity utenze_operatori_misure <<Utenze>> {
+  account_id : uuid [PK, FK]
+  misura_id : bigint [PK, FK]
+}
+
+entity utenze_profili_operatore <<Utenze>> {
+  account_id : uuid [PK, FK]
+  --
+  tipologia : varchar(30)
+  comune_codice : varchar(50) [FK]
+  centro_picus : boolean
+  telefono : varchar(30) [facoltativo]
+  codice_fiscale : varchar(16) [UK, facoltativo]
+}
+
+entity utenze_profili_opt <<Utenze>> {
+  account_id : uuid [PK, FK]
+  --
+  codice_struttura : varchar(30) [UK]
+  comune_codice : varchar(50) [FK]
+  codice_fiscale : varchar(16) [facoltativo]
+  sede_indirizzo : varchar(160) [facoltativo]
+  sede_latitudine : double precision [facoltativo]
+  sede_longitudine : double precision [facoltativo]
+  foto_versione : bigint [facoltativo]
+}
+
+entity utenze_token_attivazione <<Utenze>> {
+  id : uuid [PK]
+  --
+  account_id : uuid [FK]
+  token_hash : varchar(128) [UK]
+  scadenza : timestamptz
+  creato_il : timestamptz
+  usato_il : timestamptz [facoltativo]
+  da_importazione_opt : boolean
+  ordine_emissione : bigint
+}
+
+entity utenze_token_recupero_password <<Utenze>> {
+  id : uuid [PK]
+  --
+  account_id : uuid [FK]
+  token_hash : varchar(128) [UK]
+  scadenza : timestamptz
+  creato_il : timestamptz
+  usato_il : timestamptz [facoltativo]
+}
+
+entity catalogo_comuni <<Catalogo>>
+
+entity catalogo_misure <<Catalogo>>
+
+utenze_profili_opt ||..o| utenze_foto_opt : account_id
+utenze_account ||..o| utenze_inviti_importazione_opt : account_id
+catalogo_misure ||..o{ utenze_operatori_misure : misura_id
+utenze_profili_operatore ||..o{ utenze_operatori_misure : account_id
+catalogo_comuni ||..o{ utenze_profili_operatore : comune_codice
+utenze_account ||..o| utenze_profili_operatore : account_id
+catalogo_comuni ||..o{ utenze_profili_opt : comune_codice
+utenze_account ||..o| utenze_profili_opt : account_id
+utenze_account ||..o{ utenze_token_attivazione : account_id
+utenze_account ||..o{ utenze_token_recupero_password : account_id
+@enduml
