@@ -6,39 +6,34 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * Ricerca libera negli elenchi, con la stessa regola che la pagina applicava alle righe caricate: il testo si divide
  * in parole e ogni parola deve comparire in almeno un campo della riga, senza distinguere maiuscole e accenti. I
  * caratteri speciali di {@code like} scritti dall'utente restano letterali.
  *
- * <p>Le parole si confrontano con {@link #contiene(String, String)}, che toglie gli accenti dal campo con
- * {@code translate}, e con il modello di {@link #modello(String)}, che li toglie dalla parola con la stessa tabella.
+ * <p>Campo e parola passano dalla stessa trasformazione: minuscolo, scomposizione Unicode (NFD) e rimozione dei segni
+ * diacritici. Così un nome salvato con la lettera accentata unica ({@code ó}) e lo stesso nome salvato come lettera
+ * seguita dall'accento combinante si trovano entrambi. Nel database la trasformazione è la funzione HQL
+ * {@code senza_accenti}, registrata da {@link FunzioniRicercaTestuale}.
  */
 public final class RicercaTestuale {
 
     /** Parole diverse ammesse in una ricerca: ognuna aggiunge una condizione alla query. */
     public static final int PAROLE_MASSIME = 10;
 
-    private static final char ESCAPE = '!';
-    private static final String CON_ACCENTI;
-    private static final String SENZA_ACCENTI;
+    /** Funzione HQL che porta un campo in minuscolo, scomposto e senza segni diacritici. */
+    static final String FUNZIONE = "senza_accenti";
 
-    static {
-        StringBuilder con = new StringBuilder();
-        StringBuilder senza = new StringBuilder();
-        for (char lettera = 'À'; lettera <= 'ɏ'; lettera++) {
-            String scomposta = Normalizer.normalize(String.valueOf(lettera), Normalizer.Form.NFD);
-            char base = scomposta.charAt(0);
-            if (scomposta.length() > 1 && base < 128 && Character.isLetter(base)
-                    && scomposta.substring(1).chars().allMatch(c -> Character.getType(c) == Character.NON_SPACING_MARK)) {
-                con.append(lettera);
-                senza.append(Character.toLowerCase(base));
-            }
-        }
-        CON_ACCENTI = con.toString();
-        SENZA_ACCENTI = senza.toString();
-    }
+    /**
+     * Segni diacritici combinanti tolti dopo la scomposizione, nella sintassi comune alle espressioni regolari di Java e
+     * di PostgreSQL: i blocchi Unicode dei segni diacritici combinanti, estesi, supplementari, per simboli e dimezzati.
+     */
+    static final String SEGNI_DIACRITICI = "[\\u0300-\\u036f\\u1ab0-\\u1aff\\u1dc0-\\u1dff\\u20d0-\\u20ff\\ufe20-\\ufe2f]";
+
+    private static final Pattern SEGNI = Pattern.compile(SEGNI_DIACRITICI);
+    private static final char ESCAPE = '!';
 
     private RicercaTestuale() {
     }
@@ -100,25 +95,18 @@ public final class RicercaTestuale {
     }
 
     /**
-     * Condizione HQL vera se il campo, senza accenti e in minuscolo, contiene il modello del parametro. Hibernate non
-     * conosce il tipo restituito da {@code translate}: il {@code cast} lo dichiara testo per {@code like}.
+     * Condizione HQL vera se il campo, in minuscolo e senza segni diacritici, contiene il modello del parametro.
      *
      * @param campo espressione HQL di tipo testo
      * @param parametro nome del parametro che riceve {@link #modello(String)}
      * @return condizione da inserire nella clausola {@code where}
      */
     public static String contiene(String campo, String parametro) {
-        return "cast(function('translate', lower(" + campo + "), '" + CON_ACCENTI + "', '" + SENZA_ACCENTI
-                + "') as String) like :" + parametro + " escape '" + ESCAPE + "'";
+        return FUNZIONE + "(" + campo + ") like :" + parametro + " escape '" + ESCAPE + "'";
     }
 
     private static String normalizza(String testo) {
-        String composto = Normalizer.normalize(testo, Normalizer.Form.NFC);
-        StringBuilder senzaAccenti = new StringBuilder(composto.length());
-        for (char carattere : composto.toCharArray()) {
-            int posizione = CON_ACCENTI.indexOf(carattere);
-            senzaAccenti.append(posizione < 0 ? carattere : SENZA_ACCENTI.charAt(posizione));
-        }
-        return senzaAccenti.toString().toLowerCase(Locale.ROOT);
+        String scomposto = Normalizer.normalize(testo.toLowerCase(Locale.ROOT), Normalizer.Form.NFD);
+        return SEGNI.matcher(scomposto).replaceAll("");
     }
 }
