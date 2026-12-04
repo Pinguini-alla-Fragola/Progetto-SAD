@@ -5,7 +5,7 @@ import java.io.IOException;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestPart;
@@ -14,6 +14,7 @@ import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.multipart.MultipartFile;
 
+import it.unina.picus.shared.ErroreApi;
 import it.unina.picus.utenze.interno.applicazione.CsvOptNonValidoException;
 import it.unina.picus.utenze.interno.applicazione.ImportazioneOptService;
 import it.unina.picus.utenze.interno.applicazione.ReportImportazioneOpt;
@@ -51,17 +52,17 @@ class ImportazioneOptController {
 
     /** Restituisce il motivo del rifiuto dell'intero file. */
     @ExceptionHandler(CsvOptNonValidoException.class)
-    ProblemDetail fileNonValido(CsvOptNonValidoException ex) {
-        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
+    ResponseEntity<ErroreApi> fileNonValido(CsvOptNonValidoException ex) {
+        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, ex.getMessage());
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
-    ProblemDetail fileTroppoGrande() {
-        return ProblemDetail.forStatusAndDetail(HttpStatus.CONTENT_TOO_LARGE, "Il file CSV può pesare al massimo 1 MB.");
+    ResponseEntity<ErroreApi> fileTroppoGrande() {
+        return ErroreApi.risposta(HttpStatus.CONTENT_TOO_LARGE, "Il file CSV può pesare al massimo 1 MB.");
     }
 
     @ExceptionHandler(MultipartException.class)
-    ProblemDetail multipartNonValido() {
-        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Impossibile leggere il file CSV caricato.");
+    ResponseEntity<ErroreApi> multipartNonValido() {
+        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, "Impossibile leggere il file CSV caricato.");
     }
 }

@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.ResponseBody;
 
+import it.unina.picus.shared.ErroreApi;
 import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService;
 import it.unina.picus.utenze.interno.applicazione.TokenAttivazioneNonValidoException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -62,10 +63,9 @@ class AttivazioneController {
      */
     @PostMapping("/api/auth/attiva/verifica")
     @ResponseBody
-    ResponseEntity<Map<String, Object>> verificaLink(@RequestBody VerificaLink corpo, HttpServletRequest richiestaHttp) {
+    ResponseEntity<?> verificaLink(@RequestBody VerificaLink corpo, HttpServletRequest richiestaHttp) {
         if (limitatoreLink.ammetti(richiestaHttp.getRemoteAddr()).isEmpty()) {
-            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
-                    .body(Map.of("messaggio", MESSAGGIO_TROPPI_TENTATIVI));
+            return ErroreApi.risposta(HttpStatus.TOO_MANY_REQUESTS, MESSAGGIO_TROPPI_TENTATIVI);
         }
         boolean valido = corpo.token() instanceof String token && !token.isBlank()
                 && attivazioneService.map(s -> s.isTokenValido(token)).orElse(false);
@@ -78,8 +78,8 @@ class AttivazioneController {
     @ResponseBody
     ResponseEntity<?> confermaAttivazione(@RequestBody RichiestaAttivazione body) {
         if (attivazioneService.isEmpty()) {
-            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                    .body(Map.of("messaggio", "Funzionalità non disponibile nel profilo skeleton"));
+            return ErroreApi.risposta(HttpStatus.SERVICE_UNAVAILABLE,
+                    "Funzionalità non disponibile nel profilo skeleton");
         }
 
         try {
@@ -88,8 +88,7 @@ class AttivazioneController {
                     "messaggio", "Account attivato con successo. Ora puoi accedere da Accedi."
             ));
         } catch (TokenAttivazioneNonValidoException | IllegalArgumentException ex) {
-            return ResponseEntity.badRequest()
-                    .body(Map.of("messaggio", ex.getMessage()));
+            return ErroreApi.risposta(HttpStatus.BAD_REQUEST, ex.getMessage());
         }
     }
 }

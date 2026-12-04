@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.support.RequestContextUtils;
 
+import it.unina.picus.shared.ErroreApi;
 import it.unina.picus.utenze.interno.applicazione.LinkRecuperoNonValidoException;
 import it.unina.picus.utenze.interno.applicazione.PasswordNonValidaException;
 import it.unina.picus.utenze.interno.applicazione.RecuperoPasswordService;
@@ -93,9 +94,9 @@ class RecuperoPasswordController {
      */
     @PostMapping("/api/auth/recupera/verifica")
     @ResponseBody
-    ResponseEntity<Map<String, Object>> verificaLink(@RequestBody VerificaLink corpo, HttpServletRequest richiestaHttp) {
+    ResponseEntity<?> verificaLink(@RequestBody VerificaLink corpo, HttpServletRequest richiestaHttp) {
         if (limitatoreLink.ammetti(richiestaHttp.getRemoteAddr()).isEmpty()) {
-            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(Map.of("messaggio", MESSAGGIO_TROPPI_TENTATIVI));
+            return ErroreApi.risposta(HttpStatus.TOO_MANY_REQUESTS, MESSAGGIO_TROPPI_TENTATIVI);
         }
         boolean valido = corpo.token() instanceof String token && !token.isBlank()
                 && recupero.map(s -> s.isLinkValido(token)).orElse(false);
@@ -120,16 +121,16 @@ class RecuperoPasswordController {
      */
     @PostMapping("/api/auth/recupera/conferma")
     @ResponseBody
-    ResponseEntity<Map<String, Object>> cambiaPassword(@RequestBody RichiestaCambioPassword corpo,
+    ResponseEntity<?> cambiaPassword(@RequestBody RichiestaCambioPassword corpo,
             HttpServletRequest richiestaHttp, HttpServletResponse rispostaHttp) {
         if (limitatoreLink.ammetti(richiestaHttp.getRemoteAddr()).isEmpty()) {
-            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(Map.of("messaggio", MESSAGGIO_TROPPI_TENTATIVI));
+            return ErroreApi.risposta(HttpStatus.TOO_MANY_REQUESTS, MESSAGGIO_TROPPI_TENTATIVI);
         }
         if (recupero.isEmpty()) {
-            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(Map.of("messaggio", MESSAGGIO_NON_DISPONIBILE));
+            return ErroreApi.risposta(HttpStatus.SERVICE_UNAVAILABLE, MESSAGGIO_NON_DISPONIBILE);
         }
         if (!(corpo.token() instanceof String token)) {
-            return ResponseEntity.badRequest().body(Map.of("messaggio", MESSAGGIO_FORMATO_NON_VALIDO));
+            return ErroreApi.risposta(HttpStatus.BAD_REQUEST, MESSAGGIO_FORMATO_NON_VALIDO);
         }
         if (!(corpo.nuovaPassword() instanceof String nuovaPassword)) {
             return passwordDaCorreggere("Inserisci la nuova password.");
@@ -142,43 +143,39 @@ class RecuperoPasswordController {
 
     @ExceptionHandler(LinkRecuperoNonValidoException.class)
     @ResponseBody
-    ResponseEntity<Map<String, Object>> linkNonValido(LinkRecuperoNonValidoException eccezione) {
-        return ResponseEntity.status(HttpStatus.GONE).body(Map.of("messaggio", eccezione.getMessage()));
+    ResponseEntity<ErroreApi> linkNonValido(LinkRecuperoNonValidoException eccezione) {
+        return ErroreApi.risposta(HttpStatus.GONE, eccezione.getMessage());
     }
 
     @ExceptionHandler(PasswordNonValidaException.class)
     @ResponseBody
-    ResponseEntity<Map<String, Object>> passwordNonValida(PasswordNonValidaException eccezione) {
+    ResponseEntity<ErroreApi> passwordNonValida(PasswordNonValidaException eccezione) {
         return passwordDaCorreggere(eccezione.getMessage());
     }
 
-    private static ResponseEntity<Map<String, Object>> passwordDaCorreggere(String messaggio) {
-        return ResponseEntity.badRequest().body(Map.of(
-                "messaggio", messaggio,
-                "campi", Map.of("nuovaPassword", messaggio)));
+    private static ResponseEntity<ErroreApi> passwordDaCorreggere(String messaggio) {
+        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, messaggio, Map.of("nuovaPassword", messaggio));
     }
 
     @PostMapping("/api/auth/recupera")
     @ResponseBody
-    ResponseEntity<Map<String, Object>> richiediLink(@RequestBody RichiestaRecupero corpo) {
+    ResponseEntity<?> richiediLink(@RequestBody RichiestaRecupero corpo) {
         if (richiesta.isEmpty()) {
-            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(Map.of("messaggio", MESSAGGIO_NON_DISPONIBILE));
+            return ErroreApi.risposta(HttpStatus.SERVICE_UNAVAILABLE, MESSAGGIO_NON_DISPONIBILE);
         }
         Optional<String> email = EmailDigitata.leggi(corpo.email());
         if (email.isEmpty()) {
-            return ResponseEntity.badRequest().body(Map.of(
-                    "messaggio", EmailDigitata.MESSAGGIO_NON_VALIDA,
-                    "campi", Map.of("email", EmailDigitata.MESSAGGIO_NON_VALIDA)));
+            return ErroreApi.risposta(HttpStatus.BAD_REQUEST, EmailDigitata.MESSAGGIO_NON_VALIDA,
+                    Map.of("email", EmailDigitata.MESSAGGIO_NON_VALIDA));
         }
         Optional<LimitatoreRichieste.Ammissione> ammissione = limitatore.ammetti(email.get());
         if (ammissione.isEmpty()) {
-            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(Map.of("messaggio", MESSAGGIO_TROPPE_RICHIESTE));
+            return ErroreApi.risposta(HttpStatus.TOO_MANY_REQUESTS, MESSAGGIO_TROPPE_RICHIESTE);
         }
         if (!richiesta.get().richiedi(email.get())) {
             // La richiesta non è stata presa in carico: si restituisce proprio il suo posto nel limite.
             limitatore.rilascia(ammissione.get());
-            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                    .body(Map.of("messaggio", MESSAGGIO_SERVIZIO_OCCUPATO));
+            return ErroreApi.risposta(HttpStatus.SERVICE_UNAVAILABLE, MESSAGGIO_SERVIZIO_OCCUPATO);
         }
         return ResponseEntity.ok(Map.of("messaggio", MESSAGGIO_CONFERMA));
     }

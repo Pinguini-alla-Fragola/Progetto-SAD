@@ -12,6 +12,7 @@ import it.unina.picus.monitoraggio.interno.dominio.PeriodoRendicontazione;
 import it.unina.picus.monitoraggio.interno.dominio.SchedaGiaInviataException;
 import it.unina.picus.monitoraggio.interno.dominio.TracciatoSchedaOperatore;
 import it.unina.picus.monitoraggio.interno.dominio.TracciatoSchedaOperatore.Campo;
+import it.unina.picus.shared.ErroreApi;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
@@ -112,37 +113,33 @@ class SchedeOperatoreController {
 
     /** Espone i soli messaggi controllati della validazione. */
     @ExceptionHandler(DatiSchedaNonValidiException.class)
-    ResponseEntity<Errore> datiNonValidi(DatiSchedaNonValidiException ex) {
-        return errore(HttpStatus.BAD_REQUEST, "Controlla i campi della scheda", ex.campi());
+    ResponseEntity<ErroreApi> datiNonValidi(DatiSchedaNonValidiException ex) {
+        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, "Controlla i campi della scheda", ex.campi());
     }
 
     /** Segnala un parametro di URL malformato senza restituirne il valore. */
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
-    ResponseEntity<Errore> parametroNonValido(MethodArgumentTypeMismatchException ex) {
-        return errore(HttpStatus.BAD_REQUEST, "Controlla i parametri",
+    ResponseEntity<ErroreApi> parametroNonValido(MethodArgumentTypeMismatchException ex) {
+        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, "Controlla i parametri",
                 Map.of(ex.getName(), "Formato non valido"));
     }
 
     /** Segnala un invio già registrato nel periodo, senza modificare la scheda salvata. */
     @ExceptionHandler(SchedaGiaInviataException.class)
-    ResponseEntity<Errore> giaInviata() {
-        return errore(HttpStatus.CONFLICT, "Esiste già una scheda inviata per questo trimestre", Map.of());
+    ResponseEntity<ErroreApi> giaInviata() {
+        return ErroreApi.risposta(HttpStatus.CONFLICT, "Esiste già una scheda inviata per questo trimestre");
     }
 
     /** Segnala che il Banco non ha ancora pubblicato la configurazione di categorie per il trimestre. */
     @ExceptionHandler(ConfigurazioneTrimestreAssenteException.class)
-    ResponseEntity<Errore> configurazioneAssente(ConfigurazioneTrimestreAssenteException ex) {
-        return errore(HttpStatus.CONFLICT, ex.getMessage(), Map.of());
+    ResponseEntity<ErroreApi> configurazioneAssente(ConfigurazioneTrimestreAssenteException ex) {
+        return ErroreApi.risposta(HttpStatus.CONFLICT, ex.getMessage());
     }
 
     /** Segnala l'assenza della scheda richiesta. */
     @ExceptionHandler(NoSuchElementException.class)
-    ResponseEntity<Errore> nonTrovata() {
-        return errore(HttpStatus.NOT_FOUND, "Scheda non trovata", Map.of());
-    }
-
-    private static ResponseEntity<Errore> errore(HttpStatus stato, String messaggio, Map<String, String> campi) {
-        return ResponseEntity.status(stato).body(new Errore(stato.name(), messaggio, campi));
+    ResponseEntity<ErroreApi> nonTrovata() {
+        return ErroreApi.risposta(HttpStatus.NOT_FOUND, "Scheda non trovata");
     }
 
     /** Metadati del tracciato e della configurazione di categorie applicabile per il periodo selezionato. */
@@ -175,7 +172,4 @@ class SchedeOperatoreController {
 
     /** Totali in stringhe decimali per preservarne la precisione anche nei client JavaScript. */
     record RiepilogoRicevute(List<SchedaSintesi> schede, Map<String, String> conteggi) {}
-
-    /** Errore HTTP senza valori dichiarati dal compilatore. */
-    record Errore(String codice, String messaggio, Map<String, String> campi) {}
 }

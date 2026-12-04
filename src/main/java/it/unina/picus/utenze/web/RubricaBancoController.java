@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import it.unina.picus.shared.ErroreApi;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze;
@@ -61,12 +62,8 @@ class RubricaBancoController {
     }
 
     @ExceptionHandler(RuoloRubricaNonValidoException.class)
-    ResponseEntity<Map<String, Object>> ruoloNonValido() {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(Map.of(
-                        "codice", HttpStatus.BAD_REQUEST.name(),
-                        "messaggio", MESSAGGIO_RUOLO,
-                        "campi", Map.of("ruolo", MESSAGGIO_RUOLO)));
+    ResponseEntity<ErroreApi> ruoloNonValido() {
+        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, MESSAGGIO_RUOLO, Map.of("ruolo", MESSAGGIO_RUOLO));
     }
 
     private static final class RuoloRubricaNonValidoException extends RuntimeException {

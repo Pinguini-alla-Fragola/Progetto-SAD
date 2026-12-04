@@ -14,28 +14,20 @@ import it.unina.picus.comunicazioni.interno.applicazione.DatiComunicazioneNonVal
 import it.unina.picus.comunicazioni.interno.applicazione.RisorsaComunicazioniNonTrovataException;
 import it.unina.picus.comunicazioni.interno.dominio.CampoComunicazione;
 import it.unina.picus.comunicazioni.interno.dominio.RegolaAllegati;
+import it.unina.picus.shared.ErroreApi;
 
 /**
  * Trasforma gli errori delle comunicazioni in risposte con messaggi controllati, senza mai i valori inseriti.
- * Il JSON illeggibile è già gestito per questo package dai gestori comuni.
+ * Il JSON illeggibile e i parametri del tipo sbagliato sono gestiti per tutte le API da {@code ErroriFormatoApi}.
  */
 @RestControllerAdvice(assignableTypes = {ComunicazioniController.class, ConsultazioneComunicazioniController.class})
 public class ErroriComunicazioni {
 
     private static final String CONTROLLA_CAMPI = "Controlla i campi della comunicazione";
 
-    /**
-     * Stessa forma degli errori degli altri moduli: elenca i campi da correggere.
-     *
-     * @param codice stato HTTP
-     * @param messaggio messaggio generale
-     * @param campi campi da correggere con il loro messaggio
-     */
-    public record Errore(String codice, String messaggio, Map<String, String> campi) {}
-
     @ExceptionHandler(DatiComunicazioneNonValidiException.class)
-    public ResponseEntity<Errore> datiNonValidi(DatiComunicazioneNonValidiException ex) {
-        return risposta(HttpStatus.BAD_REQUEST, CONTROLLA_CAMPI, ex.campi());
+    public ResponseEntity<ErroreApi> datiNonValidi(DatiComunicazioneNonValidiException ex) {
+        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, CONTROLLA_CAMPI, ex.campi());
     }
 
     /**
@@ -44,22 +36,23 @@ public class ErroriComunicazioni {
      * superato riguarda la dimensione dei file.
      */
     @ExceptionHandler(MultipartException.class)
-    public ResponseEntity<Errore> moduloTroppoGrande(MultipartException ex) {
+    public ResponseEntity<ErroreApi> moduloTroppoGrande(MultipartException ex) {
         String messaggio = causataDa(ex, FileCountLimitExceededException.class)
                 ? "Si possono allegare al massimo " + RegolaAllegati.MASSIMO_ALLEGATI + " file"
                 : "Ogni allegato può pesare al massimo 5 MB";
-        return risposta(HttpStatus.BAD_REQUEST, CONTROLLA_CAMPI, Map.of(CampoComunicazione.ALLEGATI, messaggio));
+        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, CONTROLLA_CAMPI,
+                Map.of(CampoComunicazione.ALLEGATI, messaggio));
     }
 
     /** Manca la parte con i campi del modulo: la pagina la manda sempre, quindi la richiesta non viene da lì. */
     @ExceptionHandler(MissingServletRequestPartException.class)
-    public ResponseEntity<Errore> parteMancante() {
-        return risposta(HttpStatus.BAD_REQUEST, "Richiesta non valida", Map.of());
+    public ResponseEntity<ErroreApi> parteMancante() {
+        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, "Richiesta non valida");
     }
 
     @ExceptionHandler(RisorsaComunicazioniNonTrovataException.class)
-    public ResponseEntity<Errore> nonTrovata() {
-        return risposta(HttpStatus.NOT_FOUND, "Comunicazione o allegato non trovati", Map.of());
+    public ResponseEntity<ErroreApi> nonTrovata() {
+        return ErroreApi.risposta(HttpStatus.NOT_FOUND, "Comunicazione o allegato non trovati");
     }
 
     private static boolean causataDa(Throwable errore, Class<? extends Throwable> tipo) {
@@ -69,9 +62,5 @@ public class ErroriComunicazioni {
             }
         }
         return false;
-    }
-
-    private static ResponseEntity<Errore> risposta(HttpStatus stato, String messaggio, Map<String, String> campi) {
-        return ResponseEntity.status(stato).body(new Errore(stato.name(), messaggio, campi));
     }
 }

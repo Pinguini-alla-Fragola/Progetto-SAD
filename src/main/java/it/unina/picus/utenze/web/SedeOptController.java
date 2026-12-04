@@ -20,6 +20,7 @@ import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.multipart.MultipartFile;
 
+import it.unina.picus.shared.ErroreApi;
 import it.unina.picus.utenze.api.LocalizzazioneNonDisponibileException;
 import it.unina.picus.utenze.api.SediOptApi;
 import it.unina.picus.utenze.api.SediOptApi.SedeOpt;
@@ -27,7 +28,6 @@ import it.unina.picus.utenze.api.SedeOptNonValidaException;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.interno.dominio.FotoProfiloOpt;
 import it.unina.picus.utenze.interno.dominio.IndirizzoSede;
-import it.unina.picus.utenze.web.ErroriUtenze.Errore;
 
 /** Sede e foto profilo dell'OPT autenticata, gestite dalla sezione Profilo. */
 @RestController
@@ -100,14 +100,14 @@ class SedeOptController {
     record CorpoSede(String indirizzo) {}
 
     @ExceptionHandler(SedeOptNonValidaException.class)
-    ResponseEntity<Errore> nonValida(SedeOptNonValidaException ex) {
-        return errore(HttpStatus.BAD_REQUEST, ex.getMessage(), Map.of(ex.campo(), ex.getMessage()));
+    ResponseEntity<ErroreApi> nonValida(SedeOptNonValidaException ex) {
+        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, ex.getMessage(), Map.of(ex.campo(), ex.getMessage()));
     }
 
     @ExceptionHandler(LocalizzazioneNonDisponibileException.class)
-    ResponseEntity<Errore> localizzazioneNonDisponibile() {
+    ResponseEntity<ErroreApi> localizzazioneNonDisponibile() {
         String messaggio = "Non riusciamo a localizzare l'indirizzo in questo momento: riprova tra qualche minuto";
-        return errore(HttpStatus.SERVICE_UNAVAILABLE, messaggio, Map.of(IndirizzoSede.CAMPO, messaggio));
+        return ErroreApi.risposta(HttpStatus.SERVICE_UNAVAILABLE, messaggio, Map.of(IndirizzoSede.CAMPO, messaggio));
     }
 
     /** Caricamenti della foto oltre il limite per account. */
@@ -129,30 +129,26 @@ class SedeOptController {
     }
 
     @ExceptionHandler(TroppiSalvataggiException.class)
-    ResponseEntity<Errore> troppiSalvataggi() {
-        return errore(HttpStatus.TOO_MANY_REQUESTS, MESSAGGIO_TROPPI_SALVATAGGI,
+    ResponseEntity<ErroreApi> troppiSalvataggi() {
+        return ErroreApi.risposta(HttpStatus.TOO_MANY_REQUESTS, MESSAGGIO_TROPPI_SALVATAGGI,
                 Map.of(IndirizzoSede.CAMPO, MESSAGGIO_TROPPI_SALVATAGGI));
     }
 
     @ExceptionHandler(TroppiCaricamentiException.class)
-    ResponseEntity<Errore> troppiCaricamenti() {
-        return errore(HttpStatus.TOO_MANY_REQUESTS, MESSAGGIO_TROPPI_CARICAMENTI,
+    ResponseEntity<ErroreApi> troppiCaricamenti() {
+        return ErroreApi.risposta(HttpStatus.TOO_MANY_REQUESTS, MESSAGGIO_TROPPI_CARICAMENTI,
                 Map.of(FotoProfiloOpt.CAMPO, MESSAGGIO_TROPPI_CARICAMENTI));
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
-    ResponseEntity<Errore> troppoGrande() {
+    ResponseEntity<ErroreApi> troppoGrande() {
         String messaggio = "L'immagine supera i 2 MB";
-        return errore(HttpStatus.CONTENT_TOO_LARGE, messaggio, Map.of(FotoProfiloOpt.CAMPO, messaggio));
+        return ErroreApi.risposta(HttpStatus.CONTENT_TOO_LARGE, messaggio, Map.of(FotoProfiloOpt.CAMPO, messaggio));
     }
 
     @ExceptionHandler(MultipartException.class)
-    ResponseEntity<Errore> multipartNonValido() {
+    ResponseEntity<ErroreApi> multipartNonValido() {
         String messaggio = "Impossibile leggere l'immagine caricata";
-        return errore(HttpStatus.BAD_REQUEST, messaggio, Map.of(FotoProfiloOpt.CAMPO, messaggio));
-    }
-
-    private static ResponseEntity<Errore> errore(HttpStatus stato, String messaggio, Map<String, String> campi) {
-        return ResponseEntity.status(stato).body(new Errore(stato.name(), messaggio, campi));
+        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, messaggio, Map.of(FotoProfiloOpt.CAMPO, messaggio));
     }
 }
