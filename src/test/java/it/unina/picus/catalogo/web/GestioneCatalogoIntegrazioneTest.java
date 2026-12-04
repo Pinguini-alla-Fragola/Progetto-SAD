@@ -516,7 +516,6 @@ class GestioneCatalogoIntegrazioneTest {
                     Arguments.of("campo non previsto",
                             "{\"codice\":\"T01\",\"nome\":\"Nome\",\"descrizione\":\"Descrizione\",\"attiva\":false}",
                             "misura"),
-                    Arguments.of("corpo null", "null", "misura"),
                     Arguments.of("corpo vuoto", "{}", "codice"));
         }
 
@@ -530,6 +529,20 @@ class GestioneCatalogoIntegrazioneTest {
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.codice").value("BAD_REQUEST"))
                     .andExpect(jsonPath("$.campi." + campo).exists());
+
+            assertThat(catalogo()).isEqualTo(prima);
+        }
+
+        @Test
+        @DisplayName("Un corpo null è illeggibile come in ogni API: 400 senza campi e non salva nulla")
+        void creazioneConCorpoNull() throws Exception {
+            List<String> prima = catalogo();
+
+            crea(banco, "BANCO", "null")
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.codice").value("BAD_REQUEST"))
+                    .andExpect(jsonPath("$.messaggio").value("Formato dei dati non valido"))
+                    .andExpect(jsonPath("$.campi").isEmpty());
 
             assertThat(catalogo()).isEqualTo(prima);
         }

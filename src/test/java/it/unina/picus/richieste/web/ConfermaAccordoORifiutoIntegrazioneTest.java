@@ -232,16 +232,31 @@ class ConfermaAccordoORifiutoIntegrazioneTest {
                 Arguments.of("con data illeggibile", con(inPresenza(), "dataOra", "domani mattina"), "dataOra"),
                 Arguments.of("senza luogo", senza(inPresenza(), "luogo"), "luogo"),
                 Arguments.of("con luogo vuoto", con(inPresenza(), "luogo", "   "), "luogo"),
-                Arguments.of("con luogo non testuale", con(inPresenza(), "luogo", 42), "luogo"),
                 Arguments.of("senza nome del referente", senza(inPresenza(), "nomeReferente"), "nomeReferente"),
                 Arguments.of("senza cognome del referente", senza(inPresenza(), "cognomeReferente"), "cognomeReferente"),
                 Arguments.of("senza telefono", senza(inPresenza(), "telefonoReferente"), "telefonoReferente"),
                 Arguments.of("con telefono non valido", con(inPresenza(), "telefonoReferente", "chiamami"), "telefonoReferente"),
                 Arguments.of("con un link, non previsto in presenza", con(inPresenza(), "link", LINK), "link"),
                 Arguments.of("senza modalità", senza(inPresenza(), "modalita"), "modalita"),
-                Arguments.of("con modalità sconosciuta", con(inPresenza(), "modalita", "TELEPATIA"), "modalita"),
-                Arguments.of("con un campo estraneo", con(inPresenza(), "note", "testo libero"), "accordo"),
                 Arguments.of("a distanza su un'assegnazione locale", aDistanza(), "modalita"));
+    }
+
+    static Stream<Arguments> accordiInPresenzaDiFormatoErrato() {
+        return Stream.of(
+                Arguments.of("con luogo non testuale", con(inPresenza(), "luogo", 42), "luogo"),
+                Arguments.of("con modalità sconosciuta", con(inPresenza(), "modalita", "TELEPATIA"), "modalita"),
+                Arguments.of("con un campo estraneo", con(inPresenza(), "note", "testo libero"), "accordo"));
+    }
+
+    @ParameterizedTest(name = "AC3 - accordo {0}: 400 di formato su «{2}», resta In programmazione senza scritture")
+    @MethodSource("accordiInPresenzaDiFormatoErrato")
+    void ac3_formatoErratoPerUnAccordoInPresenza(String caso, Map<String, Object> corpo, String campo)
+            throws Exception {
+        UUID richiestaId = richiestaInProgrammazione(erogatrice);
+
+        assertFormatoNonValido(conferma(richiestaId, json(corpo)), campo);
+
+        assertInProgrammazioneSenzaAccordo(richiestaId, erogatrice);
     }
 
     @ParameterizedTest(name = "AC3 - assegnazione locale, accordo {0}: 400 su «{2}», resta In programmazione senza scritture")
@@ -459,7 +474,7 @@ class ConfermaAccordoORifiutoIntegrazioneTest {
     void ac5_rifiutoConCampiRespinto() throws Exception {
         UUID richiestaId = richiestaInProgrammazione(erogatrice);
 
-        assertDatiDaCompletare(rifiuta(richiestaId, json(Map.of("motivazione", "Nessuna soluzione"))), "comando");
+        assertFormatoNonValido(rifiuta(richiestaId, json(Map.of("motivazione", "Nessuna soluzione"))), "comando");
 
         assertInProgrammazioneSenzaAccordo(richiestaId, erogatrice);
     }
@@ -1038,6 +1053,15 @@ class ConfermaAccordoORifiutoIntegrazioneTest {
                 .andExpect(jsonPath("$.codice").value("BAD_REQUEST"))
                 .andExpect(jsonPath("$.messaggio").value(DATI_DA_CONTROLLARE))
                 .andExpect(jsonPath("$.campi", hasKey(campo)))
+                .andExpect(jsonPath("$.campi." + campo).isNotEmpty());
+    }
+
+    /** Un valore del tipo sbagliato o un campo non previsto: 400 di formato sul solo campo da correggere. */
+    private static void assertFormatoNonValido(ResultActions risposta, String campo) throws Exception {
+        risposta.andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.codice").value("BAD_REQUEST"))
+                .andExpect(jsonPath("$.messaggio").value(FORMATO_NON_VALIDO))
+                .andExpect(jsonPath("$.campi.length()").value(1))
                 .andExpect(jsonPath("$.campi." + campo).isNotEmpty());
     }
 

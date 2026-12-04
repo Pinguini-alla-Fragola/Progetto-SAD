@@ -376,7 +376,7 @@ class RecuperoPasswordPostgresTest extends IntegrazionePostgresBase {
     }
 
     @Test
-    @DisplayName("Token che non è un testo: 400 per formato non valido")
+    @DisplayName("Token che non è un testo: 400 per formato non valido sul campo token")
     void tokenDiTipoSbagliato() throws Exception {
         MvcResult esito = mvc.perform(post("/api/auth/recupera/conferma").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -384,7 +384,9 @@ class RecuperoPasswordPostgresTest extends IntegrazionePostgresBase {
                 .andReturn();
 
         assertEquals(400, esito.getResponse().getStatus());
-        assertEquals(RecuperoPasswordController.MESSAGGIO_FORMATO_NON_VALIDO, messaggio(esito));
+        assertEquals("Formato dei dati non valido", messaggio(esito));
+        String corpo = esito.getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertEquals(RecuperoPasswordController.MESSAGGIO_TOKEN, JsonPath.read(corpo, "$.campi.token"));
     }
 
     // un solo link valido per volta
