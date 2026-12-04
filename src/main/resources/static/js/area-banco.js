@@ -35,9 +35,10 @@ function apriCoda(stato) {
 }
 
 async function mostraRichieste() {
-    const coda = await api('/banco/richieste/coda');
+    // Una sola pagina, le richieste in attesa da più tempo, con i conteggi per stato di tutta la coda.
+    const { elementi: prime, perStato = {} } = await api('/banco/richieste/coda?ordine=meno-recenti&dimensione=' + MASSIMO_VOCI);
     byId('pan-stati').replaceChildren(...TAPPE.map(([stato, nome, azione]) => {
-        const numero = coda.filter(({ richiesta }) => richiesta.stato === stato).length;
+        const numero = Number(perStato[stato] ?? 0);
         const voce = el('button', null, 'pan-stato');
         voce.type = 'button';
         voce.dataset.stato = stato;
@@ -46,7 +47,6 @@ async function mostraRichieste() {
         voce.addEventListener('click', () => apriCoda(stato));
         return voce;
     }));
-    const prime = [...coda].sort((a, b) => Date.parse(a.richiesta.inviataIl) - Date.parse(b.richiesta.inviataIl)).slice(0, MASSIMO_VOCI);
     const nomi = new Map(TAPPE);
     byId('pan-lista').replaceChildren(...prime.map(({ richiesta, optRichiedente, comune }) => {
         const voce = el('li');

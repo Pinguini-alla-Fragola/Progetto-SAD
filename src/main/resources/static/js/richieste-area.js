@@ -1,6 +1,7 @@
 import { formattaDataOra } from './formato-data.js';
 import { api } from './area-client.js';
 import { renderList, listRow } from './list-view.js';
+import { ElencoPaginato } from './elenco-paginato.js';
 import { confermaPresaInCarico } from './conferma.js';
 import { aggiornaRifiuto } from './accordo.js';
 import { avviaMappaErogatori, normalizzaChiaveComune } from './mappa-erogatori.js';
@@ -107,33 +108,58 @@ function mostraErroreLista(box, causa, riprova) {
     if (causa.stato === 401) box.append(link('Accedi di nuovo', '/login'));
 }
 
+const STATI_CODA = ['CREATA', 'PRESA_IN_CARICO', 'IN_PROGRAMMAZIONE'];
+const STATI_RICHIESTA = [...STATI_CODA, 'CONFERMATA', 'RIFIUTATA', 'ANNULLATA'];
+const elenchiRichieste = new WeakMap();
+
+/**
+ * Elenco delle richieste chiesto al server una pagina alla volta: ricerca, stato e ordine valgono su tutta la coda
+ * del Banco o su tutte le richieste della OPT. Una nuova chiamata ricarica la pagina mostrata con gli stessi filtri.
+ */
 export async function caricaRichieste(area) {
-    const id = area === 'banco' ? 'coda' : 'richieste-mie';
-    return caricaLista(id, async () => {
-        const dati = await api(area === 'banco' ? '/banco/richieste/coda' : '/api/richieste/mie');
-        const richieste = area === 'banco' ? dati.map(r => ({ ...r.richiesta, optRichiedente: r.optRichiedente, comune: r.comune })) : dati;
-        return richieste.map(r => {
-            const azioni = [];
-            if (area === 'banco') {
-                if (r.stato === 'CREATA') azioni.unshift(pulsante('Prendi in carico', async () => {
-                    await api('/api/richieste/' + r.id + '/presa-in-carico', { method: 'POST' });
-                    await caricaRichieste(area);
-                    document.getElementById('area-esito').textContent = 'Richiesta presa in carico.';
-                }, document.getElementById('area-esito'), () => confermaPresaInCarico(r.nomeMisura, r.optRichiedente)));
-            }
-            return rigaRichiesta(r, azioni, area === 'banco', linkRichiesta(r.id, area === 'banco' ? 'coda' : 'mie'));
+    const banco = area === 'banco';
+    const box = document.getElementById(banco ? 'coda' : 'richieste-mie');
+    if (!box) return;
+    let elenco = elenchiRichieste.get(box);
+    if (!elenco) {
+        const utente = document.body?.dataset?.utente;
+        elenco = new ElencoPaginato(box, {
+            leggi: async parametri => {
+                const dati = await api((banco ? '/banco/richieste/coda?' : '/api/richieste/mie?') + parametri);
+                const richieste = banco
+                    ? dati.elementi.map(r => ({ ...r.richiesta, optRichiedente: r.optRichiedente, comune: r.comune }))
+                    : dati.elementi;
+                return { ...dati, righe: richieste.map(r => rigaElenco(r, area)) };
+            },
+            cercaEtichetta: banco ? 'Cerca misura o OPT' : 'Cerca una richiesta',
+            segnaposto: banco ? 'Misura, organizzazione o comune' : 'Misura',
+            filtri: [{ chiave: 'stato', etichetta: 'Stato',
+                voci: (banco ? STATI_CODA : STATI_RICHIESTA).map(stato => [stato, etichetta(stato)]) }],
+            ordine: {
+                iniziale: banco ? 'meno-recenti' : 'recenti',
+                voci: [['meno-recenti', 'Ordine di arrivo'], ['recenti', 'Più recenti']]
+            },
+            colonne: banco ? ['Misura', 'OPT richiedente', 'Stato', 'Invio', 'Azioni'] : ['Misura', 'Stato', 'Invio'],
+            nomi: ['richiesta', 'richieste'],
+            vuoto: banco ? 'La coda è vuota. Le nuove richieste delle OPT compariranno qui.'
+                : 'Non hai ancora inviato richieste. Seleziona «Nuova richiesta» per iniziare.',
+            chiaveStato: utente ? 'picus.lista.' + utente + '.' + box.id : null
         });
-    }, area === 'banco' ? 'La coda è vuota. Le nuove richieste delle OPT compariranno qui.'
-        : 'Non hai ancora inviato richieste. Seleziona «Nuova richiesta» per iniziare.', ['stato'], {
-            searchLabel: area === 'banco' ? 'Cerca misura o OPT' : 'Cerca una richiesta',
-            placeholder: area === 'banco' ? 'Misura, organizzazione o comune' : 'Misura o stato',
-            columns: area === 'banco' ? ['Misura', 'OPT richiedente', 'Stato', 'Invio', 'Azioni'] : ['Misura', 'Stato', 'Invio'],
-            sort: {
-                initial: area === 'banco' ? 'meno-recenti' : 'recenti',
-                options: [{ value: 'meno-recenti', label: 'Ordine di arrivo' }, { value: 'recenti', label: 'Più recenti' }],
-                compare: (a, b, ordine) => (new Date(a.inviataIl) - new Date(b.inviataIl)) * (ordine === 'recenti' ? -1 : 1)
-            }
-        });
+        elenchiRichieste.set(box, elenco);
+    }
+    return elenco.carica();
+}
+
+function rigaElenco(r, area) {
+    const azioni = [];
+    if (area === 'banco' && r.stato === 'CREATA') {
+        azioni.push(pulsante('Prendi in carico', async () => {
+            await api('/api/richieste/' + r.id + '/presa-in-carico', { method: 'POST' });
+            await caricaRichieste(area);
+            document.getElementById('area-esito').textContent = 'Richiesta presa in carico.';
+        }, document.getElementById('area-esito'), () => confermaPresaInCarico(r.nomeMisura, r.optRichiedente)));
+    }
+    return rigaRichiesta(r, azioni, area === 'banco', linkRichiesta(r.id, area === 'banco' ? 'coda' : 'mie'));
 }
 
 function rigaRichiesta(r, azioni, banco, href) {

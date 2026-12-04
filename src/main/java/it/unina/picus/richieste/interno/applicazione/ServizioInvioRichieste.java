@@ -8,11 +8,18 @@ import it.unina.picus.richieste.api.InvioRichiesteApi;
 import it.unina.picus.richieste.api.RichiesteApi.DatiInvio;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
+import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
+import it.unina.picus.richieste.interno.dominio.FiltroRichieste;
+import it.unina.picus.richieste.interno.dominio.FiltroRichieste.Corrispondenze;
 import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta;
 import it.unina.picus.richieste.interno.dominio.RichiestaDiMisura;
 import it.unina.picus.richieste.interno.dominio.RichiestaRepository;
 import it.unina.picus.richieste.interno.dominio.ValidazioneInvio;
+import it.unina.picus.shared.Pagina;
+import it.unina.picus.shared.Paginazione;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.NomiAccountApi;
+import it.unina.picus.utenze.api.RuoloUtente;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.annotation.Isolation;
@@ -23,6 +30,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import it.unina.picus.richieste.api.ConflittoRichiestaException;
 import it.unina.picus.richieste.api.RisorsaRichiesteNonTrovataException;
 import java.util.UUID;
@@ -38,6 +46,7 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
     private final RichiestaRepository repository;
     private final ConsultazioneCatalogoApi catalogo;
     private final SelezioneMisureApi selezioneMisure;
+    private final NomiAccountApi nomiAccount;
     private final ProiezioniRichiesta proiezioni;
     private final Clock clock;
 
@@ -47,16 +56,19 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
      * @param repository persistenza delle richieste
      * @param catalogo consultazione storica e attiva di misure e comuni
      * @param selezioneMisure verifica transazionale sotto lock condiviso della misura selezionata
+     * @param nomiAccount ricerca delle OPT per nome nella coda del Banco
      * @param clock sorgente dell'istante di invio
      */
     public ServizioInvioRichieste(
             RichiestaRepository repository,
             ConsultazioneCatalogoApi catalogo,
             SelezioneMisureApi selezioneMisure,
+            NomiAccountApi nomiAccount,
             Clock clock) {
         this.repository = repository;
         this.catalogo = catalogo;
         this.selezioneMisure = selezioneMisure;
+        this.nomiAccount = nomiAccount;
         this.proiezioni = new ProiezioniRichiesta(catalogo);
         this.clock = clock;
     }
@@ -133,21 +145,51 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
     }
 
     @Override
-    public List<RichiestaSintesi> elencoRichiesteOpt(IdentitaAutenticata attore) {
+    public Pagina<RichiestaSintesi> elencoRichiesteOpt(IdentitaAutenticata attore, RicercaRichieste ricerca) {
         RegoleAccessoRichiesta.verificaOpt(attore);
-        return proiezioni.sintesi(repository.cercaPerTitolare(attore.accountId()));
+        FiltroRichieste filtro = filtro(ricerca, false);
+        if (filtro.senzaRisultati()) {
+            return Pagina.vuota(ricerca.pagina());
+        }
+        UUID titolare = attore.accountId();
+        return Pagina.letta(repository.cercaPerTitolare(titolare, filtro, ricerca.pagina()), ricerca.pagina(),
+                () -> repository.contaPerTitolare(titolare, filtro)).mapElenco(proiezioni::sintesi);
     }
 
     @Override
-    public List<RichiestaSintesi> codaBanco(IdentitaAutenticata attore) {
+    public Pagina<RichiestaSintesi> codaBanco(IdentitaAutenticata attore, RicercaRichieste ricerca) {
         RegoleAccessoRichiesta.verificaBanco(attore);
-        return proiezioni.sintesi(repository.codaBanco());
+        return letturaCoda(ricerca).mapElenco(proiezioni::sintesi);
     }
 
     @Override
-    public List<VoceCodaBanco> codaBancoConRiferimenti(IdentitaAutenticata attore) {
+    public CodaBanco codaBancoConRiferimenti(IdentitaAutenticata attore, RicercaRichieste ricerca) {
         RegoleAccessoRichiesta.verificaBanco(attore);
-        return proiezioni.vociCoda(repository.codaBanco());
+        return new CodaBanco(letturaCoda(ricerca).mapElenco(proiezioni::vociCoda), repository.contaCodaPerStato());
+    }
+
+    private Pagina<RichiestaDiMisura> letturaCoda(RicercaRichieste ricerca) {
+        FiltroRichieste filtro = filtro(ricerca, true);
+        if (filtro.senzaRisultati()) {
+            return Pagina.vuota(ricerca.pagina());
+        }
+        return Pagina.letta(repository.codaBanco(filtro, ricerca.pagina()), ricerca.pagina(),
+                () -> repository.contaCodaBanco(filtro));
+    }
+
+    /**
+     * Traduce il testo cercato negli identificativi che le tabelle delle richieste conoscono: misure per tutti gli
+     * elenchi, OPT e comuni solo per la coda del Banco, che li mostra.
+     */
+    private FiltroRichieste filtro(RicercaRichieste ricerca, boolean coda) {
+        Corrispondenze corrispondenze = null;
+        if (!ricerca.testo().isEmpty()) {
+            String testo = ricerca.testo();
+            corrispondenze = new Corrispondenze(catalogo.cercaMisurePerNome(testo),
+                    coda ? nomiAccount.cercaPerNome(testo, RuoloUtente.OPT) : Set.of(),
+                    coda ? catalogo.cercaComuniPerNome(testo) : Set.of());
+        }
+        return new FiltroRichieste(ricerca.stato(), corrispondenze, ricerca.piuRecentiPrima());
     }
 
     @Override

@@ -1,15 +1,21 @@
 package it.unina.picus.richieste.interno.persistenza;
 
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
+import it.unina.picus.richieste.interno.dominio.FiltroRichieste;
 import it.unina.picus.richieste.interno.dominio.RichiestaDiMisura;
 import it.unina.picus.richieste.interno.dominio.RichiestaRepository;
 import it.unina.picus.richieste.interno.dominio.StatiPratica;
 import it.unina.picus.richieste.interno.dominio.StatoPratica;
 import it.unina.picus.shared.LetturaConLock;
+import it.unina.picus.shared.Paginazione;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
+import jakarta.persistence.TypedQuery;
 import org.springframework.stereotype.Repository;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Collection;
 import java.util.Set;
@@ -148,20 +154,100 @@ public class RichiestaRepositoryJpa implements RichiestaRepository {
     }
 
     @Override
-    public List<RichiestaDiMisura> cercaPerTitolare(UUID titolareId) {
-        return entityManager.createQuery("""
-                select r from RichiestaJpa r where r.titolareId = :titolare order by r.inviataIl, r.id
-                """, RichiestaJpa.class)
-                .setParameter("titolare", titolareId)
-                .getResultList().stream().map(RichiestaJpa::aDominio).toList();
+    public List<RichiestaDiMisura> cercaPerTitolare(UUID titolareId, FiltroRichieste filtro, Paginazione pagina) {
+        return leggi(Condizioni.perTitolare(titolareId, filtro), filtro, pagina);
     }
 
     @Override
-    public List<RichiestaDiMisura> codaBanco() {
-        return entityManager.createQuery("""
-                select r from RichiestaJpa r where r.stato in :stati order by r.inviataIl, r.id
-                """, RichiestaJpa.class)
+    public long contaPerTitolare(UUID titolareId, FiltroRichieste filtro) {
+        return conta(Condizioni.perTitolare(titolareId, filtro));
+    }
+
+    @Override
+    public List<RichiestaDiMisura> codaBanco(FiltroRichieste filtro, Paginazione pagina) {
+        return leggi(Condizioni.codaBanco(filtro), filtro, pagina);
+    }
+
+    @Override
+    public long contaCodaBanco(FiltroRichieste filtro) {
+        return conta(Condizioni.codaBanco(filtro));
+    }
+
+    @Override
+    public Map<StatoRichiesta, Long> contaCodaPerStato() {
+        Map<StatoRichiesta, Long> conteggi = new EnumMap<>(StatoRichiesta.class);
+        CODA_BANCO.forEach(stato -> conteggi.put(stato, 0L));
+        entityManager.createQuery("""
+                select r.stato, count(r) from RichiestaJpa r where r.stato in :stati group by r.stato
+                """, Object[].class)
                 .setParameter("stati", CODA_BANCO)
+                .getResultList()
+                .forEach(riga -> conteggi.put((StatoRichiesta) riga[0], (Long) riga[1]));
+        return Collections.unmodifiableMap(conteggi);
+    }
+
+    /** Una pagina in ordine di invio, con l'identificativo come spareggio: l'ordine è lo stesso a ogni lettura. */
+    private List<RichiestaDiMisura> leggi(Condizioni condizioni, FiltroRichieste filtro, Paginazione pagina) {
+        String verso = filtro.piuRecentiPrima() ? " desc" : "";
+        return condizioni.parametri(entityManager.createQuery("select r from RichiestaJpa r where " + condizioni.clausola()
+                        + " order by r.inviataIl" + verso + ", r.id" + verso, RichiestaJpa.class))
+                .setFirstResult(pagina.primo())
+                .setMaxResults(pagina.dimensione())
                 .getResultList().stream().map(RichiestaJpa::aDominio).toList();
+    }
+
+    private long conta(Condizioni condizioni) {
+        return condizioni.parametri(entityManager.createQuery(
+                "select count(r) from RichiestaJpa r where " + condizioni.clausola(), Long.class)).getSingleResult();
+    }
+
+    /**
+     * Condizioni di un elenco: il perimetro (titolare o coda) più stato e testo cercato. Il testo diventa un elenco di
+     * misure, OPT e comuni corrispondenti, quindi la ricerca usa gli stessi indici dell'elenco senza filtro.
+     */
+    private static final class Condizioni {
+        private final StringBuilder clausola;
+        private final Map<String, Object> valori = new HashMap<>();
+
+        private Condizioni(String perimetro, String nome, Object valore, FiltroRichieste filtro) {
+            clausola = new StringBuilder(perimetro);
+            valori.put(nome, valore);
+            if (filtro.stato() != null) {
+                clausola.append(" and r.stato = :stato");
+                valori.put("stato", filtro.stato());
+            }
+            var corrispondenze = filtro.corrispondenze();
+            if (corrispondenze != null) {
+                List<String> alternative = new ArrayList<>();
+                aggiungi(alternative, "r.misuraId in :misure", "misure", corrispondenze.misure());
+                aggiungi(alternative, "r.titolareId in :titolari", "titolari", corrispondenze.titolari());
+                aggiungi(alternative, "r.comuneCodice in :comuni", "comuni", corrispondenze.comuni());
+                clausola.append(alternative.isEmpty() ? " and 1 = 0" : " and (" + String.join(" or ", alternative) + ")");
+            }
+        }
+
+        static Condizioni perTitolare(UUID titolareId, FiltroRichieste filtro) {
+            return new Condizioni("r.titolareId = :titolare", "titolare", titolareId, filtro);
+        }
+
+        static Condizioni codaBanco(FiltroRichieste filtro) {
+            return new Condizioni("r.stato in :stati", "stati", CODA_BANCO, filtro);
+        }
+
+        String clausola() {
+            return clausola.toString();
+        }
+
+        <T> TypedQuery<T> parametri(TypedQuery<T> query) {
+            valori.forEach(query::setParameter);
+            return query;
+        }
+
+        private void aggiungi(List<String> alternative, String condizione, String nome, Set<?> ammessi) {
+            if (!ammessi.isEmpty()) {
+                alternative.add(condizione);
+                valori.put(nome, ammessi);
+            }
+        }
     }
 }
