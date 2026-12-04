@@ -78,7 +78,7 @@ public final class ScenarioAccessi {
     public static final Trimestre TRIMESTRE = new Trimestre(2026, 3);
     /** Accordo in presenza con referente sintetico. */
     public static final DettagliAccordo ACCORDO = new AccordoInPresenza(
-            Instant.parse("2026-12-01T09:30:00Z"), "Sede sintetica, Napoli", "Nome", "Referente", "0810000000");
+            Instant.parse("2030-06-15T07:30:00Z"), "Sede sintetica, Napoli", "Nome", "Referente", "0810000000");
 
     /**
      * Account di prova con l'identità restituita dal server.

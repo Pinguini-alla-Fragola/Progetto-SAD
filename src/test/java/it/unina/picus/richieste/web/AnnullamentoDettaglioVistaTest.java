@@ -256,8 +256,8 @@ class AnnullamentoDettaglioVistaTest {
 
             String pagina = pagina(opt(titolare), id);
 
-            assertThat(conta(pagina, "<script src=\"/js/dettaglio-richiesta.js\" type=\"module\"></script>"))
-                    .as("il modulo che aggancia il form è caricato una volta").isEqualTo(1);
+            assertThat(conta(pagina, "<script src=\"/js/pagina-richiesta.js\" type=\"module\"></script>"))
+                    .as("il modulo d'ingresso, che avvia il dettaglio e aggancia il form, è caricato una volta").isEqualTo(1);
             String main = unico(MAIN, pagina);
             assertThat(unico(APERTURA_MAIN, main)).contains("data-richiesta-id=\"" + id + "\"")
                     .contains("data-stato=\"" + partenza.stato + "\"");
