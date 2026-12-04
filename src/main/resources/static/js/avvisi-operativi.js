@@ -81,11 +81,13 @@ export function creaLetturaAvvisi(leggi = api, caricaComuni = leggi === api ? ca
         const avvisi = await leggiAvvisi();
         const unici = new Map();
         const ritiri = new Map();
+        const tardive = new Map();
         for (const avviso of avvisi) {
             if (avviso.tipo === 'RICHIESTA_DISPONIBILITA' && avviso.contattoId && !unici.has(avviso.contattoId)) {
                 unici.set(avviso.contattoId, avviso);
             }
             if (avviso.tipo === 'CONTATTO_RITIRATO' && avviso.contattoId) ritiri.set(avviso.contattoId, avviso);
+            if (avviso.tipo === 'RISPOSTA_TARDIVA' && avviso.contattoId) tardive.set(avviso.contattoId, avviso);
         }
         for (const id of contattiNoti.keys()) {
             if (!unici.has(id)) contattiNoti.delete(id);
@@ -100,8 +102,12 @@ export function creaLetturaAvvisi(leggi = api, caricaComuni = leggi === api ? ca
         ]);
         const contatti = Array.from(unici, ([id, avviso]) => {
             const precedente = contattiNoti.get(id);
-            // Il ritiro accompagna il contatto ritirato dal Banco o chiuso dall'annullamento della richiesta.
-            const conRitiro = voce => ritiri.has(id) ? { ...voce, ritiro: ritiri.get(id) } : voce;
+            // Il ritiro accompagna il contatto ritirato dal Banco o chiuso dall'annullamento della richiesta;
+            // la risposta tardiva, se c'è, ricorda che quella risposta è stata respinta.
+            const conRitiro = voce => {
+                const conAvviso = ritiri.has(id) ? { ...voce, ritiro: ritiri.get(id) } : voce;
+                return tardive.has(id) ? { ...conAvviso, tardiva: tardive.get(id) } : conAvviso;
+            };
             if (!daLeggere.includes(id)) return conRitiro({ avviso, dettaglio: precedente });
             if (letti.falliti.has(id)) {
                 return conRitiro(precedente ? { avviso, dettaglio: precedente, errore: 'temporaneo' } : { avviso, errore: 'temporaneo' });

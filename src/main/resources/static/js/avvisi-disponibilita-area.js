@@ -23,7 +23,7 @@ export function avviaAggiornamentoDisponibilita() {
     avviaPollingDisponibilita(caricaAvvisi);
 }
 
-function rigaDisponibilita({ avviso, dettaglio, errore, ritiro }, comuni) {
+function rigaDisponibilita({ avviso, dettaglio, errore, ritiro, tardiva }, comuni) {
     if (!dettaglio) {
         return riga('Contatto non disponibile',
             errore === 'temporaneo' ? 'Aggiorna i contatti per riprovare.' : 'Il dettaglio di questo contatto non è consultabile.', []);
@@ -46,6 +46,11 @@ function rigaDisponibilita({ avviso, dettaglio, errore, ritiro }, comuni) {
     if (esito === 'RITIRATO' && ritiro) {
         const nota = elemento('p', 'Ritirato il ', 'picus-meta');
         nota.append(oraAvviso(ritiro));
+        riepilogo.append(nota);
+    }
+    if (esito === 'RITIRATO' && tardiva) {
+        const nota = elemento('p', 'Risposta arrivata dopo il ritiro, non registrata: ', 'picus-meta');
+        nota.append(oraAvviso(tardiva));
         riepilogo.append(nota);
     }
     nodo.append(riepilogo);
