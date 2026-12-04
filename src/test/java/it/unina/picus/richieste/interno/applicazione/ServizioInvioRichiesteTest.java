@@ -2,6 +2,7 @@ package it.unina.picus.richieste.interno.applicazione;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -12,6 +13,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -258,9 +260,21 @@ class ServizioInvioRichiesteTest {
         void elencoOpt() {
             var propria = richiesta(opt.accountId(), null);
             when(repository.cercaPerTitolare(opt.accountId())).thenReturn(List.of(propria));
-            when(catalogo.cercaMisura(MISURA)).thenReturn(Optional.of(misura(true)));
+            when(catalogo.cercaMisure(List.of(MISURA))).thenReturn(Map.of(MISURA, misura(true)));
 
-            assertThat(servizio.elencoRichiesteOpt(opt)).extracting(s -> s.id()).containsExactly(propria.id());
+            assertThat(servizio.elencoRichiesteOpt(opt)).extracting(s -> s.id(), s -> s.nomeMisura())
+                    .containsExactly(tuple(propria.id(), NOME_MISURA));
+        }
+
+        @Test
+        @DisplayName("Una misura che il catalogo non risolve più marca la riga senza far fallire l'elenco")
+        void misuraNonRisolta() {
+            var orfana = richiesta(opt.accountId(), null);
+            when(repository.codaBanco()).thenReturn(List.of(orfana));
+            when(catalogo.cercaMisure(List.of(MISURA))).thenReturn(Map.of());
+
+            assertThat(servizio.codaBanco(banco)).extracting(s -> s.id(), s -> s.nomeMisura())
+                    .containsExactly(tuple(orfana.id(), ServizioInvioRichieste.MISURA_NON_DISPONIBILE));
         }
 
         @Test
