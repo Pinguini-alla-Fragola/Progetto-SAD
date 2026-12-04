@@ -23,6 +23,16 @@ public interface ArchivioAvvisi {
     void registraDisponibilita(UUID richiestaId, UUID contattoId, UUID destinatarioId, Instant istante);
 
     /**
+     * Registra l'avviso di ritiro del contatto, una sola volta per contatto.
+     *
+     * @param richiestaId pratica associata
+     * @param contattoId contatto ritirato
+     * @param destinatarioId erogatore del contatto
+     * @param istante istante di registrazione
+     */
+    void registraRitiro(UUID richiestaId, UUID contattoId, UUID destinatarioId, Instant istante);
+
+    /**
      * Registra l'avviso di annullamento per un destinatario, una sola volta per richiesta e destinatario.
      *
      * @param richiesta richiesta annullata con i riferimenti da mostrare nell'avviso

@@ -23,6 +23,7 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -637,7 +638,8 @@ class AnnullamentoRichiestaIntegrazioneTest {
         }
 
         @Test
-        @DisplayName("I candidati soltanto interpellati non sono avvisati; contatti e avvisi di disponibilità restano invariati")
+        @DisplayName("I candidati soltanto interpellati non ricevono l'avviso di annullamento; il contatto in attesa"
+                + " è ritirato con il suo avviso e il resto dello storico non cambia")
         void interpellatiNonAvvisatiEStoricoConservato() throws Exception {
             UUID id = richiesta(Partenza.PRESA_IN_CARICO, null);
             UUID primo = interpella(id, optErogatrice);
@@ -652,9 +654,9 @@ class AnnullamentoRichiestaIntegrazioneTest {
 
             assertThat(destinatariAvvisati(id)).containsExactlyInAnyOrder(banco, secondoBanco, titolare);
             assertNessunAvvisoVisibile(id, opt(optErogatrice), operatore(operatoreInterno));
-            assertThat(contatti(id)).isEqualTo(contattiPrima);
+            assertThat(contatti(id)).isEqualTo(conEsito(contattiPrima, secondo, "RITIRATO"));
             assertThat(avvisiDisponibilita(id)).isEqualTo(avvisiDisponibilitaPrima);
-            assertThat(dati.esitoContatto(secondo)).isEqualTo("IN_ATTESA");
+            assertThat(avvisiRitiro(id)).containsExactly(secondo + "|" + operatoreInterno);
             assertThat(senzaStatoEMotivo(riga(id))).isEqualTo(senzaStatoEMotivo(prima));
         }
 
@@ -745,17 +747,19 @@ class AnnullamentoRichiestaIntegrazioneTest {
         }
 
         @Test
-        @DisplayName("Un contatto ancora in attesa non può più ricevere risposta dopo l'annullamento")
+        @DisplayName("Il contatto ancora in attesa è ritirato dall'annullamento e non può più ricevere risposta")
         void contattoInAttesaNonRisponde() throws Exception {
             UUID id = richiesta(Partenza.PRESA_IN_CARICO, null);
             UUID inAttesa = interpella(id, operatoreEsterno);
 
             assertAnnullata(annulla(opt(titolare), id, conMotivo(MOTIVO)), id);
 
+            assertThat(dati.esitoContatto(inAttesa)).isEqualTo("RITIRATO");
             rispondi(operatore(operatoreEsterno), inAttesa, true)
                     .andExpect(status().isConflict())
                     .andExpect(jsonPath("$.codice").value("CONFLICT"));
-            assertThat(dati.esitoContatto(inAttesa)).isEqualTo("IN_ATTESA");
+            assertThat(dati.esitoContatto(inAttesa)).isEqualTo("RITIRATO");
+            assertThat(avvisiRitiro(id)).containsExactly(inAttesa + "|" + operatoreEsterno);
             assertThat(dati.stato(id)).isEqualTo("ANNULLATA");
             assertThat(dati.erogatoreAssegnato(id)).isNull();
         }
@@ -1089,6 +1093,26 @@ class AnnullamentoRichiestaIntegrazioneTest {
                 select * from comunicazioni_avvisi_operativi
                 where richiesta_id = ? and tipo = 'RICHIESTA_DISPONIBILITA' order by id
                 """, richiesta);
+    }
+
+    /** Avvisi di ritiro come {@code contatto|destinatario}. */
+    private List<String> avvisiRitiro(UUID richiesta) {
+        return jdbc.query("""
+                select contatto_id, destinatario_id from comunicazioni_avvisi_operativi
+                where richiesta_id = ? and tipo = 'CONTATTO_RITIRATO' order by registrato_il, id
+                """, (rs, n) -> rs.getObject(1) + "|" + rs.getObject(2), richiesta);
+    }
+
+    /** Le righe dei contatti con l'esito del contatto indicato sostituito. */
+    private static List<Map<String, Object>> conEsito(List<Map<String, Object>> righe, UUID contatto, String esito) {
+        return righe.stream().map(riga -> {
+            if (!contatto.equals(riga.get("id"))) {
+                return riga;
+            }
+            Map<String, Object> copia = new LinkedHashMap<>(riga);
+            copia.put("esito", esito);
+            return copia;
+        }).toList();
     }
 
     private List<Map<String, Object>> contatti(UUID richiesta) {

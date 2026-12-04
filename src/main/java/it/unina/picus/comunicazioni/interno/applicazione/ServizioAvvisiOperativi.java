@@ -32,13 +32,26 @@ class ServizioAvvisiOperativi implements AvvisiOperativiApi, AvvisiAnnullamentoA
     @Override
     @Transactional
     public void avvisaDisponibilita(UUID richiestaId, UUID contattoId, UUID destinatarioId) {
+        verificaRiferimenti(richiestaId, contattoId, destinatarioId);
+        archivio.registraDisponibilita(richiestaId, contattoId, destinatarioId, clock.instant());
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void avvisaRitiro(UUID richiestaId, UUID contattoId, UUID destinatarioId) {
+        verificaRiferimenti(richiestaId, contattoId, destinatarioId);
+        archivio.registraRitiro(richiestaId, contattoId, destinatarioId, clock.instant());
+    }
+
+    /** Un avviso legato a un contatto va al solo destinatario di quel contatto. */
+    private void verificaRiferimenti(UUID richiestaId, UUID contattoId, UUID destinatarioId) {
         if (richiestaId == null || contattoId == null || destinatarioId == null) {
             throw new IllegalArgumentException("Riferimenti dell'avviso obbligatori");
         }
         if (!destinatari.corrisponde(richiestaId, contattoId, destinatarioId)) {
             throw new IllegalArgumentException("Riferimenti dell'avviso non coerenti con il contatto");
         }
-        archivio.registraDisponibilita(richiestaId, contattoId, destinatarioId, clock.instant());
     }
 
     /** {@inheritDoc} */

@@ -208,6 +208,19 @@ class AnnullamentoDettaglioVistaTest {
                     .contains("La pratica è chiusa");
         }
 
+        @Test
+        @DisplayName("La pratica annullata mostra quando è stata annullata, letto dallo storico dei cambi di stato")
+        void istanteDellAnnullamento() throws Exception {
+            UUID id = richiesta(Partenza.CREATA, optErogatrice);
+            annulla(new Attore(banco, "BANCO"), id, null).andExpect(status().isOk());
+            Instant annullataIl = jdbc.queryForObject("""
+                    select avvenuta_il from richieste_transizioni where richiesta_id = ? and stato_a = 'ANNULLATA'
+                    """, Timestamp.class, id).toInstant();
+
+            assertThat(pagina(opt(titolare), id))
+                    .contains("<span>Annullata</span> il <time datetime=\"" + annullataIl + "\"");
+        }
+
         private static String etichetta(Partenza partenza) {
             return switch (partenza.stato) {
                 case "CREATA" -> "Creata";
