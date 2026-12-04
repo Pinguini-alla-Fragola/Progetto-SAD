@@ -34,7 +34,11 @@ né nell'header `Referer`. La pagina legge il token, lo toglie dalla barra degli
 indirizzi e lo verifica con `POST /api/auth/attiva/verifica` o
 `POST /api/auth/recupera/verifica`. Le richieste `GET /attiva` e
 `GET /recupera` non ricevono mai il token. Il link di attivazione vale 72 ore,
-quello di recupero 15 minuti; entrambi sono monouso.
+quello di recupero 15 minuti; entrambi sono monouso. Se la verifica non
+riesce per un errore di rete, del server o per il limite di richieste, la
+pagina tiene il token solo in memoria e offre "Riprova la verifica": non lo
+salva nel browser e non lo rimette nell'indirizzo. Lo scarta quando il server
+risponde che il link non è valido.
 
 I link spediti prima di questo cambio portano ancora il token nella query
 string (`?token=...`). La pagina li accetta finché non scadono, al più 72 ore

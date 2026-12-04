@@ -138,25 +138,52 @@ if (cambio) {
         document.getElementById(id).hidden = false;
     }
 
+    const riprova = document.getElementById('riprova-verifica');
+    const pulsanteRiprova = document.getElementById('pulsante-riprova-verifica');
+    // Token del link non ancora verificato: resta in memoria finché il server non lo dichiara non valido, così una
+    // verifica non riuscita si può ripetere senza riaprire l'email. Non va nel documento, nell'URL o nello storage.
+    let tokenDaVerificare = null;
+
     /**
      * Con un link, verifica il token prima di mostrare la scelta della password. Un link scaduto, già usato o
-     * inventato ha la stessa risposta; il limite di tentativi ha un avviso proprio.
+     * inventato ha la stessa risposta; il limite di tentativi ha un avviso proprio. Errori di rete, del server o
+     * del limite non dicono nulla sul link: si può riprovare la verifica.
      */
     async function verificaLink(token) {
+        esito.textContent = '';
+        document.getElementById('troppi-tentativi').hidden = true;
         try {
             const { valido } = await api(cambio.dataset.endpointVerifica, { method: 'POST', body: { token } });
             if (valido === true) {
+                riprova.hidden = true;
+                tokenDaVerificare = null;
                 tokenLink = token;
                 mostraCambioPassword();
-            } else {
+            } else if (valido === false) {
+                riprova.hidden = true;
+                tokenDaVerificare = null;
                 mostraAvviso('link-non-valido');
+            } else {
+                esito.textContent = 'Verifica del link non confermata. Riprova.';
+                riprova.hidden = false;
             }
         } catch (causa) {
             if (causa?.stato === 429) mostraAvviso('troppi-tentativi');
             else esito.textContent = messaggioErrore(causa);
+            riprova.hidden = false;
         }
     }
 
-    const token = leggiTokenDelLink();
-    if (token) await verificaLink(token);
+    pulsanteRiprova.addEventListener('click', async () => {
+        if (pulsanteRiprova.disabled || !tokenDaVerificare) return;
+        pulsanteRiprova.disabled = true;
+        try {
+            await verificaLink(tokenDaVerificare);
+        } finally {
+            pulsanteRiprova.disabled = false;
+        }
+    });
+
+    tokenDaVerificare = leggiTokenDelLink();
+    if (tokenDaVerificare) await verificaLink(tokenDaVerificare);
 }

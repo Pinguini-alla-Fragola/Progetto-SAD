@@ -39,14 +39,34 @@ if (form) {
         button.textContent = button.dataset.testoNuovoLink;
     }
 
-    /** Link valido: si sceglie la password. Link scaduto, già usato o inventato: si chiede un nuovo link. */
+    const riprova = document.getElementById('riprova-verifica');
+    const pulsanteRiprova = document.getElementById('pulsante-riprova-verifica');
+    // Token del link non ancora verificato: resta in memoria finché il server non lo dichiara non valido, così una
+    // verifica non riuscita si può ripetere senza riaprire l'email. Non va nel documento, nell'URL o nello storage.
+    let tokenDaVerificare = null;
+
+    /**
+     * Link valido: si sceglie la password. Link scaduto, già usato o inventato: si chiede un nuovo link. Errori di
+     * rete, del server o del limite non dicono nulla sul link: si può riprovare la verifica.
+     */
     async function verificaLink(token) {
+        esito.textContent = '';
+        document.getElementById('troppi-tentativi').hidden = true;
         try {
             const { valido } = await api('/api/auth/attiva/verifica', { method: 'POST', body: { token } });
-            if (valido !== true) {
+            if (valido === false) {
+                riprova.hidden = true;
+                tokenDaVerificare = null;
                 mostraAvviso('link-non-valido');
                 return;
             }
+            if (valido !== true) {
+                esito.textContent = 'Verifica del link non confermata. Riprova.';
+                riprova.hidden = false;
+                return;
+            }
+            riprova.hidden = true;
+            tokenDaVerificare = null;
             tokenLink = token;
             document.getElementById('descrizione-richiesta').hidden = true;
             mostraGruppo(document.getElementById('gruppo-password'), document.getElementById('gruppo-email'));
@@ -54,8 +74,19 @@ if (form) {
         } catch (causa) {
             if (causa?.stato === 429) mostraAvviso('troppi-tentativi');
             else esito.textContent = messaggioErrore(causa);
+            riprova.hidden = false;
         }
     }
+
+    pulsanteRiprova?.addEventListener('click', async () => {
+        if (pulsanteRiprova.disabled || !tokenDaVerificare) return;
+        pulsanteRiprova.disabled = true;
+        try {
+            await verificaLink(tokenDaVerificare);
+        } finally {
+            pulsanteRiprova.disabled = false;
+        }
+    });
 
     form.addEventListener('submit', async (event) => {
         event.preventDefault();
@@ -84,6 +115,6 @@ if (form) {
         }
     });
 
-    const token = form.hasAttribute('data-form-anteprima') ? null : leggiTokenDelLink();
-    if (token) await verificaLink(token);
+    tokenDaVerificare = form.hasAttribute('data-form-anteprima') ? null : leggiTokenDelLink();
+    if (tokenDaVerificare) await verificaLink(tokenDaVerificare);
 }

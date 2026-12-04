@@ -34,6 +34,12 @@
             Hai fatto troppi tentativi con i link di attivazione. Riprova tra qualche minuto,
             oppure <a href="/login">torna all’accesso</a>.
         </p>
+        <div id="riprova-verifica" th:if="${attivazione}" hidden>
+            <p class="page-description">
+                Non siamo riusciti a verificare il link. Riprova la verifica oppure riapri il link dall’email.
+            </p>
+            <button type="button" class="btn btn-secondary btn-block" id="pulsante-riprova-verifica">Riprova la verifica</button>
+        </div>
         <p class="page-description" th:if="${!attivazione}">
             Per continuare richiedi un nuovo link usando l’email associata all’account.
         </p>
