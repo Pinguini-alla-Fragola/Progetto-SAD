@@ -1,5 +1,6 @@
 package it.unina.picus.monitoraggio.interno.persistenza;
 
+import it.unina.picus.monitoraggio.interno.dominio.CodiceMonitoraggio;
 import it.unina.picus.monitoraggio.interno.dominio.LimitiCategorie;
 import it.unina.picus.monitoraggio.interno.dominio.StatoVersioneCategorie;
 import it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio;
@@ -37,7 +38,7 @@ public class VersioneCategorieJpa {
     @Column(nullable = false, length = 32)
     private String tracciato;
 
-    @Column(name = "codice_versione", nullable = false, length = 64)
+    @Column(name = "codice_versione", nullable = false, length = CodiceMonitoraggio.LUNGHEZZA_MASSIMA)
     private String codiceVersione;
 
     @Enumerated(EnumType.STRING)

@@ -17,7 +17,7 @@ public record VoceCategoriaVersione(
         int ordine) {
 
     public VoceCategoriaVersione {
-        if (!TracciatoSchedaOperatore.codiceCategoriaValido(codice)) {
+        if (!CodiceMonitoraggio.valido(codice)) {
             throw new IllegalArgumentException("Codice categoria non valido");
         }
         Objects.requireNonNull(descrizione, "descrizione");

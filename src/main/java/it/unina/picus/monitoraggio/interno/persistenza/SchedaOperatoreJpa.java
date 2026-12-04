@@ -5,6 +5,7 @@ import it.unina.picus.monitoraggio.api.MonitoraggioApi.SchedaOperatore;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.SchedaSintesi;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
 import it.unina.picus.monitoraggio.interno.dominio.ArchivioSchedeRendicontabili.VersioneInviata;
+import it.unina.picus.monitoraggio.interno.dominio.CodiceMonitoraggio;
 import it.unina.picus.monitoraggio.interno.dominio.LimitiScheda;
 import it.unina.picus.monitoraggio.interno.dominio.TracciatoSchedaOperatore;
 import jakarta.persistence.CollectionTable;
@@ -56,7 +57,7 @@ public class SchedaOperatoreJpa {
 
     @ElementCollection
     @CollectionTable(name = "monitoraggio_conteggi_scheda", joinColumns = @JoinColumn(name = "scheda_id"))
-    @MapKeyColumn(name = "categoria", length = 64)
+    @MapKeyColumn(name = "categoria", length = CodiceMonitoraggio.LUNGHEZZA_MASSIMA)
     @Column(name = "valore", nullable = false)
     private Map<String, Long> conteggi = new HashMap<>();
 

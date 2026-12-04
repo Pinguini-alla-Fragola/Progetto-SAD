@@ -36,7 +36,7 @@ public record VersioneCategorie(
     public VersioneCategorie {
         Objects.requireNonNull(id, "id");
         Objects.requireNonNull(tracciato, "tracciato");
-        if (!TracciatoSchedaOperatore.codiceCategoriaValido(codiceVersione)) {
+        if (!CodiceMonitoraggio.valido(codiceVersione)) {
             throw new IllegalArgumentException("Codice versione non valido");
         }
         Objects.requireNonNull(stato, "stato");

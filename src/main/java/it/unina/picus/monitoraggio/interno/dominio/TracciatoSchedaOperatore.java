@@ -7,7 +7,6 @@ import java.math.BigDecimal;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.regex.Pattern;
 
 /**
  * Tracciato provvisorio di primo invio TM-OP-01. La versione 0.1 ammette le categorie
@@ -26,7 +25,6 @@ public final class TracciatoSchedaOperatore {
             "Usa al massimo " + LimitiScheda.MAX_TESTO + " caratteri di testo";
     private static final String NUMERO_FUORI_LIMITE = "Usa un numero non negativo con al massimo "
             + LimitiScheda.CIFRE_INTERE + " cifre intere e " + LimitiScheda.CIFRE_DECIMALI + " decimali";
-    private static final Pattern CODICE_CATEGORIA = Pattern.compile("[A-Za-z0-9][A-Za-z0-9_.-]{0,63}");
     private static final List<Campo> CAMPI = List.of(
             new Campo("nome", "testo", false),
             new Campo("cognome", "testo", false),
@@ -54,7 +52,7 @@ public final class TracciatoSchedaOperatore {
      * @return {@code true} se rispetta il formato del tracciato
      */
     public static boolean codiceCategoriaValido(String codice) {
-        return codice != null && CODICE_CATEGORIA.matcher(codice).matches();
+        return CodiceMonitoraggio.valido(codice);
     }
 
     /**
@@ -79,7 +77,7 @@ public final class TracciatoSchedaOperatore {
             verificaDecimale("ore", dati.ore(), errori);
             verificaDecimale("costoOrarioLordo", dati.costoOrarioLordo(), errori);
             if (dati.conteggi().entrySet().stream().anyMatch(voce ->
-                    !CODICE_CATEGORIA.matcher(voce.getKey()).matches() || voce.getValue() < 0)) {
+                    !codiceCategoriaValido(voce.getKey()) || voce.getValue() < 0)) {
                 errori.put("conteggi", "Usa codici di categoria validi e interi non negativi");
             }
         }

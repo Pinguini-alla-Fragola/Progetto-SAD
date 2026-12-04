@@ -22,7 +22,7 @@ import it.unina.picus.monitoraggio.api.DatiConteggiNonValidiException;
 public final class BozzaCategorie {
 
     private static final String DATI_NON_VALIDI = "Dati della versione categorie non validi.";
-    /** Base e suffisso, con il separatore, restano entro i 64 caratteri della colonna {@code codice} (V26). */
+    /** Base e suffisso, con il separatore, restano entro {@link CodiceMonitoraggio#LUNGHEZZA_MASSIMA} caratteri. */
     private static final int LUNGHEZZA_BASE_CODICE = 48;
     private static final int LUNGHEZZA_SUFFISSO_CODICE = 12;
 
@@ -95,7 +95,7 @@ public final class BozzaCategorie {
     public static void verificaNuovaVersione(String codiceVersione, String descrizione,
             List<VoceCategoriaVersione> voci) {
         Map<String, String> errori = new LinkedHashMap<>();
-        if (!TracciatoSchedaOperatore.codiceCategoriaValido(codiceVersione)) {
+        if (!CodiceMonitoraggio.valido(codiceVersione)) {
             errori.put("codiceVersione", "Codice versione non valido.");
         }
         verificaDescrizioneEVoci(descrizione, voci, errori);
@@ -138,7 +138,7 @@ public final class BozzaCategorie {
             errori.put(prefisso, "Oggetto categoria obbligatorio.");
             return;
         }
-        if (presente(v.codice()) && !TracciatoSchedaOperatore.codiceCategoriaValido(v.codice())) {
+        if (presente(v.codice()) && !CodiceMonitoraggio.valido(v.codice())) {
             errori.put(prefisso + ".codice", "Codice categoria non valido.");
         }
         if (!LimitiCategorie.testoValido(v.descrizione(), LimitiCategorie.MAX_DESCRIZIONE)) {

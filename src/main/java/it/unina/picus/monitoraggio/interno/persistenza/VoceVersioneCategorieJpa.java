@@ -1,5 +1,6 @@
 package it.unina.picus.monitoraggio.interno.persistenza;
 
+import it.unina.picus.monitoraggio.interno.dominio.CodiceMonitoraggio;
 import it.unina.picus.monitoraggio.interno.dominio.LimitiCategorie;
 import it.unina.picus.monitoraggio.interno.dominio.VoceCategoriaVersione;
 import jakarta.persistence.Column;
@@ -61,7 +62,7 @@ public class VoceVersioneCategorieJpa {
         @Column(name = "versione_id", nullable = false)
         private UUID versioneId;
 
-        @Column(name = "codice", nullable = false, length = 64)
+        @Column(name = "codice", nullable = false, length = CodiceMonitoraggio.LUNGHEZZA_MASSIMA)
         private String codice;
 
         /** Costruttore riservato a JPA. */
