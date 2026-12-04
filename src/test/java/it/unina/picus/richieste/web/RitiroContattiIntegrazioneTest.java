@@ -108,7 +108,7 @@ class RitiroContattiIntegrazioneTest {
     }
 
     @Test
-    @DisplayName("la risposta arrivata dopo il ritiro riceve 409 e non cambia l'esito")
+    @DisplayName("la risposta arrivata dopo il ritiro riceve 409, non cambia l'esito e lascia un solo avviso di ritardo")
     void rispostaTardiva() throws Exception {
         UUID richiesta = presaInCarico();
         UUID contatto = contattoCreato(richiesta, operatore, STESSO_COMUNE);
@@ -116,12 +116,34 @@ class RitiroContattiIntegrazioneTest {
 
         risposta(operatore, OPERATORE, contatto, true).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.codice").value("CONFLICT"));
+        risposta(operatore, OPERATORE, contatto, false).andExpect(status().isConflict());
 
         assertThat(dati.esitoContatto(contatto)).isEqualTo("RITIRATO");
+        assertThat(avvisi(richiesta, "RISPOSTA_TARDIVA")).as("un solo avviso anche dopo il ritento")
+                .containsExactly(contatto + "|" + operatore);
+        mvc.perform(get("/api/avvisi").with(come(operatore, OPERATORE))).andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.tipo == 'RISPOSTA_TARDIVA')].contattoId").value(contatto.toString()));
         mvc.perform(get("/api/contatti-disponibilita/{id}", contatto).with(come(operatore, OPERATORE)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.contatto.esito").value("RITIRATO"))
                 .andExpect(jsonPath("$.rispondibile").value(false));
+    }
+
+    @Test
+    @DisplayName("dopo il ritiro e l'annullamento la risposta riceve 409 e l'avviso di ritardo")
+    void rispostaTardivaAPraticaChiusa() throws Exception {
+        UUID richiesta = presaInCarico();
+        UUID contatto = contattoCreato(richiesta, optLocale, STESSO_COMUNE);
+        ritira(banco, BANCO, richiesta, contatto).andExpect(status().isOk());
+        mvc.perform(post("/api/richieste/{id}/annullamento", richiesta).with(come(banco, BANCO)).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"motivo\":\"Motivo sintetico\"}"))
+                .andExpect(status().isOk());
+
+        risposta(optLocale, OPT, contatto, true).andExpect(status().isConflict());
+
+        assertThat(dati.stato(richiesta)).isEqualTo("ANNULLATA");
+        assertThat(dati.esitoContatto(contatto)).isEqualTo("RITIRATO");
+        assertThat(avvisi(richiesta, "RISPOSTA_TARDIVA")).containsExactly(contatto + "|" + optLocale);
     }
 
     @Test
@@ -223,10 +245,15 @@ class RitiroContattiIntegrazioneTest {
 
     /** Avvisi di ritiro come {@code contatto|destinatario}. */
     private List<String> avvisiRitiro(UUID richiesta) {
+        return avvisi(richiesta, "CONTATTO_RITIRATO");
+    }
+
+    /** Avvisi di un tipo come {@code contatto|destinatario}. */
+    private List<String> avvisi(UUID richiesta, String tipo) {
         return jdbc.query("""
                 select contatto_id, destinatario_id from comunicazioni_avvisi_operativi
-                where richiesta_id = ? and tipo = 'CONTATTO_RITIRATO' order by registrato_il, id
-                """, (rs, n) -> rs.getObject(1) + "|" + rs.getObject(2), richiesta);
+                where richiesta_id = ? and tipo = ? order by registrato_il, id
+                """, (rs, n) -> rs.getObject(1) + "|" + rs.getObject(2), richiesta, tipo);
     }
 
     private static RequestPostProcessor come(UUID account, String ruolo) {
