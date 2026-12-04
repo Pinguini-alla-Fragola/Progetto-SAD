@@ -1,5 +1,6 @@
 package it.unina.picus.monitoraggio.interno.persistenza;
 
+import it.unina.picus.monitoraggio.interno.dominio.LimitiCategorie;
 import it.unina.picus.monitoraggio.interno.dominio.VoceCategoriaVersione;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
@@ -28,10 +29,10 @@ public class VoceVersioneCategorieJpa {
     @JoinColumn(name = "versione_id", nullable = false)
     private VersioneCategorieJpa versione;
 
-    @Column(nullable = false, length = 255)
+    @Column(nullable = false, length = LimitiCategorie.MAX_DESCRIZIONE)
     private String descrizione;
 
-    @Column(nullable = false, length = 1000)
+    @Column(nullable = false, length = LimitiCategorie.MAX_DEFINIZIONE)
     private String definizione;
 
     @Column(nullable = false)

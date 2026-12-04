@@ -5,6 +5,7 @@ import it.unina.picus.monitoraggio.api.MonitoraggioApi.SchedaOperatore;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.SchedaSintesi;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
 import it.unina.picus.monitoraggio.interno.dominio.ArchivioSchedeRendicontabili.VersioneInviata;
+import it.unina.picus.monitoraggio.interno.dominio.LimitiScheda;
 import it.unina.picus.monitoraggio.interno.dominio.TracciatoSchedaOperatore;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
@@ -45,11 +46,11 @@ public class SchedaOperatoreJpa {
     private String qualifica;
     private String tipologiaContratto;
     private String areaLivello;
-    @Column(precision = 19, scale = 6)
+    @Column(precision = LimitiScheda.PRECISIONE, scale = LimitiScheda.CIFRE_DECIMALI)
     private BigDecimal ore;
     // La colonna numerica ha scala fissa. Questi campi conservano la precisione dichiarata.
     private int scalaOre;
-    @Column(precision = 19, scale = 6)
+    @Column(precision = LimitiScheda.PRECISIONE, scale = LimitiScheda.CIFRE_DECIMALI)
     private BigDecimal costoOrarioLordo;
     private int scalaCostoOrarioLordo;
 

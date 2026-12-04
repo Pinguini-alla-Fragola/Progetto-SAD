@@ -22,7 +22,9 @@ import it.unina.picus.monitoraggio.api.DatiConteggiNonValidiException;
 public final class BozzaCategorie {
 
     private static final String DATI_NON_VALIDI = "Dati della versione categorie non validi.";
+    /** Base e suffisso, con il separatore, restano entro i 64 caratteri della colonna {@code codice} (V26). */
     private static final int LUNGHEZZA_BASE_CODICE = 48;
+    private static final int LUNGHEZZA_SUFFISSO_CODICE = 12;
 
     /**
      * Voce di categoria come la indica il Banco: i campi facoltativi assumono i valori predefiniti.
@@ -113,7 +115,8 @@ public final class BozzaCategorie {
     private static void verificaDescrizioneEVoci(String descrizione, List<VoceCategoriaVersione> voci,
             Map<String, String> errori) {
         if (!LimitiCategorie.testoValido(descrizione, LimitiCategorie.MAX_DESCRIZIONE)) {
-            errori.put("descrizione", "Descrizione della versione obbligatoria (max 255 caratteri).");
+            errori.put("descrizione",
+                    "Descrizione della versione obbligatoria (max " + LimitiCategorie.MAX_DESCRIZIONE + " caratteri).");
         }
         if (voci.isEmpty()) {
             errori.put("voci", "Inserisci almeno una categoria nel tracciato.");
@@ -139,10 +142,12 @@ public final class BozzaCategorie {
             errori.put(prefisso + ".codice", "Codice categoria non valido.");
         }
         if (!LimitiCategorie.testoValido(v.descrizione(), LimitiCategorie.MAX_DESCRIZIONE)) {
-            errori.put(prefisso + ".descrizione", "Descrizione della categoria obbligatoria (max 255 caratteri).");
+            errori.put(prefisso + ".descrizione", "Descrizione della categoria obbligatoria (max "
+                    + LimitiCategorie.MAX_DESCRIZIONE + " caratteri).");
         }
         if (definizioneIndicata(v.definizione()) && v.definizione().trim().length() > LimitiCategorie.MAX_DEFINIZIONE) {
-            errori.put(prefisso + ".definizione", "Definizione operativa troppo lunga (max 1000 caratteri).");
+            errori.put(prefisso + ".definizione",
+                    "Definizione operativa troppo lunga (max " + LimitiCategorie.MAX_DEFINIZIONE + " caratteri).");
         }
         if (v.ordine() != null && v.ordine() < 0) {
             errori.put(prefisso + ".ordine", "Ordine della categoria non negativo richiesto.");
@@ -165,7 +170,8 @@ public final class BozzaCategorie {
         String candidato;
         do {
             // Una categoria nuova non deve riusare per errore il codice di una voce storica.
-            candidato = base + "_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+            candidato = base + "_" + UUID.randomUUID().toString().replace("-", "")
+                    .substring(0, LUNGHEZZA_SUFFISSO_CODICE);
         } while (!codiciUsati.add(candidato));
         return candidato;
     }

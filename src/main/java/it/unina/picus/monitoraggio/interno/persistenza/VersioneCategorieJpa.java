@@ -1,5 +1,6 @@
 package it.unina.picus.monitoraggio.interno.persistenza;
 
+import it.unina.picus.monitoraggio.interno.dominio.LimitiCategorie;
 import it.unina.picus.monitoraggio.interno.dominio.StatoVersioneCategorie;
 import it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio;
 import it.unina.picus.monitoraggio.interno.dominio.VersioneCategorie;
@@ -43,7 +44,7 @@ public class VersioneCategorieJpa {
     @Column(nullable = false, length = 16)
     private StatoVersioneCategorie stato;
 
-    @Column(nullable = false, length = 255)
+    @Column(nullable = false, length = LimitiCategorie.MAX_DESCRIZIONE)
     private String descrizione;
 
     @Column(name = "creata_il", nullable = false)
