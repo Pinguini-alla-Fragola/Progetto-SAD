@@ -12,6 +12,8 @@ import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta;
 import it.unina.picus.richieste.interno.dominio.RichiestaDiMisura;
 import it.unina.picus.richieste.interno.dominio.RichiestaRepository;
 import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.annotation.Isolation;
@@ -32,7 +34,10 @@ import java.util.UUID;
 @Service
 @Transactional(readOnly = true)
 public class ServizioInvioRichieste implements InvioRichiesteApi {
+    private static final Logger LOG = LoggerFactory.getLogger(ServizioInvioRichieste.class);
     private static final String ERRORE_MISURA = "Seleziona una misura disponibile";
+    /** Etichetta della riga quando il catalogo non risolve più la misura: l'elenco resta consultabile. */
+    static final String MISURA_NON_DISPONIBILE = "Misura non disponibile";
 
     private final RichiestaRepository repository;
     private final ConsultazioneCatalogoApi catalogo;
@@ -125,7 +130,7 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
         if (!richiesta.stessoInvio(dati)) {
             throw new ConflittoRichiestaException("Il riferimento di invio è già associato a dati diversi");
         }
-        return sintesi(richiesta, new HashMap<>());
+        return sintesi(richiesta, nomeMisura(richiesta));
     }
 
     @Override
@@ -159,7 +164,7 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
         var richiesta = repository.cercaPerId(richiestaId)
                 .orElseThrow(() -> new RisorsaRichiesteNonTrovataException());
         RegoleAccessoRichiesta.verificaConsultazione(attore, richiesta.soggetti());
-        return dettaglio(attore, richiesta, new HashMap<>());
+        return dettaglio(attore, richiesta, nomeMisura(richiesta));
     }
 
     /** Limite di pratiche per consultazione in blocco, pari al massimo di avvisi mostrati insieme. */
@@ -208,10 +213,19 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
         return nomi;
     }
 
+    /** Nome della misura di una sola pratica, con una lettura come per il dettaglio. */
+    private Map<Long, String> nomeMisura(RichiestaDiMisura richiesta) {
+        return catalogo.cercaMisura(richiesta.misuraId())
+                .map(misura -> Map.of(richiesta.misuraId(), misura.dati().nome()))
+                .orElseGet(Map::of);
+    }
+
     private RichiestaSintesi sintesi(RichiestaDiMisura richiesta, Map<Long, String> nomiMisure) {
-        String nomeMisura = nomiMisure.computeIfAbsent(richiesta.misuraId(), id -> catalogo.cercaMisura(id)
-                .orElseThrow(() -> new IllegalStateException("Riferimento di catalogo non disponibile"))
-                .dati().nome());
+        String nomeMisura = nomiMisure.get(richiesta.misuraId());
+        if (nomeMisura == null) {
+            LOG.warn("Misura {} della richiesta {} non risolta dal catalogo", richiesta.misuraId(), richiesta.id());
+            nomeMisura = MISURA_NON_DISPONIBILE;
+        }
         return new RichiestaSintesi(richiesta.id(), richiesta.inviataIl(), richiesta.misuraId(),
                 nomeMisura, richiesta.stato());
     }
