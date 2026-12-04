@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Genera migrazione Flyway V27 e GeoJSON della Campania da fonti ufficiali ISTAT 2026."""
+"""Genera una migrazione Flyway del catalogo e il GeoJSON della Campania da fonti ufficiali ISTAT 2026."""
 
 from __future__ import annotations
 
@@ -467,7 +467,8 @@ def main() -> int:
     parser.add_argument(
         "--sql-out",
         type=Path,
-        default=radice / "src/main/resources/db/migration/V27__catalogo_comuni_campania.sql",
+        required=True,
+        help="File della migrazione da creare. Deve essere una nuova versione: lo script non sovrascrive file esistenti.",
     )
     parser.add_argument(
         "--geojson-out",
@@ -475,6 +476,11 @@ def main() -> int:
         default=radice / "src/main/resources/static/dati/comuni-campania-istat-2026.json",
     )
     argomenti = parser.parse_args()
+    if argomenti.sql_out.exists():
+        raise SystemExit(
+            f"{argomenti.sql_out} esiste già. Le migrazioni Flyway applicate sono immutabili: "
+            "indica il file di una nuova versione."
+        )
 
     dati_xlsx = scarica_o_leggi(URL_ELENCO_ISTAT, argomenti.cache_dir, "Elenco-comuni-italiani.xlsx")
     dati_zip = scarica_o_leggi(URL_CONFINI_ISTAT, argomenti.cache_dir, "Limiti01012026_g.zip")
