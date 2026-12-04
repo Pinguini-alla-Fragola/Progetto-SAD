@@ -14,10 +14,12 @@ class ConfigurazioneLimitatori {
     static final String RECUPERO_PASSWORD = "limitatoreRecuperoPassword";
     static final String USO_LINK_RECUPERO = "limitatoreUsoLinkRecupero";
     static final String USO_LINK_ATTIVAZIONE = "limitatoreUsoLinkAttivazione";
+    static final String REINVIO_ATTIVAZIONE = "limitatoreReinvioAttivazione";
     static final String FOTO_PROFILO = "limitatoreFotoProfilo";
 
     static final int RECUPERI_MAX_RICHIESTE = 3;
     static final Duration RECUPERI_FINESTRA = Duration.ofMinutes(5);
+    static final Duration REINVII_FINESTRA = Duration.ofMinutes(5);
     static final int MAX_INDIRIZZI_RICORDATI = 10_000;
     static final Duration USO_LINK_FINESTRA = Duration.ofMinutes(5);
     static final Duration FOTO_FINESTRA = Duration.ofMinutes(5);
@@ -47,6 +49,17 @@ class ConfigurazioneLimitatori {
     LimitatoreRichieste limitatoreUsoLinkAttivazione(Clock clock,
             @Value("${picus.utenze.attivazione.link.max-richieste:30}") int maxRichieste) {
         return new LimitatoreRichieste(clock, maxRichieste, USO_LINK_FINESTRA, MAX_INDIRIZZI_RICORDATI);
+    }
+
+    /**
+     * Nuovo link di attivazione chiesto senza sessione: al massimo {@code maxRichieste} ogni 5 minuti per email
+     * digitata, esista o no l'account. Ogni nuovo link sostituisce il precedente: senza limite chiunque conosca
+     * l'indirizzo potrebbe riempirne la casella o rendere inutilizzabile ogni link appena ricevuto.
+     */
+    @Bean(REINVIO_ATTIVAZIONE)
+    LimitatoreRichieste limitatoreReinvioAttivazione(Clock clock,
+            @Value("${picus.utenze.attivazione.reinvio.max-richieste:3}") int maxRichieste) {
+        return new LimitatoreRichieste(clock, maxRichieste, REINVII_FINESTRA, MAX_INDIRIZZI_RICORDATI);
     }
 
     /**
