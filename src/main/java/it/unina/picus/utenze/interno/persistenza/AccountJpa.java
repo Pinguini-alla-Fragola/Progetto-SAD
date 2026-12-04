@@ -1,5 +1,6 @@
 package it.unina.picus.utenze.interno.persistenza;
 
+import java.util.Locale;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -28,7 +29,7 @@ public class AccountJpa {
     }
 
     public AccountJpa(String email, String passwordHash, String nome, String ruolo, String stato) {
-        this.email = email;
+        this.email = chiaveEmail(email);
         this.passwordHash = passwordHash;
         this.nome = nome;
         this.ruolo = ruolo;
@@ -37,13 +38,22 @@ public class AccountJpa {
 
     public static AccountJpa inAttesaDiAttivazione(String email, String nome, RuoloUtente ruolo) {
         AccountJpa account = new AccountJpa();
-        account.email = Objects.requireNonNull(email, "email obbligatoria");
+        account.email = chiaveEmail(Objects.requireNonNull(email, "email obbligatoria"));
         account.nome = Objects.requireNonNull(nome, "nome obbligatorio");
         account.ruolo = Objects.requireNonNull(ruolo, "ruolo obbligatorio").name();
         account.stato = StatoUtenza.IN_ATTESA_DI_ATTIVAZIONE.name();
         account.passwordHash = null;
         return account;
     }
+
+    /**
+     * L'email si salva in minuscolo: identifica l'account senza distinguere le maiuscole, come l'indice unico
+     * {@code utenze_account_email_key} su {@code lower(email)}.
+     */
+    private static String chiaveEmail(String email) {
+        return email == null ? null : email.strip().toLowerCase(Locale.ROOT);
+    }
+
     public void revoca() {
         if (StatoUtenza.REVOCATO.name().equals(this.stato)) {
             throw new IllegalStateException("L'account è già stato revocato");
