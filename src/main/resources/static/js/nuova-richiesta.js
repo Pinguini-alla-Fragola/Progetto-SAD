@@ -7,8 +7,12 @@ const RIFERIMENTO_ALTERATO = 'Il riferimento di un invio precedente non è leggi
 /** Un invio da chiarire prima di procedere: il messaggio dice già che cosa fare. */
 class InvioDaVerificare extends Error {}
 
-const riferimentoValido = rif => rif !== null && typeof rif === 'object' && /^[0-9a-f-]{36}$/i.test(rif.chiave)
-    && /^[0-9a-f]{64}$/.test(rif.impronta) && typeof rif.attivo === 'boolean';
+// La forma che il server accetta in Idempotency-Key: UUID canonico 8-4-4-4-12, maiuscole o minuscole.
+const UUID_CANONICO = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const riferimentoValido = rif => rif !== null && typeof rif === 'object'
+    && typeof rif.chiave === 'string' && UUID_CANONICO.test(rif.chiave)
+    && typeof rif.impronta === 'string' && /^[0-9a-f]{64}$/.test(rif.impronta) && typeof rif.attivo === 'boolean';
 
 /**
  * Modulo della nuova richiesta. Un invio senza risposta si ripete con lo stesso riferimento, che resta nella memoria
