@@ -108,12 +108,21 @@ public class RichiestaRepositoryJpa implements RichiestaRepository {
     }
 
     @Override
-    public void aggiorna(RichiestaDiMisura richiesta) {
+    public boolean aggiorna(StatoRichiesta statoAtteso, RichiestaDiMisura richiesta) {
         var entita = entityManager.find(RichiestaJpa.class, richiesta.id());
         if (entita == null || !entityManager.getLockMode(entita).equals(LockModeType.PESSIMISTIC_WRITE)) {
             throw new IllegalStateException("Aggiornamento senza lock della richiesta");
         }
+        // Lo stato si rilegge dalla riga bloccata, non dall'entità: una transizione già salvata nella
+        // stessa transazione o calcolata da una lettura precedente al lock non passa.
+        var salvato = entityManager.createQuery(
+                "select r.stato from RichiestaJpa r where r.id = :id", StatoRichiesta.class)
+                .setParameter("id", richiesta.id()).getSingleResult();
+        if (salvato != statoAtteso) {
+            return false;
+        }
         entita.aggiorna(richiesta);
+        return true;
     }
 
     @Override

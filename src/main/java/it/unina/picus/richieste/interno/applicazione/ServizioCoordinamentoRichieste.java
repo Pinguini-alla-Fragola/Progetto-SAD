@@ -17,6 +17,7 @@ import it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo;
 import it.unina.picus.richieste.api.RichiesteApi.EsitoContatto;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
+import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.richieste.interno.dominio.ContattiRepository;
 import it.unina.picus.richieste.interno.dominio.OrdinamentoErogatori;
 import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta;
@@ -73,7 +74,8 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
     @Transactional
     public RichiestaSintesi prendiInCarico(IdentitaAutenticata attore, UUID richiestaId) {
         RegoleAccessoRichiesta.richiediRuolo(AzioneRichiesta.PRENDI_IN_CARICO, attore);
-        richieste.aggiorna(blocca(richiestaId).prendiInCarico());
+        var richiesta = blocca(richiestaId);
+        salva(richiesta.stato(), richiesta.prendiInCarico());
         return consultazione.consultaRichiesta(attore, richiestaId).richiesta();
     }
 
@@ -130,7 +132,7 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
                 contatto.erogatoreId(), contatto.ambito())) {
             throw new ConflittoRichiestaException("L'erogatore non è più abilitato per questa opzione");
         }
-        richieste.aggiorna(richiesta.assegna(contatto.erogatoreId(), contatto.ambito()));
+        salva(richiesta.stato(), richiesta.assegna(contatto.erogatoreId(), contatto.ambito()));
         return consultazione.consultaRichiesta(attore, richiestaId).richiesta();
     }
 
@@ -158,7 +160,8 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
     public RichiestaDettaglio confermaAccordo(IdentitaAutenticata attore, UUID richiestaId,
             DettagliAccordo accordo) {
         RegoleAccessoRichiesta.richiediRuolo(AzioneRichiesta.CONFERMA, attore);
-        var confermata = blocca(richiestaId).conferma(accordo);
+        var richiesta = blocca(richiestaId);
+        var confermata = richiesta.conferma(accordo);
         if (confermata.accordo() instanceof AccordoADistanza
                 && !catalogo.bloccaAbilitazioneADistanza(confermata.misuraId())) {
             throw new ConflittoRichiestaException("L'abilitazione della misura impedisce la conferma a distanza");
@@ -167,7 +170,7 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
                 confermata.erogatoreId(), confermata.erogatoreAmbito())) {
             throw new ConflittoRichiestaException("L'erogatore assegnato non è più disponibile");
         }
-        richieste.aggiorna(confermata);
+        salva(richiesta.stato(), confermata);
         return consultazione.consultaRichiesta(attore, richiestaId);
     }
 
@@ -197,8 +200,15 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
                 && haOpzioniNonDeclinate(richiestaId, compatibili(richiesta))) {
             throw new ConflittoRichiestaException("Restano opzioni compatibili da valutare");
         }
-        richieste.aggiorna(rifiutata);
+        salva(richiesta.stato(), rifiutata);
         return consultazione.consultaRichiesta(attore, richiestaId).richiesta();
+    }
+
+    /** Salva la transizione calcolata dalla pratica bloccata, se nel frattempo lo stato non è cambiato. */
+    private void salva(StatoRichiesta statoAtteso, RichiestaDiMisura richiesta) {
+        if (!richieste.aggiorna(statoAtteso, richiesta)) {
+            throw new ConflittoRichiestaException("La pratica è cambiata nel frattempo");
+        }
     }
 
     private List<ErogatoreCompatibile> compatibili(RichiestaDiMisura richiesta) {

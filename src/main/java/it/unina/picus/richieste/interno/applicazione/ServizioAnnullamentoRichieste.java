@@ -2,6 +2,7 @@ package it.unina.picus.richieste.interno.applicazione;
 
 import it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi;
 import it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi.RichiestaAnnullata;
+import it.unina.picus.richieste.api.ConflittoRichiestaException;
 import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
 import it.unina.picus.richieste.api.InvioRichiesteApi;
 import it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta;
@@ -106,7 +107,9 @@ public class ServizioAnnullamentoRichieste {
         var annullata = richiesta.annulla(motivo);
         // La ripetizione su una pratica già Annullata non cambia lo stato: nessun aggiornamento né avviso.
         if (annullata.stato() != richiesta.stato()) {
-            richieste.aggiorna(annullata);
+            if (!richieste.aggiorna(richiesta.stato(), annullata)) {
+                throw new ConflittoRichiestaException("La pratica è cambiata nel frattempo");
+            }
             var dettaglio = consultazione.consultaRichiesta(attore, richiestaId);
             avvisi.avvisaAnnullamento(new RichiestaAnnullata(
                     richiestaId, dettaglio.richiesta().nomeMisura(), dettaglio.comuneCodice()), destinatari(soggetti));

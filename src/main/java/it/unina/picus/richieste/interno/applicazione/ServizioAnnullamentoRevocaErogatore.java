@@ -4,6 +4,7 @@ import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
 import it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi;
 import it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi.RichiestaAnnullata;
 import it.unina.picus.richieste.api.AnnullamentoRevocaErogatoreApi;
+import it.unina.picus.richieste.api.ConflittoRichiestaException;
 import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta.Soggetti;
 import it.unina.picus.richieste.interno.dominio.RichiestaRepository;
 import it.unina.picus.utenze.api.UtenzeApi;
@@ -64,7 +65,9 @@ public class ServizioAnnullamentoRevocaErogatore implements AnnullamentoRevocaEr
         for (var richiesta : daAnnullare) {
             var annullata = richiesta.annulla(MOTIVO_REVOCA_EROGATORE);
             if (annullata.stato() != richiesta.stato()) {
-                richieste.aggiorna(annullata);
+                if (!richieste.aggiorna(richiesta.stato(), annullata)) {
+                    throw new ConflittoRichiestaException("La pratica è cambiata nel frattempo");
+                }
                 var soggetti = richiesta.soggetti();
                 var misura = misure.get(richiesta.misuraId());
                 var riferimento = new RichiestaAnnullata(richiesta.id(),
