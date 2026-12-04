@@ -348,7 +348,8 @@ async function monta(t, area, { api = {}, periodo = { anno: '2025', trimestre: '
         '/api/catalogo/misure?ids': () => Response.json([]),
         '/api/utenze/rubrica?ruolo=OPT': () => Response.json([]),
         '/api/auth/csrf': () => Response.json({ headerName: 'X-CSRF-TOKEN', token: 'prova' }),
-        '/api/monitoraggio/conteggi-opt': () => Response.json([])
+        '/api/monitoraggio/conteggi-opt': () => Response.json([]),
+        '/api/monitoraggio/conteggi-opt/totali': () => Response.json([])
     };
     const chiamate = [];
     let inSospeso = 0;
@@ -465,6 +466,8 @@ const totali = ui => {
 
 const conteggi = (...voci) => () => Response.json(voci.map(([optId, misuraId, voce, valore]) =>
     ({ optId, conteggio: { misuraId, voce, valore } })));
+/** Totali tra le OPT come li calcola il server: misura, voce e valore, nell'ordine di arrivo. */
+const totaliServer = (...voci) => () => Response.json(voci.map(([misuraId, voce, valore]) => ({ misuraId, voce, valore })));
 const richiesteA = (chiamate, prefisso) => chiamate.filter(c => c.url.startsWith(prefisso)).map(c => c.url);
 
 // ------------------------------------------------------------------ #176 vista Banco
@@ -529,7 +532,10 @@ prova('#176 · i totali sommano tra le OPT la stessa misura e voce, mai voci div
                 { id: 1, dati: { nome: 'Pacchi alimentari' }, attiva: true }, { id: 2, dati: { nome: 'Mensa' }, attiva: true }]),
             '/api/monitoraggio/conteggi-opt': conteggi(
                 ['opt-a', 1, 'PERSONE_RAGGIUNTE', 10], ['opt-a', 1, 'MINORI', 4], ['opt-a', 2, 'PERSONE_RAGGIUNTE', 7],
-                ['opt-b', 1, 'PERSONE_RAGGIUNTE', '18446744073709551614'], ['opt-b', 1, 'ANZIANI', 0])
+                ['opt-b', 1, 'PERSONE_RAGGIUNTE', '18446744073709551614'], ['opt-b', 1, 'ANZIANI', 0]),
+            '/api/monitoraggio/conteggi-opt/totali': totaliServer(
+                [1, 'PERSONE_RAGGIUNTE', '18446744073709551624'], [1, 'MINORI', 4], [2, 'PERSONE_RAGGIUNTE', 7],
+                [1, 'ANZIANI', 0])
         }
     });
     await ui.consulta();
@@ -1070,7 +1076,8 @@ prova('#172 · il cumulativo mostra il codice se mancano le categorie di un trim
             '/api/monitoraggio/categorie': url => Response.json(url.searchParams.get('trimestre') === '1'
                 ? []
                 : [{ codice: 'MINORI', descrizione: 'Minori del secondo trimestre' }]),
-            '/api/monitoraggio/conteggi-opt': conteggi(['opt-a', 1, 'MINORI', 9])
+            '/api/monitoraggio/conteggi-opt': conteggi(['opt-a', 1, 'MINORI', 9]),
+            '/api/monitoraggio/conteggi-opt/totali': totaliServer([1, 'MINORI', 9])
         }
     });
     await ui.consulta();
