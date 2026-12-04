@@ -274,7 +274,7 @@ class ServizioInvioRichiesteTest {
             when(catalogo.cercaMisure(List.of(MISURA))).thenReturn(Map.of());
 
             assertThat(servizio.codaBanco(banco)).extracting(s -> s.id(), s -> s.nomeMisura())
-                    .containsExactly(tuple(orfana.id(), ServizioInvioRichieste.MISURA_NON_DISPONIBILE));
+                    .containsExactly(tuple(orfana.id(), ProiezioniRichiesta.MISURA_NON_DISPONIBILE));
         }
 
         @Test
