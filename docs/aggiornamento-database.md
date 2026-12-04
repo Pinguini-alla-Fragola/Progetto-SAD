@@ -46,6 +46,11 @@ Il software non riassegna né elimina automaticamente avvisi già consegnati.
 Ripristino e aggiornamento devono essere provati sulla copia riconciliata
 prima del database condiviso; non usare `flyway repair` per aggirare il controllo.
 
+L'aggiornamento a V35 mette in coda gli erogatori già revocati che hanno ancora
+pratiche In programmazione o Confermate. Al primo passaggio della ripresa, circa
+un minuto dopo l'avvio, quelle pratiche diventano Annullate con il motivo della
+revoca e gli avvisi a Banco, OPT titolare ed erogatore.
+
 Durante l'aggiornamento a V14, PostgreSQL verifica lo stato, l'assegnazione
 e i dettagli degli accordi già presenti. Se trova una riga incoerente,
 interrompe la migrazione e conserva i dati. Riconciliare le righe con i dati

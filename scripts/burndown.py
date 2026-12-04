@@ -74,7 +74,7 @@ def scarica_dati(cfg):
                                                           "after": cursore}}).encode()
         richiesta = urllib.request.Request("https://api.github.com/graphql", data=corpo, headers={
             "Authorization": f"Bearer {cfg['token']}", "Content-Type": "application/json"})
-        with urllib.request.urlopen(richiesta) as risposta:
+        with urllib.request.urlopen(richiesta, timeout=30) as risposta:
             risposta = json.load(risposta)
         if "errors" in risposta:
             raise SystemExit(f"Errore GraphQL: {risposta['errors']}")
