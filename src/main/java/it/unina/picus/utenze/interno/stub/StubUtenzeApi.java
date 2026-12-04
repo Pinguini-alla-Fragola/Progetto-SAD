@@ -174,6 +174,11 @@ public class StubUtenzeApi implements UtenzeApi, NomiAccountApi {
         return cercaProfiloErogatoreAttivo(accountId);
     }
 
+    @Override
+    public boolean bloccaAccountAttivo(UUID accountId) {
+        return trova(accountId).filter(a -> a.stato() == StatoUtenza.ATTIVO).isPresent();
+    }
+
     private Optional<Account> trova(UUID id) {
         return id == null ? Optional.empty()
                 : perEmail.values().stream().filter(a -> a.id().equals(id)).findFirst();

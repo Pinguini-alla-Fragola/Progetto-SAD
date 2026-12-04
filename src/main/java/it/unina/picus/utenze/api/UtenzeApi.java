@@ -147,6 +147,15 @@ public interface UtenzeApi {
     Optional<ProfiloErogatore> bloccaProfiloPerMisura(UUID accountId, long misuraId);
 
     /**
+     * Blocca l'account fino al commit chiamante e indica se è ancora attivo.
+     * Richiede una transazione di scrittura già aperta: una revoca concorrente attende il commit
+     * del chiamante, oppure è già confermata e l'account risulta non attivo.
+     * @param accountId account dell'erogatore assegnato
+     * @return {@code true} se l'account esiste ed è attivo
+     */
+    boolean bloccaAccountAttivo(UUID accountId);
+
+    /**
      * Elenca gli operatori attivi del Banco il cui profilo comprende la misura indicata.
      *
      * @param misuraId identificativo della misura di Catalogo

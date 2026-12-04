@@ -23,6 +23,7 @@ import it.unina.picus.richieste.interno.dominio.OrdinamentoErogatori;
 import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta;
 import it.unina.picus.richieste.interno.dominio.RichiestaDiMisura;
 import it.unina.picus.richieste.interno.dominio.RichiestaRepository;
+import it.unina.picus.utenze.api.UtenzeApi;
 import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -41,6 +42,7 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
     private final RicercaErogatoriApi catalogo;
     private final ProiezioniRichiesta proiezioni;
     private final AvvisiOperativiApi avvisi;
+    private final UtenzeApi utenze;
     private final Clock clock;
 
     /**
@@ -51,15 +53,18 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
      * @param catalogo ricerca di erogatori compatibili
      * @param misure nomi delle misure riportati nelle risposte e nei contatti
      * @param avvisi registrazione degli avvisi operativi
+     * @param utenze stato dell'account dell'erogatore assegnato
      * @param clock orologio dei contatti
      */
     public ServizioCoordinamentoRichieste(RichiestaRepository richieste, ContattiRepository contatti,
-            RicercaErogatoriApi catalogo, ConsultazioneCatalogoApi misure, AvvisiOperativiApi avvisi, Clock clock) {
+            RicercaErogatoriApi catalogo, ConsultazioneCatalogoApi misure, AvvisiOperativiApi avvisi,
+            UtenzeApi utenze, Clock clock) {
         this.richieste = richieste;
         this.contatti = contatti;
         this.catalogo = catalogo;
         this.proiezioni = new ProiezioniRichiesta(misure);
         this.avvisi = avvisi;
+        this.utenze = utenze;
         this.clock = clock;
     }
 
@@ -145,9 +150,9 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
      * Conferma l'accordo secondo l'ambito di assegnazione. Il lock della pratica
      * serializza i comandi e consente di salvare stato e accordo insieme.
      *
-     * <p>Come nell'assegnazione, ricontrolla sotto lock che l'erogatore sia ancora attivo e
-     * abilitato per misura e territorio: una revoca o un ritiro dell'offerta avvenuti dopo
-     * l'assegnazione impediscono la conferma.
+     * <p>Ricontrolla sotto lock che l'account dell'erogatore assegnato sia ancora attivo: una revoca
+     * avvenuta dopo l'assegnazione impedisce la conferma (#67). Misura disattivata, offerta ritirata
+     * o sede cambiata non la impediscono: la continuazione di queste pratiche resta a Q-20.
      *
      * @param attore identità verificata del Banco
      * @param richiestaId identificativo della richiesta in programmazione
@@ -157,7 +162,7 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
      * @throws RisorsaRichiesteNonTrovataException se la richiesta non esiste
      * @throws DatiRichiestaNonValidiException se i dettagli sono invalidi o la modalità è incompatibile
      * @throws ConflittoRichiestaException se stato o assegnazione impediscono la conferma,
-     *         la misura non consente più l'erogazione a distanza o l'erogatore non è più abilitato
+     *         la misura non consente più l'erogazione a distanza o l'erogatore è stato revocato
      * @see CoordinamentoRichiesteApi#confermaAccordo
      */
     @Override
@@ -171,8 +176,7 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
                 && !catalogo.bloccaAbilitazioneADistanza(confermata.misuraId())) {
             throw new ConflittoRichiestaException("L'abilitazione della misura impedisce la conferma a distanza");
         }
-        if (!catalogo.bloccaCompatibilita(confermata.misuraId(), confermata.comuneCodice(),
-                confermata.erogatoreId(), confermata.erogatoreAmbito())) {
+        if (!utenze.bloccaAccountAttivo(confermata.erogatoreId())) {
             throw new ConflittoRichiestaException("L'erogatore assegnato non è più disponibile");
         }
         salva(richiesta.stato(), confermata);

@@ -364,6 +364,16 @@ class UtenzeService implements UtenzeApi, NomiAccountApi {
         };
     }
 
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public boolean bloccaAccountAttivo(UUID accountId) {
+        if (accountId == null) {
+            return false;
+        }
+        var account = blocca(AccountJpa.class, accountId);
+        return account != null && attivo(account);
+    }
+
     private <T> T blocca(Class<T> tipo, Object id) {
         var entita = em.find(tipo, id, LockModeType.PESSIMISTIC_READ);
         if (entita != null) {
