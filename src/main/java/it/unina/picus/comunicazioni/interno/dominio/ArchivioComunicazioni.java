@@ -44,7 +44,7 @@ public interface ArchivioComunicazioni {
      * sulla conferma di ricezione non vale per le inviate e viene ignorato.
      *
      * @param filtro ricerca e pagina
-     * @return la pagina, senza il contenuto degli allegati
+     * @return la pagina, senza il contenuto degli allegati, con il numero di conferme di ogni comunicazione
      */
     PaginaComunicazioni elencoInviate(FiltroComunicazioni filtro);
 

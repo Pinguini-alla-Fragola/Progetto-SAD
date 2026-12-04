@@ -118,7 +118,7 @@ class ArchivioComunicazioniJpa implements ArchivioComunicazioni {
 
         CriteriaQuery<Long> conteggio = criteri.createQuery(Long.class);
         Root<ComunicazioneJpa> daContare = condizioni.perInviate(conteggio);
-        return pagina(filtro, componi(comunicazioni, Map.of()), conteggio.select(criteri.count(daContare)));
+        return pagina(filtro, componi(comunicazioni, Map.of(), true), conteggio.select(criteri.count(daContare)));
     }
 
     @Override
@@ -142,7 +142,7 @@ class ArchivioComunicazioniJpa implements ArchivioComunicazioni {
         CriteriaQuery<Long> conteggio = criteri.createQuery(Long.class);
         Root<DestinatarioComunicazioneJpa> destinatarioConteggio = conteggio.from(DestinatarioComunicazioneJpa.class);
         Root<ComunicazioneJpa> daContare = condizioni.perRicevute(conteggio, destinatarioConteggio, destinatarioId);
-        return pagina(filtro, componi(comunicazioni, conferme), conteggio.select(criteri.count(daContare)));
+        return pagina(filtro, componi(comunicazioni, conferme, false), conteggio.select(criteri.count(daContare)));
     }
 
     /** A parità di istante ordina per identificativo, per mantenere lo stesso ordine tra le pagine. */
@@ -174,7 +174,7 @@ class ArchivioComunicazioniJpa implements ArchivioComunicazioni {
         if (lettore != null) {
             conferme.put(comunicazioneId, lettore.getConfermataIl());
         }
-        return componi(List.of(comunicazione), conferme).stream().findFirst();
+        return componi(List.of(comunicazione), conferme, false).stream().findFirst();
     }
 
     @Override
@@ -222,17 +222,27 @@ class ArchivioComunicazioniJpa implements ArchivioComunicazioni {
                         TipoAllegato.daTipoMime(allegato.getTipoMime()).orElseThrow(), allegato.getContenuto()));
     }
 
-    /** Aggiunge a ogni comunicazione i suoi allegati e il numero di destinatari, con una query per tipo di dato. */
-    private List<ComunicazioneSalvata> componi(List<ComunicazioneJpa> comunicazioni, Map<UUID, Instant> conferme) {
+    /**
+     * Aggiunge a ogni comunicazione i suoi allegati, il numero di destinatari e, per il mittente, il numero di
+     * conferme, con una query per tipo di dato.
+     *
+     * @param conferme conferma di chi consulta, per comunicazione
+     * @param perMittente se aggiungere le conferme di tutti i destinatari, che solo il Banco vede
+     */
+    private List<ComunicazioneSalvata> componi(List<ComunicazioneJpa> comunicazioni, Map<UUID, Instant> conferme,
+            boolean perMittente) {
         if (comunicazioni.isEmpty()) {
             return List.of();
         }
         List<UUID> id = comunicazioni.stream().map(ComunicazioneJpa::getId).toList();
         Map<UUID, List<InfoAllegato>> allegati = allegatiDi(id);
-        Map<UUID, Long> destinatari = numeroDestinatariDi(id);
-        return comunicazioni.stream().map(c -> new ComunicazioneSalvata(c.getId(), c.getTitolo(), c.getTesto(),
-                c.getTipoDestinatari(), c.getInviataIl(), allegati.getOrDefault(c.getId(), List.of()),
-                destinatari.getOrDefault(c.getId(), 0L).intValue(), conferme.get(c.getId()))).toList();
+        Map<UUID, Ricezioni> ricezioni = ricezioniDi(id);
+        return comunicazioni.stream().map(c -> {
+            Ricezioni ricezione = ricezioni.getOrDefault(c.getId(), Ricezioni.NESSUNA);
+            return new ComunicazioneSalvata(c.getId(), c.getTitolo(), c.getTesto(), c.getTipoDestinatari(),
+                    c.getInviataIl(), allegati.getOrDefault(c.getId(), List.of()), ricezione.destinatari(),
+                    conferme.get(c.getId()), perMittente ? ricezione.confermate() : null);
+        }).toList();
     }
 
     private Map<UUID, List<InfoAllegato>> allegatiDi(List<UUID> comunicazioni) {
@@ -250,11 +260,17 @@ class ArchivioComunicazioniJpa implements ArchivioComunicazioni {
         return allegati;
     }
 
-    private Map<UUID, Long> numeroDestinatariDi(List<UUID> comunicazioni) {
+    /** Destinatari e conferme di ogni comunicazione nella stessa query. */
+    private Map<UUID, Ricezioni> ricezioniDi(List<UUID> comunicazioni) {
         return entityManager.createQuery("""
-                select d.id.comunicazioneId, count(d) from DestinatarioComunicazioneJpa d
+                select d.id.comunicazioneId, count(d), count(d.confermataIl) from DestinatarioComunicazioneJpa d
                 where d.id.comunicazioneId in :comunicazioni group by d.id.comunicazioneId
                 """, Object[].class).setParameter("comunicazioni", comunicazioni).getResultList().stream()
-                .collect(Collectors.toMap(riga -> (UUID) riga[0], riga -> (Long) riga[1]));
+                .collect(Collectors.toMap(riga -> (UUID) riga[0],
+                        riga -> new Ricezioni(((Long) riga[1]).intValue(), ((Long) riga[2]).intValue())));
+    }
+
+    private record Ricezioni(int destinatari, int confermate) {
+        static final Ricezioni NESSUNA = new Ricezioni(0, 0);
     }
 }

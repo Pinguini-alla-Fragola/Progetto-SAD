@@ -18,9 +18,11 @@ import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoDestinatari;
  * @param destinatari numero di account che l'hanno ricevuta
  * @param confermataIl quando chi la consulta ne ha confermato la ricezione; vuoto se non l'ha ancora fatto
  *                     o se chi la consulta non è un destinatario
+ * @param confermate quanti destinatari hanno confermato la ricezione: solo nell'elenco delle inviate, riservato
+ *                   al Banco; altrimenti {@code null}
  */
 public record ComunicazioneSalvata(UUID id, String titolo, String contenuto, TipoDestinatari tipo, Instant inviataIl,
-        List<InfoAllegato> allegati, int destinatari, Instant confermataIl) {
+        List<InfoAllegato> allegati, int destinatari, Instant confermataIl, Integer confermate) {
 
     public ComunicazioneSalvata {
         allegati = List.copyOf(allegati);
