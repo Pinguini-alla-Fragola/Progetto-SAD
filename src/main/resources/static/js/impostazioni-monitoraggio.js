@@ -2,6 +2,7 @@ import { api } from './area-client.js';
 import { formattaDataOra } from './formato-data.js';
 import { daIsoAOraDiRoma } from './fuso-roma.js';
 import { collegaCategorie } from './impostazioni-categorie.js';
+import { EVENTI, ascolta } from './eventi-area.js';
 
 const byId = id => document.getElementById(id);
 
@@ -167,7 +168,7 @@ function collegaRettifiche() {
     return () => { if (!caricamentoTentato) return carica(); };
 }
 
-/** Collega i pannelli Categorie e Rettifiche delle Impostazioni Banco. */
+/** Collega i pannelli Categorie e Rettifiche delle Impostazioni Banco: ciascuno si carica la prima volta che si vede. */
 export async function initImpostazioniMonitoraggioBanco() {
     const impostazioni = byId('impostazioni');
     const categorie = byId('impostazioni-categorie');
@@ -181,11 +182,6 @@ export async function initImpostazioniMonitoraggioBanco() {
         if (!categorie.hidden) return caricaCategorie();
         if (!rettifiche.hidden) return caricaRettifiche();
     };
-    if (typeof MutationObserver !== 'undefined') {
-        const osservatore = new MutationObserver(caricaPannelloVisibile);
-        for (const pannello of [impostazioni, categorie, rettifiche]) {
-            osservatore.observe(pannello, { attributes: true, attributeFilter: ['hidden'] });
-        }
-    }
+    for (const evento of [EVENTI.SEZIONE_MOSTRATA, EVENTI.SCHEDA_MOSTRATA]) ascolta(evento, caricaPannelloVisibile);
     await caricaPannelloVisibile();
 }

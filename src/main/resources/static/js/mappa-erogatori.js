@@ -50,6 +50,9 @@ const AZIONI_CONTROLLI = new Map([
     ['zoom-out', mappa => scalaViewBox(mappa, 1.38)]
 ]);
 
+/** La mappa avviata in ciascuna sezione, da fermare quando la sezione ne avvia un'altra. */
+const controllerPerSezione = new WeakMap();
+
 async function caricaJson(fetchFn, url, signal) {
     const risposta = await fetchFn(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin', signal });
     if (!risposta?.ok) throw new Error('HTTP ' + (risposta?.status ?? 'errore'));
@@ -170,6 +173,11 @@ function mostraCartografia(mappa, sezione, { geojson, municipi, posizioniOpt }) 
     }
 }
 
+/** Ferma la mappa avviata nella sezione: richieste in corso, ascoltatori e animazioni. */
+export function fermaMappaErogatori(sezione) {
+    controllerPerSezione.get(sezione)?.abort();
+}
+
 /**
  * Mappa dei comuni campani con gli erogatori candidati di una richiesta. L'elenco dei comuni accanto alla mappa
  * funziona anche quando la cartografia non arriva.
@@ -188,9 +196,9 @@ export async function avviaMappaErogatori({
 } = {}) {
     if (!sezione) return null;
     sezione.hidden = false;
-    sezione._mappaAbortController?.abort?.();
+    fermaMappaErogatori(sezione);
     const controller = new AbortController();
-    sezione._mappaAbortController = controller;
+    controllerPerSezione.set(sezione, controller);
     const { signal } = controller;
 
     const mappa = creaMappa(sezione, { candidati, contatti, fetchFn, onSelezionaComune, signal });

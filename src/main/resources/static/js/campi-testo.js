@@ -2,6 +2,7 @@ const SELETTORE_CAMPI = 'textarea, input[type="text"][maxlength][data-character-
 const formatoNumero = new Intl.NumberFormat('it-IT');
 const aggiornamenti = new WeakMap();
 const larghezze = new WeakMap();
+const documentiCollegati = new WeakSet();
 let prossimoId = 0;
 
 function ridimensiona(campo) {
@@ -57,15 +58,7 @@ function creaContatore(campo) {
     };
 }
 
-const osservaMisure = new ResizeObserver(voci => {
-    for (const { target } of voci) {
-        if (larghezze.get(target) === target.offsetWidth) continue;
-        larghezze.set(target, target.offsetWidth);
-        ridimensiona(target);
-    }
-});
-
-function prepara(campo) {
+function prepara(campo, osservaMisure) {
     const area = campo.tagName === 'TEXTAREA';
     if (!aggiornamenti.has(campo)) {
         const contatore = campo.maxLength >= 0 ? creaContatore(campo) : null;
@@ -85,22 +78,39 @@ function visitaCampi(nodo, azione) {
     nodo.querySelectorAll?.(SELETTORE_CAMPI).forEach(azione);
 }
 
-visitaCampi(document, prepara);
-new MutationObserver(movimenti => {
-    for (const { addedNodes, removedNodes } of movimenti) {
-        for (const nodo of removedNodes) {
-            visitaCampi(nodo, campo => {
-                if (campo.tagName === 'TEXTAREA' && !campo.isConnected) osservaMisure.unobserve(campo);
-            });
+/**
+ * Contatore dei caratteri e altezza che segue il testo per i campi della pagina, anche per quelli aggiunti dopo.
+ * Si collega una volta per documento.
+ */
+export function collegaCampiTesto(documento = document) {
+    if (documentiCollegati.has(documento)) return;
+    documentiCollegati.add(documento);
+    const osservaMisure = new ResizeObserver(voci => {
+        for (const { target } of voci) {
+            if (larghezze.get(target) === target.offsetWidth) continue;
+            larghezze.set(target, target.offsetWidth);
+            ridimensiona(target);
         }
-        for (const nodo of addedNodes) visitaCampi(nodo, prepara);
-    }
-}).observe(document.body, { childList: true, subtree: true });
+    });
+    const preparaCampo = campo => prepara(campo, osservaMisure);
 
-document.addEventListener('reset', evento => {
-    setTimeout(() => {
-        if (!evento.defaultPrevented) visitaCampi(evento.target, campo => aggiornamenti.get(campo)?.());
-    }, 0);
-});
+    visitaCampi(documento, preparaCampo);
+    new MutationObserver(movimenti => {
+        for (const { addedNodes, removedNodes } of movimenti) {
+            for (const nodo of removedNodes) {
+                visitaCampi(nodo, campo => {
+                    if (campo.tagName === 'TEXTAREA' && !campo.isConnected) osservaMisure.unobserve(campo);
+                });
+            }
+            for (const nodo of addedNodes) visitaCampi(nodo, preparaCampo);
+        }
+    }).observe(documento.body, { childList: true, subtree: true });
 
-window.addEventListener('pageshow', () => visitaCampi(document, campo => aggiornamenti.get(campo)?.()));
+    documento.addEventListener('reset', evento => {
+        setTimeout(() => {
+            if (!evento.defaultPrevented) visitaCampi(evento.target, campo => aggiornamenti.get(campo)?.());
+        }, 0);
+    });
+
+    window.addEventListener('pageshow', () => visitaCampi(documento, campo => aggiornamenti.get(campo)?.()));
+}

@@ -1,3 +1,5 @@
+import { EVENTI, pubblica } from './eventi-area.js';
+
 /*
  * Valori della navigazione condivisi con workspace.js. avvio-menu.js e prima-vista.js partono prima dei moduli e non
  * possono importarli: ne ripetono una copia, da cambiare insieme a questa.
@@ -40,6 +42,7 @@ export function collegaNavigazioneSezioni(doc = document) {
             else sezione.link.removeAttribute('aria-current');
         }
         mostraTitolo(doc, attiva.link);
+        pubblica(EVENTI.SEZIONE_MOSTRATA, { pannello: attiva.pannello }, doc);
         return attiva.pannello;
     }
     selezionaSezione(location.hash);

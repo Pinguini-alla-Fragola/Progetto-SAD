@@ -11,9 +11,16 @@ function descriviErrore(causa) {
     return messaggioErrore(causa);
 }
 
+/** Richiesta del link e, con il link ricevuto, scelta della nuova password. */
+export async function avviaRecupero() {
+    const richiesta = document.getElementById('richiesta-recupero');
+    collegaRichiesta(richiesta);
+    await collegaCambio(document.getElementById('cambio-password'), richiesta);
+}
+
 /** Richiesta del link: la risposta è la stessa per ogni indirizzo, quindi non dice se l'account esiste. */
-const richiesta = document.getElementById('richiesta-recupero');
-if (richiesta) {
+function collegaRichiesta(richiesta) {
+    if (!richiesta) return;
     richiesta.addEventListener('submit', async (event) => {
         event.preventDefault();
         const button = richiesta.querySelector('button[type="submit"]');
@@ -32,10 +39,10 @@ if (richiesta) {
     });
 }
 
-const cambio = document.getElementById('cambio-password');
-// Il token del link resta in memoria: non passa dal server con la pagina e non viene scritto nel documento.
-let tokenLink = null;
-if (cambio) {
+async function collegaCambio(cambio, richiesta) {
+    if (!cambio) return;
+    // Il token del link resta in memoria: non passa dal server con la pagina e non viene scritto nel documento.
+    let tokenLink = null;
     const campi = cambio.querySelector('fieldset');
     const button = cambio.querySelector('button[type="submit"]');
     const esito = document.getElementById('esito');

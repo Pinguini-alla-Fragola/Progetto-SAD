@@ -7,20 +7,12 @@ import { el } from './dom.js';
 import { mostraEsito, mostraErroriForm, pulisciErroriForm } from './esiti-form.js';
 import { descrizioneModalita, risolviEtichettaMisura, risolviMisureSconosciute, URL_RUBRICA_OPT } from './offerte-comune.js';
 import { ripiega } from './registro-errori.js';
+import { EVENTI, ascolta, pubblica } from './eventi-area.js';
 
-let aggiornamentoCatalogoBanco = null;
-let aggiornamentoOptBanco = null;
-
-/** Notifica al pannello Banco l'elenco aggiornato di tutte le misure caricato dal catalogo. */
-export function aggiornaCatalogoOfferteBanco(misure) {
-    aggiornamentoCatalogoBanco?.(misure);
-}
-
-/** Notifica al pannello Banco l'elenco aggiornato delle OPT registrate o importate. */
-export function aggiornaOptOfferteBanco(vociRubrica = null) {
-    return aggiornamentoOptBanco?.(vociRubrica);
-}
-
+/**
+ * Le misure seguono il catalogo letto o modificato dal Banco nella stessa pagina e le organizzazioni seguono ogni
+ * cambiamento delle OPT. Dopo ogni nuovo elenco delle organizzazioni lo pubblica per chi lo riprende.
+ */
 export function initOfferteLatoBanco() {
     const form = document.getElementById('consulta-offerta');
     const listaEl = document.getElementById('offerta-banco');
@@ -42,7 +34,7 @@ export function initOfferteLatoBanco() {
         for (const m of misure) mappaCatalogo.set(String(m.id), m);
         catalogoCaricato = true;
     };
-    aggiornamentoCatalogoBanco = applicaCatalogo;
+    ascolta(EVENTI.MISURE_AGGIORNATE, applicaCatalogo);
 
     const popolaSelectOpt = (vociServer = null) => {
         if (!selectOpt) return;
@@ -69,9 +61,10 @@ export function initOfferteLatoBanco() {
         if (selezionata && rubrica.has(selezionata)) {
             selectOpt.value = selezionata;
         }
+        pubblica(EVENTI.OPT_OFFERTE_ELENCATE, selectOpt);
     };
 
-    aggiornamentoOptBanco = async (vociServer = null) => {
+    const aggiornaOpt = async (vociServer = null) => {
         if (Array.isArray(vociServer)) {
             popolaSelectOpt(vociServer);
             return;
@@ -181,7 +174,7 @@ export function initOfferteLatoBanco() {
         return caricaOffertaOpt(selectOpt?.value || '');
     });
 
-    document.getElementById('catalogo-tab-offerte')?.addEventListener('click', () => {
-        aggiornamentoOptBanco?.();
-    });
+    const rileggiOpt = voci => aggiornaOpt(voci).catch(ripiega('Elenco delle organizzazioni non aggiornato'));
+    ascolta(EVENTI.OPT_AGGIORNATE, rileggiOpt);
+    document.getElementById('catalogo-tab-offerte')?.addEventListener('click', () => rileggiOpt());
 }

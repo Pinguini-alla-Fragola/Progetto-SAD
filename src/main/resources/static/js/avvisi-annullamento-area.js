@@ -3,6 +3,7 @@ import { el as elemento } from './dom.js';
 import { listRow } from './list-view.js';
 import { aggiornaBadgeRichieste, letturaAvvisiDashboard, nomeComune, oraAvviso } from './avvisi-operativi.js';
 import { formattaDataOra as data } from './formato-data.js';
+import { EVENTI, ascolta } from './eventi-area.js';
 
 /** Avvisi di annullamento delle richieste, con il contatore di quelli non ancora visti. */
 const chiaveAvvisi = () => 'picus.avvisi-visti.' + document.body.dataset.utente;
@@ -24,8 +25,11 @@ function aggiornaBadgeAvvisi() {
     aggiornaBadgeRichieste();
 }
 
-if (typeof document !== 'undefined') {
-    document.getElementById('richieste-tab-avvisi')?.addEventListener('click', () => setTimeout(aggiornaBadgeAvvisi));
+/** Aprire la scheda degli avvisi li segna come visti e aggiorna il contatore. */
+export function collegaContatoreAvvisi() {
+    ascolta(EVENTI.SCHEDA_MOSTRATA, ({ pannello }) => {
+        if (pannello?.id === 'richieste-view-avvisi') aggiornaBadgeAvvisi();
+    });
 }
 
 const etichetteDestinatario = { PERSONA: 'Persona', NUCLEO: 'Nucleo familiare' };

@@ -1,4 +1,5 @@
 import { CHIAVE_MENU, SCHERMO_STRETTO } from './navigazione.js';
+import { EVENTI, pubblica } from './eventi-area.js';
 
 /** Menu laterale e schede delle viste; il titolo della sezione lo aggiorna la navigazione. */
 export function setupWorkspace() {
@@ -57,6 +58,7 @@ export function setupWorkspace() {
                 item.tabIndex = selected ? 0 : -1;
                 document.getElementById(item.getAttribute('aria-controls')).hidden = !selected;
             }
+            pubblica(EVENTI.SCHEDA_MOSTRATA, { pannello: document.getElementById(tab.getAttribute('aria-controls')) });
             if (focus) tab.focus();
             if (remember && tab.dataset.vista) {
                 const url = new URL(location.href);

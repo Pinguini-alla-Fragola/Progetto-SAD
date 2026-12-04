@@ -1,5 +1,20 @@
+/** Documenti in cui Esc chiude già le note: il gestore si registra una volta sola. */
+const documentiCollegati = new WeakSet();
+
+function chiudiNoteConEsc(documento) {
+    if (documentiCollegati.has(documento)) return;
+    documentiCollegati.add(documento);
+    documento.addEventListener('keydown', event => {
+        if (event.key !== 'Escape') return;
+        for (const contenitore of documento.querySelectorAll('[data-funzione-inattiva]')) {
+            contenitore.classList.add('tooltip-dismissed');
+        }
+    });
+}
+
 /** Le funzioni future sono distinte dai comandi operativi temporaneamente bloccati. */
 export function segnalaFunzioniInattive() {
+    chiudiNoteConEsc(document);
     for (const form of document.querySelectorAll('[data-form-anteprima]')) form.setAttribute('data-funzione-inattiva', '');
     for (const [indice, contenitore] of [...document.querySelectorAll('[data-funzione-inattiva]')].entries()) {
         if (contenitore.parentElement.closest('[data-funzione-inattiva]')) continue;
@@ -62,11 +77,3 @@ export function segnalaFunzioniInattive() {
         }
     }
 }
-
-document.addEventListener('keydown', event => {
-    if (event.key === 'Escape') {
-        for (const contenitore of document.querySelectorAll('[data-funzione-inattiva]')) {
-            contenitore.classList.add('tooltip-dismissed');
-        }
-    }
-});

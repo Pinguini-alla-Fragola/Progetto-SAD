@@ -1,11 +1,10 @@
 import { api } from './area-client.js';
 import { renderList, listRow } from './list-view.js';
 import { leggiElenco, ricordaElenco } from './catalogo-condiviso.js';
-import { aggiornaScelteMisureOperatore } from './operatori.js';
-import { aggiornaCatalogoOfferteBanco } from './offerte-opt.js';
 import { el } from './dom.js';
 import { messaggioErrore, mostraErroriForm, pulisciErroriForm } from './esiti-form.js';
 import { confermaOperazione } from './conferma.js';
+import { EVENTI, pubblica } from './eventi-area.js';
 
 const URL_CATALOGO = '/api/catalogo/misure/tutte';
 
@@ -376,7 +375,7 @@ class CatalogoBanco {
             this.primaLettura = false;
             if (richiesta !== this.progressivo) return true;
             this.misure = Array.isArray(dati) ? dati : [];
-            aggiornaCatalogoOfferteBanco(this.misure);
+            pubblica(EVENTI.MISURE_AGGIORNATE, this.misure);
             this.mostra();
             this.mostraEsito(messaggioSuccesso);
             return true;
@@ -398,8 +397,7 @@ class CatalogoBanco {
 
     /** Le scelte delle misure negli altri pannelli seguono il catalogo, prima e dopo la rilettura. */
     async aggiornaDopoSalvataggio(messaggioSalvataggio) {
-        aggiornaScelteMisureOperatore(this.misure);
-        aggiornaCatalogoOfferteBanco(this.misure);
+        pubblica(EVENTI.MISURE_AGGIORNATE, this.misure);
         if (!await this.carica({ messaggioSuccesso: messaggioSalvataggio })) {
             this.mostraEsito(
                 `${messaggioSalvataggio} Aggiornamento completo dell’elenco non riuscito: usa Riprova per sincronizzare.`,
@@ -407,8 +405,7 @@ class CatalogoBanco {
             );
             return;
         }
-        aggiornaScelteMisureOperatore(this.misure);
-        aggiornaCatalogoOfferteBanco(this.misure);
+        pubblica(EVENTI.MISURE_AGGIORNATE, this.misure);
     }
 
     async crea() {

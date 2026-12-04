@@ -4,7 +4,7 @@ import { renderList } from './list-view.js';
 import { ultimoTrimestreConcluso } from './periodo-monitoraggio.js';
 import { caricaRichieste } from './richieste-area.js';
 import { caricaAvvisi, avviaAggiornamentoDisponibilita } from './avvisi-disponibilita-area.js';
-import { caricaAvvisiAnnullamento } from './avvisi-annullamento-area.js';
+import { caricaAvvisiAnnullamento, collegaContatoreAvvisi } from './avvisi-annullamento-area.js';
 import { segnalaFunzioniInattive } from './funzioni-inattive.js';
 import { initConteggiOpt } from './conteggi-opt.js';
 import { initImpostazioniMonitoraggioBanco } from './impostazioni-monitoraggio.js';
@@ -15,6 +15,16 @@ import { collegaElencoAccountBanco } from './account-banco.js';
 import { collegaModuloNuovaOpt } from './nuova-opt.js';
 import { collegaNavigazioneSezioni } from './navigazione.js';
 import { collegaProfiloOpt } from './profilo-opt.js';
+import { avviaSezioni } from './pagina.js';
+import { initSchedeBanco } from './schede-banco.js';
+import { avviaOperatori } from './operatori.js';
+import { avviaComunicazioni } from './comunicazioni.js';
+import { avviaNotificheComunicazioni } from './notifiche-comunicazioni.js';
+import { collegaTutteLeScelte } from './scelte.js';
+import { collegaCampiComune } from './campo-comune.js';
+import { collegaRicercheScelte } from './ricerca-scelte.js';
+import { avviaAreaBanco, collegaRendicontazioneBanco } from './area-banco.js';
+import { collegaCampiTesto } from './campi-testo.js';
 
 /** Avvia la dashboard del ruolo indicato da body[data-area]. Importare il modulo non ha effetti. */
 export function avviaDashboard() {
@@ -55,7 +65,7 @@ export function avviaDashboard() {
     const formNuovaOpt = byId('nuova-opt');
     if (formNuovaOpt) collegaModuloNuovaOpt(formNuovaOpt, aggiornaAccountBanco);
 
-    const lavori = [['avvisi di annullamento', caricaAvvisiAnnullamento]];
+    const lavori = [['avvisi di annullamento', caricaAvvisiAnnullamento], ['contatore degli avvisi', collegaContatoreAvvisi]];
     if (area === 'banco') {
         lavori.push(
             ['conteggi', () => initConteggiOpt(area)],
@@ -63,11 +73,13 @@ export function avviaDashboard() {
             ['richieste', () => caricaRichieste(area)],
             ['catalogo', () => import('./catalogo-banco.js').then(({ initCatalogoBanco }) => initCatalogoBanco())],
             ['importazione', () => initImportazioneOpt({ onMutazioneConfermata: () => aggiornaAccountBanco() })],
-            ['offerte', () => initOfferteOpt('banco')]
+            ['offerte', () => initOfferteOpt('banco')],
+            ['schede ricevute', initSchedeBanco],
+            ['nuovo operatore', avviaOperatori]
         );
     }
     else {
-        lavori.push(['avvisi', caricaAvvisi]);
+        lavori.push(['avvisi', caricaAvvisi], ['notifiche delle comunicazioni', avviaNotificheComunicazioni]);
         if (area === 'opt') {
             lavori.push(['conteggi', () => initConteggiOpt(area)], ['richieste', () => caricaRichieste(area)],
                 ['offerte', () => initOfferteOpt('opt')], ['profilo', collegaProfiloOpt]);
@@ -75,7 +87,16 @@ export function avviaDashboard() {
         }
         if (area === 'operatore') lavori.push(['schede', initSchedeOperatore]);
     }
+    lavori.push(['comunicazioni', avviaComunicazioni]);
+    // Scelte, comuni e campi di testo arricchiscono i controlli che le sezioni hanno appena preparato.
+    lavori.push(['scelte', collegaTutteLeScelte]);
+    if (area === 'banco') {
+        lavori.push(['comuni', collegaCampiComune], ['ricerca nelle scelte', collegaRicercheScelte], ['panoramica', avviaAreaBanco]);
+    }
+    lavori.push(['campi di testo', collegaCampiTesto]);
     const avvio = avviaSezioni(lavori, byId('area-esito'));
+    // Il monitoraggio si consulta da solo quando i suoi moduli hanno il gestore di invio, cioè a sezioni avviate.
+    if (area === 'banco') void avvio.then(collegaRendicontazioneBanco);
     for (const button of document.querySelectorAll('[data-aggiorna]')) {
         button.addEventListener('click', async () => {
             button.disabled = true;
@@ -87,23 +108,4 @@ export function avviaDashboard() {
         });
     }
     return avvio;
-}
-
-/**
- * Avvia le sezioni insieme: una che non parte, anche per un errore immediato, non ferma le altre. Il guasto resta
- * nella console con il nome della sezione e la pagina chiede di ricaricare.
- *
- * @param {Array<[string, () => *]>} lavori nome della sezione e funzione che la avvia
- * @returns {Promise<string[]>} i nomi delle sezioni che non sono partite
- */
-export async function avviaSezioni(lavori, esito) {
-    const esiti = await Promise.allSettled(lavori.map(([, avvia]) => new Promise(resolve => resolve(avvia()))));
-    const falliti = [];
-    esiti.forEach(({ status, reason }, i) => {
-        if (status !== 'rejected') return;
-        falliti.push(lavori[i][0]);
-        console.error('Avvio non riuscito: ' + lavori[i][0], reason);
-    });
-    if (falliti.length && esito) esito.textContent = 'Una sezione della pagina non si è caricata. Ricarica la pagina.';
-    return falliti;
 }

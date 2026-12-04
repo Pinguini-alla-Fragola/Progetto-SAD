@@ -73,4 +73,7 @@ export function collegaScelte(select) {
     costruisci();
 }
 
-for (const select of document.querySelectorAll('select[data-scelte]')) collegaScelte(select);
+/** Arricchisce ogni select[data-scelte] dentro la radice. */
+export function collegaTutteLeScelte(radice = document) {
+    for (const select of radice.querySelectorAll('select[data-scelte]')) collegaScelte(select);
+}

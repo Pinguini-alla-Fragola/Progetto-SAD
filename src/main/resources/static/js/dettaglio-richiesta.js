@@ -122,12 +122,12 @@ export function avviaAnnullamentoRichiesta(pagina) {
     impostaControlliDisabilitati(false);
 }
 
-if (typeof document !== 'undefined') {
-    const contenuto = document.getElementById('contenuto');
-    if (contenuto) {
-        segnalaFunzioniInattive();
-        avviaEsitoRichiesta(contenuto);
-        void avviaCoordinamento(contenuto);
-        avviaAnnullamentoRichiesta(contenuto);
-    }
+/** Esito, coordinamento e annullamento della pagina di una richiesta. */
+export function avviaDettaglioRichiesta(contenuto = document.getElementById('contenuto')) {
+    if (!contenuto) return undefined;
+    segnalaFunzioniInattive();
+    avviaEsitoRichiesta(contenuto);
+    const coordinamento = avviaCoordinamento(contenuto);
+    avviaAnnullamentoRichiesta(contenuto);
+    return coordinamento;
 }

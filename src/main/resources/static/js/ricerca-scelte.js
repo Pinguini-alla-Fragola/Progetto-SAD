@@ -55,4 +55,7 @@ export function collegaRicercaScelte(elenco) {
     aggiorna();
 }
 
-for (const elenco of document.querySelectorAll('.picus-choices[data-cerca]')) collegaRicercaScelte(elenco);
+/** Aggiunge la ricerca a ogni elenco di scelte .picus-choices[data-cerca] dentro la radice. */
+export function collegaRicercheScelte(radice = document) {
+    for (const elenco of radice.querySelectorAll('.picus-choices[data-cerca]')) collegaRicercaScelte(elenco);
+}

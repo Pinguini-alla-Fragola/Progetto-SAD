@@ -241,8 +241,9 @@ function avviaModulo(form, elenco, modello) {
 
 /* ---------------------------------------------------------------- avvio */
 
-const contenitore = document.getElementById('messaggi');
-if (contenitore) {
+/** Elenchi delle comunicazioni e dei promemoria e, per il Banco, i moduli per scriverne di nuovi. */
+export function avviaComunicazioni(contenitore = document.getElementById('messaggi')) {
+    if (!contenitore) return;
     const banco = document.body.dataset.area === 'banco';
     const elenco = new ElencoComunicazioni(contenitore, { banco, genere: banco ? 'comunicazioni' : '' });
     const contenitorePromemoria = document.getElementById('promemoria-inviati');

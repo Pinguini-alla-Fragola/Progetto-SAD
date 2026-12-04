@@ -13,6 +13,9 @@ export function messaggioErrore(causa, { ripiego = MESSAGGIO_RETE, preferisciSer
     return preferisciServerSu409 && causa.stato === 409 && causa.messaggioServer ? causa.messaggioServer : causa.message;
 }
 
+/** Evento che {@link mostraEsito} invia dal nodo dell'esito dopo ogni nuovo testo; risale fino al documento. */
+export const EVENTO_ESITO = 'esito:mostrato';
+
 /**
  * Scrive l'esito di un'operazione in un nodo di stato. Con {@code mostraLogin} aggiunge il collegamento
  * per accedere di nuovo, utile quando la sessione è scaduta (401).
@@ -27,6 +30,7 @@ export function mostraEsito(nodo, testo, { errore = false, mostraLogin = false }
         link.href = '/login';
         nodo.append(' ', link);
     }
+    nodo.dispatchEvent?.(new CustomEvent(EVENTO_ESITO, { bubbles: true, detail: { errore } }));
 }
 
 /** Toglie dal modulo i messaggi di errore sui campi e lo stato aria-invalid, lasciando l'esito generale. */
