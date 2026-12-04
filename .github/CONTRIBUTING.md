@@ -51,10 +51,11 @@ non concordati.
 
 ## Proprietari della configurazione
 
-I code owner di `.gitignore` e dell'intera cartella `.github/`, compreso
-`CODEOWNERS`, sono esclusivamente **@CapHello e @giob22**. Le modifiche a
-questi percorsi vanno concordate con loro e approvate da uno dei due, diverso
-dall'autore della PR, prima dell'integrazione.
+I code owner di `.gitignore`, dell'intera cartella `.github/`, compreso
+`CODEOWNERS`, e dei file eseguiti dai workflow (`scripts/`, `pom.xml`, `mvnw`,
+`.mvn/` e `Dockerfile`) sono esclusivamente **@CapHello e @giob22**. Le
+modifiche a questi percorsi vanno concordate con loro e approvate da uno dei
+due, diverso dall'autore della PR, prima dell'integrazione.
 
 `CODEOWNERS` assegna le revisioni e non vieta tecnicamente ad altri account di
 creare un branch, modificare file o proporre una PR. Non costituisce un sistema
@@ -67,30 +68,34 @@ criteri misurabili e tracciabilità tra requisiti, storie e scenari. Separare
 richieste della fonte, requisiti concordati, proposte, ipotesi e domande aperte.
 L'implementazione non è richiesta nell'iterazione preparatoria.
 
-Quando esistono `pom.xml` e Maven Wrapper, eseguire i test pertinenti e almeno:
+Per il codice eseguire i test pertinenti e almeno la stessa verifica della CI,
+con Java 25 e Docker avviato per i test su PostgreSQL:
 
 ```bash
-bash ./mvnw test
+bash ./mvnw verify
 ```
 
 In PowerShell:
 
 ```powershell
-.\mvnw.cmd test
+.\mvnw.cmd verify
 ```
 
+Senza Docker, `bash ./mvnw -Pfast test` esegue soltanto i test unitari
+contrassegnati con `@Tag("unit")`. Per le modifiche al JavaScript eseguire
+anche `node --test src/test/js/*.test.mjs` con Node.js 24.
+
 La CI esegue `bash ./mvnw --batch-mode --no-transfer-progress verify` con
-Java 25 quando rileva il progetto Maven completo del wrapper. Il report JaCoCo
-si genera automaticamente su `main` o tramite l'[avvio manuale di Java CI](SETUP.md#workflow-e-dipendenze).
+Java 25. Il report JaCoCo si genera automaticamente su `main` o tramite
+l'[avvio manuale di Java CI](SETUP.md#workflow-e-dipendenze).
 Per le PR che modificano soltanto il README principale, file Markdown in `docs/` o
 `.github/`, oppure PDF in `docs/`, il check Java indica nel riepilogo che la
 suite è stata saltata. Se i test Java falliscono, il riepilogo elenca i casi
-falliti e i comandi per ripeterli in locale. Se manca il POM, il check indica
-che la compilazione e i test non sono stati eseguiti. Il workflow di
+falliti e i comandi per ripeterli in locale. Il workflow di
 [avvio Docker](workflows/docker-smoke.yml) costruisce l'immagine e verifica
-`/login` con un database vuoto quando cambiano configurazione o migrazioni.
-Lo scheletro mantiene il test di caricamento del contesto del template,
-con JUnit Jupiter 5 o successivo nella versione gestita da Spring Boot.
+`/login` con un database vuoto quando cambiano il codice in `src/main`, la
+build o i file Docker. I test Java usano JUnit Jupiter nella versione gestita
+da Spring Boot.
 Per il codice aggiungere o aggiornare i test pertinenti; per la documentazione
 fornire una verifica coerente con l'artefatto. Nessuna credenziale deve essere
 inserita nel codice o nei file condivisi.
