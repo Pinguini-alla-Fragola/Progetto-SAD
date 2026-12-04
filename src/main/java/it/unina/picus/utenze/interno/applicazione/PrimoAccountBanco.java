@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Profile;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -32,12 +33,19 @@ import it.unina.picus.utenze.interno.persistenza.AccountRepository;
  *
  * <p>Riguarda solo lo stack di esercizio: con il profilo demo, che ha già il suo Banco di prova e può ereditare la
  * variabile dallo stesso {@code .env}, il componente non esiste.</p>
+ *
+ * <p>Più avvii sullo stesso database, anche contemporanei, creano al massimo un Banco: controllo e creazione avvengono
+ * sotto un lock consultivo di PostgreSQL legato alla transazione, che il secondo avvio attende prima di cercare i
+ * Banco esistenti.</p>
  */
 @Component
 @Profile("!skeleton & !demo")
 class PrimoAccountBanco implements ApplicationRunner {
 
     static final String NOME = "Banco di coordinamento";
+
+    /** Chiave del lock consultivo che serializza la creazione del primo Banco; nessun altro lock la usa. */
+    static final long BLOCCO_PRIMO_BANCO = 20_261_204_001L;
 
     private static final Logger LOG = LoggerFactory.getLogger(PrimoAccountBanco.class);
     private static final String VARIABILE = "PICUS_BANCO_INIZIALE_EMAIL";
@@ -46,15 +54,17 @@ class PrimoAccountBanco implements ApplicationRunner {
     private final AttivazioneUtenzaService attivazione;
     private final ConsegnaLinkAttivazione consegna;
     private final TransactionTemplate transazione;
+    private final JdbcTemplate jdbc;
     private final String emailConfigurata;
 
     PrimoAccountBanco(AccountRepository accounts, AttivazioneUtenzaService attivazione,
-            ConsegnaLinkAttivazione consegna, PlatformTransactionManager transazioni,
+            ConsegnaLinkAttivazione consegna, PlatformTransactionManager transazioni, JdbcTemplate jdbc,
             @Value("${picus.utenze.banco-iniziale.email:}") String emailConfigurata) {
         this.accounts = Objects.requireNonNull(accounts);
         this.attivazione = Objects.requireNonNull(attivazione);
         this.consegna = Objects.requireNonNull(consegna);
         this.transazione = new TransactionTemplate(transazioni);
+        this.jdbc = Objects.requireNonNull(jdbc);
         this.emailConfigurata = emailConfigurata == null ? "" : emailConfigurata;
     }
 
@@ -95,6 +105,8 @@ class PrimoAccountBanco implements ApplicationRunner {
 
     /** @return il link da consegnare, oppure {@code null} se un Banco esiste già */
     private DatiInvioAttivazione creaSeManca(String email) {
+        // rilasciato da PostgreSQL alla fine della transazione, con il commit o con il rollback
+        jdbc.query("select pg_advisory_xact_lock(?)", risultato -> null, BLOCCO_PRIMO_BANCO);
         if (!accounts.findByRuolo(RuoloUtente.BANCO.name()).isEmpty()) {
             return null;
         }
