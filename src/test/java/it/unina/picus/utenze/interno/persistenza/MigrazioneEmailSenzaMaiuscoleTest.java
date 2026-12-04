@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.FlywayException;
@@ -18,7 +19,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.jdbc.datasource.SingleConnectionDataSource;
@@ -144,14 +145,17 @@ class MigrazioneEmailSenzaMaiuscoleTest {
         var prima = account(operatore);
         var altro = account(opt);
 
-        ExecResult esito = cambiaEmail(operatore, "  Operatore.Nuovo@Picus.test ");
+        String digitato = "\tverdi.Nuovo@Picus.test ";
+        ExecResult esito = cambiaEmail(operatore, digitato);
 
         assertThat(esito.getExitCode()).as(esito.getStderr()).isZero();
         assertThat(esito.getStderr())
                 .contains("1 di attivazione, 0 di recupero password")
                 .contains("Reinvia invito");
         var dopo = account(operatore);
-        assertThat(dopo.get("email")).isEqualTo("operatore.nuovo@picus.test");
+        assertThat(dopo.get("email")).isEqualTo("verdi.nuovo@picus.test").isEqualTo(FormatoEmail.chiave(digitato));
+        assertThat(jdbc.queryForList("select id from utenze_account where lower(email) = lower(?)", UUID.class,
+                FormatoEmail.chiave(digitato))).as("ritrovabile con la chiave dell'applicazione").containsExactly(operatore);
         assertThat(dopo).containsAllEntriesOf(Map.of("id", operatore, "ruolo", "OPERATORE",
                 "stato", "IN_ATTESA_DI_ATTIVAZIONE", "nome", "Operatore"));
         assertThat(dopo.get("versione_credenziali")).isEqualTo((Long) prima.get("versione_credenziali") + 1);
@@ -165,7 +169,7 @@ class MigrazioneEmailSenzaMaiuscoleTest {
 
         assertThat(versioneCorrente()).isEqualTo("43");
         assertThat(email(opt)).isEqualTo("doppio.indirizzo@picus.test");
-        assertThat(email(operatore)).isEqualTo("operatore.nuovo@picus.test");
+        assertThat(email(operatore)).isEqualTo("verdi.nuovo@picus.test");
         assertThat(jdbc.queryForObject("select count(*) from utenze_profili_opt where account_id = ?", Long.class,
                 opt)).as("il profilo resta collegato allo stesso account").isEqualTo(1L);
     }
@@ -189,8 +193,7 @@ class MigrazioneEmailSenzaMaiuscoleTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {"operatore@picus", "@picus.test", "operatore@@picus.test", "operatore@.test",
-            "operatore@picus.", "nome cognome@picus.test"})
+    @MethodSource("formeNonAccettate")
     @DisplayName("Il cambio di indirizzo rifiuta un indirizzo che recupero e reinvio scarterebbero")
     void ilCambioDiIndirizzoRifiutaUnaFormaNonAccettata(String indirizzo) throws Exception {
         var prima = account(operatore);
@@ -204,6 +207,33 @@ class MigrazioneEmailSenzaMaiuscoleTest {
         assertThat(esito.getStderr()).contains("non ha la forma accettata da PICUS");
         assertThat(account(operatore)).as("email e versione delle credenziali").isEqualTo(prima);
         assertThat(jdbc.queryForList("select * from utenze_token_attivazione order by id")).isEqualTo(attivazionePrima);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("indirizziNonAscii")
+    @DisplayName("Il cambio di indirizzo rifiuta i caratteri non ASCII, che database e applicazione trattano diversamente")
+    void ilCambioDiIndirizzoRifiutaICaratteriNonAscii(String indirizzo) throws Exception {
+        var prima = account(operatore);
+        var attivazionePrima = jdbc.queryForList("select * from utenze_token_attivazione order by id");
+
+        ExecResult esito = cambiaEmail(operatore, indirizzo);
+
+        assertThat(esito.getExitCode()).isNotZero();
+        assertThat(esito.getStderr()).contains("caratteri non ASCII");
+        assertThat(account(operatore)).as("email e versione delle credenziali").isEqualTo(prima);
+        assertThat(jdbc.queryForList("select * from utenze_token_attivazione order by id")).isEqualTo(attivazionePrima);
+    }
+
+    static Stream<String> formeNonAccettate() {
+        return Stream.of("operatore@picus", "@picus.test", "operatore@@picus.test", "operatore@.test",
+                "operatore@picus.", "nome cognome@picus.test",
+                "a".repeat(244) + "@picus.test");
+    }
+
+    /** Minuscola diversa tra Java e PostgreSQL, spazio Unicode ai lati, lunghezza in UTF-16 oltre il limite. */
+    static Stream<String> indirizziNonAscii() {
+        return Stream.of("\u0130pek@example.test", "operatore@pic\u00FCs.test", "\u2003operatore@picus.test",
+                "\uD83D\uDE00".repeat(125) + "@picus.test");
     }
 
     /** Esegue le query dello script così come sono scritte, una per volta, in una transazione in sola lettura. */
