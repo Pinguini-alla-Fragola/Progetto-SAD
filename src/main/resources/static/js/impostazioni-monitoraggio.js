@@ -59,9 +59,15 @@ function collegaRettifiche() {
     const modifica = byId('modifica-regole-correzioni-opt');
     const riprova = byId('riprova-regole-correzioni-opt');
     const annulla = byId('annulla-regole-correzioni-opt');
+    const ricarica = byId('ricarica-regole-correzioni-opt');
     const salva = form.querySelector('button[type="submit"]');
+    const campi = form.querySelector('fieldset');
     const endpoint = '/api/monitoraggio/configurazione-opt';
     let regole = null;
+    // Revisione delle regole da cui partono i valori del form: cambia solo quando valori e revisione si leggono insieme.
+    let revisioneForm = null;
+    // Dopo un 409 il form non si salva finché l'utente non ricarica le regole.
+    let conflitto = false;
     let inCorso = false;
     let caricamentoTentato = false;
 
@@ -78,6 +84,17 @@ function collegaRettifiche() {
         form.elements.scadenzaCorrezioni.disabled = !form.elements.correzioniAbilitate.checked;
     };
     form.elements.correzioniAbilitate.addEventListener?.('change', aggiornaScadenza);
+    const riempiForm = () => {
+        form.elements.correzioniAbilitate.checked = regole.correzioniAbilitate;
+        form.elements.scadenzaCorrezioni.value = daIsoALocaleInput(regole.scadenzaCorrezioni);
+        revisioneForm = regole.versioneRecord;
+        aggiornaScadenza();
+    };
+    const segnalaConflitto = attivo => {
+        conflitto = attivo;
+        ricarica.hidden = !attivo;
+        salva.disabled = attivo;
+    };
 
     const carica = async () => {
         if (inCorso) return;
@@ -108,10 +125,11 @@ function collegaRettifiche() {
             chiudi();
             return;
         }
-        esito.textContent = '';
-        form.elements.correzioniAbilitate.checked = regole.correzioniAbilitate;
-        form.elements.scadenzaCorrezioni.value = daIsoALocaleInput(regole.scadenzaCorrezioni);
-        aggiornaScadenza();
+        // Durante un conflitto il form riapre le scelte rimaste in sospeso, con il loro avviso.
+        if (!conflitto) {
+            esito.textContent = '';
+            riempiForm();
+        }
         form.hidden = false;
         modifica.setAttribute('aria-expanded', 'true');
         form.elements.correzioniAbilitate.focus();
@@ -122,12 +140,10 @@ function collegaRettifiche() {
     });
     form.addEventListener('submit', async event => {
         event.preventDefault();
-        if (inCorso || form.hidden) return;
+        if (inCorso || form.hidden || conflitto) return;
         inCorso = true;
-        const campi = form.querySelector('fieldset');
         campi.disabled = salva.disabled = annulla.disabled = true;
         esito.textContent = '';
-        let conflitto = false;
         try {
             const scadenza = form.elements.correzioniAbilitate.checked ? form.elements.scadenzaCorrezioni.value : '';
             mostraRegole(await api(endpoint, {
@@ -135,27 +151,42 @@ function collegaRettifiche() {
                 body: {
                     correzioniAbilitate: form.elements.correzioniAbilitate.checked,
                     scadenzaCorrezioni: scadenza ? new Date(scadenza).toISOString() : null,
-                    // Il server rifiuta con 409 un salvataggio basato su regole nel frattempo cambiate.
-                    versioneRecord: regole.versioneRecord
+                    // La revisione da cui partono i valori: il server rifiuta con 409 regole nel frattempo cambiate.
+                    versioneRecord: revisioneForm
                 }
             }));
             chiudi();
             esito.textContent = 'Regole aggiornate.';
         } catch (errore) {
-            esito.textContent = errore.message;
-            conflitto = errore.stato === 409;
+            if (errore.stato === 409) {
+                segnalaConflitto(true);
+                esito.textContent = 'Le regole sono cambiate dopo che le hai aperte e le tue scelte non sono state '
+                    + 'salvate. Ricarica le regole per vedere quelle in vigore, poi ripeti le modifiche.';
+            } else {
+                esito.textContent = errore.message;
+            }
         } finally {
-            campi.disabled = salva.disabled = annulla.disabled = inCorso = false;
+            campi.disabled = annulla.disabled = inCorso = false;
+            salva.disabled = conflitto;
             aggiornaScadenza();
         }
-        // Dopo un conflitto il riquadro mostra le regole salvate da altri e il form resta aperto con le scelte
-        // fatte: un nuovo salvataggio le applica sulla revisione appena letta.
-        if (conflitto) {
-            try {
-                mostraRegole(await api(endpoint));
-            } catch {
-                // Resta visibile il messaggio del conflitto.
-            }
+    });
+    // Valori e revisione si sostituiscono insieme: un salvataggio non può riportare scelte lette su regole superate.
+    ricarica.addEventListener('click', async () => {
+        if (inCorso || !conflitto) return;
+        inCorso = true;
+        ricarica.disabled = annulla.disabled = true;
+        esito.textContent = 'Caricamento delle regole…';
+        try {
+            mostraRegole(await api(endpoint));
+            riempiForm();
+            segnalaConflitto(false);
+            esito.textContent = 'Regole ricaricate: controlla i valori e salva di nuovo.';
+            form.elements.correzioniAbilitate.focus();
+        } catch (errore) {
+            esito.textContent = errore.message;
+        } finally {
+            ricarica.disabled = annulla.disabled = inCorso = false;
         }
     });
 
