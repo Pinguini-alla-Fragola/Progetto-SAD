@@ -9,10 +9,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
@@ -26,13 +24,13 @@ import it.unina.picus.monitoraggio.api.MonitoraggioApi.ConteggioOpt;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.VoceMisura;
 import it.unina.picus.monitoraggio.interno.dominio.CategorieOptRendicontabili;
-import it.unina.picus.monitoraggio.interno.dominio.ConfigurazioneTrimestre;
 import it.unina.picus.monitoraggio.interno.dominio.ConfigurazioneTrimestreAssenteException;
+import it.unina.picus.monitoraggio.interno.dominio.PeriodoRendicontazione;
 import it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoConteggi;
+import it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio;
 import it.unina.picus.monitoraggio.interno.dominio.VersioneCategorie;
+import it.unina.picus.monitoraggio.interno.dominio.VersioniProvvisorie;
 import it.unina.picus.monitoraggio.interno.dominio.VoceCategoriaVersione;
-import it.unina.picus.monitoraggio.interno.persistenza.CategoriaMonitoraggioJpa;
-import it.unina.picus.monitoraggio.interno.persistenza.CategoriaMonitoraggioRepository;
 import it.unina.picus.monitoraggio.interno.persistenza.ConfigurazioneMonitoraggioJpa;
 import it.unina.picus.monitoraggio.interno.persistenza.ConfigurazioneMonitoraggioRepository;
 import it.unina.picus.monitoraggio.interno.persistenza.ConteggioOptJpa;
@@ -45,36 +43,34 @@ import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
 public class MonitoraggioOptService implements ConteggiOptApi, ConsultazioneConteggiOpt {
 
     private final ConteggioOptRepository conteggiRepo;
-    private final CategoriaMonitoraggioRepository categorieRepo;
     private final ConfigurazioneMonitoraggioRepository configRepo;
     private final CategorieOptRendicontabili categorieOpt;
+    private final VersioniProvvisorie provvisorie;
     private final ConsultazioneCatalogoApi catalogo;
     private final UtenzeApi utenze;
     private final Clock clock;
 
     public MonitoraggioOptService(
             ConteggioOptRepository conteggiRepo,
-            CategoriaMonitoraggioRepository categorieRepo,
             ConfigurazioneMonitoraggioRepository configRepo,
             CategorieOptRendicontabili categorieOpt,
+            VersioniProvvisorie provvisorie,
             ConsultazioneCatalogoApi catalogo,
             UtenzeApi utenze,
-            Optional<Clock> clock) {
+            Clock clock) {
         this.conteggiRepo = conteggiRepo;
-        this.categorieRepo = categorieRepo;
         this.configRepo = configRepo;
         this.categorieOpt = Objects.requireNonNull(categorieOpt, "categorieOpt");
+        this.provvisorie = Objects.requireNonNull(provvisorie, "provvisorie");
         this.catalogo = catalogo;
         this.utenze = utenze;
-        this.clock = clock.orElse(Clock.systemUTC());
+        this.clock = Objects.requireNonNull(clock, "clock");
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<CategoriaVoce> elencoCategorieAttive() {
-        return categorieRepo.findByAttivaTrueOrderByCodiceAsc().stream()
-                .map(c -> new CategoriaVoce(c.getCodice(), c.getDescrizione()))
-                .toList();
+        return vociOrdinate(versioneProvvisoria());
     }
 
     /** {@inheritDoc} */
@@ -82,13 +78,9 @@ public class MonitoraggioOptService implements ConteggiOptApi, ConsultazioneCont
     @Transactional(readOnly = true)
     public List<CategoriaVoce> elencoCategoriePerTrimestre(Trimestre trimestre) {
         validaTrimestre(trimestre);
-        return switch (categorieOpt.configurazioneOptPer(trimestre)) {
-            case ConfigurazioneTrimestre.Pubblicata pubblicata -> vociOrdinate(pubblicata.versione());
-            case ConfigurazioneTrimestre.LegacyProvvisoria legacy -> vociOrdinate(legacy.versione());
-            case ConfigurazioneTrimestre.NonConfigurata nonConfigurata -> nonConfigurata.transitorioSenzaPubblicazioni()
-                    ? elencoCategorieAttive()
-                    : List.of();
-        };
+        return categorieOpt.configurazioneOptPer(trimestre).versioneInVigore(this::versioneProvvisoria)
+                .map(MonitoraggioOptService::vociOrdinate)
+                .orElseGet(List::of);
     }
 
     @Override
@@ -106,7 +98,7 @@ public class MonitoraggioOptService implements ConteggiOptApi, ConsultazioneCont
 
         // La pubblicazione usa il lock esclusivo sulla stessa riga. I codici restano validi fino al commit.
         var configurazione = configRepo.bloccaPerRegistrazione()
-                .orElseThrow(() -> new IllegalStateException("Configurazione del monitoraggio assente."));
+                .orElseThrow(ConfigurazioneMonitoraggioRepository::assente);
         Set<String> categorieAmmesse = codiciAmmessiPer(trimestre);
 
         Map<String, String> errori = new LinkedHashMap<>();
@@ -162,8 +154,8 @@ public class MonitoraggioOptService implements ConteggiOptApi, ConsultazioneCont
                     continue;
                 }
                 verificaCorrezioneConsentita(configurazione, adesso);
+                // La riga è letta con il lock nella transazione: la modifica si salva al commit.
                 esistente.aggiornaValore(item.valore(), adesso);
-                conteggiRepo.save(esistente);
             }
         }
     }
@@ -182,7 +174,7 @@ public class MonitoraggioOptService implements ConteggiOptApi, ConsultazioneCont
             IdentitaAutenticata attore, UUID optId, Trimestre da, Trimestre a) {
         RegoleAccessoConteggi.verificaConsultazione(attore, optId);
 
-        ConteggiTrimestrali.validaIntervallo(da, a);
+        PeriodoRendicontazione.verificaIntervallo(da, a);
         ConteggiTrimestrali.verificaOpt(utenze, optId);
 
         // La #43 conserva una sola riga per OPT, trimestre, misura e voce. Una correzione la aggiorna.
@@ -193,13 +185,20 @@ public class MonitoraggioOptService implements ConteggiOptApi, ConsultazioneCont
         return ConteggiTrimestrali.cumula(righe);
     }
 
+    /** {@inheritDoc} Righe e totali vengono dalla stessa query, nella stessa transazione. */
+    @Override
+    @Transactional(readOnly = true)
+    public RiepilogoEsatto consultaRiepilogoEsatto(IdentitaAutenticata attore, Trimestre da, Trimestre a) {
+        return ConsultazioneConteggiOpt.super.consultaRiepilogoEsatto(attore, da, a);
+    }
+
     private static void validaTrimestre(Trimestre trimestre) {
         if (trimestre == null) {
             throw new DatiConteggiNonValidiException(
                     "Trimestre obbligatorio.",
                     Map.of("trimestre", "Seleziona anno e trimestre."));
         }
-        ConteggiTrimestrali.validaPeriodo(trimestre, "anno", "trimestre");
+        PeriodoRendicontazione.verifica(trimestre, "anno", "trimestre");
     }
 
     private static List<CategoriaVoce> vociOrdinate(VersioneCategorie versione) {
@@ -211,23 +210,18 @@ public class MonitoraggioOptService implements ConteggiOptApi, ConsultazioneCont
 
     /**
      * Codici ammessi dalla versione assegnata al trimestre (#246). Finché il Banco non ha pubblicato
-     * alcuna versione valgono le categorie attive; dopo la prima pubblicazione un trimestre non
-     * configurato rifiuta l'invio.
+     * alcuna versione valgono le voci della versione provvisoria {@code v0.1}; dopo la prima
+     * pubblicazione un trimestre non configurato rifiuta l'invio.
      */
     private Set<String> codiciAmmessiPer(Trimestre trimestre) {
-        return switch (categorieOpt.configurazioneOptPer(trimestre)) {
-            case ConfigurazioneTrimestre.Pubblicata pubblicata -> pubblicata.versione().codiciAmmessi();
-            case ConfigurazioneTrimestre.LegacyProvvisoria legacy -> legacy.versione().codiciAmmessi();
-            case ConfigurazioneTrimestre.NonConfigurata nonConfigurata -> {
-                if (!nonConfigurata.transitorioSenzaPubblicazioni()) {
-                    throw new ConfigurazioneTrimestreAssenteException(
-                            "Il Banco non ha ancora pubblicato le categorie TM-OPT-01 per il trimestre selezionato.");
-                }
-                yield categorieRepo.findByAttivaTrueOrderByCodiceAsc().stream()
-                        .map(CategoriaMonitoraggioJpa::getCodice)
-                        .collect(Collectors.toSet());
-            }
-        };
+        return categorieOpt.configurazioneOptPer(trimestre).versioneInVigore(this::versioneProvvisoria)
+                .orElseThrow(() -> new ConfigurazioneTrimestreAssenteException(
+                        "Il Banco non ha ancora pubblicato le categorie TM-OPT-01 per il trimestre selezionato."))
+                .codiciAmmessi();
+    }
+
+    private VersioneCategorie versioneProvvisoria() {
+        return provvisorie.versioneProvvisoria(TracciatoMonitoraggio.TM_OPT_01);
     }
 
     private boolean misuraEsiste(long misuraId, Map<Long, Boolean> cache) {

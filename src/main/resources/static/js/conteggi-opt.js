@@ -3,7 +3,7 @@ import { renderList, listRow } from './list-view.js';
 import { leggiRubricaAccount } from './rubrica-banco.js';
 import { leggiElenco, leggiMisurePerId, ricordaElenco } from './catalogo-condiviso.js';
 import { el } from './dom.js';
-import { creaCellaTesto, creaTabellaMisure, raggruppaPerOpt, sommaPerMisuraEVoce } from './conteggi-tabelle.js';
+import { creaCellaTesto, creaTabellaMisure, raggruppaPerOpt, raggruppaTotaliPerMisura } from './conteggi-tabelle.js';
 
 const MASSIMO_CONTEGGIO = 9_223_372_036_854_775_807n;
 const MASSIMO_TRIMESTRI_ETICHETTE = 12;
@@ -436,16 +436,16 @@ export async function initConteggiOpt(area) {
         return listRow(gruppo, { filters: { misura: [...misure.keys()].map(formattaMisura) } });
     });
 
-    const renderTotaliOpt = (dati, etichettePeriodo = null) => {
+    /** Mostra i totali tra le OPT così come li calcola il server, dalla stessa lettura delle righe. */
+    const renderTotaliOpt = (totali, etichettePeriodo = null) => {
         const contenitore = document.getElementById('riepilogo-opt-totali');
         if (!contenitore) return;
-        const misure = sommaPerMisuraEVoce(dati);
+        const misure = raggruppaTotaliPerMisura(totali);
         if (misure.size === 0) {
             contenitore.replaceChildren(el('p', 'Nessun conteggio registrato per il periodo selezionato.', 'picus-empty'));
         } else {
             const ordinate = [...misure]
-                .sort(([a], [b]) => formattaMisura(a).localeCompare(formattaMisura(b), 'it'))
-                .map(([misuraId, voci]) => [misuraId, [...voci].map(([voce, valore]) => ({ voce, valore }))]);
+                .sort(([a], [b]) => formattaMisura(a).localeCompare(formattaMisura(b), 'it'));
             const riquadro = el('div', null, 'conteggi-gruppo');
             riquadro.append(tabellaMisure(ordinate, 'Totali per misura e voce', 'Totale', 'totali-misura', etichettePeriodo));
             contenitore.replaceChildren(riquadro);
@@ -540,8 +540,9 @@ sono assenti.`;
             try {
                 let catalogoNonAggiornato = false;
                 const versioneCat = ++versioneCatalogo;
-                const [dati, misRes, rubricaRes] = await Promise.all([
-                    api(`/api/monitoraggio/conteggi-opt?${params}`),
+                const [risposta, misRes, rubricaRes] = await Promise.all([
+                    // Il Banco riceve righe e totali dalla stessa lettura del server: i due riquadri non divergono.
+                    api(`/api/monitoraggio/conteggi-opt${mostraOpt ? '/riepilogo' : ''}?${params}`),
                     fetchCatalogoArea().catch(() => {
                         catalogoNonAggiornato = true;
                         return null;
@@ -549,6 +550,7 @@ sono assenti.`;
                     mostraOpt ? leggiElenco('/api/utenze/rubrica?ruolo=OPT').catch(() => null) : Promise.resolve(null)
                 ]);
                 if (richiesta !== progressivo) return;
+                const dati = mostraOpt ? risposta.righe : risposta;
                 if (versioneCat === versioneCatalogo && misRes) aggiornaMappaCatalogo(misRes);
                 if (mostraOpt) optRubrica = leggiRubricaAccount('OPT', rubricaRes);
                 const misureNonRisolte = await risolviMisureMancanti(dati);
@@ -556,7 +558,7 @@ sono assenti.`;
                 const avvisiBase = { catalogoNonAggiornato, misureNonRisolte };
                 renderRigheConteggi(lista, dati, mostraOpt, periodo, avvisiBase);
                 lista.hidden = false;
-                if (mostraOpt) renderTotaliOpt(dati);
+                if (mostraOpt) renderTotaliOpt(risposta.totali);
 
                 void risolviEtichettePeriodo(periodo, dati).then(etichettePeriodo => {
                     if (typeof document === 'undefined' || richiesta !== progressivo || lista.hidden || etichettePeriodo.size === 0) return;
@@ -564,7 +566,7 @@ sono assenti.`;
                         ...avvisiBase,
                         etichettePeriodo
                     });
-                    if (mostraOpt) renderTotaliOpt(dati, etichettePeriodo);
+                    if (mostraOpt) renderTotaliOpt(risposta.totali, etichettePeriodo);
                 });
             } catch (err) {
                 if (richiesta !== progressivo) return;

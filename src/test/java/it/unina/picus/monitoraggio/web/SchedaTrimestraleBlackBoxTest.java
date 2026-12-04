@@ -105,9 +105,9 @@ class SchedaTrimestraleBlackBoxTest extends BlackBoxPostgresTest {
     // Periodi conclusi riservati a un solo caso: nessun altro test vi salva schede, neppure in parallelo,
     // quindi le ricevute del Banco contengono soltanto la scheda del caso.
     /** Riservato a {@link #optNonInvia()}. */
-    private static final Periodo PERIODO_OPT = new Periodo("1901", "1");
+    private static final Periodo PERIODO_OPT = new Periodo("2001", "1");
     /** Riservato a {@link #sessioneAssente()}. */
-    private static final Periodo PERIODO_SENZA_SESSIONE = new Periodo("1902", "1");
+    private static final Periodo PERIODO_SENZA_SESSIONE = new Periodo("2002", "1");
 
     /** Numeri letti senza perdita di precisione: un double non rappresenta 13 cifre intere e 6 decimali. */
     private static final JsonMapper JSON = JsonMapper.builder()
@@ -282,6 +282,8 @@ class SchedaTrimestraleBlackBoxTest extends BlackBoxPostgresTest {
                 // periodo
                 periodoErrato("anno assente", null, "4", "anno"),
                 periodoErrato("anno 0", "0", "4", "anno"),
+                periodoErrato("anno 1999", "1999", "4", "anno"),
+                periodoErrato("anno 2101", "2101", "4", "anno"),
                 periodoErrato("trimestre assente", "2025", null, "trimestre"),
                 periodoErrato("trimestre 0", "2025", "0", "trimestre"),
                 periodoErrato("trimestre 5", "2025", "5", "trimestre"),
@@ -342,7 +344,7 @@ class SchedaTrimestraleBlackBoxTest extends BlackBoxPostgresTest {
                 new Ammesso("soli campi obbligatori", PERIODO, json(senza("nome", "cognome", "luogoNascita",
                         "dataNascita", "codiceFiscale", "qualifica", "tipologiaContratto", "areaLivello"))),
                 new Ammesso("trimestre 1", new Periodo("2025", "1"), json(dati())),
-                new Ammesso("anno 1", new Periodo("1", "4"), json(dati())),
+                new Ammesso("anno 2000", new Periodo("2000", "4"), json(dati())),
                 new Ammesso("trimestre immediatamente precedente", trimestreDaOggi(-1), json(dati())));
     }
 

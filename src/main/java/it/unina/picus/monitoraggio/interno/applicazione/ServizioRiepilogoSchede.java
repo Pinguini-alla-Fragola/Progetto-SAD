@@ -10,6 +10,7 @@ import it.unina.picus.monitoraggio.interno.dominio.CategorieSchedeRendicontabili
 import it.unina.picus.monitoraggio.interno.dominio.ConfigurazioneTrimestre;
 import it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoScheda;
 import it.unina.picus.monitoraggio.interno.dominio.TracciatoSchedaOperatore;
+import it.unina.picus.monitoraggio.interno.dominio.VersioneCategorie;
 import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
 
 import java.math.BigInteger;
@@ -81,18 +82,7 @@ public final class ServizioRiepilogoSchede {
         RegoleAccessoScheda.verificaRiepilogo(attore);
         Objects.requireNonNull(trimestre, "trimestre");
 
-        ConfigurazioneTrimestre configurazione = categorie.configurazionePer(trimestre);
-        Predicate<String> ammessa = switch (configurazione) {
-            case ConfigurazioneTrimestre.Pubblicata pubblicata -> {
-                Set<String> ammesse = pubblicata.versione().codiciAmmessi();
-                yield codice -> ammesse.contains(codice) && TracciatoSchedaOperatore.codiceCategoriaValido(codice);
-            }
-            case ConfigurazioneTrimestre.LegacyProvvisoria ignored -> TracciatoSchedaOperatore::codiceCategoriaValido;
-            case ConfigurazioneTrimestre.NonConfigurata nonConfigurata ->
-                    nonConfigurata.transitorioSenzaPubblicazioni()
-                            ? TracciatoSchedaOperatore::codiceCategoriaValido
-                            : codice -> false;
-        };
+        Predicate<String> ammessa = categorieAmmesse(categorie.configurazionePer(trimestre));
 
         Map<UUID, VersioneInviata> ultimeVersioni = new HashMap<>();
         Map<UUID, Set<Long>> progressiviPerOperatore = new HashMap<>();
@@ -123,5 +113,20 @@ public final class ServizioRiepilogoSchede {
                 .sorted(PER_INVIO)
                 .toList();
         return new RiepilogoTrimestre(schede, totali);
+    }
+
+    /**
+     * Categorie sommate nel riepilogo: nessuna se il trimestre non accetta invii, quelle della
+     * versione pubblicata se esiste, altrimenti ogni codice sintatticamente valido.
+     */
+    private static Predicate<String> categorieAmmesse(ConfigurazioneTrimestre configurazione) {
+        if (!configurazione.accettaInvii()) {
+            return codice -> false;
+        }
+        return configurazione.versionePubblicata()
+                .map(VersioneCategorie::codiciAmmessi)
+                .<Predicate<String>>map(ammesse ->
+                        codice -> ammesse.contains(codice) && TracciatoSchedaOperatore.codiceCategoriaValido(codice))
+                .orElse(TracciatoSchedaOperatore::codiceCategoriaValido);
     }
 }

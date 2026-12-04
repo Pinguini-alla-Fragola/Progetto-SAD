@@ -2,12 +2,13 @@ package it.unina.picus.monitoraggio.web;
 
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.SchedaOperatore;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.SchedaSintesi;
+import it.unina.picus.monitoraggio.api.DatiConteggiNonValidiException;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
 import it.unina.picus.monitoraggio.interno.applicazione.ServizioSchedeOperatore;
 import it.unina.picus.monitoraggio.interno.applicazione.ServizioSchedeOperatore.ConfigurazioneModulo;
 import it.unina.picus.monitoraggio.interno.dominio.ConfigurazioneTrimestreAssenteException;
 import it.unina.picus.monitoraggio.interno.dominio.DatiSchedaNonValidiException;
-import it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoScheda;
+import it.unina.picus.monitoraggio.interno.dominio.PeriodoRendicontazione;
 import it.unina.picus.monitoraggio.interno.dominio.SchedaGiaInviataException;
 import it.unina.picus.monitoraggio.interno.dominio.TracciatoSchedaOperatore;
 import it.unina.picus.monitoraggio.interno.dominio.TracciatoSchedaOperatore.Campo;
@@ -28,7 +29,6 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
@@ -55,11 +55,11 @@ class SchedeOperatoreController {
     @GetMapping("/modulo")
     Modulo modulo(IdentitaAutenticata attore, @RequestParam(required = false) Integer anno,
                   @RequestParam(required = false) Integer trimestre) {
-        RegoleAccessoScheda.verificaOperatore(attore);
         Trimestre scelto = periodo(anno, trimestre);
         ConfigurazioneModulo configurazione = schede.moduloPer(attore, scelto);
-        return new Modulo(scelto, TracciatoSchedaOperatore.CODICE,
-                TracciatoSchedaOperatore.VERSIONE, TracciatoSchedaOperatore.campi(), configurazione);
+        return new Modulo(scelto, TracciatoSchedaOperatore.CODICE, TracciatoSchedaOperatore.VERSIONE,
+                TracciatoSchedaOperatore.campi().stream().map(CampoJson::da).toList(),
+                ConfigurazioneModuloJson.da(configurazione));
     }
 
     /** Invia la scheda e conferma con HTTP 201, riferimento alla risorsa e periodo registrato. */
@@ -67,7 +67,6 @@ class SchedeOperatoreController {
     ResponseEntity<Ricevuta> invia(IdentitaAutenticata attore, @RequestParam(required = false) Integer anno,
                                    @RequestParam(required = false) Integer trimestre, InputStream corpo)
             throws IOException {
-        RegoleAccessoScheda.verificaOperatore(attore);
         Trimestre periodo = periodo(anno, trimestre);
         UUID id = schede.inviaSchedaOperatore(attore, periodo, lettore.leggi(corpo));
         return ResponseEntity.created(URI.create(PERCORSO + "/" + id)).body(new Ricevuta(id, periodo));
@@ -104,17 +103,11 @@ class SchedeOperatoreController {
 
     /** Traduce i parametri di periodo in un riferimento valido, segnalando i campi da correggere. */
     private static Trimestre periodo(Integer anno, Integer trimestre) {
-        Map<String, String> errori = new LinkedHashMap<>();
-        if (anno == null || anno < 1) {
-            errori.put("anno", "Indica un anno positivo");
+        try {
+            return PeriodoRendicontazione.leggi(anno, trimestre);
+        } catch (DatiConteggiNonValidiException ex) {
+            throw new DatiSchedaNonValidiException(ex.campi());
         }
-        if (trimestre == null || trimestre < 1 || trimestre > 4) {
-            errori.put("trimestre", "Indica un trimestre da 1 a 4");
-        }
-        if (!errori.isEmpty()) {
-            throw new DatiSchedaNonValidiException(errori);
-        }
-        return new Trimestre(anno, trimestre);
     }
 
     /** Espone i soli messaggi controllati della validazione. */
@@ -157,8 +150,25 @@ class SchedeOperatoreController {
             Trimestre trimestre,
             String tracciato,
             String versione,
-            List<Campo> campi,
-            ConfigurazioneModulo configurazioneCategorie) {}
+            List<CampoJson> campi,
+            ConfigurazioneModuloJson configurazioneCategorie) {}
+
+    /** Campo compilabile del modulo. */
+    record CampoJson(String nome, String tipo, boolean obbligatorio) {
+
+        static CampoJson da(Campo campo) {
+            return new CampoJson(campo.nome(), campo.tipo(), campo.obbligatorio());
+        }
+    }
+
+    /** Versione di categorie applicata al modulo e le sue voci. */
+    record ConfigurazioneModuloJson(String codiceVersione, String stato, List<VoceCategoriaJson> categorie) {
+
+        static ConfigurazioneModuloJson da(ConfigurazioneModulo configurazione) {
+            return new ConfigurazioneModuloJson(configurazione.codiceVersione(), configurazione.stato().name(),
+                    VoceCategoriaJson.di(configurazione.categorie()));
+        }
+    }
 
     /** Conferma del primo invio accettato. */
     record Ricevuta(UUID id, Trimestre trimestre) {}

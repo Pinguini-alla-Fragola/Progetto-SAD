@@ -43,10 +43,11 @@ public interface ArchivioVersioniCategorie {
         String descrizione,
         List<VoceCategoriaVersione> voci);
 
+    /** Pubblica la versione per il trimestre soltanto se la sua revisione coincide con quella attesa. */
     VersioneCategorie pubblicaPerTrimestre(
         TracciatoMonitoraggio tracciato,
         UUID versioneId,
         Trimestre trimestre,
-        Long versioneAttesa,
+        long versioneAttesa,
         Instant adesso);
 }

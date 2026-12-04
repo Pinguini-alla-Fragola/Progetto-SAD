@@ -62,17 +62,16 @@ export function raggruppaPerOpt(dati) {
 }
 
 /**
- * Somma i conteggi dichiarati dalle OPT, distinti per misura e voce: le voci si sovrappongono e non si sommano
- * tra loro. BigInt mantiene esatti anche i valori ricevuti come testo.
+ * Raggruppa per misura i totali tra le OPT calcolati dal server, nell'ordine ricevuto. Il browser non somma i
+ * conteggi: i valori oltre il limite degli interi di JavaScript arrivano già come testo.
  *
- * @returns {Map<unknown, Map<string, bigint>>}
+ * @returns {Map<unknown, {voce: string, valore: unknown}[]>}
  */
-export function sommaPerMisuraEVoce(dati) {
+export function raggruppaTotaliPerMisura(totali) {
     const misure = new Map();
-    for (const { conteggio: { misuraId, voce, valore } } of dati || []) {
-        if (!misure.has(misuraId)) misure.set(misuraId, new Map());
-        const voci = misure.get(misuraId);
-        voci.set(voce, (voci.get(voce) ?? 0n) + BigInt(valore));
+    for (const { misuraId, voce, valore } of totali || []) {
+        if (!misure.has(misuraId)) misure.set(misuraId, []);
+        misure.get(misuraId).push({ voce, valore });
     }
     return misure;
 }

@@ -71,7 +71,8 @@ class ConfigurazioneMonitoraggioValidazioneTest {
                     .andExpect(jsonPath("$.campi.scadenzaCorrezioni").exists());
         }
         comeBanco(json(put(REGOLE),
-                "{\"correzioniAbilitate\":true,\"scadenzaCorrezioni\":\" 2031-03-31T22:00:00Z \"}").with(csrf()))
+                "{\"correzioniAbilitate\":true,\"scadenzaCorrezioni\":\" 2031-03-31T22:00:00Z \",\"versioneRecord\":"
+                        + revisioneRegole() + "}").with(csrf()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.correzioniAbilitate").value(true))
                 .andExpect(jsonPath("$.scadenzaCorrezioni").exists());
@@ -145,14 +146,14 @@ class ConfigurazioneMonitoraggioValidazioneTest {
         comeBanco(json(post(pubblica), "{\"anno\":2031,\"trimestre\":1,\"versioneRecord\":-1}").with(csrf()))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.campi.versioneRecord").exists());
-        comeBanco(json(post(OPERATORE + "/versioni/" + id + "/pubblica"), "{\"anno\":2031,\"trimestre\":1}")
+        comeBanco(json(post(OPERATORE + "/versioni/" + id + "/pubblica"), "{\"anno\":2031,\"trimestre\":1,\"versioneRecord\":0}")
                 .with(csrf()))
                 .andExpect(status().isNotFound());
 
-        comeBanco(json(post(pubblica), "{\"anno\":2031,\"trimestre\":1}").with(csrf()))
+        comeBanco(json(post(pubblica), "{\"anno\":2031,\"trimestre\":1,\"versioneRecord\":0}").with(csrf()))
                 .andExpect(status().isOk());
         String altra = nuovaBozza(OPT, "prova-val-seconda");
-        comeBanco(json(post(OPT + "/versioni/" + altra + "/pubblica"), "{\"anno\":2031,\"trimestre\":1}")
+        comeBanco(json(post(OPT + "/versioni/" + altra + "/pubblica"), "{\"anno\":2031,\"trimestre\":1,\"versioneRecord\":0}")
                 .with(csrf()))
                 .andExpect(status().isConflict());
         comeBanco(get(OPT + "/configurazioni"))
@@ -165,7 +166,7 @@ class ConfigurazioneMonitoraggioValidazioneTest {
                 select id from monitoraggio_versioni_categorie
                 where tracciato = 'TM-OPT-01' and stato = 'LEGACY' limit 1
                 """, UUID.class);
-        comeBanco(json(post(OPT + "/versioni/" + legacy + "/pubblica"), "{\"anno\":2031,\"trimestre\":2}")
+        comeBanco(json(post(OPT + "/versioni/" + legacy + "/pubblica"), "{\"anno\":2031,\"trimestre\":2,\"versioneRecord\":0}")
                 .with(csrf()))
                 .andExpect(status().isConflict());
         comeBanco(get("/api/monitoraggio/tracciati/TM-XX-99/versioni"))
@@ -185,6 +186,12 @@ class ConfigurazioneMonitoraggioValidazioneTest {
                 {"codiceVersione":"%s","descrizione":"Bozza di prova",
                  "voci":[{"codice":"MINORI","descrizione":"Voce di prova","definizione":"Regola"}]}
                 """.formatted(codice);
+    }
+
+    /** Revisione delle regole delle correzioni, letta come la legge il Banco prima di salvarle. */
+    private long revisioneRegole() throws Exception {
+        String json = comeBanco(get(REGOLE)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        return ((Number) JsonPath.read(json, "$.versioneRecord")).longValue();
     }
 
     private ResultActions comeBanco(MockHttpServletRequestBuilder richiesta) throws Exception {

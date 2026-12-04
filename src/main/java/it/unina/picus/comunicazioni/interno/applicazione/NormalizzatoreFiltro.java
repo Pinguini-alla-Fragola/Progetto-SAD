@@ -7,8 +7,8 @@ import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoDestinatari;
 import it.unina.picus.comunicazioni.interno.dominio.Errori;
 import it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni;
 import it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni.FiltroAllegati;
-import it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni.FiltroGenere;
 import it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni.FiltroRicezione;
+import it.unina.picus.comunicazioni.interno.dominio.GenereComunicazione;
 
 /**
  * Trasforma la ricerca ricevuta dalla pagina in un filtro controllato. Un valore che manca vuol dire «nessun
@@ -27,8 +27,8 @@ final class NormalizzatoreFiltro {
             Map.of("con", FiltroAllegati.CON, "senza", FiltroAllegati.SENZA);
     private static final Map<String, FiltroRicezione> RICEZIONE =
             Map.of("confermata", FiltroRicezione.CONFERMATA, "da-confermare", FiltroRicezione.DA_CONFERMARE);
-    private static final Map<String, FiltroGenere> GENERE =
-            Map.of("comunicazioni", FiltroGenere.COMUNICAZIONI, "promemoria", FiltroGenere.PROMEMORIA);
+    private static final Map<String, GenereComunicazione> GENERE =
+            Map.of("comunicazioni", GenereComunicazione.COMUNICAZIONE, "promemoria", GenereComunicazione.PROMEMORIA);
 
     private NormalizzatoreFiltro() {
     }
@@ -49,7 +49,7 @@ final class NormalizzatoreFiltro {
                 errori);
         FiltroRicezione ricezione = scelta(valori.ricezione(), RICEZIONE, FiltroRicezione.QUALSIASI,
                 CAMPO_RICEZIONE, errori);
-        FiltroGenere genere = scelta(valori.genere(), GENERE, FiltroGenere.QUALSIASI, CAMPO_GENERE, errori);
+        GenereComunicazione genere = scelta(valori.genere(), GENERE, null, CAMPO_GENERE, errori);
         int pagina = pagina(valori.pagina(), errori);
         if (!errori.vuoto()) {
             throw new DatiComunicazioneNonValidiException(errori.perCampo());

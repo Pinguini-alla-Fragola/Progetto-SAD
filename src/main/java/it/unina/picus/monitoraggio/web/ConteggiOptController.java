@@ -19,8 +19,11 @@ import it.unina.picus.monitoraggio.api.ConteggiOptApi;
 import it.unina.picus.monitoraggio.api.ConteggiOptApi.CategoriaVoce;
 import it.unina.picus.monitoraggio.api.DatiConteggiNonValidiException;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
+import it.unina.picus.monitoraggio.interno.dominio.PeriodoRendicontazione;
 import it.unina.picus.monitoraggio.interno.applicazione.ConsultazioneConteggiOpt;
 import it.unina.picus.monitoraggio.interno.applicazione.ConsultazioneConteggiOpt.ConteggioEsatto;
+import it.unina.picus.monitoraggio.interno.applicazione.ConsultazioneConteggiOpt.RiepilogoEsatto;
+import it.unina.picus.monitoraggio.interno.applicazione.ConsultazioneConteggiOpt.TotaleEsatto;
 import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
 
 /** Endpoint backend per registrazione e consultazione dei conteggi trimestrali delle OPT. */
@@ -50,7 +53,7 @@ class ConteggiOptController {
         }
         return anno == null
                 ? monitoraggio.elencoCategorieAttive()
-                : monitoraggio.elencoCategoriePerTrimestre(new Trimestre(anno, trimestre));
+                : monitoraggio.elencoCategoriePerTrimestre(PeriodoRendicontazione.leggi(anno, trimestre));
     }
 
     @PostMapping(value = "/conteggi-opt", consumes = MediaType.APPLICATION_JSON_VALUE)
@@ -69,29 +72,66 @@ class ConteggiOptController {
             @RequestParam(required = false) Integer annoFine,
             @RequestParam(required = false) Integer trimestreFine,
             IdentitaAutenticata attore) {
-
-        if ((annoFine == null) != (trimestreFine == null)) {
-            throw new DatiConteggiNonValidiException("Indica sia l'anno sia il trimestre finale.",
-                    annoFine == null ? Map.of("annoFine", "Indica l'anno finale.")
-                            : Map.of("trimestreFine", "Indica il trimestre finale."));
-        }
-        Trimestre da = new Trimestre(anno, trimestre);
-        Trimestre a = annoFine == null ? da : new Trimestre(annoFine, trimestreFine);
-
-        return consultazione.consultaConteggiEsatti(attore, optId, da, a).stream()
+        Intervallo periodo = Intervallo.leggi(anno, trimestre, annoFine, trimestreFine);
+        return consultazione.consultaConteggiEsatti(attore, optId, periodo.da(), periodo.a()).stream()
                 .map(ConteggioJson::da)
                 .toList();
     }
 
-    record ConteggioJson(UUID optId, VoceJson conteggio) {
-        /** Mantiene i numeri JSON esatti in JavaScript e trasmette i totali più grandi come testo decimale. */
-        private static ConteggioJson da(ConteggioEsatto risultato) {
-            BigInteger valore = risultato.valore();
-            Object valoreJson = valore.compareTo(MASSIMO_INTERO_SICURO_JS) > 0
-                    ? valore.toString() : valore.longValueExact();
-            return new ConteggioJson(risultato.optId(), new VoceJson(risultato.misuraId(), risultato.voce(), valoreJson));
+    /**
+     * Vista del Banco: conteggi di tutte le OPT e totali per misura e voce, ricavati dalla stessa lettura così
+     * dettaglio e totali non divergono. Le righe hanno il formato di {@code GET /conteggi-opt}; il browser mostra i
+     * totali senza ricalcolarli.
+     */
+    @GetMapping("/conteggi-opt/riepilogo")
+    RiepilogoJson riepilogoConteggi(
+            @RequestParam int anno,
+            @RequestParam int trimestre,
+            @RequestParam(required = false) Integer annoFine,
+            @RequestParam(required = false) Integer trimestreFine,
+            IdentitaAutenticata attore) {
+        Intervallo periodo = Intervallo.leggi(anno, trimestre, annoFine, trimestreFine);
+        return RiepilogoJson.da(consultazione.consultaRiepilogoEsatto(attore, periodo.da(), periodo.a()));
+    }
+
+    /** Trimestre iniziale e finale inclusi; senza i campi finali l'intervallo è il solo trimestre iniziale. */
+    private record Intervallo(Trimestre da, Trimestre a) {
+
+        static Intervallo leggi(int anno, int trimestre, Integer annoFine, Integer trimestreFine) {
+            if ((annoFine == null) != (trimestreFine == null)) {
+                throw new DatiConteggiNonValidiException("Indica sia l'anno sia il trimestre finale.",
+                        annoFine == null ? Map.of("annoFine", "Indica l'anno finale.")
+                                : Map.of("trimestreFine", "Indica il trimestre finale."));
+            }
+            Trimestre da = PeriodoRendicontazione.leggi(anno, trimestre);
+            Trimestre a = annoFine == null ? da
+                    : PeriodoRendicontazione.leggi(annoFine, trimestreFine, "annoFine", "trimestreFine");
+            return new Intervallo(da, a);
         }
     }
 
-    record VoceJson(long misuraId, String voce, Object valore) {}
+    record ConteggioJson(UUID optId, VoceJson conteggio) {
+        private static ConteggioJson da(ConteggioEsatto risultato) {
+            return new ConteggioJson(risultato.optId(),
+                    new VoceJson(risultato.misuraId(), risultato.voce(), valoreJson(risultato.valore())));
+        }
+    }
+
+    record VoceJson(long misuraId, String voce, Object valore) {
+        private static VoceJson da(TotaleEsatto totale) {
+            return new VoceJson(totale.misuraId(), totale.voce(), valoreJson(totale.valore()));
+        }
+    }
+
+    record RiepilogoJson(List<ConteggioJson> righe, List<VoceJson> totali) {
+        private static RiepilogoJson da(RiepilogoEsatto riepilogo) {
+            return new RiepilogoJson(riepilogo.righe().stream().map(ConteggioJson::da).toList(),
+                    riepilogo.totali().stream().map(VoceJson::da).toList());
+        }
+    }
+
+    /** Mantiene i numeri JSON esatti in JavaScript e trasmette i totali più grandi come testo decimale. */
+    private static Object valoreJson(BigInteger valore) {
+        return valore.compareTo(MASSIMO_INTERO_SICURO_JS) > 0 ? valore.toString() : valore.longValueExact();
+    }
 }

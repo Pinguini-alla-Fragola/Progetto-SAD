@@ -16,6 +16,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 import static org.hamcrest.Matchers.aMapWithSize;
 import static org.hamcrest.Matchers.allOf;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.greaterThan;
 import static org.hamcrest.Matchers.not;
@@ -122,7 +123,7 @@ class ConfigurazioneMonitoraggioIntegrazioneTest {
                 .andExpect(status().isCreated());
         String id = nuovaBozza(OPERATORE, "prova-246-operatore");
         comeBanco(json(post(OPERATORE + "/versioni/" + id + "/pubblica"),
-                "{\"anno\":2024,\"trimestre\":2}").with(csrf()))
+                "{\"anno\":2024,\"trimestre\":2,\"versioneRecord\":0}").with(csrf()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.stato").value("PUBBLICATA"));
         comeOperatore(get(SCHEDE + "/modulo?anno=2024&trimestre=1")).andExpect(status().isConflict());
@@ -163,7 +164,14 @@ class ConfigurazioneMonitoraggioIntegrazioneTest {
     void primaDellaPrimaPubblicazioneLOperatoreDichiaraIConteggiProvvisoriAncheAZero() throws Exception {
         comeOperatore(get(SCHEDE + "/modulo?anno=2024&trimestre=1"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.configurazioneCategorie.categorie[?(@.codice == 'MINORI')]").exists());
+                .andExpect(jsonPath("$.configurazioneCategorie.codiceVersione").value("0.1"))
+                .andExpect(jsonPath("$.configurazioneCategorie.stato").value("LEGACY"))
+                .andExpect(jsonPath("$.configurazioneCategorie.categorie[*].codice")
+                        .value(contains("ANZIANI", "MINORI", "NUCLEI_FAMILIARI", "PERSONE_RAGGIUNTE")))
+                .andExpect(jsonPath("$.configurazioneCategorie.categorie[*].ordine").value(contains(0, 1, 2, 3)))
+                .andExpect(jsonPath("$.configurazioneCategorie.categorie[1].descrizione").value("Minori raggiunti"))
+                .andExpect(jsonPath("$.configurazioneCategorie.categorie[1].definizione")
+                        .value("Categoria provvisoria del tracciato v0.1."));
         comeOperatore(json(post(SCHEDE + "?anno=2024&trimestre=1"),
                 SCHEDA_VALIDA.replace("\"MINORI\":9", "\"MINORI\":0")).with(csrf()))
                 .andExpect(status().isCreated());
@@ -173,7 +181,7 @@ class ConfigurazioneMonitoraggioIntegrazioneTest {
 
         String id = nuovaBozza(OPERATORE, "prova-246-regime");
         comeBanco(json(post(OPERATORE + "/versioni/" + id + "/pubblica"),
-                "{\"anno\":2024,\"trimestre\":2}").with(csrf())).andExpect(status().isOk());
+                "{\"anno\":2024,\"trimestre\":2,\"versioneRecord\":0}").with(csrf())).andExpect(status().isOk());
         comeOperatore(get(SCHEDE + "/modulo?anno=2024&trimestre=3")).andExpect(status().isConflict());
     }
 
@@ -190,7 +198,7 @@ class ConfigurazioneMonitoraggioIntegrazioneTest {
 
             String id = nuovaBozza(OPERATORE, "prova-246-storico");
             comeBanco(json(post(OPERATORE + "/versioni/" + id + "/pubblica"),
-                    "{\"anno\":2024,\"trimestre\":2}").with(csrf())).andExpect(status().isOk());
+                    "{\"anno\":2024,\"trimestre\":2,\"versioneRecord\":0}").with(csrf())).andExpect(status().isOk());
 
             comeOperatore(get(SCHEDE + "/modulo?anno=2023&trimestre=4"))
                     .andExpect(status().isOk())
@@ -218,7 +226,7 @@ class ConfigurazioneMonitoraggioIntegrazioneTest {
         String senzaMinori = nuovaBozza(OPERATORE, "prova-246-senza-minori", "FAMIGLIE");
 
         comeBanco(json(post(OPERATORE + "/versioni/" + senzaMinori + "/pubblica"),
-                "{\"anno\":2024,\"trimestre\":1}").with(csrf()))
+                "{\"anno\":2024,\"trimestre\":1,\"versioneRecord\":0}").with(csrf()))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.messaggio").value(containsString("MINORI")));
         comeBanco(get(OPERATORE + "/configurazioni"))
@@ -230,7 +238,7 @@ class ConfigurazioneMonitoraggioIntegrazioneTest {
 
         String conMinori = nuovaBozza(OPERATORE, "prova-246-con-minori", "MINORI");
         comeBanco(json(post(OPERATORE + "/versioni/" + conMinori + "/pubblica"),
-                "{\"anno\":2024,\"trimestre\":1}").with(csrf()))
+                "{\"anno\":2024,\"trimestre\":1,\"versioneRecord\":0}").with(csrf()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.stato").value("PUBBLICATA"));
         comeBanco(get(SCHEDE + "/ricevute/riepilogo?anno=2024&trimestre=1"))
@@ -273,7 +281,8 @@ class ConfigurazioneMonitoraggioIntegrazioneTest {
 
         comeOpt(json(post(CONTEGGI), conteggio(9)).with(csrf())).andExpect(status().isNoContent());
         comeOpt(json(post(CONTEGGI), conteggio(12)).with(csrf())).andExpect(status().isConflict());
-        comeBanco(json(put(REGOLE), "{\"correzioniAbilitate\":true}").with(csrf()))
+        comeBanco(json(put(REGOLE), "{\"correzioniAbilitate\":true,\"versioneRecord\":" + revisioneRegole() + "}")
+                .with(csrf()))
                 .andExpect(status().isOk());
         comeOpt(json(post(CONTEGGI), conteggio(12)).with(csrf())).andExpect(status().isNoContent());
         comeBanco(get(CONTEGGI + "?anno=2024&trimestre=1"))
@@ -299,6 +308,12 @@ class ConfigurazioneMonitoraggioIntegrazioneTest {
         return """
                 {"anno":2024,"trimestre":1,"voci":[{"misuraId":%d,"voce":"MINORI","valore":%d}]}
                 """.formatted(misura, valore);
+    }
+
+    /** Revisione delle regole delle correzioni, letta come la legge il Banco prima di salvarle. */
+    private long revisioneRegole() throws Exception {
+        String json = comeBanco(get(REGOLE)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        return ((Number) JsonPath.read(json, "$.versioneRecord")).longValue();
     }
 
     private ResultActions comeBanco(MockHttpServletRequestBuilder richiesta) throws Exception {

@@ -8,6 +8,7 @@ import java.util.Set;
 
 import it.unina.picus.monitoraggio.api.DatiConteggiNonValidiException;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
+import it.unina.picus.monitoraggio.interno.dominio.PeriodoRendicontazione;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.VoceMisura;
 
 /** Lettura esplicita dei campi della registrazione conteggi senza coercizione dei numeri frazionari. */
@@ -80,21 +81,7 @@ final class RegistrazioneConteggiJson {
             throw new DatiConteggiNonValidiException("Controlla i campi dei conteggi trimestrali.", errori);
         }
 
-        Trimestre periodo;
-        try {
-            periodo = new Trimestre(anno, trimestre);
-        } catch (IllegalArgumentException ex) {
-            Map<String, String> erroriPeriodo = new LinkedHashMap<>();
-            if (anno < 1) {
-                erroriPeriodo.put("anno", "L'anno deve essere positivo.");
-            }
-            if (trimestre < 1 || trimestre > 4) {
-                erroriPeriodo.put("trimestre", "Il trimestre deve essere compreso tra 1 e 4.");
-            }
-            throw new DatiConteggiNonValidiException(ex.getMessage(), erroriPeriodo);
-        }
-
-        return new RichiestaLetta(periodo, List.copyOf(vociLette));
+        return new RichiestaLetta(PeriodoRendicontazione.leggi(anno, trimestre), List.copyOf(vociLette));
     }
 
     private static Integer leggiIntero(Object valore) {

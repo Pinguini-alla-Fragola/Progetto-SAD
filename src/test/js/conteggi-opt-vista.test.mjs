@@ -348,7 +348,14 @@ async function monta(t, area, { api = {}, periodo = { anno: '2025', trimestre: '
         '/api/catalogo/misure?ids': () => Response.json([]),
         '/api/utenze/rubrica?ruolo=OPT': () => Response.json([]),
         '/api/auth/csrf': () => Response.json({ headerName: 'X-CSRF-TOKEN', token: 'prova' }),
-        '/api/monitoraggio/conteggi-opt': () => Response.json([])
+        '/api/monitoraggio/conteggi-opt': () => Response.json([]),
+        // Il Banco legge righe e totali con una sola richiesta. Se il caso non la simula, le righe sono quelle
+        // della sua rotta /conteggi-opt e i totali sono vuoti.
+        '/api/monitoraggio/conteggi-opt/riepilogo': async (indirizzo, opzioni) => {
+            const righe = await (api['/api/monitoraggio/conteggi-opt']
+                ?? predefinite['/api/monitoraggio/conteggi-opt'])(indirizzo, opzioni);
+            return righe.ok ? Response.json({ righe: await righe.json(), totali: [] }) : righe;
+        }
     };
     const chiamate = [];
     let inSospeso = 0;
@@ -465,6 +472,14 @@ const totali = ui => {
 
 const conteggi = (...voci) => () => Response.json(voci.map(([optId, misuraId, voce, valore]) =>
     ({ optId, conteggio: { misuraId, voce, valore } })));
+/**
+ * Riepilogo del Banco come lo restituisce il server: righe nel formato di /conteggi-opt e totali tra le OPT
+ * (misura, voce e valore, nell'ordine di arrivo) ricavati dalla stessa lettura.
+ */
+const riepilogo = (righe, totaliTraLeOpt) => () => Response.json({
+    righe: righe.map(([optId, misuraId, voce, valore]) => ({ optId, conteggio: { misuraId, voce, valore } })),
+    totali: totaliTraLeOpt.map(([misuraId, voce, valore]) => ({ misuraId, voce, valore }))
+});
 const richiesteA = (chiamate, prefisso) => chiamate.filter(c => c.url.startsWith(prefisso)).map(c => c.url);
 
 // ------------------------------------------------------------------ #176 vista Banco
@@ -527,13 +542,20 @@ prova('#176 · i totali sommano tra le OPT la stessa misura e voce, mai voci div
         api: {
             '/api/catalogo/misure/tutte': () => Response.json([
                 { id: 1, dati: { nome: 'Pacchi alimentari' }, attiva: true }, { id: 2, dati: { nome: 'Mensa' }, attiva: true }]),
-            '/api/monitoraggio/conteggi-opt': conteggi(
+            '/api/monitoraggio/conteggi-opt/riepilogo': riepilogo([
                 ['opt-a', 1, 'PERSONE_RAGGIUNTE', 10], ['opt-a', 1, 'MINORI', 4], ['opt-a', 2, 'PERSONE_RAGGIUNTE', 7],
-                ['opt-b', 1, 'PERSONE_RAGGIUNTE', '18446744073709551614'], ['opt-b', 1, 'ANZIANI', 0])
+                ['opt-b', 1, 'PERSONE_RAGGIUNTE', '18446744073709551614'], ['opt-b', 1, 'ANZIANI', 0]
+            ], [
+                [1, 'PERSONE_RAGGIUNTE', '18446744073709551624'], [1, 'MINORI', 4], [2, 'PERSONE_RAGGIUNTE', 7],
+                [1, 'ANZIANI', 0]
+            ])
         }
     });
     await ui.consulta();
 
+    assert.deepEqual(richiesteA(ui.chiamate, '/api/monitoraggio/conteggi-opt'),
+        ['/api/monitoraggio/conteggi-opt/riepilogo?anno=2025&trimestre=1'], 'righe e totali da una sola richiesta');
+    assert.equal(gruppi(ui.lista).length, 2);
     assert.equal(ui.totali.hidden, false);
     assert.deepEqual(totali(ui), {
         etichetta: 'Totali per misura e voce', intestazioni: ['Misura', 'Voce', 'Totale'],
@@ -1070,7 +1092,7 @@ prova('#172 · il cumulativo mostra il codice se mancano le categorie di un trim
             '/api/monitoraggio/categorie': url => Response.json(url.searchParams.get('trimestre') === '1'
                 ? []
                 : [{ codice: 'MINORI', descrizione: 'Minori del secondo trimestre' }]),
-            '/api/monitoraggio/conteggi-opt': conteggi(['opt-a', 1, 'MINORI', 9])
+            '/api/monitoraggio/conteggi-opt/riepilogo': riepilogo([['opt-a', 1, 'MINORI', 9]], [[1, 'MINORI', 9]])
         }
     });
     await ui.consulta();
@@ -1358,6 +1380,120 @@ prova('#174 · «Annulla» chiude il form senza inviare e la riapertura riparte 
     assert.equal(Boolean(ui.abilitate.checked), false);
     assert.equal(ui.scadenza.value, '');
     assert.equal(ui.scadenza.disabled, true);
+});
+
+prova('#172 · ogni salvataggio delle regole rimanda la revisione letta o ricevuta dall’ultimo salvataggio', async t => {
+    const ui = await pannelloRettifiche(t, {
+        salvate: { correzioniAbilitate: false, scadenzaCorrezioni: null, versioneRecord: 4 },
+        salvato: corpo => Response.json({ ...corpo, versioneRecord: corpo.versioneRecord + 1 })
+    });
+    await ui.apri();
+    await ui.consenti(true);
+    await ui.salva();
+    await ui.apri();
+    await ui.consenti(false);
+    await ui.salva();
+
+    assert.deepEqual(ui.invii.map(corpo => corpo.versioneRecord), [4, 5]);
+});
+
+prova('#172 · regole cambiate da un altro utente: dopo il 409 il form non prende la nuova revisione e si salva solo dopo «Ricarica le regole»', async t => {
+    // Il collega ha chiuso le rettifiche; qui si cambia solo la scadenza, partendo dalle regole lette prima.
+    const scadenzaSalvata = '2030-06-15T10:30:00Z';
+    let letture = 0;
+    const ui = await pannelloRettifiche(t, {
+        lettura: () => Response.json(++letture === 1
+            ? { correzioniAbilitate: true, scadenzaCorrezioni: scadenzaSalvata, versioneRecord: 1 }
+            : { correzioniAbilitate: false, scadenzaCorrezioni: scadenzaSalvata, versioneRecord: 2 }),
+        salvato: corpo => corpo.versioneRecord === 1
+            ? Response.json({ codice: 'CONFLICT', messaggio: 'Le regole sono cambiate. Ricaricale prima di salvarle.',
+                campi: {} }, { status: 409 })
+            : Response.json({ ...corpo, versioneRecord: 3 })
+    });
+    const ricarica = ui.el('ricarica-regole-correzioni-opt');
+    assert.equal(ricarica.hidden, true);
+    await ui.apri();
+    ui.scadenza.value = '2031-01-31T18:00';
+    await ui.salva();
+
+    assert.equal(letture, 1, 'il conflitto non rilegge le regole da solo');
+    assert.match(ui.esitoRegole.textContent, /non sono state salvate\. Ricarica le regole/);
+    assert.equal(ui.form.hidden, false, 'le scelte fatte restano visibili');
+    assert.equal(ui.abilitate.checked, true);
+    assert.equal(ui.scadenza.value, '2031-01-31T18:00');
+    assert.equal(ricarica.hidden, false);
+    assert.equal(ui.pulsante.disabled, true, 'le scelte lette sulle regole superate non si salvano');
+
+    await ui.salva();
+    await ui.annulla();
+    await ui.apri();
+    assert.deepEqual(ui.invii.map(corpo => corpo.versioneRecord), [1], 'nessun nuovo invio prima della ricarica');
+    assert.equal(ui.scadenza.value, '2031-01-31T18:00', 'riaprendo il form il conflitto resta in sospeso');
+    assert.equal(ui.pulsante.disabled, true);
+    assert.equal(ricarica.hidden, false);
+    assert.match(ui.esitoRegole.textContent, /Ricarica le regole/);
+
+    await ui.agisci(ricarica, 'click');
+    assert.equal(letture, 2);
+    assert.equal(ricarica.hidden, true);
+    assert.equal(ui.pulsante.disabled, false);
+    assert.equal(Boolean(ui.abilitate.checked), false, 'valori e revisione arrivano insieme dalle regole in vigore');
+    assert.equal(ui.scadenza.value, oraLocale(scadenzaSalvata));
+    assert.equal(ui.titolo.textContent, 'Rettifiche chiuse');
+    assert.match(ui.esitoRegole.textContent, /Regole ricaricate/);
+
+    await ui.salva();
+    assert.deepEqual(ui.invii, [
+        { correzioniAbilitate: true, scadenzaCorrezioni: new Date('2031-01-31T18:00').toISOString(), versioneRecord: 1 },
+        { correzioniAbilitate: false, scadenzaCorrezioni: null, versioneRecord: 2 }
+    ]);
+    assert.equal(ui.form.hidden, true);
+});
+
+prova('#172 · durante «Ricarica le regole» il salvataggio resta bloccato e una lettura fallita lascia il conflitto', async t => {
+    let letture = 0;
+    let lettura;
+    const ui = await pannelloRettifiche(t, {
+        lettura: () => {
+            letture++;
+            if (letture === 1) return Response.json({ correzioniAbilitate: false, scadenzaCorrezioni: null, versioneRecord: 1 });
+            if (letture === 2) {
+                return Response.json({ codice: 'ERRORE', messaggio: 'Servizio non disponibile.' }, { status: 500 });
+            }
+            lettura = Promise.withResolvers();
+            return lettura.promise;
+        },
+        salvato: corpo => corpo.versioneRecord === 1
+            ? Response.json({ codice: 'CONFLICT', messaggio: 'Le regole sono cambiate.', campi: {} }, { status: 409 })
+            : Response.json({ ...corpo, versioneRecord: 3 })
+    });
+    const ricarica = ui.el('ricarica-regole-correzioni-opt');
+    await ui.apri();
+    await ui.consenti(true);
+    await ui.salva();
+
+    await ui.agisci(ricarica, 'click');
+    assert.equal(ui.esitoRegole.textContent, 'Servizio non disponibile.');
+    assert.equal(ricarica.hidden, false, 'si può riprovare la ricarica');
+    assert.equal(ricarica.disabled, false);
+    assert.equal(ui.pulsante.disabled, true, 'senza regole ricaricate non si salva');
+    assert.equal(ui.abilitate.checked, true);
+
+    const inCorso = ricarica.emetti('click');
+    for (let giro = 0; giro < 5; giro++) await attendi();
+    assert.equal(ui.pulsante.disabled, true, 'bloccato mentre le regole si rileggono');
+    assert.equal(ricarica.disabled, true);
+    await ui.form.emetti('submit');
+    for (let giro = 0; giro < 5; giro++) await attendi();
+    assert.deepEqual(ui.invii.map(corpo => corpo.versioneRecord), [1]);
+
+    lettura.resolve(Response.json({ correzioniAbilitate: true, scadenzaCorrezioni: null, versioneRecord: 2 }));
+    await inCorso;
+    await ui.quiete();
+    assert.equal(ui.pulsante.disabled, false);
+    assert.equal(ricarica.hidden, true);
+    await ui.salva();
+    assert.deepEqual(ui.invii.map(corpo => corpo.versioneRecord), [1, 2]);
 });
 
 // ------------------------------------------------------------------ #174 categorie della OPT per trimestre (#172)
