@@ -25,14 +25,14 @@ services:
     environment:
       PICUS_DB_URL: jdbc:postgresql://picus-db:5432/picus
       PICUS_DB_PASSWORD: "${PICUS_DB_PASSWORD:?Imposta PICUS_DB_PASSWORD nel file .env}"
+      # Senza valore: Compose passa quello del file .env, se c'è; altrimenti vale il predefinito di application.yml.
       # Variabili email opzionali: se PICUS_MAIL_HOST è vuoto i link non partono e restano solo nel log
-      PICUS_MAIL_HOST: "${PICUS_MAIL_HOST:-}"
-      PICUS_MAIL_PORT: "${PICUS_MAIL_PORT:-587}"
-      PICUS_MAIL_USERNAME: "${PICUS_MAIL_USERNAME:-}"
-      PICUS_MAIL_PASSWORD: "${PICUS_MAIL_PASSWORD:-}"
-      PICUS_MAIL_FROM: "${PICUS_MAIL_FROM:-noreply@strawberrypenguin.it}"
-      PICUS_APP_BASE_URL: "${PICUS_APP_BASE_URL:-http://localhost:8080}"
-      # Senza valore: Compose passa quello del file .env, se c'è; altrimenti vale il predefinito di application.yml
+      PICUS_MAIL_HOST:
+      PICUS_MAIL_PORT:
+      PICUS_MAIL_USERNAME:
+      PICUS_MAIL_PASSWORD:
+      PICUS_MAIL_FROM:
+      PICUS_APP_BASE_URL:
       PICUS_FORWARD_HEADERS:
       PICUS_COOKIE_SECURE:
       PICUS_LOCALIZZAZIONE_USER_AGENT:
