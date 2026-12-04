@@ -1,6 +1,15 @@
 import { api } from './area-client.js';
 import { registraErrore } from './registro-errori.js';
 
+const RIFERIMENTO_ALTERATO = 'Il riferimento di un invio precedente non è leggibile. Controlla in «Le mie richieste» se è '
+    + 'già stato registrato, poi scegli «Ho verificato, inizia una nuova richiesta».';
+
+/** Un invio da chiarire prima di procedere: il messaggio dice già che cosa fare. */
+class InvioDaVerificare extends Error {}
+
+const riferimentoValido = rif => rif !== null && typeof rif === 'object' && /^[0-9a-f-]{36}$/i.test(rif.chiave)
+    && /^[0-9a-f]{64}$/.test(rif.impronta) && typeof rif.attivo === 'boolean';
+
 /**
  * Modulo della nuova richiesta. Un invio senza risposta si ripete con lo stesso riferimento, che resta nella memoria
  * della scheda, così il server non registra due volte la stessa richiesta.
@@ -23,6 +32,8 @@ export function avviaNuovaRichiesta(form = document.getElementById('richiestaFor
         mostraNucleo();
     }
     const chiaveMemoria = 'picus:invio-pendente:' + form.dataset.utente;
+    // Presente finché l'utente non conferma di aver controllato le richieste dopo un riferimento alterato.
+    const chiaveVerifica = 'picus:invio-da-verificare:' + form.dataset.utente;
     // Il token renderizzato appartiene alla sessione che ha aperto il modulo.
     const csrf = {
         headerName: form.dataset.csrfHeader,
@@ -31,28 +42,41 @@ export function avviaNuovaRichiesta(form = document.getElementById('richiestaFor
     let invio;
     let occupato = false;
     let sessioneDaRicaricare = false;
+    // Riferimento alterato visto da questa pagina, anche se la scheda non ha potuto annotarlo.
+    let daVerificare = false;
 
-    /** Il valore salvato; se è stato alterato e non è più JSON si toglie, e il modulo riparte vuoto. */
-    function leggiMemoria() {
-        const testo = sessionStorage.getItem(chiaveMemoria);
-        try {
-            return JSON.parse(testo);
-        } catch (causa) {
-            registraErrore('Riferimento di invio non leggibile, rimosso dalla memoria della scheda', causa);
-            sessionStorage.removeItem(chiaveMemoria);
-            return null;
-        }
-    }
-
+    /**
+     * I riferimenti validi salvati nella scheda. Se il valore è stato alterato (non è JSON o non ha la forma attesa)
+     * restano quelli validi, e si annota che serve una verifica: l'invio di cui si è perso il riferimento potrebbe
+     * essere già registrato, quindi una chiave nuova parte solo dopo «Ho verificato».
+     */
     function leggiRiferimenti() {
-        const salvati = leggiMemoria();
+        const testo = sessionStorage.getItem(chiaveMemoria);
+        let salvati = null;
+        try {
+            salvati = JSON.parse(testo);
+        } catch (causa) {
+            registraErrore('Riferimento di invio non leggibile nella memoria della scheda', causa);
+        }
         // Le pagine aperte prima dell’aggiornamento salvavano un singolo riferimento.
-        const riferimenti = Array.isArray(salvati) ? salvati : salvati ? [{ ...salvati, attivo: true }] : [];
-        if (riferimenti.some(rif => !rif || !/^[0-9a-f-]{36}$/i.test(rif.chiave) || !/^[0-9a-f]{64}$/.test(rif.impronta) || typeof rif.attivo !== 'boolean')) {
-            throw new Error('Riferimento di invio non leggibile. Verifica le tue richieste prima di inviarne un’altra.');
+        const elenco = Array.isArray(salvati) ? salvati
+            : salvati !== null && typeof salvati === 'object' ? [{ ...salvati, attivo: true }] : [];
+        const riferimenti = elenco.filter(riferimentoValido);
+        const forma = Array.isArray(salvati) || (salvati !== null && typeof salvati === 'object');
+        if ((testo !== null && !forma) || riferimenti.length !== elenco.length) {
+            daVerificare = true;
+            try {
+                // Prima l'annotazione: se non si può scrivere, il valore alterato resta e si riconosce al prossimo avvio.
+                sessionStorage.setItem(chiaveVerifica, '1');
+                salvaRiferimenti(riferimenti);
+            } catch (causa) {
+                registraErrore('Verifica dell’invio non annotata nella memoria della scheda', causa);
+            }
         }
         return riferimenti;
     }
+
+    const verificaRichiesta = () => daVerificare || sessionStorage.getItem(chiaveVerifica) !== null;
 
     function salvaRiferimenti(riferimenti) {
         if (riferimenti.length) sessionStorage.setItem(chiaveMemoria, JSON.stringify(riferimenti));
@@ -71,9 +95,11 @@ export function avviaNuovaRichiesta(form = document.getElementById('richiestaFor
         const riferimenti = leggiRiferimenti();
         const attivo = riferimenti.find(rif => rif.attivo);
         if (attivo && attivo.impronta !== impronta) {
-            throw new Error('C’è un invio da verificare. Reinserisci gli stessi dati o scegli «Ho verificato, inizia una nuova richiesta».');
+            throw new InvioDaVerificare('C’è un invio da verificare. Reinserisci gli stessi dati o scegli «Ho verificato, inizia una nuova richiesta».');
         }
         const precedente = attivo ?? riferimenti.find(rif => rif.impronta === impronta);
+        // Ripetere un invio con il suo riferimento è sicuro; una chiave nuova aspetta la verifica.
+        if (!precedente && verificaRichiesta()) throw new InvioDaVerificare(RIFERIMENTO_ALTERATO);
         const chiave = precedente?.chiave || crypto.randomUUID();
         // Conserva solo riferimento e impronta: la descrizione non viene salvata nel browser.
         const altri = riferimenti.filter(rif => rif.chiave !== chiave);
@@ -85,6 +111,8 @@ export function avviaNuovaRichiesta(form = document.getElementById('richiestaFor
         if (occupato || sessioneDaRicaricare) return;
         try {
             salvaRiferimenti(leggiRiferimenti().map(rif => ({ ...rif, attivo: false })));
+            sessionStorage.removeItem(chiaveVerifica);
+            daVerificare = false;
         } catch {
             errore.textContent = 'Impossibile conservare il riferimento. Ricarica la pagina prima di iniziare una nuova richiesta.';
             return;
@@ -108,7 +136,8 @@ export function avviaNuovaRichiesta(form = document.getElementById('richiestaFor
         try {
             invio ??= await preparaInvio();
         } catch (causa) {
-            errore.textContent = causa.message + ' Se la memoria del browser è disabilitata, abilitala per proteggere l’invio dai duplicati.';
+            errore.textContent = causa instanceof InvioDaVerificare ? causa.message
+                : causa.message + ' Se la memoria del browser è disabilitata, abilitala per proteggere l’invio dai duplicati.';
             occupato = false;
             button.disabled = false;
             nuovo.disabled = false;
@@ -173,6 +202,10 @@ export function avviaNuovaRichiesta(form = document.getElementById('richiestaFor
         if (riferimenti.some(rif => rif.attivo)) {
             incerto.hidden = false;
             button.textContent = 'Verifica lo stesso invio';
+        }
+        if (verificaRichiesta()) {
+            incerto.hidden = false;
+            errore.textContent = RIFERIMENTO_ALTERATO;
         }
         precedenti.hidden = !riferimenti.some(rif => !rif.attivo);
         campi.disabled = false;
