@@ -128,6 +128,9 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
             throw new ConflittoRichiestaException("La risposta è stata superata da un contatto successivo");
         }
         verificaAssenzaContattiInAttesa(richiestaId);
+        if (contatto.erogatoreId().equals(richiesta.titolareId())) {
+            throw new ConflittoRichiestaException("La OPT titolare non può erogare la propria richiesta");
+        }
         if (!catalogo.bloccaCompatibilita(richiesta.misuraId(), richiesta.comuneCodice(),
                 contatto.erogatoreId(), contatto.ambito())) {
             throw new ConflittoRichiestaException("L'erogatore non è più abilitato per questa opzione");
@@ -211,8 +214,11 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
         }
     }
 
+    /** Erogatori compatibili con misura e comune della pratica, esclusa la OPT che l'ha inviata. */
     private List<ErogatoreCompatibile> compatibili(RichiestaDiMisura richiesta) {
-        return catalogo.cercaErogatoriCompatibili(richiesta.misuraId(), richiesta.comuneCodice());
+        return catalogo.cercaErogatoriCompatibili(richiesta.misuraId(), richiesta.comuneCodice()).stream()
+                .filter(opzione -> !opzione.accountId().equals(richiesta.titolareId()))
+                .toList();
     }
 
     private void verificaEsaurimentoLocale(UUID richiestaId, List<ErogatoreCompatibile> opzioni) {
