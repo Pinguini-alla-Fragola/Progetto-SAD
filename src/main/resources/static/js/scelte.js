@@ -7,7 +7,7 @@
  */
 let progressivo = 0;
 
-export function collegaScelte(select) {
+function collegaScelte(select) {
     if (select.dataset.scelteAttive) return;
     select.dataset.scelteAttive = 'true';
     const nome = 'scelta-' + ++progressivo;

@@ -14,7 +14,7 @@ export function el(tag, testo, classe) {
 }
 
 /** Spazio dei nomi degli elementi SVG creati dagli script. */
-export const SVG_NS = 'http://www.w3.org/2000/svg';
+const SVG_NS = 'http://www.w3.org/2000/svg';
 
 /**
  * Crea un elemento SVG con gli attributi indicati. Il testo, se presente, è assegnato come textContent.

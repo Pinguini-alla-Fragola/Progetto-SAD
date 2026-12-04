@@ -2,7 +2,7 @@
  * Aggiunge la ricerca agli elenchi di caselle lunghi. Le voci nascoste dalla ricerca restano selezionate e il numero
  * delle scelte è sempre visibile. Vale per ogni .picus-choices con data-cerca, anche se le voci arrivano più tardi.
  */
-export function collegaRicercaScelte(elenco) {
+function collegaRicercaScelte(elenco) {
     if (elenco.dataset.cercaAttiva) return;
     elenco.dataset.cercaAttiva = 'true';
     const barra = document.createElement('div');

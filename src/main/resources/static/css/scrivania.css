@@ -416,9 +416,6 @@ textarea.testo-messaggio { max-height: 24rem; }
 .vista-testata + .impostazione { border-top: 0; padding-top: .5rem; }
 .area-panel .impostazione-testo h3 { margin: 0 0 .25rem; font-size: 1rem; }
 .impostazione-testo p { color: var(--color-slate-600); font-size: .875rem; }
-.profilo-testata { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; }
-.profilo-testata h2 { font: 400 1.75rem/1.2 var(--font-display); }
-.profilo-testata p { color: var(--color-slate-600); }
 .profilo-segno { display: grid; flex: none; place-items: center; width: 3.5rem; height: 3.5rem; border-radius: var(--radius-panel); background: var(--color-mist); color: var(--color-primary); }
 .profilo-segno .icon { width: 1.75rem; height: 1.75rem; }
 .profilo-dati { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 2rem; margin: 0; }

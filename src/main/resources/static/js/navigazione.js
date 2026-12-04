@@ -14,7 +14,7 @@ export const SCHERMO_STRETTO = '(max-width: 900px)';
  * Il nome della sezione è nella prima etichetta della voce: elementi aggiunti dopo, come il contatore delle
  * comunicazioni, non fanno parte del titolo.
  */
-export function titoloSezione(voce) {
+function titoloSezione(voce) {
     return (voce.querySelector(':scope > span') ?? voce).textContent.trim();
 }
 

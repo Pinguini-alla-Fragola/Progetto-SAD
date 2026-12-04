@@ -19,7 +19,6 @@ export function linkRichiesta(id, vista) {
     return '/richieste/' + encodeURIComponent(id) + '?da=' + vista;
 }
 
-export { el as elemento } from './dom.js';
 /** Titolo che apre il dettaglio: il suo overlay copre l'intera riga, le altre azioni restano sopra. */
 export function titoloApribile(testo, href) {
     const nodo = elemento('a', testo, 'riga-apri');

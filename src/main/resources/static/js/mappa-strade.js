@@ -2,7 +2,7 @@ import { elSvg } from './dom.js';
 import { calcolaZoomMappa, estraiSegmentoEtichetta, interpolaLineare, metricaViewportSvg } from './mappa-vista.js';
 import { registraErrore, ripiega } from './registro-errori.js';
 
-export const URL_BASE_STRADE_COMUNE = '/dati/strade';
+const URL_BASE_STRADE_COMUNE = '/dati/strade';
 /**
  * Da questo ingrandimento si caricano le strade dei comuni inquadrati e di una fascia intorno, così sono già pronte
  * quando la mappa si sposta. Restano disegnate finché non si supera il limite: si tolgono prima le più lontane.

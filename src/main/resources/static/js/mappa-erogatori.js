@@ -12,15 +12,7 @@ import { costruisciElencoComuni, evidenziaComune, selezionaComune } from './mapp
 import { collocaSedi, disegnaComuni, disegnaConfini } from './mappa-comuni.js';
 import { registraErrore, ripiega } from './registro-errori.js';
 
-export { VIEWBOX_COMPLETO, calcolaZoomMappa } from './mappa-vista.js';
-export {
-    normalizzaChiaveComune, calcolaAdiacenzeComuni, calcolaConfini, formattaTerritorio, classificaComuneSuMappa,
-    riepilogaTerritoriCandidati
-} from './mappa-dati.js';
-export { SVG_NS } from './dom.js';
-export { URL_BASE_STRADE_COMUNE } from './mappa-strade.js';
-
-export const URL_CONFINI_CAMPANIA = '/dati/comuni-campania-istat-2026.json';
+const URL_CONFINI_CAMPANIA = '/dati/comuni-campania-istat-2026.json';
 
 const MESSAGGIO_SENZA_CARTOGRAFIA = 'La cartografia non è disponibile al momento. L’elenco territoriale e le opzioni di '
     + 'coordinamento restano utilizzabili qui sotto.';
