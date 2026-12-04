@@ -160,8 +160,8 @@ public class MonitoraggioOptService implements ConteggiOptApi, ConsultazioneCont
                     continue;
                 }
                 verificaCorrezioneConsentita(configurazione, adesso);
+                // La riga è letta con il lock nella transazione: la modifica si salva al commit.
                 esistente.aggiornaValore(item.valore(), adesso);
-                conteggiRepo.save(esistente);
             }
         }
     }
