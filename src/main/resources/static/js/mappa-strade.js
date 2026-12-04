@@ -13,9 +13,41 @@ const MASSIMO_COMUNI_VISTA = 80;
 const MASSIMO_COMUNI_DISEGNATI = 140;
 const CARICAMENTI_PARALLELI = 4;
 const INTERVALLO_VISTA_MS = 120;
+/** Più dei comuni disegnati: tornando su una zona appena lasciata le strade non si riscaricano. */
+const MASSIMO_COMUNI_IN_MEMORIA = 200;
 const INTESTAZIONI_JSON = Object.freeze({ Accept: 'application/json' });
 
 const urlStradeComune = istat => `${URL_BASE_STRADE_COMUNE}/${encodeURIComponent(istat)}.json`;
+const stradeValide = fc => fc?.type === 'FeatureCollection' && Array.isArray(fc.features);
+
+/** Strade già scaricate per comune; oltre il limite si dimenticano quelle usate meno di recente. */
+export class CacheStrade {
+    #voci = new Map();
+
+    constructor(massimo = MASSIMO_COMUNI_IN_MEMORIA) {
+        this.massimo = massimo;
+    }
+
+    has(istat) {
+        return this.#voci.has(istat);
+    }
+
+    get(istat) {
+        const fc = this.#voci.get(istat);
+        if (fc) this.set(istat, fc);
+        return fc;
+    }
+
+    set(istat, fc) {
+        this.#voci.delete(istat);
+        this.#voci.set(istat, fc);
+        for (const vecchio of this.#voci.keys()) {
+            if (this.#voci.size <= this.massimo) break;
+            this.#voci.delete(vecchio);
+        }
+        return this;
+    }
+}
 
 function impostaLivelloStrada(nodo, visibile, larghezza, opacita) {
     if (!nodo) return;
@@ -209,7 +241,7 @@ export class StradeComune {
             if (!risp?.ok) throw new Error('HTTP ' + (risp?.status ?? 'errore'));
             const fc = await risp.json();
             if (this.superata(token, meta)) return { meta: m, fc: null, principale, ok: false, aborted: true };
-            if (!fc || fc.type !== 'FeatureCollection' || !Array.isArray(fc.features)) throw new Error('GeoJSON stradale non valido');
+            if (!stradeValide(fc)) throw new Error('GeoJSON stradale non valido');
             cacheStrade.set(m.codiceIstat, fc);
             return { meta: m, fc, principale, ok: true };
         } catch (err) {
@@ -338,7 +370,8 @@ export class StradeVista {
             const risposta = await fetchFn(urlStradeComune(istat), { headers: INTESTAZIONI_JSON, signal });
             if (!risposta?.ok) return;
             fc = await risposta.json();
-            if (!Array.isArray(fc?.features)) return;
+            if (!stradeValide(fc)) return;
+            cacheStrade.set(istat, fc);
         }
         // Un comune alla volta, lasciando spazio ai gesti tra uno e l’altro.
         await new Promise(resolve => setTimeout(resolve));

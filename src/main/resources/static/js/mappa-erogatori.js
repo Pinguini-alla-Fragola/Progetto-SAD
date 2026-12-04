@@ -5,7 +5,7 @@ import { creaPannelloSede } from './mappa-pannello.js';
 import { VIEWBOX_COMPLETO, calcolaViewBoxZona } from './mappa-vista.js';
 import { riepilogaTerritoriCandidati } from './mappa-dati.js';
 import { mostraIntestazioneMappa } from './mappa-legenda.js';
-import { StradeComune, StradeVista } from './mappa-strade.js';
+import { CacheStrade, StradeComune, StradeVista } from './mappa-strade.js';
 import { programmaNomi, ridisegnaDettagli } from './mappa-disegno.js';
 import { applicaViewBox, fermaMovimento, scalaViewBox, vaiA, vistaComuneRichiesta } from './mappa-movimento.js';
 import { costruisciElencoComuni, evidenziaComune, selezionaComune } from './mappa-elenco.js';
@@ -81,7 +81,7 @@ function creaMappa(sezione, { candidati, contatti, fetchFn, onSelezionaComune, s
         metaPerChiave: new Map(),
         poligoniPerChiave: new Map(),
         bottoniElenco: new Map(),
-        cacheStrade: new Map(),
+        cacheStrade: new CacheStrade(),
         stato: {
             comuneSelezionato: null, proiezione: null, generatore: null,
             viewBoxZona: { ...VIEWBOX_COMPLETO }, viewBoxCorrente: { ...VIEWBOX_COMPLETO },
@@ -126,7 +126,7 @@ function mostraSenzaCartografia({ quadro, controlli, errore }) {
 async function caricaCartografia(mappa, posizioniOptPronte) {
     const { fetchFn, candidati, signal } = mappa;
     const [risposta, municipi, posizioniOpt] = await Promise.all([
-        fetchFn(URL_CONFINI_CAMPANIA, { headers: { Accept: 'application/json' } }),
+        fetchFn(URL_CONFINI_CAMPANIA, { headers: { Accept: 'application/json' }, signal }),
         caricaJson(fetchFn, URL_MUNICIPI, signal).then(dati => dati?.municipi || {}).catch(ripiega('Municipi non disponibili', () => ({}))),
         (posizioniOptPronte ?? caricaPosizioniCandidati(fetchFn, candidati, signal))
             .catch(ripiega('Sedi delle OPT non disponibili', () => ({ posizioni: new Map(), parziale: true })))

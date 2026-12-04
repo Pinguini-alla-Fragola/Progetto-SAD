@@ -1,7 +1,7 @@
-/** Documenti in cui Esc chiude già le note: il gestore si registra una volta sola. */
+/** Documenti in cui Esc, lo scorrimento e il ridimensionamento chiudono già le note: un gestore per evento. */
 const documentiCollegati = new WeakSet();
 
-function chiudiNoteConEsc(documento) {
+function collegaChiusuraNote(documento) {
     if (documentiCollegati.has(documento)) return;
     documentiCollegati.add(documento);
     documento.addEventListener('keydown', event => {
@@ -10,11 +10,18 @@ function chiudiNoteConEsc(documento) {
             contenitore.classList.add('tooltip-dismissed');
         }
     });
+    const chiudiAperte = () => {
+        for (const contenitore of documento.querySelectorAll('[data-funzione-inattiva].tooltip-open')) {
+            contenitore.classList.remove('tooltip-open');
+        }
+    };
+    documento.defaultView?.addEventListener('scroll', chiudiAperte, { passive: true });
+    documento.defaultView?.addEventListener('resize', chiudiAperte);
 }
 
 /** Le funzioni future sono distinte dai comandi operativi temporaneamente bloccati. */
 export function segnalaFunzioniInattive() {
-    chiudiNoteConEsc(document);
+    collegaChiusuraNote(document);
     for (const form of document.querySelectorAll('[data-form-anteprima]')) form.setAttribute('data-funzione-inattiva', '');
     for (const [indice, contenitore] of [...document.querySelectorAll('[data-funzione-inattiva]')].entries()) {
         if (contenitore.parentElement.closest('[data-funzione-inattiva]')) continue;
@@ -68,8 +75,6 @@ export function segnalaFunzioniInattive() {
             posiziona(riquadro.left + 12, y);
         });
         contenitore.addEventListener('blur', chiudi);
-        window.addEventListener('scroll', () => contenitore.classList.remove('tooltip-open'), { passive: true });
-        window.addEventListener('resize', () => contenitore.classList.remove('tooltip-open'));
         for (const controllo of contenitore.querySelectorAll('button, input, select, textarea')) controllo.disabled = true;
         if (contenitore.classList.contains('azione-inattiva')) {
             contenitore.setAttribute('role', 'group');
