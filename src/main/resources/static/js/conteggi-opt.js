@@ -436,14 +436,12 @@ export async function initConteggiOpt(area) {
         return listRow(gruppo, { filters: { misura: [...misure.keys()].map(formattaMisura) } });
     });
 
-    /** Mostra i totali tra le OPT così come li calcola il server; un errore resta confinato al riquadro. */
-    const renderTotaliOpt = ({ totali, errore }, etichettePeriodo = null) => {
+    /** Mostra i totali tra le OPT così come li calcola il server, dalla stessa lettura delle righe. */
+    const renderTotaliOpt = (totali, etichettePeriodo = null) => {
         const contenitore = document.getElementById('riepilogo-opt-totali');
         if (!contenitore) return;
         const misure = raggruppaTotaliPerMisura(totali);
-        if (errore) {
-            contenitore.replaceChildren(el('p', `Impossibile leggere i totali: ${errore.message}`, 'picus-empty'));
-        } else if (misure.size === 0) {
+        if (misure.size === 0) {
             contenitore.replaceChildren(el('p', 'Nessun conteggio registrato per il periodo selezionato.', 'picus-empty'));
         } else {
             const ordinate = [...misure]
@@ -542,19 +540,17 @@ sono assenti.`;
             try {
                 let catalogoNonAggiornato = false;
                 const versioneCat = ++versioneCatalogo;
-                const [dati, misRes, rubricaRes, esitoTotali] = await Promise.all([
-                    api(`/api/monitoraggio/conteggi-opt?${params}`),
+                const [risposta, misRes, rubricaRes] = await Promise.all([
+                    // Il Banco riceve righe e totali dalla stessa lettura del server: i due riquadri non divergono.
+                    api(`/api/monitoraggio/conteggi-opt${mostraOpt ? '/riepilogo' : ''}?${params}`),
                     fetchCatalogoArea().catch(() => {
                         catalogoNonAggiornato = true;
                         return null;
                     }),
-                    mostraOpt ? leggiElenco('/api/utenze/rubrica?ruolo=OPT').catch(() => null) : Promise.resolve(null),
-                    // Totali tra tutte le OPT dal server, stesso periodo: un loro errore non nasconde i conteggi.
-                    mostraOpt
-                        ? api(`/api/monitoraggio/conteggi-opt/totali?${params}`).then(totali => ({ totali }), errore => ({ errore }))
-                        : null
+                    mostraOpt ? leggiElenco('/api/utenze/rubrica?ruolo=OPT').catch(() => null) : Promise.resolve(null)
                 ]);
                 if (richiesta !== progressivo) return;
+                const dati = mostraOpt ? risposta.righe : risposta;
                 if (versioneCat === versioneCatalogo && misRes) aggiornaMappaCatalogo(misRes);
                 if (mostraOpt) optRubrica = leggiRubricaAccount('OPT', rubricaRes);
                 const misureNonRisolte = await risolviMisureMancanti(dati);
@@ -562,7 +558,7 @@ sono assenti.`;
                 const avvisiBase = { catalogoNonAggiornato, misureNonRisolte };
                 renderRigheConteggi(lista, dati, mostraOpt, periodo, avvisiBase);
                 lista.hidden = false;
-                if (esitoTotali) renderTotaliOpt(esitoTotali);
+                if (mostraOpt) renderTotaliOpt(risposta.totali);
 
                 void risolviEtichettePeriodo(periodo, dati).then(etichettePeriodo => {
                     if (typeof document === 'undefined' || richiesta !== progressivo || lista.hidden || etichettePeriodo.size === 0) return;
@@ -570,7 +566,7 @@ sono assenti.`;
                         ...avvisiBase,
                         etichettePeriodo
                     });
-                    if (esitoTotali) renderTotaliOpt(esitoTotali, etichettePeriodo);
+                    if (mostraOpt) renderTotaliOpt(risposta.totali, etichettePeriodo);
                 });
             } catch (err) {
                 if (richiesta !== progressivo) return;

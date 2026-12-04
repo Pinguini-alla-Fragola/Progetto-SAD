@@ -185,6 +185,13 @@ public class MonitoraggioOptService implements ConteggiOptApi, ConsultazioneCont
         return ConteggiTrimestrali.cumula(righe);
     }
 
+    /** {@inheritDoc} Righe e totali vengono dalla stessa query, nella stessa transazione. */
+    @Override
+    @Transactional(readOnly = true)
+    public RiepilogoEsatto consultaRiepilogoEsatto(IdentitaAutenticata attore, Trimestre da, Trimestre a) {
+        return ConsultazioneConteggiOpt.super.consultaRiepilogoEsatto(attore, da, a);
+    }
+
     private static void validaTrimestre(Trimestre trimestre) {
         if (trimestre == null) {
             throw new DatiConteggiNonValidiException(

@@ -22,6 +22,7 @@ import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
 import it.unina.picus.monitoraggio.interno.dominio.PeriodoRendicontazione;
 import it.unina.picus.monitoraggio.interno.applicazione.ConsultazioneConteggiOpt;
 import it.unina.picus.monitoraggio.interno.applicazione.ConsultazioneConteggiOpt.ConteggioEsatto;
+import it.unina.picus.monitoraggio.interno.applicazione.ConsultazioneConteggiOpt.RiepilogoEsatto;
 import it.unina.picus.monitoraggio.interno.applicazione.ConsultazioneConteggiOpt.TotaleEsatto;
 import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
 
@@ -78,20 +79,19 @@ class ConteggiOptController {
     }
 
     /**
-     * Totali tra tutte le OPT per misura e voce, nello stesso periodo della consultazione e riservati al Banco: il
-     * browser li mostra senza ricalcolarli.
+     * Vista del Banco: conteggi di tutte le OPT e totali per misura e voce, ricavati dalla stessa lettura così
+     * dettaglio e totali non divergono. Le righe hanno il formato di {@code GET /conteggi-opt}; il browser mostra i
+     * totali senza ricalcolarli.
      */
-    @GetMapping("/conteggi-opt/totali")
-    List<VoceJson> totaliConteggi(
+    @GetMapping("/conteggi-opt/riepilogo")
+    RiepilogoJson riepilogoConteggi(
             @RequestParam int anno,
             @RequestParam int trimestre,
             @RequestParam(required = false) Integer annoFine,
             @RequestParam(required = false) Integer trimestreFine,
             IdentitaAutenticata attore) {
         Intervallo periodo = Intervallo.leggi(anno, trimestre, annoFine, trimestreFine);
-        return consultazione.consultaTotaliEsatti(attore, periodo.da(), periodo.a()).stream()
-                .map(VoceJson::da)
-                .toList();
+        return RiepilogoJson.da(consultazione.consultaRiepilogoEsatto(attore, periodo.da(), periodo.a()));
     }
 
     /** Trimestre iniziale e finale inclusi; senza i campi finali l'intervallo è il solo trimestre iniziale. */
@@ -120,6 +120,13 @@ class ConteggiOptController {
     record VoceJson(long misuraId, String voce, Object valore) {
         private static VoceJson da(TotaleEsatto totale) {
             return new VoceJson(totale.misuraId(), totale.voce(), valoreJson(totale.valore()));
+        }
+    }
+
+    record RiepilogoJson(List<ConteggioJson> righe, List<VoceJson> totali) {
+        private static RiepilogoJson da(RiepilogoEsatto riepilogo) {
+            return new RiepilogoJson(riepilogo.righe().stream().map(ConteggioJson::da).toList(),
+                    riepilogo.totali().stream().map(VoceJson::da).toList());
         }
     }
 
