@@ -15,6 +15,7 @@ import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.multipart.MultipartFile;
 
 import it.unina.picus.shared.ErroreApi;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.interno.applicazione.CsvOptNonValidoException;
 import it.unina.picus.utenze.interno.applicazione.ImportazioneOptService;
 import it.unina.picus.utenze.interno.applicazione.ReportImportazioneOpt;
@@ -35,16 +36,17 @@ class ImportazioneOptController {
     /**
      * Elabora il CSV inviato dopo la conferma del Banco.
      *
+     * @param attore identità verificata ricavata dalla sessione
      * @param file parte multipart contenente il CSV
      * @return report degli esiti per riga
      */
     @PostMapping(path = "/api/opt/importazioni", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    ReportImportazioneOpt importa(@RequestPart("file") MultipartFile file) {
+    ReportImportazioneOpt importa(IdentitaAutenticata attore, @RequestPart("file") MultipartFile file) {
         if (file.getSize() > DIMENSIONE_MASSIMA_CSV) {
             throw new MaxUploadSizeExceededException(DIMENSIONE_MASSIMA_CSV);
         }
         try {
-            return importazione.importa(file.getInputStream());
+            return importazione.importa(attore, file.getInputStream());
         } catch (IOException ex) {
             throw new CsvOptNonValidoException(ex);
         }

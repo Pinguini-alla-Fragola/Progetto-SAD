@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.UtenzeApi;
 import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze;
 
@@ -23,8 +24,8 @@ class RevocaOperatoriController {
     }
 
     @PostMapping("/{id}/revoca")
-    ResponseEntity<?> revocaOperatore(@PathVariable UUID id) {
-        utenze.revocaUtenzaOperatore(id);
+    ResponseEntity<?> revocaOperatore(IdentitaAutenticata attore, @PathVariable UUID id) {
+        utenze.revocaUtenzaOperatore(attore, id);
         return ResponseEntity.ok(Map.of(
                 "accountId", id,
                 "stato", UtenzeApi.StatoUtenza.REVOCATO.name(),

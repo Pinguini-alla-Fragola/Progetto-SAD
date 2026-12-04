@@ -32,20 +32,24 @@ public interface AmministrazioneUtenze {
     /**
      * Revoca l'accesso di una OPT attiva o in attesa di attivazione e invalida gli inviti pendenti.
      *
+     * @param attore identità che chiede la revoca, che deve essere il Banco
      * @param optAccountId identificativo dell'account OPT da revocare
      * @throws UtenzaNonTrovataException se l'account non esiste
      * @throws OperazioneUtenzaNonConsentitaException se il ruolo è diverso o l'account è già revocato
+     * @throws it.unina.picus.shared.AccessoNegatoException se l'attore non è il Banco
      */
-    void revocaUtenzaOpt(UUID optAccountId);
+    void revocaUtenzaOpt(IdentitaAutenticata attore, UUID optAccountId);
 
     /**
      * Revoca l'accesso di un operatore attivo o in attesa di attivazione e invalida gli inviti pendenti.
      *
+     * @param attore identità che chiede la revoca, che deve essere il Banco
      * @param operatoreAccountId identificativo dell'account operatore da revocare
      * @throws UtenzaNonTrovataException se l'account non esiste
      * @throws OperazioneUtenzaNonConsentitaException se il ruolo è diverso o l'account è già revocato
+     * @throws it.unina.picus.shared.AccessoNegatoException se l'attore non è il Banco
      */
-    void revocaUtenzaOperatore(UUID operatoreAccountId);
+    void revocaUtenzaOperatore(IdentitaAutenticata attore, UUID operatoreAccountId);
 
     /**
      * Anagrafica visibile alla sola OPT titolare nella propria area di lavoro.

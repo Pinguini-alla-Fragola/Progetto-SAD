@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.interno.applicazione.ReinvioInvitoBanco;
 
@@ -31,7 +32,7 @@ class InvitiOperatoriController {
      * {@link ErroriUtenze}).
      */
     @PostMapping("/{id}/reinvia-invito")
-    ResponseEntity<EsitoReinvioJson> reinvia(@PathVariable UUID id) {
-        return EsitoReinvioJson.risposta(id, reinvio.reinvia(id, RuoloUtente.OPERATORE));
+    ResponseEntity<EsitoReinvioJson> reinvia(IdentitaAutenticata attore, @PathVariable UUID id) {
+        return EsitoReinvioJson.risposta(id, reinvio.reinvia(attore, id, RuoloUtente.OPERATORE));
     }
 }

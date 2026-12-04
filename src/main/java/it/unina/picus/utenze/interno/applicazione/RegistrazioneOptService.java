@@ -13,9 +13,11 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService.DatiInvioAttivazione;
 import it.unina.picus.utenze.interno.dominio.FormatoEmail;
+import it.unina.picus.utenze.interno.dominio.RegoleAccessoUtenze;
 import it.unina.picus.utenze.interno.persistenza.AccountJpa;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
 import it.unina.picus.utenze.interno.persistenza.ProfiloOptJpa;
@@ -62,10 +64,12 @@ public class RegistrazioneOptService {
     /**
      * Registra una nuova OPT in attesa di attivazione e prepara il link monouso.
      *
+     * @param attore identità che chiede la registrazione, che deve essere il Banco
      * @param comando dati inseriti dal Banco
      * @return identificativo dell'account e dati per l'invio dopo il commit
      */
-    public EsitoRegistrazioneOpt registraOpt(ComandoRegistrazioneOpt comando) {
+    public EsitoRegistrazioneOpt registraOpt(IdentitaAutenticata attore, ComandoRegistrazioneOpt comando) {
+        RegoleAccessoUtenze.verificaBanco(attore);
         AccountJpa account = creaAccount(valida(comando));
         return new EsitoRegistrazioneOpt(account.getId(), attivazioneService.preparaTokenAttivazione(account));
     }

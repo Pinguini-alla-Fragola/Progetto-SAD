@@ -29,6 +29,7 @@ import it.unina.picus.utenze.api.UtenzaNonTrovataException;
 import it.unina.picus.utenze.api.UtenzaRevocata;
 import it.unina.picus.utenze.api.UtenzeApi;
 import it.unina.picus.utenze.interno.dominio.FormatoEmail;
+import it.unina.picus.utenze.interno.dominio.RegoleAccessoUtenze;
 import it.unina.picus.utenze.interno.persistenza.AccountJpa;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository.NomeAccount;
@@ -89,13 +90,15 @@ class UtenzeService implements UtenzeApi, NomiAccountApi, AutenticazioneUtenze, 
     }
 
     @Override
-    public void revocaUtenzaOpt(UUID optAccountId) {
+    public void revocaUtenzaOpt(IdentitaAutenticata attore, UUID optAccountId) {
+        RegoleAccessoUtenze.verificaBanco(attore);
         revocaAccount(optAccountId, RuoloUtente.OPT,
                 "La revoca manuale è consentita solo per account con ruolo OPT.");
     }
 
     @Override
-    public void revocaUtenzaOperatore(UUID operatoreAccountId) {
+    public void revocaUtenzaOperatore(IdentitaAutenticata attore, UUID operatoreAccountId) {
+        RegoleAccessoUtenze.verificaBanco(attore);
         revocaAccount(operatoreAccountId, RuoloUtente.OPERATORE,
                 "La revoca manuale è consentita solo per account con ruolo OPERATORE.");
     }

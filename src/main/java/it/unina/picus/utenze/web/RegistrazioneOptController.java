@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import it.unina.picus.shared.ErroreApi;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi;
 import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze;
@@ -72,12 +73,12 @@ class RegistrazioneOptController {
     }
 
     @PostMapping
-    ResponseEntity<?> creaOpt(@RequestBody RichiestaCreazioneOpt body) {
+    ResponseEntity<?> creaOpt(IdentitaAutenticata attore, @RequestBody RichiestaCreazioneOpt body) {
         if (registrazioneService.isEmpty()) {
             return ErroreApi.risposta(HttpStatus.SERVICE_UNAVAILABLE, NON_DISPONIBILE);
         }
 
-        EsitoRegistrazioneOpt esitoReg = registrazioneService.get().registraOpt(new ComandoRegistrazioneOpt(
+        EsitoRegistrazioneOpt esitoReg = registrazioneService.get().registraOpt(attore, new ComandoRegistrazioneOpt(
                 RichiestaCreazioneOpt.soloStringa(body.codiceStruttura(), "codiceStruttura"),
                 RichiestaCreazioneOpt.soloStringa(body.nome(), "nome"),
                 body.comuneRisolto(),
@@ -97,16 +98,16 @@ class RegistrazioneOptController {
     }
 
     @PostMapping("/{id}/reinvia-invito")
-    ResponseEntity<?> reinviaInvito(@PathVariable UUID id) {
+    ResponseEntity<?> reinviaInvito(IdentitaAutenticata attore, @PathVariable UUID id) {
         if (reinvio.isEmpty()) {
             return ErroreApi.risposta(HttpStatus.SERVICE_UNAVAILABLE, NON_DISPONIBILE);
         }
-        return EsitoReinvioJson.risposta(id, reinvio.get().reinvia(id, RuoloUtente.OPT));
+        return EsitoReinvioJson.risposta(id, reinvio.get().reinvia(attore, id, RuoloUtente.OPT));
     }
 
     @PostMapping("/{id}/revoca")
-    ResponseEntity<?> revocaOpt(@PathVariable UUID id) {
-        utenze.revocaUtenzaOpt(id);
+    ResponseEntity<?> revocaOpt(IdentitaAutenticata attore, @PathVariable UUID id) {
+        utenze.revocaUtenzaOpt(attore, id);
         return ResponseEntity.ok(Map.of(
                 "accountId", id,
                 "stato", UtenzeApi.StatoUtenza.REVOCATO.name(),

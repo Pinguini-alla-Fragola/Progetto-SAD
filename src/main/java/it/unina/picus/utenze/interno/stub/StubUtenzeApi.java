@@ -17,6 +17,7 @@ import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzaNonTrovataException;
 import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze;
 import it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze;
+import it.unina.picus.utenze.interno.dominio.RegoleAccessoUtenze;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -72,13 +73,15 @@ public class StubUtenzeApi implements UtenzeApi, NomiAccountApi, AutenticazioneU
     }
 
     @Override
-    public void revocaUtenzaOpt(UUID optAccountId) {
+    public void revocaUtenzaOpt(IdentitaAutenticata attore, UUID optAccountId) {
+        RegoleAccessoUtenze.verificaBanco(attore);
         revocaAccountConRuolo(optAccountId, RuoloUtente.OPT,
                 "La revoca manuale è consentita solo per account con ruolo OPT.");
     }
 
     @Override
-    public void revocaUtenzaOperatore(UUID operatoreAccountId) {
+    public void revocaUtenzaOperatore(IdentitaAutenticata attore, UUID operatoreAccountId) {
+        RegoleAccessoUtenze.verificaBanco(attore);
         revocaAccountConRuolo(operatoreAccountId, RuoloUtente.OPERATORE,
                 "La revoca manuale è consentita solo per account con ruolo OPERATORE.");
     }
