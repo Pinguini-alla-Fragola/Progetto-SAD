@@ -25,7 +25,8 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
-      id-token: write
+    outputs:
+      sonar: ${{ steps.sonar-build.outcome == 'success' }}
     env:
       COVERAGE: ${{ github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && inputs.coverage) }}
       SONAR_ANALYSIS: >-
@@ -36,8 +37,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # Sonar usa tutta la cronologia. Per il diff della PR basta il genitore base.
-          fetch-depth: ${{ env.SONAR_ANALYSIS == 'true' && '0' || '2' }}
+          # Per il diff della PR basta il genitore base.
+          fetch-depth: 2
           persist-credentials: false
 
       - name: Riconosci le PR di sola documentazione
@@ -102,9 +103,71 @@ jobs:
           fi
           bash ./mvnw "${args[@]}" verify
 
+      # Il job sonar riceve solo i risultati della build: i test della PR non girano con id-token.
+      - name: Conserva la build per l'analisi Sonar
+        id: sonar-build
+        if: env.SONAR_ANALYSIS == 'true' && steps.maven.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: build-sonar
+          path: |
+            target/classes/**/*.class
+            target/test-classes/**/*.class
+            target/surefire-reports/
+            target/site/jacoco/jacoco.xml
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Applica il tema PICUS al report di copertura
+        if: env.COVERAGE == 'true' && steps.maven.outcome == 'success'
+        run: python3 scripts/applica_tema_jacoco.py target/site/jacoco
+
+      - name: Carica il report di copertura Java
+        if: env.COVERAGE == 'true' && steps.maven.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: copertura-java
+          path: target/site/jacoco/
+          if-no-files-found: error
+
+      - name: Riepiloga i test Java falliti
+        if: failure() && steps.maven.outcome == 'failure'
+        run: python3 scripts/riassumi_test_java.py >> "$GITHUB_STEP_SUMMARY"
+
+  sonar:
+    name: Analisi SonarQube Cloud
+    needs: build
+    if: needs.build.outputs.sonar == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Unico job con id-token, richiesto dall'autenticazione a SonarQube Cloud.
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Sonar usa tutta la cronologia.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Recupera classi, report dei test e copertura
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: build-sonar
+          path: target
+
+      - name: Configura Java 25
+        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+          cache-dependency-path: '**/pom.xml'
+
       - name: Autenticati a SonarQube Cloud
         id: sonar-auth
-        if: env.SONAR_ANALYSIS == 'true' && steps.maven.outcome == 'success'
         continue-on-error: true
         uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad # v1.2
         with:
@@ -139,19 +202,3 @@ jobs:
         run: |
           echo "::warning::Analisi SonarQube Cloud non completata. Consulta i log degli step Sonar."
           echo "Analisi SonarQube Cloud non completata. Consulta i log degli step Sonar." >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Applica il tema PICUS al report di copertura
-        if: env.COVERAGE == 'true' && steps.maven.outcome == 'success'
-        run: python3 scripts/applica_tema_jacoco.py target/site/jacoco
-
-      - name: Carica il report di copertura Java
-        if: env.COVERAGE == 'true' && steps.maven.outcome == 'success'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: copertura-java
-          path: target/site/jacoco/
-          if-no-files-found: error
-
-      - name: Riepiloga i test Java falliti
-        if: failure() && steps.maven.outcome == 'failure'
-        run: python3 scripts/riassumi_test_java.py >> "$GITHUB_STEP_SUMMARY"
