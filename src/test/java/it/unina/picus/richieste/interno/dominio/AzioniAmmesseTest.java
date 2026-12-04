@@ -68,7 +68,7 @@ class AzioniAmmesseTest {
     private static Object esegui(AzioneRichiesta azione, RichiestaDiMisura pratica) {
         return switch (azione) {
             case PRENDI_IN_CARICO -> pratica.prendiInCarico();
-            case INTERPELLA -> {
+            case INTERPELLA, RITIRA_CONTATTO -> {
                 pratica.verificaPresaInCarico();
                 yield pratica;
             }

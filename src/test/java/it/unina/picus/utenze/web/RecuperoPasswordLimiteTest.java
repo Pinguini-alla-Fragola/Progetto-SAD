@@ -53,7 +53,7 @@ class RecuperoPasswordLimiteTest {
         assertThat(esito.getBody()).isEqualTo(new ErroreApi("TOO_MANY_REQUESTS", RecuperoPasswordController.MESSAGGIO_TROPPI_TENTATIVI, Map.of()));
         assertThat(controller.verificaLink(corpo, richiesta("192.0.2.2")).getStatusCode())
                 .as("un altro indirizzo ha il suo limite").isEqualTo(HttpStatus.OK);
-        assertThat(controller.mostraPagina()).as("la pagina con il modulo di richiesta resta raggiungibile")
+        assertThat(new RecuperoPasswordViewController().mostraPagina()).as("la pagina con il modulo di richiesta resta raggiungibile")
                 .isEqualTo("recupero");
     }
 

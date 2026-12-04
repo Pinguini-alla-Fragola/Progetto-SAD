@@ -120,6 +120,11 @@ public sealed interface StatoPratica permits StatoCreata, StatoPresaInCarico, St
         return false;
     }
 
+    /** {@return se lo stato è l'esito della richiesta, cioè se la pratica è uscita dalla coda del Banco} */
+    default boolean esito() {
+        return !inCodaBanco();
+    }
+
     /** {@return se la revoca dell'account dell'erogatore assegnato annulla la pratica} */
     default boolean annullabilePerRevocaErogatore() {
         return false;

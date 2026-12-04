@@ -12,7 +12,10 @@ import it.unina.picus.shared.Paginazione;
 
 /** Porta di persistenza del modulo Richieste. */
 public interface RichiestaRepository {
-    /** Registra atomicamente l'invio oppure restituisce quello già presente con la stessa chiave. */
+    /**
+     * Registra atomicamente l'invio, con la sua prima riga nello storico, oppure restituisce
+     * quello già presente con la stessa chiave.
+     */
     RichiestaDiMisura registra(RichiestaDiMisura richiesta);
 
     /** Cerca una pratica senza modificarla. */
@@ -39,13 +42,23 @@ public interface RichiestaRepository {
 
     /**
      * Salva la transizione della pratica già bloccata nella stessa transazione, solo se lo stato
-     * salvato è ancora quello da cui la transizione è partita.
+     * salvato è ancora quello da cui la transizione è partita, e la aggiunge allo storico.
      *
      * @param statoAtteso stato della pratica letta prima della transizione
      * @param richiesta pratica dopo la transizione
+     * @param origine autore e istante della transizione
      * @return {@code false} se lo stato salvato non è {@code statoAtteso}: in quel caso nulla cambia
      */
-    boolean aggiorna(StatoRichiesta statoAtteso, RichiestaDiMisura richiesta);
+    boolean aggiorna(StatoRichiesta statoAtteso, RichiestaDiMisura richiesta, OrigineTransizione origine);
+
+    /**
+     * Legge dallo storico quando le pratiche indicate sono entrate nel loro stato attuale.
+     *
+     * @param ids pratiche da consultare
+     * @return istante dell'ultima transizione verso lo stato attuale; mancano le pratiche
+     *         sconosciute e quelle il cui stato è precedente allo storico
+     */
+    Map<UUID, Instant> entrateNelloStatoAttuale(Collection<UUID> ids);
 
     /** Conta gli appuntamenti confermati futuri per erogatore con una query aggregata. */
     Map<UUID, Integer> carichiConfermati(Instant da);

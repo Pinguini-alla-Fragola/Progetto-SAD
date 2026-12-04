@@ -20,6 +20,7 @@ import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.richieste.interno.dominio.ContattiRepository;
 import it.unina.picus.richieste.interno.dominio.OrdinamentoErogatori;
+import it.unina.picus.richieste.interno.dominio.OrigineTransizione;
 import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta;
 import it.unina.picus.richieste.interno.dominio.RichiestaDiMisura;
 import it.unina.picus.richieste.interno.dominio.RichiestaRepository;
@@ -28,10 +29,13 @@ import it.unina.picus.utenze.api.UtenzeApi;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /** Service Layer: i comandi condividono il lock della pratica con le risposte degli erogatori. */
 @Service
@@ -54,7 +58,7 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
      * @param misure nomi delle misure riportati nelle risposte e nei contatti
      * @param avvisi registrazione degli avvisi operativi
      * @param utenze stato dell'account dell'erogatore assegnato
-     * @param clock orologio dei contatti
+     * @param clock orologio dei contatti e dello storico dei cambi di stato
      */
     public ServizioCoordinamentoRichieste(RichiestaRepository richieste, ContattiRepository contatti,
             RicercaErogatoriApi catalogo, ConsultazioneCatalogoApi misure, AvvisiOperativiApi avvisi,
@@ -81,7 +85,7 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
         RegoleAccessoRichiesta.richiediRuolo(AzioneRichiesta.PRENDI_IN_CARICO, attore);
         var richiesta = blocca(richiestaId);
         var presa = richiesta.prendiInCarico();
-        salva(richiesta.stato(), presa);
+        salva(attore, richiesta.stato(), presa);
         return proiezioni.sintesi(presa);
     }
 
@@ -90,7 +94,8 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
         RegoleAccessoRichiesta.verificaBanco(attore);
         var richiesta = richieste.cercaPerId(richiestaId).orElseThrow(RisorsaRichiesteNonTrovataException::new);
         richiesta.verificaPresaInCarico();
-        return OrdinamentoErogatori.ordina(compatibili(richiesta), richieste.carichiConfermati(clock.instant()));
+        return OrdinamentoErogatori.ordina(compatibili(richiesta, contatti.storico(richiestaId)),
+                richieste.carichiConfermati(clock.instant()));
     }
 
     @Override
@@ -104,12 +109,14 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
         var richiesta = blocca(richiestaId);
         richiesta.verificaPresaInCarico();
         verificaAssenzaContattiInAttesa(richiestaId);
-        var opzioni = compatibili(richiesta);
+        var storico = contatti.storico(richiestaId);
+        verificaNonRitirato(storico, erogatoreId);
+        var opzioni = compatibili(richiesta, storico);
         if (opzioni.stream().noneMatch(o -> o.accountId().equals(erogatoreId) && o.ambito() == ambito)) {
             throw new DatiRichiestaNonValidiException(Map.of("contatto", "Erogatore non compatibile con la richiesta"));
         }
         if (ambito == AmbitoContatto.CENTRO_PICUS_A_DISTANZA) {
-            verificaEsaurimentoLocale(richiestaId, opzioni);
+            verificaEsaurimentoLocale(storico, opzioni);
         }
         String nomeMisura = proiezioni.sintesi(richiesta).nomeMisura();
         var contatto = contatti.registra(richiestaId, erogatoreId, ambito, nomeMisura, clock.instant());
@@ -129,10 +136,12 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
         if (contatto.esito() != EsitoContatto.DISPONIBILE) {
             throw new ConflittoRichiestaException("Il contatto non attesta disponibilità");
         }
-        var ultimo = ultimiContatti(richiestaId).get(new Opzione(contatto.erogatoreId(), contatto.ambito()));
+        var storico = contatti.storico(richiestaId);
+        var ultimo = ultimiContatti(storico).get(new Opzione(contatto.erogatoreId(), contatto.ambito()));
         if (ultimo == null || !ultimo.id().equals(contattoId)) {
             throw new ConflittoRichiestaException("La risposta è stata superata da un contatto successivo");
         }
+        verificaNonRitirato(storico, contatto.erogatoreId());
         verificaAssenzaContattiInAttesa(richiestaId);
         if (contatto.erogatoreId().equals(richiesta.titolareId())) {
             throw new ConflittoRichiestaException("La OPT titolare non può erogare la propria richiesta");
@@ -142,7 +151,7 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
             throw new ConflittoRichiestaException("L'erogatore non è più abilitato per questa opzione");
         }
         var assegnata = richiesta.assegna(contatto.erogatoreId(), contatto.ambito());
-        salva(richiesta.stato(), assegnata);
+        salva(attore, richiesta.stato(), assegnata);
         return proiezioni.sintesi(assegnata);
     }
 
@@ -179,8 +188,8 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
         if (!utenze.bloccaAccountAttivo(confermata.erogatoreId())) {
             throw new ConflittoRichiestaException("L'erogatore assegnato non è più disponibile");
         }
-        salva(richiesta.stato(), confermata);
-        return proiezioni.dettaglio(attore, confermata);
+        var confermataIl = salva(attore, richiesta.stato(), confermata);
+        return proiezioni.dettaglio(attore, confermata, confermataIl);
     }
 
     /**
@@ -205,50 +214,78 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
         var richiesta = blocca(richiestaId);
         var rifiutata = richiesta.rifiuta();
         verificaAssenzaContattiInAttesa(richiestaId);
-        if (richiesta.statoPratica().rifiutoRichiedeOpzioniEsaurite()
-                && haOpzioniNonDeclinate(richiestaId, compatibili(richiesta))) {
-            throw new ConflittoRichiestaException("Restano opzioni compatibili da valutare");
+        if (richiesta.statoPratica().rifiutoRichiedeOpzioniEsaurite()) {
+            verificaOpzioniEsaurite(richiesta, contatti.storico(richiestaId));
         }
-        salva(richiesta.stato(), rifiutata);
+        salva(attore, richiesta.stato(), rifiutata);
         return proiezioni.sintesi(rifiutata);
     }
 
-    /** Salva la transizione calcolata dalla pratica bloccata, se nel frattempo lo stato non è cambiato. */
-    private void salva(StatoRichiesta statoAtteso, RichiestaDiMisura richiesta) {
-        if (!richieste.aggiorna(statoAtteso, richiesta)) {
-            throw new ConflittoRichiestaException("La pratica è cambiata nel frattempo");
+    private void verificaOpzioniEsaurite(RichiestaDiMisura richiesta, List<ContattoDisponibilita> storico) {
+        if (haOpzioniNonDeclinate(storico, compatibili(richiesta, storico))) {
+            throw new ConflittoRichiestaException("Restano opzioni compatibili da valutare");
         }
     }
 
-    /** Erogatori compatibili con misura e comune della pratica, esclusa la OPT che l'ha inviata. */
-    private List<ErogatoreCandidato> compatibili(RichiestaDiMisura richiesta) {
+    /**
+     * Salva la transizione calcolata dalla pratica bloccata, se nel frattempo lo stato non è cambiato,
+     * e la registra nello storico a nome dell'attore.
+     *
+     * @return istante registrato per la transizione
+     */
+    private Instant salva(IdentitaAutenticata attore, StatoRichiesta statoAtteso, RichiestaDiMisura richiesta) {
+        var origine = OrigineTransizione.comando(attore, clock.instant());
+        if (!richieste.aggiorna(statoAtteso, richiesta, origine)) {
+            throw new ConflittoRichiestaException("La pratica è cambiata nel frattempo");
+        }
+        return origine.avvenutaIl();
+    }
+
+    /**
+     * Erogatori compatibili con misura e comune della pratica, esclusi la OPT che l'ha inviata e gli
+     * erogatori a cui il Banco ha ritirato un contatto della stessa pratica.
+     */
+    private List<ErogatoreCandidato> compatibili(RichiestaDiMisura richiesta, List<ContattoDisponibilita> storico) {
+        var ritirati = ritirati(storico);
         return catalogo.cercaErogatoriCompatibili(richiesta.misuraId(), richiesta.comuneCodice()).stream()
                 .filter(opzione -> !opzione.accountId().equals(richiesta.titolareId()))
+                .filter(opzione -> !ritirati.contains(opzione.accountId()))
                 .map(TraduzioneCatalogo::erogatore)
                 .toList();
     }
 
-    private void verificaEsaurimentoLocale(UUID richiestaId, List<ErogatoreCandidato> opzioni) {
+    private static Set<UUID> ritirati(List<ContattoDisponibilita> storico) {
+        return storico.stream().filter(c -> c.esito() == EsitoContatto.RITIRATO)
+                .map(ContattoDisponibilita::erogatoreId).collect(Collectors.toSet());
+    }
+
+    private static void verificaNonRitirato(List<ContattoDisponibilita> storico, UUID erogatoreId) {
+        if (ritirati(storico).contains(erogatoreId)) {
+            throw new ConflittoRichiestaException("Il Banco ha ritirato un contatto con questo erogatore");
+        }
+    }
+
+    private void verificaEsaurimentoLocale(List<ContattoDisponibilita> storico, List<ErogatoreCandidato> opzioni) {
         var locali = opzioni.stream().filter(o -> o.ambito() != AmbitoContatto.CENTRO_PICUS_A_DISTANZA).toList();
-        if (haOpzioniNonDeclinate(richiestaId, locali)) {
+        if (haOpzioniNonDeclinate(storico, locali)) {
             throw new ConflittoRichiestaException("Valutare prima la disponibilità degli erogatori locali");
         }
     }
 
-    private boolean haOpzioniNonDeclinate(UUID richiestaId, List<ErogatoreCandidato> opzioni) {
+    private boolean haOpzioniNonDeclinate(List<ContattoDisponibilita> storico, List<ErogatoreCandidato> opzioni) {
         if (opzioni.isEmpty()) {
             return false;
         }
-        var ultimi = ultimiContatti(richiestaId);
+        var ultimi = ultimiContatti(storico);
         return opzioni.stream().anyMatch(opzione -> {
             var ultimo = ultimi.get(new Opzione(opzione.accountId(), opzione.ambito()));
             return ultimo == null || ultimo.esito() != EsitoContatto.NON_DISPONIBILE;
         });
     }
 
-    private Map<Opzione, ContattoDisponibilita> ultimiContatti(UUID richiestaId) {
+    private static Map<Opzione, ContattoDisponibilita> ultimiContatti(List<ContattoDisponibilita> storico) {
         Map<Opzione, ContattoDisponibilita> ultimi = new HashMap<>();
-        contatti.storico(richiestaId).forEach(c -> ultimi.put(new Opzione(c.erogatoreId(), c.ambito()), c));
+        storico.forEach(c -> ultimi.put(new Opzione(c.erogatoreId(), c.ambito()), c));
         return ultimi;
     }
 

@@ -93,6 +93,11 @@ class ContattiViewController {
         modello.addAttribute("comuneIstat", comuneCatalogo
                 .map(c -> c.codiceIstat() != null ? c.codiceIstat() : "").orElse(""));
         modello.addAttribute("dataInvio", DATA.format(dettaglio.richiesta().inviataIl()));
+        if (dettaglio.esitoIl() != null) {
+            // Confermata, rifiutata o annullata: l'istante viene dallo storico dei cambi di stato.
+            modello.addAttribute("etichettaEsito", ETICHETTE_STATO.get(dettaglio.richiesta().stato()));
+            modello.addAttribute("dataEsito", DATA.format(dettaglio.esitoIl()));
+        }
         modello.addAttribute("banco", identita.ruolo() == RuoloUtente.BANCO);
         // La OPT che ha inviato la richiesta ne segue l'andamento in una vista a colonna unica.
         modello.addAttribute("vistaTitolare", identita.ruolo() == RuoloUtente.OPT

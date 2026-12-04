@@ -230,6 +230,11 @@ select p.id, p.titolare_id, p.misura_id, p.comune, case when p.n % 4 = 0 then 'N
            'Il supporto non è più necessario.', 'La OPT ha chiesto di ripianificare.'])[1 + p.esito % 3] end
 from demo_pratiche p join catalogo_comuni c on c.codice = p.comune;
 
+-- Dello storico dei cambi di stato la demo registra solo l'invio, come V36 per le pratiche già presenti.
+insert into richieste_transizioni (id, richiesta_id, stato_da, stato_a, attore_id, ruolo_attore, avvenuta_il)
+select gen_random_uuid(), p.id, null, 'CREATA', p.titolare_id, 'OPT', p.inviata_il
+from demo_pratiche p;
+
 -- Interpelli locali con diniego prima di ricorrere al Centro PICUS o di cambiare erogatore.
 with precedenti as (
     select p.id as richiesta_id, o.erogatore_id, o.ambito, p.nome_misura, p.inviata_il,

@@ -89,8 +89,8 @@ public class DisponibilitaService {
      * @return contatto con l'esito registrato
      * @throws SecurityException se l'attore non è un erogatore o non è il destinatario
      * @throws NoSuchElementException se il contatto o la richiesta non esistono
-     * @throws ConflittoRichiestaException se il contatto non è in attesa o la richiesta
-     *         non è in presa in carico
+     * @throws ConflittoRichiestaException se il contatto non è in attesa, anche perché il Banco
+     *         l'ha ritirato, o la richiesta non è in presa in carico
      */
     @Transactional
     public ContattoDisponibilita rispondiDisponibilita(IdentitaAutenticata attore, UUID contattoId,
@@ -106,6 +106,9 @@ public class DisponibilitaService {
             throw new ConflittoRichiestaException("La richiesta non è Presa in carico");
         }
         var contatto = contatti.cerca(contattoId).orElseThrow(RisorsaRichiesteNonTrovataException::new);
+        if (contatto.esito() == EsitoContatto.RITIRATO) {
+            throw new ConflittoRichiestaException("Il Banco ha ritirato il contatto");
+        }
         if (contatto.esito() != EsitoContatto.IN_ATTESA) {
             throw new ConflittoRichiestaException("Il contatto non è in attesa di risposta");
         }

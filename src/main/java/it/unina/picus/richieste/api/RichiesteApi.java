@@ -75,6 +75,8 @@ public final class RichiesteApi {
      * @param statoPrimaAnnullamento stato da cui la pratica è stata annullata, oppure {@code null} se non è annullata
      *                               o se l'annullamento è precedente alla registrazione di questo dato
      * @param personeNucleo conteggio riservato a BE-06, attualmente {@code null} nei dettagli restituiti dal servizio
+     * @param esitoIl istante in cui la pratica è stata confermata, rifiutata o annullata, letto dallo storico
+     *                dei cambi di stato; {@code null} se la pratica è aperta o l'esito precede lo storico
      */
     public record RichiestaDettaglio(
         RichiestaSintesi richiesta,
@@ -86,7 +88,8 @@ public final class RichiesteApi {
         DettagliAccordo accordo,
         String motivoAnnullamento,
         StatoRichiesta statoPrimaAnnullamento,
-        Integer personeNucleo) {
+        Integer personeNucleo,
+        Instant esitoIl) {
         /**
          * Dettaglio di una pratica senza annullamento né conteggio del nucleo.
          *
@@ -102,7 +105,7 @@ public final class RichiesteApi {
                                   String comuneCodice, String description, UUID erogatoreAssegnatoId,
                                   DettagliAccordo accordo) {
             this(richiesta, titolareId, tipoDestinatario, comuneCodice, description, erogatoreAssegnatoId, accordo,
-                    null, null, null);
+                    null, null, null, null);
         }
     }
 
@@ -210,6 +213,8 @@ public final class RichiesteApi {
         PRENDI_IN_CARICO,
         /** Contatto di un erogatore compatibile durante la ricerca. */
         INTERPELLA,
+        /** Ritiro del contatto ancora in attesa di risposta, senza cambiare lo stato della pratica. */
+        RITIRA_CONTATTO,
         /** Assegnazione all'erogatore che ha dato disponibilità. */
         ASSEGNA,
         /** Conferma dell'accordo con l'erogatore assegnato. */
@@ -249,7 +254,7 @@ public final class RichiesteApi {
         DISPONIBILE,
         /** L'erogatore ha declinato il contatto. */
         NON_DISPONIBILE,
-        /** Esito previsto per il ritiro del contatto prima della risposta. */
+        /** Il Banco ha ritirato il contatto prima della risposta, oppure la richiesta è stata annullata. */
         RITIRATO
     }
 }
