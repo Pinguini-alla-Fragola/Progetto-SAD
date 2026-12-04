@@ -13,6 +13,7 @@ class ConfigurazioneLimitatori {
 
     static final String RECUPERO_PASSWORD = "limitatoreRecuperoPassword";
     static final String USO_LINK_RECUPERO = "limitatoreUsoLinkRecupero";
+    static final String USO_LINK_ATTIVAZIONE = "limitatoreUsoLinkAttivazione";
     static final String FOTO_PROFILO = "limitatoreFotoProfilo";
 
     static final int RECUPERI_MAX_RICHIESTE = 3;
@@ -28,13 +29,23 @@ class ConfigurazioneLimitatori {
     }
 
     /**
-     * Apertura del link di recupero e scelta della nuova password: al massimo {@code maxRichieste} ogni 5 minuti
+     * Verifica del link di recupero e scelta della nuova password: al massimo {@code maxRichieste} ogni 5 minuti
      * per indirizzo IP. Il token non si indovina, ma il limite rende uniforme il comportamento delle pagine senza
      * sessione.
      */
     @Bean(USO_LINK_RECUPERO)
     LimitatoreRichieste limitatoreUsoLinkRecupero(Clock clock,
             @Value("${picus.utenze.recupero.link.max-richieste:30}") int maxRichieste) {
+        return new LimitatoreRichieste(clock, maxRichieste, USO_LINK_FINESTRA, MAX_INDIRIZZI_RICORDATI);
+    }
+
+    /**
+     * Verifica del link di attivazione aperto dalla pagina: al massimo {@code maxRichieste} ogni 5 minuti per
+     * indirizzo IP, come per i link di recupero.
+     */
+    @Bean(USO_LINK_ATTIVAZIONE)
+    LimitatoreRichieste limitatoreUsoLinkAttivazione(Clock clock,
+            @Value("${picus.utenze.attivazione.link.max-richieste:30}") int maxRichieste) {
         return new LimitatoreRichieste(clock, maxRichieste, USO_LINK_FINESTRA, MAX_INDIRIZZI_RICORDATI);
     }
 

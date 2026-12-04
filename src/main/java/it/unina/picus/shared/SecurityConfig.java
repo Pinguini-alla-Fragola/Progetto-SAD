@@ -102,7 +102,7 @@ class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/auth/csrf", "/recupera", "/attiva").permitAll()
                         .requestMatchers(HttpMethod.GET, "/dati/modello-opt.csv").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/login", "/attiva", "/api/auth/attiva/**", "/api/auth/recupera",
-                                "/api/auth/recupera/conferma").permitAll()
+                                "/api/auth/recupera/verifica", "/api/auth/recupera/conferma").permitAll()
                         .requestMatchers("/login", "/error", "/css/**", "/js/**", "/img/**", "/fonts/**", "/favicon.ico").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/opt", "/api/opt/*/revoca", "/api/opt/*/reinvia-invito", "/api/operatori/*/revoca",
                                 "/api/operatori/*/reinvia-invito").hasRole("BANCO")

@@ -21,13 +21,22 @@ cancella la sede e l'OPT la indica di nuovo. In produzione impostare:
 - `picus.localizzazione.user-agent` con nome e contatto dell'installazione;
 - `picus.localizzazione.url` solo per usare un'istanza Nominatim propria.
 
-## Link di recupero della password
+## Link di attivazione e di recupero della password
 
-Il link inviato per email contiene il token nella query string
-(`/recupera?token=...`). La pagina invia `Referrer-Policy: no-referrer`, ma il
-token può comparire nei log di accesso del reverse proxy. Configurare il proxy
-in modo che non registri la query string di `/recupera`, oppure che ne mascheri
-il parametro `token`. Il link vale 15 minuti ed è monouso.
+I link inviati per email portano il token nel frammento dell'URL
+(`/attiva#token=...` e `/recupera#token=...`). Il browser non invia il
+frammento al server: il token non compare nei log di accesso del reverse proxy
+né nell'header `Referer`. La pagina legge il token, lo toglie dalla barra degli
+indirizzi e lo verifica con `POST /api/auth/attiva/verifica` o
+`POST /api/auth/recupera/verifica`. Le richieste `GET /attiva` e
+`GET /recupera` non ricevono mai il token. Il link di attivazione vale 72 ore,
+quello di recupero 15 minuti; entrambi sono monouso.
+
+I link spediti prima di questo cambio portano ancora il token nella query
+string (`?token=...`). La pagina li accetta finché non scadono, al più 72 ore
+dopo il rilascio. In quella finestra il token può comparire nei log di accesso:
+configurare il proxy in modo che non registri la query string di `/attiva` e
+`/recupera`, oppure che ne mascheri il parametro `token`.
 
 ## Limiti di frequenza
 
@@ -36,7 +45,8 @@ I limitatori tengono lo stato in memoria, adatto a una sola istanza.
 | Richiesta | Chiave | Soglia | Proprietà |
 | --- | --- | --- | --- |
 | Richiesta del link di recupero | email digitata | 3 ogni 5 minuti | - |
-| Apertura del link e scelta della nuova password | indirizzo IP | 30 ogni 5 minuti | `picus.utenze.recupero.link.max-richieste` |
+| Verifica del link di recupero e scelta della nuova password | indirizzo IP | 30 ogni 5 minuti | `picus.utenze.recupero.link.max-richieste` |
+| Verifica del link di attivazione | indirizzo IP | 30 ogni 5 minuti | `picus.utenze.attivazione.link.max-richieste` |
 | Caricamento della foto dell'OPT | account | 10 ogni 5 minuti | `picus.utenze.foto.max-richieste` |
 
 Il limite per IP usa l'indirizzo del client visto dall'applicazione. Dietro un
