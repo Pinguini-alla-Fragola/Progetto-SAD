@@ -142,6 +142,8 @@ export function avviaNuovaRichiesta(form = document.getElementById('richiestaFor
         } catch (causa) {
             errore.textContent = causa instanceof InvioDaVerificare ? causa.message
                 : causa.message + ' Se la memoria del browser è disabilitata, abilitala per proteggere l’invio dai duplicati.';
+            // Il messaggio rimanda a «Ho verificato, inizia una nuova richiesta»: il pulsante deve essere in vista.
+            if (causa instanceof InvioDaVerificare) incerto.hidden = false;
             occupato = false;
             button.disabled = false;
             nuovo.disabled = false;
@@ -179,7 +181,8 @@ export function avviaNuovaRichiesta(form = document.getElementById('richiestaFor
                 precedenti.hidden = invio.altri.length === 0;
                 invio = undefined;
                 campi.disabled = sessioneDaRicaricare;
-                incerto.hidden = true;
+                // Un riferimento alterato aspetta ancora la verifica: «Ho verificato» resta disponibile.
+                incerto.hidden = !verificaRichiesta();
             } else {
                 invio.incerto = true;
                 incerto.hidden = false;
