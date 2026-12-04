@@ -230,12 +230,8 @@
 @media (max-width: 660px) {
     .pratica-passo { align-items: flex-start; padding-block: .75rem; }
     .pratica-passo > :first-child { flex: 1 1 100%; min-width: 0; }
-    .pratica-passo #anteprima-ritiro-contatto { margin-left: 0; }
-    .pratica-passo #anteprima-ritiro-contatto .funzione-azioni { flex-wrap: wrap; }
     .pratica-passo #coordinamento-azioni { margin-left: auto; }
 }
-#anteprima-ritiro-contatto { margin-left: auto; }
-#anteprima-ritiro-contatto .funzione-azioni { flex-wrap: nowrap; margin: 0; }
 
 /* L’identificativo sta su una riga sola */
 .pratica-riferimenti code { display: block; font-size: .8125rem; letter-spacing: -.01em; white-space: nowrap; }

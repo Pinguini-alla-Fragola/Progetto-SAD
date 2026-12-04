@@ -35,6 +35,7 @@ public class ServizioAnnullamentoRichieste {
     private final ProiezioniRichiesta proiezioni;
     private final UtenzeApi utenze;
     private final AvvisiAnnullamentoApi avvisi;
+    private final ServizioRitiroContatti ritiro;
     private final Clock clock;
 
     /**
@@ -44,14 +45,17 @@ public class ServizioAnnullamentoRichieste {
      * @param misure nomi delle misure riportati nella risposta e negli avvisi
      * @param utenze risoluzione dell'account di coordinamento del Banco
      * @param avvisi scrittura degli avvisi operativi
+     * @param ritiro ritiro dei contatti rimasti in attesa
      * @param clock orologio dello storico dei cambi di stato
      */
     public ServizioAnnullamentoRichieste(RichiestaRepository richieste, ConsultazioneCatalogoApi misure,
-                                         UtenzeApi utenze, AvvisiAnnullamentoApi avvisi, Clock clock) {
+                                         UtenzeApi utenze, AvvisiAnnullamentoApi avvisi,
+                                         ServizioRitiroContatti ritiro, Clock clock) {
         this.richieste = richieste;
         this.proiezioni = new ProiezioniRichiesta(misure);
         this.utenze = utenze;
         this.avvisi = avvisi;
+        this.ritiro = ritiro;
         this.clock = clock;
     }
 
@@ -91,8 +95,9 @@ public class ServizioAnnullamentoRichieste {
 
     /**
      * Annulla la richiesta dopo aver verificato i permessi sulla pratica bloccata.
-     * Il lock è condiviso con l'interpello, l'assegnazione e la risposta. Dopo l'annullamento
-     * questi comandi ricevono un conflitto di stato e lo storico dei contatti resta consultabile.
+     * Il lock è condiviso con l'interpello, l'assegnazione e la risposta. I contatti ancora in attesa
+     * vengono ritirati con un avviso all'erogatore; dopo l'annullamento questi comandi ricevono un
+     * conflitto di stato e lo storico dei contatti resta consultabile.
      *
      * @param attore identità verificata dalla sessione
      * @param richiestaId identificativo della richiesta
@@ -116,6 +121,7 @@ public class ServizioAnnullamentoRichieste {
                     OrigineTransizione.comando(attore, clock.instant()))) {
                 throw new ConflittoRichiestaException("La pratica è cambiata nel frattempo");
             }
+            ritiro.ritiraContattiInAttesa(richiestaId);
             var sintesi = proiezioni.sintesi(annullata);
             avvisi.avvisaAnnullamento(new RichiestaAnnullata(
                     richiestaId, sintesi.nomeMisura(), annullata.comuneCodice()), destinatari(soggetti));

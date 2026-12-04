@@ -201,6 +201,8 @@ public final class RichiesteApi {
         PRENDI_IN_CARICO,
         /** Contatto di un erogatore compatibile durante la ricerca. */
         INTERPELLA,
+        /** Ritiro del contatto ancora in attesa di risposta, senza cambiare lo stato della pratica. */
+        RITIRA_CONTATTO,
         /** Assegnazione all'erogatore che ha dato disponibilità. */
         ASSEGNA,
         /** Conferma dell'accordo con l'erogatore assegnato. */
@@ -227,7 +229,7 @@ public final class RichiesteApi {
         DISPONIBILE,
         /** L'erogatore ha declinato il contatto. */
         NON_DISPONIBILE,
-        /** Esito previsto per il ritiro del contatto prima della risposta. */
+        /** Il Banco ha ritirato il contatto prima della risposta, oppure la richiesta è stata annullata. */
         RITIRATO
     }
 }

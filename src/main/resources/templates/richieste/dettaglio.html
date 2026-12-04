@@ -134,9 +134,6 @@
                     </th:block>
                     </th:block>
                 </div>
-            <div id="anteprima-ritiro-contatto" hidden th:if="${azioni.contains('INTERPELLA')}">
-                <div th:replace="~{fragments/anteprime :: ritiroRichiesta}"></div>
-            </div>
                 <div id="coordinamento-azioni" class="picus-actions" th:if="${banco}"></div>
             </div>
             <a id="esito-recupero" th:if="${banco}" class="btn btn-secondary btn-sm" th:href="@{/richieste/{id}(id=${richiestaId},da=${ritornoVista})}" hidden>Verifica l’esito e aggiorna la pratica</a>
