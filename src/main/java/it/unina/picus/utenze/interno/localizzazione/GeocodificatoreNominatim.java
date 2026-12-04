@@ -61,8 +61,8 @@ class GeocodificatoreNominatim implements Geocodificatore {
 
     @Autowired
     GeocodificatoreNominatim(
-            @Value("${picus.localizzazione.url:https://nominatim.openstreetmap.org/search}") String indirizzoServizio,
-            @Value("${picus.localizzazione.user-agent:PICUS/1.0}") String userAgent) {
+            @Value("${picus.localizzazione.url}") String indirizzoServizio,
+            @Value("${picus.localizzazione.user-agent}") String userAgent) {
         this(HttpClient.newBuilder().connectTimeout(TIMEOUT).followRedirects(HttpClient.Redirect.NEVER).build(),
                 JsonMapper.builder().build(), URI.create(indirizzoServizio), userAgent);
     }

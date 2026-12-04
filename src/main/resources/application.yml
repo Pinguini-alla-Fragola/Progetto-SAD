@@ -93,5 +93,10 @@ picus:
       validita: PT72H
   app:
     base-url: "${PICUS_APP_BASE_URL:http://localhost:8080}"
+  localizzazione:
+    # Politica d'uso di Nominatim: in esercizio nome e contatto dell'installazione, per esempio "PICUS (ops@ente.it)".
+    user-agent: "${PICUS_LOCALIZZAZIONE_USER_AGENT:PICUS/1.0}"
+    # Da cambiare solo per usare un'istanza Nominatim propria.
+    url: "${PICUS_LOCALIZZAZIONE_URL:https://nominatim.openstreetmap.org/search}"
   mail:
     from: "${PICUS_MAIL_FROM:noreply@strawberrypenguin.it}"

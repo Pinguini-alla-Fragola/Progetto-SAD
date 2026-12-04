@@ -32,8 +32,11 @@ services:
       PICUS_MAIL_PASSWORD: "${PICUS_MAIL_PASSWORD:-}"
       PICUS_MAIL_FROM: "${PICUS_MAIL_FROM:-noreply@strawberrypenguin.it}"
       PICUS_APP_BASE_URL: "${PICUS_APP_BASE_URL:-http://localhost:8080}"
-      # Senza valore: Compose passa quello del file .env, se c'è (native dietro un reverse proxy)
+      # Senza valore: Compose passa quello del file .env, se c'è; altrimenti vale il predefinito di application.yml
       PICUS_FORWARD_HEADERS:
+      PICUS_COOKIE_SECURE:
+      PICUS_LOCALIZZAZIONE_USER_AGENT:
+      PICUS_LOCALIZZAZIONE_URL:
 
 volumes:
   picus-dati:

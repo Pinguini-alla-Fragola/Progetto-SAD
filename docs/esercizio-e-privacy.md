@@ -22,8 +22,8 @@ al massimo 10 volte ogni 5 minuti.
 L'importazione CSV delle OPT non interroga Nominatim: se cambia il comune,
 cancella la sede e l'OPT la indica di nuovo. In produzione impostare:
 
-- `picus.localizzazione.user-agent` con nome e contatto dell'installazione;
-- `picus.localizzazione.url` solo per usare un'istanza Nominatim propria.
+- `PICUS_LOCALIZZAZIONE_USER_AGENT` con nome e contatto dell'installazione;
+- `PICUS_LOCALIZZAZIONE_URL` solo per usare un'istanza Nominatim propria.
 
 ## Link di attivazione e di recupero della password
 
