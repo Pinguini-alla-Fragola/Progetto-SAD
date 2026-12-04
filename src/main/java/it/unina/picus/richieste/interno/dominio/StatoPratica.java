@@ -7,6 +7,7 @@ import it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 
+import java.time.Instant;
 import java.util.Map;
 import java.util.OptionalInt;
 import java.util.Set;
@@ -76,10 +77,11 @@ public sealed interface StatoPratica permits StatoCreata, StatoPresaInCarico, St
      *
      * @param pratica pratica nello stato corrente
      * @param dettagli accordo proposto
+     * @param ora istante della conferma
      * @return pratica Confermata
      * @throws ConflittoRichiestaException se la pratica non è In programmazione con erogatore assegnato
      */
-    default RichiestaDiMisura conferma(RichiestaDiMisura pratica, DettagliAccordo dettagli) {
+    default RichiestaDiMisura conferma(RichiestaDiMisura pratica, DettagliAccordo dettagli, Instant ora) {
         throw new ConflittoRichiestaException("Serve una richiesta In programmazione con erogatore assegnato");
     }
 

@@ -180,7 +180,7 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
             DettagliAccordo accordo) {
         RegoleAccessoRichiesta.richiediRuolo(AzioneRichiesta.CONFERMA, attore);
         var richiesta = blocca(richiestaId);
-        var confermata = richiesta.conferma(accordo);
+        var confermata = richiesta.conferma(accordo, clock.instant());
         if (confermata.accordo() instanceof AccordoADistanza
                 && !catalogo.bloccaAbilitazioneADistanza(confermata.misuraId())) {
             throw new ConflittoRichiestaException("L'abilitazione della misura impedisce la conferma a distanza");
