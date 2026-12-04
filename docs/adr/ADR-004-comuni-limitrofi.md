@@ -1,4 +1,4 @@
-# ADR-004 — Come PICUS decide quali comuni sono limitrofi
+# ADR-004: Come PICUS decide quali comuni sono limitrofi
 
 - **Stato** Proposta
 - **Data di registrazione** 2026-12-03
