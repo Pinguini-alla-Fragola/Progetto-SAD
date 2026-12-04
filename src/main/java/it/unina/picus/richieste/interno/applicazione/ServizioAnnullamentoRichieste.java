@@ -9,6 +9,7 @@ import it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.richieste.api.RisorsaRichiesteNonTrovataException;
+import it.unina.picus.richieste.interno.dominio.OrigineTransizione;
 import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta;
 import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta.Soggetti;
 import it.unina.picus.richieste.interno.dominio.RichiestaRepository;
@@ -16,6 +17,7 @@ import it.unina.picus.richieste.interno.dominio.StatiPratica;
 import it.unina.picus.utenze.api.UtenzeApi;
 import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
 import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
+import java.time.Clock;
 import java.util.HashSet;
 import java.util.OptionalInt;
 import java.util.Set;
@@ -33,6 +35,7 @@ public class ServizioAnnullamentoRichieste {
     private final ProiezioniRichiesta proiezioni;
     private final UtenzeApi utenze;
     private final AvvisiAnnullamentoApi avvisi;
+    private final Clock clock;
 
     /**
      * Collega il comando alle porte usate per leggere, aggiornare e notificare la richiesta.
@@ -41,13 +44,15 @@ public class ServizioAnnullamentoRichieste {
      * @param misure nomi delle misure riportati nella risposta e negli avvisi
      * @param utenze risoluzione dell'account di coordinamento del Banco
      * @param avvisi scrittura degli avvisi operativi
+     * @param clock orologio dello storico dei cambi di stato
      */
     public ServizioAnnullamentoRichieste(RichiestaRepository richieste, ConsultazioneCatalogoApi misure,
-                                         UtenzeApi utenze, AvvisiAnnullamentoApi avvisi) {
+                                         UtenzeApi utenze, AvvisiAnnullamentoApi avvisi, Clock clock) {
         this.richieste = richieste;
         this.proiezioni = new ProiezioniRichiesta(misure);
         this.utenze = utenze;
         this.avvisi = avvisi;
+        this.clock = clock;
     }
 
     /**
@@ -107,7 +112,8 @@ public class ServizioAnnullamentoRichieste {
         var annullata = richiesta.annulla(motivo);
         // La ripetizione su una pratica già Annullata non cambia lo stato: nessun aggiornamento né avviso.
         if (annullata.stato() != richiesta.stato()) {
-            if (!richieste.aggiorna(richiesta.stato(), annullata)) {
+            if (!richieste.aggiorna(richiesta.stato(), annullata,
+                    OrigineTransizione.comando(attore, clock.instant()))) {
                 throw new ConflittoRichiestaException("La pratica è cambiata nel frattempo");
             }
             var sintesi = proiezioni.sintesi(annullata);

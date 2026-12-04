@@ -28,7 +28,8 @@
     </header>
 
     <div class="request-state-message">
-        <p>L’appuntamento è confermato.</p>
+        <p th:if="${dataEsito == null}">L’appuntamento è confermato.</p>
+        <p th:if="${dataEsito != null}">L’appuntamento è stato confermato il <time th:datetime="${dettaglio.esitoIl}" th:text="${dataEsito}"></time>.</p>
     </div>
 
     <div class="request-layout">
@@ -72,6 +73,7 @@
             <h1 th:text="${richiesta.nomeMisura}">Dettaglio della richiesta</h1>
             <p th:if="${vistaTitolare}">Inviata il <time th:datetime="${richiesta.inviataIl}" th:text="${dataInvio}"></time> · <span th:text="${comune}"></span></p>
             <p th:unless="${vistaTitolare}" th:text="${nomeOptRichiedente != null ? nomeOptRichiedente + ', ' + comune : comune}"></p>
+            <p th:if="${dataEsito != null}"><span th:text="${etichettaEsito}">Annullata</span> il <time th:datetime="${dettaglio.esitoIl}" th:text="${dataEsito}"></time></p>
         </div>
         <ol class="tappe" aria-label="Avanzamento della richiesta" th:if="${tappa != null}">
             <li th:each="nome, passo : ${ {'Creata', 'Presa in carico', 'In programmazione', 'Confermata'} }"
