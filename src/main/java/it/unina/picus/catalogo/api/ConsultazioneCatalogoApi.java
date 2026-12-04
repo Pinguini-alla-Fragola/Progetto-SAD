@@ -8,6 +8,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 /** Riferimenti di catalogo necessari all'invio e alla consultazione delle richieste. */
 public interface ConsultazioneCatalogoApi {
@@ -37,6 +38,21 @@ public interface ConsultazioneCatalogoApi {
      * @return comune trovato, oppure vuoto
      */
     Optional<Comune> cercaComune(String codice);
+
+    /**
+     * Cerca le misure, anche non più attive, il cui nome contiene il testo indicato, senza distinguere le maiuscole:
+     * serve agli elenchi degli altri moduli che registrano solo l'identificativo della misura.
+     * @param testo testo da cercare, non vuoto
+     * @return identificativi delle misure trovate, eventualmente nessuno
+     */
+    Set<Long> cercaMisurePerNome(String testo);
+
+    /**
+     * Cerca i comuni il cui nome contiene il testo indicato, senza distinguere le maiuscole.
+     * @param testo testo da cercare, non vuoto
+     * @return codici dei comuni trovati, eventualmente nessuno
+     */
+    Set<String> cercaComuniPerNome(String testo);
 
     /**
      * Risolve in blocco più riferimenti di misura, anche non più attive, per comporre elenchi senza una lettura

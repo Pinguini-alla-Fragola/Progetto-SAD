@@ -3,6 +3,7 @@ package it.unina.picus.catalogo.interno.persistenza;
 import it.unina.picus.catalogo.api.CatalogoApi.Comune;
 import it.unina.picus.catalogo.api.CatalogoApi.Misura;
 import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
+import it.unina.picus.shared.RicercaTestuale;
 import jakarta.persistence.EntityManager;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -10,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -65,6 +67,22 @@ public class ConsultazioneCatalogoJpa implements ConsultazioneCatalogoApi {
                     .map(ComuneJpa::aDto);
         }
         return Optional.empty();
+    }
+
+    @Override
+    public Set<Long> cercaMisurePerNome(String testo) {
+        return new LinkedHashSet<>(entityManager.createQuery(
+                "select m.id from MisuraJpa m where lower(m.nome) like :modello escape '!'", Long.class)
+                .setParameter("modello", RicercaTestuale.modello(testo))
+                .getResultList());
+    }
+
+    @Override
+    public Set<String> cercaComuniPerNome(String testo) {
+        return new LinkedHashSet<>(entityManager.createQuery(
+                "select c.codice from ComuneJpa c where lower(c.nome) like :modello escape '!'", String.class)
+                .setParameter("modello", RicercaTestuale.modello(testo))
+                .getResultList());
     }
 
     @Override
