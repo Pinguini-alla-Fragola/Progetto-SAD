@@ -31,6 +31,8 @@ jobs:
   # senza versione: un cambio di parent o BOM gli sfugge. OSV-Scanner risolve parent, BOM e
   # dipendenze transitive leggendo il pom come dato, senza eseguire Maven né codice della PR.
   # Le dipendenze di test restano fuori dalla risoluzione.
+  # google/osv-scanner-action v2.7.1 richiama la propria immagine per tag: qui la stessa immagine è
+  # fissata per digest, con l'entrypoint e gli argomenti della action.
   maven:
     name: Vulnerabilità nel grafo Maven risolto
     runs-on: ubuntu-latest
@@ -48,9 +50,11 @@ jobs:
 
       - name: Analizza il grafo Maven della base
         continue-on-error: true
-        uses: google/osv-scanner-action/osv-scanner-action@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
+        uses: docker://ghcr.io/google/osv-scanner-action@sha256:3fa25659351c9a5527b30d73b6f3c2ee0bcac106d6220948211d87379d08f243 # v2.7.1
+        env:
+          GOTOOLCHAIN: auto
         with:
-          scan-args: |-
+          args: >-
             --format=json
             --output=osv-base.json
             --lockfile=sorgenti/pom.xml
@@ -63,9 +67,11 @@ jobs:
 
       - name: Analizza il grafo Maven della PR
         continue-on-error: true
-        uses: google/osv-scanner-action/osv-scanner-action@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
+        uses: docker://ghcr.io/google/osv-scanner-action@sha256:3fa25659351c9a5527b30d73b6f3c2ee0bcac106d6220948211d87379d08f243 # v2.7.1
+        env:
+          GOTOOLCHAIN: auto
         with:
-          scan-args: |-
+          args: >-
             --format=json
             --output=osv-pr.json
             --lockfile=sorgenti/pom.xml
@@ -84,9 +90,10 @@ jobs:
 
       # Fallisce per ogni vulnerabilità nota presente nel grafo della PR e assente in quello della base.
       - name: Segnala le vulnerabilità introdotte dalla PR
-        uses: google/osv-scanner-action/osv-reporter-action@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
+        uses: docker://ghcr.io/google/osv-scanner-action@sha256:3fa25659351c9a5527b30d73b6f3c2ee0bcac106d6220948211d87379d08f243 # v2.7.1
         with:
-          scan-args: |-
+          entrypoint: /root/osv-reporter
+          args: >-
             --old=osv-base.json
             --new=osv-pr.json
             --output-files=table:#stdout

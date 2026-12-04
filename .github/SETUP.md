@@ -134,8 +134,12 @@ diagrammi → Run workflow** controlla l'intero insieme di diagrammi.
 In **Settings → Actions → General** mantenere il token di default in sola
 lettura, limitare le Action consentite a quelle revisionate e non abilitare
 la creazione/approvazione automatica delle PR. Le Action nei workflow sono
-fissate a SHA completo e il checkout non conserva credenziali Git. Non eseguire
-codice delle PR in workflow privilegiati `pull_request_target`.
+fissate a SHA completo e il checkout non conserva credenziali Git. L'immagine
+di OSV-Scanner in [Revisione dipendenze](workflows/dependency-review.yml) è
+usata come container `docker://` fissato per digest: Dependabot non aggiorna
+questi riferimenti, quindi il digest va aggiornato a mano insieme al commento
+della versione. Non eseguire codice delle PR in workflow privilegiati
+`pull_request_target`.
 
 La [configurazione Dependabot](dependabot.yml) copre GitHub Actions, Maven,
 Docker e Docker Compose, con limite delle PR di versione pari a zero. Gli
