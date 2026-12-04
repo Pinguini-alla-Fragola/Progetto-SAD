@@ -12,6 +12,7 @@ import org.springframework.stereotype.Repository;
 
 import it.unina.picus.shared.Paginazione;
 import it.unina.picus.shared.RicercaTestuale;
+import it.unina.picus.utenze.api.NomiAccountApi.Nominativo;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
 import jakarta.persistence.EntityManager;
@@ -25,6 +26,10 @@ import jakarta.persistence.TypedQuery;
 @Repository
 public class ElencoAccountJpa {
 
+    private static final String RIGHE = """
+            select a.id, a.nome, a.email, coalesce(po.codiceStruttura, pr.tipologia),
+                   coalesce(po.comuneCodice, pr.comuneCodice), a.ruolo, a.stato
+            """;
     private static final String PROFILI = """
              from AccountJpa a
              left join ProfiloOptJpa po on po.accountId = a.id
@@ -46,10 +51,7 @@ public class ElencoAccountJpa {
      */
     public List<RigaAccount> cerca(FiltroAccount filtro, Paginazione pagina) {
         Condizioni condizioni = new Condizioni(filtro);
-        TypedQuery<RigaAccount> query = entita.createQuery("""
-                select a.id, a.nome, a.email, coalesce(po.codiceStruttura, pr.tipologia),
-                       coalesce(po.comuneCodice, pr.comuneCodice), a.ruolo, a.stato
-                """ + PROFILI + " where " + condizioni.clausola()
+        TypedQuery<RigaAccount> query = entita.createQuery(RIGHE + PROFILI + " where " + condizioni.clausola()
                 + " order by case when a.ruolo = :primoRuolo then 0 else 1 end, lower(a.nome), a.id", RigaAccount.class)
                 .setParameter("primoRuolo", RuoloUtente.OPT);
         return condizioni.parametri(query)
@@ -87,6 +89,28 @@ public class ElencoAccountJpa {
                 .getResultList()
                 .forEach(riga -> conteggi.put((StatoUtenza) riga[0], (Long) riga[1]));
         return conteggi;
+    }
+
+    /**
+     * Nominativi degli account indicati, in qualsiasi stato. Gli omonimi si cercano fra tutti gli account dello stesso
+     * ruolo, come nella rubrica completa.
+     *
+     * @param ids account da leggere
+     * @return nominativi per identificativo, senza voci per gli account sconosciuti
+     */
+    public Map<UUID, Nominativo> nominativi(Set<UUID> ids) {
+        Set<UUID> omonimi = Set.copyOf(entita.createQuery("""
+                select a.id from AccountJpa a
+                where a.id in :ids and exists (select altro.id from AccountJpa altro
+                    where altro.ruolo = a.ruolo and altro.id <> a.id and lower(altro.nome) = lower(a.nome))
+                """, UUID.class).setParameter("ids", ids).getResultList());
+        Map<UUID, Nominativo> nominativi = new HashMap<>();
+        entita.createQuery(RIGHE + PROFILI + " where a.id in :ids", RigaAccount.class)
+                .setParameter("ids", ids)
+                .getResultList()
+                .forEach(riga -> nominativi.put(riga.id(), new Nominativo(riga.nome(), riga.riferimento(),
+                        riga.stato(), omonimi.contains(riga.id()))));
+        return Map.copyOf(nominativi);
     }
 
     /**

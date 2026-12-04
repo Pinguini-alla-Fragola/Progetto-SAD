@@ -60,6 +60,12 @@ class UtenzeService implements UtenzeApi, NomiAccountApi {
                 .collect(Collectors.toUnmodifiableMap(NomeAccount::getId, NomeAccount::getNome));
     }
 
+    /** {@inheritDoc} */
+    @Override
+    public Map<UUID, Nominativo> nominativi(Set<UUID> accountIds) {
+        return accountIds.isEmpty() ? Map.of() : elenco.nominativi(accountIds);
+    }
+
     @Override
     public Set<UUID> cercaPerNome(String parola, RuoloUtente ruolo) {
         return new LinkedHashSet<>(elenco.idPerNome(parola, ruolo));

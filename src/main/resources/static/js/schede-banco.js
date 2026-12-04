@@ -1,6 +1,5 @@
 import { api } from './area-client.js';
 import { ElencoPaginato } from './elenco-paginato.js';
-import { leggiRubrica, leggiRubricaAccount } from './rubrica-banco.js';
 import { recordScheda, tabellaConteggi } from './scheda-dettaglio.js';
 import { el } from './dom.js';
 
@@ -69,7 +68,7 @@ export function initSchedeBanco() {
         });
     };
 
-    const renderRisultato = (anno, trimestre, riepilogo, richiestaCorrente, operatori) => {
+    const renderRisultato = (anno, trimestre, riepilogo, richiestaCorrente) => {
         const numeroSchede = Number(riepilogo?.numeroSchede) || 0;
         const conteggi = riepilogo?.conteggi && typeof riepilogo.conteggi === 'object' ? riepilogo.conteggi : {};
 
@@ -85,12 +84,15 @@ export function initSchedeBanco() {
         lista.replaceChildren(intestazionePeriodo(), boxLista);
 
         // Le schede si chiedono al server una pagina alla volta: la ricerca per nome vale su tutto il trimestre.
+        // Ogni pagina porta i nominativi dei soli operatori che contiene, con omonimi e stato.
         const periodo = { anno: String(anno), trimestre: String(trimestre) };
         const elenco = new ElencoPaginato(boxLista, {
             leggi: async parametri => {
                 for (const [chiave, valore] of Object.entries(periodo)) parametri.set(chiave, valore);
                 const pagina = await api('/api/monitoraggio/schede-operatore/ricevute?' + parametri);
                 const elementi = Array.isArray(pagina?.elementi) ? pagina.elementi : [];
+                const operatori = new Map(Object.entries(
+                    pagina?.operatori && typeof pagina.operatori === 'object' ? pagina.operatori : {}));
                 return { ...pagina, righe: elementi.map(sintesi => rigaScheda(sintesi, anno, trimestre, richiestaCorrente, operatori)) };
             },
             cercaEtichetta: 'Cerca operatore nell’elenco',
@@ -139,12 +141,8 @@ export function initSchedeBanco() {
             });
             const dati = await api('/api/monitoraggio/schede-operatore/ricevute/riepilogo?' + params);
             if (richiesta !== progressivo) return;
-            const vociRubrica = Number(dati?.numeroSchede) > 0
-                ? await leggiRubrica('OPERATORE').catch(() => null)
-                : [];
-            if (richiesta !== progressivo) return;
             mostraEsito('');
-            renderRisultato(periodo.anno, periodo.trimestre, dati, richiesta, leggiRubricaAccount('OPERATORE', vociRubrica));
+            renderRisultato(periodo.anno, periodo.trimestre, dati, richiesta);
         } catch (err) {
             if (richiesta !== progressivo) return;
             mostraEsito(err.message || 'Impossibile consultare il riepilogo.', {

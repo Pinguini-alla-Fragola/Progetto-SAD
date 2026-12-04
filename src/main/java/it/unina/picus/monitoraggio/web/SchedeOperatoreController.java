@@ -17,6 +17,8 @@ import it.unina.picus.shared.Pagina;
 import it.unina.picus.shared.Paginazione;
 import it.unina.picus.shared.ParametriElenco;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.NomiAccountApi;
+import it.unina.picus.utenze.api.NomiAccountApi.Nominativo;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -35,6 +37,7 @@ import java.net.URI;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -48,11 +51,13 @@ class SchedeOperatoreController {
     private static final int ANNO_MASSIMO = 9999;
     private final ServizioSchedeOperatore schede;
     private final LettoreSchedaJson lettore;
+    private final NomiAccountApi nomiAccount;
 
-    /** Collega gli endpoint ai casi d'uso e al lettore del tracciato JSON. */
-    SchedeOperatoreController(ServizioSchedeOperatore schede, LettoreSchedaJson lettore) {
+    /** Collega gli endpoint ai casi d'uso, al lettore del tracciato JSON e ai nomi degli account. */
+    SchedeOperatoreController(ServizioSchedeOperatore schede, LettoreSchedaJson lettore, NomiAccountApi nomiAccount) {
         this.schede = schede;
         this.lettore = lettore;
+        this.nomiAccount = nomiAccount;
     }
 
     /** Restituisce all'operatore i campi del modulo e la configurazione di categorie per il periodo scelto. */
@@ -96,11 +101,12 @@ class SchedeOperatoreController {
     }
 
     /**
-     * Pagina per il Banco delle schede ricevute nel periodo selezionato, in ordine di invio. La ricerca per nome
-     * dell'operatore o identificativo della scheda vale su tutto il periodo.
+     * Pagina per il Banco delle schede ricevute nel periodo selezionato, in ordine di invio, con i nominativi dei
+     * soli operatori della pagina: la vista non deve leggere tutta la rubrica. La ricerca per nome dell'operatore o
+     * identificativo della scheda vale su tutto il periodo.
      */
     @GetMapping("/ricevute")
-    Pagina<SchedaSintesi> ricevute(IdentitaAutenticata attore, @RequestParam(required = false) Integer anno,
+    PaginaSchedeRicevute ricevute(IdentitaAutenticata attore, @RequestParam(required = false) Integer anno,
                                    @RequestParam(required = false) Integer trimestre,
                                    @RequestParam(required = false) String testo,
                                    @RequestParam(required = false) String pagina,
@@ -109,7 +115,11 @@ class SchedeOperatoreController {
         String cercato = parametri.testo(testo);
         Paginazione paginazione = parametri.paginazione(pagina, dimensione);
         parametri.verifica();
-        return schede.elencoSchedeRicevute(attore, periodo(anno, trimestre), cercato, paginazione);
+        Pagina<SchedaSintesi> elenco = schede.elencoSchedeRicevute(attore, periodo(anno, trimestre), cercato,
+                paginazione);
+        Set<UUID> operatori = elenco.elementi().stream().map(SchedaSintesi::operatoreId).collect(Collectors.toSet());
+        return new PaginaSchedeRicevute(elenco.elementi(), elenco.pagina(), elenco.dimensione(), elenco.totale(),
+                nomiAccount.nominativi(operatori));
     }
 
     /**
@@ -204,6 +214,12 @@ class SchedeOperatoreController {
      * JavaScript.
      */
     record RiepilogoRicevute(int numeroSchede, Map<String, String> conteggi) {}
+
+    /**
+     * Pagina delle schede ricevute con i nominativi dei loro titolari; un titolare sconosciuto non ha voce.
+     */
+    record PaginaSchedeRicevute(List<SchedaSintesi> elementi, int pagina, int dimensione, long totale,
+            Map<UUID, Nominativo> operatori) {}
 
     /** Pagina delle schede proprie con gli anni in cui l'operatore ne ha inviate. */
     record PaginaSchedeOperatore(List<SchedaSintesi> elementi, int pagina, int dimensione, long totale,
