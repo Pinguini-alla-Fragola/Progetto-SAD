@@ -2,6 +2,7 @@ package it.unina.picus.comunicazioni.interno.persistenza;
 
 import it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi.RichiestaAnnullata;
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.AvvisoOperativo;
+import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoAvviso;
 import it.unina.picus.comunicazioni.interno.dominio.ArchivioAvvisi;
 import jakarta.persistence.EntityManager;
 import org.springframework.stereotype.Repository;
@@ -20,14 +21,29 @@ class ArchivioAvvisiJpa implements ArchivioAvvisi {
 
     @Override
     public void registraDisponibilita(UUID richiestaId, UUID contattoId, UUID destinatarioId, Instant istante) {
+        registraAvvisoContatto(TipoAvviso.RICHIESTA_DISPONIBILITA, richiestaId, contattoId, destinatarioId, istante);
+    }
+
+    @Override
+    public void registraRitiro(UUID richiestaId, UUID contattoId, UUID destinatarioId, Instant istante) {
+        registraAvvisoContatto(TipoAvviso.CONTATTO_RITIRATO, richiestaId, contattoId, destinatarioId, istante);
+    }
+
+    @Override
+    public void registraRispostaTardiva(UUID richiestaId, UUID contattoId, UUID destinatarioId, Instant istante) {
+        registraAvvisoContatto(TipoAvviso.RISPOSTA_TARDIVA, richiestaId, contattoId, destinatarioId, istante);
+    }
+
+    private void registraAvvisoContatto(TipoAvviso tipo, UUID richiestaId, UUID contattoId, UUID destinatarioId,
+            Instant istante) {
         entityManager.createNativeQuery("""
                 insert into comunicazioni_avvisi_operativi
                     (id, richiesta_id, contatto_id, destinatario_id, tipo, registrato_il)
-                values (:id, :richiesta, :contatto, :destinatario, 'RICHIESTA_DISPONIBILITA', :istante)
+                values (:id, :richiesta, :contatto, :destinatario, :tipo, :istante)
                 on conflict (contatto_id, tipo) do nothing
                 """).setParameter("id", UUID.randomUUID()).setParameter("richiesta", richiestaId)
                 .setParameter("contatto", contattoId).setParameter("destinatario", destinatarioId)
-                .setParameter("istante", istante).executeUpdate();
+                .setParameter("tipo", tipo.name()).setParameter("istante", istante).executeUpdate();
     }
 
     @Override

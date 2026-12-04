@@ -8,6 +8,7 @@ import it.unina.picus.richieste.api.InvioRichiesteApi;
 import it.unina.picus.richieste.api.RichiesteApi.DatiInvio;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
+import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta;
 import it.unina.picus.richieste.interno.dominio.RichiestaDiMisura;
 import it.unina.picus.richieste.interno.dominio.RichiestaRepository;
@@ -18,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.annotation.Isolation;
 
 import java.time.Clock;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -26,6 +28,7 @@ import java.util.Optional;
 import it.unina.picus.richieste.api.ConflittoRichiestaException;
 import it.unina.picus.richieste.api.RisorsaRichiesteNonTrovataException;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * Casi d'uso della #48, senza comandi di transizione appartenenti al coordinamento: invio idempotente,
@@ -159,7 +162,7 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
         var richiesta = repository.cercaPerId(richiestaId)
                 .orElseThrow(() -> new RisorsaRichiesteNonTrovataException());
         RegoleAccessoRichiesta.verificaConsultazione(attore, richiesta.soggetti());
-        return proiezioni.dettaglio(attore, richiesta);
+        return proiezioni.dettaglio(attore, richiesta, esiti(List.of(richiesta)).get(richiestaId));
     }
 
     @Override
@@ -173,6 +176,16 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
         List<RichiestaDiMisura> consultabili = ConsultazioneInBlocco.nellOrdine(ordinati,
                 repository.cercaPerIds(ordinati), RichiestaDiMisura::id,
                 r -> RegoleAccessoRichiesta.puoConsultare(attore, r.soggetti()));
-        return proiezioni.dettagli(attore, consultabili);
+        return proiezioni.dettagli(attore, consultabili, esiti(consultabili));
+    }
+
+    /**
+     * Legge dallo storico l'istante dell'esito, solo per le pratiche che ne hanno uno, legato allo
+     * stato appena letto: un cambio concorrente non mescola lo stato di prima con l'istante di dopo.
+     */
+    private Map<UUID, Instant> esiti(List<RichiestaDiMisura> richieste) {
+        Map<UUID, StatoRichiesta> concluse = richieste.stream().filter(r -> r.statoPratica().esito())
+                .collect(Collectors.toMap(RichiestaDiMisura::id, RichiestaDiMisura::stato));
+        return concluse.isEmpty() ? Map.of() : repository.entrateNegliStati(concluse);
     }
 }

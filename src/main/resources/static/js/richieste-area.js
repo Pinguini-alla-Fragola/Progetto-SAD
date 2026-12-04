@@ -1,7 +1,7 @@
 import { formattaDataOra } from './formato-data.js';
 import { api } from './area-client.js';
 import { renderList, listRow } from './list-view.js';
-import { confermaPresaInCarico } from './conferma.js';
+import { confermaOperazione, confermaPresaInCarico } from './conferma.js';
 import { aggiornaRifiuto } from './accordo.js';
 import { avviaMappaErogatori, normalizzaChiaveComune } from './mappa-erogatori.js';
 import {
@@ -14,7 +14,7 @@ const etichette = {
     CREATA: 'Creata', PRESA_IN_CARICO: 'Presa in carico', IN_PROGRAMMAZIONE: 'In programmazione',
     CONFERMATA: 'Confermata', RIFIUTATA: 'Rifiutata', ANNULLATA: 'Annullata',
     IN_ATTESA: 'In attesa di risposta', DISPONIBILE: 'Disponibile', NON_DISPONIBILE: 'Non disponibile',
-    CONTATTO_CHIUSO: 'Risposta non disponibile',
+    RITIRATO: 'Contatto ritirato',
     STESSO_COMUNE: 'Stesso comune', COMUNE_LIMITROFO: 'Comune limitrofo',
     CENTRO_PICUS_A_DISTANZA: 'Centro PICUS a distanza',
     OPT: 'OPT', INTERNO_BANCO: 'Operatore interno del Banco', ESTERNO_PAGATO_BANCO: 'Operatore esterno del Banco'
@@ -183,14 +183,14 @@ function oraAvviso(avviso) {
     return orario;
 }
 
-function rigaDisponibilita({ avviso, dettaglio, errore }, comuni) {
+function rigaDisponibilita({ avviso, dettaglio, errore, ritiro, tardiva }, comuni) {
     if (!dettaglio) {
         return riga('Contatto non disponibile',
             errore === 'temporaneo' ? 'Aggiorna i contatti per riprovare.' : 'Il dettaglio di questo contatto non è consultabile.', []);
     }
     const contatto = dettaglio.contatto;
     const rispondibile = contattoRispondibile(dettaglio);
-    const esito = contatto.esito === 'IN_ATTESA' && !rispondibile ? 'CONTATTO_CHIUSO' : contatto.esito;
+    const esito = contatto.esito;
     const titolo = dettaglio.nomeMisura || 'Nome della misura non disponibile';
     const comune = nomeComune(dettaglio.comuneCodice, comuni);
     const nodo = elemento('article', null, 'picus-list-row availability-row');
@@ -203,6 +203,16 @@ function rigaDisponibilita({ avviso, dettaglio, errore }, comuni) {
     intestazione.append(titoloApribile(titolo, href), stato);
     riepilogo.append(intestazione, elemento('p', [comune, etichetta(contatto.ambito)].filter(Boolean).join(' · '), 'picus-meta'),
         oraAvviso(avviso));
+    if (esito === 'RITIRATO' && ritiro) {
+        const nota = elemento('p', 'Ritirato il ', 'picus-meta');
+        nota.append(oraAvviso(ritiro));
+        riepilogo.append(nota);
+    }
+    if (esito === 'RITIRATO' && tardiva) {
+        const nota = elemento('p', 'Risposta arrivata dopo il ritiro, non registrata: ', 'picus-meta');
+        nota.append(oraAvviso(tardiva));
+        riepilogo.append(nota);
+    }
     nodo.append(riepilogo);
     if (rispondibile) {
         const azioni = elemento('div', null, 'picus-actions');
@@ -422,6 +432,20 @@ function segnoErogatore(e, posizione) {
     segno.append(svg);
     return segno;
 }
+/** Ritiro del contatto in attesa: l’erogatore riceve un avviso e non è più tra i candidati della richiesta. */
+function pulsanteRitiro(id, attesa, erogatore, esito) {
+    const nodo = pulsante('Ritira contatto', async () => {
+        await api('/api/richieste/' + id + '/contatti/' + encodeURIComponent(attesa.id) + '/ritiro', { method: 'POST' });
+        location.reload();
+    }, esito, () => confermaOperazione({
+        titolo: 'Ritirare il contatto?', richiesta: erogatore || 'Erogatore interpellato',
+        testo: 'L’erogatore riceve un avviso e non potrà più rispondere. Non comparirà più tra i candidati di questa richiesta.',
+        azione: 'Ritira contatto', pericolo: true
+    }));
+    nodo.className = 'btn btn-secondary btn-sm';
+    return nodo;
+}
+
 export async function avviaCoordinamento(pagina) {
     // Comandi ammessi dallo stato e consentiti all'account, calcolati dal server.
     const ammesse = new Set((pagina.dataset.azioni || '').split(' ').filter(Boolean));
@@ -450,8 +474,6 @@ export async function avviaCoordinamento(pagina) {
         aggiornaRifiuto(contatti, candidati);
         const ultimi = new Map(contatti.map(c => [c.erogatoreId + '|' + c.ambito, c]));
         const attesa = contatti.find(c => c.esito === 'IN_ATTESA');
-        const anteprimaRitiro = document.getElementById('anteprima-ritiro-contatto');
-        if (anteprimaRitiro) anteprimaRitiro.hidden = !attesa;
         const opzioniListaCandidati = {
             empty: 'Nessun erogatore compatibile al momento.',
             searchLabel: 'Cerca nell’elenco',
@@ -472,6 +494,7 @@ export async function avviaCoordinamento(pagina) {
             const erogatore = candidati.find(({ erogatore: e }) => e.accountId === attesa.erogatoreId
                 && e.ambito === attesa.ambito)?.erogatore.nomeVisualizzato;
             esito.textContent = erogatore ? 'In attesa della risposta di ' + erogatore + '.' : 'In attesa della risposta dell’erogatore.';
+            if (ammesse.has('RITIRA_CONTATTO')) azioni.append(pulsanteRitiro(id, attesa, erogatore, esito));
         } else {
             esito.textContent = candidati.some(({ erogatore: e }) => ultimi.get(e.accountId + '|' + e.ambito)?.esito === 'DISPONIBILE')
                 ? 'C’è un erogatore disponibile: assegnagli la richiesta.'

@@ -37,7 +37,8 @@ public interface CoordinamentoRichiesteApi {
      * Presenta le opzioni compatibili di una richiesta Presa in carico. Ordina prima per
      * prossimità, poi a pari prossimità per precedenza degli operatori del Banco sulle OPT e
      * infine per minor carico. Il Centro PICUS a distanza è l'alternativa alle opzioni locali
-     * quando la misura lo consente.
+     * quando la misura lo consente. Gli erogatori a cui il Banco ha ritirato un contatto della
+     * pratica non sono più candidati.
      *
      * @param attore identità verificata del Banco di coordinamento
      * @param richiestaId identificativo della pratica in lavorazione
@@ -60,7 +61,8 @@ public interface CoordinamentoRichiesteApi {
      * @throws SecurityException se l'attore non è il Banco
      * @throws NoSuchElementException se la pratica non esiste
      * @throws IllegalArgumentException se l'opzione scelta non è compatibile
-     * @throws IllegalStateException se la richiesta non è Presa in carico o un contatto è già in attesa
+     * @throws IllegalStateException se la richiesta non è Presa in carico, un contatto è già in attesa
+     *                               o il Banco ha ritirato un contatto con lo stesso erogatore
      */
     ContattoDisponibilita interpellaErogatore(IdentitaAutenticata attore, UUID richiestaId,
             UUID erogatoreId, AmbitoErogazione ambito);
@@ -75,7 +77,8 @@ public interface CoordinamentoRichiesteApi {
      * @throws SecurityException se l'attore non è il Banco
      * @throws NoSuchElementException se il contatto non esiste
      * @throws IllegalStateException se la richiesta non è Presa in carico,
-     *                               il contatto non attesta disponibilità o l'erogatore non è più abilitato
+     *                               il contatto non attesta disponibilità, l'erogatore non è più abilitato
+     *                               o il Banco gli ha ritirato un contatto della stessa pratica
      */
     RichiestaSintesi assegnaErogatore(IdentitaAutenticata attore, UUID contattoId);
 

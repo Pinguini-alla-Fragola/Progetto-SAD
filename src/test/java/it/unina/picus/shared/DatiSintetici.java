@@ -40,6 +40,7 @@ public final class DatiSintetici {
         jdbc.update("delete from comunicazioni");
         jdbc.update("delete from comunicazioni_avvisi_operativi");
         jdbc.update("delete from richieste_contatti_disponibilita");
+        jdbc.update("delete from richieste_transizioni");
         jdbc.update("delete from richieste");
         jdbc.update("delete from catalogo_offerte_opt");
         jdbc.update("delete from utenze_operatori_misure");

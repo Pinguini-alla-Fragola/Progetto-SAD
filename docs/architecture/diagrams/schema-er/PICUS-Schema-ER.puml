@@ -56,6 +56,7 @@ package "Richieste" <<Rectangle>> {
   entity richieste <<Richieste>>
   entity richieste_annullamenti_revoca <<Richieste>>
   entity richieste_contatti_disponibilita <<Richieste>>
+  entity richieste_transizioni <<Richieste>>
 }
 
 package "Comunicazioni" <<Rectangle>> {
@@ -100,6 +101,8 @@ utenze_account |o..o{ richieste : erogatore_id
 utenze_profili_opt ||..o{ richieste : titolare_id
 richieste ||..o{ richieste_contatti_disponibilita : richiesta_id
 utenze_account ||..o{ richieste_contatti_disponibilita : erogatore_id
+richieste ||..o{ richieste_transizioni : richiesta_id
+utenze_account |o..o{ richieste_transizioni : attore_id
 utenze_profili_opt ||..o| utenze_foto_opt : account_id
 utenze_account ||..o| utenze_inviti_importazione_opt : account_id
 catalogo_misure ||..o{ utenze_operatori_misure : misura_id

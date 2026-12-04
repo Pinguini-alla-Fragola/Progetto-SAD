@@ -35,7 +35,8 @@ finché rimane al massimo un contatto aperto, poi sospendere le scritture e
 aggiornare. Non trasformare una mancata risposta in indisponibilità.
 Se i riscontri non sono ottenibili, rinviare l'upgrade e coinvolgere il PO
 per [Q-19](requirements/open-questions.md#q-19-erogatore-senza-risposta).
-Fino al chiarimento, evitare il ritiro automatico e la scadenza automatica del contatto.
+Non chiudere d'ufficio i contatti per superare il controllo: il ritiro esiste
+solo da V37, come comando del Banco su una pratica Presa in carico.
 
 Per avvisi orfani, duplicati o indirizzati ad altri account, sospendere
 l'upgrade e far verificare al responsabile dei dati ogni riga riportata.
@@ -54,3 +55,7 @@ Durante l'aggiornamento a V14, PostgreSQL verifica lo stato, l'assegnazione
 e i dettagli degli accordi già presenti. Se trova una riga incoerente,
 interrompe la migrazione e conserva i dati. Riconciliare le righe con i dati
 concordati e verificare l'aggiornamento su una copia prima di riprenderlo.
+
+L'aggiornamento a V37 segna come ritirati i contatti rimasti in attesa su
+pratiche già uscite dalla ricerca (annullate o rifiutate). Non invia avvisi
+agli erogatori e non tocca i contatti delle pratiche Prese in carico.
