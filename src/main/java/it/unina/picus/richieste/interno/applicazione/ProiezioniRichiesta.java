@@ -1,0 +1,94 @@
+package it.unina.picus.richieste.interno.applicazione;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
+import it.unina.picus.richieste.api.InvioRichiesteApi.VoceCodaBanco;
+import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
+import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
+import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta;
+import it.unina.picus.richieste.interno.dominio.RichiestaDiMisura;
+import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
+
+/**
+ * Compone sintesi e dettagli delle pratiche: risolve i nomi delle misure in blocco e nasconde all'attore
+ * i dati riservati al titolare e al Banco.
+ */
+final class ProiezioniRichiesta {
+    private static final Logger LOG = LoggerFactory.getLogger(ProiezioniRichiesta.class);
+
+    /** Etichetta della riga quando il catalogo non risolve più la misura: l'elenco resta consultabile. */
+    static final String MISURA_NON_DISPONIBILE = "Misura non disponibile";
+
+    private final ConsultazioneCatalogoApi catalogo;
+
+    ProiezioniRichiesta(ConsultazioneCatalogoApi catalogo) {
+        this.catalogo = catalogo;
+    }
+
+    RichiestaSintesi sintesi(RichiestaDiMisura richiesta) {
+        return sintesi(richiesta, nomeMisura(richiesta));
+    }
+
+    List<RichiestaSintesi> sintesi(List<RichiestaDiMisura> richieste) {
+        Map<Long, String> nomiMisure = nomiMisure(richieste);
+        return richieste.stream().map(r -> sintesi(r, nomiMisure)).toList();
+    }
+
+    List<VoceCodaBanco> vociCoda(List<RichiestaDiMisura> coda) {
+        Map<Long, String> nomiMisure = nomiMisure(coda);
+        return coda.stream()
+                .map(r -> new VoceCodaBanco(sintesi(r, nomiMisure), r.titolareId(), r.comuneCodice()))
+                .toList();
+    }
+
+    RichiestaDettaglio dettaglio(IdentitaAutenticata attore, RichiestaDiMisura richiesta) {
+        return dettaglio(attore, richiesta, nomeMisura(richiesta));
+    }
+
+    List<RichiestaDettaglio> dettagli(IdentitaAutenticata attore, List<RichiestaDiMisura> richieste) {
+        Map<Long, String> nomiMisure = nomiMisure(richieste);
+        return richieste.stream().map(r -> dettaglio(attore, r, nomiMisure)).toList();
+    }
+
+    private RichiestaDettaglio dettaglio(IdentitaAutenticata attore, RichiestaDiMisura richiesta,
+            Map<Long, String> nomiMisure) {
+        boolean riservati = RegoleAccessoRichiesta.vedeDatiDelTitolare(attore, richiesta.soggetti());
+        return new RichiestaDettaglio(sintesi(richiesta, nomiMisure),
+                riservati ? richiesta.titolareId() : null,
+                richiesta.tipoDestinatario(), richiesta.comuneCodice(),
+                riservati ? richiesta.description() : null,
+                richiesta.erogatoreId(), richiesta.accordo(),
+                riservati ? richiesta.motivoAnnullamento() : null, richiesta.statoPrimaAnnullamento(), null);
+    }
+
+    /** Legge in blocco i nomi delle misure citate, invece di una lettura per ogni misura distinta. */
+    private Map<Long, String> nomiMisure(List<RichiestaDiMisura> richieste) {
+        Map<Long, String> nomi = new HashMap<>();
+        catalogo.cercaMisure(richieste.stream().map(RichiestaDiMisura::misuraId).toList())
+                .forEach((id, misura) -> nomi.put(id, misura.dati().nome()));
+        return nomi;
+    }
+
+    /** Nome della misura di una sola pratica, con una lettura come per il dettaglio. */
+    private Map<Long, String> nomeMisura(RichiestaDiMisura richiesta) {
+        return catalogo.cercaMisura(richiesta.misuraId())
+                .map(misura -> Map.of(richiesta.misuraId(), misura.dati().nome()))
+                .orElseGet(Map::of);
+    }
+
+    private static RichiestaSintesi sintesi(RichiestaDiMisura richiesta, Map<Long, String> nomiMisure) {
+        String nomeMisura = nomiMisure.get(richiesta.misuraId());
+        if (nomeMisura == null) {
+            LOG.warn("Misura {} della richiesta {} non risolta dal catalogo", richiesta.misuraId(), richiesta.id());
+            nomeMisura = MISURA_NON_DISPONIBILE;
+        }
+        return new RichiestaSintesi(richiesta.id(), richiesta.inviataIl(), richiesta.misuraId(),
+                nomeMisura, richiesta.stato());
+    }
+}

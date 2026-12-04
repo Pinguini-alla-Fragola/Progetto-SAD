@@ -14,7 +14,7 @@ async function schermata(t, esito = 'IN_ATTESA', { assegnata = false, errorePost
         return elementi.get(id);
     };
     const documento = { getElementById: nodo, querySelectorAll: () => [], addEventListener() {}, activeElement: null };
-    nodo('contenuto').dataset = { contattiDisponibili: 'true', contattoId: 'contatto' };
+    nodo('contenuto').dataset = { contattoId: 'contatto' };
     const pulsanti = ['btnDisponibile', 'btnNonDisponibile'].map((id, i) => {
         const pulsante = nodo(id);
         pulsante.dataset.disponibile = String(i === 0);

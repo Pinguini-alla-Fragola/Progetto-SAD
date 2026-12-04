@@ -16,7 +16,12 @@
 | Walking skeleton 3 · Risposta e assegnazione | ![Risposta e assegnazione](diagrams/walking-skeleton/03-assegnazione/PICUS-Walking-Skeleton-3-Assegnazione.png) | Risposta dell’erogatore e assegnazione della richiesta. |
 | Walking skeleton 4 · Conferma o rifiuto | ![Conferma o rifiuto](diagrams/walking-skeleton/04-esito/PICUS-Walking-Skeleton-4-Esito.png) | Conferma dell’appuntamento o rifiuto della richiesta. |
 | Stati della richiesta | ![Stati della richiesta](diagrams/stati-richiesta/PICUS-Stati-Richiesta.svg) | Stati della richiesta e passaggi da uno stato all’altro. |
-| Schema ER PostgreSQL | ![Schema ER](diagrams/schema-er/PICUS-Schema-ER.svg) | Tabelle e relazioni della persistenza iniziale. |
+| Schema ER PostgreSQL | ![Schema ER](diagrams/schema-er/PICUS-Schema-ER.svg) | Tabelle dei cinque moduli e chiavi esterne dopo le migrazioni fino a V35. |
+| Schema ER · Catalogo | ![Schema ER del catalogo](diagrams/schema-er/PICUS-Schema-ER-catalogo.svg) | Colonne e chiavi di comuni, adiacenze, misure e offerte delle OPT. |
+| Schema ER · Utenze | ![Schema ER delle utenze](diagrams/schema-er/PICUS-Schema-ER-utenze.svg) | Colonne e chiavi di account, profili, token e inviti. |
+| Schema ER · Richieste | ![Schema ER delle richieste](diagrams/schema-er/PICUS-Schema-ER-richieste.svg) | Colonne e chiavi delle richieste, dei contatti di disponibilità e della coda degli annullamenti dopo la revoca. |
+| Schema ER · Comunicazioni | ![Schema ER delle comunicazioni](diagrams/schema-er/PICUS-Schema-ER-comunicazioni.svg) | Colonne e chiavi di comunicazioni, destinatari, allegati e avvisi operativi. |
+| Schema ER · Monitoraggio | ![Schema ER del monitoraggio](diagrams/schema-er/PICUS-Schema-ER-monitoraggio.svg) | Colonne e chiavi di schede, conteggi, categorie e configurazione. |
 
 ### Aggiornare le anteprime SVG
 

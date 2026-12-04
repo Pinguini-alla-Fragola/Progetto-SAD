@@ -2,15 +2,15 @@ package it.unina.picus.richieste.interno.applicazione;
 
 import it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione;
 import it.unina.picus.catalogo.api.CatalogoApi.ErogatoreCompatibile;
+import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
 import it.unina.picus.catalogo.api.RicercaErogatoriApi;
 import it.unina.picus.comunicazioni.api.AvvisiOperativiApi;
 import it.unina.picus.richieste.api.ConflittoRichiestaException;
 import it.unina.picus.richieste.api.CoordinamentoRichiesteApi;
 import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
-import it.unina.picus.richieste.api.InvioRichiesteApi;
 import it.unina.picus.richieste.api.RisorsaRichiesteNonTrovataException;
-import it.unina.picus.richieste.api.RichiesteApi;
 import it.unina.picus.richieste.api.RichiesteApi.AccordoADistanza;
+import it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.Candidato;
 import it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita;
 import it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo;
@@ -20,11 +20,11 @@ import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.richieste.interno.dominio.ContattiRepository;
 import it.unina.picus.richieste.interno.dominio.OrdinamentoErogatori;
+import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta;
 import it.unina.picus.richieste.interno.dominio.RichiestaDiMisura;
 import it.unina.picus.richieste.interno.dominio.RichiestaRepository;
-import it.unina.picus.shared.ControlloAccesso;
+import it.unina.picus.utenze.api.UtenzeApi;
 import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
-import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
@@ -40,8 +40,9 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
     private final RichiestaRepository richieste;
     private final ContattiRepository contatti;
     private final RicercaErogatoriApi catalogo;
-    private final InvioRichiesteApi consultazione;
+    private final ProiezioniRichiesta proiezioni;
     private final AvvisiOperativiApi avvisi;
+    private final UtenzeApi utenze;
     private final Clock clock;
 
     /**
@@ -50,23 +51,26 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
      * @param richieste accesso alle pratiche e al loro lock
      * @param contatti accesso alle richieste di disponibilità
      * @param catalogo ricerca di erogatori compatibili
-     * @param consultazione lettura del dettaglio secondo le regole di visibilità
+     * @param misure nomi delle misure riportati nelle risposte e nei contatti
      * @param avvisi registrazione degli avvisi operativi
+     * @param utenze stato dell'account dell'erogatore assegnato
      * @param clock orologio dei contatti
      */
     public ServizioCoordinamentoRichieste(RichiestaRepository richieste, ContattiRepository contatti,
-            RicercaErogatoriApi catalogo, InvioRichiesteApi consultazione, AvvisiOperativiApi avvisi, Clock clock) {
+            RicercaErogatoriApi catalogo, ConsultazioneCatalogoApi misure, AvvisiOperativiApi avvisi,
+            UtenzeApi utenze, Clock clock) {
         this.richieste = richieste;
         this.contatti = contatti;
         this.catalogo = catalogo;
-        this.consultazione = consultazione;
+        this.proiezioni = new ProiezioniRichiesta(misure);
         this.avvisi = avvisi;
+        this.utenze = utenze;
         this.clock = clock;
     }
 
     @Override
     public ContattoDisponibilita consultaContattoBanco(IdentitaAutenticata attore, UUID richiestaId, UUID contattoId) {
-        verificaBanco(attore);
+        RegoleAccessoRichiesta.verificaBanco(attore);
         return contatti.cerca(contattoId).filter(c -> c.richiestaId().equals(richiestaId))
                 .orElseThrow(RisorsaRichiesteNonTrovataException::new);
     }
@@ -74,14 +78,16 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
     @Override
     @Transactional
     public RichiestaSintesi prendiInCarico(IdentitaAutenticata attore, UUID richiestaId) {
-        verificaBanco(attore);
-        richieste.aggiorna(blocca(richiestaId).prendiInCarico());
-        return consultazione.consultaRichiesta(attore, richiestaId).richiesta();
+        RegoleAccessoRichiesta.richiediRuolo(AzioneRichiesta.PRENDI_IN_CARICO, attore);
+        var richiesta = blocca(richiestaId);
+        var presa = richiesta.prendiInCarico();
+        salva(richiesta.stato(), presa);
+        return proiezioni.sintesi(presa);
     }
 
     @Override
     public List<Candidato> cercaErogatoriOrdinati(IdentitaAutenticata attore, UUID richiestaId) {
-        verificaBanco(attore);
+        RegoleAccessoRichiesta.verificaBanco(attore);
         var richiesta = richieste.cercaPerId(richiestaId).orElseThrow(RisorsaRichiesteNonTrovataException::new);
         richiesta.verificaPresaInCarico();
         return OrdinamentoErogatori.ordina(compatibili(richiesta), richieste.carichiConfermati(clock.instant()));
@@ -91,7 +97,7 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
     @Transactional
     public ContattoDisponibilita interpellaErogatore(IdentitaAutenticata attore, UUID richiestaId,
             UUID erogatoreId, AmbitoErogazione ambito) {
-        verificaBanco(attore);
+        RegoleAccessoRichiesta.richiediRuolo(AzioneRichiesta.INTERPELLA, attore);
         if (erogatoreId == null || ambito == null) {
             throw new DatiRichiestaNonValidiException(Map.of("contatto", "Erogatore e ambito obbligatori"));
         }
@@ -105,7 +111,7 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
         if (ambito == AmbitoErogazione.CENTRO_PICUS_A_DISTANZA) {
             verificaEsaurimentoLocale(richiestaId, opzioni);
         }
-        String nomeMisura = consultazione.consultaRichiesta(attore, richiestaId).richiesta().nomeMisura();
+        String nomeMisura = proiezioni.sintesi(richiesta).nomeMisura();
         var contatto = contatti.registra(richiestaId, erogatoreId, ambito, nomeMisura, clock.instant());
         avvisi.avvisaDisponibilita(richiestaId, contatto.id(), erogatoreId);
         return contatto;
@@ -114,7 +120,7 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
     @Override
     @Transactional
     public RichiestaSintesi assegnaErogatore(IdentitaAutenticata attore, UUID contattoId) {
-        verificaBanco(attore);
+        RegoleAccessoRichiesta.richiediRuolo(AzioneRichiesta.ASSEGNA, attore);
         var richiestaId = contatti.cercaRiferimento(contattoId).map(ContattiRepository.Riferimento::richiestaId)
                 .orElseThrow(RisorsaRichiesteNonTrovataException::new);
         var richiesta = blocca(richiestaId);
@@ -128,17 +134,25 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
             throw new ConflittoRichiestaException("La risposta è stata superata da un contatto successivo");
         }
         verificaAssenzaContattiInAttesa(richiestaId);
+        if (contatto.erogatoreId().equals(richiesta.titolareId())) {
+            throw new ConflittoRichiestaException("La OPT titolare non può erogare la propria richiesta");
+        }
         if (!catalogo.bloccaCompatibilita(richiesta.misuraId(), richiesta.comuneCodice(),
                 contatto.erogatoreId(), contatto.ambito())) {
             throw new ConflittoRichiestaException("L'erogatore non è più abilitato per questa opzione");
         }
-        richieste.aggiorna(richiesta.assegna(contatto.erogatoreId(), contatto.ambito()));
-        return consultazione.consultaRichiesta(attore, richiestaId).richiesta();
+        var assegnata = richiesta.assegna(contatto.erogatoreId(), contatto.ambito());
+        salva(richiesta.stato(), assegnata);
+        return proiezioni.sintesi(assegnata);
     }
 
     /**
      * Conferma l'accordo secondo l'ambito di assegnazione. Il lock della pratica
      * serializza i comandi e consente di salvare stato e accordo insieme.
+     *
+     * <p>Ricontrolla sotto lock che l'account dell'erogatore assegnato sia ancora attivo: una revoca
+     * avvenuta dopo l'assegnazione impedisce la conferma (#67). Misura disattivata, offerta ritirata
+     * o sede cambiata non la impediscono: la continuazione di queste pratiche resta a Q-20.
      *
      * @param attore identità verificata del Banco
      * @param richiestaId identificativo della richiesta in programmazione
@@ -147,22 +161,26 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
      * @throws SecurityException se l'attore non è il Banco
      * @throws RisorsaRichiesteNonTrovataException se la richiesta non esiste
      * @throws DatiRichiestaNonValidiException se i dettagli sono invalidi o la modalità è incompatibile
-     * @throws ConflittoRichiestaException se stato o assegnazione impediscono la conferma
-     *         o la misura non consente più l'erogazione a distanza
-     * @see RichiesteApi#confermaAccordo
+     * @throws ConflittoRichiestaException se stato o assegnazione impediscono la conferma,
+     *         la misura non consente più l'erogazione a distanza o l'erogatore è stato revocato
+     * @see CoordinamentoRichiesteApi#confermaAccordo
      */
     @Override
     @Transactional
     public RichiestaDettaglio confermaAccordo(IdentitaAutenticata attore, UUID richiestaId,
             DettagliAccordo accordo) {
-        verificaBanco(attore);
-        var confermata = blocca(richiestaId).conferma(accordo);
+        RegoleAccessoRichiesta.richiediRuolo(AzioneRichiesta.CONFERMA, attore);
+        var richiesta = blocca(richiestaId);
+        var confermata = richiesta.conferma(accordo);
         if (confermata.accordo() instanceof AccordoADistanza
                 && !catalogo.bloccaAbilitazioneADistanza(confermata.misuraId())) {
             throw new ConflittoRichiestaException("L'abilitazione della misura impedisce la conferma a distanza");
         }
-        richieste.aggiorna(confermata);
-        return consultazione.consultaRichiesta(attore, richiestaId);
+        if (!utenze.bloccaAccountAttivo(confermata.erogatoreId())) {
+            throw new ConflittoRichiestaException("L'erogatore assegnato non è più disponibile");
+        }
+        salva(richiesta.stato(), confermata);
+        return proiezioni.dettaglio(attore, confermata);
     }
 
     /**
@@ -178,25 +196,35 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
      * @throws RisorsaRichiesteNonTrovataException se la richiesta non esiste
      * @throws ConflittoRichiestaException se lo stato è incompatibile, un contatto è in attesa
      *         o, durante la ricerca, resta un'opzione compatibile senza diniego
-     * @see RichiesteApi#rifiutaRichiesta
+     * @see CoordinamentoRichiesteApi#rifiutaRichiesta
      */
     @Override
     @Transactional
     public RichiestaSintesi rifiutaRichiesta(IdentitaAutenticata attore, UUID richiestaId) {
-        verificaBanco(attore);
+        RegoleAccessoRichiesta.richiediRuolo(AzioneRichiesta.RIFIUTA, attore);
         var richiesta = blocca(richiestaId);
         var rifiutata = richiesta.rifiuta();
         verificaAssenzaContattiInAttesa(richiestaId);
-        if (richiesta.stato() == StatoRichiesta.PRESA_IN_CARICO
+        if (richiesta.statoPratica().rifiutoRichiedeOpzioniEsaurite()
                 && haOpzioniNonDeclinate(richiestaId, compatibili(richiesta))) {
             throw new ConflittoRichiestaException("Restano opzioni compatibili da valutare");
         }
-        richieste.aggiorna(rifiutata);
-        return consultazione.consultaRichiesta(attore, richiestaId).richiesta();
+        salva(richiesta.stato(), rifiutata);
+        return proiezioni.sintesi(rifiutata);
     }
 
+    /** Salva la transizione calcolata dalla pratica bloccata, se nel frattempo lo stato non è cambiato. */
+    private void salva(StatoRichiesta statoAtteso, RichiestaDiMisura richiesta) {
+        if (!richieste.aggiorna(statoAtteso, richiesta)) {
+            throw new ConflittoRichiestaException("La pratica è cambiata nel frattempo");
+        }
+    }
+
+    /** Erogatori compatibili con misura e comune della pratica, esclusa la OPT che l'ha inviata. */
     private List<ErogatoreCompatibile> compatibili(RichiestaDiMisura richiesta) {
-        return catalogo.cercaErogatoriCompatibili(richiesta.misuraId(), richiesta.comuneCodice());
+        return catalogo.cercaErogatoriCompatibili(richiesta.misuraId(), richiesta.comuneCodice()).stream()
+                .filter(opzione -> !opzione.accountId().equals(richiesta.titolareId()))
+                .toList();
     }
 
     private void verificaEsaurimentoLocale(UUID richiestaId, List<ErogatoreCompatibile> opzioni) {
@@ -231,11 +259,6 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
 
     private RichiestaDiMisura blocca(UUID richiestaId) {
         return richieste.cercaPerAggiornamento(richiestaId).orElseThrow(RisorsaRichiesteNonTrovataException::new);
-    }
-
-    private static void verificaBanco(IdentitaAutenticata attore) {
-        ControlloAccesso.richiedi(attore != null && attore.accountId() != null && attore.ruolo() == RuoloUtente.BANCO,
-                "Operazione riservata al Banco");
     }
 
     private record Opzione(UUID accountId, AmbitoErogazione ambito) {}

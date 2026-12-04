@@ -22,11 +22,14 @@ import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import it.unina.picus.richieste.api.ConflittoRichiestaException;
 import it.unina.picus.richieste.api.InvioRichiesteApi;
 import it.unina.picus.richieste.api.RichiesteApi.DatiInvio;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
+import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario;
 import it.unina.picus.richieste.interno.dominio.RichiestaRepository;
 import it.unina.picus.shared.DatiSintetici;
@@ -54,6 +57,9 @@ class RichiestaRepositoryJpaTest {
 
     @Autowired
     private JdbcTemplate jdbc;
+
+    @Autowired
+    private PlatformTransactionManager transazioni;
 
     private DatiSintetici dati;
     private long m01;
@@ -146,6 +152,35 @@ class RichiestaRepositoryJpaTest {
         assertThat(repository.cercaPerTitolare(titolare.accountId())).extracting(r -> r.id())
                 .containsExactly(annullata, PARI_MINORE, PARI_MAGGIORE, tardiva);
         assertThat(repository.cercaPerTitolare(altraOpt)).extracting(r -> r.id()).containsExactly(altrui);
+    }
+
+    @Test
+    @DisplayName("La transizione si salva solo dallo stato da cui è stata calcolata")
+    void aggiornaConStatoAtteso() {
+        UUID id = dati.richiesta(titolare.accountId(), m01, "napoli", "CREATA", Instant.parse("2026-11-10T09:00:00Z"));
+        var transazione = new TransactionTemplate(transazioni);
+
+        Boolean daStatoErrato = transazione.execute(stato -> {
+            var richiesta = repository.cercaPerAggiornamento(id).orElseThrow();
+            return repository.aggiorna(StatoRichiesta.PRESA_IN_CARICO, richiesta.prendiInCarico());
+        });
+        assertThat(daStatoErrato).as("stato atteso diverso da quello salvato").isFalse();
+        assertThat(statoSalvato(id)).isEqualTo("CREATA");
+
+        Boolean soloLaPrima = transazione.execute(stato -> {
+            var richiesta = repository.cercaPerAggiornamento(id).orElseThrow();
+            var presa = richiesta.prendiInCarico();
+            boolean prima = repository.aggiorna(richiesta.stato(), presa);
+            // La stessa transizione ripetuta nella transazione parte da uno stato ormai superato.
+            boolean ripetuta = repository.aggiorna(richiesta.stato(), presa);
+            return prima && !ripetuta;
+        });
+        assertThat(soloLaPrima).isTrue();
+        assertThat(statoSalvato(id)).isEqualTo("PRESA_IN_CARICO");
+    }
+
+    private String statoSalvato(UUID id) {
+        return jdbc.queryForObject("select stato from richieste where id = ?", String.class, id);
     }
 
     private Map<String, Object> rigaPerInvio(UUID riferimento) {

@@ -74,6 +74,7 @@ class GestioneCatalogoIntegrazioneTest {
     private static final String NUOVA_RICHIESTA = "/richieste/nuova";
     private static final String RICHIESTE = "/api/richieste";
     private static final String RICHIESTE_OPT = "/api/richieste/mie";
+    private static final String CODA_BANCO = "/api/richieste/coda";
     private static final String RICHIESTA = "/api/richieste/{id}";
     private static final String OFFERTA_MISURA = "/api/catalogo/offerte-opt/misure/{misuraId}";
     private static final String PRESA_IN_CARICO = "/api/richieste/{id}/presa-in-carico";
@@ -263,7 +264,7 @@ class GestioneCatalogoIntegrazioneTest {
                     .andExpect(jsonPath("$.richiesta.misuraId").value(id))
                     .andExpect(jsonPath("$.richiesta.nomeMisura").value("Nome corretto"));
             assertThat(nomeMisuraNellElenco(RICHIESTE_OPT, opt, "OPT", richiesta)).isEqualTo("Nome corretto");
-            assertThat(nomeMisuraNellElenco(RICHIESTE, banco, "BANCO", richiesta)).isEqualTo("Nome corretto");
+            assertThat(nomeMisuraNellElenco(CODA_BANCO, banco, "BANCO", richiesta)).isEqualTo("Nome corretto");
         }
 
         @Test
@@ -730,9 +731,8 @@ class GestioneCatalogoIntegrazioneTest {
 
             assertThat(nomeMisuraNellElenco(RICHIESTE_OPT, opt, "OPT", vecchia)).isEqualTo("Misura ritirata");
             assertThat(nomeMisuraNellElenco(RICHIESTE_OPT, opt, "OPT", nuova)).isEqualTo("Misura in uso");
-            assertThat(nomeMisuraNellElenco(RICHIESTE, opt, "OPT", vecchia)).isEqualTo("Misura ritirata");
-            assertThat(nomeMisuraNellElenco(RICHIESTE, banco, "BANCO", vecchia)).isEqualTo("Misura ritirata");
-            assertThat(nomeMisuraNellElenco(RICHIESTE, banco, "BANCO", nuova)).isEqualTo("Misura in uso");
+            assertThat(nomeMisuraNellElenco(CODA_BANCO, banco, "BANCO", vecchia)).isEqualTo("Misura ritirata");
+            assertThat(nomeMisuraNellElenco(CODA_BANCO, banco, "BANCO", nuova)).isEqualTo("Misura in uso");
         }
 
         @Test

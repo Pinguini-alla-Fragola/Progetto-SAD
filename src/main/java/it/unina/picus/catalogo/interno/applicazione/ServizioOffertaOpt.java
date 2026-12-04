@@ -1,9 +1,10 @@
 package it.unina.picus.catalogo.interno.applicazione;
 
-import it.unina.picus.catalogo.api.CatalogoApi.Misura;
 import it.unina.picus.catalogo.api.CatalogoApi.OffertaOpt;
 import it.unina.picus.catalogo.api.GestioneOffertaOptApi;
-import it.unina.picus.catalogo.interno.persistenza.OffertaTerritorialeJpa;
+import it.unina.picus.catalogo.interno.dominio.MisuraDiCatalogo;
+import it.unina.picus.catalogo.interno.dominio.MisuraRepository;
+import it.unina.picus.catalogo.interno.dominio.OffertaTerritoriale;
 import it.unina.picus.shared.AccessoNegatoException;
 import it.unina.picus.utenze.api.UtenzeApi;
 import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
@@ -20,17 +21,20 @@ import java.util.UUID;
 @Service
 @Transactional(readOnly = true)
 public class ServizioOffertaOpt implements GestioneOffertaOptApi {
-    private final OffertaTerritorialeJpa offerta;
+    private final OffertaTerritoriale offerta;
+    private final MisuraRepository misure;
     private final UtenzeApi utenze;
 
     /**
      * Collega l'offerta ai dati di catalogo e alle identità organizzative.
      *
-     * @param offerta adattatore di persistenza delle dichiarazioni
+     * @param offerta porta di persistenza delle dichiarazioni
+     * @param misure porta di persistenza delle misure, usata per il lock condiviso
      * @param utenze contratto di consultazione e verifica delle utenze
      */
-    public ServizioOffertaOpt(OffertaTerritorialeJpa offerta, UtenzeApi utenze) {
+    public ServizioOffertaOpt(OffertaTerritoriale offerta, MisuraRepository misure, UtenzeApi utenze) {
         this.offerta = offerta;
+        this.misure = misure;
         this.utenze = utenze;
     }
 
@@ -57,7 +61,8 @@ public class ServizioOffertaOpt implements GestioneOffertaOptApi {
     @Transactional
     public void registraOffertaOpt(IdentitaAutenticata attore, long misuraId, boolean tramiteProfessionista) {
         UUID optId = verificaOpt(attore);
-        offerta.bloccaMisura(misuraId).filter(Misura::attiva).orElseThrow(MisuraNonOffribileException::new);
+        misure.bloccaInLettura(misuraId).filter(MisuraDiCatalogo::attiva)
+                .orElseThrow(MisuraNonOffribileException::new);
         bloccaProfiloOpt(optId, misuraId);
         offerta.registraOffertaOpt(optId, misuraId, tramiteProfessionista);
     }

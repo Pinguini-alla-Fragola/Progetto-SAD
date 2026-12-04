@@ -22,6 +22,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.context.WebApplicationContext;
 
 import it.unina.picus.catalogo.api.CatalogoApi;
+import it.unina.picus.catalogo.api.GestioneOffertaOptApi;
 import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
 import it.unina.picus.catalogo.api.RicercaErogatoriApi;
 import it.unina.picus.comunicazioni.api.AvvisiOperativiApi;
@@ -32,7 +33,7 @@ import it.unina.picus.monitoraggio.api.MonitoraggioApi.DatiSchedaOperatore;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
 import it.unina.picus.richieste.api.CoordinamentoRichiesteApi;
 import it.unina.picus.richieste.api.InvioRichiesteApi;
-import it.unina.picus.richieste.api.RichiesteApi;
+import it.unina.picus.richieste.interno.applicazione.ServizioAnnullamentoRichieste;
 import it.unina.picus.richieste.api.RichiesteApi.AccordoInPresenza;
 import it.unina.picus.richieste.api.RichiesteApi.Candidato;
 import it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita;
@@ -190,22 +191,21 @@ public final class ScenarioAccessi {
     }
 
     /**
-     * Contratto completo di Richieste, per le sole operazioni non ancora consegnate come capacità
-     * (annullamento, archivio del Banco, elenco delle assegnazioni).
+     * Annullamento della richiesta da parte del Banco, della OPT titolare o dell'erogatore assegnato.
      *
-     * @return implementazione, oppure caso sospeso
+     * @return capacità consegnata
      */
-    public RichiesteApi richieste() {
-        return capacita(Capacita.RICHIESTE_COMPLETE, RichiesteApi.class);
+    public ServizioAnnullamentoRichieste annullamento() {
+        return capacita(Capacita.ANNULLAMENTO_RICHIESTE, ServizioAnnullamentoRichieste.class);
     }
 
     /**
-     * Contratto completo del Catalogo (offerta delle OPT, catalogo completo del Banco).
+     * Offerta delle OPT.
      *
-     * @return implementazione, oppure caso sospeso
+     * @return capacità consegnata
      */
-    public CatalogoApi catalogo() {
-        return capacita(Capacita.CATALOGO_COMPLETO, CatalogoApi.class);
+    public GestioneOffertaOptApi offertaOpt() {
+        return capacita(Capacita.OFFERTA_OPT, GestioneOffertaOptApi.class);
     }
 
     /**
@@ -544,7 +544,7 @@ public final class ScenarioAccessi {
             case RIFIUTATA -> richiestaRifiutata(titolare);
             case ANNULLATA -> {
                 UUID id = richiestaCreata(titolare);
-                richieste().annullaRichiesta(titolare.identita(), id, null);
+                annullamento().annullaRichiesta(titolare.identita(), id, null);
                 yield id;
             }
         };

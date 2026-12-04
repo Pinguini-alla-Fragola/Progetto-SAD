@@ -4,9 +4,9 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-import it.unina.picus.catalogo.api.CatalogoApi.Misura;
 import it.unina.picus.catalogo.api.SelezioneMisureApi;
-import it.unina.picus.catalogo.interno.persistenza.OffertaTerritorialeJpa;
+import it.unina.picus.catalogo.interno.dominio.MisuraDiCatalogo;
+import it.unina.picus.catalogo.interno.dominio.MisuraRepository;
 
 /**
  * Implementazione applicativa della verifica transazionale di selezionabilità delle misure
@@ -15,16 +15,16 @@ import it.unina.picus.catalogo.interno.persistenza.OffertaTerritorialeJpa;
 @Component
 class ServizioSelezioneMisure implements SelezioneMisureApi {
 
-    private final OffertaTerritorialeJpa offerta;
+    private final MisuraRepository misure;
 
-    ServizioSelezioneMisure(OffertaTerritorialeJpa offerta) {
-        this.offerta = offerta;
+    ServizioSelezioneMisure(MisuraRepository misure) {
+        this.misure = misure;
     }
 
     /** {@inheritDoc} */
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public boolean bloccaMisuraAttiva(long misuraId) {
-        return offerta.bloccaMisura(misuraId).filter(Misura::attiva).isPresent();
+        return misure.bloccaInLettura(misuraId).filter(MisuraDiCatalogo::attiva).isPresent();
     }
 }

@@ -8,6 +8,7 @@ import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
 import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.UUID;
 
 /** Capacità del Banco per coordinare le richieste e registrarne l'esito. */
@@ -21,60 +22,89 @@ public interface CoordinamentoRichiesteApi {
      */
     ContattoDisponibilita consultaContattoBanco(IdentitaAutenticata attore, UUID richiestaId, UUID contattoId);
     /**
-     * Prende esplicitamente in carico una richiesta Creata.
-     * @param attore identità verificata del Banco
-     * @param richiestaId pratica in coda
-     * @return sintesi in Presa in carico
-     * @see RichiesteApi#prendiInCarico(IdentitaAutenticata, UUID)
+     * Registra la presa in carico esplicita del Banco per una richiesta Creata.
+     *
+     * @param attore identità verificata del Banco di coordinamento
+     * @param richiestaId identificativo della richiesta in coda
+     * @return richiesta passata a Presa in carico
+     * @throws SecurityException se l'attore non è il Banco
+     * @throws NoSuchElementException se la pratica non esiste
+     * @throws IllegalStateException se la richiesta non è Creata
      */
     RichiestaSintesi prendiInCarico(IdentitaAutenticata attore, UUID richiestaId);
 
     /**
-     * Ordina tutte le opzioni compatibili senza cambiare lo stato della pratica.
-     * @param attore identità verificata del Banco
-     * @param richiestaId pratica Presa in carico
-     * @return candidati ordinati per territorio, tipo e carico
-     * @see RichiesteApi#cercaErogatoriOrdinati(IdentitaAutenticata, UUID)
+     * Presenta le opzioni compatibili di una richiesta Presa in carico. Ordina prima per
+     * prossimità, poi a pari prossimità per precedenza degli operatori del Banco sulle OPT e
+     * infine per minor carico. Il Centro PICUS a distanza è l'alternativa alle opzioni locali
+     * quando la misura lo consente.
+     *
+     * @param attore identità verificata del Banco di coordinamento
+     * @param richiestaId identificativo della pratica in lavorazione
+     * @return candidati ordinati, eventualmente nessuno
+     * @throws SecurityException se l'attore non è il Banco
+     * @throws NoSuchElementException se la pratica non esiste
+     * @throws IllegalStateException se lo stato non consente la ricerca
      */
     List<Candidato> cercaErogatoriOrdinati(IdentitaAutenticata attore, UUID richiestaId);
 
     /**
-     * Registra un solo contatto in attesa e il suo avviso al destinatario.
-     * @param attore identità verificata del Banco
-     * @param richiestaId pratica Presa in carico
-     * @param erogatoreId account scelto
-     * @param ambito opzione compatibile scelta
-     * @return contatto in attesa
-     * @see RichiesteApi#interpellaErogatore(IdentitaAutenticata, UUID, UUID, AmbitoErogazione)
+     * Registra un contatto di disponibilità e fa avvisare il solo account interpellato.
+     * La richiesta resta Presa in carico e può avere al più un contatto in attesa di risposta.
+     *
+     * @param attore identità verificata del Banco di coordinamento
+     * @param richiestaId identificativo della pratica
+     * @param erogatoreId account dell'erogatore scelto
+     * @param ambito opzione compatibile per cui si chiede disponibilità
+     * @return contatto creato in attesa, con identificativo proprio
+     * @throws SecurityException se l'attore non è il Banco
+     * @throws NoSuchElementException se la pratica non esiste
+     * @throws IllegalArgumentException se l'opzione scelta non è compatibile
+     * @throws IllegalStateException se la richiesta non è Presa in carico o un contatto è già in attesa
      */
     ContattoDisponibilita interpellaErogatore(IdentitaAutenticata attore, UUID richiestaId,
             UUID erogatoreId, AmbitoErogazione ambito);
 
     /**
-     * Assegna l'erogatore ancora abilitato che ha risposto positivamente.
-     * @param attore identità verificata del Banco
-     * @param contattoId contatto che attesta disponibilità
-     * @return sintesi in In programmazione
-     * @see RichiesteApi#assegnaErogatore(IdentitaAutenticata, UUID)
+     * Assegna la richiesta Presa in carico all'erogatore che ha risposto positivamente
+     * al contatto. Il passaggio a In programmazione registra l'assegnazione nello stesso esito.
+     *
+     * @param attore identità verificata del Banco di coordinamento
+     * @param contattoId identificativo del contatto con l'erogatore disponibile
+     * @return richiesta passata a In programmazione
+     * @throws SecurityException se l'attore non è il Banco
+     * @throws NoSuchElementException se il contatto non esiste
+     * @throws IllegalStateException se la richiesta non è Presa in carico,
+     *                               il contatto non attesta disponibilità o l'erogatore non è più abilitato
      */
     RichiestaSintesi assegnaErogatore(IdentitaAutenticata attore, UUID contattoId);
 
     /**
-     * Conferma l'accordo per la richiesta e l'erogatore assegnato.
-     * @param attore identità verificata del Banco
-     * @param richiestaId identificativo della richiesta
-     * @param accordo dettagli concordati
+     * Conferma l'accordo con l'erogatore già assegnato. La richiesta diventa Confermata e i
+     * dettagli completi e immutabili diventano consultabili nello stesso esito dalla OPT titolare
+     * e dall'erogatore assegnato, oltre che dal Banco.
+     *
+     * @param attore identità verificata del Banco di coordinamento
+     * @param richiestaId identificativo della pratica In programmazione
+     * @param accordo dettagli concordati per la modalità prescelta
      * @return dettaglio della richiesta confermata
-     * @see RichiesteApi#confermaAccordo(IdentitaAutenticata, UUID, DettagliAccordo)
+     * @throws SecurityException se l'attore non è il Banco
+     * @throws NoSuchElementException se la pratica non esiste
+     * @throws IllegalArgumentException se mancano dettagli o la modalità è incompatibile
+     * @throws IllegalStateException se la richiesta non è In programmazione con un erogatore assegnato
      */
     RichiestaDettaglio confermaAccordo(IdentitaAutenticata attore, UUID richiestaId, DettagliAccordo accordo);
 
     /**
-     * Registra il rifiuto definitivo della richiesta.
-     * @param attore identità verificata del Banco
-     * @param richiestaId identificativo della richiesta
-     * @return sintesi della richiesta rifiutata
-     * @see RichiesteApi#rifiutaRichiesta(IdentitaAutenticata, UUID)
+     * Registra il rifiuto definitivo deciso dal Banco quando mancano soluzioni praticabili.
+     * La OPT titolare vede l'esito Rifiutata con il messaggio «Nessun erogatore disponibile».
+     *
+     * @param attore identità verificata del Banco di coordinamento
+     * @param richiestaId identificativo della pratica
+     * @return richiesta passata a Rifiutata
+     * @throws SecurityException se l'attore non è il Banco
+     * @throws NoSuchElementException se la pratica non esiste
+     * @throws IllegalStateException se la richiesta non è Presa in carico o In programmazione
      */
     RichiestaSintesi rifiutaRichiesta(IdentitaAutenticata attore, UUID richiestaId);
 }

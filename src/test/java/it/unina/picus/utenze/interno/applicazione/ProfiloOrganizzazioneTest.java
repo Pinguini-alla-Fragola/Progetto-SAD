@@ -26,7 +26,7 @@ class ProfiloOrganizzazioneTest {
     private final AccountRepository accounts = mock(AccountRepository.class);
     private final ProfiloOptRepository profili = mock(ProfiloOptRepository.class);
     private final UtenzeService servizio = new UtenzeService(
-            accounts, profili, null, null, null, mock(PasswordEncoder.class), null);
+            accounts, profili, null, null, null, mock(PasswordEncoder.class), null, null);
 
     @Test
     void restituisceLaSolaAnagraficaDellOptDellaSessione() {

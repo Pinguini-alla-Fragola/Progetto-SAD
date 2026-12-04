@@ -302,5 +302,10 @@ class AutenticazionePicusTest {
         public List<ProfiloErogatore> elencoOperatoriAttiviPerMisura(long misuraId) {
             throw new UnsupportedOperationException("non usato dal provider");
         }
+
+        @Override
+        public boolean bloccaAccountAttivo(UUID accountId) {
+            throw new UnsupportedOperationException("non usato dal provider");
+        }
     }
 }

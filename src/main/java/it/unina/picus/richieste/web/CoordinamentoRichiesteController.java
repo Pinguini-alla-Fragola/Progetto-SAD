@@ -3,7 +3,6 @@ package it.unina.picus.richieste.web;
 import it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione;
 import it.unina.picus.richieste.api.CoordinamentoRichiesteApi;
 import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
-import it.unina.picus.richieste.api.RichiesteApi;
 import it.unina.picus.richieste.api.RichiesteApi.Candidato;
 import it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
@@ -102,7 +101,7 @@ public class CoordinamentoRichiesteController {
      * @param id identificativo della richiesta
      * @param corpo proprietà JSON specifiche della modalità
      * @return dettaglio della richiesta Confermata
-     * @see RichiesteApi#confermaAccordo
+     * @see CoordinamentoRichiesteApi#confermaAccordo
      */
     @PostMapping(value = "/richieste/{id}/conferma", consumes = MediaType.APPLICATION_JSON_VALUE)
     public RichiestaDettaglio conferma(IdentitaAutenticata attore, @PathVariable UUID id, @RequestBody CorpoJson corpo) {
@@ -116,7 +115,7 @@ public class CoordinamentoRichiesteController {
      * @param id identificativo della richiesta
      * @param corpo corpo assente o oggetto JSON vuoto
      * @return sintesi della richiesta Rifiutata
-     * @see RichiesteApi#rifiutaRichiesta
+     * @see CoordinamentoRichiesteApi#rifiutaRichiesta
      */
     @PostMapping("/richieste/{id}/rifiuta")
     public RichiestaSintesi rifiuta(IdentitaAutenticata attore, @PathVariable UUID id,

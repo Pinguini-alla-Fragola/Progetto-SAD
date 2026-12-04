@@ -146,10 +146,8 @@ async function caricaStorico(richiestaId) {
     }
 }
 
-if (pagina.dataset.contattiDisponibili === 'true') {
-    if (pagina.dataset.contattoId) {
-        await collegaRisposta(pagina.dataset.contattoId);
-    } else {
-        await caricaStorico(pagina.dataset.richiestaId);
-    }
+if (pagina.dataset.contattoId) {
+    await collegaRisposta(pagina.dataset.contattoId);
+} else {
+    await caricaStorico(pagina.dataset.richiestaId);
 }

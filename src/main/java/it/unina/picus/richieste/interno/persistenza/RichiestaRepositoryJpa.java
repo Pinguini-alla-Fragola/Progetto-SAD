@@ -3,6 +3,9 @@ package it.unina.picus.richieste.interno.persistenza;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.richieste.interno.dominio.RichiestaDiMisura;
 import it.unina.picus.richieste.interno.dominio.RichiestaRepository;
+import it.unina.picus.richieste.interno.dominio.StatiPratica;
+import it.unina.picus.richieste.interno.dominio.StatoPratica;
+import it.unina.picus.shared.LetturaConLock;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import org.springframework.stereotype.Repository;
@@ -19,6 +22,10 @@ import java.util.HashMap;
 /** Adattatore PostgreSQL/JPA; il vincolo univoco coordina anche processi applicativi diversi. */
 @Repository
 public class RichiestaRepositoryJpa implements RichiestaRepository {
+    private static final Set<StatoRichiesta> CODA_BANCO = StatiPratica.codici(StatoPratica::inCodaBanco);
+    private static final Set<StatoRichiesta> ANNULLABILI_PER_REVOCA =
+            StatiPratica.codici(StatoPratica::annullabilePerRevocaErogatore);
+
     private final EntityManager entityManager;
 
     public RichiestaRepositoryJpa(EntityManager entityManager) {
@@ -30,6 +37,7 @@ public class RichiestaRepositoryJpa implements RichiestaRepository {
         if (erogatoreId == null) {
             return List.of();
         }
+        var giaCaricate = LetturaConLock.gestite(entityManager, RichiestaJpa.class);
         var entita = entityManager.createQuery("""
                 select r from RichiestaJpa r
                 where r.erogatoreId = :erogatore
@@ -37,10 +45,11 @@ public class RichiestaRepositoryJpa implements RichiestaRepository {
                 order by r.id
                 """, RichiestaJpa.class)
                 .setParameter("erogatore", erogatoreId)
-                .setParameter("stati", List.of(StatoRichiesta.IN_PROGRAMMAZIONE, StatoRichiesta.CONFERMATA))
+                .setParameter("stati", ANNULLABILI_PER_REVOCA)
                 .setLockMode(LockModeType.PESSIMISTIC_WRITE)
                 .getResultList();
-        entita.forEach(r -> entityManager.refresh(r, LockModeType.PESSIMISTIC_WRITE));
+        entita.stream().filter(r -> giaCaricate.contains(r.getId()))
+                .forEach(r -> entityManager.refresh(r, LockModeType.PESSIMISTIC_WRITE));
         return entita.stream().map(RichiestaJpa::aDominio).toList();
     }
     @Override
@@ -93,21 +102,23 @@ public class RichiestaRepositoryJpa implements RichiestaRepository {
 
     @Override
     public Optional<RichiestaDiMisura> cercaPerAggiornamento(UUID id) {
-        var entita = entityManager.find(RichiestaJpa.class, id, LockModeType.PESSIMISTIC_WRITE);
-        if (entita == null) {
-            return Optional.empty();
-        }
-        entityManager.refresh(entita, LockModeType.PESSIMISTIC_WRITE);
-        return Optional.of(entita.aDominio());
+        return LetturaConLock.blocca(entityManager, RichiestaJpa.class, id, LockModeType.PESSIMISTIC_WRITE)
+                .map(RichiestaJpa::aDominio);
     }
 
     @Override
-    public void aggiorna(RichiestaDiMisura richiesta) {
+    public boolean aggiorna(StatoRichiesta statoAtteso, RichiestaDiMisura richiesta) {
         var entita = entityManager.find(RichiestaJpa.class, richiesta.id());
         if (entita == null || !entityManager.getLockMode(entita).equals(LockModeType.PESSIMISTIC_WRITE)) {
             throw new IllegalStateException("Aggiornamento senza lock della richiesta");
         }
+        // Sotto lock l'entità riflette la riga bloccata e le modifiche della transazione: una
+        // transizione già salvata o calcolata da una lettura precedente al lock non passa.
+        if (entita.getStato() != statoAtteso) {
+            return false;
+        }
         entita.aggiorna(richiesta);
+        return true;
     }
 
     @Override
@@ -150,8 +161,7 @@ public class RichiestaRepositoryJpa implements RichiestaRepository {
         return entityManager.createQuery("""
                 select r from RichiestaJpa r where r.stato in :stati order by r.inviataIl, r.id
                 """, RichiestaJpa.class)
-                .setParameter("stati", List.of(StatoRichiesta.CREATA, StatoRichiesta.PRESA_IN_CARICO,
-                        StatoRichiesta.IN_PROGRAMMAZIONE))
+                .setParameter("stati", CODA_BANCO)
                 .getResultList().stream().map(RichiestaJpa::aDominio).toList();
     }
 }

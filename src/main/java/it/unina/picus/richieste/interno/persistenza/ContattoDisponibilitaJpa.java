@@ -52,10 +52,12 @@ public class ContattoDisponibilitaJpa {
     protected ContattoDisponibilitaJpa() {
     }
 
-    /** Costruisce il contatto mentre il chiamante mantiene il lock della richiesta. */
+    /**
+     * Costruisce il contatto. Il chiamante mantiene il lock della richiesta e ha già verificato
+     * che la ricerca sia aperta: l'entità non ripete le regole di stato.
+     */
     public static ContattoDisponibilitaJpa crea(RichiestaJpa richiesta, UUID erogatoreId,
             AmbitoErogazione ambito, String nomeMisura, Instant istante) {
-        richiesta.aDominio().verificaPresaInCarico();
         var contatto = new ContattoDisponibilitaJpa();
         contatto.id = UUID.randomUUID();
         contatto.richiesta = richiesta;
