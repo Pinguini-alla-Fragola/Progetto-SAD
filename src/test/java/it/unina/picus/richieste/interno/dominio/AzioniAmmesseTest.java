@@ -14,7 +14,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
-import it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione;
+import it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto;
 import it.unina.picus.richieste.api.ConflittoRichiestaException;
 import it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
@@ -72,7 +72,7 @@ class AzioniAmmesseTest {
                 pratica.verificaPresaInCarico();
                 yield pratica;
             }
-            case ASSEGNA -> pratica.assegna(UUID.randomUUID(), AmbitoErogazione.STESSO_COMUNE);
+            case ASSEGNA -> pratica.assegna(UUID.randomUUID(), AmbitoContatto.STESSO_COMUNE);
             // Senza accordo uno stato che ammette la conferma rifiuta i dati, non la transizione.
             case CONFERMA -> pratica.conferma(null);
             case RIFIUTA -> pratica.rifiuta();
@@ -85,6 +85,6 @@ class AzioniAmmesseTest {
         return new RichiestaDiMisura(UUID.randomUUID(), UUID.randomUUID(), 1L, TipoDestinatario.PERSONA, "napoli",
                 "Descrizione sintetica", Instant.parse("2026-11-01T09:00:00Z"), stato,
                 assegnata ? UUID.randomUUID() : null, null, null,
-                assegnata ? AmbitoErogazione.STESSO_COMUNE : null);
+                assegnata ? AmbitoContatto.STESSO_COMUNE : null);
     }
 }
