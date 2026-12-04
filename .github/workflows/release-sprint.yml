@@ -163,12 +163,27 @@ jobs:
             echo "::error::Dopo il caricamento il digest SHA-256 non corrisponde alla build: $discordante."
             return 1
           }
+          leggi_allegati() {
+            if ! remoti="$(allegati_remoti)" || ! jq -e 'type == "array" and all(.[]; type == "object")' <<< "$remoti" > /dev/null; then
+              echo "::error::Elenco degli allegati della bozza non leggibile: $1"
+              return 1
+            fi
+          }
+          manifest_presente() {
+            jq -e 'any(.[]; .name == "SHA256SUMS")' <<< "$remoti" > /dev/null
+          }
 
           if ! allegati_coerenti "${files[@]}"; then
-            # Il manifest va per ultimo: prima lo toglie, poi lo ricarica solo quando JAR e PDF remoti
-            # corrispondono alla build.
-            if allegati_remoti | jq -e '.[] | select(.name == "SHA256SUMS")' > /dev/null; then
+            # Il manifest va per ultimo: senza un elenco valido non tocca nulla; lo toglie, verifica che
+            # non ci sia più e lo ricarica solo quando JAR e PDF remoti corrispondono alla build.
+            leggi_allegati "ripristino interrotto prima di modificare la release." || exit 1
+            if manifest_presente; then
               gh release delete-asset "$RELEASE_TAG" SHA256SUMS --yes
+              leggi_allegati "rimozione di SHA256SUMS non verificabile." || exit 1
+              if manifest_presente; then
+                echo "::error::SHA256SUMS è ancora presente: JAR e PDF non vengono sostituiti."
+                exit 1
+              fi
             fi
             gh release upload "$RELEASE_TAG" --clobber "$payload/PICUS.jar" "$payload/Documentazione_SAD_2026.pdf"
             if ! verifica_caricati PICUS.jar Documentazione_SAD_2026.pdf; then
