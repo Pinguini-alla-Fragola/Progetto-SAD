@@ -1,12 +1,12 @@
 package it.unina.picus.richieste.interno.dominio;
 
 import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
+import it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto;
 import it.unina.picus.richieste.api.RichiesteApi.DatiInvio;
 import it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario;
 import it.unina.picus.richieste.api.ConflittoRichiestaException;
-import it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione;
 
 import java.time.Instant;
 import java.util.Objects;
@@ -21,7 +21,7 @@ import java.util.UUID;
 public record RichiestaDiMisura(
         UUID id, UUID titolareId, long misuraId, TipoDestinatario tipoDestinatario,
         String comuneCodice, String description, Instant inviataIl, StatoRichiesta stato,
-        UUID erogatoreId, DettagliAccordo accordo, UUID riferimentoInvio, AmbitoErogazione erogatoreAmbito,
+        UUID erogatoreId, DettagliAccordo accordo, UUID riferimentoInvio, AmbitoContatto erogatoreAmbito,
         String motivoAnnullamento, StatoRichiesta statoPrimaAnnullamento) {
 
     /**
@@ -42,7 +42,7 @@ public record RichiestaDiMisura(
      */
     public RichiestaDiMisura(UUID id, UUID titolareId, long misuraId, TipoDestinatario tipoDestinatario,
             String comuneCodice, String description, Instant inviataIl, StatoRichiesta stato,
-            UUID erogatoreId, DettagliAccordo accordo, UUID riferimentoInvio, AmbitoErogazione erogatoreAmbito) {
+            UUID erogatoreId, DettagliAccordo accordo, UUID riferimentoInvio, AmbitoContatto erogatoreAmbito) {
         this(id, titolareId, misuraId, tipoDestinatario, comuneCodice, description, inviataIl, stato,
                 erogatoreId, accordo, riferimentoInvio, erogatoreAmbito, null, null);
     }
@@ -90,7 +90,7 @@ public record RichiestaDiMisura(
      * @return pratica In programmazione
      * @throws ConflittoRichiestaException se la pratica non è Presa in carico
      */
-    public RichiestaDiMisura assegna(UUID accountId, AmbitoErogazione ambito) {
+    public RichiestaDiMisura assegna(UUID accountId, AmbitoContatto ambito) {
         return statoPratica().assegna(this, accountId, ambito);
     }
 
@@ -131,7 +131,7 @@ public record RichiestaDiMisura(
 
     /** Crea la pratica nel nuovo stato: solo gli stati concreti decidono quando chiamarlo. */
     RichiestaDiMisura transita(StatoRichiesta nuovoStato, UUID accountId,
-            AmbitoErogazione ambito, DettagliAccordo dettagli) {
+            AmbitoContatto ambito, DettagliAccordo dettagli) {
         return new RichiestaDiMisura(id, titolareId, misuraId, tipoDestinatario, comuneCodice, description,
                 inviataIl, nuovoStato, accountId, dettagli, riferimentoInvio, ambito);
     }

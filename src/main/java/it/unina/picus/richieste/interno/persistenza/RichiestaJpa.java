@@ -3,6 +3,7 @@ package it.unina.picus.richieste.interno.persistenza;
 import java.time.Instant;
 import java.util.UUID;
 
+import it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario;
 
@@ -14,7 +15,6 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import it.unina.picus.richieste.interno.dominio.RichiestaDiMisura;
-import it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione;
 
 /**
  * Entità JPA che conserva i dati e lo stato della richiesta di misura.
@@ -60,7 +60,7 @@ public class RichiestaJpa {
 
     @Enumerated(EnumType.STRING)
     @Column(length = 30)
-    private AmbitoErogazione erogatoreAmbito;
+    private AmbitoContatto erogatoreAmbito;
 
     /** Costruttore riservato a JPA. */
     protected RichiestaJpa() {

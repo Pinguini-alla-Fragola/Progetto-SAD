@@ -1,9 +1,9 @@
 package it.unina.picus.richieste.interno.dominio;
 
-import it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione;
 import it.unina.picus.richieste.api.ConflittoRichiestaException;
 import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
 import it.unina.picus.richieste.api.RichiesteApi.AccordoADistanza;
+import it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto;
 import it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
@@ -37,7 +37,7 @@ record StatoInProgrammazione() implements StatoPratica {
             throw new ConflittoRichiestaException("Serve una richiesta In programmazione con erogatore assegnato");
         }
         var accordoValidato = ValidazioneAccordo.valida(dettagli);
-        boolean assegnazioneADistanza = pratica.erogatoreAmbito() == AmbitoErogazione.CENTRO_PICUS_A_DISTANZA;
+        boolean assegnazioneADistanza = pratica.erogatoreAmbito() == AmbitoContatto.CENTRO_PICUS_A_DISTANZA;
         if (assegnazioneADistanza != (accordoValidato instanceof AccordoADistanza)) {
             throw new DatiRichiestaNonValidiException(Map.of("modalita",
                     "La modalità dell'accordo deve corrispondere all'ambito dell'assegnazione"));

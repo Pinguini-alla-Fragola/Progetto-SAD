@@ -1,8 +1,8 @@
 package it.unina.picus.richieste.web;
 
-import it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione;
 import it.unina.picus.richieste.api.CoordinamentoRichiesteApi;
 import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
+import it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto;
 import it.unina.picus.richieste.api.RichiesteApi.Candidato;
 import it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
@@ -68,12 +68,12 @@ public class CoordinamentoRichiesteController {
         } catch (IllegalArgumentException ex) {
             throw nonValido("erogatoreId", "Seleziona un account erogatore valido");
         }
-        AmbitoErogazione ambito;
+        AmbitoContatto ambito;
         try {
             if (!(corpo.get("ambito") instanceof String testo)) {
                 throw new IllegalArgumentException();
             }
-            ambito = AmbitoErogazione.valueOf(testo);
+            ambito = AmbitoContatto.valueOf(testo);
         } catch (IllegalArgumentException ex) {
             throw nonValido("ambito", "Seleziona un ambito di erogazione valido");
         }
