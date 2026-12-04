@@ -138,6 +138,10 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
      * Conferma l'accordo secondo l'ambito di assegnazione. Il lock della pratica
      * serializza i comandi e consente di salvare stato e accordo insieme.
      *
+     * <p>Come nell'assegnazione, ricontrolla sotto lock che l'erogatore sia ancora attivo e
+     * abilitato per misura e territorio: una revoca o un ritiro dell'offerta avvenuti dopo
+     * l'assegnazione impediscono la conferma.
+     *
      * @param attore identità verificata del Banco
      * @param richiestaId identificativo della richiesta in programmazione
      * @param accordo dettagli concordati per la modalità assegnata
@@ -145,8 +149,8 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
      * @throws SecurityException se l'attore non è il Banco
      * @throws RisorsaRichiesteNonTrovataException se la richiesta non esiste
      * @throws DatiRichiestaNonValidiException se i dettagli sono invalidi o la modalità è incompatibile
-     * @throws ConflittoRichiestaException se stato o assegnazione impediscono la conferma
-     *         o la misura non consente più l'erogazione a distanza
+     * @throws ConflittoRichiestaException se stato o assegnazione impediscono la conferma,
+     *         la misura non consente più l'erogazione a distanza o l'erogatore non è più abilitato
      * @see CoordinamentoRichiesteApi#confermaAccordo
      */
     @Override
@@ -158,6 +162,10 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
         if (confermata.accordo() instanceof AccordoADistanza
                 && !catalogo.bloccaAbilitazioneADistanza(confermata.misuraId())) {
             throw new ConflittoRichiestaException("L'abilitazione della misura impedisce la conferma a distanza");
+        }
+        if (!catalogo.bloccaCompatibilita(confermata.misuraId(), confermata.comuneCodice(),
+                confermata.erogatoreId(), confermata.erogatoreAmbito())) {
+            throw new ConflittoRichiestaException("L'erogatore assegnato non è più disponibile");
         }
         richieste.aggiorna(confermata);
         return consultazione.consultaRichiesta(attore, richiestaId);
