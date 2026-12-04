@@ -90,6 +90,24 @@ class RipresaAnnullamentoRevocaTest extends BlackBoxPostgresTest {
         assertFalse(ripresa.elabora(erogatore.id()), "la riga è già stata tolta");
     }
 
+    @Test
+    @DisplayName("una revoca precedente all'aggiornamento, messa in coda da V35, viene annullata dalla ripresa")
+    void revocaPrecedenteAllAggiornamento() {
+        Account titolare = scenario.optRichiedente();
+        Account erogatore = scenario.erogatore(TipoErogatore.OPT);
+        UUID id = scenario.richiestaInProgrammazione(titolare, erogatore);
+        // Stato lasciato da una revoca fatta prima di V35: account revocato, pratica ancora assegnata.
+        jdbc.update("update utenze_account set stato = 'REVOCATO' where id = ?", erogatore.id());
+        jdbc.update("insert into richieste_annullamenti_revoca (erogatore_id) values (?)", erogatore.id());
+
+        ripresa.riprendiDovuti();
+
+        RichiestaDettaglio dopo = scenario.istantanea(id);
+        assertEquals(StatoRichiesta.ANNULLATA, dopo.richiesta().stato());
+        assertEquals(ServizioAnnullamentoRevocaErogatore.MOTIVO_REVOCA_EROGATORE, dopo.motivoAnnullamento());
+        assertEquals(0, righe(erogatore.id()));
+    }
+
     private int righe(UUID erogatoreId) {
         return jdbc.queryForObject("select count(*) from richieste_annullamenti_revoca where erogatore_id = ?",
                 Integer.class, erogatoreId);
