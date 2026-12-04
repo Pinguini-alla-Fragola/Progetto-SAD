@@ -2,6 +2,8 @@ package it.unina.picus.richieste.interno.dominio;
 
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 
+import java.util.OptionalInt;
+
 /** Pratica ricevuta e in attesa della presa in carico del Banco. */
 record StatoCreata() implements StatoPratica {
 
@@ -20,5 +22,15 @@ record StatoCreata() implements StatoPratica {
     @Override
     public boolean motivoAnnullamentoObbligatorio() {
         return false;
+    }
+
+    @Override
+    public boolean inCodaBanco() {
+        return true;
+    }
+
+    @Override
+    public OptionalInt tappa() {
+        return OptionalInt.of(0);
     }
 }

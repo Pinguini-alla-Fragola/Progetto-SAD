@@ -123,11 +123,8 @@ class ContattiViewController {
         }
         boolean giaAnnullata = dettaglio.richiesta().stato() == StatoRichiesta.ANNULLATA;
         if (giaAnnullata) {
-            // Le quattro tappe della barra; Rifiutata e gli annullamenti senza stato registrato non ne hanno una.
             var prima = dettaglio.statoPrimaAnnullamento();
-            if (prima != null && prima.ordinal() <= StatoRichiesta.CONFERMATA.ordinal()) {
-                modello.addAttribute("tappaAnnullamento", prima.ordinal());
-            }
+            annullamento.tappaRaggiunta(prima).ifPresent(tappa -> modello.addAttribute("tappaAnnullamento", tappa));
             if (prima != null) {
                 modello.addAttribute("statoPrimaAnnullamento", ETICHETTE_STATO.get(prima));
             }

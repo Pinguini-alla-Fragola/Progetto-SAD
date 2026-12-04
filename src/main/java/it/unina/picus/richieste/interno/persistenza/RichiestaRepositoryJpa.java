@@ -3,6 +3,8 @@ package it.unina.picus.richieste.interno.persistenza;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.richieste.interno.dominio.RichiestaDiMisura;
 import it.unina.picus.richieste.interno.dominio.RichiestaRepository;
+import it.unina.picus.richieste.interno.dominio.StatiPratica;
+import it.unina.picus.richieste.interno.dominio.StatoPratica;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import org.springframework.stereotype.Repository;
@@ -19,6 +21,10 @@ import java.util.HashMap;
 /** Adattatore PostgreSQL/JPA; il vincolo univoco coordina anche processi applicativi diversi. */
 @Repository
 public class RichiestaRepositoryJpa implements RichiestaRepository {
+    private static final Set<StatoRichiesta> CODA_BANCO = StatiPratica.codici(StatoPratica::inCodaBanco);
+    private static final Set<StatoRichiesta> ANNULLABILI_PER_REVOCA =
+            StatiPratica.codici(StatoPratica::annullabilePerRevocaErogatore);
+
     private final EntityManager entityManager;
 
     public RichiestaRepositoryJpa(EntityManager entityManager) {
@@ -37,7 +43,7 @@ public class RichiestaRepositoryJpa implements RichiestaRepository {
                 order by r.id
                 """, RichiestaJpa.class)
                 .setParameter("erogatore", erogatoreId)
-                .setParameter("stati", List.of(StatoRichiesta.IN_PROGRAMMAZIONE, StatoRichiesta.CONFERMATA))
+                .setParameter("stati", ANNULLABILI_PER_REVOCA)
                 .setLockMode(LockModeType.PESSIMISTIC_WRITE)
                 .getResultList();
         entita.forEach(r -> entityManager.refresh(r, LockModeType.PESSIMISTIC_WRITE));
@@ -150,8 +156,7 @@ public class RichiestaRepositoryJpa implements RichiestaRepository {
         return entityManager.createQuery("""
                 select r from RichiestaJpa r where r.stato in :stati order by r.inviataIl, r.id
                 """, RichiestaJpa.class)
-                .setParameter("stati", List.of(StatoRichiesta.CREATA, StatoRichiesta.PRESA_IN_CARICO,
-                        StatoRichiesta.IN_PROGRAMMAZIONE))
+                .setParameter("stati", CODA_BANCO)
                 .getResultList().stream().map(RichiestaJpa::aDominio).toList();
     }
 }

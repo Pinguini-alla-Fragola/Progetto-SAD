@@ -17,7 +17,6 @@ import it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo;
 import it.unina.picus.richieste.api.RichiesteApi.EsitoContatto;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
-import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.richieste.interno.dominio.ContattiRepository;
 import it.unina.picus.richieste.interno.dominio.OrdinamentoErogatori;
 import it.unina.picus.richieste.interno.dominio.RichiestaDiMisura;
@@ -187,7 +186,7 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
         var richiesta = blocca(richiestaId);
         var rifiutata = richiesta.rifiuta();
         verificaAssenzaContattiInAttesa(richiestaId);
-        if (richiesta.stato() == StatoRichiesta.PRESA_IN_CARICO
+        if (richiesta.statoPratica().rifiutoRichiedeOpzioniEsaurite()
                 && haOpzioniNonDeclinate(richiestaId, compatibili(richiesta))) {
             throw new ConflittoRichiestaException("Restano opzioni compatibili da valutare");
         }

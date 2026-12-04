@@ -7,6 +7,7 @@ import it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 
 import java.util.Map;
+import java.util.OptionalInt;
 import java.util.UUID;
 
 /**
@@ -99,5 +100,34 @@ public sealed interface StatoPratica permits StatoCreata, StatoPresaInCarico, St
     /** {@return se per annullare partendo da questo stato serve un motivo} */
     default boolean motivoAnnullamentoObbligatorio() {
         return true;
+    }
+
+    /** {@return se la pratica è ancora in lavorazione e compare nella coda del Banco} */
+    default boolean inCodaBanco() {
+        return false;
+    }
+
+    /** {@return se la revoca dell'account dell'erogatore assegnato annulla la pratica} */
+    default boolean annullabilePerRevocaErogatore() {
+        return false;
+    }
+
+    /** {@return se l'erogatore interpellato può ancora rispondere al contatto di disponibilità} */
+    default boolean consenteRispostaAiContatti() {
+        return false;
+    }
+
+    /** {@return se il rifiuto è ammesso solo dopo il diniego di tutte le opzioni compatibili} */
+    default boolean rifiutoRichiedeOpzioniEsaurite() {
+        return false;
+    }
+
+    /**
+     * Posizione nella barra di avanzamento (Creata, Presa in carico, In programmazione, Confermata).
+     *
+     * @return indice della tappa a partire da 0; vuoto per gli stati di chiusura senza tappa
+     */
+    default OptionalInt tappa() {
+        return OptionalInt.empty();
     }
 }

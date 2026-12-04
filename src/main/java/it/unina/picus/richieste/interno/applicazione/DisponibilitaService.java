@@ -119,7 +119,9 @@ public class DisponibilitaService {
 
         var richiesta = richieste.cercaPerAggiornamento(riferimento.richiestaId())
                 .orElseThrow(RisorsaRichiesteNonTrovataException::new);
-        richiesta.verificaPresaInCarico();
+        if (!richiesta.statoPratica().consenteRispostaAiContatti()) {
+            throw new ConflittoRichiestaException("La richiesta non è Presa in carico");
+        }
         var contatto = contatti.cerca(contattoId).orElseThrow(RisorsaRichiesteNonTrovataException::new);
         if (contatto.esito() != EsitoContatto.IN_ATTESA) {
             throw new ConflittoRichiestaException("Il contatto non è in attesa di risposta");

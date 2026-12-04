@@ -4,6 +4,7 @@ import it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 
 import java.util.Objects;
+import java.util.OptionalInt;
 import java.util.UUID;
 
 /** Pratica in lavorazione: il Banco cerca, interpella e assegna un erogatore. */
@@ -29,5 +30,25 @@ record StatoPresaInCarico() implements StatoPratica {
     @Override
     public RichiestaDiMisura rifiuta(RichiestaDiMisura pratica) {
         return pratica.transita(StatoRichiesta.RIFIUTATA, pratica.erogatoreId(), pratica.erogatoreAmbito(), null);
+    }
+
+    @Override
+    public boolean inCodaBanco() {
+        return true;
+    }
+
+    @Override
+    public boolean consenteRispostaAiContatti() {
+        return true;
+    }
+
+    @Override
+    public boolean rifiutoRichiedeOpzioniEsaurite() {
+        return true;
+    }
+
+    @Override
+    public OptionalInt tappa() {
+        return OptionalInt.of(1);
     }
 }

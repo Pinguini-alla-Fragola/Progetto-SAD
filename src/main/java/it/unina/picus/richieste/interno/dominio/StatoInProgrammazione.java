@@ -8,6 +8,7 @@ import it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 
 import java.util.Map;
+import java.util.OptionalInt;
 
 /** Erogatore assegnato e accordo in via di definizione. */
 record StatoInProgrammazione() implements StatoPratica {
@@ -42,5 +43,20 @@ record StatoInProgrammazione() implements StatoPratica {
     @Override
     public RichiestaDiMisura rifiuta(RichiestaDiMisura pratica) {
         return pratica.transita(StatoRichiesta.RIFIUTATA, pratica.erogatoreId(), pratica.erogatoreAmbito(), null);
+    }
+
+    @Override
+    public boolean inCodaBanco() {
+        return true;
+    }
+
+    @Override
+    public boolean annullabilePerRevocaErogatore() {
+        return true;
+    }
+
+    @Override
+    public OptionalInt tappa() {
+        return OptionalInt.of(2);
     }
 }

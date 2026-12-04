@@ -16,6 +16,7 @@ import it.unina.picus.utenze.api.UtenzeApi;
 import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
 import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
 import java.util.HashSet;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -92,6 +93,17 @@ public class ServizioAnnullamentoRichieste {
      */
     public boolean motivoObbligatorio(StatoRichiesta stato) {
         return StatiPratica.di(stato).motivoAnnullamentoObbligatorio();
+    }
+
+    /**
+     * Indica fin dove era arrivata la pratica annullata, per la barra di avanzamento della vista.
+     *
+     * @param statoPrimaAnnullamento stato registrato all'annullamento, {@code null} se assente
+     * @return tappa raggiunta; vuota se lo stato manca o non ha una tappa, come Rifiutata
+     */
+    public OptionalInt tappaRaggiunta(StatoRichiesta statoPrimaAnnullamento) {
+        return statoPrimaAnnullamento == null ? OptionalInt.empty()
+                : StatiPratica.di(statoPrimaAnnullamento).tappa();
     }
 
     /**
