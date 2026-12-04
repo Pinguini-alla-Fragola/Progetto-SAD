@@ -4,7 +4,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.Optional;
 import java.util.UUID;
 
-import org.springframework.context.annotation.Profile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,7 +20,6 @@ import it.unina.picus.utenze.interno.persistenza.AccountRepository;
  * sbagliata, con un confronto su un hash fittizio: il tempo di risposta non dice quali indirizzi sono registrati.</p>
  */
 @Service
-@Profile("!skeleton")
 @Transactional
 class ServizioAutenticazioneUtenze implements AutenticazioneUtenze {
 

@@ -2,7 +2,6 @@ package it.unina.picus.utenze.interno.applicazione;
 
 import java.util.Objects;
 
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,7 +14,6 @@ import it.unina.picus.utenze.interno.persistenza.AccountRepository;
  * mai a chi tenta l'accesso.
  */
 @Component
-@Profile("!skeleton")
 public class IndirizziRegistrati {
 
     private final AccountRepository accounts;

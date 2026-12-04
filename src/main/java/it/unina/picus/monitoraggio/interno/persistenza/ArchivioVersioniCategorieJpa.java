@@ -17,7 +17,6 @@ import jakarta.persistence.LockModeType;
 import jakarta.persistence.PersistenceException;
 import jakarta.persistence.Tuple;
 import org.hibernate.exception.ConstraintViolationException;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,7 +33,6 @@ import java.util.UUID;
  * Le dichiarazioni già registrate si leggono dalla {@link DichiarazioniTracciato} di ciascun tracciato.
  */
 @Repository
-@Profile("!skeleton")
 class ArchivioVersioniCategorieJpa implements ArchivioVersioniCategorie {
 
     private final EntityManager entita;

@@ -3,7 +3,6 @@ package it.unina.picus.utenze.interno.applicazione;
 import java.util.Objects;
 import java.util.UUID;
 
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 
 import it.unina.picus.utenze.api.IdentitaAutenticata;
@@ -21,7 +20,6 @@ import it.unina.picus.utenze.interno.dominio.RegoleAccessoUtenze;
  * l'email parte fra le due, dopo il commit del nuovo link.</p>
  */
 @Service
-@Profile("!skeleton")
 public class ReinvioInvitoBanco {
 
     private final AttivazioneUtenzaService attivazione;

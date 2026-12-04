@@ -97,12 +97,6 @@ export function initImportazioneOpt({ onMutazioneConfermata } = {}) {
     const esitoEl = form.querySelector('.picus-esito');
     const prontoEl = form.querySelector('#csv-file-pronto');
 
-    const skeleton = typeof document !== 'undefined' && document.body?.dataset?.skeleton === 'true';
-    if (skeleton) {
-        if (fieldset) fieldset.disabled = true;
-        mostraEsito(esitoEl, 'Importazione CSV non disponibile nel profilo skeleton.');
-        return;
-    }
     if (fieldset) fieldset.disabled = false;
 
     let invioInCorso = false;

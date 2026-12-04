@@ -40,7 +40,7 @@ import it.unina.picus.utenze.interno.persistenza.AccountRepository;
  * Banco esistenti.</p>
  */
 @Component
-@Profile("!skeleton & !demo")
+@Profile("!demo")
 class PrimoAccountBanco implements ApplicationRunner {
 
     static final String NOME = "Banco di coordinamento";

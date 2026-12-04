@@ -11,7 +11,6 @@ import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,7 +31,6 @@ import it.unina.picus.utenze.interno.persistenza.TokenRecuperoPasswordRepository
 
 /** Elenco e revoca degli account per il Banco, e anagrafica della propria organizzazione per le OPT. */
 @Service
-@Profile("!skeleton")
 @Transactional
 class ServizioAmministrazioneUtenze implements AmministrazioneUtenze {
 

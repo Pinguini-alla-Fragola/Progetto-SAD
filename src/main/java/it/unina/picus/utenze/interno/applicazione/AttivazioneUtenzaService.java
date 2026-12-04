@@ -10,7 +10,6 @@ import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.annotation.Profile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,7 +29,6 @@ import it.unina.picus.utenze.interno.persistenza.TokenAttivazioneRepository;
  * (regole degli accessi) e un nuovo link rende inutilizzabile il precedente.
  */
 @Service
-@Profile("!skeleton")
 @Transactional
 public class AttivazioneUtenzaService {
 

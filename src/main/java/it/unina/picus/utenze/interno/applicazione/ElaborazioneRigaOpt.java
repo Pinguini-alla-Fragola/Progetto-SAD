@@ -3,7 +3,6 @@ package it.unina.picus.utenze.interno.applicazione;
 import java.util.List;
 import java.util.UUID;
 
-import org.springframework.context.annotation.Profile;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -18,7 +17,6 @@ import it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository;
 
 /** Applica una riga dell'importazione entro un confine transazionale indipendente. */
 @Service
-@Profile("!skeleton")
 class ElaborazioneRigaOpt {
 
     private final AccountRepository accounts;

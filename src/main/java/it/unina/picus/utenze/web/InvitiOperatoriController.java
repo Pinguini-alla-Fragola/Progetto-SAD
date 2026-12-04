@@ -2,7 +2,6 @@ package it.unina.picus.utenze.web;
 
 import java.util.UUID;
 
-import org.springframework.context.annotation.Profile;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -15,7 +14,6 @@ import it.unina.picus.utenze.interno.applicazione.ReinvioInvitoBanco;
 
 /** Reinvio del link di attivazione di un Operatore in attesa, a cura del Banco. */
 @RestController
-@Profile("!skeleton")
 @RequestMapping("/api/operatori")
 class InvitiOperatoriController {
 

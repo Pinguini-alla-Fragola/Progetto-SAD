@@ -4,7 +4,6 @@ import java.util.Optional;
 
 import org.hibernate.exception.ConstraintViolationException;
 import org.hibernate.exception.ConstraintViolationException.ConstraintKind;
-import org.springframework.context.annotation.Profile;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,7 +18,6 @@ import it.unina.picus.utenze.interno.dominio.RegistroOperatori;
 
 /** Salva gli Operatori nel database. */
 @Repository
-@Profile("!skeleton")
 @Transactional
 class RegistroOperatoriJpa implements RegistroOperatori {
 

@@ -7,7 +7,6 @@ import java.time.ZoneOffset;
 import java.util.Optional;
 import java.util.UUID;
 
-import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -18,7 +17,6 @@ import it.unina.picus.utenze.interno.persistenza.AccountRepository;
 
 /** Conserva gli inviti CSV in attesa e prepara il link prima della consegna. */
 @Service
-@Profile("!skeleton")
 class CodaInvitiImportazioneOpt {
 
     private static final Duration DURATA_PRENOTAZIONE = Duration.ofMinutes(5);

@@ -4,7 +4,6 @@ import java.util.Map;
 import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -24,7 +23,6 @@ import it.unina.picus.utenze.interno.applicazione.ReinvioLinkSuRichiesta;
  * Se la coda del lavoro in secondo piano è piena rispondono {@code 503} tutti gli indirizzi, allo stesso modo.</p>
  */
 @RestController
-@Profile("!skeleton")
 class ReinvioAttivazioneController {
 
     static final String MESSAGGIO_CONFERMA =

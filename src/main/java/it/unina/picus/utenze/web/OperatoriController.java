@@ -3,7 +3,6 @@ package it.unina.picus.utenze.web;
 import java.util.List;
 import java.util.UUID;
 
-import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -23,7 +22,6 @@ import it.unina.picus.utenze.interno.dominio.CampoOperatore;
 
 /** Riceve la richiesta con cui il Banco crea l'account personale di un Operatore. */
 @RestController
-@Profile("!skeleton")
 @RequestMapping(value = "/api/utenze/operatori", produces = MediaType.APPLICATION_JSON_VALUE)
 class OperatoriController {
 

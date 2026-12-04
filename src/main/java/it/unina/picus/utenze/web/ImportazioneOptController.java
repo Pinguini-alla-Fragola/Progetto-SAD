@@ -2,7 +2,6 @@ package it.unina.picus.utenze.web;
 
 import java.io.IOException;
 
-import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -22,7 +21,6 @@ import it.unina.picus.utenze.interno.applicazione.ReportImportazioneOpt;
 
 /** Endpoint Banco per confermare l'importazione di un file CSV di OPT. */
 @RestController
-@Profile("!skeleton")
 class ImportazioneOptController {
 
     private static final long DIMENSIONE_MASSIMA_CSV = 1024 * 1024;

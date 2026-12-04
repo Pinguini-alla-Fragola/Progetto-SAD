@@ -9,7 +9,6 @@ import it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio;
 import it.unina.picus.monitoraggio.interno.dominio.VersioneCategorie;
 import it.unina.picus.monitoraggio.interno.dominio.VersioniProvvisorie;
 import jakarta.persistence.EntityManager;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,7 +17,6 @@ import java.util.UUID;
 
 /** Configurazione delle categorie applicabile a un trimestre, per le schede (TM-OP-01) e i conteggi (TM-OPT-01). */
 @Repository
-@Profile("!skeleton")
 class ConfigurazioniTrimestreJpa
         implements CategorieSchedeRendicontabili, CategorieOptRendicontabili, VersioniProvvisorie {
 

@@ -5,14 +5,12 @@ import it.unina.picus.monitoraggio.interno.dominio.DichiarazioniTracciato;
 import it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.Tuple;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
 
 /** Schede trimestrali degli operatori (TM-OP-01) già inviate. */
 @Repository
-@Profile("!skeleton")
 class DichiarazioniSchedeJpa implements DichiarazioniTracciato {
 
     private final EntityManager entita;

@@ -1,7 +1,6 @@
 package it.unina.picus.utenze.web;
 
 import java.util.Map;
-import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpStatus;
@@ -32,10 +31,10 @@ class AttivazioneController {
     static final String MESSAGGIO_TROPPI_TENTATIVI =
             "Hai fatto troppi tentativi con i link di attivazione. Riprova tra qualche minuto.";
 
-    private final Optional<AttivazioneUtenzaService> attivazioneService;
+    private final AttivazioneUtenzaService attivazioneService;
     private final LimitatoreRichieste limitatoreLink;
 
-    AttivazioneController(Optional<AttivazioneUtenzaService> attivazioneService,
+    AttivazioneController(AttivazioneUtenzaService attivazioneService,
             @Qualifier(ConfigurazioneLimitatori.USO_LINK_ATTIVAZIONE) LimitatoreRichieste limitatoreLink) {
         this.attivazioneService = attivazioneService;
         this.limitatoreLink = limitatoreLink;
@@ -69,7 +68,7 @@ class AttivazioneController {
             return ErroreApi.risposta(HttpStatus.TOO_MANY_REQUESTS, MESSAGGIO_TROPPI_TENTATIVI);
         }
         boolean valido = corpo.token() instanceof String token && !token.isBlank()
-                && attivazioneService.map(s -> s.isTokenValido(token)).orElse(false);
+                && attivazioneService.isTokenValido(token);
         return ResponseEntity.ok(Map.of("valido", valido));
     }
 
@@ -78,13 +77,8 @@ class AttivazioneController {
     @PostMapping("/api/auth/attiva/conferma")
     @ResponseBody
     ResponseEntity<?> confermaAttivazione(@RequestBody RichiestaAttivazione body) {
-        if (attivazioneService.isEmpty()) {
-            return ErroreApi.risposta(HttpStatus.SERVICE_UNAVAILABLE,
-                    "Funzionalità non disponibile nel profilo skeleton");
-        }
-
         try {
-            attivazioneService.get().attivaAccount(body.token(), body.nuovaPassword());
+            attivazioneService.attivaAccount(body.token(), body.nuovaPassword());
             return ResponseEntity.ok(Map.of(
                     "messaggio", "Account attivato con successo. Ora puoi accedere da Accedi."
             ));

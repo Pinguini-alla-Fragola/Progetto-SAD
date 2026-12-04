@@ -44,10 +44,7 @@ class AreaController {
         if (principale != null) {
             return "redirect:/";
         }
-        boolean skeleton = ambiente.acceptsProfiles(Profiles.of("skeleton"));
-        modello.addAttribute("skeleton", skeleton);
-        modello.addAttribute("demo", skeleton || ambiente.acceptsProfiles(Profiles.of("demo")));
-        modello.addAttribute("emailOptDemo", skeleton ? "opt@picus.test" : "opt-a@picus.test");
+        modello.addAttribute("demo", ambiente.acceptsProfiles(Profiles.of("demo")));
         return "login";
     }
 
@@ -61,11 +58,9 @@ class AreaController {
         var account = utenze.cercaAccount(identita.accountId())
                 .orElseThrow(() -> new AccessDeniedException("Account non disponibile"));
         modello.addAttribute("utente", account);
-        boolean skeleton = ambiente.acceptsProfiles(Profiles.of("skeleton"));
-        modello.addAttribute("skeleton", skeleton);
 
         if (identita.ruolo() == RuoloUtente.BANCO) {
-            var comuni = skeleton ? List.<ComuneSelezionabile>of() : catalogo.comuniSelezionabili();
+            var comuni = catalogo.comuniSelezionabili();
             modello.addAttribute("comuni", comuni);
             modello.addAttribute("nomiComuni", comuni.stream()
                     .collect(Collectors.toMap(ComuneSelezionabile::codice, ComuneSelezionabile::nome)));

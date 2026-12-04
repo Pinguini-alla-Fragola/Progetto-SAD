@@ -15,7 +15,6 @@ import it.unina.picus.monitoraggio.interno.dominio.VoceCategoriaVersione;
 import it.unina.picus.monitoraggio.interno.persistenza.ConfigurazioneMonitoraggioJpa;
 import it.unina.picus.monitoraggio.interno.persistenza.ConfigurazioneMonitoraggioRepository;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,7 +31,6 @@ import java.util.UUID;
  * gestione bozze/pubblicazione categorie per tracciato e abilitazione/scadenza correzioni OPT.
  */
 @Service
-@Profile("!skeleton")
 public class ConfigurazioneOptService {
 
     /** Regole delle rettifiche con la revisione da rimandare al salvataggio. */

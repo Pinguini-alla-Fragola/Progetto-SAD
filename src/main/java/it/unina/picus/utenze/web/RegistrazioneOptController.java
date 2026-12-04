@@ -2,10 +2,8 @@ package it.unina.picus.utenze.web;
 
 import java.net.URI;
 import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -13,12 +11,10 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import it.unina.picus.shared.ErroreApi;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi;
 import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze;
-import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService.DatiInvioAttivazione;
 import it.unina.picus.utenze.interno.applicazione.ConsegnaLinkAttivazione;
 import it.unina.picus.utenze.interno.applicazione.ConsegnaLinkAttivazione.Esito;
 import it.unina.picus.utenze.interno.applicazione.DatiOptNonValidiException;
@@ -31,16 +27,15 @@ import it.unina.picus.utenze.interno.applicazione.ReinvioInvitoBanco;
 @RequestMapping("/api/opt")
 class RegistrazioneOptController {
 
-    private static final String NON_DISPONIBILE = "Funzionalità non disponibile nel profilo skeleton";
-    private final Optional<RegistrazioneOptService> registrazioneService;
-    private final Optional<ConsegnaLinkAttivazione> consegna;
-    private final Optional<ReinvioInvitoBanco> reinvio;
+    private final RegistrazioneOptService registrazioneService;
+    private final ConsegnaLinkAttivazione consegna;
+    private final ReinvioInvitoBanco reinvio;
     private final AmministrazioneUtenze utenze;
 
     RegistrazioneOptController(
-            Optional<RegistrazioneOptService> registrazioneService,
-            Optional<ConsegnaLinkAttivazione> consegna,
-            Optional<ReinvioInvitoBanco> reinvio,
+            RegistrazioneOptService registrazioneService,
+            ConsegnaLinkAttivazione consegna,
+            ReinvioInvitoBanco reinvio,
             AmministrazioneUtenze utenze) {
         this.registrazioneService = registrazioneService;
         this.consegna = consegna;
@@ -74,11 +69,7 @@ class RegistrazioneOptController {
 
     @PostMapping
     ResponseEntity<?> creaOpt(IdentitaAutenticata attore, @RequestBody RichiestaCreazioneOpt body) {
-        if (registrazioneService.isEmpty()) {
-            return ErroreApi.risposta(HttpStatus.SERVICE_UNAVAILABLE, NON_DISPONIBILE);
-        }
-
-        EsitoRegistrazioneOpt esitoReg = registrazioneService.get().registraOpt(attore, new ComandoRegistrazioneOpt(
+        EsitoRegistrazioneOpt esitoReg = registrazioneService.registraOpt(attore, new ComandoRegistrazioneOpt(
                 RichiestaCreazioneOpt.soloStringa(body.codiceStruttura(), "codiceStruttura"),
                 RichiestaCreazioneOpt.soloStringa(body.nome(), "nome"),
                 body.comuneRisolto(),
@@ -86,7 +77,7 @@ class RegistrazioneOptController {
                 RichiestaCreazioneOpt.soloStringa(body.email(), "email")
         ));
 
-        Esito esito = consegnaLink(esitoReg.datiInvio());
+        Esito esito = consegna.consegna(esitoReg.datiInvio());
 
         return ResponseEntity.created(URI.create("/api/opt/" + esitoReg.accountId()))
                 .body(Map.of(
@@ -99,10 +90,7 @@ class RegistrazioneOptController {
 
     @PostMapping("/{id}/reinvia-invito")
     ResponseEntity<?> reinviaInvito(IdentitaAutenticata attore, @PathVariable UUID id) {
-        if (reinvio.isEmpty()) {
-            return ErroreApi.risposta(HttpStatus.SERVICE_UNAVAILABLE, NON_DISPONIBILE);
-        }
-        return EsitoReinvioJson.risposta(id, reinvio.get().reinvia(attore, id, RuoloUtente.OPT));
+        return EsitoReinvioJson.risposta(id, reinvio.reinvia(attore, id, RuoloUtente.OPT));
     }
 
     @PostMapping("/{id}/revoca")
@@ -113,10 +101,5 @@ class RegistrazioneOptController {
                 "stato", UtenzeApi.StatoUtenza.REVOCATO.name(),
                 "messaggio", "Accesso dell'organizzazione partner revocato."
         ));
-    }
-
-    /** Spedisce il link; senza servizio di consegna (profilo skeleton) l'invito resta solo generato. */
-    private Esito consegnaLink(DatiInvioAttivazione datiInvio) {
-        return consegna.map(c -> c.consegna(datiInvio)).orElse(Esito.SIMULATO);
     }
 }

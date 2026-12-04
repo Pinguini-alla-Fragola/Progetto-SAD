@@ -45,7 +45,6 @@ class RecuperoPasswordController {
             "Hai fatto troppe richieste per questo indirizzo. Riprova tra qualche minuto.";
     static final String MESSAGGIO_SERVIZIO_OCCUPATO =
             "Il servizio è momentaneamente occupato. Riprova tra qualche minuto.";
-    static final String MESSAGGIO_NON_DISPONIBILE = "Funzionalità non disponibile nel profilo skeleton";
     static final String MESSAGGIO_FORMATO_NON_VALIDO = "Formato dei dati non valido.";
     static final String MESSAGGIO_TROPPI_TENTATIVI =
             "Hai fatto troppi tentativi con i link di recupero. Riprova tra qualche minuto.";
@@ -54,13 +53,13 @@ class RecuperoPasswordController {
     /** L'email resta un valore JSON generico fino al controllo del tipo: un numero o un booleano non diventano testo. */
     record RichiestaRecupero(Object email) {}
 
-    private final Optional<RecuperoPasswordService> recupero;
-    private final Optional<RichiestaRecuperoPassword> richiesta;
+    private final RecuperoPasswordService recupero;
+    private final RichiestaRecuperoPassword richiesta;
     private final LimitatoreRichieste limitatore;
     private final LimitatoreRichieste limitatoreLink;
 
-    RecuperoPasswordController(Optional<RecuperoPasswordService> recupero,
-            Optional<RichiestaRecuperoPassword> richiesta,
+    RecuperoPasswordController(RecuperoPasswordService recupero,
+            RichiestaRecuperoPassword richiesta,
             @Qualifier(ConfigurazioneLimitatori.RECUPERO_PASSWORD) LimitatoreRichieste limitatore,
             @Qualifier(ConfigurazioneLimitatori.USO_LINK_RECUPERO) LimitatoreRichieste limitatoreLink) {
         this.recupero = recupero;
@@ -99,7 +98,7 @@ class RecuperoPasswordController {
             return ErroreApi.risposta(HttpStatus.TOO_MANY_REQUESTS, MESSAGGIO_TROPPI_TENTATIVI);
         }
         boolean valido = corpo.token() instanceof String token && !token.isBlank()
-                && recupero.map(s -> s.isLinkValido(token)).orElse(false);
+                && recupero.isLinkValido(token);
         return ResponseEntity.ok(Map.of("valido", valido));
     }
 
@@ -126,16 +125,13 @@ class RecuperoPasswordController {
         if (limitatoreLink.ammetti(richiestaHttp.getRemoteAddr()).isEmpty()) {
             return ErroreApi.risposta(HttpStatus.TOO_MANY_REQUESTS, MESSAGGIO_TROPPI_TENTATIVI);
         }
-        if (recupero.isEmpty()) {
-            return ErroreApi.risposta(HttpStatus.SERVICE_UNAVAILABLE, MESSAGGIO_NON_DISPONIBILE);
-        }
         if (!(corpo.token() instanceof String token)) {
             return ErroreApi.risposta(HttpStatus.BAD_REQUEST, MESSAGGIO_FORMATO_NON_VALIDO);
         }
         if (!(corpo.nuovaPassword() instanceof String nuovaPassword)) {
             return passwordDaCorreggere("Inserisci la nuova password.");
         }
-        recupero.get().cambiaPassword(token, nuovaPassword);
+        recupero.cambiaPassword(token, nuovaPassword);
         RequestContextUtils.getOutputFlashMap(richiestaHttp).put("passwordAggiornata", MESSAGGIO_PASSWORD_CAMBIATA);
         RequestContextUtils.saveOutputFlashMap("/login", richiestaHttp, rispostaHttp);
         return ResponseEntity.ok(Map.of("messaggio", MESSAGGIO_PASSWORD_CAMBIATA));
@@ -160,9 +156,6 @@ class RecuperoPasswordController {
     @PostMapping("/api/auth/recupera")
     @ResponseBody
     ResponseEntity<?> richiediLink(@RequestBody RichiestaRecupero corpo) {
-        if (richiesta.isEmpty()) {
-            return ErroreApi.risposta(HttpStatus.SERVICE_UNAVAILABLE, MESSAGGIO_NON_DISPONIBILE);
-        }
         Optional<String> email = EmailDigitata.leggi(corpo.email());
         if (email.isEmpty()) {
             return ErroreApi.risposta(HttpStatus.BAD_REQUEST, EmailDigitata.MESSAGGIO_NON_VALIDA,
@@ -172,7 +165,7 @@ class RecuperoPasswordController {
         if (ammissione.isEmpty()) {
             return ErroreApi.risposta(HttpStatus.TOO_MANY_REQUESTS, MESSAGGIO_TROPPE_RICHIESTE);
         }
-        if (!richiesta.get().richiedi(email.get())) {
+        if (!richiesta.richiedi(email.get())) {
             // La richiesta non è stata presa in carico: si restituisce proprio il suo posto nel limite.
             limitatore.rilascia(ammissione.get());
             return ErroreApi.risposta(HttpStatus.SERVICE_UNAVAILABLE, MESSAGGIO_SERVIZIO_OCCUPATO);

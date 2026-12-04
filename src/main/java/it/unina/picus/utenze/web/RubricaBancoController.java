@@ -6,7 +6,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
-import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -28,7 +27,6 @@ import it.unina.picus.utenze.interno.dominio.RegoleAccessoUtenze;
  * omettendo recapiti email e altri dati personali superflui per le consultazioni.
  */
 @RestController
-@Profile("!skeleton")
 @RequestMapping(value = "/api/utenze/rubrica", produces = MediaType.APPLICATION_JSON_VALUE)
 class RubricaBancoController {
 

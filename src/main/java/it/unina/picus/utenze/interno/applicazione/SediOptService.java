@@ -7,7 +7,6 @@ import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -32,7 +31,6 @@ import it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository;
  * risposta lenta del servizio non tiene aperta una connessione al database.
  */
 @Service
-@Profile("!skeleton")
 class SediOptService implements SediOptApi {
 
     private static final String SOLO_OPT = "Sede e foto sono gestite dall'OPT stessa";

@@ -2,7 +2,6 @@ package it.unina.picus.utenze.interno.applicazione;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.context.annotation.Profile;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -13,7 +12,6 @@ import it.unina.picus.utenze.interno.applicazione.ConsegnaLinkAttivazione.Esito;
  * coda è la proprietà {@code picus.utenze.importazione.intervallo-consegna-inviti}.
  */
 @Component
-@Profile("!skeleton")
 class ConsegnaInvitiImportazioneOpt {
 
     private static final Logger LOG = LoggerFactory.getLogger(ConsegnaInvitiImportazioneOpt.class);

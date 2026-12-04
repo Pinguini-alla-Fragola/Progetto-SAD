@@ -7,7 +7,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService.LinkPreparato;
@@ -27,7 +26,6 @@ import jakarta.annotation.PreDestroy;
  * errore transitorio del database si riprova ({@link RiprovaTransitoria}) senza rispedire l'email.</p>
  */
 @Component
-@Profile("!skeleton")
 public class ReinvioLinkSuRichiesta {
 
     private static final Logger LOG = LoggerFactory.getLogger(ReinvioLinkSuRichiesta.class);

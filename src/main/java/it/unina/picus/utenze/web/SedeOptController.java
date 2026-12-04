@@ -4,7 +4,6 @@ import java.io.IOException;
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -31,7 +30,6 @@ import it.unina.picus.utenze.interno.dominio.IndirizzoSede;
 
 /** Sede e foto profilo dell'OPT autenticata, gestite dalla sezione Profilo. */
 @RestController
-@Profile("!skeleton")
 @RequestMapping(value = "/api/opt/profilo", produces = MediaType.APPLICATION_JSON_VALUE)
 class SedeOptController {
 

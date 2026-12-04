@@ -14,7 +14,6 @@ import it.unina.picus.monitoraggio.interno.dominio.TracciatoSchedaOperatore;
 import it.unina.picus.monitoraggio.interno.dominio.TracciatoSchedaOperatore.Campo;
 import it.unina.picus.shared.ErroreApi;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
-import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -38,7 +37,6 @@ import java.util.stream.Collectors;
 
 /** API HTTP del primo invio e della consultazione della scheda personale TM-OP-01. */
 @RestController
-@Profile("!skeleton")
 @RequestMapping(value = SchedeOperatoreController.PERCORSO, produces = MediaType.APPLICATION_JSON_VALUE)
 class SchedeOperatoreController {
 
