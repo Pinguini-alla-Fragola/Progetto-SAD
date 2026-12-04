@@ -1,4 +1,5 @@
 import { api } from './area-client.js';
+import { registraErrore } from './registro-errori.js';
 
 const form = typeof document !== 'undefined' ? document.getElementById('richiestaForm') : null;
 if (form) {
@@ -27,8 +28,20 @@ let invio;
 let occupato = false;
 let sessioneDaRicaricare = false;
 
+/** Il valore salvato; se è stato alterato e non è più JSON si toglie, e il modulo riparte vuoto. */
+function leggiMemoria() {
+    const testo = sessionStorage.getItem(chiaveMemoria);
+    try {
+        return JSON.parse(testo);
+    } catch (causa) {
+        registraErrore('Riferimento di invio non leggibile, rimosso dalla memoria della scheda', causa);
+        sessionStorage.removeItem(chiaveMemoria);
+        return null;
+    }
+}
+
 function leggiRiferimenti() {
-    const salvati = JSON.parse(sessionStorage.getItem(chiaveMemoria));
+    const salvati = leggiMemoria();
     // Le pagine aperte prima dell’aggiornamento salvavano un singolo riferimento.
     const riferimenti = Array.isArray(salvati) ? salvati : salvati ? [{ ...salvati, attivo: true }] : [];
     if (riferimenti.some(rif => !rif || !/^[0-9a-f-]{36}$/i.test(rif.chiave) || !/^[0-9a-f]{64}$/.test(rif.impronta) || typeof rif.attivo !== 'boolean')) {
