@@ -7,6 +7,9 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.OrRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -26,14 +29,30 @@ import jakarta.servlet.http.HttpSession;
  * come in {@link RichiestaApi}). Fa parte della catena di Spring Security, subito dopo il caricamento
  * della sessione e prima di CSRF e dei permessi di ruolo: una sessione revocata riceve lo stesso esito
  * qualunque area o metodo la prima richiesta usi.
+ *
+ * <p>Gli asset statici sono pubblici e non mostrano dati dell'account: per loro la verifica, che legge l'account
+ * dal database, non si esegue.</p>
  */
 @Component
 class VerificaSessioneFilter extends OncePerRequestFilter implements ControlloSessione {
+
+    private static final PathPatternRequestMatcher.Builder PERCORSO = PathPatternRequestMatcher.withDefaults();
+    private static final RequestMatcher ASSET_STATICI = new OrRequestMatcher(
+            PERCORSO.matcher("/css/**"),
+            PERCORSO.matcher("/js/**"),
+            PERCORSO.matcher("/img/**"),
+            PERCORSO.matcher("/fonts/**"),
+            PERCORSO.matcher("/favicon.ico"));
 
     private final UtenzeApi utenze;
 
     VerificaSessioneFilter(UtenzeApi utenze) {
         this.utenze = utenze;
+    }
+
+    @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        return ASSET_STATICI.matches(request);
     }
 
     @Override
