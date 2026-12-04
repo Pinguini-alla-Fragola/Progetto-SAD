@@ -8,7 +8,7 @@ const byId = id => document.getElementById(id);
 
 /**
  * Panoramica, elenco delle organizzazioni nelle offerte e periodi condivisi del monitoraggio del Banco. La consultazione
- * automatica del monitoraggio si collega a parte, con {@link collegaRendicontazioneBanco}, quando le sezioni sono pronte.
+ * automatica del monitoraggio si collega a parte, con {@link collegaRendicontazioneBanco}, legata ai suoi due moduli.
  */
 export function avviaAreaBanco() {
     collegaRimandiAlleSezioni();
@@ -183,15 +183,18 @@ function collegaElencoOfferte() {
 /* ---------------------------------------------------------------- monitoraggio: il periodo proposto si consulta subito */
 
 /**
- * La prima volta che il monitoraggio si vede, schede e conteggi del periodo proposto si consultano da soli. Va
- * collegato dopo l'avvio delle sezioni, quando i due moduli di consultazione hanno il loro gestore di invio.
+ * La prima volta che il monitoraggio si vede, schede e conteggi del periodo proposto si consultano da soli. Ogni modulo
+ * si invia appena il suo avvio è riuscito, cioè quando ha il gestore di invio: le altre sezioni non lo fanno aspettare,
+ * e un modulo che non è partito non si invia (il guasto è già nella console, con il nome della sezione).
+ *
+ * @param {Map<string, Promise<*>>} moduli id del modulo di consultazione e avvio della sua sezione
  */
-export function collegaRendicontazioneBanco() {
+export function collegaRendicontazioneBanco(moduli) {
     const unaVolta = new AbortController();
     ascolta(EVENTI.SEZIONE_MOSTRATA, ({ pannello }) => {
         if (pannello?.id !== 'rendicontazione') return;
         unaVolta.abort();
-        for (const id of ['riepilogo-schede', 'riepilogo-opt']) byId(id)?.requestSubmit();
+        for (const [id, avvio] of moduli) avvio.then(() => byId(id)?.requestSubmit(), () => {});
     }, { signal: unaVolta.signal });
 }
 

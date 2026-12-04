@@ -66,15 +66,22 @@ export function avviaDashboard() {
     if (formNuovaOpt) collegaModuloNuovaOpt(formNuovaOpt, aggiornaAccountBanco);
 
     const lavori = [['avvisi di annullamento', caricaAvvisiAnnullamento], ['contatore degli avvisi', collegaContatoreAvvisi]];
+    // Avvio delle due sezioni che la Rendicontazione consulta da sola, per id del loro modulo di consultazione.
+    const rendicontazione = new Map();
+    const perRendicontazione = (idModulo, avvia) => () => {
+        const avvio = new Promise(resolve => resolve(avvia()));
+        rendicontazione.set(idModulo, avvio);
+        return avvio;
+    };
     if (area === 'banco') {
         lavori.push(
-            ['conteggi', () => initConteggiOpt(area)],
+            ['conteggi', perRendicontazione('riepilogo-opt', () => initConteggiOpt(area))],
             ['impostazioni del monitoraggio', initImpostazioniMonitoraggioBanco],
             ['richieste', () => caricaRichieste(area)],
             ['catalogo', () => import('./catalogo-banco.js').then(({ initCatalogoBanco }) => initCatalogoBanco())],
             ['importazione', () => initImportazioneOpt({ onMutazioneConfermata: () => aggiornaAccountBanco() })],
             ['offerte', () => initOfferteOpt('banco')],
-            ['schede ricevute', initSchedeBanco],
+            ['schede ricevute', perRendicontazione('riepilogo-schede', initSchedeBanco)],
             ['nuovo operatore', avviaOperatori]
         );
     }
@@ -94,9 +101,9 @@ export function avviaDashboard() {
         lavori.push(['comuni', collegaCampiComune], ['ricerca nelle scelte', collegaRicercheScelte], ['panoramica', avviaAreaBanco]);
     }
     lavori.push(['campi di testo', collegaCampiTesto]);
+    // avviaSezioni chiama subito ogni avvio, quindi al ritorno la mappa della Rendicontazione è completa.
     const avvio = avviaSezioni(lavori, byId('area-esito'));
-    // Il monitoraggio si consulta da solo quando i suoi moduli hanno il gestore di invio, cioè a sezioni avviate.
-    if (area === 'banco') void avvio.then(collegaRendicontazioneBanco);
+    if (area === 'banco') collegaRendicontazioneBanco(rendicontazione);
     for (const button of document.querySelectorAll('[data-aggiorna]')) {
         button.addEventListener('click', async () => {
             button.disabled = true;
