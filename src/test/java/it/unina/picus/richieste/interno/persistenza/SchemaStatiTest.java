@@ -20,8 +20,7 @@ import it.unina.picus.shared.IntegrazionePostgresql;
 
 /**
  * STATE-006: gli stati della pratica e gli esiti del contatto coincidono con i vincoli {@code check} dello
- * schema creato da Flyway. {@code RITIRATO} resta fuori dal vincolo finché il ritiro dei contatti non è
- * implementato.
+ * schema creato da Flyway.
  */
 @IntegrazionePostgresql
 @DisplayName("STATE-006 · Stati e vincoli dello schema")
@@ -39,12 +38,9 @@ class SchemaStatiTest {
     }
 
     @Test
-    @DisplayName("gli esiti del contatto coincidono con il vincolo, tranne RITIRATO")
+    @DisplayName("gli esiti del contatto coincidono con il vincolo della colonna esito")
     void esitiDelContatto() {
-        Set<String> attesi = nomi(EsitoContatto.values());
-        attesi.remove(EsitoContatto.RITIRATO.name());
-
-        assertEquals(attesi, valoriAmmessi("richieste_contatti_disponibilita", "esito"));
+        assertEquals(nomi(EsitoContatto.values()), valoriAmmessi("richieste_contatti_disponibilita", "esito"));
     }
 
     private static Set<String> nomi(Enum<?>[] valori) {

@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.annotation.Isolation;
 
 import java.time.Clock;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -159,7 +160,7 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
         var richiesta = repository.cercaPerId(richiestaId)
                 .orElseThrow(() -> new RisorsaRichiesteNonTrovataException());
         RegoleAccessoRichiesta.verificaConsultazione(attore, richiesta.soggetti());
-        return proiezioni.dettaglio(attore, richiesta);
+        return proiezioni.dettaglio(attore, richiesta, esiti(List.of(richiesta)).get(richiestaId));
     }
 
     @Override
@@ -173,6 +174,12 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
         List<RichiestaDiMisura> consultabili = ConsultazioneInBlocco.nellOrdine(ordinati,
                 repository.cercaPerIds(ordinati), RichiestaDiMisura::id,
                 r -> RegoleAccessoRichiesta.puoConsultare(attore, r.soggetti()));
-        return proiezioni.dettagli(attore, consultabili);
+        return proiezioni.dettagli(attore, consultabili, esiti(consultabili));
+    }
+
+    /** Legge dallo storico l'istante dell'esito, solo per le pratiche che ne hanno uno. */
+    private Map<UUID, Instant> esiti(List<RichiestaDiMisura> richieste) {
+        var concluse = richieste.stream().filter(r -> r.statoPratica().esito()).map(RichiestaDiMisura::id).toList();
+        return concluse.isEmpty() ? Map.of() : repository.entrateNelloStatoAttuale(concluse);
     }
 }

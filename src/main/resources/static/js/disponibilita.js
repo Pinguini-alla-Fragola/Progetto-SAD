@@ -7,7 +7,8 @@ segnalaFunzioniInattive();
 const etichetteEsito = {
     IN_ATTESA: 'In attesa',
     DISPONIBILE: 'Disponibile',
-    NON_DISPONIBILE: 'Non disponibile'
+    NON_DISPONIBILE: 'Non disponibile',
+    RITIRATO: 'Contatto ritirato'
 };
 const etichetteAmbito = {
     STESSO_COMUNE: 'Stesso comune',
@@ -25,7 +26,7 @@ function mostraErrore(causa, assente) {
         401: 'La sessione è terminata. Accedi di nuovo dall’area di lavoro.',
         403: 'Non puoi accedere a questo contatto.',
         404: assente,
-        409: 'Il contatto ha già ricevuto una risposta o la richiesta non è più in presa in carico.'
+        409: 'Il contatto non è più aperto: ha già una risposta, il Banco l’ha ritirato o la richiesta non è più in presa in carico.'
     };
     errore.textContent = messaggi[causa.stato] || 'Operazione non riuscita. Riprova.';
     errore.hidden = false;
@@ -40,10 +41,13 @@ function mostraEsito(elemento, esito) {
 
 function mostraRisposta(contatto, { spostaFocus = false, rispondibile = contatto.esito === 'IN_ATTESA' } = {}) {
     mostraEsito(perId('esito-contatto'), contatto.esito);
-    const risposto = contatto.esito !== 'IN_ATTESA';
+    const risposto = contatto.esito === 'DISPONIBILE' || contatto.esito === 'NON_DISPONIBILE';
     const chiuso = !risposto && !rispondibile;
-    if (chiuso) perId('esito-contatto').textContent = 'Risposta non disponibile';
-    perId('avviso-contatto-chiuso').hidden = !chiuso;
+    const avvisoChiuso = perId('avviso-contatto-chiuso');
+    avvisoChiuso.hidden = !chiuso;
+    if (chiuso && contatto.esito === 'RITIRATO') {
+        avvisoChiuso.textContent = 'Il Banco ha ritirato questo contatto: non serve più una risposta.';
+    }
     perId('sezione-azioni').hidden = !rispondibile;
     const conferma = perId('messaggio-conferma');
     conferma.hidden = !risposto;

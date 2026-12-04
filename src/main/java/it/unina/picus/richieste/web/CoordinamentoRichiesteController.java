@@ -7,6 +7,7 @@ import it.unina.picus.richieste.api.RichiesteApi.Candidato;
 import it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
+import it.unina.picus.richieste.api.RitiroContattiApi;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -27,14 +28,17 @@ import java.util.UUID;
 @RequestMapping(value = "/api", produces = MediaType.APPLICATION_JSON_VALUE)
 public class CoordinamentoRichiesteController {
     private final CoordinamentoRichiesteApi coordinamento;
+    private final RitiroContattiApi ritiro;
 
     /**
      * Collega l’adattatore REST ai casi d’uso del Banco.
      *
      * @param coordinamento servizio di coordinamento e registrazione dell'esito
+     * @param ritiro ritiro dei contatti in attesa
      */
-    public CoordinamentoRichiesteController(CoordinamentoRichiesteApi coordinamento) {
+    public CoordinamentoRichiesteController(CoordinamentoRichiesteApi coordinamento, RitiroContattiApi ritiro) {
         this.coordinamento = coordinamento;
+        this.ritiro = ritiro;
     }
 
     @PostMapping("/richieste/{id}/presa-in-carico")
@@ -85,6 +89,23 @@ public class CoordinamentoRichiesteController {
     public ContattoDisponibilita consultaContatto(IdentitaAutenticata attore, @PathVariable UUID id,
             @PathVariable UUID contattoId) {
         return coordinamento.consultaContattoBanco(attore, id, contattoId);
+    }
+
+    /**
+     * Ritira il contatto ancora in attesa di risposta; la pratica resta Presa in carico.
+     *
+     * @param attore identità verificata ricavata dalla sessione
+     * @param id identificativo della richiesta
+     * @param contattoId identificativo del contatto
+     * @param corpo corpo assente o oggetto JSON vuoto
+     * @return contatto con l’esito RITIRATO
+     * @see RitiroContattiApi#ritiraContatto
+     */
+    @PostMapping("/richieste/{id}/contatti/{contattoId}/ritiro")
+    public ContattoDisponibilita ritiraContatto(IdentitaAutenticata attore, @PathVariable UUID id,
+            @PathVariable UUID contattoId, @RequestBody(required = false) CorpoJson corpo) {
+        verificaCorpoVuoto(corpo);
+        return ritiro.ritiraContatto(attore, id, contattoId);
     }
 
     @PostMapping("/contatti-disponibilita/{id}/assegnazione")

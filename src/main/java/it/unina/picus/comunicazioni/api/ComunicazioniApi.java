@@ -54,7 +54,7 @@ public final class ComunicazioniApi {
         RICHIESTA_DISPONIBILITA,
         /** Annullamento della richiesta. */
         RICHIESTA_ANNULLATA,
-        /** Avviso previsto quando il Banco ritira il contatto di disponibilità. */
+        /** Contatto di disponibilità ritirato dal Banco o chiuso dall'annullamento della richiesta. */
         CONTATTO_RITIRATO,
         /** Avviso previsto quando il destinatario risponde a un contatto ritirato. */
         RISPOSTA_TARDIVA,

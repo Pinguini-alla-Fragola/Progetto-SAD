@@ -19,7 +19,8 @@ record StatoPresaInCarico() implements StatoPratica {
 
     @Override
     public Set<AzioneRichiesta> azioniAmmesse() {
-        return Set.of(AzioneRichiesta.INTERPELLA, AzioneRichiesta.ASSEGNA, AzioneRichiesta.RIFIUTA, AzioneRichiesta.ANNULLA);
+        return Set.of(AzioneRichiesta.INTERPELLA, AzioneRichiesta.RITIRA_CONTATTO, AzioneRichiesta.ASSEGNA,
+                AzioneRichiesta.RIFIUTA, AzioneRichiesta.ANNULLA);
     }
 
     @Override
