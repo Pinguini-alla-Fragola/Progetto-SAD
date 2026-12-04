@@ -13,6 +13,8 @@ import org.springframework.web.server.ResponseStatusException;
 import com.fasterxml.jackson.annotation.Nulls;
 
 import tools.jackson.core.JacksonException;
+import tools.jackson.core.exc.InputCoercionException;
+import tools.jackson.core.exc.StreamReadException;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.MapperFeature;
 import tools.jackson.databind.ObjectMapper;
@@ -27,7 +29,8 @@ import tools.jackson.databind.type.LogicalType;
  * globali (chiavi duplicate, contenuto dopo il JSON) rifiuta campi sconosciuti, numeri con decimali al posto di
  * interi, testi al posto di numeri, booleani o enumerazioni, numeri o booleani al posto di testi ed elementi
  * {@code null} nelle liste. Un errore
- * diventa una {@link DatiJsonNonValidiException} sul campo indicato dal record, senza il messaggio del parser.
+ * diventa una {@link DatiJsonNonValidiException} sul campo indicato dal record, senza il messaggio del parser; un
+ * corpo illeggibile, per esempio con una chiave ripetuta, non indica alcun campo.
  *
  * <p>I controller ricevono il record con {@code @RequestBody} o {@code @RequestPart}; chi deve controllare
  * l'accesso prima di leggere il corpo usa {@link #leggiFacoltativo}.</p>
@@ -68,16 +71,19 @@ public final class LettoreJsonRigoroso {
      * @throws DatiJsonNonValidiException se il corpo non rispetta la forma del record
      */
     public <T> T leggi(InputStream corpo, Class<T> tipo) {
-        JsonRigoroso regole = regole(tipo);
+        verificaRegole(tipo);
         T letto;
         try {
             letto = rigoroso.readValue(corpo, tipo);
         } catch (JacksonException ex) {
+            if (illeggibile(ex)) {
+                throw DatiJsonNonValidiException.illeggibile();
+            }
             CampoJson campo = CampoJson.del(tipo, ex.getPath());
             throw new DatiJsonNonValidiException(campo.chiave(), campo.messaggio());
         }
         if (letto == null) {
-            throw new DatiJsonNonValidiException(regole.campo(), regole.messaggio());
+            throw DatiJsonNonValidiException.illeggibile();
         }
         return letto;
     }
@@ -105,8 +111,7 @@ public final class LettoreJsonRigoroso {
             }
             return leggi(corpo, tipo);
         } catch (IOException ex) {
-            JsonRigoroso regole = regole(tipo);
-            throw new DatiJsonNonValidiException(regole.campo(), regole.messaggio());
+            throw DatiJsonNonValidiException.illeggibile();
         }
     }
 
@@ -118,6 +123,15 @@ public final class LettoreJsonRigoroso {
      */
     static boolean gestisce(Class<?> tipo) {
         return tipo.isAnnotationPresent(JsonRigoroso.class);
+    }
+
+    /**
+     * Errore che non riguarda un campo: JSON malformato o troncato, chiave ripetuta, contenuto dopo il JSON, corpo
+     * vuoto o che non è un oggetto. Un numero fuori dall'intervallo del campo resta invece un errore sul campo.
+     */
+    private static boolean illeggibile(JacksonException ex) {
+        return ex.getPath().isEmpty()
+                || ex instanceof StreamReadException && !(ex instanceof InputCoercionException);
     }
 
     private static boolean dichiaratoJson(String contentType) {
@@ -132,11 +146,9 @@ public final class LettoreJsonRigoroso {
         }
     }
 
-    private static JsonRigoroso regole(Class<?> tipo) {
-        JsonRigoroso regole = tipo.getAnnotation(JsonRigoroso.class);
-        if (regole == null) {
+    private static void verificaRegole(Class<?> tipo) {
+        if (!gestisce(tipo)) {
             throw new IllegalArgumentException("Il tipo " + tipo.getName() + " non è annotato con @JsonRigoroso");
         }
-        return regole;
     }
 }

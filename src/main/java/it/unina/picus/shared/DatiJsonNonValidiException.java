@@ -21,7 +21,22 @@ public final class DatiJsonNonValidiException extends RuntimeException {
         this.campi = Map.of(campo, messaggio);
     }
 
-    /** {@return il campo da correggere con il suo messaggio} */
+    private DatiJsonNonValidiException() {
+        super(ErroriFormatoApi.FORMATO_NON_VALIDO);
+        this.campi = Map.of();
+    }
+
+    /**
+     * Crea l'errore per un corpo che non si riesce a leggere come oggetto JSON, senza un campo da indicare: come per
+     * ogni altro corpo illeggibile, la risposta ha solo il messaggio comune.
+     *
+     * @return errore senza campi
+     */
+    public static DatiJsonNonValidiException illeggibile() {
+        return new DatiJsonNonValidiException();
+    }
+
+    /** {@return il campo da correggere con il suo messaggio; vuoto se il corpo è illeggibile} */
     public Map<String, String> campi() {
         return campi;
     }
