@@ -53,7 +53,7 @@ public class CoordinamentoRichiesteController {
     public ResponseEntity<ContattoDisponibilita> interpella(IdentitaAutenticata attore, @PathVariable UUID id,
             @RequestBody InterpelloJson ingresso) {
         InterpelloJson corpo = ingresso.completo();
-        var contatto = coordinamento.interpellaErogatore(attore, id, corpo.erogatoreId(), corpo.ambito());
+        var contatto = coordinamento.interpellaErogatore(attore, id, corpo.erogatore(), corpo.ambito());
         return ResponseEntity.created(URI.create("/api/richieste/" + id + "/contatti/" + contatto.id())).body(contatto);
     }
 
