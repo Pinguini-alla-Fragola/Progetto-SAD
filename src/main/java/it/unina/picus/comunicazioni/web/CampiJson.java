@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 
 import it.unina.picus.comunicazioni.interno.applicazione.DatiComunicazioneNonValidiException;
+import it.unina.picus.comunicazioni.interno.dominio.RegolaDestinatari;
 
 /**
  * Legge i campi JSON accettando soltanto il tipo previsto per ciascuno. Senza questo controllo un booleano o un
@@ -26,21 +27,21 @@ final class CampiJson {
     }
 
     /**
-     * Una lista di testi, con al massimo {@code massimo} elementi. Oltre il limite gli elementi non vengono
-     * nemmeno esaminati.
+     * Gli account del gruppo, come testi, al massimo {@value RegolaDestinatari#MASSIMO_GRUPPO}. Oltre il limite gli
+     * elementi non vengono nemmeno esaminati.
      */
-    List<String> testi(List<Object> valori, String campo, int massimo) {
+    List<String> gruppo(List<Object> valori, String campo) {
         if (valori == null) {
             return null;
         }
-        if (valori.size() > massimo) {
-            errori.putIfAbsent(campo, "Il gruppo può avere al massimo " + massimo + " account");
+        if (valori.size() > RegolaDestinatari.MASSIMO_GRUPPO) {
+            errori.putIfAbsent(campo, RegolaDestinatari.MESSAGGIO_GRUPPO_TROPPO_GRANDE);
             return List.of();
         }
         List<String> testi = new ArrayList<>();
         for (Object valore : valori) {
             if (!(valore instanceof String testo)) {
-                errori.putIfAbsent(campo, "Il gruppo contiene un account non riconosciuto");
+                errori.putIfAbsent(campo, RegolaDestinatari.MESSAGGIO_GRUPPO_ILLEGGIBILE);
                 return List.of();
             }
             testi.add(testo);

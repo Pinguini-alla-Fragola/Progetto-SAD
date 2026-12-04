@@ -59,7 +59,7 @@ public class ComunicazioniController {
                     campi.testo(titolo, CampoComunicazione.TITOLO),
                     campi.testo(contenuto, CampoComunicazione.CONTENUTO),
                     campi.testo(destinatariTipo, CampoComunicazione.DESTINATARI_TIPO),
-                    campi.testi(gruppo, CampoComunicazione.GRUPPO, RegolaDestinatari.MASSIMO_GRUPPO),
+                    campi.gruppo(gruppo, CampoComunicazione.GRUPPO),
                     List.of(),
                     campi.testo(genere, CampoComunicazione.GENERE));
             campi.verifica();
@@ -127,8 +127,8 @@ public class ComunicazioniController {
     /**
      * Invio dal modulo della pagina, con eventuali allegati. I campi arrivano tutti insieme nella parte JSON
      * {@code dati}, con la stessa forma e gli stessi controlli dell'invio senza allegati: così anche un gruppo di
-     * 1000 account occupa una sola parte della richiesta, e le parti restano al massimo una più i file. Il numero
-     * di file si controlla prima di leggerne il contenuto. Risponde {@code 201}.
+     * {@value RegolaDestinatari#MASSIMO_GRUPPO} account occupa una sola parte della richiesta, e le parti restano al
+     * massimo una più i file. Il numero di file si controlla prima di leggerne il contenuto. Risponde {@code 201}.
      */
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ComunicazioneInviataJson> inviaConAllegati(IdentitaAutenticata attore,
@@ -159,8 +159,8 @@ public class ComunicazioniController {
                         || file.getOriginalFilename().isEmpty())))
                 .toList();
         if (scelti.size() > RegolaAllegati.MASSIMO_ALLEGATI) {
-            throw new DatiComunicazioneNonValidiException(Map.of(CampoComunicazione.ALLEGATI,
-                    "Si possono allegare al massimo " + RegolaAllegati.MASSIMO_ALLEGATI + " file"));
+            throw new DatiComunicazioneNonValidiException(
+                    Map.of(CampoComunicazione.ALLEGATI, RegolaAllegati.MESSAGGIO_TROPPI_ALLEGATI));
         }
         return scelti.stream().map(ComunicazioniController::allegato).toList();
     }

@@ -29,19 +29,20 @@ public final class RegoleValidazioneMisura {
             "codice",
             MAX_LUNGHEZZA_CODICE,
             Impaginazione.VIETATA,
-            "Indica un codice misura in testo semplice, fino a 10 caratteri");
+            "Indica un codice misura in testo semplice, fino a " + MAX_LUNGHEZZA_CODICE + " caratteri");
 
     private static final SpecificaCampo SPEC_NOME = new SpecificaCampo(
             "nome",
             MAX_LUNGHEZZA_NOME,
             Impaginazione.VIETATA,
-            "Indica il nome della misura in testo semplice, fino a 255 caratteri");
+            "Indica il nome della misura in testo semplice, fino a " + MAX_LUNGHEZZA_NOME + " caratteri");
 
     private static final SpecificaCampo SPEC_DESCRIZIONE = new SpecificaCampo(
             "descrizione",
             MAX_LUNGHEZZA_DESCRIZIONE,
             Impaginazione.AMMESSA,
-            "Indica la descrizione della misura in testo semplice, fino a 255 caratteri");
+            "Indica la descrizione della misura in testo semplice, fino a " + MAX_LUNGHEZZA_DESCRIZIONE
+                    + " caratteri");
 
     private RegoleValidazioneMisura() {
     }

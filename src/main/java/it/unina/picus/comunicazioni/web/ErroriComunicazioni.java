@@ -38,8 +38,8 @@ class ErroriComunicazioni {
     @ExceptionHandler(MultipartException.class)
     public ResponseEntity<ErroreApi> moduloTroppoGrande(MultipartException ex) {
         String messaggio = causataDa(ex, FileCountLimitExceededException.class)
-                ? "Si possono allegare al massimo " + RegolaAllegati.MASSIMO_ALLEGATI + " file"
-                : "Ogni allegato può pesare al massimo 5 MB";
+                ? RegolaAllegati.MESSAGGIO_TROPPI_ALLEGATI
+                : RegolaAllegati.MESSAGGIO_ALLEGATO_TROPPO_GRANDE;
         return ErroreApi.risposta(HttpStatus.BAD_REQUEST, CONTROLLA_CAMPI,
                 Map.of(CampoComunicazione.ALLEGATI, messaggio));
     }

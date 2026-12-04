@@ -25,6 +25,10 @@ import java.util.UUID;
 @Service
 @Transactional(readOnly = true)
 public class ServizioRicercaErogatori implements RicercaErogatoriApi {
+
+    /** Come la colonna {@code codice} di {@code catalogo_comuni}: un codice più lungo non può esistere. */
+    private static final int LUNGHEZZA_MAX_CODICE_COMUNE = 50;
+
     private final ConsultazioneCatalogoApi catalogo;
     private final OffertaTerritoriale offerta;
     private final MisuraRepository misure;
@@ -41,7 +45,7 @@ public class ServizioRicercaErogatori implements RicercaErogatoriApi {
     @Override
     public List<ErogatoreCompatibile> cercaErogatoriCompatibili(long misuraId, String comuneCodice) {
         var misura = catalogo.cercaMisura(misuraId).orElseThrow(() -> new NoSuchElementException("Misura non trovata"));
-        if (comuneCodice == null || comuneCodice.length() > 50
+        if (comuneCodice == null || comuneCodice.length() > LUNGHEZZA_MAX_CODICE_COMUNE
                 || Testo.contieneCaratteriDiControllo(comuneCodice, Impaginazione.VIETATA)) {
             throw new NoSuchElementException("Comune non trovato");
         }

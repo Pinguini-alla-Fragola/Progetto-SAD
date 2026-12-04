@@ -25,6 +25,8 @@ final class NormalizzatoreFiltro {
     static final String CAMPO_GENERE = "genere";
     static final String CAMPO_PAGINA = "pagina";
 
+    private static final int CIFRE_PAGINA_MASSIMA = String.valueOf(FiltroComunicazioni.PAGINA_MASSIMA).length();
+
     private static final Map<String, FiltroAllegati> ALLEGATI =
             Map.of("con", FiltroAllegati.CON, "senza", FiltroAllegati.SENZA);
     private static final Map<String, FiltroRicezione> RICEZIONE =
@@ -99,8 +101,9 @@ final class NormalizzatoreFiltro {
         if (numero == null) {
             return 0;
         }
-        // Al massimo 5 cifre: un numero enorme non arriva nemmeno alla conversione.
-        if (numero.length() <= 5 && numero.chars().allMatch(carattere -> carattere >= '0' && carattere <= '9')) {
+        // Non più cifre della pagina massima: un numero enorme non arriva nemmeno alla conversione.
+        if (numero.length() <= CIFRE_PAGINA_MASSIMA
+                && numero.chars().allMatch(carattere -> carattere >= '0' && carattere <= '9')) {
             int pagina = Integer.parseInt(numero);
             if (pagina <= FiltroComunicazioni.PAGINA_MASSIMA) {
                 return pagina;
