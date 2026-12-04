@@ -19,7 +19,7 @@ jobs:
     name: Costruisci gli allegati dal tag
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     permissions:
       contents: read
     env:
@@ -57,10 +57,11 @@ jobs:
           java-version: '25'
           cache: maven
 
+      # Il JAR esce da una build completa: senza test superati non c'è release.
       - name: Prepara il JAR e il PDF
         shell: bash
         run: |
-          bash ./mvnw --batch-mode --no-transfer-progress -DskipTests package
+          bash ./mvnw --batch-mode --no-transfer-progress verify
           shopt -s nullglob
           jars=(target/*.jar)
           if (( ${#jars[@]} != 1 )); then
@@ -72,6 +73,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/release-sprint"
           cp "${jars[0]}" "$RUNNER_TEMP/release-sprint/PICUS.jar"
           cp docs/Documentazione_SAD_2026.pdf "$RUNNER_TEMP/release-sprint/"
+          cd "$RUNNER_TEMP/release-sprint"
+          sha256sum PICUS.jar Documentazione_SAD_2026.pdf > SHA256SUMS
 
       - name: Conserva gli allegati per la bozza
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -103,8 +106,11 @@ jobs:
           TAG_SHA: ${{ needs.build.outputs.tag_sha }}
         run: |
           payload="$RUNNER_TEMP/release-sprint"
-          test -s "$payload/PICUS.jar"
-          test -s "$payload/Documentazione_SAD_2026.pdf"
+          files=(PICUS.jar Documentazione_SAD_2026.pdf SHA256SUMS)
+          for file in "${files[@]}"; do
+            test -s "$payload/$file"
+          done
+          (cd "$payload" && sha256sum --check --strict SHA256SUMS)
 
           tag_path="$(jq -nr --arg tag "$RELEASE_TAG" '$tag | split("/") | map(@uri) | join("/")')"
           remote_sha="$(gh api "repos/{owner}/{repo}/git/ref/tags/$tag_path" --jq '.object.sha')"
@@ -131,15 +137,16 @@ jobs:
               ;;
           esac
 
-          for file in PICUS.jar Documentazione_SAD_2026.pdf; do
+          # Allegati e checksum devono venire dalla stessa build: se ne manca anche uno solo,
+          # li sostituisce tutti insieme.
+          caricati=0
+          for file in "${files[@]}"; do
             state="$(jq -r --arg name "$file" '.[0].assets[]? | select(.name == $name) | .state' <<< "$releases")"
-            case "$state" in
-              '') gh release upload "$RELEASE_TAG" "$payload/$file" ;;
-              uploaded) ;;
-              *)
-                echo "::error::Caricamento precedente incompleto per $file."
-                exit 1
-                ;;
-            esac
+            if [[ "$state" == uploaded ]]; then
+              caricati=$((caricati + 1))
+            fi
           done
+          if (( caricati != ${#files[@]} )); then
+            gh release upload "$RELEASE_TAG" --clobber "${files[@]/#/$payload/}"
+          fi
           gh release view "$RELEASE_TAG" --json url --jq '"[Apri la bozza di release](\(.url))"' >> "$GITHUB_STEP_SUMMARY"
