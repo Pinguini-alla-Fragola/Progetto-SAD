@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.jayway.jsonpath.JsonPath;
 
+import java.util.List;
 import java.util.UUID;
 
 import org.junit.jupiter.api.AfterEach;
@@ -125,6 +126,41 @@ class RevisioneConfigurazioneMonitoraggioTest {
         banco.post(OPT + "/versioni/{id}/pubblica", "{\"anno\":2031,\"trimestre\":3}", id)
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.messaggio").value(PAGINA_DA_RICARICARE));
         banco.get(OPT + "/versioni/{id}", id).andExpect(status().isOk()).andExpect(jsonPath("$.stato").value("BOZZA"));
+    }
+
+    @Test
+    @DisplayName("Una revisione non intera rifiuta la pubblicazione con 400 e la bozza resta tale")
+    void pubblicazioneConRevisioneNonIntera() throws Exception {
+        UUID id = nuovaBozza("prova-rev-non-intera");
+
+        for (String revisione : List.of("1.5", "-0.5", "\"1\"")) {
+            banco.post(OPT + "/versioni/{id}/pubblica",
+                            "{\"anno\":2031,\"trimestre\":1,\"versioneRecord\":" + revisione + "}", id)
+                    .andExpect(status().isBadRequest()).andExpect(jsonPath("$.campi.versioneRecord").exists());
+        }
+        banco.get(OPT + "/versioni/{id}", id).andExpect(status().isOk()).andExpect(jsonPath("$.stato").value("BOZZA"));
+    }
+
+    @Test
+    @DisplayName("Una revisione non intera rifiuta la modifica della bozza con 400 e la bozza non cambia")
+    void bozzaConRevisioneNonIntera() throws Exception {
+        UUID id = nuovaBozza("prova-rev-bozza-non-intera");
+
+        for (String revisione : List.of("1.5", "0.5")) {
+            banco.put(OPT + "/bozze/{id}", """
+                    {"versioneRecord":%s,"descrizione":"Bozza modificata",
+                     "voci":[{"codice":"MINORI","descrizione":"Voce sintetica","definizione":"Regola sintetica"}]}
+                    """.formatted(revisione), id)
+                    .andExpect(status().isBadRequest()).andExpect(jsonPath("$.campi.versioneRecord").exists());
+        }
+        banco.get(OPT + "/versioni/{id}", id).andExpect(status().isOk())
+                .andExpect(jsonPath("$.descrizione").value("Bozza sintetica"));
+    }
+
+    private UUID nuovaBozza(String codice) throws Exception {
+        String risposta = banco.post(OPT + "/bozze", bozza(codice)).andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        return UUID.fromString(JsonPath.read(risposta, "$.id"));
     }
 
     private static long revisione(org.springframework.test.web.servlet.ResultActions risposta) throws Exception {
