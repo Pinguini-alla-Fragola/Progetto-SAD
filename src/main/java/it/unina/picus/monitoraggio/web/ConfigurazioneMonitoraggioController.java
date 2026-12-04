@@ -58,11 +58,15 @@ class ConfigurazioneMonitoraggioController {
                 Map.of("correzioniAbilitate", "Campo booleano obbligatorio."));
         }
         return CorrezioniJson.da(configurazione.aggiornaConfigurazioneCorrezioni(attore, abilitate,
-            scadenza(corpo.get("scadenzaCorrezioni")), revisione(corpo.get("versioneRecord"))));
+            scadenza(corpo.get("scadenzaCorrezioni")),
+            revisione(corpo.get("versioneRecord"), "Revisione delle regole non valida.")));
     }
 
-    /** Legge la revisione delle regole: assente, e allora la rifiuta il caso d'uso, oppure un intero. */
-    private static Long revisione(Object valore) {
+    /**
+     * Legge la revisione così come è arrivata nel JSON: assente, e allora la rifiuta il caso d'uso, oppure un intero.
+     * Un numero con decimali o una stringa danno 400 invece di essere convertiti in un'altra revisione.
+     */
+    private static Long revisione(Object valore, String messaggio) {
         if (valore == null) {
             return null;
         }
@@ -70,7 +74,7 @@ class ConfigurazioneMonitoraggioController {
             return ((Number) valore).longValue();
         }
         throw new DatiConteggiNonValidiException(
-            "Revisione delle regole non valida.",
+            messaggio,
             Map.of("versioneRecord", "Indica una revisione non negativa."));
     }
 
@@ -130,7 +134,8 @@ class ConfigurazioneMonitoraggioController {
         @RequestBody AggiornaBozzaJson corpo,
         IdentitaAutenticata attore) {
         TracciatoMonitoraggio t = TracciatoMonitoraggio.daCodice(tracciato);
-        return VersioneJson.da(configurazione.aggiornaBozza(attore, t, versioneId, corpo.versioneRecord(),
+        Long versioneAttesa = revisione(corpo.versioneRecord(), "Revisione della bozza non valida.");
+        return VersioneJson.da(configurazione.aggiornaBozza(attore, t, versioneId, versioneAttesa,
             corpo.descrizione(), VoceBozzaJson.richieste(corpo.voci())));
     }
 
@@ -147,8 +152,9 @@ class ConfigurazioneMonitoraggioController {
                 Map.of("trimestre", "Anno e trimestre sono obbligatori per la pubblicazione."));
         }
         Trimestre trimestre = PeriodoRendicontazione.leggi(corpo.anno(), corpo.trimestre());
+        Long versioneAttesa = revisione(corpo.versioneRecord(), "Revisione della versione non valida.");
         return VersioneJson.da(
-                configurazione.pubblicaVersione(attore, t, versioneId, trimestre, corpo.versioneRecord()));
+                configurazione.pubblicaVersione(attore, t, versioneId, trimestre, versioneAttesa));
     }
 
     record VoceBozzaJson(String codice, String descrizione, String definizione, Integer ordine) {
@@ -164,9 +170,11 @@ class ConfigurazioneMonitoraggioController {
 
     record BozzaJson(String codiceVersione, String descrizione, List<VoceBozzaJson> voci) {}
 
-    record AggiornaBozzaJson(Long versioneRecord, String descrizione, List<VoceBozzaJson> voci) {}
+    /** La revisione resta il valore JSON ricevuto: un {@code Long} accetterebbe 1.5 troncandolo a 1. */
+    record AggiornaBozzaJson(Object versioneRecord, String descrizione, List<VoceBozzaJson> voci) {}
 
-    record PubblicaVersioneJson(Integer anno, Integer trimestre, Long versioneRecord) {}
+    /** La revisione resta il valore JSON ricevuto: un {@code Long} accetterebbe 1.5 troncandolo a 1. */
+    record PubblicaVersioneJson(Integer anno, Integer trimestre, Object versioneRecord) {}
 
     /** Stato delle correzioni dei conteggi OPT, con la revisione da rimandare al salvataggio. */
     record CorrezioniJson(boolean correzioniAbilitate, Instant scadenzaCorrezioni, long versioneRecord) {
