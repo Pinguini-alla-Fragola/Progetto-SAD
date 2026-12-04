@@ -10,8 +10,8 @@ on:
       - 'mvnw'
       - '.mvn/**'
       - 'pom.xml'
-      - 'src/main/resources/application*.yml'
-      - 'src/main/resources/db/**'
+      # Codice, template e configurazione: il profilo demo con PostgreSQL e Flyway gira solo qui.
+      - 'src/main/**'
       - '.github/workflows/docker-smoke.yml'
   push:
     branches: [main, develop]
@@ -48,8 +48,23 @@ jobs:
             echo "$key=$value" >> "$GITHUB_ENV"
           done
 
-      - name: Costruisci e avvia PICUS
-        run: docker compose --profile mailpit up --build --wait --wait-timeout 90
+      - name: Configura Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      # Il tag coincide con l'immagine che Compose assegna al servizio nel progetto picus-smoke.
+      - name: Costruisci l'immagine con la cache di GitHub Actions
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        env:
+          DOCKER_BUILD_RECORD_UPLOAD: false
+        with:
+          context: .
+          load: true
+          tags: picus-smoke-picus-webapp:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Avvia PICUS
+        run: docker compose --profile mailpit up --no-build --wait --wait-timeout 90
 
       - name: Verifica la pagina di accesso
         shell: bash
