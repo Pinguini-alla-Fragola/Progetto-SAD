@@ -6,6 +6,7 @@ import it.unina.picus.comunicazioni.api.AvvisiOperativiApi;
 import it.unina.picus.comunicazioni.api.DestinatariAvvisi;
 import it.unina.picus.shared.ControlloAccesso;
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.AvvisoOperativo;
+import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoAvviso;
 import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
 import jakarta.persistence.EntityManager;
 import org.springframework.stereotype.Repository;
@@ -33,6 +34,18 @@ public class AvvisiOperativiJpa implements AvvisiOperativiApi, AvvisiAnnullament
     @Override
     @Transactional
     public void avvisaDisponibilita(UUID richiestaId, UUID contattoId, UUID destinatarioId) {
+        avvisaContatto(TipoAvviso.RICHIESTA_DISPONIBILITA, richiestaId, contattoId, destinatarioId);
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void avvisaRitiro(UUID richiestaId, UUID contattoId, UUID destinatarioId) {
+        avvisaContatto(TipoAvviso.CONTATTO_RITIRATO, richiestaId, contattoId, destinatarioId);
+    }
+
+    /** Un solo avviso per contatto e tipo, consegnato al solo destinatario del contatto. */
+    private void avvisaContatto(TipoAvviso tipo, UUID richiestaId, UUID contattoId, UUID destinatarioId) {
         if (richiestaId == null || contattoId == null || destinatarioId == null) {
             throw new IllegalArgumentException("Riferimenti dell'avviso obbligatori");
         }
@@ -42,11 +55,11 @@ public class AvvisiOperativiJpa implements AvvisiOperativiApi, AvvisiAnnullament
         entityManager.createNativeQuery("""
                 insert into comunicazioni_avvisi_operativi
                     (id, richiesta_id, contatto_id, destinatario_id, tipo, registrato_il)
-                values (:id, :richiesta, :contatto, :destinatario, 'RICHIESTA_DISPONIBILITA', :istante)
+                values (:id, :richiesta, :contatto, :destinatario, :tipo, :istante)
                 on conflict (contatto_id, tipo) do nothing
                 """).setParameter("id", UUID.randomUUID()).setParameter("richiesta", richiestaId)
                 .setParameter("contatto", contattoId).setParameter("destinatario", destinatarioId)
-                .setParameter("istante", clock.instant()).executeUpdate();
+                .setParameter("tipo", tipo.name()).setParameter("istante", clock.instant()).executeUpdate();
     }
 
     /** {@inheritDoc} */

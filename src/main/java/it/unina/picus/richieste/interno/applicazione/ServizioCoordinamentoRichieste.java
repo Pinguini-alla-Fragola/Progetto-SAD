@@ -33,7 +33,9 @@ import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /** Service Layer: i comandi condividono il lock della pratica con le risposte degli erogatori. */
 @Service
@@ -92,7 +94,8 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
         RegoleAccessoRichiesta.verificaBanco(attore);
         var richiesta = richieste.cercaPerId(richiestaId).orElseThrow(RisorsaRichiesteNonTrovataException::new);
         richiesta.verificaPresaInCarico();
-        return OrdinamentoErogatori.ordina(compatibili(richiesta), richieste.carichiConfermati(clock.instant()));
+        return OrdinamentoErogatori.ordina(compatibili(richiesta, contatti.storico(richiestaId)),
+                richieste.carichiConfermati(clock.instant()));
     }
 
     @Override
@@ -106,12 +109,14 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
         var richiesta = blocca(richiestaId);
         richiesta.verificaPresaInCarico();
         verificaAssenzaContattiInAttesa(richiestaId);
-        var opzioni = compatibili(richiesta);
+        var storico = contatti.storico(richiestaId);
+        verificaNonRitirato(storico, erogatoreId);
+        var opzioni = compatibili(richiesta, storico);
         if (opzioni.stream().noneMatch(o -> o.accountId().equals(erogatoreId) && o.ambito() == ambito)) {
             throw new DatiRichiestaNonValidiException(Map.of("contatto", "Erogatore non compatibile con la richiesta"));
         }
         if (ambito == AmbitoErogazione.CENTRO_PICUS_A_DISTANZA) {
-            verificaEsaurimentoLocale(richiestaId, opzioni);
+            verificaEsaurimentoLocale(storico, opzioni);
         }
         String nomeMisura = proiezioni.sintesi(richiesta).nomeMisura();
         var contatto = contatti.registra(richiestaId, erogatoreId, ambito, nomeMisura, clock.instant());
@@ -131,10 +136,12 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
         if (contatto.esito() != EsitoContatto.DISPONIBILE) {
             throw new ConflittoRichiestaException("Il contatto non attesta disponibilità");
         }
-        var ultimo = ultimiContatti(richiestaId).get(new Opzione(contatto.erogatoreId(), contatto.ambito()));
+        var storico = contatti.storico(richiestaId);
+        var ultimo = ultimiContatti(storico).get(new Opzione(contatto.erogatoreId(), contatto.ambito()));
         if (ultimo == null || !ultimo.id().equals(contattoId)) {
             throw new ConflittoRichiestaException("La risposta è stata superata da un contatto successivo");
         }
+        verificaNonRitirato(storico, contatto.erogatoreId());
         verificaAssenzaContattiInAttesa(richiestaId);
         if (contatto.erogatoreId().equals(richiesta.titolareId())) {
             throw new ConflittoRichiestaException("La OPT titolare non può erogare la propria richiesta");
@@ -207,12 +214,17 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
         var richiesta = blocca(richiestaId);
         var rifiutata = richiesta.rifiuta();
         verificaAssenzaContattiInAttesa(richiestaId);
-        if (richiesta.statoPratica().rifiutoRichiedeOpzioniEsaurite()
-                && haOpzioniNonDeclinate(richiestaId, compatibili(richiesta))) {
-            throw new ConflittoRichiestaException("Restano opzioni compatibili da valutare");
+        if (richiesta.statoPratica().rifiutoRichiedeOpzioniEsaurite()) {
+            verificaOpzioniEsaurite(richiesta, contatti.storico(richiestaId));
         }
         salva(attore, richiesta.stato(), rifiutata);
         return proiezioni.sintesi(rifiutata);
+    }
+
+    private void verificaOpzioniEsaurite(RichiestaDiMisura richiesta, List<ContattoDisponibilita> storico) {
+        if (haOpzioniNonDeclinate(storico, compatibili(richiesta, storico))) {
+            throw new ConflittoRichiestaException("Restano opzioni compatibili da valutare");
+        }
     }
 
     /**
@@ -229,34 +241,50 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
         return origine.avvenutaIl();
     }
 
-    /** Erogatori compatibili con misura e comune della pratica, esclusa la OPT che l'ha inviata. */
-    private List<ErogatoreCompatibile> compatibili(RichiestaDiMisura richiesta) {
+    /**
+     * Erogatori compatibili con misura e comune della pratica, esclusi la OPT che l'ha inviata e gli
+     * erogatori a cui il Banco ha ritirato un contatto della stessa pratica.
+     */
+    private List<ErogatoreCompatibile> compatibili(RichiestaDiMisura richiesta, List<ContattoDisponibilita> storico) {
+        var ritirati = ritirati(storico);
         return catalogo.cercaErogatoriCompatibili(richiesta.misuraId(), richiesta.comuneCodice()).stream()
                 .filter(opzione -> !opzione.accountId().equals(richiesta.titolareId()))
+                .filter(opzione -> !ritirati.contains(opzione.accountId()))
                 .toList();
     }
 
-    private void verificaEsaurimentoLocale(UUID richiestaId, List<ErogatoreCompatibile> opzioni) {
+    private static Set<UUID> ritirati(List<ContattoDisponibilita> storico) {
+        return storico.stream().filter(c -> c.esito() == EsitoContatto.RITIRATO)
+                .map(ContattoDisponibilita::erogatoreId).collect(Collectors.toSet());
+    }
+
+    private static void verificaNonRitirato(List<ContattoDisponibilita> storico, UUID erogatoreId) {
+        if (ritirati(storico).contains(erogatoreId)) {
+            throw new ConflittoRichiestaException("Il Banco ha ritirato un contatto con questo erogatore");
+        }
+    }
+
+    private void verificaEsaurimentoLocale(List<ContattoDisponibilita> storico, List<ErogatoreCompatibile> opzioni) {
         var locali = opzioni.stream().filter(o -> o.ambito() != AmbitoErogazione.CENTRO_PICUS_A_DISTANZA).toList();
-        if (haOpzioniNonDeclinate(richiestaId, locali)) {
+        if (haOpzioniNonDeclinate(storico, locali)) {
             throw new ConflittoRichiestaException("Valutare prima la disponibilità degli erogatori locali");
         }
     }
 
-    private boolean haOpzioniNonDeclinate(UUID richiestaId, List<ErogatoreCompatibile> opzioni) {
+    private boolean haOpzioniNonDeclinate(List<ContattoDisponibilita> storico, List<ErogatoreCompatibile> opzioni) {
         if (opzioni.isEmpty()) {
             return false;
         }
-        var ultimi = ultimiContatti(richiestaId);
+        var ultimi = ultimiContatti(storico);
         return opzioni.stream().anyMatch(opzione -> {
             var ultimo = ultimi.get(new Opzione(opzione.accountId(), opzione.ambito()));
             return ultimo == null || ultimo.esito() != EsitoContatto.NON_DISPONIBILE;
         });
     }
 
-    private Map<Opzione, ContattoDisponibilita> ultimiContatti(UUID richiestaId) {
+    private static Map<Opzione, ContattoDisponibilita> ultimiContatti(List<ContattoDisponibilita> storico) {
         Map<Opzione, ContattoDisponibilita> ultimi = new HashMap<>();
-        contatti.storico(richiestaId).forEach(c -> ultimi.put(new Opzione(c.erogatoreId(), c.ambito()), c));
+        storico.forEach(c -> ultimi.put(new Opzione(c.erogatoreId(), c.ambito()), c));
         return ultimi;
     }
 

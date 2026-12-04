@@ -217,11 +217,6 @@
     <p class="form-text">Inserisci data e ora qui sotto.</p>
 </section>
 
-<div th:fragment="ritiroRichiesta" class="funzione-azioni anteprima" data-funzione-inattiva>
-    <button type="button" class="btn btn-secondary btn-sm" disabled>Ritira contatto</button>
-    <span class="badge-anteprima">In arrivo</span>
-</div>
-
 <section th:fragment="proposteAppuntamento(banco)" class="funzione-panel anteprima" data-funzione-inattiva>
     <h3>Proposte di appuntamento <span class="badge-anteprima">In arrivo</span></h3>
     <div th:if="${banco}" class="funzione-griglia">
