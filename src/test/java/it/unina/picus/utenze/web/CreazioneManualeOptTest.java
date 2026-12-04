@@ -14,7 +14,6 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
@@ -153,10 +152,9 @@ class CreazioneManualeOptTest {
             Instant scadenza = ((Timestamp) token.get("scadenza")).toInstant();
             assertThat(Duration.between(creato, scadenza)).isEqualTo(VALIDITA_LINK);
 
-            mvc.perform(get("/attiva").param("token", link))
+            verificaLink(link)
                     .andExpect(status().isOk())
-                    .andExpect(model().attribute("valido", true))
-                    .andExpect(model().attribute("endpoint", "/api/auth/attiva/conferma"));
+                    .andExpect(jsonPath("$.valido").value(true));
         }
 
         @Test
@@ -507,8 +505,9 @@ class CreazioneManualeOptTest {
             attiva(link, ALTRA_PASSWORD)
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.messaggio").value("L'account non è più attivabile."));
-            mvc.perform(get("/attiva").param("token", link))
-                    .andExpect(model().attribute("valido", false));
+            verificaLink(link)
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.valido").value(false));
 
             assertThat(passwordHash(opt)).isEqualTo(hashDopoAttivazione);
             assertThat(accedi("da-attivare@picus.test", ALTRA_PASSWORD).getResponse().getStatus()).isEqualTo(401);
@@ -636,6 +635,12 @@ class CreazioneManualeOptTest {
 
     private ResultActions creaComeBanco(Map<String, Object> modulo) throws Exception {
         return mvc.perform(conCorpo(post("/api/opt"), modulo).session(banco).with(csrf()));
+    }
+
+    private ResultActions verificaLink(String token) throws Exception {
+        Map<String, Object> corpo = new LinkedHashMap<>();
+        corpo.put("token", token);
+        return mvc.perform(conCorpo(post("/api/auth/attiva/verifica"), corpo).with(csrf()));
     }
 
     private ResultActions attiva(String token, String password) throws Exception {
