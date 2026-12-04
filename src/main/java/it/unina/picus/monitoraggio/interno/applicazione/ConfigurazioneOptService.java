@@ -6,7 +6,7 @@ import it.unina.picus.monitoraggio.interno.dominio.ArchivioVersioniCategorie;
 import it.unina.picus.monitoraggio.interno.dominio.BozzaCategorie;
 import it.unina.picus.monitoraggio.interno.dominio.BozzaCategorie.VoceRichiesta;
 import it.unina.picus.monitoraggio.interno.dominio.PeriodoRendicontazione;
-import it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoConteggi;
+import it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoMonitoraggio;
 import it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio;
 import it.unina.picus.monitoraggio.interno.dominio.VersioneCategorie;
 import it.unina.picus.monitoraggio.interno.dominio.VoceCategoriaVersione;
@@ -55,7 +55,7 @@ public class ConfigurazioneOptService {
 
     @Transactional(readOnly = true)
     public StatoCorrezioniOpt leggiConfigurazioneCorrezioni(IdentitaAutenticata attore) {
-        RegoleAccessoConteggi.verificaBanco(attore);
+        RegoleAccessoMonitoraggio.verificaGestioneConfigurazione(attore);
         ConfigurazioneMonitoraggioJpa config = configRepo.findById((short) 1).orElse(null);
         if (config == null) {
             return new StatoCorrezioniOpt(false, null);
@@ -68,7 +68,7 @@ public class ConfigurazioneOptService {
         IdentitaAutenticata attore,
         boolean correzioniAbilitate,
         Instant scadenzaCorrezioni) {
-        RegoleAccessoConteggi.verificaBanco(attore);
+        RegoleAccessoMonitoraggio.verificaGestioneConfigurazione(attore);
         ConfigurazioneMonitoraggioJpa config = configRepo.findById((short) 1)
             .orElseGet(() -> new ConfigurazioneMonitoraggioJpa((short) 1, false, null));
         config.aggiornaCorrezioni(correzioniAbilitate, scadenzaCorrezioni);
@@ -79,21 +79,21 @@ public class ConfigurazioneOptService {
     /** {@return configurazioni dei trimestri e periodi già rendicontati per il tracciato richiesto} */
     @Transactional(readOnly = true)
     public PianoCategorie leggiPianoCategorie(IdentitaAutenticata attore, TracciatoMonitoraggio tracciato) {
-        RegoleAccessoConteggi.verificaBanco(attore);
+        RegoleAccessoMonitoraggio.verificaGestioneConfigurazione(attore);
         return new PianoCategorie(archivioVersioni.elencaAssegnazioni(tracciato),
                 archivioVersioni.elencaPeriodiRendicontati(tracciato));
     }
 
     @Transactional(readOnly = true)
     public List<VersioneCategorie> elencaVersioni(IdentitaAutenticata attore, TracciatoMonitoraggio tracciato) {
-        RegoleAccessoConteggi.verificaBanco(attore);
+        RegoleAccessoMonitoraggio.verificaGestioneConfigurazione(attore);
         return archivioVersioni.elencaVersioni(tracciato);
     }
 
     @Transactional(readOnly = true)
     public VersioneCategorie trovaVersione(IdentitaAutenticata attore, TracciatoMonitoraggio tracciato,
             UUID versioneId) {
-        RegoleAccessoConteggi.verificaBanco(attore);
+        RegoleAccessoMonitoraggio.verificaGestioneConfigurazione(attore);
         return archivioVersioni.trovaVersione(tracciato, versioneId)
                 .orElseThrow(() -> new NoSuchElementException("Versione categorie non trovata per il tracciato."));
     }
@@ -105,7 +105,7 @@ public class ConfigurazioneOptService {
         String codiceVersione,
         String descrizione,
         List<VoceRichiesta> richieste) {
-        RegoleAccessoConteggi.verificaBanco(attore);
+        RegoleAccessoMonitoraggio.verificaGestioneConfigurazione(attore);
         List<VoceCategoriaVersione> voci = BozzaCategorie.voci(richieste);
         String codice = BozzaCategorie.codiceVersione(codiceVersione);
         BozzaCategorie.verificaNuovaVersione(codice, descrizione, voci);
@@ -120,7 +120,7 @@ public class ConfigurazioneOptService {
         Long versioneAttesa,
         String descrizione,
         List<VoceRichiesta> richieste) {
-        RegoleAccessoConteggi.verificaBanco(attore);
+        RegoleAccessoMonitoraggio.verificaGestioneConfigurazione(attore);
         List<VoceCategoriaVersione> voci = BozzaCategorie.voci(richieste);
         if (versioneId == null) {
             throw new DatiConteggiNonValidiException("Identificativo versione obbligatorio.", Map.of("versioneId", "Obbligatorio."));
@@ -140,7 +140,7 @@ public class ConfigurazioneOptService {
         UUID versioneId,
         Trimestre trimestre,
         Long versioneAttesa) {
-        RegoleAccessoConteggi.verificaBanco(attore);
+        RegoleAccessoMonitoraggio.verificaGestioneConfigurazione(attore);
         if (versioneId == null) {
             throw new DatiConteggiNonValidiException("Identificativo versione obbligatorio.", Map.of("versioneId", "Obbligatorio."));
         }

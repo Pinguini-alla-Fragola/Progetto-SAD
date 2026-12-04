@@ -9,7 +9,6 @@ import it.unina.picus.monitoraggio.interno.applicazione.ServizioSchedeOperatore.
 import it.unina.picus.monitoraggio.interno.dominio.ConfigurazioneTrimestreAssenteException;
 import it.unina.picus.monitoraggio.interno.dominio.DatiSchedaNonValidiException;
 import it.unina.picus.monitoraggio.interno.dominio.PeriodoRendicontazione;
-import it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoScheda;
 import it.unina.picus.monitoraggio.interno.dominio.SchedaGiaInviataException;
 import it.unina.picus.monitoraggio.interno.dominio.TracciatoSchedaOperatore;
 import it.unina.picus.monitoraggio.interno.dominio.TracciatoSchedaOperatore.Campo;
@@ -56,7 +55,6 @@ class SchedeOperatoreController {
     @GetMapping("/modulo")
     Modulo modulo(IdentitaAutenticata attore, @RequestParam(required = false) Integer anno,
                   @RequestParam(required = false) Integer trimestre) {
-        RegoleAccessoScheda.verificaOperatore(attore);
         Trimestre scelto = periodo(anno, trimestre);
         ConfigurazioneModulo configurazione = schede.moduloPer(attore, scelto);
         return new Modulo(scelto, TracciatoSchedaOperatore.CODICE,
@@ -68,7 +66,6 @@ class SchedeOperatoreController {
     ResponseEntity<Ricevuta> invia(IdentitaAutenticata attore, @RequestParam(required = false) Integer anno,
                                    @RequestParam(required = false) Integer trimestre, InputStream corpo)
             throws IOException {
-        RegoleAccessoScheda.verificaOperatore(attore);
         Trimestre periodo = periodo(anno, trimestre);
         UUID id = schede.inviaSchedaOperatore(attore, periodo, lettore.leggi(corpo));
         return ResponseEntity.created(URI.create(PERCORSO + "/" + id)).body(new Ricevuta(id, periodo));
