@@ -180,7 +180,9 @@ class ServizioCoordinamentoRichiesteTest {
             assertThat(candidati.getFirst().caricoAppuntamenti()).isEqualTo(4);
             verify(richieste, never()).cercaPerAggiornamento(any());
             verify(richieste, never()).aggiorna(any(), any(), any());
-            verifyNoInteractions(contatti, avvisi);
+            verify(contatti).storico(richiestaId);
+            verifyNoMoreInteractions(contatti);
+            verifyNoInteractions(avvisi);
         }
 
         @Test
