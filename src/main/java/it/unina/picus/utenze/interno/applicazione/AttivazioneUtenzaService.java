@@ -10,7 +10,6 @@ import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Profile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -39,7 +38,6 @@ public class AttivazioneUtenzaService {
     private final AccountRepository accounts;
     private final TokenAttivazioneRepository tokens;
     private final PasswordEncoder passwordEncoder;
-    private final ApplicationEventPublisher eventPublisher;
     private final Duration durataValidita;
     private final Clock clock;
 
@@ -48,22 +46,19 @@ public class AttivazioneUtenzaService {
             AccountRepository accounts,
             TokenAttivazioneRepository tokens,
             PasswordEncoder passwordEncoder,
-            ApplicationEventPublisher eventPublisher,
             @Value("${picus.utenze.attivazione.validita:PT72H}") Duration durataValidita) {
-        this(accounts, tokens, passwordEncoder, eventPublisher, durataValidita, Clock.systemUTC());
+        this(accounts, tokens, passwordEncoder, durataValidita, Clock.systemUTC());
     }
 
     AttivazioneUtenzaService(
             AccountRepository accounts,
             TokenAttivazioneRepository tokens,
             PasswordEncoder passwordEncoder,
-            ApplicationEventPublisher eventPublisher,
             Duration durataValidita,
             Clock clock) {
         this.accounts = Objects.requireNonNull(accounts);
         this.tokens = Objects.requireNonNull(tokens);
         this.passwordEncoder = Objects.requireNonNull(passwordEncoder);
-        this.eventPublisher = Objects.requireNonNull(eventPublisher);
         this.durataValidita = Objects.requireNonNull(durataValidita);
         this.clock = Objects.requireNonNull(clock);
     }
@@ -83,13 +78,6 @@ public class AttivazioneUtenzaService {
      * @param dati dati per la consegna
      */
     public record LinkPreparato(UUID accountId, DatiInvioAttivazione dati) {}
-
-    public record LinkAttivazioneDaInviareEvent(String emailDestinatario, String nomeDestinatario, String tokenInChiaro) {
-        @Override
-        public String toString() {
-            return "LinkAttivazioneDaInviareEvent[emailDestinatario=" + emailDestinatario + ", token=***]";
-        }
-    }
 
     /**
      * Genera un nuovo token monouso per un account in attesa di attivazione,
@@ -190,15 +178,6 @@ public class AttivazioneUtenzaService {
     public DatiInvioAttivazione preparaReinvio(UUID accountId, RuoloUtente ruoloAtteso) {
         AccountJpa account = bloccaAccountPerReinvio(accountId, ruoloAtteso);
         return creaToken(account, Instant.now(clock), false);
-    }
-
-    /**
-     * Mantiene la compatibilità per i chiamanti interni che usano l'evento AFTER_COMMIT.
-     */
-    public void generaEInviaAttivazione(AccountJpa account) {
-        DatiInvioAttivazione dati = preparaTokenAttivazione(account);
-        eventPublisher.publishEvent(
-                new LinkAttivazioneDaInviareEvent(dati.emailDestinatario(), dati.nomeDestinatario(), dati.tokenInChiaro()));
     }
 
     /**
