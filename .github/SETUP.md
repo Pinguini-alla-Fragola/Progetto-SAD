@@ -36,8 +36,9 @@ Dopo la pubblicazione umana dei file nel branch di destinazione:
    bypass di amministratori, app o ruoli non aggirino la review richiesta.
 7. Dopo la prima esecuzione dei workflow, selezionare come controlli richiesti
    quelli che partono su ogni PR: **Markdown e link locali**, **Build e test
-   Java**, **Test JavaScript**, **Vulnerabilità delle dipendenze introdotte** e
-   le analisi **CodeQL**, verificando i nomi effettivamente mostrati da GitHub.
+   Java**, **Test JavaScript**, **Vulnerabilità delle dipendenze introdotte**,
+   **Vulnerabilità nel grafo Maven risolto** e le analisi **CodeQL**,
+   verificando i nomi effettivamente mostrati da GitHub.
    Non rendere obbligatori i workflow filtrati per percorso (Controllo Javadoc,
    Avvio Docker, Verifica diagrammi): sulle PR che non li avviano il controllo
    resterebbe in attesa.
@@ -142,10 +143,18 @@ aggiornamenti e i commit restano umani. Abilitare **Dependabot alerts**, ma
 lasciare disattivate le PR automatiche di **Dependabot security updates** se si
 mantiene questa policy.
 
-[Revisione dipendenze](workflows/dependency-review.yml) confronta il dependency
+[Revisione dipendenze](workflows/dependency-review.yml) ha due controlli. Il
+primo, **Vulnerabilità delle dipendenze introdotte**, confronta il dependency
 graph della PR con quello della base e fallisce se la PR introduce dipendenze
 con vulnerabilità note di gravità `moderate` o superiore. Richiede il
-dependency graph attivo nelle impostazioni della repository.
+dependency graph attivo nelle impostazioni della repository. Per Maven quel
+grafo contiene solo le dipendenze dirette del `pom.xml`, quasi sempre senza
+versione, quindi non vede un cambio di parent, BOM o dipendenza transitiva. Il
+secondo, **Vulnerabilità nel grafo Maven risolto**, usa OSV-Scanner per
+risolvere il grafo Maven completo della base e della PR leggendo il `pom.xml`
+come dato, senza eseguire Maven né codice della PR, e fallisce per ogni
+vulnerabilità nota presente solo nella PR, di qualunque gravità. Le dipendenze
+di test restano fuori da questo controllo.
 
 Riferimenti: [sicurezza delle Action](https://docs.github.com/en/actions/reference/security/secure-use)
 e [opzioni Dependabot](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference).

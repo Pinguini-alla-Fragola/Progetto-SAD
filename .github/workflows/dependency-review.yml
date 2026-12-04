@@ -26,3 +26,69 @@ jobs:
         uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
         with:
           fail-on-severity: moderate
+
+  # Per Maven il dependency graph di GitHub vede solo le dipendenze dirette del pom, quasi sempre
+  # senza versione: un cambio di parent o BOM gli sfugge. OSV-Scanner risolve parent, BOM e
+  # dipendenze transitive leggendo il pom come dato, senza eseguire Maven né codice della PR.
+  # Le dipendenze di test restano fuori dalla risoluzione.
+  maven:
+    name: Vulnerabilità nel grafo Maven risolto
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      # Base e PR finiscono nella stessa cartella, così i due risultati si confrontano per pacchetto.
+      - name: Checkout della base
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: sorgenti
+          persist-credentials: false
+
+      - name: Analizza il grafo Maven della base
+        continue-on-error: true
+        uses: google/osv-scanner-action/osv-scanner-action@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
+        with:
+          scan-args: |-
+            --format=json
+            --output=osv-base.json
+            --lockfile=sorgenti/pom.xml
+
+      - name: Checkout della PR
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: sorgenti
+          persist-credentials: false
+
+      - name: Analizza il grafo Maven della PR
+        continue-on-error: true
+        uses: google/osv-scanner-action/osv-scanner-action@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
+        with:
+          scan-args: |-
+            --format=json
+            --output=osv-pr.json
+            --lockfile=sorgenti/pom.xml
+
+      # osv-scanner esce con errore sia quando trova vulnerabilità sia quando l'analisi non riesce.
+      # Senza file dei risultati il confronto direbbe "nessuna novità": in quel caso il job fallisce.
+      - name: Controlla che entrambe le analisi siano complete
+        shell: bash
+        run: |
+          for file in osv-base.json osv-pr.json; do
+            if [[ ! -s "$file" ]]; then
+              echo "::error::Analisi OSV-Scanner non completata: manca $file. Consulta i log delle analisi."
+              exit 1
+            fi
+          done
+
+      # Fallisce per ogni vulnerabilità nota presente nel grafo della PR e assente in quello della base.
+      - name: Segnala le vulnerabilità introdotte dalla PR
+        uses: google/osv-scanner-action/osv-reporter-action@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
+        with:
+          scan-args: |-
+            --old=osv-base.json
+            --new=osv-pr.json
+            --output-files=table:#stdout
+            --output-files=gh-annotations:#stderr
+            --fail-on-vuln=true
