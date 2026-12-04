@@ -54,3 +54,46 @@ concordati e verificare l'aggiornamento su una copia prima di riprenderlo.
 L'aggiornamento a V37 segna come ritirati i contatti rimasti in attesa su
 pratiche già uscite dalla ricerca (annullate o rifiutate). Non invia avvisi
 agli erogatori e non tocca i contatti delle pratiche Prese in carico.
+
+## Email degli account (V43)
+
+Da V43 l'email identifica l'account senza distinguere maiuscole e minuscole.
+La migrazione scrive gli indirizzi in minuscolo e crea l'indice unico su
+`lower(email)`. Se due account hanno lo stesso indirizzo scritto in modo
+diverso, per esempio `Mario@x.it` e `mario@x.it`, la migrazione si ferma prima
+di modificare qualsiasi riga. Il messaggio indica quanti indirizzi sono
+coinvolti, non quali. Con lo schema precedente nessuno dei due account riesce
+ad accedere, perché il login trova due account per lo stesso indirizzo.
+
+Prima dell'upgrade eseguire il controllo in sola lettura
+[preflight-utenze.sql](../scripts/db/preflight-utenze.sql), utilizzabile da V1
+a V42, prima su una copia del database e poi con le scritture applicative
+sospese. Lo script non usa metacomandi di `psql` e funziona con qualsiasi
+client SQL:
+
+```powershell
+Get-Content -Raw scripts/db/preflight-utenze.sql | docker compose exec -T picus-db psql -U picus -d picus -v ON_ERROR_STOP=1
+```
+
+Il primo report elenca gli account in conflitto con identificativo, email,
+nome, ruolo e stato. Il secondo conta, per ogni account, le righe delle altre
+tabelle che lo richiamano: pratiche, contatti, comunicazioni, storico e profili.
+Entrambi devono restituire zero righe prima di ripetere l'upgrade.
+
+Per ogni indirizzo il responsabile dei dati e il Banco decidono, sentite le
+persone interessate, quale account tiene l'indirizzo. Non eliminare né unire
+account e non spostare righe da un account all'altro: ogni account conserva il
+proprio identificativo, il ruolo, lo stato e tutto ciò che lo richiama.
+All'altro account si assegna un indirizzo diverso, concordato con il suo
+titolare, con una modifica puntuale e tracciata, provata prima sulla copia:
+
+```sql
+update utenze_account set email = '<nuovo indirizzo>' where id = '<account_id>';
+```
+
+Se un account non serve più, il Banco lo revoca dall'applicazione dopo
+l'aggiornamento: la revoca conserva i riferimenti. Se per un account non si
+riesce a concordare un altro indirizzo, rinviare l'upgrade e coinvolgere il PO.
+Ripetere il controllo finché non restituisce zero righe, poi aggiornare la
+copia e infine il database condiviso. Non modificare V43 e non usare
+`flyway repair` per aggirare il controllo.
