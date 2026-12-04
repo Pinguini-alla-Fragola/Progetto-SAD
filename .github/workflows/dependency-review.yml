@@ -59,7 +59,8 @@ jobs:
         shell: bash
         run: |
           mkdir -p osv analisi
-          bash ./mvnw --batch-mode --no-transfer-progress "$CYCLONEDX"             -DoutputFormat=json -DoutputName=bom -DincludeTestScope=false
+          bash ./mvnw --batch-mode --no-transfer-progress "$CYCLONEDX" \
+            -DoutputFormat=json -DoutputName=bom -DincludeTestScope=false
           cp target/bom.json osv/sbom-pr.cdx.json
           cp target/bom.json analisi/bom.cdx.json
 
@@ -81,11 +82,17 @@ jobs:
             echo "::error::Il checkout non è il merge commit della PR: la base non è determinabile."
             exit 1
           fi
-          git checkout --detach 'HEAD^1'
-          rm -f target/bom.json
-          bash ./mvnw --batch-mode --no-transfer-progress "$CYCLONEDX"             -DoutputFormat=json -DoutputName=bom -DincludeTestScope=false
-          cp target/bom.json osv/sbom-base.cdx.json
-          cp target/bom.json analisi/bom.cdx.json
+          # La base va in un worktree a parte: il workspace resta sul merge commit,
+          # dove i passi finali ritrovano l'azione locale che configura Java.
+          base="$RUNNER_TEMP/base"
+          git worktree add --detach "$base" 'HEAD^1'
+          (
+            cd "$base"
+            bash ./mvnw --batch-mode --no-transfer-progress "$CYCLONEDX" \
+              -DoutputFormat=json -DoutputName=bom -DincludeTestScope=false
+          )
+          cp "$base/target/bom.json" osv/sbom-base.cdx.json
+          cp "$base/target/bom.json" analisi/bom.cdx.json
 
       - name: Analizza lo SBOM della base
         continue-on-error: true
