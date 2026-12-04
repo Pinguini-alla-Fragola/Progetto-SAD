@@ -12,6 +12,10 @@ import java.time.format.DateTimeParseException;
  *
  * <p>Il browser invia la data e l'ora così come sono state scritte, senza fuso: le converte il server, così l'istante
  * non dipende dal fuso del dispositivo. Un valore con fuso o con {@code Z} resta valido e si legge com'è.
+ *
+ * <p>Per l'ora che si ripete quando torna l'ora solare vale la prima occorrenza, ancora in ora legale, come in
+ * {@link LocalDateTime#atZone}: l'interfaccia sceglie la stessa e reinvia con il fuso una scadenza salvata e non
+ * modificata.
  */
 public final class OraDiRoma {
 

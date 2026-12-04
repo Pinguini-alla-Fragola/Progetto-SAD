@@ -8,6 +8,7 @@ const PARTI = new Intl.DateTimeFormat('en-GB', {
     timeZone: FUSO, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'
 });
 const FORMATO_ESTESO = new Intl.DateTimeFormat('it-IT', { dateStyle: 'long', timeStyle: 'short', timeZone: FUSO });
+const UN_ORA = 3600000;
 
 const dueCifre = n => String(n).padStart(2, '0');
 
@@ -29,6 +30,9 @@ function utc({ anno, mese, giorno, ora, minuto }) {
  * Istante corrispondente a una data e ora di Roma scritte come in un campo datetime-local.
  *
  * @param {string} locale per esempio `2026-03-14T10:30`
+ * Per l'ora che si ripete quando torna l'ora solare vale la prima occorrenza, ancora in ora legale: la stessa che
+ * sceglie il server.
+ *
  * @returns {Date | null} null se il testo non ha quella forma, o se la data o l'ora non esistono a Roma
  *     (30 febbraio, ora saltata dal passaggio all'ora legale)
  */
@@ -40,8 +44,12 @@ export function istanteDaOraDiRoma(locale) {
     let istante = utc(voluto);
     // Due correzioni bastano anche a cavallo del cambio dell'ora.
     for (let i = 0; i < 2; i++) istante += utc(voluto) - utc(partiDiRoma(new Date(istante)));
-    const ottenuto = partiDiRoma(new Date(istante));
-    return Object.entries(voluto).every(([chiave, valore]) => ottenuto[chiave] === valore) ? new Date(istante) : null;
+    const segnaVoluto = ms => {
+        const ottenuto = partiDiRoma(new Date(ms));
+        return Object.entries(voluto).every(([chiave, valore]) => ottenuto[chiave] === valore);
+    };
+    if (!segnaVoluto(istante)) return null;
+    return new Date(segnaVoluto(istante - UN_ORA) ? istante - UN_ORA : istante);
 }
 
 /** Valore per un campo datetime-local, in ora di Roma; stringa vuota se l'istante manca o non è valido. */

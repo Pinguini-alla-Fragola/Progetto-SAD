@@ -44,6 +44,9 @@ function collegaRettifiche() {
     let conflitto = false;
     let inCorso = false;
     let caricamentoTentato = false;
+    // La scadenza salvata e come la mostra il campo. L'ora che si ripete quando torna l'ora solare non distingue le due
+    // occorrenze: se il campo resta così, si reinvia l'istante salvato.
+    let scadenzaSalvata = { istante: null, campo: '' };
 
     const mostraRegole = aggiornate => {
         regole = aggiornate;
@@ -60,7 +63,8 @@ function collegaRettifiche() {
     form.elements.correzioniAbilitate.addEventListener?.('change', aggiornaScadenza);
     const riempiForm = () => {
         form.elements.correzioniAbilitate.checked = regole.correzioniAbilitate;
-        form.elements.scadenzaCorrezioni.value = daIsoAOraDiRoma(regole.scadenzaCorrezioni);
+        scadenzaSalvata = { istante: regole.scadenzaCorrezioni, campo: daIsoAOraDiRoma(regole.scadenzaCorrezioni) };
+        form.elements.scadenzaCorrezioni.value = scadenzaSalvata.campo;
         revisioneForm = regole.versioneRecord;
         aggiornaScadenza();
     };
@@ -120,12 +124,13 @@ function collegaRettifiche() {
         esito.textContent = '';
         try {
             const scadenza = form.elements.correzioniAbilitate.checked ? form.elements.scadenzaCorrezioni.value : '';
+            const invariata = Boolean(scadenza) && scadenza === scadenzaSalvata.campo && Boolean(scadenzaSalvata.istante);
             mostraRegole(await api(endpoint, {
                 method: 'PUT',
                 body: {
                     correzioniAbilitate: form.elements.correzioniAbilitate.checked,
-                    // In ora di Roma, come dice il campo: la converte il server.
-                    scadenzaCorrezioni: scadenza || null,
+                    // In ora di Roma, come dice il campo: la converte il server. Se non è cambiata, l'istante salvato.
+                    scadenzaCorrezioni: (invariata ? scadenzaSalvata.istante : scadenza) || null,
                     // La revisione da cui partono i valori: il server rifiuta con 409 regole nel frattempo cambiate.
                     versioneRecord: revisioneForm
                 }
