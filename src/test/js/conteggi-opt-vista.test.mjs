@@ -1397,29 +1397,103 @@ prova('#172 · ogni salvataggio delle regole rimanda la revisione letta o ricevu
     assert.deepEqual(ui.invii.map(corpo => corpo.versioneRecord), [4, 5]);
 });
 
-prova('#172 · regole cambiate da un altro utente: 409, il riquadro mostra quelle salvate e il nuovo salvataggio usa la loro revisione', async t => {
+prova('#172 · regole cambiate da un altro utente: dopo il 409 il form non prende la nuova revisione e si salva solo dopo «Ricarica le regole»', async t => {
+    // Il collega ha chiuso le rettifiche; qui si cambia solo la scadenza, partendo dalle regole lette prima.
+    const scadenzaSalvata = '2030-06-15T10:30:00Z';
     let letture = 0;
     const ui = await pannelloRettifiche(t, {
         lettura: () => Response.json(++letture === 1
-            ? { correzioniAbilitate: false, scadenzaCorrezioni: null, versioneRecord: 1 }
-            : { correzioniAbilitate: true, scadenzaCorrezioni: null, versioneRecord: 2 }),
+            ? { correzioniAbilitate: true, scadenzaCorrezioni: scadenzaSalvata, versioneRecord: 1 }
+            : { correzioniAbilitate: false, scadenzaCorrezioni: scadenzaSalvata, versioneRecord: 2 }),
+        salvato: corpo => corpo.versioneRecord === 1
+            ? Response.json({ codice: 'CONFLICT', messaggio: 'Le regole sono cambiate. Ricaricale prima di salvarle.',
+                campi: {} }, { status: 409 })
+            : Response.json({ ...corpo, versioneRecord: 3 })
+    });
+    const ricarica = ui.el('ricarica-regole-correzioni-opt');
+    assert.equal(ricarica.hidden, true);
+    await ui.apri();
+    ui.scadenza.value = '2031-01-31T18:00';
+    await ui.salva();
+
+    assert.equal(letture, 1, 'il conflitto non rilegge le regole da solo');
+    assert.match(ui.esitoRegole.textContent, /non sono state salvate\. Ricarica le regole/);
+    assert.equal(ui.form.hidden, false, 'le scelte fatte restano visibili');
+    assert.equal(ui.abilitate.checked, true);
+    assert.equal(ui.scadenza.value, '2031-01-31T18:00');
+    assert.equal(ricarica.hidden, false);
+    assert.equal(ui.pulsante.disabled, true, 'le scelte lette sulle regole superate non si salvano');
+
+    await ui.salva();
+    await ui.annulla();
+    await ui.apri();
+    assert.deepEqual(ui.invii.map(corpo => corpo.versioneRecord), [1], 'nessun nuovo invio prima della ricarica');
+    assert.equal(ui.scadenza.value, '2031-01-31T18:00', 'riaprendo il form il conflitto resta in sospeso');
+    assert.equal(ui.pulsante.disabled, true);
+    assert.equal(ricarica.hidden, false);
+    assert.match(ui.esitoRegole.textContent, /Ricarica le regole/);
+
+    await ui.agisci(ricarica, 'click');
+    assert.equal(letture, 2);
+    assert.equal(ricarica.hidden, true);
+    assert.equal(ui.pulsante.disabled, false);
+    assert.equal(Boolean(ui.abilitate.checked), false, 'valori e revisione arrivano insieme dalle regole in vigore');
+    assert.equal(ui.scadenza.value, oraLocale(scadenzaSalvata));
+    assert.equal(ui.titolo.textContent, 'Rettifiche chiuse');
+    assert.match(ui.esitoRegole.textContent, /Regole ricaricate/);
+
+    await ui.salva();
+    assert.deepEqual(ui.invii, [
+        { correzioniAbilitate: true, scadenzaCorrezioni: new Date('2031-01-31T18:00').toISOString(), versioneRecord: 1 },
+        { correzioniAbilitate: false, scadenzaCorrezioni: null, versioneRecord: 2 }
+    ]);
+    assert.equal(ui.form.hidden, true);
+});
+
+prova('#172 · durante «Ricarica le regole» il salvataggio resta bloccato e una lettura fallita lascia il conflitto', async t => {
+    let letture = 0;
+    let lettura;
+    const ui = await pannelloRettifiche(t, {
+        lettura: () => {
+            letture++;
+            if (letture === 1) return Response.json({ correzioniAbilitate: false, scadenzaCorrezioni: null, versioneRecord: 1 });
+            if (letture === 2) {
+                return Response.json({ codice: 'ERRORE', messaggio: 'Servizio non disponibile.' }, { status: 500 });
+            }
+            lettura = Promise.withResolvers();
+            return lettura.promise;
+        },
         salvato: corpo => corpo.versioneRecord === 1
             ? Response.json({ codice: 'CONFLICT', messaggio: 'Le regole sono cambiate.', campi: {} }, { status: 409 })
             : Response.json({ ...corpo, versioneRecord: 3 })
     });
+    const ricarica = ui.el('ricarica-regole-correzioni-opt');
     await ui.apri();
     await ui.consenti(true);
     await ui.salva();
 
-    assert.equal(letture, 2, 'dopo il conflitto le regole si rileggono');
-    assert.match(ui.esitoRegole.textContent, /I dati sono cambiati/);
-    assert.equal(ui.form.hidden, false, 'il form resta aperto con le scelte fatte');
+    await ui.agisci(ricarica, 'click');
+    assert.equal(ui.esitoRegole.textContent, 'Servizio non disponibile.');
+    assert.equal(ricarica.hidden, false, 'si può riprovare la ricarica');
+    assert.equal(ricarica.disabled, false);
+    assert.equal(ui.pulsante.disabled, true, 'senza regole ricaricate non si salva');
     assert.equal(ui.abilitate.checked, true);
-    assert.equal(ui.stato.textContent, 'Conteggi OPT correggibili senza scadenza.');
 
+    const inCorso = ricarica.emetti('click');
+    for (let giro = 0; giro < 5; giro++) await attendi();
+    assert.equal(ui.pulsante.disabled, true, 'bloccato mentre le regole si rileggono');
+    assert.equal(ricarica.disabled, true);
+    await ui.form.emetti('submit');
+    for (let giro = 0; giro < 5; giro++) await attendi();
+    assert.deepEqual(ui.invii.map(corpo => corpo.versioneRecord), [1]);
+
+    lettura.resolve(Response.json({ correzioniAbilitate: true, scadenzaCorrezioni: null, versioneRecord: 2 }));
+    await inCorso;
+    await ui.quiete();
+    assert.equal(ui.pulsante.disabled, false);
+    assert.equal(ricarica.hidden, true);
     await ui.salva();
     assert.deepEqual(ui.invii.map(corpo => corpo.versioneRecord), [1, 2]);
-    assert.equal(ui.form.hidden, true);
 });
 
 // ------------------------------------------------------------------ #174 categorie della OPT per trimestre (#172)
