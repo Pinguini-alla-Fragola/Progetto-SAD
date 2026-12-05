@@ -7,6 +7,11 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -23,7 +28,7 @@ import it.unina.picus.utenze.interno.applicazione.PasskeyException;
 import it.unina.picus.utenze.interno.applicazione.PasskeyException.Motivo;
 import it.unina.picus.utenze.interno.applicazione.SfidaPasskey;
 import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpSession;
+import jakarta.servlet.http.HttpServletResponse;
 
 /**
  * Passkey dell'account autenticato, per tutti e tre i ruoli. Registrare e rimuovere richiedono la password
@@ -65,6 +70,7 @@ class PasskeyController {
 
     private final GestionePasskey passkey;
     private final LimitatoreRichieste limitatore;
+    private final SecurityContextRepository contesti = new HttpSessionSecurityContextRepository();
 
     PasskeyController(GestionePasskey passkey,
             @Qualifier(ConfigurazioneLimitatori.GESTIONE_PASSKEY) LimitatoreRichieste limitatore) {
@@ -82,40 +88,45 @@ class PasskeyController {
             HttpServletRequest richiesta) {
         limita(identita);
         SfidaPasskey sfida = passkey.avviaRegistrazione(identita, corpo.password(), corpo.etichetta());
-        richiesta.getSession().setAttribute(ATTRIBUTO_SFIDA, sfida);
+        SfidaInSessione.conserva(richiesta, ATTRIBUTO_SFIDA, sfida);
         return ResponseEntity.ok(sfida.opzioni());
     }
 
     @PostMapping(value = "/registrazione/conferma", consumes = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity<PasskeyRegistrata> concludiRegistrazione(IdentitaAutenticata identita,
             @RequestBody RispostaPasskeyJson corpo, HttpServletRequest richiesta) {
-        SfidaPasskey sfida = prelevaSfida(richiesta);
+        SfidaPasskey sfida = SfidaInSessione.preleva(richiesta, ATTRIBUTO_SFIDA);
         PasskeyRegistrata registrata = passkey.concludiRegistrazione(identita, sfida, corpo.testo());
         return ResponseEntity.status(HttpStatus.CREATED).body(registrata);
     }
 
     @PostMapping(value = "/{id}/rimozione", consumes = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity<Void> rimuovi(IdentitaAutenticata identita, @PathVariable UUID id,
-            @RequestBody ConfermaPasswordJson corpo) {
+            @RequestBody ConfermaPasswordJson corpo, HttpServletRequest richiesta, HttpServletResponse risposta) {
         limita(identita);
-        passkey.rimuovi(identita, id, corpo.password());
+        long versione = passkey.rimuovi(identita, id, corpo.password());
+        mantieniSessioneCorrente(identita, versione, richiesta, risposta);
         return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * La rimozione aumenta la versione delle credenziali e chiude le altre sessioni dell'account, comprese quelle
+     * aperte con la passkey tolta. La sessione di chi ha tolto la passkey resta aperta: si riallinea alla nuova
+     * versione.
+     */
+    private void mantieniSessioneCorrente(IdentitaAutenticata identita, long versione,
+            HttpServletRequest richiesta, HttpServletResponse risposta) {
+        Authentication corrente = SecurityContextHolder.getContext().getAuthentication();
+        Object dettagli = corrente == null ? null : corrente.getDetails();
+        SecurityContext contesto = SecurityContextHolder.createEmptyContext();
+        contesto.setAuthentication(PrincipalePicus.autenticazione(identita, versione, dettagli));
+        SecurityContextHolder.setContext(contesto);
+        contesti.saveContext(contesto, richiesta, risposta);
     }
 
     private void limita(IdentitaAutenticata identita) {
         if (limitatore.ammetti(identita.accountId().toString()).isEmpty()) {
             throw new PasskeyException(Motivo.TROPPI_TENTATIVI);
         }
-    }
-
-    /** La sfida si usa una sola volta, anche se la verifica fallisce. */
-    private static SfidaPasskey prelevaSfida(HttpServletRequest richiesta) {
-        HttpSession sessione = richiesta.getSession(false);
-        if (sessione == null) {
-            return null;
-        }
-        Object sfida = sessione.getAttribute(ATTRIBUTO_SFIDA);
-        sessione.removeAttribute(ATTRIBUTO_SFIDA);
-        return sfida instanceof SfidaPasskey valida ? valida : null;
     }
 }
