@@ -12,6 +12,7 @@
     <link rel="stylesheet" th:href="@{/css/integrazione-ui.css}">
     <link rel="stylesheet" th:href="@{/css/anteprime-ui.css}">
     <link rel="stylesheet" th:href="@{/css/scrivania.css}">
+    <script th:if="${passkeyAttive}" th:src="@{/js/passkey-account.js}" type="module"></script>
 </head>
 <body data-area="opt" th:attr="data-utente=${utente.id}">
 <a th:replace="~{fragments/layout :: skip}" href="#contenuto">Vai al contenuto</a>
@@ -74,8 +75,8 @@
                         <h2 class="picus-card-title" id="offerta-opt-disponibilita-titolo" tabindex="-1">Disponibilità</h2>
                         <div id="offerta-opt-disponibilita-contenuto"></div>
                     </section>
-                    <template id="anteprima-calendario-offerta">
-                        <section th:replace="~{fragments/anteprime :: calendarioOpt}"></section>
+                    <template id="modello-fasce-offerta">
+                        <section th:replace="~{fragments/fasce :: fasceOpt}"></section>
                     </template>
                 </div>
                 <div role="tabpanel" id="offerta-view-modifica" aria-labelledby="offerta-tab-modifica" tabindex="0" hidden>

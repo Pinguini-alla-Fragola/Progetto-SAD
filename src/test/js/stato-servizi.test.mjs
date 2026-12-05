@@ -1,0 +1,146 @@
+/**
+ * Pagina pubblica sullo stato dei servizi: riepilogo, servizi, incidenti, manutenzioni, rilevazione scaduta e dati
+ * non disponibili.
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { NodoFinto } from './supporto/dom-finto.mjs';
+import { avviaPagina, dataOra, disegna, finestra, rilevazioneScaduta } from '../../main/resources/static/stato/stato.js';
+
+const ADESSO = Date.parse('2026-12-05T08:05:00Z');
+const DATI = {
+    riepilogo: 'GUASTO_PARZIALE',
+    ultimaRilevazione: '2026-12-05T08:00:00Z',
+    validoFinoA: '2026-12-05T08:10:00Z',
+    componenti: [
+        { id: 'picus', nome: 'PICUS', stato: 'OPERATIVO', rilevatoIl: '2026-12-05T08:00:00Z' },
+        { id: 'rendicontazione', nome: 'Rendicontazione', stato: 'NON_DISPONIBILE' },
+        { id: 'rizzopii', nome: 'RizzoPII', stato: 'DEGRADATO', rilevatoIl: '2026-12-05T07:40:00Z' }
+    ],
+    incidenti: [
+        { id: 'i1', titolo: 'Rendicontazione ferma', impatto: 'RILEVANTE', componenti: ['rendicontazione'], iniziatoIl: '2026-12-05T07:30:00Z',
+            risoltoIl: null, aggiornamenti: [
+                { pubblicatoIl: '2026-12-05T07:35:00Z', testo: 'Stiamo verificando.' },
+                { pubblicatoIl: '2026-12-05T07:50:00Z', testo: 'Causa individuata.' }] },
+        { id: 'i0', titolo: 'Accesso lento', impatto: 'MINORE', componenti: ['picus'], iniziatoIl: '2026-12-01T09:00:00Z',
+            risoltoIl: '2026-12-01T10:00:00Z', aggiornamenti: [] }
+    ],
+    manutenzioni: [
+        { id: 'm1', titolo: 'Aggiornamento', motivo: 'Nuova versione', componenti: ['picus', 'ignoto'], inizio: '2026-12-06T21:00:00Z',
+            fine: '2026-12-06T22:00:00Z', fusoOrario: 'Europe/Rome', stato: 'PROGRAMMATA', aggiornamenti: [] },
+        { id: 'm0', titolo: 'Backup', motivo: 'Ordinario', componenti: ['picus'], inizio: '2026-11-30T21:00:00Z',
+            fine: '2026-11-30T22:00:00Z', fusoOrario: 'Europe/Rome', stato: 'CONCLUSA', aggiornamenti: [] }
+    ]
+};
+
+function pagina() {
+    const nodi = Object.fromEntries(['riepilogo', 'riepilogoTesto', 'riepilogoOrario', 'avviso', 'servizi', 'incidenti', 'manutenzioni', 'storico']
+        .map(nome => [nome, new NodoFinto('div')]));
+    nodi.avviso.hidden = true;
+    return nodi;
+}
+
+function conDocumento(t) {
+    const originale = Object.getOwnPropertyDescriptor(globalThis, 'document');
+    Object.defineProperty(globalThis, 'document', { configurable: true, writable: true, value: { createElement: tag => new NodoFinto(tag), createElementNS: (_, tag) => new NodoFinto(tag) } });
+    t.after(() => {
+        if (originale) Object.defineProperty(globalThis, 'document', originale);
+        else delete globalThis.document;
+    });
+}
+
+test('gli orari italiani non ripetono il fuso, gli altri lo indicano; un fuso non valido ricade su quello italiano', () => {
+    assert.equal(dataOra('2026-12-05T08:00:00Z'), '5 dic 2026, 09:00');
+    assert.equal(dataOra('2026-07-05T08:00:00Z'), '5 lug 2026, 10:00');
+    assert.equal(dataOra('2026-12-05T08:00:00Z', 'America/New_York'), '5 dic 2026, 03:00 GMT-5');
+    assert.equal(dataOra('2026-12-05T08:00:00Z', 'Non/Esiste'), '5 dic 2026, 09:00');
+    assert.equal(dataOra('non una data'), '');
+});
+
+test('la finestra di una manutenzione nello stesso giorno si scrive una volta sola', () => {
+    assert.equal(finestra('2026-12-06T21:00:00Z', '2026-12-06T22:30:00Z'), '6 dic 2026, 22:00–23:30 (ora italiana)');
+    assert.equal(finestra('2026-12-06T21:00:00Z', '2026-12-06T22:30:00Z', 'America/New_York'), '6 dic 2026, 16:00–17:30 GMT-5');
+    assert.equal(finestra('2026-12-06T21:00:00Z', '2026-12-07T02:30:00Z'), '6 dic 2026, 22:00 – 7 dic 2026, 03:30 (ora italiana)');
+    assert.equal(finestra('2026-12-06T21:00:00Z', null), '6 dic 2026, 22:00 (ora italiana)');
+    assert.equal(finestra('2026-12-06T21:00:00Z', '2026-12-06T22:30:00Z', 'Non/Esiste'), '6 dic 2026, 22:00–23:30 (ora italiana)');
+    assert.equal(finestra(null, null), '');
+});
+
+test('la rilevazione è scaduta se lo dice il server o se il file ha superato la sua validità', () => {
+    assert.equal(rilevazioneScaduta(DATI, ADESSO), false);
+    assert.equal(rilevazioneScaduta(DATI, Date.parse('2026-12-05T08:11:00Z')), true);
+    assert.equal(rilevazioneScaduta({ riepilogo: 'RILEVAZIONE_SCADUTA' }, ADESSO), true);
+    assert.equal(rilevazioneScaduta({ riepilogo: 'OPERATIVO' }, ADESSO), false);
+});
+
+test('riepilogo, servizi, incidenti in corso, manutenzioni future e storico separati', t => {
+    conDocumento(t);
+    const p = pagina();
+    disegna(p, DATI, ADESSO);
+
+    assert.equal(p.riepilogo.dataset.stato, 'guasto');
+    assert.equal(p.riepilogoTesto.textContent, 'Alcuni servizi non sono disponibili');
+    assert.equal(p.riepilogoOrario.textContent, 'Ultima rilevazione: 5 dic 2026, 09:00 (ora italiana). La pagina si aggiorna ogni minuto.');
+    assert.equal(p.avviso.hidden, true);
+    assert.deepEqual(p.servizi.children.map(s => s.textContent),
+        ['PICUSOperativo', 'RendicontazioneNon disponibile', 'RizzoPIIRilevato: 5 dic 2026, 08:40Rallentato']);
+
+    const [incidente] = p.incidenti.children;
+    assert.equal(p.incidenti.children.length, 1);
+    assert.match(incidente.textContent, /Rendicontazione ferma.*Impatto rilevante/);
+    assert.equal(incidente.querySelector('.etichetta').dataset.tono, 'attenzione');
+    const cronologia = incidente.querySelector('ol').children.map(v => v.querySelector('p').textContent);
+    assert.deepEqual(cronologia, ['Causa individuata.', 'Stiamo verificando.']);
+
+    assert.equal(p.manutenzioni.children.length, 1);
+    assert.equal(p.manutenzioni.children[0].textContent,
+        'AggiornamentoProgrammataFinestra6 dic 2026, 22:00–23:00 (ora italiana)ServiziPICUS, ignotoMotivoNuova versione');
+    assert.equal(p.manutenzioni.children[0].querySelector('.etichetta').dataset.tono, 'programmata');
+    assert.deepEqual(p.storico.children.map(s => s.querySelector('h3').textContent), ['Accesso lento', 'Backup']);
+});
+
+test('con la rilevazione scaduta nessun servizio risulta operativo e la pagina lo avvisa', t => {
+    conDocumento(t);
+    const p = pagina();
+    disegna(p, DATI, Date.parse('2026-12-05T09:00:00Z'));
+    assert.equal(p.riepilogoTesto.textContent, 'Stato non aggiornato');
+    assert.equal(p.avviso.hidden, false);
+    assert.ok(p.servizi.children.every(s => s.textContent.endsWith('Stato non rilevato')));
+});
+
+test('senza incidenti né manutenzioni le sezioni lo dicono', t => {
+    conDocumento(t);
+    const p = pagina();
+    disegna(p, { riepilogo: 'OPERATIVO', componenti: [] }, ADESSO);
+    assert.equal(p.riepilogoTesto.textContent, 'Tutti i servizi funzionano');
+    assert.equal(p.incidenti.textContent, 'Nessun incidente in corso.');
+    assert.equal(p.manutenzioni.textContent, 'Nessuna manutenzione programmata.');
+});
+
+test('dati non disponibili: messaggio al primo caricamento, ultimi dati conservati dopo', async t => {
+    const nodi = new Map();
+    const parte = nome => { if (!nodi.has(nome)) nodi.set(nome, new NodoFinto('div')); return nodi.get(nome); };
+    const documento = {
+        hidden: false, body: { dataset: { sorgente: 'dati.json', accesso: '/login' } },
+        createElement: tag => new NodoFinto(tag), createElementNS: (_, tag) => new NodoFinto(tag),
+        querySelector: selettore => parte(selettore.slice(6, -1)),
+        addEventListener() {}
+    };
+    let risposta = () => new Response(null, { status: 503 });
+    const originali = Object.fromEntries(['document', 'fetch', 'setInterval'].map(n => [n, Object.getOwnPropertyDescriptor(globalThis, n)]));
+    for (const [nome, valore] of Object.entries({ document: documento, fetch: async () => risposta(), setInterval: () => 0 })) {
+        Object.defineProperty(globalThis, nome, { configurable: true, writable: true, value: valore });
+    }
+    t.after(() => {
+        for (const [nome, descrittore] of Object.entries(originali)) {
+            if (descrittore) Object.defineProperty(globalThis, nome, descrittore);
+            else delete globalThis[nome];
+        }
+    });
+
+    await avviaPagina(documento);
+    assert.equal(parte('riepilogo-testo').textContent, 'Stato non disponibile');
+    assert.match(parte('avviso').textContent, /non disponibili/);
+    assert.equal(parte('link-accesso').href, '/login');
+    assert.equal(parte('riepilogo').getAttribute('aria-busy'), 'false');
+});

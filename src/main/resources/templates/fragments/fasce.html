@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head><title>Fasce di disponibilità delle misure OPT</title></head>
+<body>
+<!--/* Fasce di una misura dell'offerta, lato OPT: il modello si clona nella vista Disponibilità della misura. */-->
+<section th:fragment="fasceOpt" class="fasce-opt">
+    <p class="fasce-nota">Indicative: il Banco le consulta quando fissa l’appuntamento.</p>
+    <p class="picus-esito" role="status" data-fasce-esito></p>
+
+    <div class="fasce-sezione">
+        <h3 id="fasce-elenco-titolo" tabindex="-1" data-fasce-elenco-titolo>Fasce pubblicate</h3>
+        <ul class="fasce-elenco" aria-labelledby="fasce-elenco-titolo" aria-busy="true" data-fasce-elenco></ul>
+        <p class="picus-meta" data-fasce-vuoto hidden>Nessuna fascia: il Banco inserirà data e ora a mano.</p>
+        <button class="btn btn-secondary btn-sm fasce-nuova" type="button" data-fasce-nuova hidden>
+            <svg class="icon" aria-hidden="true"><use href="/img/icons.svg#plus"></use></svg>Aggiungi una fascia
+        </button>
+    </div>
+
+    <form class="fasce-sezione fasce-form" novalidate aria-labelledby="fasce-form-titolo" data-fasce-form>
+        <h3 id="fasce-form-titolo" tabindex="-1" data-fasce-form-titolo>Aggiungi una fascia</h3>
+        <fieldset class="campi-form" disabled>
+            <legend class="sr-only">Dati della fascia</legend>
+            <div class="fasce-campi">
+                <fieldset class="campo campo-esteso fasce-gruppo" aria-describedby="fascia-errore-ricorrenza">
+                    <legend>Cadenza</legend>
+                    <div class="scelte fasce-cadenze">
+                        <label class="scelta"><input type="radio" name="ricorrenza" value="GIORNALIERA"><span class="scelta-testo"><strong>Giornaliera</strong></span></label>
+                        <label class="scelta"><input type="radio" name="ricorrenza" value="SETTIMANALE" checked><span class="scelta-testo"><strong>Settimanale</strong></span></label>
+                        <label class="scelta"><input type="radio" name="ricorrenza" value="MENSILE"><span class="scelta-testo"><strong>Mensile</strong></span></label>
+                        <label class="scelta"><input type="radio" name="ricorrenza" value="TRIMESTRALE"><span class="scelta-testo"><strong>Trimestrale</strong></span></label>
+                    </div>
+                    <p id="fascia-errore-ricorrenza" class="form-text picus-errore" data-errore-campo="ricorrenza"></p>
+                </fieldset>
+                <fieldset class="campo campo-esteso fasce-gruppo fasce-giorni" aria-describedby="fascia-errore-giorni" data-fasce-giorni>
+                    <legend>Giorni</legend>
+                    <div class="fasce-giorni-scelte">
+                        <label class="fascia-giorno"><input type="checkbox" name="giorni" value="LUNEDI" aria-label="Lunedì"><span aria-hidden="true">Lun</span></label>
+                        <label class="fascia-giorno"><input type="checkbox" name="giorni" value="MARTEDI" aria-label="Martedì"><span aria-hidden="true">Mar</span></label>
+                        <label class="fascia-giorno"><input type="checkbox" name="giorni" value="MERCOLEDI" aria-label="Mercoledì"><span aria-hidden="true">Mer</span></label>
+                        <label class="fascia-giorno"><input type="checkbox" name="giorni" value="GIOVEDI" aria-label="Giovedì"><span aria-hidden="true">Gio</span></label>
+                        <label class="fascia-giorno"><input type="checkbox" name="giorni" value="VENERDI" aria-label="Venerdì"><span aria-hidden="true">Ven</span></label>
+                        <label class="fascia-giorno"><input type="checkbox" name="giorni" value="SABATO" aria-label="Sabato"><span aria-hidden="true">Sab</span></label>
+                        <label class="fascia-giorno"><input type="checkbox" name="giorni" value="DOMENICA" aria-label="Domenica"><span aria-hidden="true">Dom</span></label>
+                    </div>
+                    <p id="fascia-errore-giorni" class="form-text picus-errore" data-errore-campo="giorni"></p>
+                </fieldset>
+                <label class="campo">Dalle
+                    <input class="form-control" type="time" name="oraInizio" required aria-describedby="fascia-errore-oraInizio">
+                    <span id="fascia-errore-oraInizio" class="form-text picus-errore" data-errore-campo="oraInizio"></span>
+                </label>
+                <label class="campo">Alle
+                    <input class="form-control" type="time" name="oraFine" required aria-describedby="fascia-errore-oraFine">
+                    <span id="fascia-errore-oraFine" class="form-text picus-errore" data-errore-campo="oraFine"></span>
+                </label>
+                <label class="campo">Dal giorno
+                    <input class="form-control" type="date" name="dal" required aria-describedby="fascia-giorno-mese fascia-errore-dal">
+                    <span id="fascia-giorno-mese" class="form-text" data-fasce-giorno-mese hidden>Si ripete in questo giorno del mese.</span>
+                    <span id="fascia-errore-dal" class="form-text picus-errore" data-errore-campo="dal"></span>
+                </label>
+                <label class="campo"><span>Fino al <span class="field-optional">Facoltativo</span></span>
+                    <input class="form-control" type="date" name="al" aria-describedby="fascia-errore-al">
+                    <span id="fascia-errore-al" class="form-text picus-errore" data-errore-campo="al"></span>
+                </label>
+                <div class="campo campo-esteso fasce-modalita">
+                    <span>Modalità</span>
+                    <p><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#building"></use></svg>In presenza, l’unica ammessa oggi per le OPT</p>
+                    <input type="hidden" name="modalita" value="IN_PRESENZA">
+                    <span class="form-text picus-errore" data-errore-campo="modalita"></span>
+                </div>
+            </div>
+            <div class="form-submit">
+                <button class="btn btn-primary" type="submit" data-fasce-salva>Aggiungi fascia</button>
+                <button class="btn btn-secondary" type="button" data-fasce-annulla hidden>Annulla</button>
+                <p class="picus-esito" role="status" tabindex="-1" data-fasce-form-esito></p>
+            </div>
+        </fieldset>
+    </form>
+
+    <div class="fasce-sezione">
+        <h3>Prossime quattro settimane</h3>
+        <div data-fasce-agenda><p class="picus-meta">Caricamento del calendario…</p></div>
+    </div>
+</section>
+
+<!--/* Fasce dell'erogatore OPT in «Registra l'accordo», lato Banco: una fascia imposta modalità, data e ora. */-->
+<section th:fragment="fasceAccordo" id="fasce-accordo" class="fasce-accordo" aria-labelledby="fasce-accordo-titolo">
+    <h3 id="fasce-accordo-titolo">Fasce dell’erogatore</h3>
+    <p class="picus-meta" role="status" data-fasce-accordo-stato>Caricamento delle fasce…</p>
+    <div data-fasce-accordo-agenda></div>
+</section>
+</body>
+</html>

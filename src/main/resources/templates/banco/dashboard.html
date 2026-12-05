@@ -12,6 +12,7 @@
     <link rel="stylesheet" th:href="@{/css/integrazione-ui.css}">
     <link rel="stylesheet" th:href="@{/css/anteprime-ui.css}">
     <link rel="stylesheet" th:href="@{/css/scrivania.css}">
+    <script th:if="${passkeyAttive}" th:src="@{/js/passkey-account.js}" type="module"></script>
 </head>
 <body data-area="banco" th:attr="data-utente=${utente.id}">
 <a th:replace="~{fragments/layout :: skip}" href="#contenuto">Vai al contenuto</a>
@@ -111,9 +112,10 @@
                                     data-reinvia-invito
                                     th:if="${account.stato.name() == 'IN_ATTESA_DI_ATTIVAZIONE'}">Reinvia invito</button>
                             <button type="button" class="btn btn-ghost btn-ghost-danger btn-sm"
-                                    th:attr="data-revoca-opt=${opt ? '' : null},data-revoca-operatore=${opt ? null : ''}"
+                                    th:attr="data-revoca-opt=${opt ? account.id : null},data-revoca-operatore=${opt ? null : account.id}"
                                     th:if="${account.stato.name() != 'REVOCATO'}">Revoca</button>
                         </div>
+                        <p class="account-esito" role="status" data-esito-account></p>
                     </article>
                 </div>
                     <dialog class="picus-dialog account-detail scheda-laterale" id="account-dettaglio" aria-labelledby="account-dettaglio-nome">

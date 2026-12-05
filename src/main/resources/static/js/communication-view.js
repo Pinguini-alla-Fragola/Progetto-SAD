@@ -2,6 +2,7 @@ import { api } from './area-client.js';
 import { renderList, listRow } from './list-view.js';
 import { interruttoreDettaglio } from './riga-espandibile.js';
 import { el } from './dom.js';
+import { avvisiEmail, descriviAvviso, statoAvvisoDestinatario } from './avvisi-email.js';
 
 const audiences = { TUTTE_LE_OPT: 'Tutte le OPT', GRUPPO_OPT: 'Gruppo di OPT',
     TUTTI_GLI_OPERATORI: 'Tutti gli operatori', GRUPPO_OPERATORI: 'Gruppo di operatori', TUTTI: 'Tutti' };
@@ -39,7 +40,7 @@ function attachments(message) {
     return files;
 }
 
-function receiptRows(data, formatDate) {
+function receiptRows(data, formatDate, avvisoDi) {
     const nameCounts = new Map();
     for (const receipt of data) {
         const key = receipt.nomeVisualizzato.toLocaleLowerCase('it');
@@ -62,14 +63,17 @@ function receiptRows(data, formatDate) {
             detail.append(' · ', time);
         }
         row.append(recipient, detail);
+        const avviso = avvisoDi?.(receipt.destinatarioId);
+        if (avviso) row.append(statoAvvisoDestinatario(avviso));
         return listRow(row, {
             text: homonym ? name + ' ' + receipt.destinatarioId : name,
-            filters: { stato: state }
+            filters: { stato: state, email: avviso && descriviAvviso(avviso).testo }
         });
     });
 }
 
-function receiptPanel(message, formatDate) {
+/** Ricezioni confermate nell'app; con {@code email} anche lo stato dell'avviso email di ogni destinatario. */
+function receiptPanel(message, formatDate, email) {
     const panel = el('section', null, 'receipt-panel');
     panel.setAttribute('aria-label', 'Ricezione');
     const heading = el('div', null, 'receipt-heading');
@@ -85,6 +89,13 @@ function receiptPanel(message, formatDate) {
     status.setAttribute('role', 'status');
     const receipts = el('div');
     panel.append(heading, status, receipts);
+    let data = null;
+    const filters = [{ key: 'stato', label: 'Ricezione' }];
+    if (email) filters.push({ key: 'email', label: 'Email' });
+    const draw = () => renderList(receipts, receiptRows(data, formatDate, email?.avvisoDi), {
+        searchLabel: 'Cerca destinatari', filters, empty: 'Nessun destinatario.'
+    });
+    if (email) email.alCambio = () => { if (data) draw(); };
 
     async function load() {
         if (panel.getAttribute('aria-busy') === 'true') return;
@@ -94,17 +105,14 @@ function receiptPanel(message, formatDate) {
         status.classList.remove('picus-errore');
         status.textContent = 'Caricamento riscontri…';
         try {
-            const data = await api('/api/comunicazioni/' + message.id + '/riscontri');
+            [data] = await Promise.all([api('/api/comunicazioni/' + message.id + '/riscontri'), email?.carica()]);
             const confirmed = data.filter(receipt => receipt.confermataIl).length;
             summary.textContent = `${confirmed} di ${data.length} ricezioni confermate`;
             if (progressBar.style) progressBar.style.width = (data.length ? Math.round(confirmed * 100 / data.length) : 0) + '%';
             counts.replaceChildren(
                 el('span', confirmed + ' confermate', 'receipt-count receipt-count-ok'),
                 el('span', (data.length - confirmed) + ' in attesa', 'receipt-count receipt-count-wait'));
-            renderList(receipts, receiptRows(data, formatDate), {
-                searchLabel: 'Cerca destinatari', filters: [{ key: 'stato', label: 'Ricezione' }],
-                empty: 'Nessun destinatario.'
-            });
+            draw();
             receipts.hidden = false;
             status.textContent = '';
         } catch (error) {
@@ -139,7 +147,7 @@ function confirmation(message, onConfirm) {
     return footer;
 }
 
-export function communicationCards(messages, { banco, formatDate, onConfirm, conRiscontri = false, conConferma = false }) {
+export function communicationCards(messages, { banco, formatDate, onConfirm, conRiscontri = false, conConferma = false, conAvvisiEmail = false }) {
     return messages.map(message => {
         const card = el('article', null, 'message-entry');
         card.setAttribute('role', 'listitem');
@@ -181,11 +189,11 @@ export function communicationCards(messages, { banco, formatDate, onConfirm, con
         details.append(reading, side);
 
         if (banco && conRiscontri) {
-            const email = el('section', null, 'message-email');
-            email.append(el('h4', 'Avvisi email'), el('p', 'Stato di consegna non disponibile.', 'picus-meta'));
-            receipts = receiptPanel(message, formatDate);
+            // Una scheda tolta dall'elenco, per esempio cambiando pagina, resta aperta ma non è più nella pagina.
+            const email = conAvvisiEmail ? avvisiEmail(message.id, { aperto: () => details.isConnected && !details.hidden }) : null;
+            receipts = receiptPanel(message, formatDate, email);
             // Le ricezioni hanno tutta la larghezza sotto il testo: nella colonna laterale diventavano un elenco infinito.
-            side.append(email);
+            if (email) side.append(email.sezione);
             details.classList.add('message-details-receipts');
             card.dataset.receipts = 'true';
         } else if (!banco && conConferma && !message.confermataIl) {
