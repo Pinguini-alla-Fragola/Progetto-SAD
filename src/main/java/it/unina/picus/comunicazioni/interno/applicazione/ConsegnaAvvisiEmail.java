@@ -1,0 +1,100 @@
+package it.unina.picus.comunicazioni.interno.applicazione;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.util.Optional;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.context.annotation.Profile;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
+
+import it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail;
+import it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail.AvvisoPrenotato;
+import it.unina.picus.comunicazioni.interno.dominio.EsitoAvvisoEmail;
+import it.unina.picus.comunicazioni.interno.dominio.PostaAvvisi;
+import it.unina.picus.comunicazioni.interno.dominio.PostaAvvisi.EsitoSpedizione;
+import it.unina.picus.comunicazioni.interno.dominio.StatoAvvisoEmail;
+import it.unina.picus.comunicazioni.interno.dominio.TentativiAvvisoEmail;
+import it.unina.picus.utenze.api.RecapitiAccountApi;
+import it.unina.picus.utenze.api.RecapitiAccountApi.Recapito;
+
+/**
+ * Spedisce gli avvisi email accodati con le comunicazioni del Banco (#261), dopo il commit e fuori dalla richiesta.
+ *
+ * <p>A ogni ciclo riserva un avviso alla volta, cerca l'indirizzo dell'account, spedisce e registra l'esito, senza
+ * tenere aperta una transazione durante la spedizione. Un account non più attivo non riceve l'avviso. Al primo
+ * errore del server di posta il ciclo si ferma: gli altri avvisi restano in coda per il ciclo successivo, così un
+ * server guasto non trattiene il thread dei lavori periodici. La spedizione è "almeno una volta": se il processo si
+ * ferma tra la spedizione e la registrazione dell'esito, l'avviso si riprova alla fine della riserva.</p>
+ */
+@Component
+@Profile("!skeleton")
+class ConsegnaAvvisiEmail {
+
+    private static final Logger LOG = LoggerFactory.getLogger(ConsegnaAvvisiEmail.class);
+
+    /** Avvisi trattati al massimo in un ciclo: limita il tempo per cui il ciclo occupa il thread dei lavori. */
+    static final int AVVISI_PER_CICLO = 50;
+
+    private final CodaAvvisiEmail coda;
+    private final RecapitiAccountApi recapiti;
+    private final PostaAvvisi posta;
+    private final Clock clock;
+
+    ConsegnaAvvisiEmail(CodaAvvisiEmail coda, RecapitiAccountApi recapiti, PostaAvvisi posta, Clock clock) {
+        this.coda = coda;
+        this.recapiti = recapiti;
+        this.posta = posta;
+        this.clock = clock;
+    }
+
+    /** Spedisce gli avvisi dovuti, fino a {@value #AVVISI_PER_CICLO} per ciclo. */
+    @Scheduled(fixedDelayString = "${picus.comunicazioni.avvisi-email.intervallo:PT5S}",
+            initialDelayString = "${picus.comunicazioni.avvisi-email.intervallo:PT5S}")
+    void consegnaDovuti() {
+        chiudiEsauriti();
+        for (int trattati = 0; trattati < AVVISI_PER_CICLO; trattati++) {
+            Instant ora = clock.instant();
+            Optional<AvvisoPrenotato> avviso = coda.prenota(ora, ora.plus(TentativiAvvisoEmail.DURATA_PRENOTAZIONE),
+                    TentativiAvvisoEmail.MASSIMO_TENTATIVI);
+            if (avviso.isEmpty() || !consegna(avviso.get())) {
+                return;
+            }
+        }
+    }
+
+    /**
+     * Tratta un avviso riservato.
+     *
+     * @return falso se il server di posta ha rifiutato o non ha risposto
+     */
+    boolean consegna(AvvisoPrenotato avviso) {
+        Optional<Recapito> recapito = recapiti.recapitoAttivo(avviso.destinatarioId());
+        if (recapito.isEmpty()) {
+            registra(avviso, EsitoAvvisoEmail.definitivo(StatoAvvisoEmail.DESTINATARIO_NON_ATTIVO));
+            return true;
+        }
+        EsitoSpedizione spedizione = posta.spedisci(recapito.get());
+        registra(avviso, TentativiAvvisoEmail.dopo(spedizione, avviso.tentativo(), clock.instant()));
+        return spedizione != EsitoSpedizione.NON_RIUSCITA;
+    }
+
+    private void registra(AvvisoPrenotato avviso, EsitoAvvisoEmail esito) {
+        if (!coda.registraEsito(avviso, esito, clock.instant())) {
+            LOG.warn("Esito dell'avviso email non registrato perché la riserva è scaduta "
+                    + "(comunicazioneId={}, destinatarioId={})", avviso.comunicazioneId(), avviso.destinatarioId());
+        } else if (esito.stato() == StatoAvvisoEmail.NON_RIUSCITO) {
+            LOG.warn("Avviso email non riuscito dopo {} tentativi (comunicazioneId={}, destinatarioId={})",
+                    avviso.tentativo(), avviso.comunicazioneId(), avviso.destinatarioId());
+        }
+    }
+
+    private void chiudiEsauriti() {
+        int chiusi = coda.chiudiEsauriti(clock.instant(), TentativiAvvisoEmail.MASSIMO_TENTATIVI);
+        if (chiusi > 0) {
+            LOG.warn("Avvisi email chiusi come non riusciti dopo un ultimo tentativo senza esito: {}", chiusi);
+        }
+    }
+}

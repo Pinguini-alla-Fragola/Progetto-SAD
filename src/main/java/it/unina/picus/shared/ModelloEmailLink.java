@@ -5,14 +5,35 @@ import java.util.List;
 import org.springframework.web.util.HtmlUtils;
 
 /**
- * Testi delle email che portano un link monouso. Costruisce l'oggetto e le due versioni del corpo, in testo e in
- * HTML, a partire da pochi elementi: i dati scritti da una persona, come il nome, vengono resi sicuri per l'HTML,
- * così un nome con simboli non può alterare la pagina dell'email.
+ * Testi delle email che portano un link a PICUS, monouso o no. Costruisce l'oggetto e le due versioni del corpo, in
+ * testo e in HTML, a partire da pochi elementi: i dati scritti da una persona, come il nome, vengono resi sicuri per
+ * l'HTML, così un nome con simboli non può alterare la pagina dell'email. Gli altri moduli lo usano con
+ * {@link #componi(Testi, String, String)}, così tutte le email di PICUS hanno la stessa impaginazione.
  */
-final class ModelloEmailLink {
+public final class ModelloEmailLink {
 
     /** Oggetto e corpo dell'email nelle due versioni. */
-    record Contenuto(String oggetto, String testo, String html) {}
+    public record Contenuto(String oggetto, String testo, String html) {}
+
+    /**
+     * Testi fissi di un'email con link, scritti dal sistema e non da una persona.
+     *
+     * @param oggetto oggetto dell'email
+     * @param titolo titolo in testa al corpo
+     * @param introduzione paragrafo dopo il saluto
+     * @param testoPulsante testo del pulsante, ripreso nella versione in testo
+     * @param titoloNote titolo del riquadro con le note nella versione HTML
+     * @param note note elencate sotto il pulsante
+     */
+    public record Testi(String oggetto, String titolo, String introduzione, String testoPulsante, String titoloNote,
+            List<String> note) {
+
+        public Testi {
+            note = List.copyOf(note);
+        }
+    }
+
+    private static final String NOTE_SICUREZZA = "Note importanti sulla sicurezza:";
 
     /** Durata scritta nelle regole degli accessi: è la stessa con cui scade il link, che non è configurabile. */
     private static final int VALIDITA_RECUPERO_MINUTI = 15;
@@ -57,23 +78,35 @@ final class ModelloEmailLink {
 
     private static Contenuto costruisci(String oggetto, String titolo, String nome, String introduzione,
             String testoPulsante, String link, List<String> avvisi) {
+        return componi(new Testi(oggetto, titolo, introduzione, testoPulsante, NOTE_SICUREZZA, avvisi), nome, link);
+    }
+
+    /**
+     * Compone un'email con il saluto, il pulsante verso il link e le note.
+     *
+     * @param testi testi fissi dell'email
+     * @param nome nome mostrato nel saluto, se noto
+     * @param link indirizzo completo del link
+     * @return oggetto e corpo dell'email
+     */
+    public static Contenuto componi(Testi testi, String nome, String link) {
         boolean conNome = nome != null && !nome.isBlank();
         String salutoTesto = conNome ? "Gentile " + nome.trim() + "," : "Gentile Utente,";
         String salutoHtml = conNome ? "Gentile <strong>" + HtmlUtils.htmlEscape(nome.trim()) + "</strong>," : "Gentile Utente,";
 
         StringBuilder testo = new StringBuilder()
                 .append(salutoTesto).append("\n\n")
-                .append(introduzione).append("\n\n")
-                .append(testoPulsante).append(" aprendo questo link:\n")
+                .append(testi.introduzione()).append("\n\n")
+                .append(testi.testoPulsante()).append(" aprendo questo link:\n")
                 .append(link).append("\n\n")
                 .append("Informazioni importanti:\n");
-        avvisi.forEach(avviso -> testo.append("- ").append(avviso).append('\n'));
+        testi.note().forEach(nota -> testo.append("- ").append(nota).append('\n'));
         testo.append("\nCordiali saluti,\nTeam PICUS\n")
                 .append("(Questa è un'email generata automaticamente, si prega di non rispondere a questo indirizzo.)\n");
 
         String linkSicuro = HtmlUtils.htmlEscape(link);
         StringBuilder elenco = new StringBuilder();
-        avvisi.forEach(avviso -> elenco.append("<li>").append(HtmlUtils.htmlEscape(avviso)).append("</li>"));
+        testi.note().forEach(nota -> elenco.append("<li>").append(HtmlUtils.htmlEscape(nota)).append("</li>"));
         String html = """
                 <!DOCTYPE html>
                 <html lang="it">
@@ -107,7 +140,7 @@ final class ModelloEmailLink {
                                             <table role="presentation" width="100%%" cellspacing="0" cellpadding="0" border="0" style="background-color: #fffbeb; border-left: 4px solid #f59e0b; border-radius: 4px; margin-bottom: 24px;">
                                                 <tr>
                                                     <td style="padding: 12px 16px; font-size: 13px; line-height: 1.5; color: #92400e;">
-                                                        <strong>Note importanti sulla sicurezza:</strong>
+                                                        <strong>%7$s</strong>
                                                         <ul style="margin: 6px 0 0 0; padding-left: 18px;">%6$s</ul>
                                                     </td>
                                                 </tr>
@@ -129,8 +162,9 @@ final class ModelloEmailLink {
                     </table>
                 </body>
                 </html>
-                """.formatted(HtmlUtils.htmlEscape(titolo), salutoHtml, HtmlUtils.htmlEscape(introduzione), linkSicuro,
-                HtmlUtils.htmlEscape(testoPulsante), elenco);
-        return new Contenuto(oggetto, testo.toString(), html);
+                """.formatted(HtmlUtils.htmlEscape(testi.titolo()), salutoHtml,
+                HtmlUtils.htmlEscape(testi.introduzione()), linkSicuro, HtmlUtils.htmlEscape(testi.testoPulsante()),
+                elenco, HtmlUtils.htmlEscape(testi.titoloNote()));
+        return new Contenuto(testi.oggetto(), testo.toString(), html);
     }
 }

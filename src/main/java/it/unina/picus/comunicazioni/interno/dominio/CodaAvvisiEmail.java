@@ -1,0 +1,86 @@
+package it.unina.picus.comunicazioni.interno.dominio;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * Coda degli avvisi email delle comunicazioni del Banco (#261), una riga per destinatario. Le righe nascono con la
+ * comunicazione (vedi {@link ArchivioComunicazioni#registra}) e si consegnano dopo il commit, fuori dalla richiesta
+ * del Banco. Ogni operazione usa una transazione breve: nessuna resta aperta mentre si parla con il server di posta.
+ */
+public interface CodaAvvisiEmail {
+
+    /**
+     * Riserva il prossimo avviso dovuto e ne conta il tentativo. Gli avvisi già riservati da un'altra istanza si
+     * saltano; uno riservato da un processo che si è fermato torna disponibile alla fine della riserva.
+     *
+     * @param ora istante della richiesta
+     * @param fineRiserva fino a quando l'avviso resta riservato
+     * @param massimoTentativi tentativi oltre i quali l'avviso non si riserva più
+     * @return l'avviso riservato, oppure vuoto se non ce ne sono di dovuti
+     */
+    Optional<AvvisoPrenotato> prenota(Instant ora, Instant fineRiserva, int massimoTentativi);
+
+    /**
+     * Chiude come {@link StatoAvvisoEmail#NON_RIUSCITO} gli avvisi che hanno finito i tentativi senza un esito,
+     * per esempio perché il processo si è fermato durante l'ultimo.
+     *
+     * @param ora istante della verifica
+     * @param massimoTentativi tentativi automatici previsti
+     * @return quanti avvisi sono stati chiusi
+     */
+    int chiudiEsauriti(Instant ora, int massimoTentativi);
+
+    /**
+     * Registra l'esito del tentativo solo se l'avviso ha ancora la stessa prenotazione, che poi si chiude: un esito
+     * arrivato dopo la fine della riserva, quando l'avviso è stato ripreso da altri, chiuso o rimesso in coda dal
+     * Banco, non lo sovrascrive.
+     *
+     * @param avviso avviso riservato
+     * @param esito nuovo stato e, se resta in coda, il prossimo tentativo
+     * @param ora istante dell'esito
+     * @return vero se l'esito è stato registrato
+     */
+    boolean registraEsito(AvvisoPrenotato avviso, EsitoAvvisoEmail esito, Instant ora);
+
+    /**
+     * Legge lo stato degli avvisi di una comunicazione.
+     *
+     * @param comunicazioneId comunicazione
+     * @return gli avvisi, eventualmente nessuno per una comunicazione inviata prima degli avvisi email; vuoto se la
+     *         comunicazione non esiste
+     */
+    Optional<List<AvvisoDestinatario>> avvisi(UUID comunicazioneId);
+
+    /**
+     * Rimette in coda, con un nuovo giro di tentativi e senza prenotazioni del giro precedente, gli avvisi non
+     * riusciti della comunicazione. Gli altri restano come sono: ripetere la richiesta non spedisce email in più.
+     *
+     * @param comunicazioneId comunicazione
+     * @param ora istante da cui spedirli
+     * @return quanti avvisi sono tornati in coda
+     */
+    int rimettiInCoda(UUID comunicazioneId, Instant ora);
+
+    /**
+     * Avviso riservato per un tentativo.
+     *
+     * @param prenotazioneId identificativo di questa riserva, mai riusato, neppure dopo un nuovo giro di tentativi
+     * @param comunicazioneId comunicazione da segnalare
+     * @param destinatarioId account da avvisare
+     * @param tentativo numero di questo tentativo nel giro corrente, da 1
+     */
+    record AvvisoPrenotato(UUID prenotazioneId, UUID comunicazioneId, UUID destinatarioId, int tentativo) {}
+
+    /**
+     * Stato dell'avviso di un destinatario.
+     *
+     * @param destinatarioId account destinatario
+     * @param stato stato dell'avviso
+     * @param tentativi tentativi fatti nel giro corrente
+     * @param aggiornatoIl istante dell'ultimo cambiamento
+     */
+    record AvvisoDestinatario(UUID destinatarioId, StatoAvvisoEmail stato, int tentativi, Instant aggiornatoIl) {}
+}
