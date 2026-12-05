@@ -114,6 +114,34 @@ test('se il servizio si ferma dopo l’apertura, il rifiuto dell’invio chiude 
     assert.equal(ui.nodo('conferma').hidden, false);
 });
 
+test('la verifica dell’apertura che risponde dopo quella del rifiuto non riapre il campo', async t => {
+    let rispondiApertura;
+    const ui = await pagina(t, {
+        modulo: chiamate => chiamate.filter(({ url }) => url === MODULO).length === 1
+            ? new Promise(risolvi => { rispondiApertura = () => risolvi(compilabile(true)()); })
+            : compilabile(false)(),
+        invio: chiamate => chiamate.filter(({ metodo }) => metodo === 'POST').length === 1
+            ? Response.json({ codice: 'RICHIESTA_NON_REGISTRATA', messaggio: 'Invio non disponibile, riprova' }, { status: 503 })
+            : registrata()
+    });
+    // La lettura sospesa si chiude comunque: lasciata in corso, api() la condividerebbe con i test successivi.
+    t.after(() => rispondiApertura?.());
+    assert.equal(ui.descrizione.disabled, false, 'la verifica dell’apertura è ancora in corso');
+
+    await ui.invia();
+    assert.equal(ui.chiamate.filter(({ url }) => url === MODULO).length, 2, 'il rifiuto non si unisce alla verifica in corso');
+    assert.equal(ui.descrizione.disabled, true);
+
+    rispondiApertura();
+    await quiete();
+    assert.equal(ui.descrizione.disabled, true, 'la risposta superata si scarta');
+    assert.equal(ui.avviso.textContent, SOSPESA);
+
+    await ui.invia();
+    assert.equal(ui.invii()[1].corpo.description, null);
+    assert.equal(ui.nodo('conferma').hidden, false);
+});
+
 test('un altro 503 conserva la chiave e non rifà la verifica del campo', async t => {
     const ui = await pagina(t, {
         modulo: compilabile(true),
