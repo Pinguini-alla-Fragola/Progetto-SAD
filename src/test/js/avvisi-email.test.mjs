@@ -206,3 +206,84 @@ test('una lettura non riuscita conserva gli ultimi esiti e il giro successivo ri
     assert.equal(parti(controllo).ripeti.hidden, false, 'il comando di ripetizione compare senza riaprire la comunicazione');
     assert.equal(ridisegni, 1);
 });
+
+test('una comunicazione chiusa durante la lettura non si aggiorna e non si rilegge più', async t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    let aperta = true;
+    const { chiamate } = prepara(t, () => {
+        // La comunicazione si chiude mentre la risposta è in viaggio.
+        if (chiamate.length > 1) aperta = false;
+        return Response.json([avviso('a', 'IN_CODA', 1)]);
+    });
+    const controllo = avvisiEmail('c', { aperto: () => aperta });
+    let ridisegni = 0;
+    controllo.alCambio = () => ridisegni++;
+    await controllo.carica();
+
+    t.mock.timers.tick(4000);
+    await new Promise(setImmediate);
+    assert.equal(chiamate.length, 2);
+    assert.equal(ridisegni, 0);
+    t.mock.timers.tick(60_000);
+    await new Promise(setImmediate);
+    assert.equal(chiamate.length, 2, 'nessuna nuova lettura dopo la chiusura');
+});
+
+/** Nodo che sa se è ancora nella pagina: come nel browser, replaceChildren stacca i figli precedenti. */
+class NodoDiPagina extends NodoFinto {
+    replaceChildren(...nodi) {
+        for (const figlio of this.children) figlio.parentElement = null;
+        super.replaceChildren(...nodi);
+    }
+
+    get isConnected() {
+        let nodo = this;
+        while (nodo.parentElement) nodo = nodo.parentElement;
+        return nodo.pagina === true;
+    }
+}
+
+test('cambiando pagina, la comunicazione aperta con avvisi in coda non si rilegge più, neanche dopo un errore', async t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const comunicazione = id => ({ id, titolo: 'Avviso ' + id, contenuto: 'Testo sintetico', destinatariTipo: 'GRUPPO_OPT',
+        inviataIl: '2026-12-05T08:00:00Z', allegati: [] });
+    let avvisiInErrore = false;
+    const { chiamate, documento } = prepara(t, url => {
+        if (url.startsWith('/api/comunicazioni/inviate?')) {
+            const pagina = Number(new URLSearchParams(url.split('?')[1]).get('pagina'));
+            return Response.json({ elementi: [comunicazione(pagina ? 'b' : 'a')], pagina, dimensione: 1, totale: 2 });
+        }
+        if (url.endsWith('/riscontri')) return Response.json([{ destinatarioId: 'x', nomeVisualizzato: 'OPT X', confermataIl: null }]);
+        if (url.endsWith('/avvisi-email')) {
+            return avvisiInErrore ? Response.json({ messaggio: 'Servizio non disponibile' }, { status: 503 })
+                : Response.json([avviso('x', 'IN_CODA', 1)]);
+        }
+        throw new Error('URL imprevisto: ' + url);
+    });
+    documento.createElement = tag => new NodoDiPagina(tag);
+    const option = Object.getOwnPropertyDescriptor(globalThis, 'Option');
+    globalThis.Option = function Option(testo, valore) { return Object.assign(new NodoDiPagina('option'), { _testo: testo, value: valore }); };
+    t.after(() => (option ? Object.defineProperty(globalThis, 'Option', option) : delete globalThis.Option));
+    const { ElencoComunicazioni } = await import('../../main/resources/static/js/elenco-comunicazioni.js');
+    const contenitore = Object.assign(new NodoDiPagina('section'), { id: 'comunicazioni-elenco', pagina: true });
+    const elenco = new ElencoComunicazioni(contenitore, { banco: true, avvisiEmail: true });
+    await elenco.carica();
+
+    const apri = contenitore.querySelector('.riga-toggle');
+    await apri.dispatch('click');
+    const lettureAvvisi = () => chiamate.filter(({ url }) => url === '/api/comunicazioni/a/avvisi-email').length;
+    assert.equal(lettureAvvisi(), 1);
+
+    // Una lettura non riuscita ripianifica, poi il Banco passa alla pagina successiva con la scheda ancora aperta.
+    avvisiInErrore = true;
+    t.mock.timers.tick(4000);
+    await new Promise(setImmediate);
+    assert.equal(lettureAvvisi(), 2);
+    await elenco.vaiA(1);
+    assert.equal(contenitore.querySelector('.riga-toggle').getAttribute('aria-controls'), 'message-details-b');
+
+    avvisiInErrore = false;
+    t.mock.timers.tick(60_000);
+    await new Promise(setImmediate);
+    assert.equal(lettureAvvisi(), 2, 'la scheda tolta dalla pagina non rilegge gli avvisi');
+});

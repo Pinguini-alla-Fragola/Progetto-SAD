@@ -201,6 +201,29 @@ test('fascia e orario scritto a mano valgono in ora di Roma con qualunque fuso d
     }
 });
 
+test('un orario di Roma che il fuso del dispositivo salta resta lo stesso nel corpo e nella conferma', async t => {
+    const precedente = process.env.TZ;
+    t.after(() => {
+        if (precedente === undefined) delete process.env.TZ;
+        else process.env.TZ = precedente;
+    });
+    // Il 14 marzo 2027 New York passa all'ora legale: le 02:30 lì non esistono, a Roma sì.
+    process.env.TZ = 'America/New_York';
+    const pagina = paginaAccordo(t, [occorrenza('2027-03-14T02:30:00+01:00', '2027-03-14T04:00:00+01:00')]);
+    await collegaFasceAccordo(pagina.pannello, pagina.form, 'r');
+    const [scelta] = pagina.agenda.querySelectorAll('input');
+    scelta.checked = true;
+    await scelta.dispatch('change');
+    assert.equal(pagina.dataOra.value, '2027-03-14T02:30');
+    const corpo = preparaAccordo({ modalita: pagina.modalita.value, dataOra: pagina.dataOra.value, istanteFascia: pagina.istanteFascia.value });
+    assert.equal(corpo.dataOra, '2027-03-14T01:30:00.000Z');
+    assert.match(descriviOraDiRoma(pagina.dataOra.value), /14 marzo 2027.*02:30/);
+
+    const scritto = preparaAccordo({ modalita: pagina.modalita.value, dataOra: '2027-03-14T02:30', istanteFascia: '' });
+    assert.equal(scritto.dataOra, '2027-03-14T02:30');
+    assert.equal(istanteDaOraDiRoma(scritto.dataOra).toISOString(), '2027-03-14T01:30:00.000Z');
+});
+
 test('la fascia nell’ora ripetuta al ritorno dell’ora solare parte con il suo istante esatto', async t => {
     const pagina = paginaAccordo(t, [occorrenza('2026-10-25T02:30:00+01:00', '2026-10-25T03:30:00+01:00')]);
     await collegaFasceAccordo(pagina.pannello, pagina.form, 'r');
