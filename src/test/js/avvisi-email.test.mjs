@@ -1,6 +1,6 @@
 /**
  * Avvisi email di una comunicazione (#320): etichette, riepilogo, ripetizione degli avvisi non riusciti e
- * aggiornamento degli avvisi in coda. Test solo locale.
+ * aggiornamento degli avvisi in coda.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -125,7 +125,7 @@ test('una ripetizione senza avvisi da ripetere o rifiutata lo dice e lascia ripr
     assert.equal(ripeti.disabled, false);
 });
 
-test('gli avvisi in coda si rileggono per poco e solo finché la comunicazione è aperta', async t => {
+test('gli avvisi in coda si rileggono solo finché la comunicazione è aperta', async t => {
     t.mock.timers.enable({ apis: ['setTimeout'] });
     let aperta = true;
     const risposte = [Response.json([avviso('a', 'IN_CODA', 0)]), Response.json([avviso('a', 'INVIATO')])];
@@ -148,4 +148,33 @@ test('gli avvisi in coda si rileggono per poco e solo finché la comunicazione �
     t.mock.timers.tick(4000);
     await new Promise(setImmediate);
     assert.equal(chiamate.length, 3);
+});
+
+test('dopo le letture rapide gli avvisi ancora in coda si rileggono ogni minuto, fino al loro esito', async t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const risposte = [];
+    const { chiamate } = prepara(t, () => risposte.shift() ?? Response.json([avviso('a', 'IN_CODA', 1)]));
+    const controllo = avvisiEmail('c', { aperto: () => true });
+    const avanza = async ms => {
+        t.mock.timers.tick(ms);
+        await new Promise(setImmediate);
+    };
+    await controllo.carica();
+    for (let i = 0; i < 5; i++) await avanza(4000);
+    assert.equal(chiamate.length, 6, 'prima lettura e cinque letture rapide');
+
+    await avanza(4000);
+    assert.equal(chiamate.length, 6, 'dopo le letture rapide non si rilegge ogni quattro secondi');
+    await avanza(56_000);
+    assert.equal(chiamate.length, 7, 'un minuto dopo l’ultima lettura si rilegge');
+    assert.equal(controllo.avvisoDi('a').stato, 'IN_CODA');
+
+    risposte.push(Response.json([avviso('a', 'NON_RIUSCITO', 3)]));
+    await avanza(60_000);
+    assert.equal(chiamate.length, 8);
+    assert.equal(controllo.avvisoDi('a').stato, 'NON_RIUSCITO');
+    assert.equal(parti(controllo).ripeti.hidden, false, 'il comando di ripetizione compare senza riaprire la comunicazione');
+
+    await avanza(60_000);
+    assert.equal(chiamate.length, 8, 'senza avvisi in coda le letture si fermano');
 });

@@ -134,7 +134,7 @@ test('errori del server: sul campo se c’è, altrimenti nel messaggio generale'
     assert.equal(p.nodo('errore-invio').textContent, 'Controlla i campi della richiesta Dato non ammesso: personeNucleo');
 });
 
-test('503 del server: richiesta non creata, modulo compilato e modificabile, nuovo invio possibile', async t => {
+test('503 con il codice del rifiuto certo: richiesta non creata, modulo compilato e modificabile, nuovo invio possibile', async t => {
     const storage = memoria();
     const chiavi = [];
     let primo = true;
@@ -143,7 +143,7 @@ test('503 del server: richiesta non creata, modulo compilato e modificabile, nuo
         chiavi.push(options.headers['Idempotency-Key']);
         if (primo) {
             primo = false;
-            return Response.json({ codice: 'SERVICE_UNAVAILABLE', messaggio: 'Non riusciamo a inviare la richiesta in questo momento: riprova tra qualche minuto', campi: {} }, { status: 503 });
+            return Response.json({ codice: 'RICHIESTA_NON_REGISTRATA', messaggio: 'Non riusciamo a inviare la richiesta in questo momento: riprova tra qualche minuto', campi: {} }, { status: 503 });
         }
         return Response.json({ id: 'pratica' });
     };
@@ -158,5 +158,31 @@ test('503 del server: richiesta non creata, modulo compilato e modificabile, nuo
     p.form.elements.description.value = 'Altro testo';
     await p.invia();
     assert.equal(chiavi.length, 2);
+    assert.equal(p.nodo('conferma').hidden, false);
+});
+
+test('503 generico, anche con un messaggio: la richiesta potrebbe esistere, quindi si riprova con la stessa chiave', async t => {
+    const storage = memoria();
+    const chiavi = [];
+    let primo = true;
+    const fetch = async (url, options) => {
+        if (url.endsWith('/csrf')) return csrfOk();
+        chiavi.push(options.headers['Idempotency-Key']);
+        if (primo) {
+            primo = false;
+            // Il server ha salvato la richiesta, ma al browser arriva un 503 generico al posto dell'esito.
+            return Response.json({ codice: 'SERVICE_UNAVAILABLE', messaggio: 'Servizio temporaneamente non disponibile', campi: {} }, { status: 503 });
+        }
+        return Response.json({ id: 'pratica' });
+    };
+    const p = await pagina(t, storage, fetch);
+    await p.invia();
+    assert.equal(p.nodo('invio-incerto').hidden, false, 'l’invio va verificato');
+    assert.equal(p.nodo('campi-invio').disabled, true, 'i dati non cambiano finché l’invio non è verificato');
+    assert.equal(p.nodo('btnInvia').textContent, 'Riprova lo stesso invio');
+    assert.equal(storage.valori.size, 1, 'il riferimento all’invio resta in memoria');
+    await p.invia();
+    assert.equal(chiavi.length, 2);
+    assert.equal(chiavi[1], chiavi[0], 'stessa chiave: il server restituisce la richiesta già salvata invece di crearne un’altra');
     assert.equal(p.nodo('conferma').hidden, false);
 });

@@ -1,6 +1,6 @@
 /**
  * Passkey (#317): conversioni base64url, formato JSON di Spring Security, messaggi e flussi di accesso e
- * registrazione con browser e server simulati. Test solo locale.
+ * registrazione con browser e server simulati.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';

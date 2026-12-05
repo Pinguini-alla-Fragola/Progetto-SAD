@@ -1,6 +1,6 @@
 /**
  * Pagina pubblica sullo stato dei servizi: riepilogo, servizi, incidenti, manutenzioni, rilevazione scaduta e dati
- * non disponibili. Test solo locale.
+ * non disponibili.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';

@@ -1,6 +1,6 @@
 /**
  * Fasce di disponibilità delle misure OPT (#326): testi della ricorrenza e del periodo, occorrenze del server,
- * elenco compatto, controlli del modulo e scelta di una fascia in «Registra l'accordo». Test solo locale.
+ * elenco compatto, controlli del modulo e scelta di una fascia in «Registra l'accordo».
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -8,6 +8,7 @@ import { NodoFinto } from './supporto/dom-finto.mjs';
 import { dataLunga, descriviPeriodo, descriviRicorrenza, disegnaOccorrenze, giornoAgenda, giornoBreve, occorrenzeDi, testoOccorrenza }
     from '../../main/resources/static/js/fasce.js';
 import { collegaFasceAccordo } from '../../main/resources/static/js/fasce-accordo.js';
+import { preparaAccordo } from '../../main/resources/static/js/accordo.js';
 import { controllaFascia } from '../../main/resources/static/js/fasce-opt.js';
 
 function conGlobali(t, globali) {
@@ -128,11 +129,13 @@ function paginaAccordo(t, risposta) {
     const modalita = new NodoFinto('select');
     modalita.value = 'A_DISTANZA';
     const dataOra = new NodoFinto('input');
+    const istanteFascia = new NodoFinto('input');
+    istanteFascia.value = '';
     const eventiModalita = [];
     modalita.addEventListener('scelte:aggiorna', () => eventiModalita.push('scelte:aggiorna'));
     modalita.addEventListener('change', () => eventiModalita.push('change'));
-    const form = { elements: { modalita, dataOra } };
-    return { pannello, form, stato, agenda, modalita, dataOra, chiamate, eventiModalita };
+    const form = { elements: { modalita, dataOra, istanteFascia } };
+    return { pannello, form, stato, agenda, modalita, dataOra, istanteFascia, chiamate, eventiModalita };
 }
 
 test('scegliere una fascia imposta modalità, data e ora; una data scritta a mano la deseleziona', async t => {
@@ -157,6 +160,7 @@ test('scegliere una fascia imposta modalità, data e ora; una data scritta a man
     assert.equal(pagina.modalita.value, 'IN_PRESENZA');
     assert.deepEqual(pagina.eventiModalita, ['scelte:aggiorna', 'change']);
     assert.equal(pagina.dataOra.value, '2026-12-08T15:30');
+    assert.equal(pagina.istanteFascia.value, '2026-12-08T14:30:00.000Z');
     assert.match(pagina.stato.textContent, /martedì 8 dicembre alle 15:30/);
 
     pagina.dataOra.value = '2026-12-08T15:30';
@@ -166,6 +170,26 @@ test('scegliere una fascia imposta modalità, data e ora; una data scritta a man
     pagina.dataOra.value = '2026-12-07T10:00';
     await pagina.dataOra.dispatch('input');
     assert.equal(scelte[1].checked, false);
+    assert.equal(pagina.istanteFascia.value, '', 'l’orario scritto a mano non porta l’istante della fascia');
+});
+
+test('la fascia scelta conserva il suo istante con qualunque fuso del dispositivo', async t => {
+    const precedente = process.env.TZ;
+    t.after(() => {
+        if (precedente === undefined) delete process.env.TZ;
+        else process.env.TZ = precedente;
+    });
+    for (const fuso of ['America/New_York', 'Europe/Rome', 'Asia/Tokyo']) {
+        process.env.TZ = fuso;
+        const pagina = paginaAccordo(t, [occorrenza('2027-01-15T10:00:00+01:00', '2027-01-15T12:00:00+01:00')]);
+        await collegaFasceAccordo(pagina.pannello, pagina.form, 'r');
+        const [scelta] = pagina.agenda.querySelectorAll('input');
+        scelta.checked = true;
+        await scelta.dispatch('change');
+        assert.equal(pagina.dataOra.value, '2027-01-15T10:00', fuso);
+        const corpo = preparaAccordo({ modalita: pagina.modalita.value, dataOra: pagina.dataOra.value, istanteFascia: pagina.istanteFascia.value });
+        assert.equal(corpo.dataOra, '2027-01-15T09:00:00.000Z', fuso);
+    }
 });
 
 test('senza fasce o con un errore il Banco inserisce data e ora a mano', async t => {
