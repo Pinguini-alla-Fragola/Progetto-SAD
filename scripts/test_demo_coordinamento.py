@@ -1,9 +1,13 @@
-"""File Compose scelti dal launcher della demo, senza avviare Docker."""
+"""Verifiche del launcher e del preflight, senza avviare Docker."""
+
+from contextlib import redirect_stdout
+from io import StringIO
 import subprocess
 import unittest
 from unittest import mock
 
 import demo_coordinamento as demo
+import doctor
 
 
 def file_compose(comando):
@@ -18,21 +22,81 @@ class FileCompose(unittest.TestCase):
         self.addCleanup(avvio.stop)
 
     def comando(self, **opzioni):
-        demo.compose("up", **opzioni)
+        demo.compose(doctor.ConfigurazioneCompose(**opzioni), "up")
         return self.run.call_args.args[0]
 
     def test_senza_mailpit_attiva_il_profilo_demo(self):
-        self.assertEqual(file_compose(self.comando()), ["docker-compose.yml", "docker-compose.demo.yml"])
+        self.assertEqual(file_compose(self.comando(demo=True)), ["docker-compose.yml", "docker-compose.demo.yml"])
 
     def test_con_mailpit_l_override_mailpit_segue_quello_demo(self):
-        comando = self.comando(mailpit=True)
+        comando = self.comando(demo=True, mailpit=True, oscuramento=True)
         self.assertEqual(
             file_compose(comando), ["docker-compose.yml", "docker-compose.demo.yml", "docker-compose.mailpit.yml"])
-        self.assertIn("--profile", comando)
+        profili = [comando[i + 1] for i, parola in enumerate(comando) if parola == "--profile"]
+        self.assertEqual(profili, ["mailpit", "oscuramento"])
 
     def test_progetto_compose_dedicato(self):
-        comando = self.comando()
+        comando = self.comando(demo=True)
         self.assertEqual(comando[comando.index("-p") + 1], "picus-demo-coordinamento")
+
+    def test_esercizio_si_avvia_senza_profilo_demo(self):
+        comando = self.comando(demo=False, oscuramento=False)
+        self.assertEqual(file_compose(comando), ["docker-compose.yml"])
+        self.assertNotIn("-p", comando)
+        self.assertEqual(self.run.call_args.kwargs["env"]["COMPOSE_PROFILES"], "")
+
+    def test_disattivare_mailpit_e_oscuramento_ferma_le_istanze_precedenti(self):
+        demo.arresta_opzioni_disattivate(doctor.ConfigurazioneCompose(demo=True, oscuramento=False))
+        self.assertEqual([chiamata.args[0][-2:] for chiamata in self.run.call_args_list],
+                         [["stop", "mailpit"], ["stop", "picus-oscuramento"]])
+
+
+class Avvio(unittest.TestCase):
+    def test_menu_consente_di_attivare_le_opzioni_della_demo(self):
+        with mock.patch("builtins.input", side_effect=["3", "1", "", "s", "s"]), redirect_stdout(StringIO()):
+            configurazione, dati_fittizi = demo.menu()
+        self.assertEqual(configurazione, doctor.ConfigurazioneCompose(demo=True, mailpit=True, oscuramento=True))
+        self.assertTrue(dati_fittizi)
+
+    def test_menu_esercizio_chiede_solo_se_attivare_oscuramento(self):
+        with mock.patch("builtins.input", side_effect=["2", "n"]), redirect_stdout(StringIO()):
+            configurazione, dati_fittizi = demo.menu()
+        self.assertEqual(configurazione, doctor.ConfigurazioneCompose(oscuramento=False))
+        self.assertFalse(dati_fittizi)
+
+    def test_preflight_fallito_impedisce_l_avvio(self):
+        with (mock.patch.object(doctor, "controlla", return_value=1) as controlla,
+              mock.patch.object(demo, "compose") as compose, redirect_stdout(StringIO())):
+            self.assertEqual(demo.main(["--mailpit", "--dati-fittizi"]), 1)
+        controlla.assert_called_once_with(doctor.ConfigurazioneCompose(demo=True, mailpit=True), solo_avvio=True)
+        compose.assert_not_called()
+
+    def test_esercizio_non_carica_fixture_demo(self):
+        with (mock.patch.object(doctor, "controlla", return_value=0),
+              mock.patch.object(demo, "compose") as compose, mock.patch.object(demo, "attendi_picus"),
+              redirect_stdout(StringIO())):
+            self.assertEqual(demo.main(["--esercizio"]), 0)
+        compose.assert_called_once_with(doctor.ConfigurazioneCompose(), "up", "--build", "--detach")
+
+
+class Prerequisiti(unittest.TestCase):
+    def test_solo_avvio_ignora_java_e_node_e_accetta_la_porta_del_progetto(self):
+        configurazione = doctor.ConfigurazioneCompose(demo=True, mailpit=True)
+        with (mock.patch.object(doctor, "esegui", side_effect=["Compose", "Docker", "", "127.0.0.1:8080\n"]) as esegui,
+              mock.patch.object(doctor, "porta_libera", side_effect=[False, True]),
+              mock.patch.object(doctor, "versione") as versione, redirect_stdout(StringIO()) as uscita):
+            self.assertEqual(doctor.controlla(configurazione, solo_avvio=True), 0)
+
+        versione.assert_not_called()
+        esegui.assert_any_call(*configurazione.comando, "config", "--quiet", env=None)
+        self.assertIn("già usata da picus-webapp", uscita.getvalue())
+        self.assertIn("OK      Porta locale 8025", uscita.getvalue())
+
+    def test_solo_avvio_rifiuta_una_porta_occupata_da_un_altro_progetto(self):
+        with (mock.patch.object(doctor, "esegui", side_effect=["Compose", "Docker", "", None]),
+              mock.patch.object(doctor, "porta_libera", return_value=False), redirect_stdout(StringIO()) as uscita):
+            self.assertEqual(doctor.controlla(doctor.ConfigurazioneCompose(), solo_avvio=True), 1)
+        self.assertIn("ERRORE  Porta locale 8080", uscita.getvalue())
 
 
 if __name__ == "__main__":

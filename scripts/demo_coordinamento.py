@@ -1,33 +1,33 @@
-"""Avvia PICUS e prepara il database dedicato alla demo di coordinamento."""
+"""Avvia PICUS in locale e, in modalità demo, carica i dati di prova."""
 
 import argparse
 from contextlib import closing
+from dataclasses import replace
 import csv
 from http.client import HTTPConnection, HTTPException
 from io import StringIO
 import json
-from pathlib import Path
 import subprocess
 import sys
 from time import monotonic, sleep
 
 
-RADICE = Path(__file__).resolve().parents[1]
-PROGETTO = "picus-demo-coordinamento"
-# Il file principale è lo stack di esercizio: gli account di prova arrivano dall'override del profilo demo.
-COMPOSE = ("docker", "compose", "-f", "docker-compose.yml", "-f", "docker-compose.demo.yml", "-p", PROGETTO)
-MAILPIT = ("-f", "docker-compose.mailpit.yml", "--profile", "mailpit")
+import doctor
+from doctor import ConfigurazioneCompose, RADICE
+
+
 PSQL = ("exec", "-T", "picus-db", "psql", "-X", "-U", "picus", "-d", "picus", "-v", "ON_ERROR_STOP=1")
 FOTO_OPT = ("verdure.jpg", "lettura.jpg", "pianta.jpg", "maglia.jpg", "bicicletta.jpg")
 
 
-def compose(*argomenti, mailpit=False, **opzioni):
-    configurazione = COMPOSE + MAILPIT if mailpit else COMPOSE
-    return subprocess.run([*configurazione, *argomenti], cwd=RADICE, check=True, **opzioni)
+def compose(configurazione, *argomenti, **opzioni):
+    return subprocess.run(
+        [*configurazione.comando, *argomenti], cwd=RADICE, env=configurazione.ambiente, check=True, **opzioni,
+    )
 
 
 def login_disponibile():
-    with closing(HTTPConnection("127.0.0.1", 8080, timeout=2)) as connessione:
+    with closing(HTTPConnection("127.0.0.1", doctor.PORTA_PICUS, timeout=2)) as connessione:
         try:
             connessione.request("GET", "/login")
             return connessione.getresponse().status == 200
@@ -35,20 +35,22 @@ def login_disponibile():
             return False
 
 
-def attendi_demo():
-    scadenza = monotonic() + 90
+def attendi_picus(configurazione):
+    scadenza = monotonic() + 120
     while monotonic() < scadenza:
         if login_disponibile():
+            if not configurazione.demo:
+                return
             # Il profilo demo crea gli account in una transazione dopo l'avvio HTTP.
             esito = compose(
-                *PSQL, "-At", "-c",
+                configurazione, *PSQL, "-At", "-c",
                 "select exists (select 1 from utenze_account where email = 'banco@picus.test' and ruolo = 'BANCO')",
                 stdout=subprocess.PIPE, text=True, timeout=10,
             )
             if esito.stdout.strip() == "t":
                 return
         sleep(2)
-    raise TimeoutError("PICUS non è pronto. Controlla i log del progetto della demo.")
+    raise TimeoutError("PICUS non è pronto. Controlla i log di avvio.")
 
 
 def sedi_comune(strade, municipio):
@@ -99,43 +101,93 @@ def sql_profili_opt(cartella_fixture):
     return ingresso.getvalue().encode("utf-8") + (cartella_fixture / "demo-profili-opt.sql").read_bytes()
 
 
-def main():
+def scegli(domanda, predefinito, risposte):
+    while True:
+        risposta = input(f"{domanda} ").strip().lower() or predefinito
+        if risposta in risposte:
+            return risposta
+        print(f"Valori ammessi: {', '.join(risposte)}.")
+
+
+def scegli_si_no(domanda, *, predefinito=False):
+    default = "s" if predefinito else "n"
+    return scegli(f"{domanda} {'[S/n]' if predefinito else '[s/N]'}", default, ("s", "n")) == "s"
+
+
+def menu():
+    print("PICUS | Avvio locale")
+    print("-------------------")
+    print("  [1] Demo di coordinamento (account e dati di prova)")
+    print("  [2] Esercizio (database e posta configurati in .env)")
+    demo = scegli("Scegli una modalità [1/2, Invio = 1]", "1", ("1", "2")) == "1"
+    oscuramento = scegli_si_no("Avvia il servizio di oscuramento (RizzoPII)?", predefinito=True)
+    mailpit = demo and scegli_si_no("Avvia Mailpit per le email di prova?")
+    dati_fittizi = demo and scegli_si_no("Carica anche la simulazione Campania?")
+    return ConfigurazioneCompose(demo, mailpit, oscuramento), dati_fittizi
+
+
+def arresta_opzioni_disattivate(configurazione):
+    # Compose conserva i container già avviati quando si esclude un servizio dal comando up.
+    if configurazione.demo and not configurazione.mailpit:
+        compose(replace(configurazione, mailpit=True), "stop", "mailpit")
+    if configurazione.oscuramento is False:
+        compose(replace(configurazione, oscuramento=True), "stop", "picus-oscuramento")
+
+
+def main(argv=None):
+    argomenti = sys.argv[1:] if argv is None else argv
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--mailpit", action="store_true", help="Avvia anche la casella email locale.")
+    doctor.aggiungi_opzioni_compose(parser)
     parser.add_argument(
-        "--dati-fittizi", action="store_true", help="Carica una simulazione di utilizzo PICUS in Campania."
+        "--dati-fittizi", action="store_true", help="Carica una simulazione di utilizzo PICUS in Campania nella demo."
     )
-    opzioni = parser.parse_args()
+    opzioni = parser.parse_args(argomenti)
+    if opzioni.demo is False and (opzioni.mailpit or opzioni.dati_fittizi):
+        parser.error("--mailpit e --dati-fittizi sono disponibili solo nella demo.")
+    if not argomenti and sys.stdin.isatty():
+        try:
+            configurazione, dati_fittizi = menu()
+        except (EOFError, KeyboardInterrupt):
+            print("\nAvvio annullato.", file=sys.stderr)
+            return 130
+    else:
+        configurazione = ConfigurazioneCompose(opzioni.demo is not False, opzioni.mailpit, opzioni.oscuramento)
+        dati_fittizi = opzioni.dati_fittizi
+
+    print("\nVerifica dei requisiti di avvio", flush=True)
+    if doctor.controlla(configurazione, solo_avvio=True):
+        return 1
+
     cartella_fixture = RADICE / "scripts/db"
     try:
-        sql = (cartella_fixture / "demo-coordinamento.sql").read_bytes()
-        sql_simulazione = (cartella_fixture / "demo-opt-mappa.sql").read_bytes() if opzioni.dati_fittizi else None
-        sql_profili = sql_profili_opt(cartella_fixture) if opzioni.dati_fittizi else None
-    except OSError as errore:
+        sql = (cartella_fixture / "demo-coordinamento.sql").read_bytes() if configurazione.demo else None
+        sql_simulazione = (cartella_fixture / "demo-opt-mappa.sql").read_bytes() if dati_fittizi else None
+        sql_profili = sql_profili_opt(cartella_fixture) if dati_fittizi else None
+    except (OSError, ValueError) as errore:
         print(f"Impossibile leggere i dati della demo: {errore}", file=sys.stderr)
         return 1
 
     try:
-        compose("up", "--build", "--detach", mailpit=opzioni.mailpit)
-        print("Attendo l'avvio di PICUS e degli account demo...", flush=True)
-        attendi_demo()
-        compose(*PSQL, input=sql, timeout=30)
+        print("\nAvvio di PICUS con Docker Compose...", flush=True)
+        compose(configurazione, "up", "--build", "--detach")
+        arresta_opzioni_disattivate(configurazione)
+        print("Attendo che PICUS sia pronto...", flush=True)
+        attendi_picus(configurazione)
+        if sql is not None:
+            compose(configurazione, *PSQL, input=sql, timeout=30)
         if sql_simulazione is not None:
             print("Carico la simulazione Campania con OPT, richieste, avvisi e monitoraggio...", flush=True)
-            compose(*PSQL, input=sql_simulazione, timeout=120)
-            compose(*PSQL, input=sql_profili, timeout=30)
-    except FileNotFoundError:
-        print("Docker non trovato. Installa e avvia Docker con Docker Compose.", file=sys.stderr)
-        return 1
-    except (subprocess.SubprocessError, TimeoutError) as errore:
-        print(f"Preparazione della demo interrotta: {errore}", file=sys.stderr)
-        configurazione = COMPOSE + MAILPIT if opzioni.mailpit else COMPOSE
-        print(f"Log: {' '.join(configurazione)} logs picus-webapp", file=sys.stderr)
+            compose(configurazione, *PSQL, input=sql_simulazione, timeout=120)
+            compose(configurazione, *PSQL, input=sql_profili, timeout=30)
+    except (OSError, subprocess.SubprocessError) as errore:
+        print(f"Avvio interrotto: {errore}", file=sys.stderr)
+        print(f"Log: {' '.join(configurazione.comando)} logs picus-webapp", file=sys.stderr)
         return 1
 
-    print("Demo pronta su http://localhost:8080")
-    if opzioni.mailpit:
-        print("Casella email locale su http://localhost:8025")
+    nome = "Demo pronta" if configurazione.demo else "PICUS pronto"
+    print(f"{nome} su http://localhost:{doctor.PORTA_PICUS}")
+    if configurazione.mailpit:
+        print(f"Casella email locale su http://localhost:{doctor.PORTA_MAILPIT}")
     return 0
 
 
