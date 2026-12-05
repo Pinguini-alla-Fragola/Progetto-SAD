@@ -24,6 +24,10 @@ public enum CategoriaDatoPersonale {
     IBAN("IBAN"),
     /** Numero di una carta di pagamento. */
     CARTA_DI_PAGAMENTO("Carta di pagamento"),
+    /** Scadenza di una carta di pagamento, mese e anno. */
+    SCADENZA_CARTA("Scadenza carta"),
+    /** Codice di sicurezza di una carta di pagamento (CVV, CVC). */
+    CODICE_SICUREZZA("Codice di sicurezza"),
     /** Targa di un veicolo. */
     TARGA("Targa"),
     /** Dato personale di un tipo che PICUS non distingue: si sostituisce comunque. */
