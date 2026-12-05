@@ -15,7 +15,8 @@ python scripts/demo_coordinamento.py
 Scegli **Demo di coordinamento** nel menu. Puoi aggiungere Mailpit per provare
 le email e caricare i dati della simulazione Campania. Il launcher
 stampa i controlli di avvio e si ferma se uno fallisce. Nel terminale mostra
-anche indicatori colorati e il progresso di Docker. Imposta la variabile
+il progresso di Docker e una barra con le fasi completate durante la
+preparazione di PICUS. Imposta la variabile
 d’ambiente `NO_COLOR=1` per usare l’output statico. L’output reindirizzato
 a un file o a una pipe usa automaticamente il formato statico.
 
@@ -25,16 +26,21 @@ proprio e gli account di prova. Dopo l’avvio carica la
 per `M01` e l’operatore del Centro PICUS per `M01` e `M04`. Quest’ultimo
 diventa disponibile anche a distanza.
 
-Quando compare **Demo pronta**, apri <http://localhost:8080>. Per arrestare la
-demo e gli eventuali servizi opzionali conservando i dati, esegui:
+Quando compare **Demo pronta**, apri <http://localhost:8080>. Premi Invio nel
+terminale del launcher a fine prova. Il comando arresta i servizi del progetto,
+inclusi Mailpit e il servizio di oscuramento, e conserva i volumi. Lo stesso vale
+per la modalità **Esercizio**.
+
+Per lasciare PICUS in esecuzione e riavere il terminale, usa `--detach`.
+L’avvio da uno script o una pipe usa lo stesso comportamento. In questi
+casi, per arrestare la demo:
 
 ```console
-docker compose -f docker-compose.yml -f docker-compose.demo.yml -f docker-compose.mailpit.yml --profile "*" -p picus-demo-coordinamento down
+docker compose -f docker-compose.yml -f docker-compose.demo.yml -f docker-compose.mailpit.yml --profile "*" -p picus-demo-coordinamento down --timeout 45
 ```
 
-Puoi ripetere l’avvio sullo stesso volume. Se scegli **Esercizio**, lo script
-usa invece il progetto Compose di base. Per arrestarlo conservando i dati
-usa `docker compose -f docker-compose.yml --profile "*" down`.
+Per arrestare lo stack di esercizio usa
+`docker compose -f docker-compose.yml --profile "*" down --timeout 45`.
 
 ### Provare le email con Mailpit
 
@@ -95,6 +101,16 @@ preservando gli account e i riferimenti esistenti.
 
 Al primo caricamento delle sedi e delle foto vengono compilati anche i profili dei
 volumi già popolati. Sedi e foto già presenti vengono conservate.
+
+## Cambiare la password degli account demo
+
+Aggiorna `PICUS_DEMO_PASSWORD` in `.env` e rilancia lo script. La demo
+aggiorna gli account di prova usati per il login, inclusi quelli della
+simulazione già caricata. Restano gli stessi account e dati. Le sessioni
+e i link di recupero degli account con password aggiornata scadono.
+
+Le modifiche alla password fatte durante una prova restano valide ai riavvii
+finché il valore di `PICUS_DEMO_PASSWORD` resta lo stesso.
 
 ## Password del database e volumi esistenti
 

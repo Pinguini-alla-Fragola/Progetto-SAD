@@ -60,6 +60,14 @@ class FileCompose(unittest.TestCase):
                          [["stop", "mailpit"], ["stop", "picus-oscuramento"]])
 
 
+    def test_arresto_demo_include_tutti_i_profili_e_mailpit(self):
+        with redirect_stdout(StringIO()):
+            self.assertEqual(demo.arresta_picus(doctor.ConfigurazioneCompose(demo=True, oscuramento=False)), 0)
+        comando = self.run.call_args.args[0]
+        self.assertIn("docker-compose.mailpit.yml", file_compose(comando))
+        self.assertEqual(comando[-5:], ["--profile", "*", "down", "--timeout", "45"])
+        self.assertNotIn("--volumes", comando)
+
 class Avvio(unittest.TestCase):
     def test_menu_consente_di_attivare_le_opzioni_della_demo(self):
         with mock.patch("builtins.input", side_effect=["3", "1", "s", "s"]), redirect_stdout(StringIO()) as uscita:
@@ -91,7 +99,7 @@ class Avvio(unittest.TestCase):
         )
         for messaggio, diagnosi in errori:
             log = subprocess.CompletedProcess([], 0, stdout="", stderr=messaggio)
-            with (self.subTest(diagnosi=diagnosi), mock.patch.object(demo, "login_disponibile", return_value=False),
+            with (self.subTest(diagnosi=diagnosi), mock.patch.object(demo, "webapp_pronta", return_value=False),
                   mock.patch.object(demo, "compose", side_effect=[esito, log]),
                   mock.patch.object(demo, "sleep") as attendi, self.assertRaisesRegex(RuntimeError, diagnosi)):
                 demo.attendi_picus(configurazione)
@@ -104,6 +112,21 @@ class Avvio(unittest.TestCase):
             self.assertEqual(demo.main(["--esercizio"]), 0)
         compose.assert_called_once_with(doctor.ConfigurazioneCompose(), "up", "--build", "--detach")
 
+
+    def test_terminal_attende_invio_per_arrestare_picus(self):
+        class TerminaleSimulato(StringIO):
+            def isatty(self):
+                return True
+
+        with (mock.patch.object(doctor, "controlla", return_value=0), mock.patch.object(demo, "compose"),
+              mock.patch.object(demo, "attendi_picus"), mock.patch.object(demo, "arresta_picus", return_value=0) as chiudi,
+              mock.patch.object(demo.sys, "stdin", TerminaleSimulato()), mock.patch("builtins.input") as chiedi,
+              mock.patch.dict(os.environ, {"NO_COLOR": "1"}), redirect_stdout(TerminaleSimulato()) as uscita):
+            self.assertEqual(demo.main(["--esercizio"]), 0)
+        chiedi.assert_called_once()
+        chiudi.assert_called_once_with(doctor.ConfigurazioneCompose())
+        self.assertIn("[--------------------] 0/1", uscita.getvalue())
+        self.assertIn("[####################] 1/1", uscita.getvalue())
 
 class Prerequisiti(unittest.TestCase):
     def test_solo_avvio_ignora_java_e_node_e_accetta_la_porta_del_progetto(self):

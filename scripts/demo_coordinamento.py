@@ -4,6 +4,7 @@ import argparse
 from contextlib import closing
 from dataclasses import replace
 import csv
+from functools import partial
 from http.client import HTTPConnection, HTTPException
 from io import StringIO
 import json
@@ -30,12 +31,13 @@ def compose(configurazione, *argomenti, **opzioni):
     return subprocess.run([*comando, *argomenti], cwd=RADICE, env=configurazione.ambiente, check=True, **opzioni)
 
 
-def login_disponibile():
+def webapp_pronta():
     with closing(HTTPConnection("127.0.0.1", doctor.PORTA_PICUS, timeout=2)) as connessione:
         try:
-            connessione.request("GET", "/login")
-            return connessione.getresponse().status == 200
-        except (OSError, HTTPException):
+            connessione.request("GET", "/actuator/health")
+            risposta = connessione.getresponse()
+            return risposta.status == 200 and json.load(risposta).get("status") == "UP"
+        except (OSError, HTTPException, ValueError):
             return False
 
 
@@ -68,19 +70,9 @@ def verifica_webapp_avviata(configurazione):
 def attendi_picus(configurazione):
     scadenza = monotonic() + 120
     while monotonic() < scadenza:
-        if login_disponibile():
-            if not configurazione.demo:
-                return
-            # Il profilo demo crea gli account in una transazione dopo l'avvio HTTP.
-            esito = compose(
-                configurazione, *PSQL, "-At", "-c",
-                "select exists (select 1 from utenze_account where email = 'banco@picus.test' and ruolo = 'BANCO')",
-                capture_output=True, text=True, timeout=10,
-            )
-            if esito.stdout.strip() == "t":
-                return
-        else:
-            verifica_webapp_avviata(configurazione)
+        if webapp_pronta():
+            return
+        verifica_webapp_avviata(configurazione)
         sleep(2)
     raise TimeoutError("PICUS non è pronto. Controlla i log di avvio.")
 
@@ -174,6 +166,40 @@ def arresta_opzioni_disattivate(configurazione):
         compose(replace(configurazione, oscuramento=True), "stop", "picus-oscuramento")
 
 
+def prepara_picus(configurazione, sql, sql_simulazione, sql_profili):
+    avvio = "Avvio della webapp e degli account demo" if configurazione.demo else "Avvio della webapp"
+    fasi = [(avvio, partial(attendi_picus, configurazione))]
+    if sql is not None:
+        fasi.append(("Preparazione della demo di coordinamento",
+                     partial(compose, configurazione, *PSQL, input=sql, capture_output=True, timeout=30)))
+    if sql_simulazione is not None:
+        fasi.extend([
+            ("Caricamento della simulazione Campania",
+             partial(compose, configurazione, *PSQL, input=sql_simulazione, capture_output=True, timeout=120)),
+            ("Preparazione di sedi e foto delle OPT",
+             partial(compose, configurazione, *PSQL, input=sql_profili, capture_output=True, timeout=30)),
+        ])
+
+    totale = len(fasi)
+    for completate, (nome, avvia) in enumerate(fasi):
+        with terminale.attivita(f"{terminale.barra(completate, totale)}  {nome}"):
+            avvia()
+        print(f"{terminale.barra(completate + 1, totale)}  {nome}", flush=True)
+
+
+def arresta_picus(configurazione):
+    # Anche i servizi esclusi dall'ultimo avvio possono essere ancora presenti nel progetto.
+    stack = replace(configurazione, mailpit=configurazione.demo, oscuramento=None)
+    print("\nArresto dei servizi di PICUS...", flush=True)
+    try:
+        compose(stack, "--profile", "*", "down", "--timeout", "45")
+    except (OSError, subprocess.SubprocessError, KeyboardInterrupt) as errore:
+        print(f"Arresto interrotto: {errore}", file=sys.stderr)
+        return 1
+    print(terminale.colora("PICUS arrestato. I volumi sono conservati.", terminale.VERDE))
+    return 0
+
+
 def main(argv=None):
     argomenti = sys.argv[1:] if argv is None else argv
     parser = argparse.ArgumentParser(description=__doc__)
@@ -181,6 +207,7 @@ def main(argv=None):
     parser.add_argument(
         "--dati-fittizi", action="store_true", help="Carica una simulazione di utilizzo PICUS in Campania nella demo."
     )
+    parser.add_argument("--detach", action="store_true", help="Lascia PICUS in esecuzione e restituisce il terminale.")
     opzioni = parser.parse_args(argomenti)
     if opzioni.demo is False and (opzioni.mailpit or opzioni.dati_fittizi):
         parser.error("--mailpit e --dati-fittizi sono disponibili solo nella demo.")
@@ -212,14 +239,9 @@ def main(argv=None):
         compose(configurazione, "up", "--build", "--detach")
         arresta_opzioni_disattivate(configurazione)
         print("\n" + terminale.colora("[3/3] Preparazione di PICUS", terminale.AZZURRO), flush=True)
-        with terminale.attivita("Attendo che PICUS sia pronto"):
-            attendi_picus(configurazione)
-        if sql is not None:
-            compose(configurazione, *PSQL, input=sql, timeout=30)
-        if sql_simulazione is not None:
-            print("Carico la simulazione Campania con OPT, richieste, avvisi e monitoraggio...", flush=True)
-            compose(configurazione, *PSQL, input=sql_simulazione, timeout=120)
-            compose(configurazione, *PSQL, input=sql_profili, timeout=30)
+        prepara_picus(configurazione, sql, sql_simulazione, sql_profili)
+    except KeyboardInterrupt:
+        return arresta_picus(configurazione) or 130
     except (OSError, RuntimeError, subprocess.SubprocessError) as errore:
         titolo = terminale.colora("Avvio interrotto", terminale.ROSSO, flusso=sys.stderr)
         print(f"{titolo}: {errore}", file=sys.stderr)
@@ -237,6 +259,12 @@ def main(argv=None):
     if configurazione.mailpit:
         url = terminale.colora(f"http://localhost:{doctor.PORTA_MAILPIT}", terminale.BLU)
         print(f"Casella email locale su {url}")
+    if not opzioni.detach and sys.stdin.isatty() and sys.stdout.isatty():
+        try:
+            input("\nPremi Invio per arrestare PICUS. ")
+        except (EOFError, KeyboardInterrupt):
+            pass
+        return arresta_picus(configurazione)
     return 0
 
 

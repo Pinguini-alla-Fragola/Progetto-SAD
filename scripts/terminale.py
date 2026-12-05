@@ -44,6 +44,13 @@ def colora(testo, colore, *, flusso=None):
     return f"\x1b[{colore}m{testo}\x1b[0m" if supporta_ansi(flusso) else testo
 
 
+def barra(completate, totale):
+    larghezza = 20
+    piene = completate * larghezza // totale
+    riempimento = colora("#" * piene, VERDE)
+    return f"[{riempimento}{'-' * (larghezza - piene)}] {completate}/{totale}"
+
+
 @contextmanager
 def attivita(testo):
     flusso = sys.stdout

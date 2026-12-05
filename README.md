@@ -95,8 +95,10 @@ python scripts/demo_coordinamento.py
 Dal menu scegli tra esercizio e demo. In modalità demo puoi aggiungere
 Mailpit e la simulazione Campania.
 Il comando stampa i controlli di Docker, della configurazione e delle porte prima
-di avviare PICUS su <http://localhost:8080>. Per eseguire solo i controlli dello
-stack di esercizio, usa `python scripts/doctor.py --solo-avvio`.
+di avviare PICUS su <http://localhost:8080>. La barra mostra le fasi completate.
+Quando hai finito, premi Invio nel terminale per arrestare lo stack e conservare
+i dati. Per eseguire solo i controlli dello stack di esercizio, usa
+`python scripts/doctor.py --solo-avvio`.
 
 Consulta la [guida alla demo](docs/reviews/demo-coordinamento.md) per gli account,
 le opzioni e l’arresto dei servizi, o la [guida al primo account Banco](docs/esercizio-e-privacy.md#primo-account-banco)

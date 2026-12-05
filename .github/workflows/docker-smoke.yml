@@ -75,21 +75,51 @@ jobs:
             --write-out '%{http_code}' http://127.0.0.1:8080/login)"
           test "$status" = 200
 
-      - name: Cambia la password sullo stesso volume e verifica il riavvio
+      - name: Verifica il cambio delle password sullo stesso volume
         shell: bash
         run: |
           docker compose --profile mailpit exec -T picus-db psql -X -U picus -d picus -v ON_ERROR_STOP=1 \
             -c 'create table verifica_rotazione (valore integer); insert into verifica_rotazione values (42);'
 
-          nuova_password="$(openssl rand -hex 16)"
-          echo "::add-mask::$nuova_password"
-          export PICUS_DB_PASSWORD="$nuova_password"
+          export PICUS_DEMO_PASSWORD_PRECEDENTE="$PICUS_DEMO_PASSWORD"
+          for key in PICUS_DB_PASSWORD PICUS_DEMO_PASSWORD; do
+            value="$(openssl rand -hex 16)"
+            echo "::add-mask::$value"
+            export "$key=$value"
+          done
           docker compose --profile mailpit up --no-build --wait --wait-timeout 90
 
           risultato="$(docker compose --profile mailpit exec -T picus-db psql -XAt -U picus -d picus \
             -c 'select valore from verifica_rotazione;')"
           test "$risultato" = 42
-          curl --fail --silent --show-error --max-time 5 http://127.0.0.1:8080/login >/dev/null
+          python - <<'PY'
+          import json
+          import os
+          from http.cookiejar import CookieJar
+          from urllib.error import HTTPError
+          from urllib.request import HTTPCookieProcessor, Request, build_opener
+
+          base = "http://127.0.0.1:8080/api/auth/"
+
+          def login(email, password):
+              client = build_opener(HTTPCookieProcessor(CookieJar()))
+              with client.open(base + "csrf", timeout=5) as response:
+                  csrf = json.load(response)
+              request = Request(
+                  base + "login",
+                  data=json.dumps({"email": email, "password": password}).encode(),
+                  headers={"Content-Type": "application/json", csrf["headerName"]: csrf["token"]},
+              )
+              try:
+                  with client.open(request, timeout=5) as response:
+                      return response.status
+              except HTTPError as error:
+                  return error.code
+
+          for email in ("banco@picus.test", "opt-a@picus.test", "operatore@picus.test"):
+              assert login(email, os.environ["PICUS_DEMO_PASSWORD"]) == 204, email
+          assert login("banco@picus.test", os.environ["PICUS_DEMO_PASSWORD_PRECEDENTE"]) == 401
+          PY
 
       - name: Mostra i log di avvio in caso di errore
         if: failure() && env.PICUS_DB_PASSWORD != ''
