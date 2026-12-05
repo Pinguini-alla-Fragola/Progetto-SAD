@@ -178,3 +178,31 @@ test('dopo le letture rapide gli avvisi ancora in coda si rileggono ogni minuto,
     await avanza(60_000);
     assert.equal(chiamate.length, 8, 'senza avvisi in coda le letture si fermano');
 });
+
+test('una lettura non riuscita conserva gli ultimi esiti e il giro successivo riprova', async t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const risposte = [
+        Response.json([avviso('a', 'IN_CODA', 1)]),
+        Response.json({ codice: 'SERVICE_UNAVAILABLE' }, { status: 503 }),
+        Response.json([avviso('a', 'NON_RIUSCITO', 3)])
+    ];
+    const { chiamate } = prepara(t, () => risposte.shift() ?? Response.json([avviso('a', 'NON_RIUSCITO', 3)]));
+    const controllo = avvisiEmail('c', { aperto: () => true });
+    let ridisegni = 0;
+    controllo.alCambio = () => ridisegni++;
+    await controllo.carica();
+
+    t.mock.timers.tick(4000);
+    await new Promise(setImmediate);
+    assert.equal(chiamate.length, 2);
+    assert.equal(controllo.avvisoDi('a').stato, 'IN_CODA', 'gli ultimi esiti restano');
+    assert.equal(parti(controllo).riepilogo.textContent, '1 in invio');
+    assert.equal(ridisegni, 0);
+
+    t.mock.timers.tick(4000);
+    await new Promise(setImmediate);
+    assert.equal(chiamate.length, 3);
+    assert.equal(controllo.avvisoDi('a').stato, 'NON_RIUSCITO');
+    assert.equal(parti(controllo).ripeti.hidden, false, 'il comando di ripetizione compare senza riaprire la comunicazione');
+    assert.equal(ridisegni, 1);
+});

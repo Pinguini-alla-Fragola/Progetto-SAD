@@ -8,7 +8,7 @@ import { NodoFinto } from './supporto/dom-finto.mjs';
 import { dataLunga, descriviPeriodo, descriviRicorrenza, disegnaOccorrenze, giornoAgenda, giornoBreve, occorrenzeDi, testoOccorrenza }
     from '../../main/resources/static/js/fasce.js';
 import { collegaFasceAccordo } from '../../main/resources/static/js/fasce-accordo.js';
-import { preparaAccordo } from '../../main/resources/static/js/accordo.js';
+import { dataOraDaConfermare, preparaAccordo } from '../../main/resources/static/js/accordo.js';
 import { controllaFascia } from '../../main/resources/static/js/fasce-opt.js';
 
 function conGlobali(t, globali) {
@@ -189,6 +189,7 @@ test('la fascia scelta conserva il suo istante con qualunque fuso del dispositiv
         assert.equal(pagina.dataOra.value, '2027-01-15T10:00', fuso);
         const corpo = preparaAccordo({ modalita: pagina.modalita.value, dataOra: pagina.dataOra.value, istanteFascia: pagina.istanteFascia.value });
         assert.equal(corpo.dataOra, '2027-01-15T09:00:00.000Z', fuso);
+        assert.match(dataOraDaConfermare({ dataOra: pagina.dataOra.value }), /15 gennaio 2027.*10:00/, fuso);
     }
 });
 
