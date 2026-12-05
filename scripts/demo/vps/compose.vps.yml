@@ -34,11 +34,19 @@ services:
 
   picus-stato:
     image: picus-demo/stato:${PICUS_RELEASE:?Imposta PICUS_RELEASE}
+    environment:
+      STATO_OSCURATORE_URL: ${STATO_OSCURATORE_URL:-http://picus-oscuramento:5005/health}
     logging: *demo-logging
     networks:
       - default
       - mail
       - oscuramento
+
+  picus-oscuramento:
+    profiles: !reset []
+    image: picus-demo/oscuramento:2f3fc39
+    restart: unless-stopped
+    logging: *demo-logging
 
   picus-smtp:
     image: picus-demo/smtp:v4

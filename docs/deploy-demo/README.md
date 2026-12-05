@@ -141,6 +141,8 @@ Caddy pubblica la pagina su `/stato/` tramite `picus-stato` su `127.0.0.1:8090`.
 
 Dalla radice del checkout, prepara l’immagine con `docker build -f servizio-stato/Dockerfile -t "picus-demo/stato:$release" .`, con `release` uguale a `PICUS_RELEASE`. Avvia il servizio con `/opt/picus-demo/compose up -d --no-deps picus-stato`.
 
+L’oscuratore RizzoPII gira sulla rete Docker interna. Prepara l’immagine con `/opt/picus-demo/compose build picus-oscuramento` e avvia il servizio con `/opt/picus-demo/compose up -d --no-deps picus-oscuramento`. La dashboard controlla `/health`, disponibile quando il modello è pronto. Conserva nel file `/opt/picus-demo/runtime.env` una chiave stabile `PICUS_OSCURAMENTO_CHIAVE_IMPRONTE`, generata con `openssl rand -base64 32`.
+
 ### Backup PostgreSQL
 
 I dump si trovano in `/opt/picus-demo/backups/`. Per una nuova copia del database prima di un aggiornamento, esegui sul VPS:
