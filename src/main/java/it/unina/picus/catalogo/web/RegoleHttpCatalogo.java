@@ -17,6 +17,10 @@ class RegoleHttpCatalogo implements RegoleHttpModulo {
         regole.requestMatchers(HttpMethod.GET, "/api/catalogo/offerte-opt/*").hasAnyRole("OPT", "BANCO")
                 .requestMatchers(HttpMethod.HEAD, "/api/catalogo/offerte-opt/*").hasAnyRole("OPT", "BANCO")
                 .requestMatchers("/api/catalogo/offerte-opt/misure/*").hasRole("OPT")
+                .requestMatchers(HttpMethod.GET, "/api/catalogo/offerte-opt/*/fasce",
+                        "/api/catalogo/offerte-opt/*/occorrenze").hasAnyRole("OPT", "BANCO")
+                .requestMatchers("/api/catalogo/offerte-opt/misure/*/fasce",
+                        "/api/catalogo/offerte-opt/misure/*/fasce/*").hasRole("OPT")
                 .requestMatchers(HttpMethod.GET, "/api/catalogo/misure/tutte").hasRole("BANCO")
                 .requestMatchers(HttpMethod.POST, "/api/catalogo/misure",
                         "/api/catalogo/misure/*/disattivazione").hasRole("BANCO")

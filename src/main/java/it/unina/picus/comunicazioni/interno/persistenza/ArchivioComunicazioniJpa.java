@@ -40,9 +40,11 @@ import jakarta.persistence.criteria.Root;
 class ArchivioComunicazioniJpa implements ArchivioComunicazioni {
 
     private final EntityManager entityManager;
+    private final CodaAvvisiEmailJdbc avvisiEmail;
 
-    ArchivioComunicazioniJpa(EntityManager entityManager) {
+    ArchivioComunicazioniJpa(EntityManager entityManager, CodaAvvisiEmailJdbc avvisiEmail) {
         this.entityManager = entityManager;
+        this.avvisiEmail = avvisiEmail;
     }
 
     @Override
@@ -57,6 +59,9 @@ class ArchivioComunicazioniJpa implements ArchivioComunicazioni {
             entityManager.persist(new AllegatoComunicazioneJpa(allegato.id(), comunicazione.id(),
                     allegato.nomeFile(), allegato.tipo().tipoMime(), allegato.contenuto()));
         }
+        // Gli avvisi email leggono dal database i destinatari appena registrati: vanno scritti prima.
+        entityManager.flush();
+        avvisiEmail.accoda(comunicazione.id(), comunicazione.inviataIl());
     }
 
     /**

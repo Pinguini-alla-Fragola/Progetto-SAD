@@ -19,6 +19,7 @@ class RegoleHttpComunicazioni implements RegoleHttpModulo {
                 .requestMatchers(HttpMethod.GET, "/api/comunicazioni/inviate",
                         "/api/comunicazioni/destinatari",
                         "/api/comunicazioni/*/riscontri").hasRole("BANCO")
-                .requestMatchers(HttpMethod.GET, "/api/comunicazioni/ricevute").hasAnyRole("OPT", "OPERATORE");
+                .requestMatchers(HttpMethod.GET, "/api/comunicazioni/ricevute").hasAnyRole("OPT", "OPERATORE")
+                .requestMatchers("/api/comunicazioni/*/avvisi-email/**").hasRole("BANCO");
     }
 }

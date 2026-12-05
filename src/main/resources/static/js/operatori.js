@@ -94,7 +94,7 @@ export async function avviaOperatori(form = document.getElementById('nuovo-opera
     let pronto = false;
     form.addEventListener('submit', event => {
         event.preventDefault();
-        if (pronto) invia(form, esito, bottone);
+        if (pronto) void invia(form, esito, bottone);
     });
     form.elements.tipo.addEventListener('change', () => aggiornaCentroPicus(form));
     const sceltaMisure = form.querySelector('[data-misure] .picus-choices');
