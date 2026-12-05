@@ -26,61 +26,66 @@ final class ValidazioneAccordo {
      * Valida i dettagli e aggrega gli errori per consentire la correzione nello stesso invio.
      *
      * @param accordo dettagli della modalità concordata
+     * @param ora istante della conferma: un appuntamento già passato non si può confermare
      * @return accordo con i campi testuali normalizzati e l’istante alla precisione del database
      * @throws DatiRichiestaNonValidiException se la modalità o uno dei campi è invalido
      */
-    static DettagliAccordo valida(DettagliAccordo accordo) {
-<span class="fc" id="L33">        Map&lt;String, String&gt; errori = new LinkedHashMap&lt;&gt;();</span>
-<span class="fc bfc" id="L34" title="All 3 branches covered.">        DettagliAccordo validato = switch (accordo) {</span>
-<span class="fc" id="L35">            case null -&gt; throw new DatiRichiestaNonValidiException(Map.of(&quot;modalita&quot;, &quot;Seleziona la modalità&quot;));</span>
-<span class="fc" id="L36">            case AccordoInPresenza presenza -&gt; validaPresenza(presenza, errori);</span>
-<span class="fc" id="L37">            case AccordoADistanza distanza -&gt; validaDistanza(distanza, errori);</span>
-<span class="fc" id="L38">        };</span>
-<span class="fc bfc" id="L39" title="All 2 branches covered.">        if (!errori.isEmpty()) {</span>
-<span class="fc" id="L40">            throw new DatiRichiestaNonValidiException(errori);</span>
+    static DettagliAccordo valida(DettagliAccordo accordo, Instant ora) {
+<span class="fc" id="L34">        Map&lt;String, String&gt; errori = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L35" title="All 3 branches covered.">        DettagliAccordo validato = switch (accordo) {</span>
+<span class="fc" id="L36">            case null -&gt; throw new DatiRichiestaNonValidiException(Map.of(&quot;modalita&quot;, &quot;Seleziona la modalità&quot;));</span>
+<span class="fc" id="L37">            case AccordoInPresenza presenza -&gt; validaPresenza(presenza, ora, errori);</span>
+<span class="fc" id="L38">            case AccordoADistanza distanza -&gt; validaDistanza(distanza, ora, errori);</span>
+<span class="fc" id="L39">        };</span>
+<span class="fc bfc" id="L40" title="All 2 branches covered.">        if (!errori.isEmpty()) {</span>
+<span class="fc" id="L41">            throw new DatiRichiestaNonValidiException(errori);</span>
         }
-<span class="fc" id="L42">        return validato;</span>
+<span class="fc" id="L43">        return validato;</span>
     }
 
-    private static AccordoInPresenza validaPresenza(AccordoInPresenza accordo, Map&lt;String, String&gt; errori) {
-<span class="fc" id="L46">        Instant dataOra = validaData(accordo.dataOra(), errori);</span>
-<span class="fc" id="L47">        String luogo = testo(accordo.luogo(), &quot;luogo&quot;, &quot;il luogo&quot;, 500, errori);</span>
-<span class="fc" id="L48">        String nome = testo(accordo.nomeReferente(), &quot;nomeReferente&quot;, &quot;il nome del referente&quot;, 255, errori);</span>
-<span class="fc" id="L49">        String cognome = testo(accordo.cognomeReferente(), &quot;cognomeReferente&quot;, &quot;il cognome del referente&quot;, 255, errori);</span>
-<span class="fc" id="L50">        String telefono = testo(accordo.telefonoReferente(), &quot;telefonoReferente&quot;, &quot;il telefono del referente&quot;, 50, errori);</span>
-<span class="fc bfc" id="L51" title="All 4 branches covered.">        if (!errori.containsKey(&quot;telefonoReferente&quot;) &amp;&amp; (!TELEFONO.matcher(telefono).matches()</span>
-<span class="pc bpc" id="L52" title="1 of 2 branches missed.">                || telefono.chars().noneMatch(Character::isDigit))) {</span>
-<span class="fc" id="L53">            errori.put(&quot;telefonoReferente&quot;, &quot;Indica un numero di telefono valido&quot;);</span>
+    private static AccordoInPresenza validaPresenza(AccordoInPresenza accordo, Instant ora, Map&lt;String, String&gt; errori) {
+<span class="fc" id="L47">        Instant dataOra = validaData(accordo.dataOra(), ora, errori);</span>
+<span class="fc" id="L48">        String luogo = testo(accordo.luogo(), &quot;luogo&quot;, &quot;il luogo&quot;, 500, errori);</span>
+<span class="fc" id="L49">        String nome = testo(accordo.nomeReferente(), &quot;nomeReferente&quot;, &quot;il nome del referente&quot;, 255, errori);</span>
+<span class="fc" id="L50">        String cognome = testo(accordo.cognomeReferente(), &quot;cognomeReferente&quot;, &quot;il cognome del referente&quot;, 255, errori);</span>
+<span class="fc" id="L51">        String telefono = testo(accordo.telefonoReferente(), &quot;telefonoReferente&quot;, &quot;il telefono del referente&quot;, 50, errori);</span>
+<span class="fc bfc" id="L52" title="All 4 branches covered.">        if (!errori.containsKey(&quot;telefonoReferente&quot;) &amp;&amp; (!TELEFONO.matcher(telefono).matches()</span>
+<span class="pc bpc" id="L53" title="1 of 2 branches missed.">                || telefono.chars().noneMatch(Character::isDigit))) {</span>
+<span class="fc" id="L54">            errori.put(&quot;telefonoReferente&quot;, &quot;Indica un numero di telefono valido&quot;);</span>
         }
-<span class="fc" id="L55">        return new AccordoInPresenza(dataOra, luogo, nome, cognome, telefono);</span>
+<span class="fc" id="L56">        return new AccordoInPresenza(dataOra, luogo, nome, cognome, telefono);</span>
     }
 
-    private static AccordoADistanza validaDistanza(AccordoADistanza accordo, Map&lt;String, String&gt; errori) {
-<span class="fc" id="L59">        Instant dataOra = validaData(accordo.dataOra(), errori);</span>
-<span class="fc" id="L60">        URI link = accordo.link();</span>
-<span class="fc bfc" id="L61" title="All 6 branches covered.">        if (link == null || link.getHost() == null || link.getUserInfo() != null</span>
-<span class="pc bpc" id="L62" title="1 of 4 branches missed.">                || (!&quot;https&quot;.equalsIgnoreCase(link.getScheme()) &amp;&amp; !&quot;http&quot;.equalsIgnoreCase(link.getScheme()))</span>
-<span class="pc bpc" id="L63" title="1 of 2 branches missed.">                || link.toString().length() &gt; 2048) {</span>
-<span class="fc" id="L64">            errori.put(&quot;link&quot;, &quot;Indica un link HTTP o HTTPS completo, fino a 2048 caratteri&quot;);</span>
+    private static AccordoADistanza validaDistanza(AccordoADistanza accordo, Instant ora, Map&lt;String, String&gt; errori) {
+<span class="fc" id="L60">        Instant dataOra = validaData(accordo.dataOra(), ora, errori);</span>
+<span class="fc" id="L61">        URI link = accordo.link();</span>
+<span class="fc bfc" id="L62" title="All 6 branches covered.">        if (link == null || link.getHost() == null || link.getUserInfo() != null</span>
+<span class="pc bpc" id="L63" title="1 of 4 branches missed.">                || (!&quot;https&quot;.equalsIgnoreCase(link.getScheme()) &amp;&amp; !&quot;http&quot;.equalsIgnoreCase(link.getScheme()))</span>
+<span class="pc bpc" id="L64" title="1 of 2 branches missed.">                || link.toString().length() &gt; 2048) {</span>
+<span class="fc" id="L65">            errori.put(&quot;link&quot;, &quot;Indica un link HTTP o HTTPS completo, fino a 2048 caratteri&quot;);</span>
         }
-<span class="fc" id="L66">        return new AccordoADistanza(dataOra, link);</span>
+<span class="fc" id="L67">        return new AccordoADistanza(dataOra, link);</span>
     }
 
-    private static Instant validaData(Instant data, Map&lt;String, String&gt; errori) {
-<span class="pc bpc" id="L70" title="2 of 6 branches missed.">        if (data == null || data.isBefore(PRIMA_DATA) || !data.isBefore(LIMITE_DATA)) {</span>
-<span class="fc" id="L71">            errori.put(&quot;dataOra&quot;, &quot;Indica una data e un orario validi&quot;);</span>
-<span class="fc" id="L72">            return null;</span>
+    private static Instant validaData(Instant data, Instant ora, Map&lt;String, String&gt; errori) {
+<span class="pc bpc" id="L71" title="2 of 6 branches missed.">        if (data == null || data.isBefore(PRIMA_DATA) || !data.isBefore(LIMITE_DATA)) {</span>
+<span class="fc" id="L72">            errori.put(&quot;dataOra&quot;, &quot;Indica una data e un orario validi&quot;);</span>
+<span class="fc" id="L73">            return null;</span>
         }
-<span class="fc" id="L74">        return data.truncatedTo(ChronoUnit.MICROS);</span>
+<span class="fc bfc" id="L75" title="All 2 branches covered.">        if (data.isBefore(ora)) {</span>
+<span class="fc" id="L76">            errori.put(&quot;dataOra&quot;, &quot;Indica una data e un orario non ancora passati&quot;);</span>
+<span class="fc" id="L77">            return null;</span>
+        }
+<span class="fc" id="L79">        return data.truncatedTo(ChronoUnit.MICROS);</span>
     }
 
     private static String testo(String valore, String campo, String etichetta, int limite, Map&lt;String, String&gt; errori) {
-<span class="fc bfc" id="L78" title="All 2 branches covered.">        String pulito = valore == null ? &quot;&quot; : valore.strip();</span>
-<span class="pc bpc" id="L79" title="1 of 4 branches missed.">        if (pulito.isEmpty() || pulito.length() &gt; limite</span>
-<span class="pc bpc" id="L80" title="1 of 2 branches missed.">                || Testo.contieneCaratteriDiControllo(pulito, Impaginazione.VIETATA)) {</span>
-<span class="fc" id="L81">            errori.put(campo, &quot;Indica &quot; + etichetta + &quot; in testo semplice, fino a &quot; + limite + &quot; caratteri&quot;);</span>
+<span class="fc bfc" id="L83" title="All 2 branches covered.">        String pulito = valore == null ? &quot;&quot; : valore.strip();</span>
+<span class="pc bpc" id="L84" title="1 of 4 branches missed.">        if (pulito.isEmpty() || pulito.length() &gt; limite</span>
+<span class="pc bpc" id="L85" title="1 of 2 branches missed.">                || Testo.contieneCaratteriDiControllo(pulito, Impaginazione.VIETATA)) {</span>
+<span class="fc" id="L86">            errori.put(campo, &quot;Indica &quot; + etichetta + &quot; in testo semplice, fino a &quot; + limite + &quot; caratteri&quot;);</span>
         }
-<span class="fc" id="L83">        return pulito;</span>
+<span class="fc" id="L88">        return pulito;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

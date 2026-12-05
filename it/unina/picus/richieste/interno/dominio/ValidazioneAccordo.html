@@ -60,7 +60,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#valida(it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo)" tabindex="0">valida(RichiesteApi.DettagliAccordo)</a></li>
+<li><a href="#valida(it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo,java.time.Instant)" tabindex="0">valida(RichiesteApi.DettagliAccordo, Instant)</a></li>
 </ol>
 </li>
 </ol>
@@ -95,7 +95,8 @@ loadScripts(document, 'script');</script>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="../../api/RichiesteApi.DettagliAccordo.html" title="interface in it.unina.picus.richieste.api">RichiesteApi.DettagliAccordo</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#valida(it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo)" class="member-name-link">valida</a><wbr>(<a href="../../api/RichiesteApi.DettagliAccordo.html" title="interface in it.unina.picus.richieste.api">RichiesteApi.DettagliAccordo</a>&nbsp;accordo)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#valida(it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo,java.time.Instant)" class="member-name-link">valida</a><wbr>(<a href="../../api/RichiesteApi.DettagliAccordo.html" title="interface in it.unina.picus.richieste.api">RichiesteApi.DettagliAccordo</a>&nbsp;accordo,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;ora)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Valida i dettagli e aggrega gli errori per consentire la correzione nello stesso invio.</div>
 </div>
@@ -117,14 +118,16 @@ loadScripts(document, 'script');</script>
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="valida(it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo)">
+<section class="detail" id="valida(it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo,java.time.Instant)">
 <h3>valida</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type"><a href="../../api/RichiesteApi.DettagliAccordo.html" title="interface in it.unina.picus.richieste.api">RichiesteApi.DettagliAccordo</a></span>&nbsp;<span class="element-name">valida</span><wbr><span class="parameters">(<a href="../../api/RichiesteApi.DettagliAccordo.html" title="interface in it.unina.picus.richieste.api">RichiesteApi.DettagliAccordo</a>&nbsp;accordo)</span></div>
+<div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type"><a href="../../api/RichiesteApi.DettagliAccordo.html" title="interface in it.unina.picus.richieste.api">RichiesteApi.DettagliAccordo</a></span>&nbsp;<span class="element-name">valida</span><wbr><span class="parameters">(<a href="../../api/RichiesteApi.DettagliAccordo.html" title="interface in it.unina.picus.richieste.api">RichiesteApi.DettagliAccordo</a>&nbsp;accordo,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;ora)</span></div>
 <div class="block">Valida i dettagli e aggrega gli errori per consentire la correzione nello stesso invio.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>accordo</code> - dettagli della modalità concordata</dd>
+<dd><code>ora</code> - istante della conferma: un appuntamento già passato non si può confermare</dd>
 <dt>Returns:</dt>
 <dd>accordo con i campi testuali normalizzati e l’istante alla precisione del database</dd>
 <dt>Throws:</dt>

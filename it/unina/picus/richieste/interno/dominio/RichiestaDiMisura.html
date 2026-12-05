@@ -73,7 +73,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#prendiInCarico()" tabindex="0">prendiInCarico()</a></li>
 <li><a href="#verificaPresaInCarico()" tabindex="0">verificaPresaInCarico()</a></li>
 <li><a href="#assegna(java.util.UUID,it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione)" tabindex="0">assegna(UUID, CatalogoApi.AmbitoErogazione)</a></li>
-<li><a href="#conferma(it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo)" tabindex="0">conferma(RichiesteApi.DettagliAccordo)</a></li>
+<li><a href="#conferma(it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo,java.time.Instant)" tabindex="0">conferma(RichiesteApi.DettagliAccordo, Instant)</a></li>
 <li><a href="#rifiuta()" tabindex="0">rifiuta()</a></li>
 <li><a href="#annulla(java.lang.String)" tabindex="0">annulla(String)</a></li>
 <li><a href="#transita(it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta,java.util.UUID,it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione,it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo)" tabindex="0">transita(RichiesteApi.StatoRichiesta, UUID, CatalogoApi.AmbitoErogazione, RichiesteApi.DettagliAccordo)</a></li>
@@ -205,7 +205,8 @@ si è annullato, così la pratica chiusa mostra fin dove era arrivata.</div>
 <div class="block">Returns the value of the <code>comuneCodice</code> record component.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#conferma(it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo)" class="member-name-link">conferma</a><wbr>(<a href="../../api/RichiesteApi.DettagliAccordo.html" title="interface in it.unina.picus.richieste.api">RichiesteApi.DettagliAccordo</a>&nbsp;dettagli)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#conferma(it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo,java.time.Instant)" class="member-name-link">conferma</a><wbr>(<a href="../../api/RichiesteApi.DettagliAccordo.html" title="interface in it.unina.picus.richieste.api">RichiesteApi.DettagliAccordo</a>&nbsp;dettagli,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;ora)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Conferma la pratica in programmazione e vi associa l'accordo validato.</div>
 </div>
@@ -515,14 +516,16 @@ si è annullato, così la pratica chiusa mostra fin dove era arrivata.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="conferma(it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo)">
+<section class="detail" id="conferma(it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo,java.time.Instant)">
 <h3>conferma</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a></span>&nbsp;<span class="element-name">conferma</span><wbr><span class="parameters">(<a href="../../api/RichiesteApi.DettagliAccordo.html" title="interface in it.unina.picus.richieste.api">RichiesteApi.DettagliAccordo</a>&nbsp;dettagli)</span></div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a></span>&nbsp;<span class="element-name">conferma</span><wbr><span class="parameters">(<a href="../../api/RichiesteApi.DettagliAccordo.html" title="interface in it.unina.picus.richieste.api">RichiesteApi.DettagliAccordo</a>&nbsp;dettagli,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;ora)</span></div>
 <div class="block">Conferma la pratica in programmazione e vi associa l'accordo validato.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>dettagli</code> - accordo proposto per l’erogatore assegnato</dd>
+<dd><code>ora</code> - istante della conferma: l'appuntamento non può precederlo</dd>
 <dt>Returns:</dt>
 <dd>pratica Confermata con i dettagli definitivi</dd>
 <dt>Throws:</dt>

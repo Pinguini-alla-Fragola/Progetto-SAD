@@ -98,12 +98,13 @@ import java.util.UUID;
      * Conferma la pratica in programmazione e vi associa l'accordo validato.
      *
      * @param dettagli accordo proposto per l’erogatore assegnato
+     * @param ora istante della conferma: l'appuntamento non può precederlo
      * @return pratica Confermata con i dettagli definitivi
      * @throws ConflittoRichiestaException se la pratica non è in programmazione o manca l’erogatore
      * @throws DatiRichiestaNonValidiException se i dati sono incompleti o incompatibili
      */
-    public RichiestaDiMisura conferma(DettagliAccordo dettagli) {
-<span class="fc" id="L106">        return statoPratica().conferma(this, dettagli);</span>
+    public RichiestaDiMisura conferma(DettagliAccordo dettagli, Instant ora) {
+<span class="fc" id="L107">        return statoPratica().conferma(this, dettagli, ora);</span>
     }
 
     /**
@@ -113,7 +114,7 @@ import java.util.UUID;
      * @throws ConflittoRichiestaException se la pratica non è in ricerca o in programmazione
      */
     public RichiestaDiMisura rifiuta() {
-<span class="fc" id="L116">        return statoPratica().rifiuta(this);</span>
+<span class="fc" id="L117">        return statoPratica().rifiuta(this);</span>
     }
 
     /**
@@ -126,28 +127,28 @@ import java.util.UUID;
      *         e assente, oppure contiene caratteri non ammessi
      */
     public RichiestaDiMisura annulla(String motivo) {
-<span class="fc" id="L129">        return statoPratica().annulla(this, motivo);</span>
+<span class="fc" id="L130">        return statoPratica().annulla(this, motivo);</span>
     }
 
     /** Crea la pratica nel nuovo stato: solo gli stati concreti decidono quando chiamarlo. */
     RichiestaDiMisura transita(StatoRichiesta nuovoStato, UUID accountId,
             AmbitoErogazione ambito, DettagliAccordo dettagli) {
-<span class="fc" id="L135">        return new RichiestaDiMisura(id, titolareId, misuraId, tipoDestinatario, comuneCodice, description,</span>
+<span class="fc" id="L136">        return new RichiestaDiMisura(id, titolareId, misuraId, tipoDestinatario, comuneCodice, description,</span>
                 inviataIl, nuovoStato, accountId, dettagli, riferimentoInvio, ambito);
     }
 
     /** Crea la pratica Annullata con il motivo già validato e lo stato di partenza. */
     RichiestaDiMisura annullata(String motivoRegistrato) {
-<span class="fc" id="L141">        return new RichiestaDiMisura(id, titolareId, misuraId, tipoDestinatario, comuneCodice, description,</span>
+<span class="fc" id="L142">        return new RichiestaDiMisura(id, titolareId, misuraId, tipoDestinatario, comuneCodice, description,</span>
                 inviataIl, StatoRichiesta.ANNULLATA, erogatoreId, accordo, riferimentoInvio, erogatoreAmbito,
                 motivoRegistrato, stato);
     }
 
     /** Confronta tutti i dati dell'invio, senza confondere richieste distinte con contenuto uguale. */
     public boolean stessoInvio(DatiInvio dati) {
-<span class="fc bfc" id="L148" title="All 4 branches covered.">        return misuraId == dati.misuraId() &amp;&amp; tipoDestinatario == dati.tipoDestinatario()</span>
-<span class="fc bfc" id="L149" title="All 2 branches covered.">                &amp;&amp; Objects.equals(comuneCodice, dati.comuneCodice())</span>
-<span class="fc bfc" id="L150" title="All 2 branches covered.">                &amp;&amp; Objects.equals(description, dati.description());</span>
+<span class="fc bfc" id="L149" title="All 4 branches covered.">        return misuraId == dati.misuraId() &amp;&amp; tipoDestinatario == dati.tipoDestinatario()</span>
+<span class="fc bfc" id="L150" title="All 2 branches covered.">                &amp;&amp; Objects.equals(comuneCodice, dati.comuneCodice())</span>
+<span class="fc bfc" id="L151" title="All 2 branches covered.">                &amp;&amp; Objects.equals(description, dati.description());</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>
