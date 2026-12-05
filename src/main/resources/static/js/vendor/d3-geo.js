@@ -2,6 +2,8 @@
  * Modulo ES locale assemblato dai pacchetti ufficiali npm (senza chiamate esterne):
  * - d3-geo@3.1.1 (https://d3js.org/d3-geo/)
  * - d3-array@3.2.4 (https://d3js.org/d3-array/)
+ * Si rigenera con scripts/genera_vendor_d3.py, che verifica l'integrità dei pacchetti; l'hash di questo file è in
+ * scripts/vendor/SHA256SUMS.
  *
  * Licenza d3-geo (ISC & MIT per GeographicLib):
  * Copyright 2010-2024 Mike Bostock

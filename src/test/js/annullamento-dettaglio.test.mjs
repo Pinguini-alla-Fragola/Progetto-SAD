@@ -3,7 +3,7 @@
  * in Creata e obbligatorio negli altri stati (US #54). Integra annullamento-richiesta.test.mjs, che
  * copre il markup iniziale, la chiusura della conferma, il corpo JSON e l'errore 409.
  *
- * Il modulo dettaglio-richiesta.js gira su un DOM minimo; fetch è sostituito per ogni test e le
+ * Il modulo dettaglio-richiesta.js, o pagina-richiesta.js che lo avvia come nella pagina servita, gira su un DOM minimo; fetch è sostituito per ogni test e le
  * chiamate al comando vengono registrate, così ogni caso verifica anche che cosa parte verso il server.
  *
  * La finestra di conferma è un <dialog> nativo: nel browser il pulsante premuto, di tipo submit dentro
@@ -27,8 +27,8 @@ const TEMPLATE_DETTAGLIO = new URL('../../main/resources/templates/richieste/det
  *
  * @param motivoObbligatorio valore di data-motivo-obbligatorio, come lo scrive il server
  * @param risposta funzione che restituisce la Response del comando (o lancia un errore di rete)
- * @param avvioDaPagina se vero il modulo si avvia da solo all'import, come nella pagina servita
- *        (main#contenuto già presente); altrimenti il test chiama avviaAnnullamentoRichiesta
+ * @param avvioDaPagina se vero si importa pagina-richiesta.js, che avvia il dettaglio come nella pagina servita;
+ *        altrimenti il test chiama avviaAnnullamentoRichiesta
  */
 async function preparaDettaglio(t, {
     motivoObbligatorio,
@@ -64,8 +64,7 @@ async function preparaDettaglio(t, {
         activeElement: null,
         addEventListener() {},
         querySelectorAll: () => [],
-        // Senza avvio dalla pagina, all'import main#contenuto non c'è e il modulo non parte da solo.
-        getElementById: id => (id === 'contenuto' && !avvioDaPagina ? null : (nodi.get(id) ?? null)),
+        getElementById: id => nodi.get(id) ?? null,
         createElement: tag => new NodoFinto(tag),
         createTextNode: testo => Object.assign(new NodoFinto('#text'), { textContent: String(testo) })
     };
@@ -89,11 +88,13 @@ async function preparaDettaglio(t, {
         return risposta(opzioni);
     });
 
-    const { avviaAnnullamentoRichiesta } = await import(
-        '../../main/resources/static/js/dettaglio-richiesta.js?test171=' + Math.random()
-    );
-    doc.getElementById = id => nodi.get(id) ?? null;
-    if (!avvioDaPagina) avviaAnnullamentoRichiesta(contenuto);
+    if (avvioDaPagina) await avviaComeLaPagina(t);
+    else {
+        const { avviaAnnullamentoRichiesta } = await import(
+            '../../main/resources/static/js/dettaglio-richiesta.js?test171=' + Math.random()
+        );
+        avviaAnnullamentoRichiesta(contenuto);
+    }
 
     return {
         doc,
@@ -128,6 +129,29 @@ async function preparaDettaglio(t, {
 }
 
 /**
+ * Importa il modulo d'ingresso della pagina, che avvia tutte le sue parti. Il DOM minimo non ha window né gli
+ * osservatori del browser: bastano sostituti che non fanno nulla, perché la pagina di prova non ha campi di testo
+ * né menu. Nessuna parte deve fallire l'avvio.
+ */
+async function avviaComeLaPagina(t) {
+    const globali = ['window', 'ResizeObserver', 'MutationObserver'];
+    const precedenti = globali.map(nome => Object.getOwnPropertyDescriptor(globalThis, nome));
+    const Osservatore = class { observe() {} unobserve() {} disconnect() {} };
+    Object.defineProperty(globalThis, 'window', { value: { addEventListener() {} }, configurable: true, writable: true });
+    Object.defineProperty(globalThis, 'ResizeObserver', { value: Osservatore, configurable: true, writable: true });
+    Object.defineProperty(globalThis, 'MutationObserver', { value: Osservatore, configurable: true, writable: true });
+    t.after(() => globali.forEach((nome, i) => {
+        if (precedenti[i]) Object.defineProperty(globalThis, nome, precedenti[i]);
+        else delete globalThis[nome];
+    }));
+    const errori = t.mock.method(console, 'error', () => {});
+    await import('../../main/resources/static/js/pagina-richiesta.js?test171=' + Math.random());
+    // avviaPagina registra i guasti dopo che tutte le parti hanno risposto: si lascia finire il giro.
+    await new Promise(resolve => setTimeout(resolve, 0));
+    assert.deepEqual(errori.mock.calls.map(({ arguments: [messaggio] }) => messaggio), [], 'ogni parte della pagina si avvia');
+}
+
+/**
  * Invio che deve fermarsi prima della conferma. Se la conferma si apre comunque, la chiude senza
  * confermare e fa fallire il test, invece di lasciarlo in attesa.
  */
@@ -158,7 +182,9 @@ function assertControlliAttivi(ui) {
 
 test('il template del dettaglio carica il modulo e fornisce il contenitore da cui si avvia', () => {
     const html = readFileSync(TEMPLATE_DETTAGLIO, 'utf8');
-    assert.match(html, /<script src="\/js\/dettaglio-richiesta\.js" type="module"><\/script>/);
+    assert.match(html, /<script th:src="@\{\/js\/pagina-richiesta\.js\}" type="module"><\/script>/);
+    const ingresso = readFileSync(new URL('../../main/resources/static/js/pagina-richiesta.js', import.meta.url), 'utf8');
+    assert.match(ingresso, /avviaPagina\([^)]*\bavviaDettaglioRichiesta\b/);
     assert.match(html, /<main id="contenuto"[^>]*data-richiesta-id=\$\{richiestaId\}/);
     assert.match(html, /dettaglio-parti :: annullamento\(/);
 });
@@ -166,7 +192,7 @@ test('il template del dettaglio carica il modulo e fornisce il contenitore da cu
 test('caricato come nella pagina, il modulo abilita il form e il submit apre la conferma fino al POST', async t => {
     const ui = await preparaDettaglio(t, { motivoObbligatorio: true, avvioDaPagina: true });
 
-    // Nessuna chiamata manuale: è il bootstrap del modulo ad agganciare il gestore e sbloccare i controlli.
+    // Nessuna chiamata manuale: è il modulo d'ingresso della pagina ad agganciare il gestore e sbloccare i controlli.
     assertControlliAttivi(ui);
     ui.motivo.value = 'Motivo sintetico dalla pagina';
     const invio = ui.invia();

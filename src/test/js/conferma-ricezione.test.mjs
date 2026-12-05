@@ -60,7 +60,8 @@ test('aggiorna il contatore a zero solo dopo una conferma riuscita', async t => 
         return tentativi === 1 ? new Response(null, { status: 503 }) : Response.json('2026-03-01T09:00:00Z');
     });
 
-    await import('../../main/resources/static/js/notifiche-comunicazioni.js');
+    const { avviaNotificheComunicazioni } = await import('../../main/resources/static/js/notifiche-comunicazioni.js');
+    avviaNotificheComunicazioni();
     await setImmediate();
     assert.equal(voce.querySelector('.contatore-notifiche').figli[0].textContent, '1');
 

@@ -12,6 +12,7 @@ import it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio;
 import it.unina.picus.monitoraggio.interno.dominio.VersioneCategorie;
 import it.unina.picus.shared.FormatoJson;
 import it.unina.picus.shared.JsonRigoroso;
+import it.unina.picus.shared.OraDiRoma;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 
 import com.fasterxml.jackson.annotation.JsonSetter;
@@ -69,7 +70,7 @@ class ConfigurazioneMonitoraggioController {
             scadenza(corpo.scadenzaCorrezioni()), corpo.versioneRecord()));
     }
 
-    /** Legge la scadenza facoltativa delle correzioni: assente oppure un istante ISO-8601. */
+    /** Legge la scadenza facoltativa delle correzioni: assente oppure data e ora ISO-8601, senza fuso in ora di Roma. */
     private static Instant scadenza(String testo) {
         if (testo == null) {
             return null;
@@ -80,11 +81,11 @@ class ConfigurazioneMonitoraggioController {
                 Map.of("scadenzaCorrezioni", RegoleCorrezioniJson.SCADENZA));
         }
         try {
-            return Instant.parse(testo.trim());
+            return OraDiRoma.leggi(testo);
         } catch (DateTimeParseException ex) {
             throw new DatiConteggiNonValidiException(
                 "Formato scadenza non valido.",
-                Map.of("scadenzaCorrezioni", "Usa un timestamp ISO-8601 valido."));
+                Map.of("scadenzaCorrezioni", "Usa una data e un orario esistenti, in ora di Roma."));
         }
     }
 
@@ -151,7 +152,7 @@ class ConfigurazioneMonitoraggioController {
      * 400 invece di essere convertiti in un'altra revisione.
      *
      * @param correzioniAbilitate correzioni ammesse
-     * @param scadenzaCorrezioni istante ISO-8601 oltre il quale non si corregge; {@code null} se non c'è
+     * @param scadenzaCorrezioni data e ora ISO-8601 (senza fuso, ora di Roma) oltre cui non si corregge; {@code null} se non c'è
      * @param versioneRecord revisione da cui partono i valori; se manca la rifiuta il caso d'uso
      */
     @JsonRigoroso(campo = "regole", messaggio = "Usa solo i campi correzioniAbilitate, scadenzaCorrezioni e versioneRecord.")

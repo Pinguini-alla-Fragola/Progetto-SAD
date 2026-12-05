@@ -67,7 +67,10 @@ globalThis.ResizeObserver = class {
 };
 globalThis.document = documento;
 globalThis.window = finestra;
-await import(moduleUrl);
+const { collegaCampiTesto } = await import(moduleUrl);
+collegaCampiTesto();
+// Una seconda chiamata sullo stesso documento non aggiunge contatori né ascoltatori.
+collegaCampiTesto();
 
 function scrivi(campo, valore) {
     campo.value = valore;

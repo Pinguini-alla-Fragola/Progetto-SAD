@@ -92,7 +92,8 @@ async function caricaPagina(t, p, rispondi, { indirizzo = {}, cronologia = [], r
         chiamate.push({ url, ...opzioni, corpo: JSON.parse(opzioni.body) });
         return rispondi(url);
     });
-    await import(`../../main/resources/static/js/credenziali.js?pagina=${++caricamenti}`);
+    const { avviaCredenziali } = await import(`../../main/resources/static/js/credenziali.js?pagina=${++caricamenti}`);
+    await avviaCredenziali();
     return chiamate;
 }
 

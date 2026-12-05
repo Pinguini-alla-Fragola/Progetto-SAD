@@ -45,7 +45,8 @@ async function schermata(t, esito = 'IN_ATTESA', { assegnata = false, errorePost
         if (precedente) Object.defineProperty(globalThis, 'document', precedente);
         else delete globalThis.document;
     });
-    await import('../../main/resources/static/js/disponibilita.js?test=' + crypto.randomUUID());
+    const { avviaDisponibilita } = await import('../../main/resources/static/js/disponibilita.js?test=' + crypto.randomUUID());
+    await avviaDisponibilita();
     return { nodo, pulsanti, documento, invia: async disponibile => {
         await pulsanti[disponibile ? 0 : 1].eventi.click();
         return duranteInvio;

@@ -7,10 +7,10 @@ import it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo;
 import it.unina.picus.shared.Errori;
 import it.unina.picus.shared.FormatoJson;
 import it.unina.picus.shared.JsonRigoroso;
+import it.unina.picus.shared.OraDiRoma;
 
 import java.net.URI;
 import java.time.Instant;
-import java.time.OffsetDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.Map;
 
@@ -19,7 +19,7 @@ import java.util.Map;
  * sbagliato ha un messaggio proprio, distinto da un valore che non è un testo.
  *
  * @param modalita {@code IN_PRESENZA} o {@code A_DISTANZA}
- * @param dataOra data e ora ISO 8601 con fuso orario
+ * @param dataOra data e ora ISO 8601; senza fuso valgono in ora di Roma
  * @param luogo luogo dell'incontro, solo in presenza
  * @param link link della videochiamata, solo a distanza
  * @param nomeReferente nome del referente, solo in presenza
@@ -80,9 +80,9 @@ record AccordoJson(
             return null;
         }
         try {
-            return OffsetDateTime.parse(dataOra.strip()).toInstant();
+            return OraDiRoma.leggi(dataOra);
         } catch (DateTimeParseException ex) {
-            errori.aggiungi("dataOra", "Indica data e ora in formato ISO 8601 con fuso orario");
+            errori.aggiungi("dataOra", "Indica una data e un orario esistenti, in ora di Roma");
             return null;
         }
     }
