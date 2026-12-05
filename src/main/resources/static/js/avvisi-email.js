@@ -7,9 +7,9 @@ import { api } from './area-client.js';
 import { el } from './dom.js';
 
 const STATI = {
-    IN_CODA: avviso => ({ testo: avviso.tentativi > 0 ? 'Nuovo tentativo in corso' : 'In invio', tono: 'attesa' }),
+    IN_CODA: () => ({ testo: 'In invio', tono: 'attesa' }),
     INVIATO: () => ({ testo: 'Inviato', tono: 'ok' }),
-    SIMULATO: () => ({ testo: 'Simulato (nessun server di posta)', tono: 'neutro' }),
+    SIMULATO: () => ({ testo: 'Non inviato: posta non configurata', tono: 'neutro' }),
     NON_RIUSCITO: () => ({ testo: 'Non inviato', tono: 'errore' }),
     DESTINATARIO_NON_ATTIVO: () => ({ testo: 'Non inviato: account non più attivo', tono: 'neutro' })
 };
@@ -19,7 +19,7 @@ const CONTEGGI = [
     ['NON_RIUSCITO', 'errore', 'non inviato', 'non inviati'],
     ['IN_CODA', 'attesa', 'in invio', 'in invio'],
     ['INVIATO', 'ok', 'inviato', 'inviati'],
-    ['SIMULATO', 'neutro', 'simulato', 'simulati'],
+    ['SIMULATO', 'neutro', 'non inviato: posta non configurata', 'non inviati: posta non configurata'],
     ['DESTINATARIO_NON_ATTIVO', 'neutro', 'account non attivo', 'account non attivi']
 ];
 

@@ -91,7 +91,7 @@ function receiptPanel(message, formatDate, email) {
     panel.append(heading, status, receipts);
     let data = null;
     const filters = [{ key: 'stato', label: 'Ricezione' }];
-    if (email) filters.push({ key: 'email', label: 'Avviso email' });
+    if (email) filters.push({ key: 'email', label: 'Email' });
     const draw = () => renderList(receipts, receiptRows(data, formatDate, email?.avvisoDi), {
         searchLabel: 'Cerca destinatari', filters, empty: 'Nessun destinatario.'
     });
