@@ -3,7 +3,6 @@ package it.unina.picus.utenze.interno.applicazione;
 import java.util.Objects;
 import java.util.UUID;
 
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,9 +20,8 @@ import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService.DatiI
  * l'invito e spedisce un secondo link valido.</p>
  */
 @Service
-@Profile("!skeleton")
 @Transactional
-public class ConclusioneReinvio {
+class ConclusioneReinvio {
 
     private final CodaInvitiImportazioneOpt codaInviti;
     private final AttivazioneUtenzaService attivazione;

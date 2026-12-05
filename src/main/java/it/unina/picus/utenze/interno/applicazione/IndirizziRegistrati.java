@@ -2,10 +2,10 @@ package it.unina.picus.utenze.interno.applicazione;
 
 import java.util.Objects;
 
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import it.unina.picus.utenze.interno.dominio.FormatoEmail;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
 
 /**
@@ -14,7 +14,6 @@ import it.unina.picus.utenze.interno.persistenza.AccountRepository;
  * mai a chi tenta l'accesso.
  */
 @Component
-@Profile("!skeleton")
 public class IndirizziRegistrati {
 
     private final AccountRepository accounts;
@@ -29,7 +28,7 @@ public class IndirizziRegistrati {
      */
     @Transactional(readOnly = true)
     public boolean registrato(String email) {
-        String chiave = UtenzeService.normalizzaEmail(email);
+        String chiave = FormatoEmail.chiave(email);
         return chiave != null && accounts.existsByEmailIgnoreCase(chiave);
     }
 }

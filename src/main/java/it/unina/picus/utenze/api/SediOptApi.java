@@ -7,7 +7,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
 
 /**
  * Sede e foto profilo delle OPT, con cui la mappa degli erogatori mostra ogni OPT nel punto in cui si trova.

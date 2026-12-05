@@ -50,7 +50,7 @@ class RipresaAnnullamentoRevocaTest extends BlackBoxPostgresTest {
         doThrow(new IllegalStateException("guasto simulato")).doCallRealMethod()
                 .when(bersaglio).annullaRichiestePerRevocaErogatore(erogatore.id());
 
-        scenario.utenze().revocaUtenzaOperatore(erogatore.id());
+        scenario.amministrazione().revocaUtenzaOperatore(scenario.banco().identita(), erogatore.id());
 
         assertEquals(StatoRichiesta.IN_PROGRAMMAZIONE, scenario.istantanea(id).richiesta().stato(),
                 "il primo tentativo non ha annullato la pratica");
@@ -73,7 +73,7 @@ class RipresaAnnullamentoRevocaTest extends BlackBoxPostgresTest {
         Account erogatore = scenario.erogatore(TipoErogatore.OPT);
         UUID id = scenario.richiestaInProgrammazione(titolare, erogatore);
 
-        scenario.utenze().revocaUtenzaOpt(erogatore.id());
+        scenario.amministrazione().revocaUtenzaOpt(scenario.banco().identita(), erogatore.id());
 
         assertEquals(StatoRichiesta.ANNULLATA, scenario.istantanea(id).richiesta().stato());
         assertEquals(0, righe(erogatore.id()));
@@ -85,7 +85,7 @@ class RipresaAnnullamentoRevocaTest extends BlackBoxPostgresTest {
         Account titolare = scenario.optRichiedente();
         Account erogatore = scenario.erogatore(TipoErogatore.OPT);
         scenario.richiestaInProgrammazione(titolare, erogatore);
-        scenario.utenze().revocaUtenzaOpt(erogatore.id());
+        scenario.amministrazione().revocaUtenzaOpt(scenario.banco().identita(), erogatore.id());
 
         assertFalse(ripresa.elabora(erogatore.id()), "la riga è già stata tolta");
     }

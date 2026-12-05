@@ -10,8 +10,7 @@ import it.unina.picus.monitoraggio.interno.dominio.BozzaCategorie.VoceRichiesta;
 import it.unina.picus.monitoraggio.interno.dominio.PeriodoRendicontazione;
 import it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio;
 import it.unina.picus.monitoraggio.interno.dominio.VersioneCategorie;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
-import org.springframework.context.annotation.Profile;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -35,7 +34,6 @@ import java.util.UUID;
  * - ciclo di bozze e pubblicazione per trimestre delle categorie di tracciato (TM-OPT-01 e TM-OP-01).
  */
 @RestController
-@Profile("!skeleton")
 @RequestMapping(value = "/api/monitoraggio", produces = MediaType.APPLICATION_JSON_VALUE)
 class ConfigurazioneMonitoraggioController {
 

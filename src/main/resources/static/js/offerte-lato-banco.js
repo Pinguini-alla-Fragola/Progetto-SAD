@@ -30,13 +30,6 @@ export function initOfferteLatoBanco() {
     const selectOpt = form.elements.optId;
     const submitBtn = form.querySelector('button[type="submit"]');
     const esitoEl = form.querySelector('.picus-esito');
-    const fieldset = form.querySelector('fieldset.campi-form');
-
-    if (document.body?.dataset?.skeleton === 'true') {
-        if (fieldset) fieldset.disabled = true;
-        mostraEsito(esitoEl, 'Consultazione offerte non disponibile nel profilo skeleton.');
-        return;
-    }
 
     const mappaCatalogo = new Map();
     let catalogoCaricato = false;

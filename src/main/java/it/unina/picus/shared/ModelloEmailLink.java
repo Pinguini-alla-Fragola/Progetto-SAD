@@ -57,6 +57,25 @@ public final class ModelloEmailLink {
                 "Scegli una nuova password", link, avvisi);
     }
 
+    /**
+     * Email con il link per attivare l'account appena creato dal Banco e scegliere la password.
+     *
+     * @param nome nome mostrato nel saluto, se noto
+     * @param email indirizzo dell'account, ricordato nel testo
+     * @param link indirizzo completo del link
+     */
+    static Contenuto attivazione(String nome, String email, String link) {
+        String introduzione = "Il Banco ha creato il tuo accesso alla piattaforma PICUS. Il tuo account (" + email
+                + ") è in attesa di attivazione.";
+        List<String> avvisi = List.of(
+                "Il link è personale e monouso: dopo aver scelto la password non sarà più valido.",
+                "Il link ha una validità limitata. Se scade, apri la pagina del link e chiedine uno nuovo indicando "
+                        + "questo indirizzo email.",
+                "Se non riconosci questa registrazione, ignora questa email.");
+        return costruisci("PICUS | Attivazione del tuo account", "Attivazione del tuo account", nome, introduzione,
+                "Attiva l'account e scegli la password", link, avvisi);
+    }
+
     private static Contenuto costruisci(String oggetto, String titolo, String nome, String introduzione,
             String testoPulsante, String link, List<String> avvisi) {
         return componi(new Testi(oggetto, titolo, introduzione, testoPulsante, NOTE_SICUREZZA, avvisi), nome, link);

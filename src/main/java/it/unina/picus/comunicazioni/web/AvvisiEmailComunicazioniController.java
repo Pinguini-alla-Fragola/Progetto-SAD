@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 import it.unina.picus.comunicazioni.interno.applicazione.AvvisiEmailComunicazioni;
 import it.unina.picus.comunicazioni.interno.applicazione.AvvisiEmailComunicazioni.AvvisoEmail;
 import it.unina.picus.comunicazioni.interno.applicazione.AvvisiEmailComunicazioni.RipetizioneAvvisiEmail;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
 
 /**
  * Avvisi email di una comunicazione inviata, per il solo Banco (#261): lo stato di ogni destinatario e la ripetizione

@@ -15,8 +15,8 @@ import org.springframework.transaction.annotation.Transactional;
 import it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail;
 import it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail.AvvisoDestinatario;
 import it.unina.picus.comunicazioni.interno.dominio.RegoleAccessoComunicazione;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.NomiAccountApi;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
 
 /**
  * Mostra al Banco gli avvisi email di una comunicazione e rimette in coda quelli non riusciti. Il permesso si controlla

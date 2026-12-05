@@ -21,7 +21,7 @@ public final class RichiestaApi {
     private RichiestaApi() {
     }
 
-    public static boolean e(HttpServletRequest request) {
+    public static boolean chiedeJson(HttpServletRequest request) {
         String percorso = request.getRequestURI().substring(request.getContextPath().length());
         return percorso.startsWith("/api/")
                 || "XMLHttpRequest".equals(request.getHeader("X-Requested-With"))

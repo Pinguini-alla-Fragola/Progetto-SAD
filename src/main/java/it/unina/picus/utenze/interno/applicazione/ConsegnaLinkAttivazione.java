@@ -5,7 +5,6 @@ import java.util.Objects;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Profile;
 import org.springframework.mail.MailException;
 import org.springframework.stereotype.Component;
 
@@ -21,7 +20,6 @@ import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService.DatiI
  * l'account resta valido e il link si può reinviare.</p>
  */
 @Component
-@Profile("!skeleton")
 public class ConsegnaLinkAttivazione {
 
     private static final Logger LOG = LoggerFactory.getLogger(ConsegnaLinkAttivazione.class);

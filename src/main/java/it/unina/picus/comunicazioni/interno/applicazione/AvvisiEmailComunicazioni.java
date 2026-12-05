@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.UUID;
 
 import it.unina.picus.comunicazioni.interno.dominio.StatoAvvisoEmail;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
 
 /**
  * Caso d'uso: il Banco controlla gli avvisi email di una comunicazione inviata e rimette in coda quelli non riusciti

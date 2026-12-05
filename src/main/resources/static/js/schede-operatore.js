@@ -85,16 +85,6 @@ export function initSchedeOperatore() {
     const inputAnno = form.elements.anno;
     const selectTrimestre = form.elements.trimestre;
 
-    if (document.body?.dataset?.skeleton === 'true') {
-        if (campiInvioFieldset) campiInvioFieldset.disabled = true;
-        if (inputAnno) inputAnno.disabled = true;
-        if (selectTrimestre) selectTrimestre.disabled = true;
-        if (btnAggiornaStorico) btnAggiornaStorico.disabled = true;
-        mostraEsito(esitoFormEl, 'Compilazione scheda trimestrale non disponibile nel profilo skeleton.');
-        mostraEsito(esitoStoricoEl, 'Storico schede non disponibile nel profilo skeleton.');
-        return;
-    }
-
     const periodoIniziale = ultimoTrimestreConcluso();
     if (inputAnno) inputAnno.value = String(periodoIniziale.anno);
     if (selectTrimestre) selectTrimestre.value = String(periodoIniziale.trimestre);

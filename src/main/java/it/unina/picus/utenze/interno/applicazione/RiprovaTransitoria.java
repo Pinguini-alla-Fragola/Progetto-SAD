@@ -28,7 +28,7 @@ import org.springframework.transaction.CannotCreateTransactionException;
  * Gli errori permanenti e quelli di programmazione hanno un solo tentativo, perché ripeterli non li risolverebbe e
  * terrebbe occupato il thread. I tentativi sono al massimo 3, con una breve attesa crescente.</p>
  */
-public final class RiprovaTransitoria {
+final class RiprovaTransitoria {
 
     static final int TENTATIVI = 3;
     static final long ATTESA_MILLIS = 200;

@@ -97,6 +97,9 @@ picus:
     banco-iniziale:
       # Primo account Banco di un'installazione nuova: riceve il link di attivazione solo se non esiste ancora un Banco.
       email: "${PICUS_BANCO_INIZIALE_EMAIL:}"
+    importazione:
+      # Ogni quanto si controlla la coda degli inviti delle OPT importate da CSV.
+      intervallo-consegna-inviti: PT1S
   app:
     base-url: "${PICUS_APP_BASE_URL:http://localhost:8080}"
   localizzazione:
