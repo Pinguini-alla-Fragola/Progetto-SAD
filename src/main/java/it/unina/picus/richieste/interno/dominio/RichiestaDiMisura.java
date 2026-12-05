@@ -167,9 +167,19 @@ public record RichiestaDiMisura(
 
     /** Confronta tutti i dati dell'invio, senza confondere richieste distinte con contenuto uguale. */
     public boolean stessoInvio(DatiInvio dati) {
+        return stessiDatiOltreLaDescrizione(dati) && Objects.equals(description, dati.description());
+    }
+
+    /**
+     * Confronta i dati dell'invio tranne la descrizione. Per un invio oscurato la descrizione si confronta con
+     * l'{@link ImprontaDescrizione} dell'originale: due testi diversi possono dare lo stesso testo oscurato.
+     *
+     * @param dati dati di un nuovo tentativo con lo stesso riferimento
+     * @return se misura, destinatario, comune e numero di persone coincidono
+     */
+    public boolean stessiDatiOltreLaDescrizione(DatiInvio dati) {
         return misuraId == dati.misuraId() && tipoDestinatario == dati.tipoDestinatario()
                 && Objects.equals(comuneCodice, dati.comuneCodice())
-                && Objects.equals(description, dati.description())
                 && Objects.equals(personeNucleo, dati.personeNucleo());
     }
 }

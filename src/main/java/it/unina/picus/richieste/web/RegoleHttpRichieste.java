@@ -7,7 +7,7 @@ import org.springframework.stereotype.Component;
 
 import it.unina.picus.shared.RegoleHttpModulo;
 
-/** Ruoli richiesti dai percorsi di richieste: invio della OPT, coordinamento del Banco e risposte ai contatti. */
+/** Ruoli dei percorsi di richieste: invio della OPT, coordinamento e privacy del Banco, risposte ai contatti. */
 @Component
 class RegoleHttpRichieste implements RegoleHttpModulo {
 
@@ -15,7 +15,8 @@ class RegoleHttpRichieste implements RegoleHttpModulo {
     public void applica(
             AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry regole) {
         regole.requestMatchers(HttpMethod.POST, "/api/richieste").hasRole("OPT")
-                .requestMatchers(HttpMethod.GET, "/api/richieste/mie").hasRole("OPT")
+                .requestMatchers(HttpMethod.GET, "/api/richieste/mie", "/api/richieste/modulo").hasRole("OPT")
+                .requestMatchers("/api/richieste/privacy").hasRole("BANCO")
                 .requestMatchers(HttpMethod.GET, "/api/contatti-disponibilita", "/api/contatti-disponibilita/*")
                         .hasAnyRole("OPT", "OPERATORE")
                 .requestMatchers(HttpMethod.POST, "/api/contatti-disponibilita/*/risposta").hasAnyRole("OPT", "OPERATORE")

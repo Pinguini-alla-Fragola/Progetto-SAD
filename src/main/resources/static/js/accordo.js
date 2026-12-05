@@ -4,7 +4,9 @@ import { descriviOraDiRoma, istanteDaOraDiRoma } from './fuso-roma.js';
 
 /**
  * Data e ora partono come sono state scritte, in ora di Roma: le converte il server, qualunque sia il fuso del
- * dispositivo. Il controllo evita di inviare date inesistenti, come il 30 febbraio o l'ora saltata dall'ora legale.
+ * dispositivo. Una fascia scelta e non modificata porta invece il proprio istante esatto, che resta giusto anche
+ * nell'ora che si ripete al ritorno dell'ora solare. Il controllo evita di inviare date inesistenti, come il
+ * 30 febbraio o l'ora saltata dall'ora legale.
  */
 export function preparaAccordo(dati) {
     if (!istanteDaOraDiRoma(dati.dataOra)) {
@@ -12,7 +14,7 @@ export function preparaAccordo(dati) {
             campi: { dataOra: 'Inserisci una data e un orario esistenti, in ora di Roma.' }
         });
     }
-    const corpo = { modalita: dati.modalita, dataOra: dati.dataOra };
+    const corpo = { modalita: dati.modalita, dataOra: dati.istanteFascia || dati.dataOra };
     const campi = dati.modalita === 'A_DISTANZA' ? ['link'] : ['luogo', 'nomeReferente', 'cognomeReferente', 'telefonoReferente'];
     for (const campo of campi) corpo[campo] = (dati[campo] || '').trim();
     return corpo;
@@ -105,11 +107,13 @@ export function avviaEsitoRichiesta(pagina) {
         for (const errore of form.querySelectorAll('.field-error')) errore.textContent = '';
         esito.textContent = '';
         esito.classList.remove('picus-errore');
+        const dati = Object.fromEntries(new FormData(form));
         let corpo;
-        try { corpo = preparaAccordo(Object.fromEntries(new FormData(form))); }
+        try { corpo = preparaAccordo(dati); }
         catch (causa) { mostraErrore(causa); return; }
         blocca(true);
-        const quando = descriviOraDiRoma(corpo.dataOra);
+        // La conferma ripete l’ora di Roma scritta nel campo, anche quando parte l’istante esatto della fascia.
+        const quando = descriviOraDiRoma(dati.dataOra);
         const confermata = await confermaOperazione({
             titolo: 'Confermare l’accordo?', richiesta: quando + ' · ' + (corpo.modalita === 'A_DISTANZA' ? 'A distanza' : 'In presenza'),
             testo: 'I dettagli saranno visibili alla OPT richiedente e all’erogatore assegnato. Dopo la conferma l’accordo non potrà essere modificato.',

@@ -18,6 +18,49 @@ public interface RichiestaRepository {
      */
     RichiestaDiMisura registra(RichiestaDiMisura richiesta);
 
+    /**
+     * Registra l'invio come {@link #registra(RichiestaDiMisura)}, con l'impronta della descrizione originale.
+     *
+     * @param richiesta pratica con la descrizione oscurata e un riferimento di invio
+     * @param impronta impronta della descrizione prima dell'oscuramento
+     * @return pratica registrata, oppure quella già presente con lo stesso riferimento
+     */
+    RichiestaDiMisura registra(RichiestaDiMisura richiesta, ImprontaDescrizione impronta);
+
+    /** {@return impronta della descrizione originale, se la pratica è stata registrata con una} */
+    Optional<ImprontaDescrizione> cercaImprontaDescrizione(UUID richiestaId);
+
+    /**
+     * Prende il riferimento di invio della OPT in modo condiviso fino al termine della transazione chiamante: le
+     * registrazioni dello stesso riferimento non si aspettano a vicenda, mentre un rifiuto certo aspetta che finiscano.
+     *
+     * @param titolareId account della OPT
+     * @param riferimentoInvio riferimento di invio
+     */
+    void bloccaRiferimentoPerRegistrazione(UUID titolareId, UUID riferimentoInvio);
+
+    /**
+     * Prende il riferimento di invio della OPT in modo esclusivo fino al termine della transazione chiamante: il
+     * rifiuto certo aspetta le registrazioni in corso dello stesso riferimento, e quelle che arrivano dopo aspettano
+     * lui.
+     *
+     * @param titolareId account della OPT
+     * @param riferimentoInvio riferimento di invio
+     */
+    void bloccaRiferimentoPerRifiuto(UUID titolareId, UUID riferimentoInvio);
+
+    /**
+     * Chiude il riferimento di invio dopo un rifiuto certo; una seconda chiusura non cambia nulla.
+     *
+     * @param titolareId account della OPT
+     * @param riferimentoInvio riferimento di invio senza richiesta registrata
+     * @param istante istante del rifiuto
+     */
+    void registraRifiutoInvio(UUID titolareId, UUID riferimentoInvio, Instant istante);
+
+    /** {@return se il riferimento di invio della OPT è stato chiuso da un rifiuto certo} */
+    boolean invioRifiutato(UUID titolareId, UUID riferimentoInvio);
+
     /** Cerca una pratica senza modificarla. */
     Optional<RichiestaDiMisura> cercaPerId(UUID id);
 

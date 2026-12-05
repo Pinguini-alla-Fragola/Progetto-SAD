@@ -57,6 +57,16 @@ public final class RichiesteApi {
         public DatiInvio conComune(String codice) {
             return new DatiInvio(misuraId, tipoDestinatario, codice, description, personeNucleo);
         }
+
+        /**
+         * Stessi dati con un'altra descrizione, per esempio quella con i dati personali oscurati (#257).
+         *
+         * @param testo descrizione da registrare
+         * @return dati di invio con la sola descrizione sostituita
+         */
+        public DatiInvio conDescrizione(String testo) {
+            return new DatiInvio(misuraId, tipoDestinatario, comuneCodice, testo, personeNucleo);
+        }
     }
 
     /**

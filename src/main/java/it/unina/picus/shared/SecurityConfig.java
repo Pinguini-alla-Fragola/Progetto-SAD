@@ -166,6 +166,8 @@ class SecurityConfig {
         // Stato di salute per l'healthcheck di Docker: solo UP/DOWN, senza dettagli (application.yml).
         auth.requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
+                // Pagina pubblica sullo stato dei servizi: consultabile senza sessione.
+                .requestMatchers(HttpMethod.GET, "/stato/**").permitAll()
                 .requestMatchers("/login", "/error", "/css/**", "/js/**", "/img/**", "/fonts/**", "/favicon.ico")
                 .permitAll();
     }

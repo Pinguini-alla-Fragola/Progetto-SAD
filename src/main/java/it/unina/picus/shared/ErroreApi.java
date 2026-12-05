@@ -9,7 +9,8 @@ import org.springframework.http.ResponseEntity;
  * Corpo JSON delle risposte di errore di tutte le API PICUS. Contiene solo messaggi controllati:
  * mai valori inviati dal client né messaggi di eccezioni tecniche.
  *
- * @param codice nome dello stato HTTP, per esempio {@code BAD_REQUEST}
+ * @param codice nome dello stato HTTP, per esempio {@code BAD_REQUEST}, oppure un codice più preciso dove il client
+ *               deve distinguere un caso, come {@code RICHIESTA_NON_REGISTRATA}
  * @param messaggio messaggio per l'utente
  * @param campi campi da correggere con il loro messaggio, eventualmente nessuno
  */

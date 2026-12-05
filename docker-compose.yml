@@ -40,6 +40,44 @@ services:
       PICUS_LOCALIZZAZIONE_USER_AGENT:
       PICUS_LOCALIZZAZIONE_URL:
       PICUS_BANCO_INIZIALE_EMAIL:
+      # Oscuramento dei dati personali nelle descrizioni delle richieste, attivabile dal Banco in «Privacy dei dati».
+      # Se è attivo e il servizio manca (profilo oscuramento spento o modello in caricamento) la descrizione non è
+      # compilabile e un invio con descrizione riceve 503; PICUS si avvia comunque.
+      PICUS_OSCURAMENTO_URL: http://picus-oscuramento:5005
+      PICUS_OSCURAMENTO_TIMEOUT:
+      PICUS_OSCURAMENTO_CHIAVE_IMPRONTE:
+    networks:
+      - default
+      - oscuramento
+
+  # RizzoPII (#257) dal sorgente pubblicato, al commit fissato qui sotto: la build scarica il modello una volta sola,
+  # poi il container lavora senza rete verso l'esterno. Si attiva con COMPOSE_PROFILES=oscuramento in .env.
+  picus-oscuramento:
+    profiles: [oscuramento]
+    build:
+      context: https://github.com/Rizzo-AI-Academy/rizzo-pii.git#2f3fc39d7cf24b7c704265813e8d733626363fc9
+      args:
+        MODEL_REVISION: v1.5.0
+    environment:
+      # Nessun dizionario di ripristino nelle risposte, qualunque cosa chieda il client.
+      PII_MAPPING: "0"
+      OMP_NUM_THREADS: "2"
+    # Nessuna porta pubblicata: lo raggiunge solo picus-webapp, sulla rete interna.
+    networks:
+      - oscuramento
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          cpus: "2"
+          memory: 3G
+
+networks:
+  # Rete senza uscita verso internet: le descrizioni restano tra picus-webapp e picus-oscuramento.
+  oscuramento:
+    internal: true
 
 volumes:
   picus-dati:

@@ -38,13 +38,18 @@
                 <a href="/recupera">Password dimenticata?</a>
             </div>
             <button type="submit" class="btn btn-primary btn-block" id="btnLogin">Accedi</button>
-            <button type="button" class="btn btn-secondary btn-block btn-passkey" disabled><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#shield"></use></svg>Accedi con passkey <span class="badge-anteprima">In arrivo</span></button>
+            <th:block th:if="${passkeyAttive}">
+                <button type="button" class="btn btn-secondary btn-block btn-passkey" id="btnPasskey" aria-describedby="esito-passkey"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#shield"></use></svg>Accedi con passkey</button>
+                <p id="esito-passkey" class="picus-esito auth-passkey-esito" role="status"></p>
+            </th:block>
+            <button th:unless="${passkeyAttive}" type="button" class="btn btn-secondary btn-block btn-passkey" disabled><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#shield"></use></svg>Accedi con passkey <span class="badge-anteprima">In arrivo</span></button>
         </form>
 
         <div class="auth-help">
             <p>Primo accesso?</p>
             <a href="/attiva">Richiedi un link di attivazione</a>
         </div>
+        <p class="auth-stato"><a th:href="${urlStatoServizi ?: '/stato/index.html'}" href="/stato/index.html"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#check"></use></svg>Stato servizi</a></p>
 
         <section class="demo-selector" aria-labelledby="titolo-demo" th:if="${demo}">
             <h2 id="titolo-demo">Profili dimostrativi</h2>

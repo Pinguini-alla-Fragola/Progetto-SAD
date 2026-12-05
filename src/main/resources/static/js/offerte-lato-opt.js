@@ -6,6 +6,7 @@ import { confermaOperazione } from './conferma.js';
 import { el } from './dom.js';
 import { mostraEsito, mostraErroriForm, pulisciErroriForm } from './esiti-form.js';
 import { descrizioneModalita, risolviEtichettaMisura, risolviMisureSconosciute } from './offerte-comune.js';
+import { collegaFasceOpt } from './fasce-opt.js';
 
 /**
  * Offerta della OPT: le misure dichiarate con la loro modalità di erogazione, il calendario delle disponibilità e
@@ -29,10 +30,10 @@ class OffertaOpt {
     }
 
     mostraDisponibilita(id, titolo) {
-        const { titoloDisponibilita, contenutoDisponibilita, modelloCalendario, vistaElenco, vistaDisponibilita } = this.dom;
+        const { titoloDisponibilita, contenutoDisponibilita, modelloFasce, vistaElenco, vistaDisponibilita } = this.dom;
         this.misuraDisponibilita = id;
         titoloDisponibilita.textContent = `Disponibilità · ${titolo}`;
-        contenutoDisponibilita.replaceChildren(modelloCalendario.content.cloneNode(true));
+        void collegaFasceOpt(contenutoDisponibilita, modelloFasce, { optId: this.optId, misuraId: id });
         vistaElenco.hidden = true;
         vistaDisponibilita.hidden = false;
         titoloDisponibilita.focus();
@@ -190,7 +191,7 @@ class OffertaOpt {
             }
         };
         if (info.attiva) {
-            if (this.dom.modelloCalendario?.content && this.dom.vistaDisponibilita) azioni.append(this.pulsanteDisponibilita(id, info));
+            if (this.dom.modelloFasce?.content && this.dom.vistaDisponibilita) azioni.append(this.pulsanteDisponibilita(id, info));
             this.sceltaModalita(modalita, { id, info, offerta, riga });
         } else {
             modalita.append(el('span', descModalita));
@@ -312,9 +313,8 @@ class OffertaOpt {
     }
 
     collega() {
-        const { form, btnAggiorna, contenutoDisponibilita } = this.dom;
+        const { form, btnAggiorna } = this.dom;
         document.getElementById('offerta-opt-indietro')?.addEventListener('click', () => this.tornaAllElenco(true));
-        contenutoDisponibilita?.addEventListener('submit', event => event.preventDefault());
         this.selectMisura?.addEventListener('change', () => {
             pulisciErroriForm(form);
             mostraEsito(this.esitoForm, '');
@@ -338,7 +338,7 @@ export function initOfferteLatoOpt() {
         esitoLista: document.getElementById('offerta-opt-esito'),
         btnAggiorna: document.getElementById('offerta-opt-aggiorna'),
         form: document.getElementById('dichiara-offerta'),
-        modelloCalendario: document.getElementById('anteprima-calendario-offerta'),
+        modelloFasce: document.getElementById('modello-fasce-offerta'),
         vistaElenco: document.getElementById('offerta-opt-elenco'),
         vistaDisponibilita: document.getElementById('offerta-opt-disponibilita'),
         titoloDisponibilita: document.getElementById('offerta-opt-disponibilita-titolo'),

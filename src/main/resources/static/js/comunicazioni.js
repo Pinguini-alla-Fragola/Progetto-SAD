@@ -237,10 +237,10 @@ function avviaModulo(form, elenco, modello) {
     };
     form.addEventListener('submit', evento => {
         evento.preventDefault();
-        inviaComunicazione(form, parti);
+        void inviaComunicazione(form, parti);
     });
     form.elements.destinatariTipo.addEventListener('change', parti.aggiornaGruppo);
-    parti.aggiornaGruppo();
+    void parti.aggiornaGruppo();
     campi.disabled = false;
     parti.esito.textContent = '';
 }
@@ -251,10 +251,10 @@ function avviaModulo(form, elenco, modello) {
 export function avviaComunicazioni(contenitore = document.getElementById('messaggi')) {
     if (!contenitore) return;
     const banco = document.body.dataset.area === 'banco';
-    const elenco = new ElencoComunicazioni(contenitore, { banco, genere: banco ? 'comunicazioni' : '' });
+    const elenco = new ElencoComunicazioni(contenitore, { banco, genere: banco ? 'comunicazioni' : '', avvisiEmail: banco });
     const contenitorePromemoria = document.getElementById('promemoria-inviati');
     const elencoPromemoria = contenitorePromemoria
-        && new ElencoComunicazioni(contenitorePromemoria, { banco, genere: 'promemoria' });
+        && new ElencoComunicazioni(contenitorePromemoria, { banco, genere: 'promemoria', avvisiEmail: banco });
     const elenchi = [elenco, elencoPromemoria].filter(Boolean);
     for (const voce of elenchi) void voce.carica();
     // Chi apre la sezione vede subito anche le comunicazioni arrivate dopo il caricamento della pagina.

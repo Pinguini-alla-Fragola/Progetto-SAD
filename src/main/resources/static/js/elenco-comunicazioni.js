@@ -48,9 +48,13 @@ export function ultimaRichiesta() {
  */
 export class ElencoComunicazioni {
 
-    /** Con «genere» l’elenco delle inviate contiene solo le comunicazioni o solo i promemoria. */
-    constructor(contenitore, { banco, genere = '' }) {
+    /**
+     * Con «genere» l’elenco delle inviate contiene solo le comunicazioni o solo i promemoria; con «avvisiEmail» il
+     * Banco vede anche gli avvisi email di ogni destinatario.
+     */
+    constructor(contenitore, { banco, genere = '', avvisiEmail = false }) {
         this.genere = genere;
+        this.avvisiEmail = avvisiEmail;
         this.contenitore = contenitore;
         this.banco = banco;
         this.pagina = 0;
@@ -152,13 +156,13 @@ export class ElencoComunicazioni {
         const pagineTotali = Math.max(1, Math.ceil(totale / dimensione));
         // Se la pagina chiesta non esiste più (per esempio dopo un filtro), si torna all'ultima disponibile.
         if (!elementi.length && totale > 0 && pagina >= pagineTotali) {
-            this.vaiA(pagineTotali - 1);
+            void this.vaiA(pagineTotali - 1);
             return;
         }
         this.pagina = pagina;
         this.voci.replaceChildren(...communicationCards(elementi, {
             banco: this.banco, formatDate: formatoData, onConfirm: () => this.carica(),
-            conRiscontri: this.banco, conConferma: !this.banco
+            conRiscontri: this.banco, conConferma: !this.banco, conAvvisiEmail: this.banco && this.avvisiEmail
         }));
         const filtrato = Boolean(this.ricerca.value.trim()) || this.filtri.some(({ scelta }) => scelta.value);
         const primo = pagina * dimensione + 1;

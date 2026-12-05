@@ -8,6 +8,7 @@
         <button type="button" role="tab" id="impostazioni-tab-categorie" aria-controls="impostazioni-categorie" aria-selected="true" tabindex="0">Categorie</button>
         <button type="button" role="tab" id="impostazioni-tab-rettifiche" aria-controls="impostazioni-rettifiche" aria-selected="false" tabindex="-1">Rettifiche</button>
         <span class="tab-gruppo" role="presentation">Sicurezza</span>
+        <button type="button" role="tab" id="impostazioni-tab-privacy" aria-controls="impostazioni-privacy" aria-selected="false" tabindex="-1">Privacy dei dati</button>
         <button type="button" role="tab" id="impostazioni-tab-sicurezza" aria-controls="impostazioni-sicurezza" aria-selected="false" tabindex="-1">Accesso all’account</button>
     </div>
     <section id="impostazioni-categorie" class="impostazioni-categorie" role="tabpanel" aria-labelledby="impostazioni-tab-categorie" tabindex="0">
@@ -28,7 +29,7 @@
         <ol id="categorie-trimestri" class="trimestri-categorie" aria-label="Trimestri dell’anno"></ol>
         <section class="periodo-categorie" id="categorie-periodo" aria-labelledby="categorie-periodo-titolo" hidden>
             <header class="periodo-categorie-testa">
-                <h3 id="categorie-periodo-titolo" tabindex="-1"></h3>
+                <h3 id="categorie-periodo-titolo" tabindex="-1">Periodo selezionato</h3>
                 <div class="picus-actions" id="categorie-azioni">
                     <button class="btn btn-primary" type="button" id="riusa-categorie">Riusa categorie</button>
                     <button class="btn btn-secondary" type="button" id="modifica-categorie">Modifica categorie</button>
@@ -95,9 +96,27 @@
         </form>
         <p class="picus-esito" id="config-correzioni-esito" role="status"></p>
     </section>
+    <section id="impostazioni-privacy" role="tabpanel" aria-labelledby="impostazioni-tab-privacy" tabindex="0" hidden>
+        <header class="impostazioni-intro">
+            <h2>Privacy dei dati</h2>
+            <p>Con l’oscuramento attivo, prima di salvare la descrizione di una richiesta PICUS sostituisce nomi, indirizzi, recapiti e codici con segnaposto come «Persona 1». Vale per le richieste inviate da quel momento.</p>
+        </header>
+        <div class="stato-rettifiche" id="riquadro-privacy" data-stato="">
+            <span class="stato-rettifiche-segno" aria-hidden="true"><svg class="icon"><use href="/img/icons.svg#shield"></use></svg></span>
+            <div class="stato-rettifiche-testo">
+                <strong id="titolo-privacy">Oscuramento dei dati personali</strong>
+                <p id="stato-privacy" role="status"></p>
+            </div>
+            <div class="picus-actions">
+                <button type="button" class="btn btn-primary" id="cambia-privacy" hidden>Attiva l’oscuramento</button>
+                <button type="button" class="btn btn-secondary" id="riprova-privacy" hidden>Riprova il caricamento</button>
+            </div>
+        </div>
+        <p class="picus-esito" id="privacy-esito" role="status"></p>
+    </section>
     <section id="impostazioni-sicurezza" role="tabpanel" aria-labelledby="impostazioni-tab-sicurezza" tabindex="0" hidden>
         <header class="vista-testata"><h2>Accesso all’account</h2></header>
-        <section th:replace="~{fragments/anteprime :: sicurezzaAccount}"></section>
+        <th:block th:replace="~{fragments/passkey :: passkeyAccount}"></th:block>
     </section>
 </div>
 
@@ -145,7 +164,7 @@
             <div class="impostazione-testo"><h3>Sede</h3><p>Il Banco vede la tua organizzazione sulla mappa degli erogatori, in questo punto. Per trovarlo PICUS invia via, numero civico e comune al servizio di OpenStreetMap Nominatim.</p></div>
             <form id="modulo-sede-opt" class="modulo-campi modulo-campi-uno" novalidate th:attr="data-opt-id=${utente != null ? utente.id : ''}">
                 <label class="campo">Via e numero civico<input class="form-control" type="text" name="indirizzo"
-                       minlength="5" maxlength="160" autocomplete="street-address" placeholder="Per esempio: Via Roma 12" required></label>
+                       minlength="5" maxlength="160" autocomplete="address-line1" placeholder="Per esempio: Via Roma 12" required></label>
                 <div><button class="btn btn-primary" type="submit">Salva sede</button></div>
                 <p class="picus-esito" role="status" aria-live="polite"></p>
             </form>
@@ -163,7 +182,7 @@
     </section>
     <section id="profilo-sicurezza" role="tabpanel" aria-labelledby="profilo-tab-sicurezza" tabindex="0" hidden>
         <header class="vista-testata"><h2>Accesso all’account</h2></header>
-        <section th:replace="~{fragments/anteprime :: sicurezzaAccount}"></section>
+        <th:block th:replace="~{fragments/passkey :: passkeyAccount}"></th:block>
     </section>
 </div>
 
@@ -184,38 +203,6 @@
             <tbody><tr><td colspan="4">Nessun esito.</td></tr></tbody>
         </table>
     </div>
-</section>
-
-<section th:fragment="calendarioOpt" class="funzione-panel anteprima" data-funzione-inattiva>
-    <h3>Fasce di disponibilità <span class="badge-anteprima">In arrivo</span></h3>
-    <div class="report-table-wrap">
-        <table class="report-table">
-            <thead><tr><th scope="col">Giorno</th><th scope="col">Orario</th><th scope="col">Cadenza</th><th scope="col">Modalità</th></tr></thead>
-            <tbody><tr><td colspan="4">Nessuna fascia.</td></tr></tbody>
-        </table>
-    </div>
-    <h3>Aggiungi fascia</h3>
-    <div class="funzione-griglia funzione-pianificazione">
-        <label class="campo">Cadenza<select class="form-control" name="cadenza" disabled>
-            <option value="giornaliera">Giornaliera</option><option value="settimanale" selected>Settimanale</option>
-            <option value="mensile">Mensile</option><option value="trimestrale">Trimestrale</option>
-        </select></label>
-        <label class="campo" data-giorno-settimanale>Giorno<select class="form-control" name="giorno" disabled>
-            <option value="">Seleziona</option><option value="1">Lunedì</option><option value="2">Martedì</option>
-            <option value="3">Mercoledì</option><option value="4">Giovedì</option>
-            <option value="5">Venerdì</option><option value="6">Sabato</option><option value="7">Domenica</option>
-        </select></label>
-        <label class="campo" data-data-ricorrenza>Dal giorno<input class="form-control" type="date" name="dataInizio" disabled></label>
-        <label class="campo">Dalle<input class="form-control" type="time" name="inizio" disabled></label>
-        <label class="campo">Alle<input class="form-control" type="time" name="fine" disabled></label>
-        <label class="campo">Modalità<select class="form-control" name="modalita" disabled><option value="IN_PRESENZA">In presenza</option></select></label>
-    </div>
-    <div class="funzione-azioni"><button class="btn btn-primary" type="button" disabled>Salva fascia</button></div>
-</section>
-
-<section th:fragment="calendarioBanco" class="funzione-panel anteprima" data-funzione-inattiva>
-    <h4>Disponibilità dell’OPT <span class="badge-anteprima">In arrivo</span></h4>
-    <p class="form-text">Inserisci data e ora qui sotto.</p>
 </section>
 
 <section th:fragment="proposteAppuntamento(banco)" class="funzione-panel anteprima" data-funzione-inattiva>

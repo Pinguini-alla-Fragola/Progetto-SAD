@@ -32,18 +32,6 @@
     grid-column: 1 / -1;
 }
 
-.funzione-pianificazione [data-data-ricorrenza] {
-    display: none;
-}
-
-.funzione-pianificazione:has(select[name="cadenza"] option:not([value="settimanale"]):checked) [data-giorno-settimanale] {
-    display: none;
-}
-
-.funzione-pianificazione:has(select[name="cadenza"] option:is([value="mensile"], [value="trimestrale"]):checked) [data-data-ricorrenza] {
-    display: grid;
-}
-
 .funzione-filtri {
     display: flex;
     align-items: end;

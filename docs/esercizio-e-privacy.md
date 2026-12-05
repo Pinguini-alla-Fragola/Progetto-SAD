@@ -25,6 +25,99 @@ cancella la sede e l'OPT la indica di nuovo. In produzione impostare:
 - `PICUS_LOCALIZZAZIONE_USER_AGENT` con nome e contatto dell'installazione;
 - `PICUS_LOCALIZZAZIONE_URL` solo per usare un'istanza Nominatim propria.
 
+## Oscuramento dei dati personali nelle descrizioni
+
+Quando una OPT invia una richiesta con una descrizione, PICUS sostituisce i
+dati personali con segnaposto numerati prima di salvarla, finché il Banco non
+disattiva l'oscuramento. Per esempio «Serve
+a Mario Rossi, tel. 333 1234567» diventa «Serve a [Persona 1], tel.
+[Telefono 1]». Lo stesso valore ripetuto riceve lo stesso segnaposto. Il
+database, il dettaglio della richiesta e i log contengono solo la versione
+con i segnaposto: il testo originale resta in memoria per la durata
+dell'invio e non esiste un dizionario per ripristinarlo.
+
+Il Banco attiva o disattiva l'oscuramento dall'impostazione «Privacy dei
+dati» (`GET` e `PUT /api/richieste/privacy`). Un'installazione nuova, e una
+aggiornata con la migrazione V51, parte con l'oscuramento attivo. Con
+l'oscuramento disattivato PICUS salva le descrizioni come le scrive l'OPT e
+non interroga il servizio; le richieste già salvate restano come sono. La
+modifica vale per ogni descrizione non ancora salvata: se il Banco riattiva
+l'oscuramento mentre un invio sta per salvarne una in chiaro, PICUS la oscura
+prima di salvarla. Il log di `picus-webapp` riporta l'account che ha fatto la
+modifica. Se due account Banco la cambiano insieme, il secondo riceve `409`
+e rilegge l'impostazione.
+
+L'impostazione mostra anche se il servizio risponde in quel momento
+(`servizioDisponibile`). Con l'oscuramento attivo e il servizio non
+disponibile l'OPT non può scrivere una descrizione: il modulo di invio
+(`GET /api/richieste/modulo`, `descrizioneCompilabile: false`) mostra il campo
+non compilabile per un disservizio, e la richiesta si può inviare senza
+descrizione. PICUS chiede lo stato a `GET /health` del servizio, che risponde
+`200` solo a modello caricato, e attende al più 2 secondi.
+
+Sono sostituiti nomi e cognomi, vie, email, numeri di telefono, codici
+fiscali, partite IVA, numeri di documento, IBAN, carte di pagamento e targhe.
+Restano leggibili date, orari, età, importi, comuni, CAP, numeri civici e
+organizzazioni, perché descrivono il bisogno senza identificare una persona.
+
+Il riconoscimento usa il modello [RizzoPII](https://github.com/Rizzo-AI-Academy/rizzo-pii)
+(`rizzoaiacademy/rizzo-pii-0.3B`, revisione `v1.5.0`) nel container
+`picus-oscuramento`. PICUS affianca al modello i propri controlli sui formati
+di codice fiscale, IBAN italiano, email e numero di telefono, che valgono
+anche per i valori che il modello non riconosce. Il container:
+
+- si costruisce dal sorgente pubblicato, al commit fissato in
+  `docker-compose.yml`; la build scarica il modello una sola volta;
+- non pubblica porte e sta solo sulla rete interna `oscuramento`, senza
+  accesso a internet: la descrizione non lascia l'installazione;
+- risponde senza dizionario di ripristino (`PII_MAPPING=0`), e PICUS non lo
+  chiede.
+
+Il servizio parte con il profilo Compose `oscuramento`, già attivo nel `.env`
+copiato da `.env.example` (`COMPOSE_PROFILES=oscuramento`). La prima build
+richiede qualche minuto e circa 3 GB per l'immagine; il container usa al più
+2 CPU e 3 GB di memoria e serve circa un minuto e mezzo per caricare il
+modello. Un `--profile` sulla riga di comando, per esempio quello di
+Mailpit, sostituisce `COMPOSE_PROFILES`: aggiungere anche
+`--profile oscuramento`. `picus-webapp` non attende il servizio e si avvia
+anche senza: finché il modello non è pronto vale quanto detto sopra per il
+servizio non disponibile.
+
+Con l'oscuramento attivo, se all'invio il servizio non risponde entro
+`PICUS_OSCURAMENTO_TIMEOUT` (predefinito 5 secondi), è spento o risponde in
+modo non valido, PICUS non crea la richiesta e risponde `503` con codice
+`RICHIESTA_NON_REGISTRATA` e un messaggio che invita a riprovare, senza
+citare il controllo. Il rifiuto
+chiude la chiave di idempotenza: nessun tentativo con la stessa chiave,
+nemmeno uno già in corso, può più creare la richiesta, quindi si riprova con
+una chiave nuova. Se la chiave appartiene già a una richiesta registrata in un
+tentativo precedente, il codice resta `SERVICE_UNAVAILABLE`. Il log di
+`picus-webapp` riporta solo il motivo, mai la descrizione. Le richieste senza
+descrizione non interrogano il servizio.
+
+Due descrizioni diverse possono dare lo stesso testo oscurato. Per riconoscere
+il ritento dello stesso invio PICUS salva, accanto alla richiesta, un'impronta
+della descrizione originale: un HMAC-SHA256 di OPT, chiave di idempotenza e
+testo, con la chiave `PICUS_OSCURAMENTO_CHIAVE_IMPRONTE` (almeno 32 caratteri,
+per esempio da `openssl rand -base64 32`). La salva anche con l'oscuramento
+disattivato, così il ritento resta riconosciuto se nel frattempo il Banco
+cambia l'impostazione. Le richieste salvate prima della V50 non hanno
+impronta: il loro ritento si confronta con la descrizione scritta dall'OPT,
+non con quella oscurata. La chiave sta nel `.env`, non nel database: dalle
+impronte salvate non si risale al testo. Senza chiave PICUS ne
+genera una casuale a ogni avvio e lo segnala nel log; il ritento di un invio
+fatto prima del riavvio risulta allora in conflitto (`409`).
+
+Fuori da Docker Compose, senza `PICUS_OSCURAMENTO_URL`, il servizio risulta
+non disponibile e l'avvio lo segnala nel log. Solo per lo sviluppo e i test,
+`PICUS_OSCURAMENTO_SOLO_FORMATI=true` lascia i soli controlli sui formati,
+senza il modello: non è una configurazione per l'esercizio.
+
+Codice e pesi del modello sono rilasciati con licenza MIT. L'immagine
+contiene anche PyMuPDF (AGPL-3.0), installato senza modifiche dal pacchetto
+pubblicato. PICUS non distribuisce l'immagine: si costruisce sul server che
+la esegue.
+
 ## Link di attivazione e di recupero della password
 
 I link inviati per email portano il token nel frammento dell'URL
