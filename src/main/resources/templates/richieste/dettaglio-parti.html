@@ -9,6 +9,7 @@
     <div th:unless="${vistaTitolare}"><dt>Data e ora di invio</dt><dd><time th:datetime="${richiesta.inviataIl}" th:text="${dataInvio}"></time></dd></div>
     <div><dt>Comune di intervento</dt><dd><span th:text="${comune}"></span><span class="picus-meta dettaglio-territorio" th:if="${comuneTerritorio != null and !comuneTerritorio.isEmpty()}" th:text="${comuneTerritorio}"></span></dd></div>
     <div><dt>Destinatario della misura</dt><dd th:text="${dettaglio.tipoDestinatario.name() == 'NUCLEO' ? 'Nucleo familiare' : 'Persona'}"></dd></div>
+    <div th:if="${dettaglio.personeNucleo != null}"><dt>Persone a cui serve la misura</dt><dd th:text="${dettaglio.personeNucleo}"></dd></div>
     <div th:if="${nomeErogatore != null}"><dt>Erogatore assegnato</dt><dd th:text="${nomeErogatore}"></dd></div>
 </dl>
 

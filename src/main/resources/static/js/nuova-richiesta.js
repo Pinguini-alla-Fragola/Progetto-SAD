@@ -8,15 +8,19 @@ const errore = document.getElementById('errore-invio');
 const incerto = document.getElementById('invio-incerto');
 const nuovo = document.getElementById('nuovo-invio');
 const precedenti = document.getElementById('invii-precedenti');
-const anteprimaNucleo = document.getElementById('anteprima-nucleo');
-if (anteprimaNucleo) {
-    const mostraNucleo = () => { anteprimaNucleo.hidden = form.elements.tipoDestinatario.value !== 'NUCLEO'; };
-    form.addEventListener('change', event => {
-        if (event.target.name === 'tipoDestinatario') mostraNucleo();
-    });
-    form.addEventListener('reset', () => queueMicrotask(mostraNucleo));
-    mostraNucleo();
-}
+const campoNucleo = document.getElementById('campo-persone-nucleo');
+const personeNucleo = form.elements.namedItem('personeNucleo');
+// Il conteggio vale solo per un nucleo: per una persona il campo sparisce e, disattivato, non blocca la validazione.
+const mostraNucleo = () => {
+    const nucleo = form.elements.tipoDestinatario.value === 'NUCLEO';
+    campoNucleo.hidden = !nucleo;
+    if (personeNucleo) personeNucleo.disabled = !nucleo;
+};
+form.addEventListener('change', event => {
+    if (event.target.name === 'tipoDestinatario') mostraNucleo();
+});
+form.addEventListener('reset', () => queueMicrotask(mostraNucleo));
+mostraNucleo();
 const chiaveMemoria = 'picus:invio-pendente:' + form.dataset.utente;
 // Il token renderizzato appartiene alla sessione che ha aperto il modulo.
 const csrf = {
@@ -49,6 +53,9 @@ async function preparaInvio() {
         comuneCodice: form.elements.comuneCodice.value,
         description: form.elements.description.value.trim() || null
     };
+    // La chiave si omette per una persona o se il campo è vuoto: il server rifiuta un conteggio fuori dal nucleo.
+    const persone = personeNucleo?.value ?? '';
+    if (dati.tipoDestinatario === 'NUCLEO' && persone !== '') dati.personeNucleo = Number(persone);
     const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(dati)));
     const impronta = [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, '0')).join('');
     const riferimenti = leggiRiferimenti();

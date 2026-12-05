@@ -51,10 +51,12 @@
                     <p id="errore-tipoDestinatario" class="form-text picus-errore"></p>
                 </fieldset>
 
-                <div id="anteprima-nucleo" class="form-group" hidden>
+                <div id="campo-persone-nucleo" class="form-group request-create-household" hidden>
                     <label class="form-label" for="persone-nucleo">Numero di persone a cui serve la misura <span class="field-optional">Facoltativo</span></label>
-                    <input id="persone-nucleo" class="form-control" type="number" min="1" step="1" aria-describedby="aiuto-nucleo" disabled>
-                    <p id="aiuto-nucleo" class="form-text"><span class="badge-anteprima">In arrivo</span></p>
+                    <input id="persone-nucleo" name="personeNucleo" class="form-control" type="number" min="1" step="1" inputmode="numeric"
+                           aria-describedby="aiuto-nucleo errore-personeNucleo" disabled>
+                    <p id="aiuto-nucleo" class="form-text">Anche meno dei componenti del nucleo.</p>
+                    <p id="errore-personeNucleo" class="form-text picus-errore"></p>
                 </div>
 
                 <div class="form-group request-create-municipality">
