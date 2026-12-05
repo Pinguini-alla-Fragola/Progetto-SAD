@@ -10,6 +10,7 @@ on:
       - 'mvnw'
       - '.mvn/**'
       - '.dockerignore'
+      - 'docker-compose.stato.yml'
       - '.github/workflows/servizio-stato.yml'
   push:
     branches: [main, develop]
@@ -41,22 +42,32 @@ jobs:
         shell: bash
         run: bash ./mvnw --batch-mode --no-transfer-progress -f servizio-stato/pom.xml verify
 
-      - name: Costruisci l'immagine
-        run: docker build --file servizio-stato/Dockerfile --tag picus-stato:prova .
+      # Il file autonomo deve partire senza PICUS_DB_PASSWORD né altre variabili di PICUS: è il caso di un host di stato.
+      - name: Avvia il servizio con il file Compose autonomo
+        env:
+          COMPOSE_FILE: docker-compose.stato.yml
+          COMPOSE_PROJECT_NAME: picus-stato-prova
+          STATO_URL_ACCESSO: https://picus.example.org/login
+        run: docker compose up --build --detach --wait --wait-timeout 90
 
-      - name: Avvia il servizio e leggi i dati pubblici
+      - name: Leggi dati e pagina pubblici
         shell: bash
         run: |
-          docker run --detach --name picus-stato-prova --publish 127.0.0.1:8090:8090 picus-stato:prova
-          curl --fail --silent --show-error --retry 20 --retry-all-errors --retry-delay 2 \
-            --connect-timeout 2 --max-time 5 http://127.0.0.1:8090/stato/stato.json | tee stato.json
+          curl --fail --silent --show-error --max-time 5 http://127.0.0.1:8090/stato/stato.json | tee stato.json
           grep -q '"componenti"' stato.json
-          curl --fail --silent --show-error --output /dev/null http://127.0.0.1:8090/stato/index.html
+          curl --fail --silent --show-error --max-time 5 http://127.0.0.1:8090/stato/index.html | tee index.html
+          grep -q 'data-accesso="https://picus.example.org/login"' index.html
 
       - name: Mostra i log in caso di errore
         if: failure()
-        run: docker logs picus-stato-prova
+        env:
+          COMPOSE_FILE: docker-compose.stato.yml
+          COMPOSE_PROJECT_NAME: picus-stato-prova
+        run: docker compose logs --no-color
 
-      - name: Rimuovi il container
+      - name: Rimuovi il progetto temporaneo
         if: always()
-        run: docker rm --force picus-stato-prova
+        env:
+          COMPOSE_FILE: docker-compose.stato.yml
+          COMPOSE_PROJECT_NAME: picus-stato-prova
+        run: docker compose down --volumes
