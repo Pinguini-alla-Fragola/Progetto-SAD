@@ -210,12 +210,17 @@ Con `PICUS_IMPOSTAZIONI_PASSWORD` impostata, le impostazioni del Banco
 (categorie, rettifiche e privacy dei dati) si aprono solo dopo una conferma
 con la password delle impostazioni. La password non
 sta nel codice né nel database: all'avvio se ne tiene solo l'impronta BCrypt.
-Deve avere da 12 a 72 caratteri, altrimenti l'avvio si ferma. Senza la
-variabile la protezione è spenta e il log lo segnala.
+Deve avere almeno 12 caratteri e al più 72 byte in UTF-8, il limite di
+BCrypt (una lettera accentata vale 2 byte); una password fatta solo di spazi,
+troppo corta o troppo lunga ferma l'avvio. Senza la variabile, o con la
+variabile vuota, la protezione è spenta e il log lo segnala.
 
 Lo sblocco vale per la sessione e per l'account che l'ha fatto. Si richiude
 dopo 15 minuti senza richieste alle impostazioni
 (`picus.utenze.impostazioni-banco.inattivita`) o con «Blocca ora». Le API
 delle impostazioni rispondono allora 403 con il codice
-`IMPOSTAZIONI_BLOCCATE` e la pagina torna alla conferma. Scrivere nelle
-impostazioni conta come attività anche senza salvare.
+`IMPOSTAZIONI_BLOCCATE`. La pagina torna alla conferma da sola allo scadere,
+anche senza interazioni, e conserva le modifiche non salvate. Scrivere nelle
+impostazioni conta come attività anche senza salvare. Il modulo di sblocco
+resta disattivato finché lo script della pagina non è pronto, così la password
+non parte mai senza JavaScript.
