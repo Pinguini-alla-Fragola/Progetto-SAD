@@ -329,6 +329,9 @@ class RichiesteControllerTest {
                     Arguments.of("tipo non previsto",
                             "{\"misuraId\":{m01},\"tipoDestinatario\":\"FAMIGLIA\",\"comuneCodice\":\"napoli\"}",
                             "tipoDestinatario"),
+                    Arguments.of("tipo con spazi ai bordi",
+                            "{\"misuraId\":{m01},\"tipoDestinatario\":\" PERSONA \",\"comuneCodice\":\"napoli\"}",
+                            "tipoDestinatario"),
                     Arguments.of("description troppo lunga",
                             "{\"misuraId\":{m01},\"tipoDestinatario\":\"PERSONA\",\"comuneCodice\":\"napoli\",\"description\":\""
                                     + "a".repeat(1001) + "\"}", "description"),

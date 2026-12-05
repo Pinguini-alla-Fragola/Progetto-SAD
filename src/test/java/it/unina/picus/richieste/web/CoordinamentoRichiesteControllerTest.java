@@ -513,10 +513,29 @@ class CoordinamentoRichiesteControllerTest {
                     .andExpect(jsonPath("$.erogatoreId").value(optLocale.toString()));
         }
 
+        @Test
+        @DisplayName("L'ambito vale solo con il nome esatto, senza spazi ai bordi")
+        void ambitoConNomeEsatto() throws Exception {
+            UUID richiesta = presaInCaricoDiProva();
+
+            for (String ambito : List.of(" STESSO_COMUNE ", "STESSO_COMUNE ", "\\tSTESSO_COMUNE")) {
+                interpellaCon(richiesta, optLocale.toString(), ambito).andExpect(status().isBadRequest())
+                        .andExpect(jsonPath("$.campi.ambito").value("Seleziona un ambito di erogazione valido"));
+            }
+            assertThat(dati.contatti(richiesta)).isZero();
+
+            interpellaCon(richiesta, optLocale.toString(), "STESSO_COMUNE").andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.ambito").value("STESSO_COMUNE"));
+        }
+
         private ResultActions interpellaCon(UUID richiesta, String erogatoreId) throws Exception {
+            return interpellaCon(richiesta, erogatoreId, "STESSO_COMUNE");
+        }
+
+        private ResultActions interpellaCon(UUID richiesta, String erogatoreId, String ambito) throws Exception {
             return mvc.perform(post("/api/richieste/{id}/contatti", richiesta).with(come(banco, BANCO)).with(csrf())
                     .contentType(MediaType.APPLICATION_JSON)
-                    .content("{\"erogatoreId\":\"" + erogatoreId + "\",\"ambito\":\"STESSO_COMUNE\"}"));
+                    .content("{\"erogatoreId\":\"" + erogatoreId + "\",\"ambito\":\"" + ambito + "\"}"));
         }
 
         @Test

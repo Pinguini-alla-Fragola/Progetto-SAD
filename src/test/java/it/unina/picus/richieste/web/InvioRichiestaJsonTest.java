@@ -47,6 +47,15 @@ class InvioRichiestaJsonTest {
         assertThat(dati).isEqualTo(new DatiInvio(7L, TipoDestinatario.PERSONA, "portici", null));
     }
 
+    @Test
+    @DisplayName("Il numero di persone del nucleo, se indicato, passa ai dati di invio")
+    void personeNucleo() {
+        var dati = leggi("{\"misuraId\":3,\"tipoDestinatario\":\"NUCLEO\",\"comuneCodice\":\"napoli\","
+                + "\"personeNucleo\":4}").dati();
+
+        assertThat(dati).isEqualTo(new DatiInvio(3L, TipoDestinatario.NUCLEO, "napoli", null, 4));
+    }
+
     @ParameterizedTest(name = "campo {0}")
     @ValueSource(strings = {"codiceFiscale", "nomeAssistito", "titolareId", "stato", "id", "erogatoreId"})
     @DisplayName("Un campo non previsto respinge l'intero corpo senza riportarne il valore")
@@ -75,6 +84,12 @@ class InvioRichiestaJsonTest {
             "{\"misuraId\":\"1\"}|misuraId",
             "{\"misuraId\":1.5}|misuraId",
             "{\"tipoDestinatario\":\"FAMIGLIA\"}|tipoDestinatario",
+            "{\"tipoDestinatario\":\" PERSONA \"}|tipoDestinatario",
+            "{\"tipoDestinatario\":\"NUCLEO \"}|tipoDestinatario",
+            "{\"personeNucleo\":\"2\"}|personeNucleo",
+            "{\"personeNucleo\":2.5}|personeNucleo",
+            "{\"personeNucleo\":true}|personeNucleo",
+            "{\"personeNucleo\":2147483648}|personeNucleo",
             "{\"comuneCodice\":42}|comuneCodice",
             "{\"description\":99}|description"})
     @DisplayName("Un tipo errato è segnalato sul campo, senza il valore")

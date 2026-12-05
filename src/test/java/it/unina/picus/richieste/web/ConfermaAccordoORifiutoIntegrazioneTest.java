@@ -245,6 +245,7 @@ class ConfermaAccordoORifiutoIntegrazioneTest {
         return Stream.of(
                 Arguments.of("con luogo non testuale", con(inPresenza(), "luogo", 42), "luogo"),
                 Arguments.of("con modalità sconosciuta", con(inPresenza(), "modalita", "TELEPATIA"), "modalita"),
+                Arguments.of("con modalità tra spazi", con(inPresenza(), "modalita", " IN_PRESENZA "), "modalita"),
                 Arguments.of("con un campo estraneo", con(inPresenza(), "note", "testo libero"), "accordo"));
     }
 
