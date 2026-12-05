@@ -4,12 +4,12 @@ import it.unina.picus.catalogo.api.FasceOpt.DatiFascia;
 import it.unina.picus.catalogo.api.FasceOpt.Fascia;
 import it.unina.picus.catalogo.api.FasceOpt.Occorrenza;
 import it.unina.picus.catalogo.api.FasceOpt.Periodo;
+import it.unina.picus.shared.OraDiRoma;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.YearMonth;
-import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.time.zone.ZoneOffsetTransition;
 import java.util.Comparator;
@@ -23,9 +23,6 @@ import java.util.Optional;
  * ogni occorrenza è sempre successiva all'inizio.
  */
 public final class CalendarioFasce {
-
-    /** Fuso in cui le OPT indicano gli orari e il Banco li concorda. */
-    public static final ZoneId FUSO = ZoneId.of("Europe/Rome");
 
     private static final Comparator<Occorrenza> ORDINE = Comparator
             .comparing(Occorrenza::inizio, OffsetDateTime.timeLineOrder())
@@ -94,10 +91,10 @@ public final class CalendarioFasce {
      * orari dichiarati: vale come l'istante in cui riprende l'ora legale.
      */
     private static OffsetDateTime aRoma(LocalDateTime orario) {
-        ZoneOffsetTransition cambio = FUSO.getRules().getTransition(orario);
+        ZoneOffsetTransition cambio = OraDiRoma.FUSO.getRules().getTransition(orario);
         if (cambio != null && cambio.isGap()) {
             return cambio.getDateTimeAfter().atOffset(cambio.getOffsetAfter());
         }
-        return orario.atZone(FUSO).toOffsetDateTime();
+        return orario.atZone(OraDiRoma.FUSO).toOffsetDateTime();
     }
 }

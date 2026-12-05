@@ -2,8 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { geoArea, geoMercator, geoPath } from '../../main/resources/static/js/vendor/d3-geo.js';
-import { avviaMappaErogatori, calcolaAdiacenzeComuni, calcolaConfini, classificaComuneSuMappa } from '../../main/resources/static/js/mappa-erogatori.js';
-import { avviaCoordinamento } from '../../main/resources/static/js/richieste-area.js';
+import { avviaMappaErogatori, fermaMappaErogatori } from '../../main/resources/static/js/mappa-erogatori.js';
+import { calcolaAdiacenzeComuni, calcolaConfini, classificaComuneSuMappa } from '../../main/resources/static/js/mappa-dati.js';
+import { avviaCoordinamento } from '../../main/resources/static/js/coordinamento-richiesta.js';
 
 const GEOJSON_REALE = JSON.parse(
     fs.readFileSync(new URL('../../main/resources/static/dati/comuni-campania-istat-2026.json', import.meta.url), 'utf8')
@@ -806,7 +807,7 @@ test('strade della vista: si caricano con lo zoom, quattro per volta, e restano 
     };
 
     await avviaCoordinamento(pagina);
-    t.after(() => idMap.get('sezione-mappa-erogatori')._mappaAbortController.abort());
+    t.after(() => fermaMappaErogatori(idMap.get('sezione-mappa-erogatori')));
     idMap.get('mappa-controlli').children[1].dispatchEvent({ type: 'click' });
     await pausa(260);
     assert.equal(strade.length, 0, 'a tutta regione non si scarica nessuna strada');

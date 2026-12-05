@@ -1,6 +1,33 @@
+import { EVENTI, pubblica } from './eventi-area.js';
+
+/*
+ * Valori della navigazione condivisi con workspace.js. avvio-menu.js e prima-vista.js partono prima dei moduli e non
+ * possono importarli: ne ripetono una copia, da cambiare insieme a questa.
+ */
+
+/** Preferenza del menu laterale aperto o chiuso sugli schermi larghi. */
+export const CHIAVE_MENU = 'picus.sidebar';
+/** Sotto questa larghezza il menu laterale si apre sopra il contenuto. */
+export const SCHERMO_STRETTO = '(max-width: 900px)';
+
 /**
- * Navigazione tra le sezioni della dashboard: mostra il pannello dell'hash corrente, aggiorna la cronologia
- * ai clic sul menu laterale e porta il focus sul pannello aperto.
+ * Il nome della sezione è nella prima etichetta della voce: elementi aggiunti dopo, come il contatore delle
+ * comunicazioni, non fanno parte del titolo.
+ */
+function titoloSezione(voce) {
+    return (voce.querySelector(':scope > span') ?? voce).textContent.trim();
+}
+
+function mostraTitolo(doc, voce) {
+    const titolo = doc.getElementById('workspace-title');
+    if (!titolo) return;
+    titolo.textContent = titoloSezione(voce);
+    doc.title = titolo.textContent + ' · PICUS';
+}
+
+/**
+ * Navigazione tra le sezioni della dashboard: mostra il pannello dell'hash corrente con il suo titolo, aggiorna la
+ * cronologia ai clic sul menu laterale e porta il focus sul pannello aperto.
  */
 export function collegaNavigazioneSezioni(doc = document) {
     const byId = id => doc.getElementById(id);
@@ -14,6 +41,8 @@ export function collegaNavigazioneSezioni(doc = document) {
             if (sezione === attiva) sezione.link.setAttribute('aria-current', 'location');
             else sezione.link.removeAttribute('aria-current');
         }
+        mostraTitolo(doc, attiva.link);
+        pubblica(EVENTI.SEZIONE_MOSTRATA, { pannello: attiva.pannello }, doc);
         return attiva.pannello;
     }
     selezionaSezione(location.hash);

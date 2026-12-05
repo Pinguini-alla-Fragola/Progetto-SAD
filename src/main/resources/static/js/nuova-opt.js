@@ -1,4 +1,5 @@
 import { api } from './area-client.js';
+import { ripiega } from './registro-errori.js';
 
 /** Modulo «Nuova OPT» del Banco: valida il comune scelto, crea l'organizzazione e aggiorna l'elenco account. */
 export function collegaModuloNuovaOpt(form, aggiornaAccountBanco) {
@@ -39,7 +40,7 @@ export function collegaModuloNuovaOpt(form, aggiornaAccountBanco) {
             const risultato = await api('/api/opt', { method: 'POST', body: dati });
             esito.textContent = risultato.messaggio || 'Organizzazione partner registrata.';
             if (!risultato.erroreInvio) form.reset();
-            await aggiornaAccountBanco().catch(() => {});
+            await aggiornaAccountBanco().catch(ripiega('Elenco Account non aggiornato dopo la registrazione'));
         } catch (causa) {
             const erroreComune = causa?.campi?.comune;
             if (erroreComune) {

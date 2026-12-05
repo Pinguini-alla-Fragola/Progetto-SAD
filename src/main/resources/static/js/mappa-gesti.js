@@ -1,9 +1,16 @@
 import { puntoClientInSvg, calcolaViewBoxZoomSuPunto, metricaViewportSvg } from './mappa-vista.js';
+import { registraErrore } from './registro-errori.js';
 
 const SOGLIA_TRASCINAMENTO_PX = 5;
 /** Un dito trema più di un mouse: sotto questa distanza il tocco resta un tocco, oltre diventa uno spostamento. */
 const SOGLIA_TRASCINAMENTO_TOUCH_PX = 10;
 const sogliaTrascinamento = tipo => tipo === 'mouse' ? SOGLIA_TRASCINAMENTO_PX : SOGLIA_TRASCINAMENTO_TOUCH_PX;
+
+/** Il puntatore può essere già stato rilasciato: il gesto prosegue anche senza cattura. */
+function catturaPuntatore(svg, idPuntatore) {
+    try { svg.setPointerCapture?.(idPuntatore); }
+    catch (causa) { registraErrore('Cattura del puntatore non riuscita', causa); }
+}
 
 /**
  * Gesti sulla mappa: rotellina per lo zoom, trascinamento con un puntatore per spostare la vista,
@@ -71,7 +78,7 @@ export function collegaGestiMappa(svg, { signal, vista, applicaViewBox, scalaVie
                 viewBoxIniziale: { ...vista() }
             };
         } else if (puntatori.size === 2) {
-            try { svg.setPointerCapture?.(event.pointerId); } catch {}
+            catturaPuntatore(svg, event.pointerId);
             avviaPinch();
         }
     }, { signal });
@@ -100,7 +107,7 @@ export function collegaGestiMappa(svg, { signal, vista, applicaViewBox, scalaVie
                 if (Math.hypot(dx, dy) < (statoGesto.soglia ?? SOGLIA_TRASCINAMENTO_PX)) return;
                 mossoNelGesto = true;
                 svg.classList?.add?.('mappa-trascinamento');
-                try { svg.setPointerCapture?.(event.pointerId); } catch {}
+                catturaPuntatore(svg, event.pointerId);
             }
             const m = metricaViewportSvg(svg, statoGesto.viewBoxIniziale);
             applicaViewBox({

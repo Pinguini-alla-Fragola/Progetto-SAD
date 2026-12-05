@@ -27,7 +27,7 @@
 .availability-return { margin-top: 1.5rem; }
 .availability-next .btn, .availability-return { min-height: 2.75rem; }
 
-@media (max-width: 600px) {
+@media (max-width: 660px) {
     .availability-response .mobile-header h1 { font-size: 1.75rem; }
     .availability-facts, .availability-buttons { grid-template-columns: minmax(0, 1fr); }
     .availability-result { padding: 1.25rem; }

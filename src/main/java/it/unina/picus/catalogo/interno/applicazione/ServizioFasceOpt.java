@@ -15,6 +15,7 @@ import it.unina.picus.catalogo.interno.dominio.OffertaNonTrovataException;
 import it.unina.picus.catalogo.interno.dominio.OffertaTerritoriale;
 import it.unina.picus.catalogo.interno.dominio.RegoleAccessoCatalogo;
 import it.unina.picus.catalogo.interno.dominio.RegoleFasce;
+import it.unina.picus.shared.OraDiRoma;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.UtenzeApi;
 import org.springframework.stereotype.Service;
@@ -71,7 +72,7 @@ public class ServizioFasceOpt implements GestioneFasceOptApi, CalendarioOffertaA
     public List<Occorrenza> occorrenze(IdentitaAutenticata attore, UUID optId, long misuraId,
             LocalDate dal, LocalDate al) {
         RegoleAccessoCatalogo.verificaLetturaOfferta(attore, optId);
-        Periodo periodo = Periodo.conPredefiniti(dal, al, LocalDate.now(clock.withZone(CalendarioFasce.FUSO)));
+        Periodo periodo = Periodo.conPredefiniti(dal, al, LocalDate.now(clock.withZone(OraDiRoma.FUSO)));
         return CalendarioFasce.occorrenze(fasce.elencoPerMisura(optId, misuraId), periodo);
     }
 

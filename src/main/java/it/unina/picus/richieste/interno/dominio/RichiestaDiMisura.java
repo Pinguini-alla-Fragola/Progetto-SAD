@@ -99,12 +99,13 @@ public record RichiestaDiMisura(
      * Conferma la pratica in programmazione e vi associa l'accordo validato.
      *
      * @param dettagli accordo proposto per l’erogatore assegnato
+     * @param ora istante della conferma: l'appuntamento non può precederlo
      * @return pratica Confermata con i dettagli definitivi
      * @throws ConflittoRichiestaException se la pratica non è in programmazione o manca l’erogatore
      * @throws DatiRichiestaNonValidiException se i dati sono incompleti o incompatibili
      */
-    public RichiestaDiMisura conferma(DettagliAccordo dettagli) {
-        return statoPratica().conferma(this, dettagli);
+    public RichiestaDiMisura conferma(DettagliAccordo dettagli, Instant ora) {
+        return statoPratica().conferma(this, dettagli, ora);
     }
 
     /**

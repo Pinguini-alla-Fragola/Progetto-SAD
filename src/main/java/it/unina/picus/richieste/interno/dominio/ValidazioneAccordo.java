@@ -26,15 +26,16 @@ final class ValidazioneAccordo {
      * Valida i dettagli e aggrega gli errori per consentire la correzione nello stesso invio.
      *
      * @param accordo dettagli della modalità concordata
+     * @param ora istante della conferma: un appuntamento già passato non si può confermare
      * @return accordo con i campi testuali normalizzati e l’istante alla precisione del database
      * @throws DatiRichiestaNonValidiException se la modalità o uno dei campi è invalido
      */
-    static DettagliAccordo valida(DettagliAccordo accordo) {
+    static DettagliAccordo valida(DettagliAccordo accordo, Instant ora) {
         Map<String, String> errori = new LinkedHashMap<>();
         DettagliAccordo validato = switch (accordo) {
             case null -> throw new DatiRichiestaNonValidiException(Map.of("modalita", "Seleziona la modalità"));
-            case AccordoInPresenza presenza -> validaPresenza(presenza, errori);
-            case AccordoADistanza distanza -> validaDistanza(distanza, errori);
+            case AccordoInPresenza presenza -> validaPresenza(presenza, ora, errori);
+            case AccordoADistanza distanza -> validaDistanza(distanza, ora, errori);
         };
         if (!errori.isEmpty()) {
             throw new DatiRichiestaNonValidiException(errori);
@@ -42,8 +43,8 @@ final class ValidazioneAccordo {
         return validato;
     }
 
-    private static AccordoInPresenza validaPresenza(AccordoInPresenza accordo, Map<String, String> errori) {
-        Instant dataOra = validaData(accordo.dataOra(), errori);
+    private static AccordoInPresenza validaPresenza(AccordoInPresenza accordo, Instant ora, Map<String, String> errori) {
+        Instant dataOra = validaData(accordo.dataOra(), ora, errori);
         String luogo = testo(accordo.luogo(), "luogo", "il luogo", 500, errori);
         String nome = testo(accordo.nomeReferente(), "nomeReferente", "il nome del referente", 255, errori);
         String cognome = testo(accordo.cognomeReferente(), "cognomeReferente", "il cognome del referente", 255, errori);
@@ -55,8 +56,8 @@ final class ValidazioneAccordo {
         return new AccordoInPresenza(dataOra, luogo, nome, cognome, telefono);
     }
 
-    private static AccordoADistanza validaDistanza(AccordoADistanza accordo, Map<String, String> errori) {
-        Instant dataOra = validaData(accordo.dataOra(), errori);
+    private static AccordoADistanza validaDistanza(AccordoADistanza accordo, Instant ora, Map<String, String> errori) {
+        Instant dataOra = validaData(accordo.dataOra(), ora, errori);
         URI link = accordo.link();
         if (link == null || link.getHost() == null || link.getUserInfo() != null
                 || (!"https".equalsIgnoreCase(link.getScheme()) && !"http".equalsIgnoreCase(link.getScheme()))
@@ -66,9 +67,13 @@ final class ValidazioneAccordo {
         return new AccordoADistanza(dataOra, link);
     }
 
-    private static Instant validaData(Instant data, Map<String, String> errori) {
+    private static Instant validaData(Instant data, Instant ora, Map<String, String> errori) {
         if (data == null || data.isBefore(PRIMA_DATA) || !data.isBefore(LIMITE_DATA)) {
             errori.put("dataOra", "Indica una data e un orario validi");
+            return null;
+        }
+        if (data.isBefore(ora)) {
+            errori.put("dataOra", "Indica una data e un orario non ancora passati");
             return null;
         }
         return data.truncatedTo(ChronoUnit.MICROS);

@@ -4,6 +4,7 @@
  * che è il Centro PICUS. Qui ci sono solo dati e calcoli, senza DOM, così si possono provare da soli.
  */
 import { normalizzaChiaveComune } from './mappa-dati.js';
+import { registraErrore } from './registro-errori.js';
 
 /** Sede del Banco Alimentare Campania, che ospita il Centro PICUS: è sempre nello stesso punto. */
 export const CENTRO_PICUS = Object.freeze({
@@ -14,7 +15,7 @@ export const CENTRO_PICUS = Object.freeze({
 });
 
 export const URL_MUNICIPI = '/dati/municipi-campania.json';
-export const URL_POSIZIONI_OPT = '/api/erogatori/opt/posizioni';
+const URL_POSIZIONI_OPT = '/api/erogatori/opt/posizioni';
 
 export const urlFotoOpt = (id, versione) =>
     `/api/erogatori/opt/${encodeURIComponent(id)}/foto?v=${encodeURIComponent(versione)}`;
@@ -56,7 +57,8 @@ export async function caricaPosizioniOpt(ids, leggi, {
                 for (const posizione of Array.isArray(elenco) ? elenco : []) {
                     if (posizione?.accountId) posizioni.set(posizione.accountId, posizione);
                 }
-            } catch {
+            } catch (causa) {
+                registraErrore('Sedi delle OPT non disponibili', causa);
                 parziale = true;
             }
         }

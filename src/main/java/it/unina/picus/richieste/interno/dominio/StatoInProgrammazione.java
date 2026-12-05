@@ -7,6 +7,7 @@ import it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 
+import java.time.Instant;
 import java.util.Map;
 import java.util.OptionalInt;
 import java.util.Set;
@@ -31,11 +32,11 @@ record StatoInProgrammazione() implements StatoPratica {
      * @throws DatiRichiestaNonValidiException se i dati sono incompleti o incompatibili
      */
     @Override
-    public RichiestaDiMisura conferma(RichiestaDiMisura pratica, DettagliAccordo dettagli) {
+    public RichiestaDiMisura conferma(RichiestaDiMisura pratica, DettagliAccordo dettagli, Instant ora) {
         if (pratica.erogatoreId() == null) {
             throw new ConflittoRichiestaException("Serve una richiesta In programmazione con erogatore assegnato");
         }
-        var accordoValidato = ValidazioneAccordo.valida(dettagli);
+        var accordoValidato = ValidazioneAccordo.valida(dettagli, ora);
         if (pratica.accordoADistanza() != (accordoValidato instanceof AccordoADistanza)) {
             throw new DatiRichiestaNonValidiException(Map.of("modalita",
                     "La modalità dell'accordo deve corrispondere all'ambito dell'assegnazione"));

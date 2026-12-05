@@ -1,3 +1,5 @@
+import { registraErrore, ripiega } from './registro-errori.js';
+
 export function collegaSchermoIntero(sezione, pulsante, dialogo, signal) {
     if (!pulsante || !dialogo) return;
 
@@ -30,15 +32,16 @@ export function collegaSchermoIntero(sezione, pulsante, dialogo, signal) {
                 return;
             }
             if (documento.fullscreenElement === sezione) {
-                await documento.exitFullscreen().catch(() => {});
+                await documento.exitFullscreen().catch(ripiega('Uscita dallo schermo intero non riuscita'));
                 return;
             }
             if (documento.fullscreenEnabled && sezione.requestFullscreen) {
                 try {
                     await sezione.requestFullscreen();
                     return;
-                } catch {
+                } catch (causa) {
                     // La vista espansa resta disponibile se il browser nega lo schermo intero.
+                    registraErrore('Schermo intero non concesso dal browser', causa);
                 }
             }
             if (!vistaEspansaDisponibile) return;
@@ -46,7 +49,8 @@ export function collegaSchermoIntero(sezione, pulsante, dialogo, signal) {
             try {
                 dialogo.showModal();
                 pulsante.focus({ preventScroll: true });
-            } catch {
+            } catch (causa) {
+                registraErrore('Vista espansa non disponibile', causa);
                 ripristinaPosizione();
             }
         } finally {
