@@ -76,6 +76,18 @@
             <artifactId>pdfbox</artifactId>
             <version>3.0.8</version>
         </dependency>
+        <!-- WebAuthn lato server per le passkey (#316): verifica registrazioni e accessi sulla chiave pubblica. -->
+        <dependency>
+            <groupId>com.yubico</groupId>
+            <artifactId>webauthn-server-core</artifactId>
+            <version>2.9.0</version>
+        </dependency>
+        <!-- L'API di webauthn-server-core dichiara JsonProcessingException (Jackson 2) ma la libreria la porta solo
+             a runtime: serve anche in compilazione. L'applicazione usa Jackson 3 (tools.jackson). -->
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+        </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
