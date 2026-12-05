@@ -30,6 +30,7 @@ class ImpronteDescrizioni {
     private static final Logger LOG = LoggerFactory.getLogger(ImpronteDescrizioni.class);
     private static final String ALGORITMO = "HmacSHA256";
     private static final int CHIAVE_MINIMA = 32;
+    private static final SecureRandom CASUALE = new SecureRandom();
 
     private final SecretKeySpec chiave;
 
@@ -50,7 +51,7 @@ class ImpronteDescrizioni {
             LOG.warn("PICUS_OSCURAMENTO_CHIAVE_IMPRONTE non impostata: le impronte delle descrizioni usano una chiave "
                     + "casuale e un ritento dopo il riavvio risulta in conflitto. In esercizio impostare la chiave.");
             byte[] casuale = new byte[CHIAVE_MINIMA];
-            new SecureRandom().nextBytes(casuale);
+            CASUALE.nextBytes(casuale);
             return casuale;
         }
         byte[] materiale = chiave.getBytes(StandardCharsets.UTF_8);
