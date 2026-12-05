@@ -20,6 +20,11 @@ const RICHIUSE = /^Le impostazioni si sono richiuse dopo 15 minuti senza attivit
 const attendi = () => new Promise(setImmediate);
 const sessioneScaduta = () => Response.json({ messaggio: 'Sessione scaduta' }, { status: 401 });
 const senzaRete = () => { throw new TypeError('Failed to fetch'); };
+/** Stato sbloccato come lo scrive il server adesso: scadenza in microsecondi e secondi che mancano. */
+const statoSbloccato = secondi => Response.json({
+    protezioneAttiva: true, sbloccate: true, scadenza: new Date(Date.now() + secondi * 1000).toISOString().replace('Z', '123Z'),
+    secondiRimanenti: secondi, minutiInattivita: 15
+});
 
 /** Risposta che il test consegna quando vuole, per simulare una lettura lenta. */
 function rispostaInSospeso() {
@@ -33,7 +38,8 @@ function serverSblocco({ sbloccate = false, secondi = 900 } = {}) {
     const stato = { sbloccate, secondi };
     const risposte = {};
     const corpoStato = () => ({
-        protezioneAttiva: true, sbloccate: stato.sbloccate, scadenza: stato.sbloccate ? '2026-12-05T15:15:00Z' : null,
+        protezioneAttiva: true, sbloccate: stato.sbloccate,
+        scadenza: stato.sbloccate ? new Date(Date.now() + stato.secondi * 1000).toISOString() : null,
         secondiRimanenti: stato.sbloccate ? stato.secondi : 0, minutiInattivita: 15
     });
     const bloccate = () => Response.json({ codice: 'IMPOSTAZIONI_BLOCCATE',
@@ -482,10 +488,10 @@ test('due letture dello stesso sblocco arrivate in ordine inverso: vale la più 
     const [vecchia, recente] = inViaggio;
 
     // Arriva prima la lettura più recente, poi quella partita prima con pochi secondi residui.
-    recente.consegna(Response.json({ protezioneAttiva: true, sbloccate: true, secondiRimanenti: 900, minutiInattivita: 15 }));
+    recente.consegna(statoSbloccato(900));
     await attendi();
     await attendi();
-    vecchia.consegna(Response.json({ protezioneAttiva: true, sbloccate: true, secondiRimanenti: 5, minutiInattivita: 15 }));
+    vecchia.consegna(statoSbloccato(5));
     await attendi();
     await attendi();
     server.risposte[`GET ${URL_SBLOCCO}`] = senzaRete;
@@ -514,7 +520,7 @@ test('una lettura partita prima di un segnale di attività non accorcia la scade
     assert.equal(pagina.chiamate.filter(({ url }) => url === `${URL_SBLOCCO}/attivita`).length, 1);
 
     // Il rinnovo ha già risposto con 15 minuti; la lettura partita prima arriva dopo con pochi secondi.
-    lenta.consegna(Response.json({ protezioneAttiva: true, sbloccate: true, secondiRimanenti: 5, minutiInattivita: 15 }));
+    lenta.consegna(statoSbloccato(5));
     await attendi();
     await attendi();
     server.risposte[`GET ${URL_SBLOCCO}`] = senzaRete;
@@ -525,6 +531,37 @@ test('una lettura partita prima di un segnale di attività non accorcia la scade
     assert.equal(pagina.sbloccoAperto(), true);
     await pagina.avanza(3_000);
     assert.equal(pagina.contenuto.hidden, true);
+    assert.match(pagina.esito.textContent, RICHIUSE);
+});
+
+test('un rinnovo partito prima di una lettura ma elaborato dopo dal server conserva la scadenza più lontana', async t => {
+    const server = serverSblocco();
+    const pagina = paginaSblocco(t, server);
+    pagina.collega();
+    await pagina.sblocca();
+    const rinnovo = rispostaInSospeso();
+    const lettura = rispostaInSospeso();
+    server.risposte[`POST ${URL_SBLOCCO}/attivita`] = () => rinnovo.risposta;
+    server.risposte[`GET ${URL_SBLOCCO}`] = () => lettura.risposta;
+    await pagina.avanza(890_000);
+    await pagina.contenuto.dispatch('input');
+    await pagina.evento('visibilitychange');
+
+    // Il server legge lo stato prima del rinnovo (mancano 10 secondi), poi rinnova: arriva prima la lettura.
+    lettura.consegna(statoSbloccato(10));
+    await attendi();
+    await attendi();
+    rinnovo.consegna(statoSbloccato(900));
+    await attendi();
+    await attendi();
+    server.risposte[`GET ${URL_SBLOCCO}`] = senzaRete;
+
+    await pagina.avanza(20_000);
+    assert.equal(pagina.sbloccoAperto(), true, 'il rinnovo confermato dal server vale anche se è partito prima');
+    await pagina.avanza(878_000);
+    assert.equal(pagina.sbloccoAperto(), true);
+    await pagina.avanza(3_000);
+    assert.equal(pagina.contenuto.hidden, true, 'senza rete si richiude alla scadenza del rinnovo');
     assert.match(pagina.esito.textContent, RICHIUSE);
 });
 
@@ -584,6 +621,7 @@ test('se «Blocca ora» non riesce, la sua lettura dello stato aggiorna la scade
     const pagina = paginaSblocco(t, server);
     pagina.collega();
     await pagina.sblocca();
+    await pagina.avanza(100_000);
     const lenta = rispostaInSospeso();
     let prima = true;
     server.risposte[`GET ${URL_SBLOCCO}`] = () => {
@@ -592,19 +630,21 @@ test('se «Blocca ora» non riesce, la sua lettura dello stato aggiorna la scade
         return lenta.risposta;
     };
     await pagina.evento('visibilitychange');
+    // Intanto un'altra scheda ha rinnovato lo sblocco: la lettura di «Blocca ora» trova 15 minuti da adesso.
     server.risposte[`DELETE ${URL_SBLOCCO}`] = () => Response.json({ messaggio: 'Errore' }, { status: 500 });
-    server.stato.secondi = 120;
     await pagina.blocca.dispatch('click');
     await attendi();
     assert.match(pagina.erroreBlocco.textContent, /^Le impostazioni non si sono richiuse/);
 
-    // Il controllo partito prima risponde dopo la lettura di «Blocca ora»: non decide più nulla.
-    lenta.consegna(Response.json({ protezioneAttiva: true, sbloccate: true, secondiRimanenti: 900, minutiInattivita: 15 }));
+    // Il controllo partito prima risponde dopo con la scadenza vecchia: non la riporta indietro e non resta senza timer.
+    lenta.consegna(statoSbloccato(800));
     await attendi();
     await attendi();
     server.stato.sbloccate = false;
-    await pagina.avanza(122_000);
-    assert.equal(pagina.contenuto.hidden, true, 'il controllo segue la scadenza letta da «Blocca ora»');
+    await pagina.avanza(899_000);
+    assert.equal(pagina.sbloccoAperto(), true, 'vale la scadenza letta da «Blocca ora»');
+    await pagina.avanza(2_000);
+    assert.equal(pagina.contenuto.hidden, true);
     assert.match(pagina.esito.textContent, RICHIUSE);
 });
 
