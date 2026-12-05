@@ -23,9 +23,13 @@ const CONTEGGI = [
     ['DESTINATARIO_NON_ATTIVO', 'neutro', 'account non attivo', 'account non attivi']
 ];
 
-/** Gli avvisi in coda si chiudono in pochi secondi: finché la comunicazione è aperta si rileggono, per poco. */
+/**
+ * Gli avvisi in coda di solito partono in pochi secondi, ma un nuovo tentativo automatico arriva dopo almeno un
+ * minuto: finché la comunicazione è aperta e resta qualcosa in coda si rileggono spesso all'inizio, poi ogni minuto.
+ */
 const ATTESA_AGGIORNAMENTO_MS = 4000;
-const AGGIORNAMENTI_MASSIMI = 5;
+const AGGIORNAMENTI_RAPIDI = 5;
+const ATTESA_AGGIORNAMENTO_LENTO_MS = 60_000;
 
 /** Testo e tono di un avviso; uno stato sconosciuto si mostra com'è. */
 export function descriviAvviso(avviso) {
@@ -86,8 +90,8 @@ export function avvisiEmail(id, { aperto }) {
         if (avvisi?.length) riepilogo.replaceChildren(...conteggi(avvisi));
         else riepilogo.textContent = avvisi ? 'Nessun avviso email per questa comunicazione.' : 'Stato degli avvisi non disponibile.';
         clearTimeout(timer);
-        if (avvisi?.some(avviso => avviso.stato === 'IN_CODA') && aggiornamenti < AGGIORNAMENTI_MASSIMI) {
-            timer = setTimeout(aggiorna, ATTESA_AGGIORNAMENTO_MS);
+        if (avvisi?.some(avviso => avviso.stato === 'IN_CODA')) {
+            timer = setTimeout(aggiorna, aggiornamenti < AGGIORNAMENTI_RAPIDI ? ATTESA_AGGIORNAMENTO_MS : ATTESA_AGGIORNAMENTO_LENTO_MS);
         }
     }
 
