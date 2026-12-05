@@ -77,7 +77,8 @@ final class ProiezioniRichiesta {
                 richiesta.tipoDestinatario(), richiesta.comuneCodice(),
                 riservati ? richiesta.description() : null,
                 richiesta.erogatoreId(), richiesta.accordo(),
-                riservati ? richiesta.motivoAnnullamento() : null, richiesta.statoPrimaAnnullamento(), null,
+                riservati ? richiesta.motivoAnnullamento() : null, richiesta.statoPrimaAnnullamento(),
+                riservati ? richiesta.personeNucleo() : null,
                 richiesta.statoPratica().esito() ? ingresso : null);
     }
 

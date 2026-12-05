@@ -2,12 +2,15 @@ package it.unina.picus.richieste.interno.dominio;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Optional;
 
 import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
 import it.unina.picus.richieste.api.RichiesteApi.DatiInvio;
+import it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario;
 
 /**
- * Regole di forma dei dati di invio (#48): campi obbligatori, lunghezze e caratteri ammessi.
+ * Regole di forma dei dati di invio (#48): campi obbligatori, lunghezze e caratteri ammessi, più il numero
+ * facoltativo di persone di un nucleo (#256).
  *
  * <p>Gli errori sono raccolti nell'ordine dei campi del modulo, come prima dell'estrazione.</p>
  */
@@ -17,6 +20,10 @@ public final class ValidazioneInvio {
     public static final String ERRORE_MISURA = "Seleziona una misura disponibile";
     /** Messaggio per un comune assente o non presente in catalogo. */
     public static final String ERRORE_COMUNE = "Seleziona un comune del catalogo";
+    /** Messaggio per un numero di persone del nucleo inferiore a 1. */
+    public static final String ERRORE_PERSONE_NUCLEO = "Indica un numero intero di persone, almeno 1";
+    /** Messaggio per un numero di persone indicato per una sola persona. */
+    public static final String ERRORE_PERSONE_PERSONA = "Il numero di persone si indica solo per un nucleo familiare";
 
     private static final String ERRORE_DESTINATARIO = "Seleziona PERSONA o NUCLEO";
     private static final String ERRORE_DESCRIZIONE =
@@ -30,7 +37,7 @@ public final class ValidazioneInvio {
 
     /**
      * Controlla i dati e ne restituisce la forma normalizzata: comune e descrizione senza spazi ai
-     * bordi, descrizione vuota come assente.
+     * bordi, descrizione vuota come assente. Il numero di persone resta com'è: è ammesso solo per un nucleo.
      *
      * @param dati dati ricevuti, anche {@code null}
      * @return dati normalizzati
@@ -53,11 +60,27 @@ public final class ValidazioneInvio {
         if (descrizione != null && !descrizioneValida(descrizione)) {
             errori.put("description", ERRORE_DESCRIZIONE);
         }
+        errorePersoneNucleo(ricevuti).ifPresent(errore -> errori.put("personeNucleo", errore));
         if (!errori.isEmpty()) {
             throw new DatiRichiestaNonValidiException(errori);
         }
         return new DatiInvio(ricevuti.misuraId(), ricevuti.tipoDestinatario(), comune,
-                descrizione == null || descrizione.isEmpty() ? null : descrizione);
+                descrizione == null || descrizione.isEmpty() ? null : descrizione, ricevuti.personeNucleo());
+    }
+
+    /**
+     * Il numero di persone è facoltativo, vale solo per un nucleo e conta almeno una persona. Senza un tipo di
+     * destinatario valido resta da controllare solo il minimo: l'errore sul tipo è già segnalato.
+     */
+    private static Optional<String> errorePersoneNucleo(DatiInvio dati) {
+        Integer persone = dati.personeNucleo();
+        if (persone == null) {
+            return Optional.empty();
+        }
+        if (dati.tipoDestinatario() == TipoDestinatario.PERSONA) {
+            return Optional.of(ERRORE_PERSONE_PERSONA);
+        }
+        return persone < 1 ? Optional.of(ERRORE_PERSONE_NUCLEO) : Optional.empty();
     }
 
     private static String senzaSpazi(String testo) {
