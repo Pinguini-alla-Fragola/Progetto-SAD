@@ -104,6 +104,25 @@ loadScripts(document, 'script');</script>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Class</div>
 <div class="table-header col-last">Description</div>
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ConfigurazionePostaAvvisi.html" title="class in it.unina.picus.comunicazioni.interno.integrazioni">ConfigurazionePostaAvvisi</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="block">Sceglie come spedire gli avvisi delle comunicazioni con la stessa regola delle altre email di PICUS: SMTP solo con
+<code>spring.mail.host</code> configurato e fuori dai profili <code>dev</code> e <code>test</code>, altrimenti la spedizione
+simulata.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ModelloEmailAvviso.html" title="class in it.unina.picus.comunicazioni.interno.integrazioni">ModelloEmailAvviso</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="block">Testo dell'avviso email di una nuova comunicazione del Banco, con l'impaginazione comune delle email di PICUS.</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="PostaAvvisiSimulata.html" title="class in it.unina.picus.comunicazioni.interno.integrazioni">PostaAvvisiSimulata</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="block">Usata quando non c'è un server di posta, come nella demo e nei test: nessuna email parte e l'avviso risulta
+<a href="../dominio/PostaAvvisi.EsitoSpedizione.html#SIMULATA"><code>PostaAvvisi.EsitoSpedizione.SIMULATA</code></a>, così il Banco non lo scambia per un avviso spedito.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="PostaAvvisiSmtp.html" title="class in it.unina.picus.comunicazioni.interno.integrazioni">PostaAvvisiSmtp</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="block">Spedisce via SMTP l'avviso di una nuova comunicazione, con il testo di <a href="ModelloEmailAvviso.html" title="class in it.unina.picus.comunicazioni.interno.integrazioni"><code>ModelloEmailAvviso</code></a>.</div>
+</div>
 <div class="col-first even-row-color class-summary class-summary-tab2"><a href="VerificaStrutturaPdfBox.html" title="class in it.unina.picus.comunicazioni.interno.integrazioni">VerificaStrutturaPdfBox</a></div>
 <div class="col-last even-row-color class-summary class-summary-tab2">
 <div class="block">Controlla con Apache PDFBox e <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.desktop/javax/imageio/ImageIO.html" title="class or interface in javax.imageio" class="external-link"><code>ImageIO</code></a> che un PDF o un'immagine siano completi e si possano aprire, non

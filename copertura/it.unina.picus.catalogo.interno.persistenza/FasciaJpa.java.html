@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>FasciaJpa.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.catalogo.interno.persistenza</a> &gt; <span class="el_source">FasciaJpa.java</span></div><h1>FasciaJpa.java</h1><pre class="source lang-java linenums">package it.unina.picus.catalogo.interno.persistenza;
+
+import it.unina.picus.catalogo.api.FasceOpt.DatiFascia;
+import it.unina.picus.catalogo.api.FasceOpt.Fascia;
+import it.unina.picus.catalogo.api.FasceOpt.Modalita;
+import it.unina.picus.catalogo.api.FasceOpt.Ricorrenza;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.Arrays;
+import java.util.EnumSet;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+/**
+ * Fascia di un'offerta OPT nella tabella {@code catalogo_fasce_offerta}. I giorni della cadenza settimanale sono
+ * una maschera di bit in ordine ISO: il bit 0 è il lunedì, il bit 6 la domenica.
+ */
+@Entity
+@Table(name = &quot;catalogo_fasce_offerta&quot;)
+class FasciaJpa {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+    @Column(nullable = false)
+    private UUID optId;
+    @Column(nullable = false)
+    private long misuraId;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 12)
+    private Ricorrenza ricorrenza;
+    @Column(name = &quot;giorni_settimana&quot;, nullable = false)
+    private short giorniSettimana;
+    @Column(nullable = false)
+    private LocalTime oraInizio;
+    @Column(nullable = false)
+    private LocalTime oraFine;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 11)
+    private Modalita modalita;
+    @Column(nullable = false)
+    private LocalDate validaDal;
+    private LocalDate validaAl;
+
+    /** Costruttore richiesto da JPA. */
+<span class="fc" id="L56">    protected FasciaJpa() {</span>
+<span class="fc" id="L57">    }</span>
+
+<span class="fc" id="L59">    private FasciaJpa(UUID optId, long misuraId, DatiFascia dati) {</span>
+<span class="fc" id="L60">        this.optId = optId;</span>
+<span class="fc" id="L61">        this.misuraId = misuraId;</span>
+<span class="fc" id="L62">        aggiorna(dati);</span>
+<span class="fc" id="L63">    }</span>
+
+    /**
+     * Crea una nuova fascia da salvare.
+     *
+     * @param optId OPT titolare
+     * @param misuraId misura offerta
+     * @param dati dati validati
+     * @return entità con identificativo ancora da assegnare
+     */
+    static FasciaJpa nuova(UUID optId, long misuraId, DatiFascia dati) {
+<span class="fc" id="L74">        return new FasciaJpa(optId, misuraId, dati);</span>
+    }
+
+    /**
+     * Indica se la fascia è della OPT per la misura indicata.
+     *
+     * @param titolare OPT attesa
+     * @param misura misura attesa
+     * @return vero se OPT e misura coincidono
+     */
+    boolean appartieneA(UUID titolare, long misura) {
+<span class="pc bpc" id="L85" title="2 of 4 branches missed.">        return optId.equals(titolare) &amp;&amp; misuraId == misura;</span>
+    }
+
+    /**
+     * Sostituisce i dati della fascia lasciando invariati identificativo, OPT e misura.
+     *
+     * @param dati dati validati
+     */
+    void aggiorna(DatiFascia dati) {
+<span class="fc" id="L94">        this.ricorrenza = dati.ricorrenza();</span>
+<span class="fc" id="L95">        this.giorniSettimana = maschera(dati.giorni());</span>
+<span class="fc" id="L96">        this.oraInizio = dati.oraInizio();</span>
+<span class="fc" id="L97">        this.oraFine = dati.oraFine();</span>
+<span class="fc" id="L98">        this.modalita = dati.modalita();</span>
+<span class="fc" id="L99">        this.validaDal = dati.dal();</span>
+<span class="fc" id="L100">        this.validaAl = dati.al();</span>
+<span class="fc" id="L101">    }</span>
+
+    /** {@return fascia del contratto del catalogo} */
+    Fascia fascia() {
+<span class="fc" id="L105">        return new Fascia(id, misuraId,</span>
+<span class="fc" id="L106">                new DatiFascia(ricorrenza, giorni(giorniSettimana), oraInizio, oraFine, modalita, validaDal, validaAl));</span>
+    }
+
+    private static short maschera(Set&lt;DayOfWeek&gt; giorni) {
+<span class="fc" id="L110">        int maschera = 0;</span>
+<span class="fc bfc" id="L111" title="All 2 branches covered.">        for (DayOfWeek giorno : giorni) {</span>
+<span class="fc" id="L112">            maschera |= bit(giorno);</span>
+<span class="fc" id="L113">        }</span>
+<span class="fc" id="L114">        return (short) maschera;</span>
+    }
+
+    private static Set&lt;DayOfWeek&gt; giorni(short maschera) {
+<span class="fc bfc" id="L118" title="All 2 branches covered.">        return Arrays.stream(DayOfWeek.values()).filter(giorno -&gt; (maschera &amp; bit(giorno)) != 0)</span>
+<span class="fc" id="L119">                .collect(Collectors.toCollection(() -&gt; EnumSet.noneOf(DayOfWeek.class)));</span>
+    }
+
+    private static int bit(DayOfWeek giorno) {
+<span class="fc" id="L123">        return 1 &lt;&lt; (giorno.getValue() - 1);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>FasceOpt.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.catalogo.api</a> &gt; <span class="el_source">FasceOpt.java</span></div><h1>FasceOpt.java</h1><pre class="source lang-java linenums">package it.unina.picus.catalogo.api;
+
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.OffsetDateTime;
+import java.time.temporal.ChronoUnit;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Stream;
+
+/**
+ * Tipi condivisi delle fasce di disponibilità che una OPT può pubblicare per le misure che offre (#264).
+ * Non è un servizio: le operazioni sono in {@link GestioneFasceOptApi} e {@link CalendarioOffertaApi}.
+ *
+ * &lt;p&gt;La disponibilità è indicativa: un accordo confermato conserva i propri dati e non riferisce la fascia
+ * usata per concordarlo, quindi modificarla o rimuoverla non lo altera.&lt;/p&gt;
+ */
+public final class FasceOpt {
+
+    private FasceOpt() {
+    }
+
+    /** Cadenza con cui una fascia si ripete a partire dalla data di inizio validità. */
+<span class="fc" id="L25">    public enum Ricorrenza {</span>
+        /** Ogni giorno. */
+<span class="fc" id="L27">        GIORNALIERA,</span>
+        /** Nei giorni della settimana indicati. */
+<span class="fc" id="L29">        SETTIMANALE,</span>
+        /** Ogni mese nel giorno della data di inizio, o nell'ultimo giorno dei mesi più corti. */
+<span class="fc" id="L31">        MENSILE,</span>
+        /** Ogni tre mesi nel giorno della data di inizio, o nell'ultimo giorno dei mesi più corti. */
+<span class="fc" id="L33">        TRIMESTRALE</span>
+    }
+
+    /** Modalità di erogazione indicata dalla fascia, con gli stessi nomi delle modalità dell'accordo. */
+<span class="fc" id="L37">    public enum Modalita {</span>
+        /** Erogazione in presenza. */
+<span class="fc" id="L39">        IN_PRESENZA,</span>
+        /** Erogazione a distanza. */
+<span class="fc" id="L41">        A_DISTANZA</span>
+    }
+
+    /**
+     * Dati di una fascia indicati dalla OPT.
+     *
+     * @param ricorrenza cadenza della fascia
+     * @param giorni giorni della settimana, solo per la cadenza settimanale; vuoto altrimenti
+     * @param oraInizio orario di inizio, al minuto
+     * @param oraFine orario di fine nello stesso giorno, successivo all'inizio
+     * @param modalita modalità di erogazione
+     * @param dal primo giorno di validità, che fissa il giorno delle cadenze mensile e trimestrale
+     * @param al ultimo giorno di validità, oppure {@code null} se la fascia non scade
+     */
+    public record DatiFascia(Ricorrenza ricorrenza, Set&lt;DayOfWeek&gt; giorni, LocalTime oraInizio, LocalTime oraFine,
+            Modalita modalita, LocalDate dal, LocalDate al) {
+
+        /** Rende immutabile l'insieme dei giorni, vuoto se assente. */
+<span class="fc" id="L59">        public DatiFascia {</span>
+<span class="fc bfc" id="L60" title="All 2 branches covered.">            giorni = giorni == null ? Set.of() : Set.copyOf(giorni);</span>
+<span class="fc" id="L61">        }</span>
+    }
+
+    /**
+     * Fascia pubblicata da una OPT per una misura che offre.
+     *
+     * @param id identificativo della fascia
+     * @param misuraId misura offerta a cui si riferisce
+     * @param dati dati della fascia
+     */
+<span class="fc" id="L71">    public record Fascia(long id, long misuraId, DatiFascia dati) {}</span>
+
+    /**
+     * Singola occorrenza di una fascia in un giorno del calendario, nel fuso di Roma.
+     *
+     * @param fasciaId fascia da cui deriva
+     * @param misuraId misura offerta
+     * @param ricorrenza cadenza della fascia
+     * @param modalita modalità di erogazione
+     * @param inizio inizio dell'occorrenza con lo scostamento di Roma di quel giorno
+     * @param fine fine dell'occorrenza con lo scostamento di Roma di quel giorno, sempre successiva all'inizio
+     */
+<span class="fc" id="L83">    public record Occorrenza(long fasciaId, long misuraId, Ricorrenza ricorrenza, Modalita modalita,</span>
+            OffsetDateTime inizio, OffsetDateTime fine) {}
+
+    /**
+     * Periodo di consultazione del calendario, estremi compresi, lungo al più {@value #MASSIMO_GIORNI} giorni.
+     *
+     * @param dal primo giorno
+     * @param al ultimo giorno, non precedente al primo
+     */
+    public record Periodo(LocalDate dal, LocalDate al) {
+
+        /** Giorni consultabili in una sola richiesta: un trimestre. */
+        public static final int MASSIMO_GIORNI = 92;
+
+        /** Giorni del periodo predefinito, a partire dal primo: quattro settimane. */
+        public static final int GIORNI_PREDEFINITI = 28;
+
+        /** Ultimo anno accettato per gli estremi, come nel formato {@code AAAA-MM-GG}. */
+        private static final int ANNO_MASSIMO = 9999;
+
+        /**
+         * Verifica gli estremi del periodo.
+         *
+         * @throws PeriodoNonValidoException se un estremo manca o è fuori dagli anni 1-{@value #ANNO_MASSIMO},
+         *         l'ultimo giorno precede il primo o il periodo supera {@value #MASSIMO_GIORNI} giorni
+         */
+<span class="fc" id="L109">        public Periodo {</span>
+<span class="pc bpc" id="L110" title="1 of 4 branches missed.">            if (dal == null || fuoriAnni(dal)) {</span>
+<span class="fc" id="L111">                throw new PeriodoNonValidoException(Map.of(&quot;dal&quot;, &quot;Indica il primo giorno nel formato AAAA-MM-GG&quot;));</span>
+            }
+<span class="pc bpc" id="L113" title="2 of 6 branches missed.">            if (al == null || fuoriAnni(al) || al.isBefore(dal)) {</span>
+<span class="fc" id="L114">                throw new PeriodoNonValidoException(Map.of(&quot;al&quot;,</span>
+                        &quot;Indica un ultimo giorno nel formato AAAA-MM-GG, non precedente al primo&quot;));
+            }
+<span class="fc bfc" id="L117" title="All 2 branches covered.">            if (ChronoUnit.DAYS.between(dal, al) &gt;= MASSIMO_GIORNI) {</span>
+<span class="fc" id="L118">                throw new PeriodoNonValidoException(Map.of(&quot;al&quot;,</span>
+                        &quot;Consulta al massimo &quot; + MASSIMO_GIORNI + &quot; giorni alla volta&quot;));
+            }
+<span class="fc" id="L121">        }</span>
+
+        /**
+         * Completa gli estremi non indicati: da oggi, per {@value #GIORNI_PREDEFINITI} giorni.
+         *
+         * @param dal primo giorno, oppure {@code null} per oggi
+         * @param al ultimo giorno, oppure {@code null} per il periodo predefinito
+         * @param oggi data corrente nel fuso del calendario
+         * @return periodo verificato
+         * @throws PeriodoNonValidoException se gli estremi non formano un periodo valido
+         */
+        public static Periodo conPredefiniti(LocalDate dal, LocalDate al, LocalDate oggi) {
+<span class="fc bfc" id="L133" title="All 2 branches covered.">            LocalDate primo = dal == null ? oggi : dal;</span>
+<span class="fc bfc" id="L134" title="All 4 branches covered.">            if (al != null || fuoriAnni(primo)) {</span>
+<span class="fc" id="L135">                return new Periodo(primo, al);</span>
+            }
+<span class="fc" id="L137">            return new Periodo(primo, primo.plusDays(GIORNI_PREDEFINITI - 1L));</span>
+        }
+
+        private static boolean fuoriAnni(LocalDate data) {
+<span class="pc bpc" id="L141" title="1 of 4 branches missed.">            return data.getYear() &lt; 1 || data.getYear() &gt; ANNO_MASSIMO;</span>
+        }
+
+        /** {@return giorni del periodo in ordine, estremi compresi} */
+        public Stream&lt;LocalDate&gt; giorni() {
+<span class="fc" id="L146">            return dal.datesUntil(al.plusDays(1));</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

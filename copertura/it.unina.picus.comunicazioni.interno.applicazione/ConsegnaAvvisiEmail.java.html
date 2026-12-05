@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ConsegnaAvvisiEmail.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.comunicazioni.interno.applicazione</a> &gt; <span class="el_source">ConsegnaAvvisiEmail.java</span></div><h1>ConsegnaAvvisiEmail.java</h1><pre class="source lang-java linenums">package it.unina.picus.comunicazioni.interno.applicazione;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.util.Optional;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.context.annotation.Profile;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
+
+import it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail;
+import it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail.AvvisoPrenotato;
+import it.unina.picus.comunicazioni.interno.dominio.EsitoAvvisoEmail;
+import it.unina.picus.comunicazioni.interno.dominio.PostaAvvisi;
+import it.unina.picus.comunicazioni.interno.dominio.PostaAvvisi.EsitoSpedizione;
+import it.unina.picus.comunicazioni.interno.dominio.StatoAvvisoEmail;
+import it.unina.picus.comunicazioni.interno.dominio.TentativiAvvisoEmail;
+import it.unina.picus.utenze.api.RecapitiAccountApi;
+import it.unina.picus.utenze.api.RecapitiAccountApi.Recapito;
+
+/**
+ * Spedisce gli avvisi email accodati con le comunicazioni del Banco (#261), dopo il commit e fuori dalla richiesta.
+ *
+ * &lt;p&gt;A ogni ciclo riserva un avviso alla volta, cerca l'indirizzo dell'account, spedisce e registra l'esito, senza
+ * tenere aperta una transazione durante la spedizione. Un account non più attivo non riceve l'avviso. Al primo
+ * errore del server di posta il ciclo si ferma: gli altri avvisi restano in coda per il ciclo successivo, così un
+ * server guasto non trattiene il thread dei lavori periodici. La spedizione è &quot;almeno una volta&quot;: se il processo si
+ * ferma tra la spedizione e la registrazione dell'esito, l'avviso si riprova alla fine della riserva.&lt;/p&gt;
+ */
+@Component
+@Profile(&quot;!skeleton&quot;)
+class ConsegnaAvvisiEmail {
+
+<span class="fc" id="L36">    private static final Logger LOG = LoggerFactory.getLogger(ConsegnaAvvisiEmail.class);</span>
+
+    /** Avvisi trattati al massimo in un ciclo: limita il tempo per cui il ciclo occupa il thread dei lavori. */
+    static final int AVVISI_PER_CICLO = 50;
+
+    private final CodaAvvisiEmail coda;
+    private final RecapitiAccountApi recapiti;
+    private final PostaAvvisi posta;
+    private final Clock clock;
+
+<span class="fc" id="L46">    ConsegnaAvvisiEmail(CodaAvvisiEmail coda, RecapitiAccountApi recapiti, PostaAvvisi posta, Clock clock) {</span>
+<span class="fc" id="L47">        this.coda = coda;</span>
+<span class="fc" id="L48">        this.recapiti = recapiti;</span>
+<span class="fc" id="L49">        this.posta = posta;</span>
+<span class="fc" id="L50">        this.clock = clock;</span>
+<span class="fc" id="L51">    }</span>
+
+    /** Spedisce gli avvisi dovuti, fino a {@value #AVVISI_PER_CICLO} per ciclo. */
+    @Scheduled(fixedDelayString = &quot;${picus.comunicazioni.avvisi-email.intervallo:PT5S}&quot;,
+            initialDelayString = &quot;${picus.comunicazioni.avvisi-email.intervallo:PT5S}&quot;)
+    void consegnaDovuti() {
+<span class="fc" id="L57">        chiudiEsauriti();</span>
+<span class="fc bfc" id="L58" title="All 2 branches covered.">        for (int trattati = 0; trattati &lt; AVVISI_PER_CICLO; trattati++) {</span>
+<span class="fc" id="L59">            Instant ora = clock.instant();</span>
+<span class="fc" id="L60">            Optional&lt;AvvisoPrenotato&gt; avviso = coda.prenota(ora, ora.plus(TentativiAvvisoEmail.DURATA_PRENOTAZIONE),</span>
+                    TentativiAvvisoEmail.MASSIMO_TENTATIVI);
+<span class="pc bpc" id="L62" title="1 of 4 branches missed.">            if (avviso.isEmpty() || !consegna(avviso.get())) {</span>
+<span class="fc" id="L63">                return;</span>
+            }
+        }
+<span class="fc" id="L66">    }</span>
+
+    /**
+     * Tratta un avviso riservato.
+     *
+     * @return falso se il server di posta ha rifiutato o non ha risposto
+     */
+    boolean consegna(AvvisoPrenotato avviso) {
+<span class="fc" id="L74">        Optional&lt;Recapito&gt; recapito = recapiti.recapitoAttivo(avviso.destinatarioId());</span>
+<span class="pc bpc" id="L75" title="1 of 2 branches missed.">        if (recapito.isEmpty()) {</span>
+<span class="nc" id="L76">            registra(avviso, EsitoAvvisoEmail.definitivo(StatoAvvisoEmail.DESTINATARIO_NON_ATTIVO));</span>
+<span class="nc" id="L77">            return true;</span>
+        }
+<span class="fc" id="L79">        EsitoSpedizione spedizione = posta.spedisci(recapito.get());</span>
+<span class="fc" id="L80">        registra(avviso, TentativiAvvisoEmail.dopo(spedizione, avviso.tentativo(), clock.instant()));</span>
+<span class="pc bpc" id="L81" title="1 of 2 branches missed.">        return spedizione != EsitoSpedizione.NON_RIUSCITA;</span>
+    }
+
+    private void registra(AvvisoPrenotato avviso, EsitoAvvisoEmail esito) {
+<span class="pc bpc" id="L85" title="1 of 2 branches missed.">        if (!coda.registraEsito(avviso, esito, clock.instant())) {</span>
+<span class="nc" id="L86">            LOG.warn(&quot;Esito dell'avviso email non registrato perché la riserva è scaduta &quot;</span>
+<span class="nc" id="L87">                    + &quot;(comunicazioneId={}, destinatarioId={})&quot;, avviso.comunicazioneId(), avviso.destinatarioId());</span>
+<span class="pc bpc" id="L88" title="1 of 2 branches missed.">        } else if (esito.stato() == StatoAvvisoEmail.NON_RIUSCITO) {</span>
+<span class="nc" id="L89">            LOG.warn(&quot;Avviso email non riuscito dopo {} tentativi (comunicazioneId={}, destinatarioId={})&quot;,</span>
+<span class="nc" id="L90">                    avviso.tentativo(), avviso.comunicazioneId(), avviso.destinatarioId());</span>
+        }
+<span class="fc" id="L92">    }</span>
+
+    private void chiudiEsauriti() {
+<span class="fc" id="L95">        int chiusi = coda.chiudiEsauriti(clock.instant(), TentativiAvvisoEmail.MASSIMO_TENTATIVI);</span>
+<span class="pc bpc" id="L96" title="1 of 2 branches missed.">        if (chiusi &gt; 0) {</span>
+<span class="nc" id="L97">            LOG.warn(&quot;Avvisi email chiusi come non riusciti dopo un ultimo tentativo senza esito: {}&quot;, chiusi);</span>
+        }
+<span class="fc" id="L99">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

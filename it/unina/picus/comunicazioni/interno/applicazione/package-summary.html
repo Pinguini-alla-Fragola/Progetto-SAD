@@ -109,17 +109,34 @@ loadScripts(document, 'script');</script>
 <div class="col-last even-row-color class-summary class-summary-tab4">
 <div class="block">Account che il Banco può scegliere per un invio a un gruppo.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="ComandoInvioComunicazione.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ComandoInvioComunicazione</a></div>
+<div class="col-first odd-row-color class-summary class-summary-tab1"><a href="AvvisiEmailComunicazioni.html" title="interface in it.unina.picus.comunicazioni.interno.applicazione">AvvisiEmailComunicazioni</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab1">
+<div class="block">Caso d'uso: il Banco controlla gli avvisi email di una comunicazione inviata e rimette in coda quelli non riusciti
+(#261).</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="AvvisiEmailComunicazioni.AvvisoEmail.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">AvvisiEmailComunicazioni.AvvisoEmail</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab4">
+<div class="block">Avviso email di un destinatario, come lo vede il Banco.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="AvvisiEmailComunicazioni.RipetizioneAvvisiEmail.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">AvvisiEmailComunicazioni.RipetizioneAvvisiEmail</a></div>
 <div class="col-last odd-row-color class-summary class-summary-tab4">
+<div class="block">Esito della richiesta di ripetere gli avvisi non riusciti.</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="ComandoInvioComunicazione.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ComandoInvioComunicazione</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab4">
 <div class="block">Richiesta del Banco di inviare una comunicazione, con i campi così come arrivano dal modulo.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab4"><a href="ComunicazioneInviata.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ComunicazioneInviata</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab4">
+<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="ComunicazioneInviata.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ComunicazioneInviata</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab4">
 <div class="block">Esito dell'invio.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ConfigurazioneRegoleComunicazione.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ConfigurazioneRegoleComunicazione</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ConfigurazioneRegoleComunicazione.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ConfigurazioneRegoleComunicazione</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
 <div class="block">L'elenco delle regole applicate all'invio di una comunicazione.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ConsegnaAvvisiEmail.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ConsegnaAvvisiEmail</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="block">Spedisce gli avvisi email accodati con le comunicazioni del Banco (#261), dopo il commit e fuori dalla richiesta.</div>
 </div>
 <div class="col-first even-row-color class-summary class-summary-tab1"><a href="ConsultazioneComunicazioni.html" title="interface in it.unina.picus.comunicazioni.interno.applicazione">ConsultazioneComunicazioni</a></div>
 <div class="col-last even-row-color class-summary class-summary-tab1">
@@ -157,24 +174,28 @@ loadScripts(document, 'script');</script>
 <div class="col-last even-row-color class-summary class-summary-tab5">
 <div class="block">La comunicazione o l'allegato cercati non esistono.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ServizioAvvisiOperativi.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ServizioAvvisiOperativi</a></div>
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ServizioAvvisiEmailComunicazioni.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ServizioAvvisiEmailComunicazioni</a></div>
 <div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="block">Mostra al Banco gli avvisi email di una comunicazione e rimette in coda quelli non riusciti.</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ServizioAvvisiOperativi.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ServizioAvvisiOperativi</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
 <div class="block">Consegna in-app atomica con il comando sulla richiesta, nella transazione del modulo Richieste.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ServizioConfermaRicezione.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ServizioConfermaRicezione</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ServizioConfermaRicezione.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ServizioConfermaRicezione</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
 <div class="block">Registra il riscontro esplicito di un destinatario sulla comunicazione del Banco.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ServizioConsultazioneComunicazioni.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ServizioConsultazioneComunicazioni</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ServizioConsultazioneComunicazioni.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ServizioConsultazioneComunicazioni</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
 <div class="block">Restituisce le comunicazioni a chi può vederle.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ServizioInvioComunicazioni.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ServizioInvioComunicazioni</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ServizioInvioComunicazioni.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ServizioInvioComunicazioni</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
 <div class="block">Coordina i passi dell'invio: permesso, pulizia dei dati, controlli, scelta dei destinatari e registrazione.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ServizioNotificheComunicazioni.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ServizioNotificheComunicazioni</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ServizioNotificheComunicazioni.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ServizioNotificheComunicazioni</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
 <div class="block">Conta per l'avviso in app le comunicazioni che aspettano la conferma del destinatario.</div>
 </div>
 </div>

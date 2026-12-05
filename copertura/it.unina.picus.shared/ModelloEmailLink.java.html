@@ -5,14 +5,35 @@ import java.util.List;
 import org.springframework.web.util.HtmlUtils;
 
 /**
- * Testi delle email che portano un link monouso. Costruisce l'oggetto e le due versioni del corpo, in testo e in
- * HTML, a partire da pochi elementi: i dati scritti da una persona, come il nome, vengono resi sicuri per l'HTML,
- * così un nome con simboli non può alterare la pagina dell'email.
+ * Testi delle email che portano un link a PICUS, monouso o no. Costruisce l'oggetto e le due versioni del corpo, in
+ * testo e in HTML, a partire da pochi elementi: i dati scritti da una persona, come il nome, vengono resi sicuri per
+ * l'HTML, così un nome con simboli non può alterare la pagina dell'email. Gli altri moduli lo usano con
+ * {@link #componi(Testi, String, String)}, così tutte le email di PICUS hanno la stessa impaginazione.
  */
-final class ModelloEmailLink {
+public final class ModelloEmailLink {
 
     /** Oggetto e corpo dell'email nelle due versioni. */
-<span class="fc" id="L15">    record Contenuto(String oggetto, String testo, String html) {}</span>
+<span class="fc" id="L16">    public record Contenuto(String oggetto, String testo, String html) {}</span>
+
+    /**
+     * Testi fissi di un'email con link, scritti dal sistema e non da una persona.
+     *
+     * @param oggetto oggetto dell'email
+     * @param titolo titolo in testa al corpo
+     * @param introduzione paragrafo dopo il saluto
+     * @param testoPulsante testo del pulsante, ripreso nella versione in testo
+     * @param titoloNote titolo del riquadro con le note nella versione HTML
+     * @param note note elencate sotto il pulsante
+     */
+    public record Testi(String oggetto, String titolo, String introduzione, String testoPulsante, String titoloNote,
+            List&lt;String&gt; note) {
+
+<span class="fc" id="L31">        public Testi {</span>
+<span class="fc" id="L32">            note = List.copyOf(note);</span>
+<span class="fc" id="L33">        }</span>
+    }
+
+    private static final String NOTE_SICUREZZA = &quot;Note importanti sulla sicurezza:&quot;;
 
     /** Durata scritta nelle regole degli accessi: è la stessa con cui scade il link, che non è configurabile. */
     private static final int VALIDITA_RECUPERO_MINUTI = 15;
@@ -27,12 +48,12 @@ final class ModelloEmailLink {
      * @param link indirizzo completo del link
      */
     static Contenuto recuperoPassword(String nome, String link) {
-<span class="fc" id="L30">        String introduzione = &quot;Hai chiesto di recuperare la password del tuo account sulla piattaforma PICUS.&quot;;</span>
-<span class="fc" id="L31">        List&lt;String&gt; avvisi = List.of(</span>
+<span class="fc" id="L51">        String introduzione = &quot;Hai chiesto di recuperare la password del tuo account sulla piattaforma PICUS.&quot;;</span>
+<span class="fc" id="L52">        List&lt;String&gt; avvisi = List.of(</span>
                 &quot;Il link è personale e monouso: dopo aver scelto la nuova password non sarà più valido.&quot;,
                 &quot;Il link vale &quot; + VALIDITA_RECUPERO_MINUTI + &quot; minuti. Se scade, chiedine uno nuovo dalla pagina di accesso.&quot;,
                 &quot;Se non hai chiesto tu il recupero, ignora questa email: la tua password non cambia.&quot;);
-<span class="fc" id="L35">        return costruisci(&quot;PICUS | Recupero della password&quot;, &quot;Recupero della password&quot;, nome, introduzione,</span>
+<span class="fc" id="L56">        return costruisci(&quot;PICUS | Recupero della password&quot;, &quot;Recupero della password&quot;, nome, introduzione,</span>
                 &quot;Scegli una nuova password&quot;, link, avvisi);
     }
 
@@ -44,37 +65,49 @@ final class ModelloEmailLink {
      * @param link indirizzo completo del link
      */
     static Contenuto attivazione(String nome, String email, String link) {
-<span class="fc" id="L47">        String introduzione = &quot;Il Banco ha creato il tuo accesso alla piattaforma PICUS. Il tuo account (&quot; + email</span>
+<span class="fc" id="L68">        String introduzione = &quot;Il Banco ha creato il tuo accesso alla piattaforma PICUS. Il tuo account (&quot; + email</span>
                 + &quot;) è in attesa di attivazione.&quot;;
-<span class="fc" id="L49">        List&lt;String&gt; avvisi = List.of(</span>
+<span class="fc" id="L70">        List&lt;String&gt; avvisi = List.of(</span>
                 &quot;Il link è personale e monouso: dopo aver scelto la password non sarà più valido.&quot;,
                 &quot;Il link ha una validità limitata. Se scade, apri la pagina del link e chiedine uno nuovo indicando &quot;
                         + &quot;questo indirizzo email.&quot;,
                 &quot;Se non riconosci questa registrazione, ignora questa email.&quot;);
-<span class="fc" id="L54">        return costruisci(&quot;PICUS | Attivazione del tuo account&quot;, &quot;Attivazione del tuo account&quot;, nome, introduzione,</span>
+<span class="fc" id="L75">        return costruisci(&quot;PICUS | Attivazione del tuo account&quot;, &quot;Attivazione del tuo account&quot;, nome, introduzione,</span>
                 &quot;Attiva l'account e scegli la password&quot;, link, avvisi);
     }
 
     private static Contenuto costruisci(String oggetto, String titolo, String nome, String introduzione,
             String testoPulsante, String link, List&lt;String&gt; avvisi) {
-<span class="fc bfc" id="L60" title="All 4 branches covered.">        boolean conNome = nome != null &amp;&amp; !nome.isBlank();</span>
-<span class="fc bfc" id="L61" title="All 2 branches covered.">        String salutoTesto = conNome ? &quot;Gentile &quot; + nome.trim() + &quot;,&quot; : &quot;Gentile Utente,&quot;;</span>
-<span class="fc bfc" id="L62" title="All 2 branches covered.">        String salutoHtml = conNome ? &quot;Gentile &lt;strong&gt;&quot; + HtmlUtils.htmlEscape(nome.trim()) + &quot;&lt;/strong&gt;,&quot; : &quot;Gentile Utente,&quot;;</span>
+<span class="fc" id="L81">        return componi(new Testi(oggetto, titolo, introduzione, testoPulsante, NOTE_SICUREZZA, avvisi), nome, link);</span>
+    }
 
-<span class="fc" id="L64">        StringBuilder testo = new StringBuilder()</span>
-<span class="fc" id="L65">                .append(salutoTesto).append(&quot;\n\n&quot;)</span>
-<span class="fc" id="L66">                .append(introduzione).append(&quot;\n\n&quot;)</span>
-<span class="fc" id="L67">                .append(testoPulsante).append(&quot; aprendo questo link:\n&quot;)</span>
-<span class="fc" id="L68">                .append(link).append(&quot;\n\n&quot;)</span>
-<span class="fc" id="L69">                .append(&quot;Informazioni importanti:\n&quot;);</span>
-<span class="fc" id="L70">        avvisi.forEach(avviso -&gt; testo.append(&quot;- &quot;).append(avviso).append('\n'));</span>
-<span class="fc" id="L71">        testo.append(&quot;\nCordiali saluti,\nTeam PICUS\n&quot;)</span>
-<span class="fc" id="L72">                .append(&quot;(Questa è un'email generata automaticamente, si prega di non rispondere a questo indirizzo.)\n&quot;);</span>
+    /**
+     * Compone un'email con il saluto, il pulsante verso il link e le note.
+     *
+     * @param testi testi fissi dell'email
+     * @param nome nome mostrato nel saluto, se noto
+     * @param link indirizzo completo del link
+     * @return oggetto e corpo dell'email
+     */
+    public static Contenuto componi(Testi testi, String nome, String link) {
+<span class="fc bfc" id="L93" title="All 4 branches covered.">        boolean conNome = nome != null &amp;&amp; !nome.isBlank();</span>
+<span class="fc bfc" id="L94" title="All 2 branches covered.">        String salutoTesto = conNome ? &quot;Gentile &quot; + nome.trim() + &quot;,&quot; : &quot;Gentile Utente,&quot;;</span>
+<span class="fc bfc" id="L95" title="All 2 branches covered.">        String salutoHtml = conNome ? &quot;Gentile &lt;strong&gt;&quot; + HtmlUtils.htmlEscape(nome.trim()) + &quot;&lt;/strong&gt;,&quot; : &quot;Gentile Utente,&quot;;</span>
 
-<span class="fc" id="L74">        String linkSicuro = HtmlUtils.htmlEscape(link);</span>
-<span class="fc" id="L75">        StringBuilder elenco = new StringBuilder();</span>
-<span class="fc" id="L76">        avvisi.forEach(avviso -&gt; elenco.append(&quot;&lt;li&gt;&quot;).append(HtmlUtils.htmlEscape(avviso)).append(&quot;&lt;/li&gt;&quot;));</span>
-<span class="fc" id="L77">        String html = &quot;&quot;&quot;</span>
+<span class="fc" id="L97">        StringBuilder testo = new StringBuilder()</span>
+<span class="fc" id="L98">                .append(salutoTesto).append(&quot;\n\n&quot;)</span>
+<span class="fc" id="L99">                .append(testi.introduzione()).append(&quot;\n\n&quot;)</span>
+<span class="fc" id="L100">                .append(testi.testoPulsante()).append(&quot; aprendo questo link:\n&quot;)</span>
+<span class="fc" id="L101">                .append(link).append(&quot;\n\n&quot;)</span>
+<span class="fc" id="L102">                .append(&quot;Informazioni importanti:\n&quot;);</span>
+<span class="fc" id="L103">        testi.note().forEach(nota -&gt; testo.append(&quot;- &quot;).append(nota).append('\n'));</span>
+<span class="fc" id="L104">        testo.append(&quot;\nCordiali saluti,\nTeam PICUS\n&quot;)</span>
+<span class="fc" id="L105">                .append(&quot;(Questa è un'email generata automaticamente, si prega di non rispondere a questo indirizzo.)\n&quot;);</span>
+
+<span class="fc" id="L107">        String linkSicuro = HtmlUtils.htmlEscape(link);</span>
+<span class="fc" id="L108">        StringBuilder elenco = new StringBuilder();</span>
+<span class="fc" id="L109">        testi.note().forEach(nota -&gt; elenco.append(&quot;&lt;li&gt;&quot;).append(HtmlUtils.htmlEscape(nota)).append(&quot;&lt;/li&gt;&quot;));</span>
+<span class="fc" id="L110">        String html = &quot;&quot;&quot;</span>
                 &lt;!DOCTYPE html&gt;
                 &lt;html lang=&quot;it&quot;&gt;
                 &lt;head&gt;
@@ -107,7 +140,7 @@ final class ModelloEmailLink {
                                             &lt;table role=&quot;presentation&quot; width=&quot;100%%&quot; cellspacing=&quot;0&quot; cellpadding=&quot;0&quot; border=&quot;0&quot; style=&quot;background-color: #fffbeb; border-left: 4px solid #f59e0b; border-radius: 4px; margin-bottom: 24px;&quot;&gt;
                                                 &lt;tr&gt;
                                                     &lt;td style=&quot;padding: 12px 16px; font-size: 13px; line-height: 1.5; color: #92400e;&quot;&gt;
-                                                        &lt;strong&gt;Note importanti sulla sicurezza:&lt;/strong&gt;
+                                                        &lt;strong&gt;%7$s&lt;/strong&gt;
                                                         &lt;ul style=&quot;margin: 6px 0 0 0; padding-left: 18px;&quot;&gt;%6$s&lt;/ul&gt;
                                                     &lt;/td&gt;
                                                 &lt;/tr&gt;
@@ -129,9 +162,10 @@ final class ModelloEmailLink {
                     &lt;/table&gt;
                 &lt;/body&gt;
                 &lt;/html&gt;
-<span class="fc" id="L132">                &quot;&quot;&quot;.formatted(HtmlUtils.htmlEscape(titolo), salutoHtml, HtmlUtils.htmlEscape(introduzione), linkSicuro,</span>
-<span class="fc" id="L133">                HtmlUtils.htmlEscape(testoPulsante), elenco);</span>
-<span class="fc" id="L134">        return new Contenuto(oggetto, testo.toString(), html);</span>
+<span class="fc" id="L165">                &quot;&quot;&quot;.formatted(HtmlUtils.htmlEscape(testi.titolo()), salutoHtml,</span>
+<span class="fc" id="L166">                HtmlUtils.htmlEscape(testi.introduzione()), linkSicuro, HtmlUtils.htmlEscape(testi.testoPulsante()),</span>
+<span class="fc" id="L167">                elenco, HtmlUtils.htmlEscape(testi.titoloNote()));</span>
+<span class="fc" id="L168">        return new Contenuto(testi.oggetto(), testo.toString(), html);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

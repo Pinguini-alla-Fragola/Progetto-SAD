@@ -129,9 +129,25 @@ loadScripts(document, 'script');</script>
 <div class="col-last odd-row-color class-summary class-summary-tab2">
 <div class="block">Nomi dei campi del modulo di invio, usati per indicare quale campo correggere.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab4"><a href="ComunicazioneSalvata.html" title="class in it.unina.picus.comunicazioni.interno.dominio">ComunicazioneSalvata</a></div>
+<div class="col-first even-row-color class-summary class-summary-tab1"><a href="CodaAvvisiEmail.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">CodaAvvisiEmail</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab1">
+<div class="block">Coda degli avvisi email delle comunicazioni del Banco (#261), una riga per destinatario.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="CodaAvvisiEmail.AvvisoDestinatario.html" title="class in it.unina.picus.comunicazioni.interno.dominio">CodaAvvisiEmail.AvvisoDestinatario</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab4">
+<div class="block">Stato dell'avviso di un destinatario.</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="CodaAvvisiEmail.AvvisoPrenotato.html" title="class in it.unina.picus.comunicazioni.interno.dominio">CodaAvvisiEmail.AvvisoPrenotato</a></div>
 <div class="col-last even-row-color class-summary class-summary-tab4">
+<div class="block">Avviso riservato per un tentativo.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="ComunicazioneSalvata.html" title="class in it.unina.picus.comunicazioni.interno.dominio">ComunicazioneSalvata</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab4">
 <div class="block">Comunicazione già inviata, come la vede chi la consulta.</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="EsitoAvvisoEmail.html" title="class in it.unina.picus.comunicazioni.interno.dominio">EsitoAvvisoEmail</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab4">
+<div class="block">Stato da registrare dopo un tentativo di spedizione e, solo se l'avviso resta in coda, quando riprovarlo.</div>
 </div>
 <div class="col-first odd-row-color class-summary class-summary-tab4"><a href="FileSalvato.html" title="class in it.unina.picus.comunicazioni.interno.dominio">FileSalvato</a></div>
 <div class="col-last odd-row-color class-summary class-summary-tab4">
@@ -177,6 +193,14 @@ loadScripts(document, 'script');</script>
 <div class="col-last odd-row-color class-summary class-summary-tab4">
 <div class="block">A quale ruolo si rivolge un tipo di destinatari e se il Banco sceglie un gruppo di account.</div>
 </div>
+<div class="col-first even-row-color class-summary class-summary-tab1"><a href="PostaAvvisi.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">PostaAvvisi</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab1">
+<div class="block">Spedisce l'avviso email di una nuova comunicazione del Banco (vedi gli adattatori in <code>interno.integrazioni</code>).</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab3"><a href="PostaAvvisi.EsitoSpedizione.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">PostaAvvisi.EsitoSpedizione</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab3">
+<div class="block">Esito di un tentativo di spedizione.</div>
+</div>
 <div class="col-first even-row-color class-summary class-summary-tab2"><a href="RegolaAllegati.html" title="class in it.unina.picus.comunicazioni.interno.dominio">RegolaAllegati</a></div>
 <div class="col-last even-row-color class-summary class-summary-tab2">
 <div class="block">Controlla gli allegati: al massimo <a href="RegolaAllegati.html#MASSIMO_ALLEGATI">5</a> file, ciascuno non vuoto e non più grande di
@@ -204,6 +228,14 @@ e un invio a tutti non accetta un gruppo, per non lasciare dubbi su chi ricever�
 <div class="col-first odd-row-color class-summary class-summary-tab2"><a href="RegoleAccessoComunicazione.html" title="class in it.unina.picus.comunicazioni.interno.dominio">RegoleAccessoComunicazione</a></div>
 <div class="col-last odd-row-color class-summary class-summary-tab2">
 <div class="block">Regole di accesso alle comunicazioni del Banco (#28, criterio 7).</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab3"><a href="StatoAvvisoEmail.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">StatoAvvisoEmail</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab3">
+<div class="block">Stato dell'avviso email che segnala a un destinatario l'arrivo di una comunicazione del Banco (#261).</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="TentativiAvvisoEmail.html" title="class in it.unina.picus.comunicazioni.interno.dominio">TentativiAvvisoEmail</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="block">Quante volte e quando si riprova un avviso email non riuscito.</div>
 </div>
 <div class="col-first even-row-color class-summary class-summary-tab3"><a href="TipoAllegato.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">TipoAllegato</a></div>
 <div class="col-last even-row-color class-summary class-summary-tab3">
