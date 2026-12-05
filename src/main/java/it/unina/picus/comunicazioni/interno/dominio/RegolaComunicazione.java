@@ -1,5 +1,7 @@
 package it.unina.picus.comunicazioni.interno.dominio;
 
+import it.unina.picus.shared.Errori;
+
 /**
  * Una singola regola di validazione su una comunicazione da inviare. Per aggiungere un controllo, per esempio
  * sugli allegati, basta una nuova regola nell'elenco di {@link ValidatoreComunicazione}: le altre non cambiano.

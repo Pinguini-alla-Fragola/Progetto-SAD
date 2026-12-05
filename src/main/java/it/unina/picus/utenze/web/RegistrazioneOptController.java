@@ -11,13 +11,14 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import it.unina.picus.shared.FormatoJson;
+import it.unina.picus.shared.JsonRigoroso;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi;
 import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze;
 import it.unina.picus.utenze.interno.applicazione.ConsegnaLinkAttivazione;
 import it.unina.picus.utenze.interno.applicazione.ConsegnaLinkAttivazione.Esito;
-import it.unina.picus.utenze.interno.applicazione.DatiOptNonValidiException;
 import it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService;
 import it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.ComandoRegistrazioneOpt;
 import it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.EsitoRegistrazioneOpt;
@@ -43,39 +44,38 @@ class RegistrazioneOptController {
         this.utenze = utenze;
     }
 
+    /**
+     * Campi del modulo di registrazione della OPT, tutti testi: il tipo lo controlla il lettore rigoroso condiviso.
+     * Il comune può arrivare come {@code comune} o come {@code comuneCodice}, con la precedenza al primo; l'errore va
+     * comunque sul campo {@code comune} della pagina.
+     *
+     * @param codiceStruttura codice della struttura
+     * @param nome denominazione
+     * @param comune codice del comune scelto
+     * @param comuneCodice codice del comune, nome alternativo
+     * @param codiceFiscale codice fiscale
+     * @param email email dell'organizzazione
+     */
+    @JsonRigoroso(campo = "opt", messaggio = "Sono ammessi solo i campi del modulo")
     record RichiestaCreazioneOpt(
-            Object codiceStruttura,
-            Object nome,
-            Object comune,
-            Object comuneCodice,
-            Object codiceFiscale,
-            Object email
-    ) {
-        String comuneRisolto() {
-            String c = soloStringa(comune, "comune");
-            return c != null && !c.isBlank() ? c : soloStringa(comuneCodice, "comune");
-        }
+            @FormatoJson(RichiestaCreazioneOpt.TESTO) String codiceStruttura,
+            @FormatoJson(RichiestaCreazioneOpt.TESTO) String nome,
+            @FormatoJson(RichiestaCreazioneOpt.TESTO) String comune,
+            @FormatoJson(value = RichiestaCreazioneOpt.TESTO, campo = "comune") String comuneCodice,
+            @FormatoJson(RichiestaCreazioneOpt.TESTO) String codiceFiscale,
+            @FormatoJson(RichiestaCreazioneOpt.TESTO) String email) {
 
-        static String soloStringa(Object valore, String campo) {
-            if (valore == null) {
-                return null;
-            }
-            if (!(valore instanceof String s)) {
-                throw new DatiOptNonValidiException(campo, "Formato del campo non valido: è richiesto un valore testuale.");
-            }
-            return s;
+        static final String TESTO = "Formato del campo non valido: è richiesto un valore testuale.";
+
+        ComandoRegistrazioneOpt comando() {
+            String comuneScelto = comune != null && !comune.isBlank() ? comune : comuneCodice;
+            return new ComandoRegistrazioneOpt(codiceStruttura, nome, comuneScelto, codiceFiscale, email);
         }
     }
 
     @PostMapping
     ResponseEntity<?> creaOpt(IdentitaAutenticata attore, @RequestBody RichiestaCreazioneOpt body) {
-        EsitoRegistrazioneOpt esitoReg = registrazioneService.registraOpt(attore, new ComandoRegistrazioneOpt(
-                RichiestaCreazioneOpt.soloStringa(body.codiceStruttura(), "codiceStruttura"),
-                RichiestaCreazioneOpt.soloStringa(body.nome(), "nome"),
-                body.comuneRisolto(),
-                RichiestaCreazioneOpt.soloStringa(body.codiceFiscale(), "codiceFiscale"),
-                RichiestaCreazioneOpt.soloStringa(body.email(), "email")
-        ));
+        EsitoRegistrazioneOpt esitoReg = registrazioneService.registraOpt(attore, body.comando());
 
         Esito esito = consegna.consegna(esitoReg.datiInvio());
 

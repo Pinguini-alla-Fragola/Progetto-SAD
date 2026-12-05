@@ -32,7 +32,7 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
 class ConteggiOptController {
 
     private static final BigInteger MASSIMO_INTERO_SICURO_JS =
-            BigInteger.valueOf(RegistrazioneConteggiJson.MASSIMO_INTERO_SICURO_JS);
+            BigInteger.valueOf(LettoreConteggio.MASSIMO_INTERO_SICURO_JS);
 
     private final ConteggiOptApi monitoraggio;
     private final ConsultazioneConteggiOpt consultazione;
@@ -60,8 +60,8 @@ class ConteggiOptController {
     }
 
     @PostMapping(value = "/conteggi-opt", consumes = MediaType.APPLICATION_JSON_VALUE)
-    ResponseEntity<Void> registraConteggi(@RequestBody Map<String, Object> corpo, IdentitaAutenticata attore) {
-        var richiesta = RegistrazioneConteggiJson.leggi(corpo);
+    ResponseEntity<Void> registraConteggi(@RequestBody RegistrazioneConteggiJson corpo, IdentitaAutenticata attore) {
+        var richiesta = corpo.richiesta();
         monitoraggio.registraConteggiOpt(attore, richiesta.trimestre(), richiesta.voci());
         return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
     }

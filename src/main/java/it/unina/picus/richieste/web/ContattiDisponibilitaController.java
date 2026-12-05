@@ -15,10 +15,10 @@ import org.springframework.web.bind.annotation.RestController;
 import it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita;
 import it.unina.picus.richieste.api.RichiesteApi.DettaglioContatto;
 import it.unina.picus.richieste.interno.applicazione.DisponibilitaService;
+import it.unina.picus.shared.DatiJsonNonValidiException;
+import it.unina.picus.shared.JsonRigoroso;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotNull;
 
 /**
  * Espone via HTTP la consultazione, la risposta e lo storico dei contatti di disponibilità.
@@ -78,8 +78,8 @@ class ContattiDisponibilitaController {
      */
     @PostMapping("/contatti-disponibilita/{contattoId}/risposta")
     ContattoDisponibilita rispondiDisponibilita(@PathVariable UUID contattoId,
-            @Valid @RequestBody DatiRisposta dati, IdentitaAutenticata attore) {
-        return disponibilita.rispondiDisponibilita(attore, contattoId, dati.disponibile());
+            @RequestBody DatiRisposta dati, IdentitaAutenticata attore) {
+        return disponibilita.rispondiDisponibilita(attore, contattoId, dati.valore());
     }
 
     /**
@@ -99,6 +99,17 @@ class ContattiDisponibilitaController {
      *
      * @param disponibile valore obbligatorio, {@code true} per confermare o {@code false} per rifiutare
      */
-    record DatiRisposta(@NotNull Boolean disponibile) {
+    @JsonRigoroso(campo = DatiRisposta.CAMPO, messaggio = DatiRisposta.MESSAGGIO)
+    record DatiRisposta(Boolean disponibile) {
+
+        static final String CAMPO = "disponibile";
+        static final String MESSAGGIO = "Indica true per confermare o false per rifiutare";
+
+        boolean valore() {
+            if (disponibile == null) {
+                throw new DatiJsonNonValidiException(CAMPO, MESSAGGIO);
+            }
+            return disponibile;
+        }
     }
 }

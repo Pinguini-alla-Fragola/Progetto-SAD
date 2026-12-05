@@ -144,17 +144,11 @@ class OffertaOptIntegrazioneTest {
 
         @ParameterizedTest(name = "corpo [{0}]")
         @ValueSource(strings = {
-                "",
                 "{}",
                 "{\"tramiteProfessionista\":\"true\"}",
                 "{\"tramiteProfessionista\":null}",
                 "{\"tramiteProfessionista\":1}",
-                "{\"tramiteProfessionista\":true,\"altro\":1}",
-                "{\"tramiteProfessionista\":true,\"tramiteProfessionista\":false}",
-                "{\"tramiteProfessionista\":true} {}",
-                "{\"tramiteProfessionista\":",
-                "[true]",
-                "true"})
+                "{\"tramiteProfessionista\":true,\"altro\":1}"})
         @DisplayName("Un corpo diverso dal solo booleano tramiteProfessionista è rifiutato e non salva nulla")
         void rifiutaCorpoNonValido(String corpo) throws Exception {
             dichiaraConCorpo(optA, m01, corpo)
@@ -162,6 +156,25 @@ class OffertaOptIntegrazioneTest {
                     .andExpect(jsonPath("$.codice").value("BAD_REQUEST"))
                     .andExpect(jsonPath("$.campi.tramiteProfessionista").exists())
                     .andExpect(jsonPath("$.campi.misuraId").doesNotExist());
+
+            assertThat(righe(optA)).isEmpty();
+        }
+
+        @ParameterizedTest(name = "corpo [{0}]")
+        @ValueSource(strings = {
+                "",
+                "{\"tramiteProfessionista\":true,\"tramiteProfessionista\":false}",
+                "{\"tramiteProfessionista\":true} {}",
+                "{\"tramiteProfessionista\":",
+                "[true]",
+                "true"})
+        @DisplayName("Un corpo illeggibile o che non è un oggetto è rifiutato come in ogni API, senza campi, e non salva nulla")
+        void rifiutaCorpoIlleggibile(String corpo) throws Exception {
+            dichiaraConCorpo(optA, m01, corpo)
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.codice").value("BAD_REQUEST"))
+                    .andExpect(jsonPath("$.messaggio").value("Formato dei dati non valido"))
+                    .andExpect(jsonPath("$.campi").isEmpty());
 
             assertThat(righe(optA)).isEmpty();
         }

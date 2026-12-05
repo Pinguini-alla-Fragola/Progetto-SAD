@@ -68,7 +68,7 @@ public class ImportazioneOptService {
     private RisultatoRiga elabora(Riga riga) {
         var motivi = new ArrayList<>(riga.errori());
         try {
-            DatiOpt dati = RegistrazioneOptService.valida(riga.dati());
+            DatiOpt dati = ValidazioneAnagraficaOpt.valida(riga.dati());
             if (motivi.isEmpty()) {
                 return elaborazione.applica(riga.numero(), dati);
             }

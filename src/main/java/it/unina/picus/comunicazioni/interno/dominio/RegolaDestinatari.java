@@ -1,5 +1,7 @@
 package it.unina.picus.comunicazioni.interno.dominio;
 
+import it.unina.picus.shared.Errori;
+
 /**
  * Controlla la scelta dei destinatari: il tipo è obbligatorio, un invio a un gruppo richiede almeno un account
  * e un invio a tutti non accetta un gruppo, per non lasciare dubbi su chi riceverà la comunicazione.

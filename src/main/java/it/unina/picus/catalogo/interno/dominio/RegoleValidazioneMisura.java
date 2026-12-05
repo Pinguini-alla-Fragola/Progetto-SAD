@@ -1,11 +1,9 @@
 package it.unina.picus.catalogo.interno.dominio;
 
 import it.unina.picus.catalogo.api.CatalogoApi.DatiMisura;
+import it.unina.picus.shared.Errori;
 import it.unina.picus.shared.Testo;
 import it.unina.picus.shared.Testo.Impaginazione;
-
-import java.util.LinkedHashMap;
-import java.util.Map;
 
 /**
  * Regole di validazione e normalizzazione dei dati descrittivi di una misura di catalogo.
@@ -56,22 +54,22 @@ public final class RegoleValidazioneMisura {
      *                                      o contengono caratteri di controllo non ammessi
      */
     public static DatiMisura validaENormalizza(DatiMisura dati) {
-        Map<String, String> errori = new LinkedHashMap<>();
+        Errori errori = new Errori();
         String codice = validaCampo(dati == null ? null : dati.codice(), SPEC_CODICE, errori);
         String nome = validaCampo(dati == null ? null : dati.nome(), SPEC_NOME, errori);
         String descrizione = validaCampo(dati == null ? null : dati.descrizione(), SPEC_DESCRIZIONE, errori);
-        if (!errori.isEmpty()) {
-            throw new DatiMisuraNonValidiException(errori);
+        if (!errori.vuoto()) {
+            throw new DatiMisuraNonValidiException(errori.perCampo());
         }
         return new DatiMisura(codice, nome, descrizione, dati.erogabileADistanza());
     }
 
-    private static String validaCampo(String valore, SpecificaCampo specifica, Map<String, String> errori) {
+    private static String validaCampo(String valore, SpecificaCampo specifica, Errori errori) {
         String pulito = valore == null ? "" : valore.strip();
         if (pulito.isEmpty()
                 || pulito.length() > specifica.lunghezzaMassima()
                 || Testo.contieneCaratteriDiControllo(pulito, specifica.impaginazione())) {
-            errori.put(specifica.nomeCampo(), specifica.messaggioErrore());
+            errori.aggiungi(specifica.nomeCampo(), specifica.messaggioErrore());
         }
         return pulito;
     }
