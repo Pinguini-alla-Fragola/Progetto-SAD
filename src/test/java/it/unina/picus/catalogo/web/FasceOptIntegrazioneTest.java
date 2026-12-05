@@ -13,10 +13,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.nio.charset.StandardCharsets;
+import java.sql.Timestamp;
 import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneId;
+import java.time.OffsetDateTime;
 import java.time.temporal.TemporalAdjusters;
 import java.util.List;
 import java.util.UUID;
@@ -37,6 +38,7 @@ import com.jayway.jsonpath.JsonPath;
 
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
+import it.unina.picus.shared.OraDiRoma;
 
 @IntegrazionePostgresql
 @DisplayName("#325 Fasce e ricorrenze delle misure OPT su HTTP e PostgreSQL")
@@ -49,7 +51,6 @@ class FasceOptIntegrazioneTest {
     private static final String FASCE_ACCORDO = "/api/richieste/{id}/fasce-accordo";
     private static final String CONFERMA = "/api/richieste/{id}/conferma";
     private static final String OFFERTA = "/api/catalogo/offerte-opt/misure/{misuraId}";
-    private static final ZoneId ROMA = ZoneId.of("Europe/Rome");
 
     @Autowired
     private MockMvc mvc;
@@ -78,7 +79,7 @@ class FasceOptIntegrazioneTest {
         titolare = dati.opt("OPT titolare", "napoli");
         dati.offerta(optA, m01);
         dati.offerta(optB, m01);
-        lunedi = LocalDate.now(ROMA).plusDays(7).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        lunedi = LocalDate.now(OraDiRoma.FUSO).plusDays(7).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
     }
 
     @Nested
@@ -135,7 +136,7 @@ class FasceOptIntegrazioneTest {
             List<String> inizi = JsonPath.read(json, "$[*].inizio");
             assertThat(inizi).extracting(inizio -> inizio.substring(0, 16)).containsExactly(
                     lunedi + "T09:00", lunedi.plusDays(3) + "T15:00", lunedi.plusDays(4) + "T15:00");
-            assertThat(inizi.getFirst()).endsWith(lunedi.atStartOfDay(ROMA).getOffset().toString());
+            assertThat(inizi.getFirst()).endsWith(lunedi.atStartOfDay(OraDiRoma.FUSO).getOffset().toString());
         }
 
         @Test
@@ -211,20 +212,47 @@ class FasceOptIntegrazioneTest {
             "Orario senza zero|{\"ricorrenza\":\"GIORNALIERA\",\"oraInizio\":\"9:00\",\"oraFine\":\"10:00\",\"modalita\":\"IN_PRESENZA\",\"dal\":\"2027-01-04\"}|oraInizio",
             "Fine prima dell'inizio|{\"ricorrenza\":\"GIORNALIERA\",\"oraInizio\":\"10:00\",\"oraFine\":\"09:00\",\"modalita\":\"IN_PRESENZA\",\"dal\":\"2027-01-04\"}|oraFine",
             "Giorno ripetuto|{\"ricorrenza\":\"SETTIMANALE\",\"giorni\":[\"LUNEDI\",\"LUNEDI\"],\"oraInizio\":\"09:00\",\"oraFine\":\"10:00\",\"modalita\":\"IN_PRESENZA\",\"dal\":\"2027-01-04\"}|giorni",
+            "Giorno ignoto|{\"ricorrenza\":\"SETTIMANALE\",\"giorni\":[\"MONDAY\"],\"oraInizio\":\"09:00\",\"oraFine\":\"10:00\",\"modalita\":\"IN_PRESENZA\",\"dal\":\"2027-01-04\"}|giorni",
             "Settimanale senza giorni|{\"ricorrenza\":\"SETTIMANALE\",\"oraInizio\":\"09:00\",\"oraFine\":\"10:00\",\"modalita\":\"IN_PRESENZA\",\"dal\":\"2027-01-04\"}|giorni",
             "Data inesistente|{\"ricorrenza\":\"MENSILE\",\"oraInizio\":\"09:00\",\"oraFine\":\"10:00\",\"modalita\":\"IN_PRESENZA\",\"dal\":\"2027-02-30\"}|dal",
-            "Cadenza ignota|{\"ricorrenza\":\"ANNUALE\",\"oraInizio\":\"09:00\",\"oraFine\":\"10:00\",\"modalita\":\"IN_PRESENZA\",\"dal\":\"2027-01-04\"}|ricorrenza",
-            "Campo estraneo|{\"ricorrenza\":\"GIORNALIERA\",\"oraInizio\":\"09:00\",\"oraFine\":\"10:00\",\"modalita\":\"IN_PRESENZA\",\"dal\":\"2027-01-04\",\"capienza\":3}|fascia",
-            "Chiave ripetuta|{\"ricorrenza\":\"GIORNALIERA\",\"ricorrenza\":\"MENSILE\",\"oraInizio\":\"09:00\",\"oraFine\":\"10:00\",\"modalita\":\"IN_PRESENZA\",\"dal\":\"2027-01-04\"}|fascia",
-            "Contenuto dopo l'oggetto|{\"ricorrenza\":\"GIORNALIERA\",\"oraInizio\":\"09:00\",\"oraFine\":\"10:00\",\"modalita\":\"IN_PRESENZA\",\"dal\":\"2027-01-04\"} {}|fascia",
-            "Lista invece di oggetto|[]|fascia",
-            "Corpo vuoto||fascia"
+            "Data senza zeri|{\"ricorrenza\":\"MENSILE\",\"oraInizio\":\"09:00\",\"oraFine\":\"10:00\",\"modalita\":\"IN_PRESENZA\",\"dal\":\"2027-1-4\"}|dal"
         })
         void corpiNonValidi(String caso, String corpo, String campo) throws Exception {
-            aggiungi(optA, m01, corpo == null ? "" : corpo).andExpect(status().isBadRequest())
+            aggiungi(optA, m01, corpo).andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.codice").value("BAD_REQUEST"))
                     .andExpect(jsonPath("$.messaggio").value("Controlla i campi della fascia"))
                     .andExpect(jsonPath("$.campi", hasKey(campo)));
+            assertThat(righe(optA)).isZero();
+        }
+
+        @ParameterizedTest(name = "{0}: 400 sul formato di «{2}»")
+        @CsvSource(delimiter = '|', value = {
+            "Cadenza ignota|{\"ricorrenza\":\"ANNUALE\",\"oraInizio\":\"09:00\",\"oraFine\":\"10:00\",\"modalita\":\"IN_PRESENZA\",\"dal\":\"2027-01-04\"}|ricorrenza",
+            "Orario numerico|{\"ricorrenza\":\"GIORNALIERA\",\"oraInizio\":900,\"oraFine\":\"10:00\",\"modalita\":\"IN_PRESENZA\",\"dal\":\"2027-01-04\"}|oraInizio",
+            "Giorni non in lista|{\"ricorrenza\":\"SETTIMANALE\",\"giorni\":\"LUNEDI\",\"oraInizio\":\"09:00\",\"oraFine\":\"10:00\",\"modalita\":\"IN_PRESENZA\",\"dal\":\"2027-01-04\"}|giorni",
+            "Campo estraneo|{\"ricorrenza\":\"GIORNALIERA\",\"oraInizio\":\"09:00\",\"oraFine\":\"10:00\",\"modalita\":\"IN_PRESENZA\",\"dal\":\"2027-01-04\",\"capienza\":3}|fascia"
+        })
+        void formatoNonValido(String caso, String corpo, String campo) throws Exception {
+            aggiungi(optA, m01, corpo).andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.codice").value("BAD_REQUEST"))
+                    .andExpect(jsonPath("$.messaggio").value("Formato dei dati non valido"))
+                    .andExpect(jsonPath("$.campi", hasKey(campo)));
+            assertThat(righe(optA)).isZero();
+        }
+
+        @ParameterizedTest(name = "{0}: 400 senza campi")
+        @CsvSource(delimiter = '|', value = {
+            "Chiave ripetuta|{\"ricorrenza\":\"GIORNALIERA\",\"ricorrenza\":\"MENSILE\",\"oraInizio\":\"09:00\",\"oraFine\":\"10:00\",\"modalita\":\"IN_PRESENZA\",\"dal\":\"2027-01-04\"}",
+            "Contenuto dopo l'oggetto|{\"ricorrenza\":\"GIORNALIERA\",\"oraInizio\":\"09:00\",\"oraFine\":\"10:00\",\"modalita\":\"IN_PRESENZA\",\"dal\":\"2027-01-04\"} {}",
+            "Lista invece di oggetto|[]",
+            "Valore nullo|null",
+            "Corpo vuoto|"
+        })
+        void corpiIlleggibili(String caso, String corpo) throws Exception {
+            aggiungi(optA, m01, corpo == null ? "" : corpo).andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.codice").value("BAD_REQUEST"))
+                    .andExpect(jsonPath("$.messaggio").value("Formato dei dati non valido"))
+                    .andExpect(jsonPath("$.campi").isEmpty());
             assertThat(righe(optA)).isZero();
         }
 
@@ -293,7 +321,7 @@ class FasceOptIntegrazioneTest {
 
             assertThat(dati.stato(richiesta)).isEqualTo("CONFERMATA");
             assertThat(dataAccordo(richiesta)).isEqualTo(concordato).isEqualTo(Instant.parse(
-                    java.time.OffsetDateTime.parse(inizio).toInstant().toString()));
+                    OffsetDateTime.parse(inizio).toInstant().toString()));
         }
 
         @Test
@@ -351,7 +379,7 @@ class FasceOptIntegrazioneTest {
     }
 
     private Instant dataAccordo(UUID richiesta) {
-        return jdbc.queryForObject("select accordo_data_ora from richieste where id = ?", java.sql.Timestamp.class,
+        return jdbc.queryForObject("select accordo_data_ora from richieste where id = ?", Timestamp.class,
                 richiesta).toInstant();
     }
 
