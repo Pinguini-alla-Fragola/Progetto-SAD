@@ -43,12 +43,15 @@ final class DatiDellaCarta {
     private static final String LUNGHEZZA = "(?:\\(\\s?[34](?:\\s?[o/\\-]\\s?[34])?(?:\\s[\\p{L}\\s]{0,20})?\\)"
             + "|(?<!\\p{L})(?:a|di|da)\\s[34](?:\\s?[o/\\-]\\s?[34])?\\s(?:cifre|numeri|caratteri|digits))";
     private static final String CODICE = "(?<codice>\\d{3,4})(?!\\p{N})(?![/.,:\\-]\\p{N})";
+    /** Data completa valida: giorno, mese e anno con lo stesso separatore, come «12/10/2026» o «05-12-26». */
+    private static final String DATA_COMPLETA = "(?:0?[1-9]|[12]\\d|3[01])\\s?(?<separatoredata>[/\\-])\\s?"
+            + "(?:0?[1-9]|1[0-2])\\s?\\k<separatoredata>\\s?(?:(?:19|20)\\d{2}|\\d{2})(?!\\p{N})";
     /**
-     * Mese da 1 a 12 e anno di due o quattro cifre. Non è una scadenza se continua come una data completa: con lo
-     * stesso separatore e un anno di due o quattro cifre («12/10/2026»), o con un punto e altre cifre.
+     * Mese da 1 a 12 e anno di due o quattro cifre, se non è l'inizio di una data completa valida e non continua con
+     * un punto e altre cifre. «12/30/9876» non è una data: 30 non è un mese.
      */
-    private static final String SCADENZA = "(?<scadenza>(?<!\\p{N})(?:0?[1-9]|1[0-2])\\s?(?<separatore>[/\\-])\\s?"
-            + "(?:20)?\\d{2})(?!\\p{N})(?!\\s?\\k<separatore>\\s?\\d{2}(?:\\d{2})?(?!\\p{N}))(?!\\s?\\.\\s?\\p{N})";
+    private static final String SCADENZA = "(?<!\\p{N})(?!" + DATA_COMPLETA + ")"
+            + "(?<scadenza>(?:0?[1-9]|1[0-2])\\s?[/\\-]\\s?(?:20)?\\d{2})(?!\\p{N})(?!\\s?\\.\\s?\\p{N})";
 
     /** Nome del codice, lunghezza facoltativa e valore: prima e dopo la lunghezza vale lo stesso limite. */
     private static final String CODICE_CON_NOME = INIZIO_PAROLA + NOME_CODICE + FINE_NOME + TRA_NOME_E_VALORE
@@ -59,8 +62,8 @@ final class DatiDellaCarta {
             + "|" + INIZIO_PAROLA + NOME_SCADENZA + FINE_NOME + TRA_NOME_E_VALORE + SCADENZA, OPZIONI);
     /**
      * Scadenza, ed eventualmente codice, all'inizio del testo che segue il numero della carta. Qui tre o quattro cifre
-     * dopo la scadenza sono il codice, anche dopo un trattino o una barra, a meno che la scadenza continui come una
-     * data completa.
+     * dopo la scadenza sono il codice, anche dopo un trattino o una barra, a meno che la sequenza sia una data
+     * completa valida.
      */
     private static final Pattern DOPO_IL_NUMERO = Pattern.compile(
             "[\\s,;:\\-]{0,3}" + SCADENZA + "(?:[\\s,;:/\\-]{1,3}" + CODICE + ")?", OPZIONI);
