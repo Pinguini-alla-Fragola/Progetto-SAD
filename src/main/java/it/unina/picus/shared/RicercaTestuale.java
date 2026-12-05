@@ -13,10 +13,12 @@ import java.util.regex.Pattern;
  * in parole e ogni parola deve comparire in almeno un campo della riga, senza distinguere maiuscole e accenti. I
  * caratteri speciali di {@code like} scritti dall'utente restano letterali.
  *
- * <p>Campo e parola passano dalla stessa trasformazione: minuscolo, scomposizione Unicode (NFD) e rimozione dei segni
- * diacritici. Così un nome salvato con la lettera accentata unica ({@code ó}) e lo stesso nome salvato come lettera
- * seguita dall'accento combinante si trovano entrambi. Nel database la trasformazione è la funzione HQL
- * {@code senza_accenti}, registrata da {@link FunzioniRicercaTestuale}.
+ * <p>Campo e parola passano dalla stessa trasformazione: minuscolo, scomposizione Unicode (NFD), rimozione dei segni
+ * diacritici e sigma finale greca resa come sigma ordinaria. Così un nome salvato con la lettera accentata unica
+ * ({@code ó}) e lo stesso nome salvato come lettera seguita dall'accento combinante si trovano entrambi, e
+ * {@code ΝΙΚΟΣ} si trova cercando {@code ΝΙΚΟΣ} o {@code Νίκος}. Nel database la trasformazione è la funzione HQL
+ * {@code senza_accenti}, registrata da {@link FunzioniRicercaTestuale}, e si applica sia al campo sia al modello: il
+ * confronto non dipende da come Java e PostgreSQL portano in minuscolo le stesse lettere.
  */
 public final class RicercaTestuale {
 
@@ -31,6 +33,12 @@ public final class RicercaTestuale {
      * di PostgreSQL: i blocchi Unicode dei segni diacritici combinanti, estesi, supplementari, per simboli e dimezzati.
      */
     static final String SEGNI_DIACRITICI = "[\\u0300-\\u036f\\u1ab0-\\u1aff\\u1dc0-\\u1dff\\u20d0-\\u20ff\\ufe20-\\ufe2f]";
+
+    /** Sigma finale greca: Java la produce in minuscolo a fine parola, PostgreSQL non sempre. Vale come sigma. */
+    static final char SIGMA_FINALE = '\u03c2';
+
+    /** Sigma greca ordinaria, che sostituisce la finale su entrambi i lati del confronto. */
+    static final char SIGMA = '\u03c3';
 
     private static final Pattern SEGNI = Pattern.compile(SEGNI_DIACRITICI);
     private static final char ESCAPE = '!';
@@ -95,18 +103,19 @@ public final class RicercaTestuale {
     }
 
     /**
-     * Condizione HQL vera se il campo, in minuscolo e senza segni diacritici, contiene il modello del parametro.
+     * Condizione HQL vera se il campo contiene il modello del parametro. Campo e modello passano dalla stessa funzione
+     * {@code senza_accenti} del database; i caratteri di escape non cambiano.
      *
      * @param campo espressione HQL di tipo testo
      * @param parametro nome del parametro che riceve {@link #modello(String)}
      * @return condizione da inserire nella clausola {@code where}
      */
     public static String contiene(String campo, String parametro) {
-        return FUNZIONE + "(" + campo + ") like :" + parametro + " escape '" + ESCAPE + "'";
+        return FUNZIONE + "(" + campo + ") like " + FUNZIONE + "(:" + parametro + ") escape '" + ESCAPE + "'";
     }
 
     private static String normalizza(String testo) {
         String scomposto = Normalizer.normalize(testo.toLowerCase(Locale.ROOT), Normalizer.Form.NFD);
-        return SEGNI.matcher(scomposto).replaceAll("");
+        return SEGNI.matcher(scomposto).replaceAll("").replace(SIGMA_FINALE, SIGMA);
     }
 }
