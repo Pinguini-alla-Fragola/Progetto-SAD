@@ -109,7 +109,8 @@ I workflow che usano Java configurano Temurin 25 con l'action locale
 
 Per i push su `main` e le PR del repository verso `main`, Java CI invia anche
 l'analisi a SonarQube Cloud con la copertura JaCoCo e quella JavaScript, cioè
-il report lcov di `node --test` misurato nel job di build. L'analisi gira nel
+il report lcov di `node --test` misurato nel job di build. Se il report manca
+o non contiene sorgenti JavaScript, il job di build fallisce. L'analisi gira nel
 job **Analisi SonarQube Cloud**, l'unico con il permesso `id-token`, sulle
 classi e sui report della build, senza rieseguire i test. È l'unica analisi del
 progetto: l'analisi automatica di SonarQube Cloud deve restare disattivata,

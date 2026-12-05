@@ -117,6 +117,21 @@ jobs:
           --test-reporter=lcov --test-reporter-destination=target/lcov.info
           src/test/js/*.test.mjs
 
+      # Un errore del reporter non deve passare inosservato: senza il report Sonar tornerebbe a vedere solo JaCoCo.
+      - name: Verifica il report di copertura JavaScript
+        if: env.SONAR_ANALYSIS == 'true' && steps.maven.outcome == 'success'
+        shell: bash
+        run: |
+          sorgenti=0
+          if [[ -s target/lcov.info ]]; then
+            sorgenti="$(awk '/^SF:src\/main\/resources\/static\/js\// && !visti[$0]++ { n++ } END { print n + 0 }' target/lcov.info)"
+          fi
+          if (( sorgenti == 0 )); then
+            echo "::error::Manca target/lcov.info o non contiene sorgenti di static/js: Sonar non riceverebbe la copertura JavaScript."
+            exit 1
+          fi
+          echo "Report lcov con $sorgenti sorgenti JavaScript."
+
       # Il job sonar riceve solo i risultati della build: i test della PR non girano con id-token.
       - name: Conserva la build per l'analisi Sonar
         id: sonar-build
