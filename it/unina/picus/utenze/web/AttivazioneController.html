@@ -68,12 +68,11 @@ loadScripts(document, 'script');</script>
 </li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(java.util.Optional,it.unina.picus.utenze.web.LimitatoreRichieste)" tabindex="0">AttivazioneController(Optional, LimitatoreRichieste)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService,it.unina.picus.utenze.web.LimitatoreRichieste)" tabindex="0">AttivazioneController(AttivazioneUtenzaService, LimitatoreRichieste)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#mostraPaginaAttivazione(org.springframework.ui.Model)" tabindex="0">mostraPaginaAttivazione(Model)</a></li>
 <li><a href="#verificaLink(it.unina.picus.utenze.web.AttivazioneController.VerificaLink,jakarta.servlet.http.HttpServletRequest)" tabindex="0">verificaLink(AttivazioneController.VerificaLink, HttpServletRequest)</a></li>
 <li><a href="#confermaAttivazione(it.unina.picus.utenze.web.AttivazioneController.RichiestaAttivazione)" tabindex="0">confermaAttivazione(AttivazioneController.RichiestaAttivazione)</a></li>
 </ol>
@@ -91,14 +90,15 @@ loadScripts(document, 'script');</script>
 <section class="class-description" id="class-description">
 <hr>
 <div class="horizontal-scroll">
-<div class="type-signature"><span class="annotations">@Controller
+<div class="type-signature"><span class="annotations">@RestController
 </span><span class="modifiers">class </span><span class="element-name type-name-label">AttivazioneController</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
-<div class="block">Attivazione dell'account con il link ricevuto per email.
+<div class="block">API dell'attivazione dell'account con il link ricevuto per email: verifica del link e scelta della password.
 
 <p>Il link porta il token nel frammento (<code>/attiva#token=...</code>), che il browser non invia al server: il
-token non finisce nei log di accesso né nell'header Referer. La pagina lo legge e lo
-verifica con <code>POST /api/auth/attiva/verifica</code>; la richiesta <code>GET /attiva</code> non riceve mai il token.</p></div>
+token non finisce nei log di accesso né nell'header Referer. La pagina (<a href="AttivazioneViewController.html" title="class in it.unina.picus.utenze.web"><code>AttivazioneViewController</code></a>) lo
+legge e lo verifica con <code>POST /api/auth/attiva/verifica</code>; la richiesta <code>GET /attiva</code> non riceve mai
+il token. Gli errori seguono il formato comune delle API, anche per un corpo JSON illeggibile.</p></div>
 </div>
 </section>
 <section class="summary">
@@ -146,7 +146,7 @@ verifica con <code>POST /api/auth/attiva/verifica</code>; la richiesta <code>GET
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(java.util.Optional,it.unina.picus.utenze.web.LimitatoreRichieste)" class="member-name-link">AttivazioneController</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="../interno/applicazione/AttivazioneUtenzaService.html" title="class in it.unina.picus.utenze.interno.applicazione">AttivazioneUtenzaService</a>&gt;&nbsp;attivazioneService,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService,it.unina.picus.utenze.web.LimitatoreRichieste)" class="member-name-link">AttivazioneController</a><wbr>(<a href="../interno/applicazione/AttivazioneUtenzaService.html" title="class in it.unina.picus.utenze.interno.applicazione">AttivazioneUtenzaService</a>&nbsp;attivazioneService,
  <a href="LimitatoreRichieste.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste</a>&nbsp;limitatoreLink)</code></div>
 <div class="col-last even-row-color">&nbsp;</div>
 </div>
@@ -166,15 +166,10 @@ verifica con <code>POST /api/auth/attiva/verifica</code>; la richiesta <code>GET
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;?&gt;</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#confermaAttivazione(it.unina.picus.utenze.web.AttivazioneController.RichiestaAttivazione)" class="member-name-link">confermaAttivazione</a><wbr>(<a href="AttivazioneController.RichiestaAttivazione.html" title="class in it.unina.picus.utenze.web">AttivazioneController.RichiestaAttivazione</a>&nbsp;body)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#mostraPaginaAttivazione(org.springframework.ui.Model)" class="member-name-link">mostraPaginaAttivazione</a><wbr>(org.springframework.ui.Model&nbsp;modello)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">La pagina è la stessa per tutti: con un link valido è lo script a mostrare la scelta della password.</div>
-</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#verificaLink(it.unina.picus.utenze.web.AttivazioneController.VerificaLink,jakarta.servlet.http.HttpServletRequest)" class="member-name-link">verificaLink</a><wbr>(<a href="AttivazioneController.VerificaLink.html" title="class in it.unina.picus.utenze.web">AttivazioneController.VerificaLink</a>&nbsp;corpo,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;?&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#verificaLink(it.unina.picus.utenze.web.AttivazioneController.VerificaLink,jakarta.servlet.http.HttpServletRequest)" class="member-name-link">verificaLink</a><wbr>(<a href="AttivazioneController.VerificaLink.html" title="class in it.unina.picus.utenze.web">AttivazioneController.VerificaLink</a>&nbsp;corpo,
  jakarta.servlet.http.HttpServletRequest&nbsp;richiestaHttp)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Dice se il link di attivazione si può ancora usare, senza consumarlo.</div>
 </div>
 </div>
@@ -219,10 +214,10 @@ verifica con <code>POST /api/auth/attiva/verifica</code>; la richiesta <code>GET
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(java.util.Optional,it.unina.picus.utenze.web.LimitatoreRichieste)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService,it.unina.picus.utenze.web.LimitatoreRichieste)">
 <h3>AttivazioneController</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="element-name">AttivazioneController</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="../interno/applicazione/AttivazioneUtenzaService.html" title="class in it.unina.picus.utenze.interno.applicazione">AttivazioneUtenzaService</a>&gt;&nbsp;attivazioneService,
+<div class="member-signature"><span class="element-name">AttivazioneController</span><wbr><span class="parameters">(<a href="../interno/applicazione/AttivazioneUtenzaService.html" title="class in it.unina.picus.utenze.interno.applicazione">AttivazioneUtenzaService</a>&nbsp;attivazioneService,
  @Qualifier("limitatoreUsoLinkAttivazione")
  <a href="LimitatoreRichieste.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste</a>&nbsp;limitatoreLink)</span></div>
 </div>
@@ -237,22 +232,11 @@ verifica con <code>POST /api/auth/attiva/verifica</code>; la richiesta <code>GET
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="mostraPaginaAttivazione(org.springframework.ui.Model)">
-<h3>mostraPaginaAttivazione</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@GetMapping("/attiva")
-</span><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">mostraPaginaAttivazione</span><wbr><span class="parameters">(org.springframework.ui.Model&nbsp;modello)</span></div>
-<div class="block">La pagina è la stessa per tutti: con un link valido è lo script a mostrare la scelta della password.</div>
-</div>
-</section>
-</li>
-<li>
 <section class="detail" id="verificaLink(it.unina.picus.utenze.web.AttivazioneController.VerificaLink,jakarta.servlet.http.HttpServletRequest)">
 <h3>verificaLink</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@PostMapping("/api/auth/attiva/verifica")
-@ResponseBody
-</span><span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;&gt;</span>&nbsp;<span class="element-name">verificaLink</span><wbr><span class="parameters">(@RequestBody
+</span><span class="return-type">org.springframework.http.ResponseEntity&lt;?&gt;</span>&nbsp;<span class="element-name">verificaLink</span><wbr><span class="parameters">(@RequestBody
  <a href="AttivazioneController.VerificaLink.html" title="class in it.unina.picus.utenze.web">AttivazioneController.VerificaLink</a>&nbsp;corpo,
  jakarta.servlet.http.HttpServletRequest&nbsp;richiestaHttp)</span></div>
 <div class="block">Dice se il link di attivazione si può ancora usare, senza consumarlo. Un link scaduto, già usato o inventato
@@ -265,7 +249,6 @@ risponde allo stesso modo, <code>valido: false</code>. Le verifiche sono limitat
 <h3>confermaAttivazione</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@PostMapping("/api/auth/attiva/conferma")
-@ResponseBody
 </span><span class="return-type">org.springframework.http.ResponseEntity&lt;?&gt;</span>&nbsp;<span class="element-name">confermaAttivazione</span><wbr><span class="parameters">(@RequestBody
  <a href="AttivazioneController.RichiestaAttivazione.html" title="class in it.unina.picus.utenze.web">AttivazioneController.RichiestaAttivazione</a>&nbsp;body)</span></div>
 </div>

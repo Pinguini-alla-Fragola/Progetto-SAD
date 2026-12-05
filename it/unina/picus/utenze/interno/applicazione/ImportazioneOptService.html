@@ -57,8 +57,14 @@ loadScripts(document, 'script');</script>
 <div class="toc-header">Contents&nbsp;<input type="text" class="filter-input" disabled placeholder="Filter contents (type .)" aria-label="Filter table of contents" autocomplete="off" spellcheck="false"><input type="reset" class="reset-filter" disabled tabindex="-1" value="Reset"></div>
 <ol class="toc-list" tabindex="-1">
 <li><a href="#" tabindex="0">Description</a></li>
+<li><a href="#field-summary" tabindex="0">Field Summary</a></li>
 <li><a href="#constructor-summary" tabindex="0">Constructor Summary</a></li>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
+<li><a href="#field-detail" tabindex="0">Field Details</a>
+<ol class="toc-list">
+<li><a href="#ERRORE_IMPREVISTO" tabindex="0">ERRORE_IMPREVISTO</a></li>
+</ol>
+</li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
 <li><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.applicazione.ElaborazioneRigaOpt)" tabindex="0">ImportazioneOptService(ElaborazioneRigaOpt)</a></li>
@@ -66,7 +72,7 @@ loadScripts(document, 'script');</script>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#importa(java.io.InputStream)" tabindex="0">importa(InputStream)</a></li>
+<li><a href="#importa(it.unina.picus.utenze.api.IdentitaAutenticata,java.io.InputStream)" tabindex="0">importa(IdentitaAutenticata, InputStream)</a></li>
 </ol>
 </li>
 </ol>
@@ -83,7 +89,6 @@ loadScripts(document, 'script');</script>
 <hr>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="annotations">@Service
-@Profile("!skeleton")
 </span><span class="modifiers">public class </span><span class="element-name type-name-label">ImportazioneOptService</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
 <div class="block">Coordina l'importazione confermata dal Banco e raccoglie il report.</div>
@@ -91,6 +96,21 @@ loadScripts(document, 'script');</script>
 </section>
 <section class="summary">
 <ul class="summary-list">
+<!-- =========== FIELD SUMMARY =========== -->
+<li>
+<section class="field-summary" id="field-summary">
+<h2>Field Summary</h2>
+<div class="caption"><span>Fields</span></div>
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Field</div>
+<div class="table-header col-last">Description</div>
+<div class="col-first even-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color"><code><a href="#ERRORE_IMPREVISTO" class="member-name-link">ERRORE_IMPREVISTO</a></code></div>
+<div class="col-last even-row-color">&nbsp;</div>
+</div>
+</section>
+</li>
 <!-- ======== CONSTRUCTOR SUMMARY ======== -->
 <li>
 <section class="constructor-summary" id="constructor-summary">
@@ -116,7 +136,8 @@ loadScripts(document, 'script');</script>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="ReportImportazioneOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">ReportImportazioneOpt</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#importa(java.io.InputStream)" class="member-name-link">importa</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/InputStream.html" title="class or interface in java.io" class="external-link">InputStream</a>&nbsp;file)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#importa(it.unina.picus.utenze.api.IdentitaAutenticata,java.io.InputStream)" class="member-name-link">importa</a><wbr>(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/InputStream.html" title="class or interface in java.io" class="external-link">InputStream</a>&nbsp;file)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Verifica l'intero file prima di elaborare separatamente le righe valide.</div>
 </div>
@@ -132,6 +153,30 @@ loadScripts(document, 'script');</script>
 </section>
 <section class="details">
 <ul class="details-list">
+<!-- ============ FIELD DETAIL =========== -->
+<li>
+<section class="field-details" id="field-detail">
+<h2>Field Details</h2>
+<ul class="member-list">
+<li>
+<section class="detail" id="ERRORE_IMPREVISTO">
+<h3>ERRORE_IMPREVISTO</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">ERRORE_IMPREVISTO</span></div>
+<dl class="notes">
+<dt>See Also:</dt>
+<dd>
+<ul class="tag-list">
+<li><a href="../../../../../../constant-values.html#it.unina.picus.utenze.interno.applicazione.ImportazioneOptService.ERRORE_IMPREVISTO">Constant Field Values</a></li>
+</ul>
+</dd>
+</dl>
+</div>
+</section>
+</li>
+</ul>
+</section>
+</li>
 <!-- ========= CONSTRUCTOR DETAIL ======== -->
 <li>
 <section class="constructor-details" id="constructor-detail">
@@ -154,18 +199,23 @@ loadScripts(document, 'script');</script>
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="importa(java.io.InputStream)">
+<section class="detail" id="importa(it.unina.picus.utenze.api.IdentitaAutenticata,java.io.InputStream)">
 <h3>importa</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="ReportImportazioneOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">ReportImportazioneOpt</a></span>&nbsp;<span class="element-name">importa</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/InputStream.html" title="class or interface in java.io" class="external-link">InputStream</a>&nbsp;file)</span></div>
-<div class="block">Verifica l'intero file prima di elaborare separatamente le righe valide.</div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="ReportImportazioneOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">ReportImportazioneOpt</a></span>&nbsp;<span class="element-name">importa</span><wbr><span class="parameters">(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/InputStream.html" title="class or interface in java.io" class="external-link">InputStream</a>&nbsp;file)</span></div>
+<div class="block">Verifica l'intero file prima di elaborare separatamente le righe valide. Ogni riga ha la sua transazione:
+se una riga fallisce per un errore imprevisto, per esempio il database non raggiungibile, le righe precedenti
+restano registrate, l'importazione si ferma e il report lo dice riga per riga.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
+<dd><code>attore</code> - identità che conferma l'importazione, che deve essere il Banco</dd>
 <dd><code>file</code> - contenuto CSV da leggere e chiudere</dd>
 <dt>Returns:</dt>
-<dd>report degli esiti</dd>
+<dd>report degli esiti, con tutte le righe del file</dd>
 <dt>Throws:</dt>
 <dd><code><a href="CsvOptNonValidoException.html" title="class in it.unina.picus.utenze.interno.applicazione">CsvOptNonValidoException</a></code> - se il file non può essere elaborato</dd>
+<dd><code><a href="../../../shared/AccessoNegatoException.html" title="class in it.unina.picus.shared">AccessoNegatoException</a></code> - se l'attore non è il Banco</dd>
 </dl>
 </div>
 </section>

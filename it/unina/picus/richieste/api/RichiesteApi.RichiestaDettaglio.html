@@ -63,7 +63,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
 <li><a href="#%3Cinit%3E(it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario,java.lang.String,java.lang.String,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo)" tabindex="0">RichiestaDettaglio(RichiesteApi.RichiestaSintesi, UUID, RichiesteApi.TipoDestinatario, String, String, UUID, RichiesteApi.DettagliAccordo)</a></li>
-<li><a href="#%3Cinit%3E(it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario,java.lang.String,java.lang.String,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo,java.lang.String,it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta,java.lang.Integer)" tabindex="0">RichiestaDettaglio(RichiesteApi.RichiestaSintesi, UUID, RichiesteApi.TipoDestinatario, String, String, UUID, RichiesteApi.DettagliAccordo, String, RichiesteApi.StatoRichiesta, Integer)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario,java.lang.String,java.lang.String,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo,java.lang.String,it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta,java.lang.Integer,java.time.Instant)" tabindex="0">RichiestaDettaglio(RichiesteApi.RichiestaSintesi, UUID, RichiesteApi.TipoDestinatario, String, String, UUID, RichiesteApi.DettagliAccordo, String, RichiesteApi.StatoRichiesta, Integer, Instant)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -81,6 +81,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#motivoAnnullamento()" tabindex="0">motivoAnnullamento()</a></li>
 <li><a href="#statoPrimaAnnullamento()" tabindex="0">statoPrimaAnnullamento()</a></li>
 <li><a href="#personeNucleo()" tabindex="0">personeNucleo()</a></li>
+<li><a href="#esitoIl()" tabindex="0">esitoIl()</a></li>
 </ol>
 </li>
 </ol>
@@ -110,6 +111,8 @@ loadScripts(document, 'script');</script>
 <dd><code><span id="param-statoPrimaAnnullamento">statoPrimaAnnullamento</span></code> - stato da cui la pratica è stata annullata, oppure <code>null</code> se non è annullata
                               o se l'annullamento è precedente alla registrazione di questo dato</dd>
 <dd><code><span id="param-personeNucleo">personeNucleo</span></code> - conteggio riservato a BE-06, attualmente <code>null</code> nei dettagli restituiti dal servizio</dd>
+<dd><code><span id="param-esitoIl">esitoIl</span></code> - istante in cui la pratica è stata confermata, rifiutata o annullata, letto dallo storico
+               dei cambi di stato; <code>null</code> se la pratica è aperta o l'esito precede lo storico</dd>
 </dl>
 <dl class="notes">
 <dt>Enclosing class:</dt>
@@ -117,7 +120,7 @@ loadScripts(document, 'script');</script>
 </dl>
 <hr>
 <div class="horizontal-scroll">
-<div class="type-signature"><span class="modifiers">public static record </span><span class="element-name type-name-label">RichiesteApi.RichiestaDettaglio</span>(<a href="RichiesteApi.RichiestaSintesi.html" title="class in it.unina.picus.richieste.api">RichiesteApi.RichiestaSintesi</a>&nbsp;richiesta, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;titolareId, <a href="RichiesteApi.TipoDestinatario.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.TipoDestinatario</a>&nbsp;tipoDestinatario, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;comuneCodice, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;description, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;erogatoreAssegnatoId, <a href="RichiesteApi.DettagliAccordo.html" title="interface in it.unina.picus.richieste.api">RichiesteApi.DettagliAccordo</a>&nbsp;accordo, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;motivoAnnullamento, <a href="RichiesteApi.StatoRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.StatoRichiesta</a>&nbsp;statoPrimaAnnullamento, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;personeNucleo)
+<div class="type-signature"><span class="modifiers">public static record </span><span class="element-name type-name-label">RichiesteApi.RichiestaDettaglio</span>(<a href="RichiesteApi.RichiestaSintesi.html" title="class in it.unina.picus.richieste.api">RichiesteApi.RichiestaSintesi</a>&nbsp;richiesta, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;titolareId, <a href="RichiesteApi.TipoDestinatario.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.TipoDestinatario</a>&nbsp;tipoDestinatario, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;comuneCodice, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;description, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;erogatoreAssegnatoId, <a href="RichiesteApi.DettagliAccordo.html" title="interface in it.unina.picus.richieste.api">RichiesteApi.DettagliAccordo</a>&nbsp;accordo, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;motivoAnnullamento, <a href="RichiesteApi.StatoRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.StatoRichiesta</a>&nbsp;statoPrimaAnnullamento, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;personeNucleo, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;esitoIl)
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html" title="class or interface in java.lang" class="external-link">Record</a></span></div>
 <div class="block">Dati della pratica visibili al Banco, alla OPT titolare o all'erogatore assegnato.</div>
 </div>
@@ -142,7 +145,7 @@ loadScripts(document, 'script');</script>
 <div class="col-last even-row-color">
 <div class="block">Dettaglio di una pratica senza annullamento né conteggio del nucleo.</div>
 </div>
-<div class="col-constructor-name odd-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario,java.lang.String,java.lang.String,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo,java.lang.String,it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta,java.lang.Integer)" class="member-name-link">RichiestaDettaglio</a><wbr>(<a href="RichiesteApi.RichiestaSintesi.html" title="class in it.unina.picus.richieste.api">RichiesteApi.RichiestaSintesi</a>&nbsp;richiesta,
+<div class="col-constructor-name odd-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario,java.lang.String,java.lang.String,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo,java.lang.String,it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta,java.lang.Integer,java.time.Instant)" class="member-name-link">RichiestaDettaglio</a><wbr>(<a href="RichiesteApi.RichiestaSintesi.html" title="class in it.unina.picus.richieste.api">RichiesteApi.RichiestaSintesi</a>&nbsp;richiesta,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;titolareId,
  <a href="RichiesteApi.TipoDestinatario.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.TipoDestinatario</a>&nbsp;tipoDestinatario,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;comuneCodice,
@@ -151,7 +154,8 @@ loadScripts(document, 'script');</script>
  <a href="RichiesteApi.DettagliAccordo.html" title="interface in it.unina.picus.richieste.api">RichiesteApi.DettagliAccordo</a>&nbsp;accordo,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;motivoAnnullamento,
  <a href="RichiesteApi.StatoRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.StatoRichiesta</a>&nbsp;statoPrimaAnnullamento,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;personeNucleo)</code></div>
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;personeNucleo,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;esitoIl)</code></div>
 <div class="col-last odd-row-color">
 <div class="block">Creates an instance of a <code>RichiestaDettaglio</code> record class.</div>
 </div>
@@ -194,44 +198,49 @@ loadScripts(document, 'script');</script>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-erogatoreAssegnatoId"><code>erogatoreAssegnatoId</code></a> record component.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final int</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#hashCode()" class="member-name-link">hashCode</a>()</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#esitoIl()" class="member-name-link">esitoIl</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns the value of the <a href="#param-esitoIl"><code>esitoIl</code></a> record component.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final int</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#hashCode()" class="member-name-link">hashCode</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns a hash code value for this object.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#motivoAnnullamento()" class="member-name-link">motivoAnnullamento</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#motivoAnnullamento()" class="member-name-link">motivoAnnullamento</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-motivoAnnullamento"><code>motivoAnnullamento</code></a> record component.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#personeNucleo()" class="member-name-link">personeNucleo</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#personeNucleo()" class="member-name-link">personeNucleo</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-personeNucleo"><code>personeNucleo</code></a> record component.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="RichiesteApi.RichiestaSintesi.html" title="class in it.unina.picus.richieste.api">RichiesteApi.RichiestaSintesi</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#richiesta()" class="member-name-link">richiesta</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="RichiesteApi.RichiestaSintesi.html" title="class in it.unina.picus.richieste.api">RichiesteApi.RichiestaSintesi</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#richiesta()" class="member-name-link">richiesta</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-richiesta"><code>richiesta</code></a> record component.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="RichiesteApi.StatoRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.StatoRichiesta</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#statoPrimaAnnullamento()" class="member-name-link">statoPrimaAnnullamento</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="RichiesteApi.StatoRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.StatoRichiesta</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#statoPrimaAnnullamento()" class="member-name-link">statoPrimaAnnullamento</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-statoPrimaAnnullamento"><code>statoPrimaAnnullamento</code></a> record component.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="RichiesteApi.TipoDestinatario.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.TipoDestinatario</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#tipoDestinatario()" class="member-name-link">tipoDestinatario</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="RichiesteApi.TipoDestinatario.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.TipoDestinatario</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#tipoDestinatario()" class="member-name-link">tipoDestinatario</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-tipoDestinatario"><code>tipoDestinatario</code></a> record component.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#titolareId()" class="member-name-link">titolareId</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#titolareId()" class="member-name-link">titolareId</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-titolareId"><code>titolareId</code></a> record component.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#toString()" class="member-name-link">toString</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#toString()" class="member-name-link">toString</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns a string representation of this record class.</div>
 </div>
 </div>
@@ -277,7 +286,7 @@ loadScripts(document, 'script');</script>
 </section>
 </li>
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario,java.lang.String,java.lang.String,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo,java.lang.String,it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta,java.lang.Integer)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario,java.lang.String,java.lang.String,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo,java.lang.String,it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta,java.lang.Integer,java.time.Instant)">
 <h3>RichiestaDettaglio</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">RichiestaDettaglio</span><wbr><span class="parameters">(<a href="RichiesteApi.RichiestaSintesi.html" title="class in it.unina.picus.richieste.api">RichiesteApi.RichiestaSintesi</a>&nbsp;richiesta,
@@ -289,7 +298,8 @@ loadScripts(document, 'script');</script>
  <a href="RichiesteApi.DettagliAccordo.html" title="interface in it.unina.picus.richieste.api">RichiesteApi.DettagliAccordo</a>&nbsp;accordo,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;motivoAnnullamento,
  <a href="RichiesteApi.StatoRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.StatoRichiesta</a>&nbsp;statoPrimaAnnullamento,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;personeNucleo)</span></div>
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;personeNucleo,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;esitoIl)</span></div>
 <div class="block">Creates an instance of a <code>RichiestaDettaglio</code> record class.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
@@ -303,6 +313,7 @@ loadScripts(document, 'script');</script>
 <dd><code>motivoAnnullamento</code> - the value for the <a href="#param-motivoAnnullamento"><code>motivoAnnullamento</code></a> record component</dd>
 <dd><code>statoPrimaAnnullamento</code> - the value for the <a href="#param-statoPrimaAnnullamento"><code>statoPrimaAnnullamento</code></a> record component</dd>
 <dd><code>personeNucleo</code> - the value for the <a href="#param-personeNucleo"><code>personeNucleo</code></a> record component</dd>
+<dd><code>esitoIl</code> - the value for the <a href="#param-esitoIl"><code>esitoIl</code></a> record component</dd>
 </dl>
 </div>
 </section>
@@ -488,6 +499,19 @@ loadScripts(document, 'script');</script>
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>the value of the <a href="#param-personeNucleo"><code>personeNucleo</code></a> record component</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="esitoIl()">
+<h3>esitoIl</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a></span>&nbsp;<span class="element-name">esitoIl</span>()</div>
+<div class="block">Returns the value of the <a href="#param-esitoIl"><code>esitoIl</code></a> record component.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>the value of the <a href="#param-esitoIl"><code>esitoIl</code></a> record component</dd>
 </dl>
 </div>
 </section>

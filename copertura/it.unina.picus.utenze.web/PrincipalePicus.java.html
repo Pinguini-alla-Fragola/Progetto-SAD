@@ -2,19 +2,42 @@
 
 import java.io.Serializable;
 import java.security.Principal;
+import java.util.List;
 import java.util.UUID;
 
-import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.RuoloUtente;
 
 /**
  * Identità conservata nella sessione HTTP: ID, ruolo e versione delle credenziali all'accesso, nessun dato
  * personale né credenziale. Un cambio di password incrementa la versione e chiude le sessioni precedenti.
  */
-<span class="fc" id="L13">record PrincipalePicus(UUID accountId, RuoloUtente ruolo, long versioneCredenziali) implements Principal, Serializable {</span>
+<span class="fc" id="L18">record PrincipalePicus(UUID accountId, RuoloUtente ruolo, long versioneCredenziali) implements Principal, Serializable {</span>
 
     @Override
     public String getName() {
-<span class="fc" id="L17">        return accountId.toString();</span>
+<span class="fc" id="L22">        return accountId.toString();</span>
+    }
+
+    /**
+     * Autenticazione di Spring Security con questa identità e l'autorità del suo ruolo, all'accesso e a ogni
+     * verifica della sessione.
+     *
+     * @param identita identità verificata
+     * @param versioneCredenziali versione delle credenziali registrata all'accesso
+     * @param dettagli dettagli della richiesta da conservare
+     * @return autenticazione completa
+     */
+    static UsernamePasswordAuthenticationToken autenticazione(
+            IdentitaAutenticata identita, long versioneCredenziali, Object dettagli) {
+<span class="fc" id="L36">        var autenticazione = UsernamePasswordAuthenticationToken.authenticated(</span>
+<span class="fc" id="L37">                new PrincipalePicus(identita.accountId(), identita.ruolo(), versioneCredenziali), null,</span>
+<span class="fc" id="L38">                List.of(new SimpleGrantedAuthority(&quot;ROLE_&quot; + identita.ruolo().name())));</span>
+<span class="fc" id="L39">        autenticazione.setDetails(dettagli);</span>
+<span class="fc" id="L40">        return autenticazione;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

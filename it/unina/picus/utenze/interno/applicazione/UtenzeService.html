@@ -58,41 +58,22 @@ loadScripts(document, 'script');</script>
 <ol class="toc-list" tabindex="-1">
 <li><a href="#" tabindex="0">Description</a></li>
 <li><a href="#nested-class-summary" tabindex="0">Nested Class Summary</a></li>
-<li><a href="#field-summary" tabindex="0">Field Summary</a></li>
 <li><a href="#constructor-summary" tabindex="0">Constructor Summary</a></li>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
-<li><a href="#field-detail" tabindex="0">Field Details</a>
-<ol class="toc-list">
-<li><a href="#LUNGHEZZA_MAX_PASSWORD_BYTE" tabindex="0">LUNGHEZZA_MAX_PASSWORD_BYTE</a></li>
-</ol>
-</li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOperatoreRepository,it.unina.picus.utenze.interno.persistenza.TokenAttivazioneRepository,it.unina.picus.utenze.interno.persistenza.TokenRecuperoPasswordRepository,org.springframework.security.crypto.password.PasswordEncoder,jakarta.persistence.EntityManager,org.springframework.context.ApplicationEventPublisher)" tabindex="0">UtenzeService(AccountRepository, ProfiloOptRepository, ProfiloOperatoreRepository, TokenAttivazioneRepository, TokenRecuperoPasswordRepository, PasswordEncoder, EntityManager, ApplicationEventPublisher)</a></li>
-<li><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOperatoreRepository,it.unina.picus.utenze.interno.persistenza.TokenAttivazioneRepository,it.unina.picus.utenze.interno.persistenza.TokenRecuperoPasswordRepository,org.springframework.security.crypto.password.PasswordEncoder,jakarta.persistence.EntityManager,org.springframework.context.ApplicationEventPublisher,java.time.Clock)" tabindex="0">UtenzeService(AccountRepository, ProfiloOptRepository, ProfiloOperatoreRepository, TokenAttivazioneRepository, TokenRecuperoPasswordRepository, PasswordEncoder, EntityManager, ApplicationEventPublisher, Clock)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOperatoreRepository,jakarta.persistence.EntityManager)" tabindex="0">UtenzeService(AccountRepository, ProfiloOptRepository, ProfiloOperatoreRepository, EntityManager)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#revocaUtenzaOpt(java.util.UUID)" tabindex="0">revocaUtenzaOpt(UUID)</a></li>
-<li><a href="#revocaUtenzaOperatore(java.util.UUID)" tabindex="0">revocaUtenzaOperatore(UUID)</a></li>
 <li><a href="#nomiVisualizzati(java.util.Set)" tabindex="0">nomiVisualizzati(Set)</a></li>
-<li><a href="#elencoAccountPerRuolo(it.unina.picus.utenze.api.UtenzeApi.RuoloUtente)" tabindex="0">elencoAccountPerRuolo(UtenzeApi.RuoloUtente)</a></li>
-<li><a href="#verificaCredenziali(java.lang.String,java.lang.String)" tabindex="0">verificaCredenziali(String, String)</a></li>
-<li><a href="#verificaAccesso(java.lang.String,java.lang.String)" tabindex="0">verificaAccesso(String, String)</a></li>
-<li><a href="#verificaAccountSessione(java.util.UUID)" tabindex="0">verificaAccountSessione(UUID)</a></li>
-<li><a href="#verificaAccountSessione(java.util.UUID,long)" tabindex="0">verificaAccountSessione(UUID, long)</a></li>
 <li><a href="#cercaAccount(java.util.UUID)" tabindex="0">cercaAccount(UUID)</a></li>
-<li><a href="#consultaPropriaOpt(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" tabindex="0">consultaPropriaOpt(UtenzeApi.IdentitaAutenticata)</a></li>
-<li><a href="#elencoAccountAttivi(it.unina.picus.utenze.api.UtenzeApi.RuoloUtente)" tabindex="0">elencoAccountAttivi(UtenzeApi.RuoloUtente)</a></li>
-<li><a href="#cercaProfiloErogatoreAttivo(java.util.UUID)" tabindex="0">cercaProfiloErogatoreAttivo(UUID)</a></li>
-<li><a href="#elencoOperatoriAttiviPerMisura(long)" tabindex="0">elencoOperatoriAttiviPerMisura(long)</a></li>
+<li><a href="#elencoAccountAttivi(it.unina.picus.utenze.api.RuoloUtente)" tabindex="0">elencoAccountAttivi(RuoloUtente)</a></li>
 <li><a href="#elencoOperatoriAttiviPerMisura(long,java.util.Set,boolean)" tabindex="0">elencoOperatoriAttiviPerMisura(long, Set, boolean)</a></li>
 <li><a href="#elencoOptAttiveNeiComuni(java.util.Set,java.util.Set)" tabindex="0">elencoOptAttiveNeiComuni(Set, Set)</a></li>
-<li><a href="#elencoOptAttive(java.util.Set)" tabindex="0">elencoOptAttive(Set)</a></li>
 <li><a href="#bloccaProfiloPerMisura(java.util.UUID,long)" tabindex="0">bloccaProfiloPerMisura(UUID, long)</a></li>
 <li><a href="#bloccaAccountAttivo(java.util.UUID)" tabindex="0">bloccaAccountAttivo(UUID)</a></li>
-<li><a href="#normalizzaEmail(java.lang.String)" tabindex="0">normalizzaEmail(String)</a></li>
 </ol>
 </li>
 </ol>
@@ -113,11 +94,12 @@ loadScripts(document, 'script');</script>
 <hr>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="annotations">@Service
-@Profile("!skeleton")
-@Transactional
+@Transactional(readOnly=true)
 </span><span class="modifiers">class </span><span class="element-name type-name-label">UtenzeService</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>
 implements <a href="../../api/UtenzeApi.html" title="interface in it.unina.picus.utenze.api">UtenzeApi</a>, <a href="../../api/NomiAccountApi.html" title="interface in it.unina.picus.utenze.api">NomiAccountApi</a></span></div>
+<div class="block">Consultazione degli account e dei profili per gli altri moduli. Accesso e amministrazione degli account hanno
+servizi propri (<a href="ServizioAutenticazioneUtenze.html" title="class in it.unina.picus.utenze.interno.applicazione"><code>ServizioAutenticazioneUtenze</code></a>, <a href="ServizioAmministrazioneUtenze.html" title="class in it.unina.picus.utenze.interno.applicazione"><code>ServizioAmministrazioneUtenze</code></a>).</div>
 </div>
 </section>
 <section class="summary">
@@ -128,22 +110,7 @@ implements <a href="../../api/UtenzeApi.html" title="interface in it.unina.picus
 <h2>Nested Class Summary</h2>
 <div class="inherited-list">
 <h3 id="nested-classes-inherited-from-class-it.unina.picus.utenze.api.UtenzeApi">Nested classes/interfaces inherited from interface&nbsp;<a href="../../api/UtenzeApi.html#nested-class-summary" title="interface in it.unina.picus.utenze.api">UtenzeApi</a></h3>
-<code><a href="../../api/UtenzeApi.AccessoVerificato.html" title="class in it.unina.picus.utenze.api">UtenzeApi.AccessoVerificato</a>, <a href="../../api/UtenzeApi.AccountAmministrativo.html" title="class in it.unina.picus.utenze.api">UtenzeApi.AccountAmministrativo</a>, <a href="../../api/UtenzeApi.AccountSintetico.html" title="class in it.unina.picus.utenze.api">UtenzeApi.AccountSintetico</a>, <a href="../../api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>, <a href="../../api/UtenzeApi.ProfiloErogatore.html" title="class in it.unina.picus.utenze.api">UtenzeApi.ProfiloErogatore</a>, <a href="../../api/UtenzeApi.ProfiloOrganizzazione.html" title="class in it.unina.picus.utenze.api">UtenzeApi.ProfiloOrganizzazione</a>, <a href="../../api/UtenzeApi.RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">UtenzeApi.RuoloUtente</a>, <a href="../../api/UtenzeApi.StatoUtenza.html" title="enum class in it.unina.picus.utenze.api">UtenzeApi.StatoUtenza</a>, <a href="../../api/UtenzeApi.TipoErogatore.html" title="enum class in it.unina.picus.utenze.api">UtenzeApi.TipoErogatore</a></code></div>
-</section>
-</li>
-<!-- =========== FIELD SUMMARY =========== -->
-<li>
-<section class="field-summary" id="field-summary">
-<h2>Field Summary</h2>
-<div class="caption"><span>Fields</span></div>
-<div class="summary-table three-column-summary">
-<div class="table-header col-first">Modifier and Type</div>
-<div class="table-header col-second">Field</div>
-<div class="table-header col-last">Description</div>
-<div class="col-first even-row-color"><code>(package private) static final int</code></div>
-<div class="col-second even-row-color"><code><a href="#LUNGHEZZA_MAX_PASSWORD_BYTE" class="member-name-link">LUNGHEZZA_MAX_PASSWORD_BYTE</a></code></div>
-<div class="col-last even-row-color">&nbsp;</div>
-</div>
+<code><a href="../../api/UtenzeApi.AccountSintetico.html" title="class in it.unina.picus.utenze.api">UtenzeApi.AccountSintetico</a>, <a href="../../api/UtenzeApi.ProfiloErogatore.html" title="class in it.unina.picus.utenze.api">UtenzeApi.ProfiloErogatore</a>, <a href="../../api/UtenzeApi.StatoUtenza.html" title="enum class in it.unina.picus.utenze.api">UtenzeApi.StatoUtenza</a>, <a href="../../api/UtenzeApi.TipoErogatore.html" title="enum class in it.unina.picus.utenze.api">UtenzeApi.TipoErogatore</a></code></div>
 </section>
 </li>
 <!-- ======== CONSTRUCTOR SUMMARY ======== -->
@@ -154,25 +121,11 @@ implements <a href="../../api/UtenzeApi.html" title="interface in it.unina.picus
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOperatoreRepository,it.unina.picus.utenze.interno.persistenza.TokenAttivazioneRepository,it.unina.picus.utenze.interno.persistenza.TokenRecuperoPasswordRepository,org.springframework.security.crypto.password.PasswordEncoder,jakarta.persistence.EntityManager,org.springframework.context.ApplicationEventPublisher)" class="member-name-link">UtenzeService</a><wbr>(<a href="../persistenza/AccountRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository</a>&nbsp;accounts,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOperatoreRepository,jakarta.persistence.EntityManager)" class="member-name-link">UtenzeService</a><wbr>(<a href="../persistenza/AccountRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository</a>&nbsp;accounts,
  <a href="../persistenza/ProfiloOptRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">ProfiloOptRepository</a>&nbsp;profiliOpt,
  <a href="../persistenza/ProfiloOperatoreRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">ProfiloOperatoreRepository</a>&nbsp;profiliOperatore,
- <a href="../persistenza/TokenAttivazioneRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">TokenAttivazioneRepository</a>&nbsp;tokensAttivazione,
- <a href="../persistenza/TokenRecuperoPasswordRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">TokenRecuperoPasswordRepository</a>&nbsp;tokensRecupero,
- org.springframework.security.crypto.password.PasswordEncoder&nbsp;encoder,
- jakarta.persistence.EntityManager&nbsp;em,
- org.springframework.context.ApplicationEventPublisher&nbsp;eventi)</code></div>
+ jakarta.persistence.EntityManager&nbsp;em)</code></div>
 <div class="col-last even-row-color">&nbsp;</div>
-<div class="col-constructor-name odd-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOperatoreRepository,it.unina.picus.utenze.interno.persistenza.TokenAttivazioneRepository,it.unina.picus.utenze.interno.persistenza.TokenRecuperoPasswordRepository,org.springframework.security.crypto.password.PasswordEncoder,jakarta.persistence.EntityManager,org.springframework.context.ApplicationEventPublisher,java.time.Clock)" class="member-name-link">UtenzeService</a><wbr>(<a href="../persistenza/AccountRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository</a>&nbsp;accounts,
- <a href="../persistenza/ProfiloOptRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">ProfiloOptRepository</a>&nbsp;profiliOpt,
- <a href="../persistenza/ProfiloOperatoreRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">ProfiloOperatoreRepository</a>&nbsp;profiliOperatore,
- <a href="../persistenza/TokenAttivazioneRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">TokenAttivazioneRepository</a>&nbsp;tokensAttivazione,
- <a href="../persistenza/TokenRecuperoPasswordRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">TokenRecuperoPasswordRepository</a>&nbsp;tokensRecupero,
- org.springframework.security.crypto.password.PasswordEncoder&nbsp;encoder,
- jakarta.persistence.EntityManager&nbsp;em,
- org.springframework.context.ApplicationEventPublisher&nbsp;eventi,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock)</code></div>
-<div class="col-last odd-row-color">&nbsp;</div>
 </div>
 </section>
 </li>
@@ -181,7 +134,7 @@ implements <a href="../../api/UtenzeApi.html" title="interface in it.unina.picus
 <section class="method-summary" id="method-summary">
 <h2>Method Summary</h2>
 <div id="method-summary-table">
-<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="method-summary-table-tab0" role="tab" aria-selected="true" aria-controls="method-summary-table.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table', 3)" class="active-table-tab">All Methods</button><button id="method-summary-table-tab1" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab1', 3)" class="table-tab">Static Methods</button><button id="method-summary-table-tab2" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab2', 3)" class="table-tab">Instance Methods</button><button id="method-summary-table-tab4" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab4', 3)" class="table-tab">Concrete Methods</button></div>
+<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="method-summary-table-tab0" role="tab" aria-selected="true" aria-controls="method-summary-table.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table', 3)" class="active-table-tab">All Methods</button><button id="method-summary-table-tab2" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab2', 3)" class="table-tab">Instance Methods</button><button id="method-summary-table-tab4" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab4', 3)" class="table-tab">Concrete Methods</button></div>
 <div id="method-summary-table.tabpanel" role="tabpanel" aria-labelledby="method-summary-table-tab0">
 <div class="summary-table three-column-summary">
 <div class="table-header col-first">Modifier and Type</div>
@@ -203,30 +156,10 @@ implements <a href="../../api/UtenzeApi.html" title="interface in it.unina.picus
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Cerca i dati minimi di un account anche per visualizzare un riferimento storico.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="../../api/UtenzeApi.ProfiloErogatore.html" title="class in it.unina.picus.utenze.api">UtenzeApi.ProfiloErogatore</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#cercaProfiloErogatoreAttivo(java.util.UUID)" class="member-name-link">cercaProfiloErogatoreAttivo</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Cerca il profilo di un soggetto abilitato a erogare, per esempio di una OPT con un'offerta.</div>
-</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="../../api/UtenzeApi.ProfiloOrganizzazione.html" title="class in it.unina.picus.utenze.api">UtenzeApi.ProfiloOrganizzazione</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#consultaPropriaOpt(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" class="member-name-link">consultaPropriaOpt</a><wbr>(<a href="../../api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;identita)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Legge l'anagrafica dell'OPT attiva associata all'identità autenticata.</div>
-</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../../api/UtenzeApi.AccountSintetico.html" title="class in it.unina.picus.utenze.api">UtenzeApi.AccountSintetico</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elencoAccountAttivi(it.unina.picus.utenze.api.UtenzeApi.RuoloUtente)" class="member-name-link">elencoAccountAttivi</a><wbr>(<a href="../../api/UtenzeApi.RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">UtenzeApi.RuoloUtente</a>&nbsp;ruolo)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elencoAccountAttivi(it.unina.picus.utenze.api.RuoloUtente)" class="member-name-link">elencoAccountAttivi</a><wbr>(<a href="../../api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&nbsp;ruolo)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Elenca gli account attivi di un ruolo per risolvere una selezione di destinatari.</div>
-</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../../api/UtenzeApi.AccountAmministrativo.html" title="class in it.unina.picus.utenze.api">UtenzeApi.AccountAmministrativo</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elencoAccountPerRuolo(it.unina.picus.utenze.api.UtenzeApi.RuoloUtente)" class="member-name-link">elencoAccountPerRuolo</a><wbr>(<a href="../../api/UtenzeApi.RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">UtenzeApi.RuoloUtente</a>&nbsp;ruolo)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Elenca gli account di un ruolo per la gestione amministrativa del Banco, in qualsiasi stato.</div>
-</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../../api/UtenzeApi.ProfiloErogatore.html" title="class in it.unina.picus.utenze.api">UtenzeApi.ProfiloErogatore</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elencoOperatoriAttiviPerMisura(long)" class="member-name-link">elencoOperatoriAttiviPerMisura</a><wbr>(long&nbsp;misuraId)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Elenca gli operatori attivi del Banco il cui profilo comprende la misura indicata.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../../api/UtenzeApi.ProfiloErogatore.html" title="class in it.unina.picus.utenze.api">UtenzeApi.ProfiloErogatore</a>&gt;</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elencoOperatoriAttiviPerMisura(long,java.util.Set,boolean)" class="member-name-link">elencoOperatoriAttiviPerMisura</a><wbr>(long&nbsp;misuraId,
@@ -237,56 +170,15 @@ implements <a href="../../api/UtenzeApi.html" title="interface in it.unina.picus
 più i centri PICUS quando richiesto.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../../api/UtenzeApi.ProfiloErogatore.html" title="class in it.unina.picus.utenze.api">UtenzeApi.ProfiloErogatore</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elencoOptAttive(java.util.Set)" class="member-name-link">elencoOptAttive</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;ids)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Legge in blocco i profili delle OPT attive appartenenti alla selezione.</div>
-</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../../api/UtenzeApi.ProfiloErogatore.html" title="class in it.unina.picus.utenze.api">UtenzeApi.ProfiloErogatore</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elencoOptAttiveNeiComuni(java.util.Set,java.util.Set)" class="member-name-link">elencoOptAttiveNeiComuni</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;ids,
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elencoOptAttiveNeiComuni(java.util.Set,java.util.Set)" class="member-name-link">elencoOptAttiveNeiComuni</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;ids,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;comuni)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Legge in blocco i profili delle OPT attive della selezione con sede in uno dei comuni indicati.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#nomiVisualizzati(java.util.Set)" class="member-name-link">nomiVisualizzati</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;accountIds)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#nomiVisualizzati(java.util.Set)" class="member-name-link">nomiVisualizzati</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;accountIds)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Legge in blocco il nome visualizzato degli account indicati, anche se revocati.</div>
-</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#normalizzaEmail(java.lang.String)" class="member-name-link">normalizzaEmail</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;email)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#revocaUtenzaOperatore(java.util.UUID)" class="member-name-link">revocaUtenzaOperatore</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;operatoreAccountId)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Revoca l'accesso di un operatore attivo o in attesa di attivazione e invalida gli inviti pendenti.</div>
-</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#revocaUtenzaOpt(java.util.UUID)" class="member-name-link">revocaUtenzaOpt</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;optAccountId)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Revoca l'accesso di una OPT attiva o in attesa di attivazione e invalida gli inviti pendenti.</div>
-</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="../../api/UtenzeApi.AccessoVerificato.html" title="class in it.unina.picus.utenze.api">UtenzeApi.AccessoVerificato</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#verificaAccesso(java.lang.String,java.lang.String)" class="member-name-link">verificaAccesso</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;email,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;password)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Verifica le credenziali e restituisce anche la versione delle credenziali con cui si apre la sessione.</div>
-</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="../../api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#verificaAccountSessione(java.util.UUID)" class="member-name-link">verificaAccountSessione</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Conferma l'identità associata a una sessione valida, verificando lo stato corrente dell'account.</div>
-</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="../../api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#verificaAccountSessione(java.util.UUID,long)" class="member-name-link">verificaAccountSessione</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId,
- long&nbsp;versioneCredenziali)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Conferma una sessione solo se l'account è attivo e la password non è cambiata dopo l'accesso.</div>
-</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="../../api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#verificaCredenziali(java.lang.String,java.lang.String)" class="member-name-link">verificaCredenziali</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;email,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;password)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Verifica le credenziali per l'apertura di una sessione di un account attivo.</div>
 </div>
 </div>
 </div>
@@ -300,64 +192,19 @@ più i centri PICUS quando richiesto.</div>
 </section>
 <section class="details">
 <ul class="details-list">
-<!-- ============ FIELD DETAIL =========== -->
-<li>
-<section class="field-details" id="field-detail">
-<h2>Field Details</h2>
-<ul class="member-list">
-<li>
-<section class="detail" id="LUNGHEZZA_MAX_PASSWORD_BYTE">
-<h3>LUNGHEZZA_MAX_PASSWORD_BYTE</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type">int</span>&nbsp;<span class="element-name">LUNGHEZZA_MAX_PASSWORD_BYTE</span></div>
-<dl class="notes">
-<dt>See Also:</dt>
-<dd>
-<ul class="tag-list">
-<li><a href="../../../../../../constant-values.html#it.unina.picus.utenze.interno.applicazione.UtenzeService.LUNGHEZZA_MAX_PASSWORD_BYTE">Constant Field Values</a></li>
-</ul>
-</dd>
-</dl>
-</div>
-</section>
-</li>
-</ul>
-</section>
-</li>
 <!-- ========= CONSTRUCTOR DETAIL ======== -->
 <li>
 <section class="constructor-details" id="constructor-detail">
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOperatoreRepository,it.unina.picus.utenze.interno.persistenza.TokenAttivazioneRepository,it.unina.picus.utenze.interno.persistenza.TokenRecuperoPasswordRepository,org.springframework.security.crypto.password.PasswordEncoder,jakarta.persistence.EntityManager,org.springframework.context.ApplicationEventPublisher)">
-<h3>UtenzeService</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@Autowired
-</span><span class="element-name">UtenzeService</span><wbr><span class="parameters">(<a href="../persistenza/AccountRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository</a>&nbsp;accounts,
- <a href="../persistenza/ProfiloOptRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">ProfiloOptRepository</a>&nbsp;profiliOpt,
- <a href="../persistenza/ProfiloOperatoreRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">ProfiloOperatoreRepository</a>&nbsp;profiliOperatore,
- <a href="../persistenza/TokenAttivazioneRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">TokenAttivazioneRepository</a>&nbsp;tokensAttivazione,
- <a href="../persistenza/TokenRecuperoPasswordRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">TokenRecuperoPasswordRepository</a>&nbsp;tokensRecupero,
- org.springframework.security.crypto.password.PasswordEncoder&nbsp;encoder,
- jakarta.persistence.EntityManager&nbsp;em,
- org.springframework.context.ApplicationEventPublisher&nbsp;eventi)</span></div>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOperatoreRepository,it.unina.picus.utenze.interno.persistenza.TokenAttivazioneRepository,it.unina.picus.utenze.interno.persistenza.TokenRecuperoPasswordRepository,org.springframework.security.crypto.password.PasswordEncoder,jakarta.persistence.EntityManager,org.springframework.context.ApplicationEventPublisher,java.time.Clock)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOperatoreRepository,jakarta.persistence.EntityManager)">
 <h3>UtenzeService</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="element-name">UtenzeService</span><wbr><span class="parameters">(<a href="../persistenza/AccountRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository</a>&nbsp;accounts,
  <a href="../persistenza/ProfiloOptRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">ProfiloOptRepository</a>&nbsp;profiliOpt,
  <a href="../persistenza/ProfiloOperatoreRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">ProfiloOperatoreRepository</a>&nbsp;profiliOperatore,
- <a href="../persistenza/TokenAttivazioneRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">TokenAttivazioneRepository</a>&nbsp;tokensAttivazione,
- <a href="../persistenza/TokenRecuperoPasswordRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">TokenRecuperoPasswordRepository</a>&nbsp;tokensRecupero,
- org.springframework.security.crypto.password.PasswordEncoder&nbsp;encoder,
- jakarta.persistence.EntityManager&nbsp;em,
- org.springframework.context.ApplicationEventPublisher&nbsp;eventi,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock)</span></div>
+ jakarta.persistence.EntityManager&nbsp;em)</span></div>
 </div>
 </section>
 </li>
@@ -370,43 +217,10 @@ più i centri PICUS quando richiesto.</div>
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="revocaUtenzaOpt(java.util.UUID)">
-<h3>revocaUtenzaOpt</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">revocaUtenzaOpt</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;optAccountId)</span></div>
-<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../api/UtenzeApi.html#revocaUtenzaOpt(java.util.UUID)">UtenzeApi</a></code></span></div>
-<div class="block">Revoca l'accesso di una OPT attiva o in attesa di attivazione e invalida gli inviti pendenti.</div>
-<dl class="notes">
-<dt>Specified by:</dt>
-<dd><code><a href="../../api/UtenzeApi.html#revocaUtenzaOpt(java.util.UUID)">revocaUtenzaOpt</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/UtenzeApi.html" title="interface in it.unina.picus.utenze.api">UtenzeApi</a></code></dd>
-<dt>Parameters:</dt>
-<dd><code>optAccountId</code> - identificativo dell'account OPT da revocare</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="revocaUtenzaOperatore(java.util.UUID)">
-<h3>revocaUtenzaOperatore</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">revocaUtenzaOperatore</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;operatoreAccountId)</span></div>
-<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../api/UtenzeApi.html#revocaUtenzaOperatore(java.util.UUID)">UtenzeApi</a></code></span></div>
-<div class="block">Revoca l'accesso di un operatore attivo o in attesa di attivazione e invalida gli inviti pendenti.</div>
-<dl class="notes">
-<dt>Specified by:</dt>
-<dd><code><a href="../../api/UtenzeApi.html#revocaUtenzaOperatore(java.util.UUID)">revocaUtenzaOperatore</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/UtenzeApi.html" title="interface in it.unina.picus.utenze.api">UtenzeApi</a></code></dd>
-<dt>Parameters:</dt>
-<dd><code>operatoreAccountId</code> - identificativo dell'account operatore da revocare</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
 <section class="detail" id="nomiVisualizzati(java.util.Set)">
 <h3>nomiVisualizzati</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@Transactional(readOnly=true)
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</span>&nbsp;<span class="element-name">nomiVisualizzati</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;accountIds)</span></div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</span>&nbsp;<span class="element-name">nomiVisualizzati</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;accountIds)</span></div>
 <div class="block">Legge in blocco il nome visualizzato degli account indicati, anche se revocati.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
@@ -420,110 +234,10 @@ più i centri PICUS quando richiesto.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="elencoAccountPerRuolo(it.unina.picus.utenze.api.UtenzeApi.RuoloUtente)">
-<h3>elencoAccountPerRuolo</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@Transactional(readOnly=true)
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../../api/UtenzeApi.AccountAmministrativo.html" title="class in it.unina.picus.utenze.api">UtenzeApi.AccountAmministrativo</a>&gt;</span>&nbsp;<span class="element-name">elencoAccountPerRuolo</span><wbr><span class="parameters">(<a href="../../api/UtenzeApi.RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">UtenzeApi.RuoloUtente</a>&nbsp;ruolo)</span></div>
-<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../api/UtenzeApi.html#elencoAccountPerRuolo(it.unina.picus.utenze.api.UtenzeApi.RuoloUtente)">UtenzeApi</a></code></span></div>
-<div class="block">Elenca gli account di un ruolo per la gestione amministrativa del Banco, in qualsiasi stato.</div>
-<dl class="notes">
-<dt>Specified by:</dt>
-<dd><code><a href="../../api/UtenzeApi.html#elencoAccountPerRuolo(it.unina.picus.utenze.api.UtenzeApi.RuoloUtente)">elencoAccountPerRuolo</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/UtenzeApi.html" title="interface in it.unina.picus.utenze.api">UtenzeApi</a></code></dd>
-<dt>Parameters:</dt>
-<dd><code>ruolo</code> - ruolo degli account da elencare</dd>
-<dt>Returns:</dt>
-<dd>account amministrativi del ruolo richiesto, eventualmente nessuno</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="verificaCredenziali(java.lang.String,java.lang.String)">
-<h3>verificaCredenziali</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="../../api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&gt;</span>&nbsp;<span class="element-name">verificaCredenziali</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;email,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;password)</span></div>
-<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../api/UtenzeApi.html#verificaCredenziali(java.lang.String,java.lang.String)">UtenzeApi</a></code></span></div>
-<div class="block">Verifica le credenziali per l'apertura di una sessione di un account attivo.</div>
-<dl class="notes">
-<dt>Specified by:</dt>
-<dd><code><a href="../../api/UtenzeApi.html#verificaCredenziali(java.lang.String,java.lang.String)">verificaCredenziali</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/UtenzeApi.html" title="interface in it.unina.picus.utenze.api">UtenzeApi</a></code></dd>
-<dt>Parameters:</dt>
-<dd><code>email</code> - indirizzo presentato per l'accesso</dd>
-<dd><code>password</code> - credenziale da verificare</dd>
-<dt>Returns:</dt>
-<dd>identità verificata oppure vuoto per credenziali errate o account non attivo</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="verificaAccesso(java.lang.String,java.lang.String)">
-<h3>verificaAccesso</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="../../api/UtenzeApi.AccessoVerificato.html" title="class in it.unina.picus.utenze.api">UtenzeApi.AccessoVerificato</a>&gt;</span>&nbsp;<span class="element-name">verificaAccesso</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;email,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;password)</span></div>
-<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../api/UtenzeApi.html#verificaAccesso(java.lang.String,java.lang.String)">UtenzeApi</a></code></span></div>
-<div class="block">Verifica le credenziali e restituisce anche la versione delle credenziali con cui si apre la sessione.</div>
-<dl class="notes">
-<dt>Specified by:</dt>
-<dd><code><a href="../../api/UtenzeApi.html#verificaAccesso(java.lang.String,java.lang.String)">verificaAccesso</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/UtenzeApi.html" title="interface in it.unina.picus.utenze.api">UtenzeApi</a></code></dd>
-<dt>Parameters:</dt>
-<dd><code>email</code> - indirizzo presentato per l'accesso</dd>
-<dd><code>password</code> - credenziale da verificare</dd>
-<dt>Returns:</dt>
-<dd>accesso verificato oppure vuoto per credenziali errate o account non attivo</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="verificaAccountSessione(java.util.UUID)">
-<h3>verificaAccountSessione</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@Transactional(readOnly=true)
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="../../api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&gt;</span>&nbsp;<span class="element-name">verificaAccountSessione</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId)</span></div>
-<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../api/UtenzeApi.html#verificaAccountSessione(java.util.UUID)">UtenzeApi</a></code></span></div>
-<div class="block">Conferma l'identità associata a una sessione valida, verificando lo stato corrente dell'account.</div>
-<dl class="notes">
-<dt>Specified by:</dt>
-<dd><code><a href="../../api/UtenzeApi.html#verificaAccountSessione(java.util.UUID)">verificaAccountSessione</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/UtenzeApi.html" title="interface in it.unina.picus.utenze.api">UtenzeApi</a></code></dd>
-<dt>Parameters:</dt>
-<dd><code>accountId</code> - identificativo ricavato dal server dalla sessione, dopo la sua verifica</dd>
-<dt>Returns:</dt>
-<dd>identità corrente oppure vuoto se l'account non è più attivo o non esiste</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="verificaAccountSessione(java.util.UUID,long)">
-<h3>verificaAccountSessione</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@Transactional(readOnly=true)
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="../../api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&gt;</span>&nbsp;<span class="element-name">verificaAccountSessione</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId,
- long&nbsp;versioneCredenziali)</span></div>
-<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../api/UtenzeApi.html#verificaAccountSessione(java.util.UUID,long)">UtenzeApi</a></code></span></div>
-<div class="block">Conferma una sessione solo se l'account è attivo e la password non è cambiata dopo l'accesso.</div>
-<dl class="notes">
-<dt>Specified by:</dt>
-<dd><code><a href="../../api/UtenzeApi.html#verificaAccountSessione(java.util.UUID,long)">verificaAccountSessione</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/UtenzeApi.html" title="interface in it.unina.picus.utenze.api">UtenzeApi</a></code></dd>
-<dt>Parameters:</dt>
-<dd><code>accountId</code> - identificativo ricavato dal server dalla sessione, dopo la sua verifica</dd>
-<dd><code>versioneCredenziali</code> - versione delle credenziali registrata all'apertura della sessione</dd>
-<dt>Returns:</dt>
-<dd>identità corrente oppure vuoto se l'account non è attivo o la password è cambiata</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
 <section class="detail" id="cercaAccount(java.util.UUID)">
 <h3>cercaAccount</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@Transactional(readOnly=true)
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="../../api/UtenzeApi.AccountSintetico.html" title="class in it.unina.picus.utenze.api">UtenzeApi.AccountSintetico</a>&gt;</span>&nbsp;<span class="element-name">cercaAccount</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId)</span></div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="../../api/UtenzeApi.AccountSintetico.html" title="class in it.unina.picus.utenze.api">UtenzeApi.AccountSintetico</a>&gt;</span>&nbsp;<span class="element-name">cercaAccount</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId)</span></div>
 <div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../api/UtenzeApi.html#cercaAccount(java.util.UUID)">UtenzeApi</a></code></span></div>
 <div class="block">Cerca i dati minimi di un account anche per visualizzare un riferimento storico.</div>
 <dl class="notes">
@@ -538,35 +252,15 @@ più i centri PICUS quando richiesto.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="consultaPropriaOpt(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)">
-<h3>consultaPropriaOpt</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@Transactional(readOnly=true)
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="../../api/UtenzeApi.ProfiloOrganizzazione.html" title="class in it.unina.picus.utenze.api">UtenzeApi.ProfiloOrganizzazione</a>&gt;</span>&nbsp;<span class="element-name">consultaPropriaOpt</span><wbr><span class="parameters">(<a href="../../api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;identita)</span></div>
-<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../api/UtenzeApi.html#consultaPropriaOpt(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)">UtenzeApi</a></code></span></div>
-<div class="block">Legge l'anagrafica dell'OPT attiva associata all'identità autenticata.</div>
-<dl class="notes">
-<dt>Specified by:</dt>
-<dd><code><a href="../../api/UtenzeApi.html#consultaPropriaOpt(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)">consultaPropriaOpt</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/UtenzeApi.html" title="interface in it.unina.picus.utenze.api">UtenzeApi</a></code></dd>
-<dt>Parameters:</dt>
-<dd><code>identita</code> - identità ricavata dal server, senza identificativi forniti dal client</dd>
-<dt>Returns:</dt>
-<dd>profilo dell'organizzazione corrente, se disponibile</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="elencoAccountAttivi(it.unina.picus.utenze.api.UtenzeApi.RuoloUtente)">
+<section class="detail" id="elencoAccountAttivi(it.unina.picus.utenze.api.RuoloUtente)">
 <h3>elencoAccountAttivi</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@Transactional(readOnly=true)
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../../api/UtenzeApi.AccountSintetico.html" title="class in it.unina.picus.utenze.api">UtenzeApi.AccountSintetico</a>&gt;</span>&nbsp;<span class="element-name">elencoAccountAttivi</span><wbr><span class="parameters">(<a href="../../api/UtenzeApi.RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">UtenzeApi.RuoloUtente</a>&nbsp;ruolo)</span></div>
-<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../api/UtenzeApi.html#elencoAccountAttivi(it.unina.picus.utenze.api.UtenzeApi.RuoloUtente)">UtenzeApi</a></code></span></div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../../api/UtenzeApi.AccountSintetico.html" title="class in it.unina.picus.utenze.api">UtenzeApi.AccountSintetico</a>&gt;</span>&nbsp;<span class="element-name">elencoAccountAttivi</span><wbr><span class="parameters">(<a href="../../api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&nbsp;ruolo)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../api/UtenzeApi.html#elencoAccountAttivi(it.unina.picus.utenze.api.RuoloUtente)">UtenzeApi</a></code></span></div>
 <div class="block">Elenca gli account attivi di un ruolo per risolvere una selezione di destinatari.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
-<dd><code><a href="../../api/UtenzeApi.html#elencoAccountAttivi(it.unina.picus.utenze.api.UtenzeApi.RuoloUtente)">elencoAccountAttivi</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/UtenzeApi.html" title="interface in it.unina.picus.utenze.api">UtenzeApi</a></code></dd>
+<dd><code><a href="../../api/UtenzeApi.html#elencoAccountAttivi(it.unina.picus.utenze.api.RuoloUtente)">elencoAccountAttivi</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/UtenzeApi.html" title="interface in it.unina.picus.utenze.api">UtenzeApi</a></code></dd>
 <dt>Parameters:</dt>
 <dd><code>ruolo</code> - categoria degli account da cercare</dd>
 <dt>Returns:</dt>
@@ -576,49 +270,10 @@ più i centri PICUS quando richiesto.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="cercaProfiloErogatoreAttivo(java.util.UUID)">
-<h3>cercaProfiloErogatoreAttivo</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@Transactional(readOnly=true)
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="../../api/UtenzeApi.ProfiloErogatore.html" title="class in it.unina.picus.utenze.api">UtenzeApi.ProfiloErogatore</a>&gt;</span>&nbsp;<span class="element-name">cercaProfiloErogatoreAttivo</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId)</span></div>
-<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../api/UtenzeApi.html#cercaProfiloErogatoreAttivo(java.util.UUID)">UtenzeApi</a></code></span></div>
-<div class="block">Cerca il profilo di un soggetto abilitato a erogare, per esempio di una OPT con un'offerta.</div>
-<dl class="notes">
-<dt>Specified by:</dt>
-<dd><code><a href="../../api/UtenzeApi.html#cercaProfiloErogatoreAttivo(java.util.UUID)">cercaProfiloErogatoreAttivo</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/UtenzeApi.html" title="interface in it.unina.picus.utenze.api">UtenzeApi</a></code></dd>
-<dt>Parameters:</dt>
-<dd><code>accountId</code> - identificativo dell'account organizzativo o personale</dd>
-<dt>Returns:</dt>
-<dd>profilo minimo, oppure vuoto se l'account manca, non è attivo o non è un erogatore</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="elencoOperatoriAttiviPerMisura(long)">
-<h3>elencoOperatoriAttiviPerMisura</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@Transactional(readOnly=true)
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../../api/UtenzeApi.ProfiloErogatore.html" title="class in it.unina.picus.utenze.api">UtenzeApi.ProfiloErogatore</a>&gt;</span>&nbsp;<span class="element-name">elencoOperatoriAttiviPerMisura</span><wbr><span class="parameters">(long&nbsp;misuraId)</span></div>
-<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../api/UtenzeApi.html#elencoOperatoriAttiviPerMisura(long)">UtenzeApi</a></code></span></div>
-<div class="block">Elenca gli operatori attivi del Banco il cui profilo comprende la misura indicata.</div>
-<dl class="notes">
-<dt>Specified by:</dt>
-<dd><code><a href="../../api/UtenzeApi.html#elencoOperatoriAttiviPerMisura(long)">elencoOperatoriAttiviPerMisura</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/UtenzeApi.html" title="interface in it.unina.picus.utenze.api">UtenzeApi</a></code></dd>
-<dt>Parameters:</dt>
-<dd><code>misuraId</code> - identificativo della misura di Catalogo</dd>
-<dt>Returns:</dt>
-<dd>profili degli operatori compatibili con la misura, eventualmente nessuno</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
 <section class="detail" id="elencoOperatoriAttiviPerMisura(long,java.util.Set,boolean)">
 <h3>elencoOperatoriAttiviPerMisura</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@Transactional(readOnly=true)
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../../api/UtenzeApi.ProfiloErogatore.html" title="class in it.unina.picus.utenze.api">UtenzeApi.ProfiloErogatore</a>&gt;</span>&nbsp;<span class="element-name">elencoOperatoriAttiviPerMisura</span><wbr><span class="parameters">(long&nbsp;misuraId,
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../../api/UtenzeApi.ProfiloErogatore.html" title="class in it.unina.picus.utenze.api">UtenzeApi.ProfiloErogatore</a>&gt;</span>&nbsp;<span class="element-name">elencoOperatoriAttiviPerMisura</span><wbr><span class="parameters">(long&nbsp;misuraId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;comuni,
  boolean&nbsp;includiCentriPicus)</span></div>
 <div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../api/UtenzeApi.html#elencoOperatoriAttiviPerMisura(long,java.util.Set,boolean)">UtenzeApi</a></code></span></div>
@@ -641,8 +296,7 @@ più i centri PICUS quando richiesto.</div>
 <section class="detail" id="elencoOptAttiveNeiComuni(java.util.Set,java.util.Set)">
 <h3>elencoOptAttiveNeiComuni</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@Transactional(readOnly=true)
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../../api/UtenzeApi.ProfiloErogatore.html" title="class in it.unina.picus.utenze.api">UtenzeApi.ProfiloErogatore</a>&gt;</span>&nbsp;<span class="element-name">elencoOptAttiveNeiComuni</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;ids,
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../../api/UtenzeApi.ProfiloErogatore.html" title="class in it.unina.picus.utenze.api">UtenzeApi.ProfiloErogatore</a>&gt;</span>&nbsp;<span class="element-name">elencoOptAttiveNeiComuni</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;ids,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;comuni)</span></div>
 <div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../api/UtenzeApi.html#elencoOptAttiveNeiComuni(java.util.Set,java.util.Set)">UtenzeApi</a></code></span></div>
 <div class="block">Legge in blocco i profili delle OPT attive della selezione con sede in uno dei comuni indicati.</div>
@@ -654,25 +308,6 @@ più i centri PICUS quando richiesto.</div>
 <dd><code>comuni</code> - codici canonici dei comuni ammessi</dd>
 <dt>Returns:</dt>
 <dd>soli profili OPT attivi con sede nei comuni indicati</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="elencoOptAttive(java.util.Set)">
-<h3>elencoOptAttive</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@Transactional(readOnly=true)
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../../api/UtenzeApi.ProfiloErogatore.html" title="class in it.unina.picus.utenze.api">UtenzeApi.ProfiloErogatore</a>&gt;</span>&nbsp;<span class="element-name">elencoOptAttive</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;ids)</span></div>
-<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../api/UtenzeApi.html#elencoOptAttive(java.util.Set)">UtenzeApi</a></code></span></div>
-<div class="block">Legge in blocco i profili delle OPT attive appartenenti alla selezione.</div>
-<dl class="notes">
-<dt>Specified by:</dt>
-<dd><code><a href="../../api/UtenzeApi.html#elencoOptAttive(java.util.Set)">elencoOptAttive</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/UtenzeApi.html" title="interface in it.unina.picus.utenze.api">UtenzeApi</a></code></dd>
-<dt>Parameters:</dt>
-<dd><code>ids</code> - selezione di account organizzativi</dd>
-<dt>Returns:</dt>
-<dd>soli profili OPT attivi trovati, eventualmente nessuno</dd>
 </dl>
 </div>
 </section>
@@ -719,14 +354,6 @@ del chiamante, oppure è già confermata e l'account risulta non attivo.</div>
 <dt>Returns:</dt>
 <dd><code>true</code> se l'account esiste ed è attivo</dd>
 </dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="normalizzaEmail(java.lang.String)">
-<h3>normalizzaEmail</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">normalizzaEmail</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;email)</span></div>
 </div>
 </section>
 </li>

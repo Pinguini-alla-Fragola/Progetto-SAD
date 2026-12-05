@@ -63,8 +63,8 @@ loadScripts(document, 'script');</script>
 <ol class="toc-list">
 <li><a href="#elencoCategorieAttive()" tabindex="0">elencoCategorieAttive()</a></li>
 <li><a href="#elencoCategoriePerTrimestre(it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre)" tabindex="0">elencoCategoriePerTrimestre(MonitoraggioApi.Trimestre)</a></li>
-<li><a href="#registraConteggiOpt(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre,java.util.List)" tabindex="0">registraConteggiOpt(UtenzeApi.IdentitaAutenticata, MonitoraggioApi.Trimestre, List)</a></li>
-<li><a href="#consultaConteggiOpt(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre)" tabindex="0">consultaConteggiOpt(UtenzeApi.IdentitaAutenticata, UUID, MonitoraggioApi.Trimestre, MonitoraggioApi.Trimestre)</a></li>
+<li><a href="#registraConteggiOpt(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre,java.util.List)" tabindex="0">registraConteggiOpt(IdentitaAutenticata, MonitoraggioApi.Trimestre, List)</a></li>
+<li><a href="#consultaConteggiOpt(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre)" tabindex="0">consultaConteggiOpt(IdentitaAutenticata, UUID, MonitoraggioApi.Trimestre, MonitoraggioApi.Trimestre)</a></li>
 </ol>
 </li>
 </ol>
@@ -77,7 +77,7 @@ loadScripts(document, 'script');</script>
 <section class="class-description" id="class-description">
 <dl class="notes">
 <dt>All Known Implementing Classes:</dt>
-<dd><code><a href="../interno/applicazione/MonitoraggioOptService.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">MonitoraggioOptService</a>, <a href="../interno/applicazione/SkeletonMonitoraggioService.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">SkeletonMonitoraggioService</a></code></dd>
+<dd><code><a href="../interno/applicazione/MonitoraggioOptService.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">MonitoraggioOptService</a></code></dd>
 </dl>
 <hr>
 <div class="horizontal-scroll">
@@ -116,7 +116,7 @@ loadScripts(document, 'script');</script>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="MonitoraggioApi.ConteggioOpt.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.ConteggioOpt</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#consultaConteggiOpt(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre)" class="member-name-link">consultaConteggiOpt</a><wbr>(<a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#consultaConteggiOpt(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre)" class="member-name-link">consultaConteggiOpt</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;optId,
  <a href="MonitoraggioApi.Trimestre.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.Trimestre</a>&nbsp;da,
  <a href="MonitoraggioApi.Trimestre.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.Trimestre</a>&nbsp;a)</code></div>
@@ -136,7 +136,7 @@ di TM-OPT-01 nell'ordine del modulo.</div>
 <div class="block">Restituisce le categorie TM-OPT-01 ammesse per il trimestre indicato, nell'ordine del modulo.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#registraConteggiOpt(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre,java.util.List)" class="member-name-link">registraConteggiOpt</a><wbr>(<a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#registraConteggiOpt(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre,java.util.List)" class="member-name-link">registraConteggiOpt</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="MonitoraggioApi.Trimestre.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.Trimestre</a>&nbsp;trimestre,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="MonitoraggioApi.VoceMisura.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.VoceMisura</a>&gt;&nbsp;conteggi)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
@@ -193,10 +193,10 @@ configurazione restituisce un elenco vuoto e non accetta invii.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="registraConteggiOpt(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre,java.util.List)">
+<section class="detail" id="registraConteggiOpt(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre,java.util.List)">
 <h3>registraConteggiOpt</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type">void</span>&nbsp;<span class="element-name">registraConteggiOpt</span><wbr><span class="parameters">(<a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+<div class="member-signature"><span class="return-type">void</span>&nbsp;<span class="element-name">registraConteggiOpt</span><wbr><span class="parameters">(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="MonitoraggioApi.Trimestre.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.Trimestre</a>&nbsp;trimestre,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="MonitoraggioApi.VoceMisura.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.VoceMisura</a>&gt;&nbsp;conteggi)</span></div>
 <div class="block">Registra i conteggi della OPT autenticata per il trimestre indicato.</div>
@@ -214,10 +214,10 @@ configurazione restituisce un elenco vuoto e non accetta invii.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="consultaConteggiOpt(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre)">
+<section class="detail" id="consultaConteggiOpt(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre)">
 <h3>consultaConteggiOpt</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="MonitoraggioApi.ConteggioOpt.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.ConteggioOpt</a>&gt;</span>&nbsp;<span class="element-name">consultaConteggiOpt</span><wbr><span class="parameters">(<a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="MonitoraggioApi.ConteggioOpt.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.ConteggioOpt</a>&gt;</span>&nbsp;<span class="element-name">consultaConteggiOpt</span><wbr><span class="parameters">(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;optId,
  <a href="MonitoraggioApi.Trimestre.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.Trimestre</a>&nbsp;da,
  <a href="MonitoraggioApi.Trimestre.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.Trimestre</a>&nbsp;a)</span></div>

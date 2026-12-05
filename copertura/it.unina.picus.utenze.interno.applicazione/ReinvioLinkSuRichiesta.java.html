@@ -7,7 +7,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService.LinkPreparato;
@@ -27,10 +26,9 @@ import jakarta.annotation.PreDestroy;
  * errore transitorio del database si riprova ({@link RiprovaTransitoria}) senza rispedire l'email.&lt;/p&gt;
  */
 @Component
-@Profile(&quot;!skeleton&quot;)
 public class ReinvioLinkSuRichiesta {
 
-<span class="fc" id="L33">    private static final Logger LOG = LoggerFactory.getLogger(ReinvioLinkSuRichiesta.class);</span>
+<span class="fc" id="L31">    private static final Logger LOG = LoggerFactory.getLogger(ReinvioLinkSuRichiesta.class);</span>
 
     private final AttivazioneUtenzaService attivazione;
     private final ConsegnaLinkAttivazione consegna;
@@ -42,18 +40,18 @@ public class ReinvioLinkSuRichiesta {
             ConclusioneReinvio conclusione,
             @Value(&quot;${picus.utenze.attivazione.reinvio.esecutore.thread:2}&quot;) int thread,
             @Value(&quot;${picus.utenze.attivazione.reinvio.esecutore.coda:50}&quot;) int capacitaCoda) {
-<span class="fc" id="L45">        this(attivazione, consegna, conclusione,</span>
-<span class="fc" id="L46">                CodaRichiesteAnonime.nuovoEsecutore(&quot;reinvio-attivazione&quot;, thread, capacitaCoda));</span>
-<span class="fc" id="L47">    }</span>
+<span class="fc" id="L43">        this(attivazione, consegna, conclusione,</span>
+<span class="fc" id="L44">                CodaRichiesteAnonime.nuovoEsecutore(&quot;reinvio-attivazione&quot;, thread, capacitaCoda));</span>
+<span class="fc" id="L45">    }</span>
 
     /** Per chi vuole un esecutore diverso, per esempio uno sincrono che non accoda. */
     ReinvioLinkSuRichiesta(AttivazioneUtenzaService attivazione, ConsegnaLinkAttivazione consegna,
-<span class="fc" id="L51">            ConclusioneReinvio conclusione, Executor esecutore) {</span>
-<span class="fc" id="L52">        this.attivazione = Objects.requireNonNull(attivazione);</span>
-<span class="fc" id="L53">        this.consegna = Objects.requireNonNull(consegna);</span>
-<span class="fc" id="L54">        this.conclusione = Objects.requireNonNull(conclusione);</span>
-<span class="fc" id="L55">        this.coda = new CodaRichiesteAnonime(&quot;Richiesta di un nuovo link di attivazione&quot;, esecutore);</span>
-<span class="fc" id="L56">    }</span>
+<span class="fc" id="L49">            ConclusioneReinvio conclusione, Executor esecutore) {</span>
+<span class="fc" id="L50">        this.attivazione = Objects.requireNonNull(attivazione);</span>
+<span class="fc" id="L51">        this.consegna = Objects.requireNonNull(consegna);</span>
+<span class="fc" id="L52">        this.conclusione = Objects.requireNonNull(conclusione);</span>
+<span class="fc" id="L53">        this.coda = new CodaRichiesteAnonime(&quot;Richiesta di un nuovo link di attivazione&quot;, esecutore);</span>
+<span class="fc" id="L54">    }</span>
 
     /**
      * Accoda la richiesta e ritorna senza attendere l'esito. Non dice mai se l'indirizzo era idoneo.
@@ -62,17 +60,17 @@ public class ReinvioLinkSuRichiesta {
      * @return falso se la coda è piena e la richiesta non è stata presa in carico, per qualsiasi indirizzo
      */
     public boolean richiedi(String email) {
-<span class="fc" id="L65">        return coda.accoda(() -&gt; attivazione.preparaTokenPerEmail(email).ifPresent(this::consegna));</span>
+<span class="fc" id="L63">        return coda.accoda(() -&gt; attivazione.preparaTokenPerEmail(email).ifPresent(this::consegna));</span>
     }
 
     /** Il nuovo link sostituisce il precedente solo se la posta lo ha accettato; la modalità demo vale come accettato. */
     private void consegna(LinkPreparato link) {
-<span class="fc bfc" id="L70" title="All 2 branches covered.">        boolean accettato = consegna.consegna(link.dati()) != ConsegnaLinkAttivazione.Esito.NON_RIUSCITO;</span>
-<span class="fc bfc" id="L71" title="All 2 branches covered.">        if (!accettato) {</span>
-<span class="fc" id="L72">            LOG.warn(&quot;Invio del nuovo link di attivazione non riuscito: restano validi i link già inviati&quot;);</span>
+<span class="fc bfc" id="L68" title="All 2 branches covered.">        boolean accettato = consegna.consegna(link.dati()) != ConsegnaLinkAttivazione.Esito.NON_RIUSCITO;</span>
+<span class="fc bfc" id="L69" title="All 2 branches covered.">        if (!accettato) {</span>
+<span class="fc" id="L70">            LOG.warn(&quot;Invio del nuovo link di attivazione non riuscito: restano validi i link già inviati&quot;);</span>
         }
-<span class="fc" id="L74">        concludi(link, accettato);</span>
-<span class="fc" id="L75">    }</span>
+<span class="fc" id="L72">        concludi(link, accettato);</span>
+<span class="fc" id="L73">    }</span>
 
     /**
      * Registra l'esito dell'invio con la politica comune di {@link RiprovaTransitoria}: la email è già partita e non
@@ -81,17 +79,17 @@ public class ReinvioLinkSuRichiesta {
      */
     private void concludi(LinkPreparato link, boolean accettato) {
         try {
-<span class="fc" id="L84">            RiprovaTransitoria.esegui(() -&gt; conclusione.concludi(link.accountId(), link.dati(), accettato));</span>
-<span class="fc" id="L85">        } catch (RuntimeException e) {</span>
-<span class="fc" id="L86">            LOG.warn(&quot;Aggiornamento dei link di attivazione non riuscito dopo l'invio (causa={})&quot;,</span>
-<span class="fc" id="L87">                    e.getClass().getSimpleName());</span>
-<span class="fc" id="L88">        }</span>
-<span class="fc" id="L89">    }</span>
+<span class="fc" id="L82">            RiprovaTransitoria.esegui(() -&gt; conclusione.concludi(link.accountId(), link.dati(), accettato));</span>
+<span class="fc" id="L83">        } catch (RuntimeException e) {</span>
+<span class="fc" id="L84">            LOG.warn(&quot;Aggiornamento dei link di attivazione non riuscito dopo l'invio (causa={})&quot;,</span>
+<span class="fc" id="L85">                    e.getClass().getSimpleName());</span>
+<span class="fc" id="L86">        }</span>
+<span class="fc" id="L87">    }</span>
 
     /** Alla chiusura dell'applicazione lascia finire le richieste già accodate, per poco tempo. */
     @PreDestroy
     void chiudi() {
-<span class="fc" id="L94">        coda.chiudi();</span>
-<span class="fc" id="L95">    }</span>
+<span class="fc" id="L92">        coda.chiudi();</span>
+<span class="fc" id="L93">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

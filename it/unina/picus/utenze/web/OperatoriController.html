@@ -67,7 +67,7 @@ loadScripts(document, 'script');</script>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#crea(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.utenze.web.OperatoriController.NuovoOperatoreJson)" tabindex="0">crea(UtenzeApi.IdentitaAutenticata, OperatoriController.NuovoOperatoreJson)</a></li>
+<li><a href="#crea(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.utenze.web.OperatoriController.NuovoOperatoreJson)" tabindex="0">crea(IdentitaAutenticata, OperatoriController.NuovoOperatoreJson)</a></li>
 </ol>
 </li>
 </ol>
@@ -84,10 +84,9 @@ loadScripts(document, 'script');</script>
 <hr>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="annotations">@RestController
-@Profile("!skeleton")
 @RequestMapping(value="/api/utenze/operatori",
                 produces="application/json")
-</span><span class="modifiers">public class </span><span class="element-name type-name-label">OperatoriController</span>
+</span><span class="modifiers">class </span><span class="element-name type-name-label">OperatoriController</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
 <div class="block">Riceve la richiesta con cui il Banco crea l'account personale di un Operatore.</div>
 </div>
@@ -143,7 +142,7 @@ server.</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>org.springframework.http.ResponseEntity<wbr>&lt;<a href="OperatoriController.OperatoreCreatoJson.html" title="class in it.unina.picus.utenze.web">OperatoriController.OperatoreCreatoJson</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#crea(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.utenze.web.OperatoriController.NuovoOperatoreJson)" class="member-name-link">crea</a><wbr>(<a href="../api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#crea(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.utenze.web.OperatoriController.NuovoOperatoreJson)" class="member-name-link">crea</a><wbr>(<a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="OperatoriController.NuovoOperatoreJson.html" title="class in it.unina.picus.utenze.web">OperatoriController.NuovoOperatoreJson</a>&nbsp;corpo)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Crea l'Operatore, spedisce il link di attivazione e risponde <code>201</code>.</div>
@@ -183,11 +182,11 @@ server.</div>
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="crea(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.utenze.web.OperatoriController.NuovoOperatoreJson)">
+<section class="detail" id="crea(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.utenze.web.OperatoriController.NuovoOperatoreJson)">
 <h3>crea</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@PostMapping(consumes="application/json")
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="OperatoriController.OperatoreCreatoJson.html" title="class in it.unina.picus.utenze.web">OperatoriController.OperatoreCreatoJson</a>&gt;</span>&nbsp;<span class="element-name">crea</span><wbr><span class="parameters">(<a href="../api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="OperatoriController.OperatoreCreatoJson.html" title="class in it.unina.picus.utenze.web">OperatoriController.OperatoreCreatoJson</a>&gt;</span>&nbsp;<span class="element-name">crea</span><wbr><span class="parameters">(<a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  @RequestBody
  <a href="OperatoriController.NuovoOperatoreJson.html" title="class in it.unina.picus.utenze.web">OperatoriController.NuovoOperatoreJson</a>&nbsp;corpo)</span></div>
 <div class="block">Crea l'Operatore, spedisce il link di attivazione e risponde <code>201</code>. Se l'email non parte l'account

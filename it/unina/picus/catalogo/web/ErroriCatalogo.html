@@ -57,7 +57,6 @@ loadScripts(document, 'script');</script>
 <div class="toc-header">Contents&nbsp;<input type="text" class="filter-input" disabled placeholder="Filter contents (type .)" aria-label="Filter table of contents" autocomplete="off" spellcheck="false"><input type="reset" class="reset-filter" disabled tabindex="-1" value="Reset"></div>
 <ol class="toc-list" tabindex="-1">
 <li><a href="#" tabindex="0">Description</a></li>
-<li><a href="#nested-class-summary" tabindex="0">Nested Class Summary</a></li>
 <li><a href="#constructor-summary" tabindex="0">Constructor Summary</a></li>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
@@ -86,8 +85,7 @@ loadScripts(document, 'script');</script>
 <hr>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="annotations">@RestControllerAdvice(basePackages="it.unina.picus.catalogo.web")
-@Order(-2147483648)
-</span><span class="modifiers">public class </span><span class="element-name type-name-label">ErroriCatalogo</span>
+</span><span class="modifiers">class </span><span class="element-name type-name-label">ErroriCatalogo</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
 <div class="block">Traduce gli esiti di errore specifici del modulo Catalogo in risposte JSON uniformi,
 senza esporre valori ricevuti dal client o dettagli interni.</div>
@@ -95,23 +93,6 @@ senza esporre valori ricevuti dal client o dettagli interni.</div>
 </section>
 <section class="summary">
 <ul class="summary-list">
-<!-- ======== NESTED CLASS SUMMARY ======== -->
-<li>
-<section class="nested-class-summary" id="nested-class-summary">
-<h2>Nested Class Summary</h2>
-<div class="caption"><span>Nested Classes</span></div>
-<div class="summary-table three-column-summary">
-<div class="table-header col-first">Modifier and Type</div>
-<div class="table-header col-second">Class</div>
-<div class="table-header col-last">Description</div>
-<div class="col-first even-row-color"><code>static final record&nbsp;</code></div>
-<div class="col-second even-row-color"><code><a href="ErroriCatalogo.ErroreCatalogo.html" class="type-name-link" title="class in it.unina.picus.catalogo.web">ErroriCatalogo.ErroreCatalogo</a></code></div>
-<div class="col-last even-row-color">
-<div class="block">Struttura uniforme degli errori restituiti dagli endpoint di Catalogo.</div>
-</div>
-</div>
-</section>
-</li>
 <!-- ======== CONSTRUCTOR SUMMARY ======== -->
 <li>
 <section class="constructor-summary" id="constructor-summary">
@@ -136,17 +117,17 @@ senza esporre valori ricevuti dal client o dettagli interni.</div>
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>org.springframework.http.ResponseEntity<wbr>&lt;<a href="ErroriCatalogo.ErroreCatalogo.html" title="class in it.unina.picus.catalogo.web">ErroriCatalogo.ErroreCatalogo</a>&gt;</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#codiceDuplicato(it.unina.picus.catalogo.interno.dominio.CodiceMisuraDuplicatoException)" class="member-name-link">codiceDuplicato</a><wbr>(<a href="../interno/dominio/CodiceMisuraDuplicatoException.html" title="class in it.unina.picus.catalogo.interno.dominio">CodiceMisuraDuplicatoException</a>&nbsp;ex)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Gestisce il conflitto di unicità sul codice misura (<code>409 Conflict</code>).</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>org.springframework.http.ResponseEntity<wbr>&lt;<a href="ErroriCatalogo.ErroreCatalogo.html" title="class in it.unina.picus.catalogo.web">ErroriCatalogo.ErroreCatalogo</a>&gt;</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#datiNonValidi(it.unina.picus.catalogo.interno.dominio.DatiMisuraNonValidiException)" class="member-name-link">datiNonValidi</a><wbr>(<a href="../interno/dominio/DatiMisuraNonValidiException.html" title="class in it.unina.picus.catalogo.interno.dominio">DatiMisuraNonValidiException</a>&nbsp;ex)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Gestisce i dati di misura mancanti o non validi (<code>400 Bad Request</code>).</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>org.springframework.http.ResponseEntity<wbr>&lt;<a href="ErroriCatalogo.ErroreCatalogo.html" title="class in it.unina.picus.catalogo.web">ErroriCatalogo.ErroreCatalogo</a>&gt;</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#nonTrovata()" class="member-name-link">nonTrovata</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Gestisce l'assenza della misura richiesta (<code>404 Not Found</code>).</div>
@@ -172,7 +153,7 @@ senza esporre valori ricevuti dal client o dettagli interni.</div>
 <section class="detail" id="&lt;init&gt;()">
 <h3>ErroriCatalogo</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">ErroriCatalogo</span>()</div>
+<div class="member-signature"><span class="element-name">ErroriCatalogo</span>()</div>
 </div>
 </section>
 </li>
@@ -189,7 +170,7 @@ senza esporre valori ricevuti dal client o dettagli interni.</div>
 <h3>codiceDuplicato</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@ExceptionHandler(<a href="../interno/dominio/CodiceMisuraDuplicatoException.html" title="class in it.unina.picus.catalogo.interno.dominio">CodiceMisuraDuplicatoException</a>.class)
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="ErroriCatalogo.ErroreCatalogo.html" title="class in it.unina.picus.catalogo.web">ErroriCatalogo.ErroreCatalogo</a>&gt;</span>&nbsp;<span class="element-name">codiceDuplicato</span><wbr><span class="parameters">(<a href="../interno/dominio/CodiceMisuraDuplicatoException.html" title="class in it.unina.picus.catalogo.interno.dominio">CodiceMisuraDuplicatoException</a>&nbsp;ex)</span></div>
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</span>&nbsp;<span class="element-name">codiceDuplicato</span><wbr><span class="parameters">(<a href="../interno/dominio/CodiceMisuraDuplicatoException.html" title="class in it.unina.picus.catalogo.interno.dominio">CodiceMisuraDuplicatoException</a>&nbsp;ex)</span></div>
 <div class="block">Gestisce il conflitto di unicità sul codice misura (<code>409 Conflict</code>).</div>
 <dl class="notes">
 <dt>Parameters:</dt>
@@ -205,7 +186,7 @@ senza esporre valori ricevuti dal client o dettagli interni.</div>
 <h3>datiNonValidi</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@ExceptionHandler(<a href="../interno/dominio/DatiMisuraNonValidiException.html" title="class in it.unina.picus.catalogo.interno.dominio">DatiMisuraNonValidiException</a>.class)
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="ErroriCatalogo.ErroreCatalogo.html" title="class in it.unina.picus.catalogo.web">ErroriCatalogo.ErroreCatalogo</a>&gt;</span>&nbsp;<span class="element-name">datiNonValidi</span><wbr><span class="parameters">(<a href="../interno/dominio/DatiMisuraNonValidiException.html" title="class in it.unina.picus.catalogo.interno.dominio">DatiMisuraNonValidiException</a>&nbsp;ex)</span></div>
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</span>&nbsp;<span class="element-name">datiNonValidi</span><wbr><span class="parameters">(<a href="../interno/dominio/DatiMisuraNonValidiException.html" title="class in it.unina.picus.catalogo.interno.dominio">DatiMisuraNonValidiException</a>&nbsp;ex)</span></div>
 <div class="block">Gestisce i dati di misura mancanti o non validi (<code>400 Bad Request</code>).</div>
 <dl class="notes">
 <dt>Parameters:</dt>
@@ -221,7 +202,7 @@ senza esporre valori ricevuti dal client o dettagli interni.</div>
 <h3>nonTrovata</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@ExceptionHandler(<a href="../interno/dominio/MisuraNonTrovataException.html" title="class in it.unina.picus.catalogo.interno.dominio">MisuraNonTrovataException</a>.class)
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="ErroriCatalogo.ErroreCatalogo.html" title="class in it.unina.picus.catalogo.web">ErroriCatalogo.ErroreCatalogo</a>&gt;</span>&nbsp;<span class="element-name">nonTrovata</span>()</div>
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</span>&nbsp;<span class="element-name">nonTrovata</span>()</div>
 <div class="block">Gestisce l'assenza della misura richiesta (<code>404 Not Found</code>).</div>
 <dl class="notes">
 <dt>Returns:</dt>

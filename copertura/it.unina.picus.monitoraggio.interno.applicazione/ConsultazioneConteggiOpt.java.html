@@ -6,7 +6,7 @@ import java.util.NoSuchElementException;
 import java.util.UUID;
 
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
 
 /** Caso d'uso interno per consultare i conteggi OPT con precisione intera. */
 public interface ConsultazioneConteggiOpt {

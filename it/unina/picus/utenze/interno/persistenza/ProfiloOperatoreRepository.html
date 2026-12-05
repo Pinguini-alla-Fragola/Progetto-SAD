@@ -167,7 +167,7 @@ extends org.springframework.data.jpa.repository.JpaRepository&lt;<a href="Profil
 <section class="detail" id="perMisura(long)">
 <h3>perMisura</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@Query("select p.accountId as accountId, a.nome as nome, p.tipologia as tipologia,\n       p.comuneCodice as comuneCodice, p.centroPicus as centroPicus\nfrom ProfiloOperatoreJpa p, OperatoreMisuraJpa m, AccountJpa a\nwhere p.accountId = m.id.accountId and p.accountId = a.id and m.id.misuraId = :misura\n  and a.stato = 'ATTIVO' and a.ruolo = 'OPERATORE'\n")
+<div class="member-signature"><span class="annotations">@Query("select p.accountId as accountId, a.nome as nome, p.tipologia as tipologia,\n       p.comuneCodice as comuneCodice, p.centroPicus as centroPicus\nfrom ProfiloOperatoreJpa p, OperatoreMisuraJpa m, AccountJpa a\nwhere p.accountId = m.id.accountId and p.accountId = a.id and m.id.misuraId = :misura\n  and a.stato = ATTIVO and a.ruolo = OPERATORE\n")
 </span><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="ProfiloOperatoreRepository.ProfiloCompatibile.html" title="interface in it.unina.picus.utenze.interno.persistenza">ProfiloOperatoreRepository.ProfiloCompatibile</a>&gt;</span>&nbsp;<span class="element-name">perMisura</span><wbr><span class="parameters">(@Param("misura")
  long&nbsp;misuraId)</span></div>
 </div>
@@ -177,7 +177,7 @@ extends org.springframework.data.jpa.repository.JpaRepository&lt;<a href="Profil
 <section class="detail" id="perMisuraNeiComuni(long,java.util.Set,boolean)">
 <h3>perMisuraNeiComuni</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@Query("select p.accountId as accountId, a.nome as nome, p.tipologia as tipologia,\n       p.comuneCodice as comuneCodice, p.centroPicus as centroPicus\nfrom ProfiloOperatoreJpa p, OperatoreMisuraJpa m, AccountJpa a\nwhere p.accountId = m.id.accountId and p.accountId = a.id and m.id.misuraId = :misura\n  and a.stato = 'ATTIVO' and a.ruolo = 'OPERATORE'\n  and (p.comuneCodice in :comuni or (:centri = true and p.centroPicus = true))\n")
+<div class="member-signature"><span class="annotations">@Query("select p.accountId as accountId, a.nome as nome, p.tipologia as tipologia,\n       p.comuneCodice as comuneCodice, p.centroPicus as centroPicus\nfrom ProfiloOperatoreJpa p, OperatoreMisuraJpa m, AccountJpa a\nwhere p.accountId = m.id.accountId and p.accountId = a.id and m.id.misuraId = :misura\n  and a.stato = ATTIVO and a.ruolo = OPERATORE\n  and (p.comuneCodice in :comuni or (:centri = true and p.centroPicus = true))\n")
 </span><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="ProfiloOperatoreRepository.ProfiloCompatibile.html" title="interface in it.unina.picus.utenze.interno.persistenza">ProfiloOperatoreRepository.ProfiloCompatibile</a>&gt;</span>&nbsp;<span class="element-name">perMisuraNeiComuni</span><wbr><span class="parameters">(@Param("misura")
  long&nbsp;misuraId,
  @Param("comuni")

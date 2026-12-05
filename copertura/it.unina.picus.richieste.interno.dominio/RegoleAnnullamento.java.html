@@ -4,6 +4,8 @@ import java.util.Map;
 
 import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
 import it.unina.picus.richieste.api.RichiesteApi;
+import it.unina.picus.shared.Testo;
+import it.unina.picus.shared.Testo.Impaginazione;
 
 /**
  * Regole sul motivo dell'annullamento di una richiesta (#28, criteri 10, 11, 12 e 15).
@@ -29,19 +31,18 @@ public final class RegoleAnnullamento {
      *         di controllo diversi da tabulazioni e ritorni a capo
      */
     static String motivoDaRegistrare(String motivo) {
-<span class="fc bfc" id="L32" title="All 4 branches covered.">        if (motivo != null &amp;&amp; motivo.length() &gt; LUNGHEZZA_MASSIMA_MOTIVO) {</span>
-<span class="fc" id="L33">            throw new DatiRichiestaNonValidiException(Map.of(&quot;motivo&quot;,</span>
+<span class="fc bfc" id="L34" title="All 4 branches covered.">        if (motivo != null &amp;&amp; motivo.length() &gt; LUNGHEZZA_MASSIMA_MOTIVO) {</span>
+<span class="fc" id="L35">            throw new DatiRichiestaNonValidiException(Map.of(&quot;motivo&quot;,</span>
                     &quot;Il motivo può contenere al massimo &quot; + LUNGHEZZA_MASSIMA_MOTIVO + &quot; caratteri&quot;));
         }
-<span class="fc bfc" id="L36" title="All 2 branches covered.">        if (eVuoto(motivo)) {</span>
-<span class="fc" id="L37">            return null;</span>
+<span class="fc bfc" id="L38" title="All 2 branches covered.">        if (eVuoto(motivo)) {</span>
+<span class="fc" id="L39">            return null;</span>
         }
-<span class="fc bfc" id="L39" title="All 2 branches covered.">        if (motivo.codePoints().anyMatch(c -&gt;</span>
-<span class="fc bfc" id="L40" title="All 4 branches covered.">                (c &gt;= Character.MIN_SURROGATE &amp;&amp; c &lt;= Character.MAX_SURROGATE)</span>
-<span class="pc bpc" id="L41" title="1 of 8 branches missed.">                        || (Character.isISOControl(c) &amp;&amp; c != '\t' &amp;&amp; c != '\n' &amp;&amp; c != '\r'))) {</span>
-<span class="fc" id="L42">            throw new DatiRichiestaNonValidiException(Map.of(&quot;motivo&quot;, &quot;Usa testo semplice per il motivo&quot;));</span>
+<span class="fc bfc" id="L41" title="All 2 branches covered.">        if (Testo.contieneCaratteriDiControllo(motivo, Impaginazione.AMMESSA)</span>
+<span class="fc bfc" id="L42" title="All 6 branches covered.">                || motivo.codePoints().anyMatch(c -&gt; c &gt;= Character.MIN_SURROGATE &amp;&amp; c &lt;= Character.MAX_SURROGATE)) {</span>
+<span class="fc" id="L43">            throw new DatiRichiestaNonValidiException(Map.of(&quot;motivo&quot;, &quot;Usa testo semplice per il motivo&quot;));</span>
         }
-<span class="fc" id="L44">        return motivo;</span>
+<span class="fc" id="L45">        return motivo;</span>
     }
 
     /**
@@ -49,8 +50,8 @@ public final class RegoleAnnullamento {
      * U+00A0 e U+202F, che {@code isBlank()} non considera spazi.
      */
     static boolean eVuoto(String motivo) {
-<span class="fc bfc" id="L52" title="All 2 branches covered.">        return motivo == null</span>
-<span class="fc bfc" id="L53" title="All 6 branches covered.">                || motivo.codePoints().allMatch(c -&gt; Character.isWhitespace(c) || Character.isSpaceChar(c));</span>
+<span class="fc bfc" id="L53" title="All 2 branches covered.">        return motivo == null</span>
+<span class="fc bfc" id="L54" title="All 6 branches covered.">                || motivo.codePoints().allMatch(c -&gt; Character.isWhitespace(c) || Character.isSpaceChar(c));</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

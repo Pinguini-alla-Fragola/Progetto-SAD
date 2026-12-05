@@ -3,22 +3,24 @@
 import java.util.Arrays;
 import java.util.Objects;
 
+import it.unina.picus.monitoraggio.api.DatiMonitoraggioNonValidiException;
+
 /** Tracciato di monitoraggio gestito con versioni immutabili per trimestre (#181, #41, #172). */
-<span class="fc" id="L7">public enum TracciatoMonitoraggio {</span>
+<span class="fc" id="L9">public enum TracciatoMonitoraggio {</span>
     /** Tracciato della scheda personale degli operatori del Banco. */
-<span class="fc" id="L9">    TM_OP_01(&quot;TM-OP-01&quot;),</span>
+<span class="fc" id="L11">    TM_OP_01(&quot;TM-OP-01&quot;),</span>
     /** Tracciato dei conteggi trimestrali delle Organizzazioni Partner Territoriali. */
-<span class="fc" id="L11">    TM_OPT_01(&quot;TM-OPT-01&quot;);</span>
+<span class="fc" id="L13">    TM_OPT_01(&quot;TM-OPT-01&quot;);</span>
 
     private final String codice;
 
-<span class="fc" id="L15">    TracciatoMonitoraggio(String codice) {</span>
-<span class="fc" id="L16">        this.codice = codice;</span>
-<span class="fc" id="L17">    }</span>
+<span class="fc" id="L17">    TracciatoMonitoraggio(String codice) {</span>
+<span class="fc" id="L18">        this.codice = codice;</span>
+<span class="fc" id="L19">    }</span>
 
     /** {@return codice testuale ufficiale del tracciato} */
     public String codice() {
-<span class="fc" id="L21">        return codice;</span>
+<span class="fc" id="L23">        return codice;</span>
     }
 
     /**
@@ -29,14 +31,14 @@ import java.util.Objects;
      * @throws IllegalArgumentException se il codice è sconosciuto o mancante
      */
     public static TracciatoMonitoraggio daCodice(String codice) {
-<span class="pc bpc" id="L32" title="1 of 2 branches missed.">        if (codice == null) {</span>
-<span class="nc" id="L33">            throw new IllegalArgumentException(&quot;Il tracciato è obbligatorio&quot;);</span>
+<span class="pc bpc" id="L34" title="1 of 2 branches missed.">        if (codice == null) {</span>
+<span class="nc" id="L35">            throw new DatiMonitoraggioNonValidiException(&quot;Il tracciato è obbligatorio&quot;);</span>
         }
-<span class="fc" id="L35">        String normalizzato = codice.trim();</span>
-<span class="fc" id="L36">        return Arrays.stream(values())</span>
-<span class="fc" id="L37">                .filter(v -&gt; Objects.equals(v.codice, normalizzato))</span>
-<span class="fc" id="L38">                .findFirst()</span>
-<span class="fc" id="L39">                .orElseThrow(() -&gt; new IllegalArgumentException(&quot;Tracciato non valido: &quot; + normalizzato));</span>
+<span class="fc" id="L37">        String normalizzato = codice.trim();</span>
+<span class="fc" id="L38">        return Arrays.stream(values())</span>
+<span class="fc" id="L39">                .filter(v -&gt; Objects.equals(v.codice, normalizzato))</span>
+<span class="fc" id="L40">                .findFirst()</span>
+<span class="fc" id="L41">                .orElseThrow(() -&gt; new DatiMonitoraggioNonValidiException(&quot;Tracciato non valido: &quot; + normalizzato));</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

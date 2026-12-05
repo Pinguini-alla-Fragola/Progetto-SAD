@@ -5,7 +5,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import it.unina.picus.comunicazioni.interno.dominio.ArchivioComunicazioni;
 import it.unina.picus.comunicazioni.interno.dominio.RegoleAccessoComunicazione;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
 
 /** Conta per l'avviso in app le comunicazioni che aspettano la conferma del destinatario. */
 @Service

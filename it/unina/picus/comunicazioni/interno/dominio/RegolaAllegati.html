@@ -63,7 +63,10 @@ loadScripts(document, 'script');</script>
 <li><a href="#field-detail" tabindex="0">Field Details</a>
 <ol class="toc-list">
 <li><a href="#MASSIMO_ALLEGATI" tabindex="0">MASSIMO_ALLEGATI</a></li>
+<li><a href="#DIMENSIONE_MASSIMA_MB" tabindex="0">DIMENSIONE_MASSIMA_MB</a></li>
 <li><a href="#DIMENSIONE_MASSIMA_BYTE" tabindex="0">DIMENSIONE_MASSIMA_BYTE</a></li>
+<li><a href="#MESSAGGIO_TROPPI_ALLEGATI" tabindex="0">MESSAGGIO_TROPPI_ALLEGATI</a></li>
+<li><a href="#MESSAGGIO_ALLEGATO_TROPPO_GRANDE" tabindex="0">MESSAGGIO_ALLEGATO_TROPPO_GRANDE</a></li>
 <li><a href="#LUNGHEZZA_MAX_NOME" tabindex="0">LUNGHEZZA_MAX_NOME</a></li>
 </ol>
 </li>
@@ -99,8 +102,8 @@ loadScripts(document, 'script');</script>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>
 implements <a href="RegolaComunicazione.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">RegolaComunicazione</a></span></div>
 <div class="block">Controlla gli allegati: al massimo <a href="#MASSIMO_ALLEGATI">5</a> file, ciascuno non vuoto e non più grande di
-5 MB, con un nome valido e di un tipo ammesso, riconosciuto dal contenuto e coerente con l'estensione, e integro:
-un file troncato o rovinato non si può aprire e viene rifiutato.</div>
+<a href="#DIMENSIONE_MASSIMA_MB">5</a> MB, con un nome valido e di un tipo ammesso, riconosciuto dal contenuto e
+coerente con l'estensione, e integro: un file troncato o rovinato non si può aprire e viene rifiutato.</div>
 </div>
 </section>
 <section class="summary">
@@ -116,13 +119,24 @@ un file troncato o rovinato non si può aprire e viene rifiutato.</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color"><code>static final int</code></div>
 <div class="col-second even-row-color"><code><a href="#DIMENSIONE_MASSIMA_BYTE" class="member-name-link">DIMENSIONE_MASSIMA_BYTE</a></code></div>
-<div class="col-last even-row-color">&nbsp;</div>
-<div class="col-first odd-row-color"><code>(package private) static final int</code></div>
-<div class="col-second odd-row-color"><code><a href="#LUNGHEZZA_MAX_NOME" class="member-name-link">LUNGHEZZA_MAX_NOME</a></code></div>
+<div class="col-last even-row-color">
+<div class="block">Deve coincidere con <code>spring.servlet.multipart.max-file-size</code>, che ferma i file prima delle regole.</div>
+</div>
+<div class="col-first odd-row-color"><code>static final int</code></div>
+<div class="col-second odd-row-color"><code><a href="#DIMENSIONE_MASSIMA_MB" class="member-name-link">DIMENSIONE_MASSIMA_MB</a></code></div>
 <div class="col-last odd-row-color">&nbsp;</div>
-<div class="col-first even-row-color"><code>static final int</code></div>
-<div class="col-second even-row-color"><code><a href="#MASSIMO_ALLEGATI" class="member-name-link">MASSIMO_ALLEGATI</a></code></div>
+<div class="col-first even-row-color"><code>(package private) static final int</code></div>
+<div class="col-second even-row-color"><code><a href="#LUNGHEZZA_MAX_NOME" class="member-name-link">LUNGHEZZA_MAX_NOME</a></code></div>
 <div class="col-last even-row-color">&nbsp;</div>
+<div class="col-first odd-row-color"><code>static final int</code></div>
+<div class="col-second odd-row-color"><code><a href="#MASSIMO_ALLEGATI" class="member-name-link">MASSIMO_ALLEGATI</a></code></div>
+<div class="col-last odd-row-color">&nbsp;</div>
+<div class="col-first even-row-color"><code>static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color"><code><a href="#MESSAGGIO_ALLEGATO_TROPPO_GRANDE" class="member-name-link">MESSAGGIO_ALLEGATO_TROPPO_GRANDE</a></code></div>
+<div class="col-last even-row-color">&nbsp;</div>
+<div class="col-first odd-row-color"><code>static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color"><code><a href="#MESSAGGIO_TROPPI_ALLEGATI" class="member-name-link">MESSAGGIO_TROPPI_ALLEGATI</a></code></div>
+<div class="col-last odd-row-color">&nbsp;</div>
 </div>
 </section>
 </li>
@@ -197,15 +211,64 @@ un file troncato o rovinato non si può aprire e viene rifiutato.</div>
 </section>
 </li>
 <li>
+<section class="detail" id="DIMENSIONE_MASSIMA_MB">
+<h3>DIMENSIONE_MASSIMA_MB</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static final</span>&nbsp;<span class="return-type">int</span>&nbsp;<span class="element-name">DIMENSIONE_MASSIMA_MB</span></div>
+<dl class="notes">
+<dt>See Also:</dt>
+<dd>
+<ul class="tag-list">
+<li><a href="../../../../../../constant-values.html#it.unina.picus.comunicazioni.interno.dominio.RegolaAllegati.DIMENSIONE_MASSIMA_MB">Constant Field Values</a></li>
+</ul>
+</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
 <section class="detail" id="DIMENSIONE_MASSIMA_BYTE">
 <h3>DIMENSIONE_MASSIMA_BYTE</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public static final</span>&nbsp;<span class="return-type">int</span>&nbsp;<span class="element-name">DIMENSIONE_MASSIMA_BYTE</span></div>
+<div class="block">Deve coincidere con <code>spring.servlet.multipart.max-file-size</code>, che ferma i file prima delle regole.</div>
 <dl class="notes">
 <dt>See Also:</dt>
 <dd>
 <ul class="tag-list">
 <li><a href="../../../../../../constant-values.html#it.unina.picus.comunicazioni.interno.dominio.RegolaAllegati.DIMENSIONE_MASSIMA_BYTE">Constant Field Values</a></li>
+</ul>
+</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="MESSAGGIO_TROPPI_ALLEGATI">
+<h3>MESSAGGIO_TROPPI_ALLEGATI</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">MESSAGGIO_TROPPI_ALLEGATI</span></div>
+<dl class="notes">
+<dt>See Also:</dt>
+<dd>
+<ul class="tag-list">
+<li><a href="../../../../../../constant-values.html#it.unina.picus.comunicazioni.interno.dominio.RegolaAllegati.MESSAGGIO_TROPPI_ALLEGATI">Constant Field Values</a></li>
+</ul>
+</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="MESSAGGIO_ALLEGATO_TROPPO_GRANDE">
+<h3>MESSAGGIO_ALLEGATO_TROPPO_GRANDE</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">MESSAGGIO_ALLEGATO_TROPPO_GRANDE</span></div>
+<dl class="notes">
+<dt>See Also:</dt>
+<dd>
+<ul class="tag-list">
+<li><a href="../../../../../../constant-values.html#it.unina.picus.comunicazioni.interno.dominio.RegolaAllegati.MESSAGGIO_ALLEGATO_TROPPO_GRANDE">Constant Field Values</a></li>
 </ul>
 </dd>
 </dl>

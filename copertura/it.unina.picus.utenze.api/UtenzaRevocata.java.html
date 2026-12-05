@@ -3,7 +3,6 @@
 import java.util.Objects;
 import java.util.UUID;
 
-import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
 
 /**
  * Evento pubblicato nella transazione che revoca un account OPT od operatore. Chi deve reagire lo
@@ -19,9 +18,9 @@ public record UtenzaRevocata(UUID accountId, RuoloUtente ruolo) {
      *
      * @throws NullPointerException se manca l'account o il ruolo
      */
-<span class="fc" id="L22">    public UtenzaRevocata {</span>
-<span class="fc" id="L23">        Objects.requireNonNull(accountId, &quot;accountId&quot;);</span>
-<span class="fc" id="L24">        Objects.requireNonNull(ruolo, &quot;ruolo&quot;);</span>
-<span class="fc" id="L25">    }</span>
+<span class="fc" id="L21">    public UtenzaRevocata {</span>
+<span class="fc" id="L22">        Objects.requireNonNull(accountId, &quot;accountId&quot;);</span>
+<span class="fc" id="L23">        Objects.requireNonNull(ruolo, &quot;ruolo&quot;);</span>
+<span class="fc" id="L24">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

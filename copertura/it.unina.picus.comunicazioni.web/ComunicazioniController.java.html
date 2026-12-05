@@ -29,7 +29,7 @@ import it.unina.picus.comunicazioni.interno.dominio.AllegatoRicevuto;
 import it.unina.picus.comunicazioni.interno.dominio.CampoComunicazione;
 import it.unina.picus.comunicazioni.interno.dominio.RegolaAllegati;
 import it.unina.picus.comunicazioni.interno.dominio.RegolaDestinatari;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
 
 /**
  * Riceve l'invio delle comunicazioni del Banco, l'elenco degli account da scegliere per un gruppo e la richiesta
@@ -59,7 +59,7 @@ public class ComunicazioniController {
 <span class="fc" id="L59">                    campi.testo(titolo, CampoComunicazione.TITOLO),</span>
 <span class="fc" id="L60">                    campi.testo(contenuto, CampoComunicazione.CONTENUTO),</span>
 <span class="fc" id="L61">                    campi.testo(destinatariTipo, CampoComunicazione.DESTINATARI_TIPO),</span>
-<span class="fc" id="L62">                    campi.testi(gruppo, CampoComunicazione.GRUPPO, RegolaDestinatari.MASSIMO_GRUPPO),</span>
+<span class="fc" id="L62">                    campi.gruppo(gruppo, CampoComunicazione.GRUPPO),</span>
 <span class="fc" id="L63">                    List.of(),</span>
 <span class="fc" id="L64">                    campi.testo(genere, CampoComunicazione.GENERE));</span>
 <span class="fc" id="L65">            campi.verifica();</span>
@@ -127,8 +127,8 @@ public class ComunicazioniController {
     /**
      * Invio dal modulo della pagina, con eventuali allegati. I campi arrivano tutti insieme nella parte JSON
      * {@code dati}, con la stessa forma e gli stessi controlli dell'invio senza allegati: così anche un gruppo di
-     * 1000 account occupa una sola parte della richiesta, e le parti restano al massimo una più i file. Il numero
-     * di file si controlla prima di leggerne il contenuto. Risponde {@code 201}.
+     * {@value RegolaDestinatari#MASSIMO_GRUPPO} account occupa una sola parte della richiesta, e le parti restano al
+     * massimo una più i file. Il numero di file si controlla prima di leggerne il contenuto. Risponde {@code 201}.
      */
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity&lt;ComunicazioneInviataJson&gt; inviaConAllegati(IdentitaAutenticata attore,
@@ -159,8 +159,8 @@ public class ComunicazioniController {
 <span class="pc bpc" id="L159" title="1 of 2 branches missed.">                        || file.getOriginalFilename().isEmpty())))</span>
 <span class="fc" id="L160">                .toList();</span>
 <span class="fc bfc" id="L161" title="All 2 branches covered.">        if (scelti.size() &gt; RegolaAllegati.MASSIMO_ALLEGATI) {</span>
-<span class="fc" id="L162">            throw new DatiComunicazioneNonValidiException(Map.of(CampoComunicazione.ALLEGATI,</span>
-                    &quot;Si possono allegare al massimo &quot; + RegolaAllegati.MASSIMO_ALLEGATI + &quot; file&quot;));
+<span class="fc" id="L162">            throw new DatiComunicazioneNonValidiException(</span>
+<span class="fc" id="L163">                    Map.of(CampoComunicazione.ALLEGATI, RegolaAllegati.MESSAGGIO_TROPPI_ALLEGATI));</span>
         }
 <span class="fc" id="L165">        return scelti.stream().map(ComunicazioniController::allegato).toList();</span>
     }

@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>LettoreVirgoletteCsv.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.utenze.interno.applicazione</a> &gt; <span class="el_source">LettoreVirgoletteCsv.java</span></div><h1>LettoreVirgoletteCsv.java</h1><pre class="source lang-java linenums">package it.unina.picus.utenze.interno.applicazione;
+
+import java.io.FilterReader;
+import java.io.IOException;
+import java.io.Reader;
+
+/**
+ * Rifiuta le virgolette fuori posizione che Commons CSV tratterebbe come testo letterale: dentro un campo non
+ * quotato oppure subito dopo la chiusura di un campo quotato.
+ */
+final class LettoreVirgoletteCsv extends FilterReader {
+
+<span class="fc" id="L13">    private enum Stato {</span>
+<span class="fc" id="L14">        INIZIO_CAMPO, NON_QUOTATO, QUOTATO, DOPO_VIRGOLETTE</span>
+    }
+
+    private final char delimitatore;
+<span class="fc" id="L18">    private Stato stato = Stato.INIZIO_CAMPO;</span>
+
+    LettoreVirgoletteCsv(Reader lettore, char delimitatore) {
+<span class="fc" id="L21">        super(lettore);</span>
+<span class="fc" id="L22">        this.delimitatore = delimitatore;</span>
+<span class="fc" id="L23">    }</span>
+
+    @Override
+    public int read() throws IOException {
+<span class="nc" id="L27">        int carattere = super.read();</span>
+<span class="nc bnc" id="L28" title="All 2 branches missed.">        if (carattere != -1) {</span>
+<span class="nc" id="L29">            verifica(carattere);</span>
+        }
+<span class="nc" id="L31">        return carattere;</span>
+    }
+
+    @Override
+    public int read(char[] buffer, int offset, int lunghezza) throws IOException {
+<span class="fc" id="L36">        int letti = super.read(buffer, offset, lunghezza);</span>
+<span class="fc bfc" id="L37" title="All 2 branches covered.">        for (int i = 0; i &lt; letti; i++) {</span>
+<span class="fc" id="L38">            verifica(buffer[offset + i]);</span>
+        }
+<span class="fc" id="L40">        return letti;</span>
+    }
+
+    private void verifica(int carattere) throws IOException {
+<span class="fc bfc" id="L44" title="All 6 branches covered.">        boolean separatore = carattere == delimitatore || carattere == '\r' || carattere == '\n';</span>
+<span class="fc bfc" id="L45" title="All 2 branches covered.">        boolean virgolette = carattere == '&quot;';</span>
+<span class="fc bfc" id="L46" title="All 4 branches covered.">        stato = switch (stato) {</span>
+<span class="fc" id="L47">            case INIZIO_CAMPO -&gt; inizioCampo(virgolette, separatore);</span>
+<span class="fc" id="L48">            case NON_QUOTATO -&gt; campoNonQuotato(virgolette, separatore);</span>
+<span class="fc bfc" id="L49" title="All 2 branches covered.">            case QUOTATO -&gt; virgolette ? Stato.DOPO_VIRGOLETTE : Stato.QUOTATO;</span>
+<span class="fc" id="L50">            case DOPO_VIRGOLETTE -&gt; dopoVirgolette(virgolette, separatore);</span>
+        };
+<span class="fc" id="L52">    }</span>
+
+    private static Stato inizioCampo(boolean virgolette, boolean separatore) {
+<span class="fc bfc" id="L55" title="All 2 branches covered.">        if (virgolette) {</span>
+<span class="fc" id="L56">            return Stato.QUOTATO;</span>
+        }
+<span class="fc bfc" id="L58" title="All 2 branches covered.">        return separatore ? Stato.INIZIO_CAMPO : Stato.NON_QUOTATO;</span>
+    }
+
+    private static Stato campoNonQuotato(boolean virgolette, boolean separatore) throws IOException {
+<span class="pc bpc" id="L62" title="1 of 2 branches missed.">        if (virgolette) {</span>
+<span class="nc" id="L63">            throw new IOException(&quot;Virgolette in un campo non quotato&quot;);</span>
+        }
+<span class="fc bfc" id="L65" title="All 2 branches covered.">        return separatore ? Stato.INIZIO_CAMPO : Stato.NON_QUOTATO;</span>
+    }
+
+    /** Dopo virgolette in un campo quotato: due virgolette di seguito sono un carattere, poi serve un separatore. */
+    private static Stato dopoVirgolette(boolean virgolette, boolean separatore) throws IOException {
+<span class="pc bpc" id="L70" title="1 of 2 branches missed.">        if (virgolette) {</span>
+<span class="nc" id="L71">            return Stato.QUOTATO;</span>
+        }
+<span class="pc bpc" id="L73" title="1 of 2 branches missed.">        if (!separatore) {</span>
+<span class="nc" id="L74">            throw new IOException(&quot;Carattere dopo la chiusura del campo quotato&quot;);</span>
+        }
+<span class="fc" id="L76">        return Stato.INIZIO_CAMPO;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

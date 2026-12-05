@@ -61,8 +61,8 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.utenze.api.UtenzeApi,it.unina.picus.utenze.web.LimitatoreAccessi,org.springframework.beans.factory.ObjectProvider)" tabindex="0">AutenticazionePicus(UtenzeApi, LimitatoreAccessi, ObjectProvider)</a></li>
-<li><a href="#%3Cinit%3E(it.unina.picus.utenze.api.UtenzeApi,it.unina.picus.utenze.web.LimitatoreAccessi,java.util.function.Predicate)" tabindex="0">AutenticazionePicus(UtenzeApi, LimitatoreAccessi, Predicate)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze,it.unina.picus.utenze.web.LimitatoreAccessi,it.unina.picus.utenze.interno.applicazione.IndirizziRegistrati)" tabindex="0">AutenticazionePicus(AutenticazioneUtenze, LimitatoreAccessi, IndirizziRegistrati)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze,it.unina.picus.utenze.web.LimitatoreAccessi,java.util.function.Predicate)" tabindex="0">AutenticazionePicus(AutenticazioneUtenze, LimitatoreAccessi, Predicate)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -93,12 +93,11 @@ loadScripts(document, 'script');</script>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>
 implements org.springframework.security.authentication.AuthenticationProvider</span></div>
 <div class="block">Collega il form di login di Spring Security alla verifica del modulo Utenze, applicando il limite
-sui tentativi. Funziona con qualunque implementazione di <a href="../api/UtenzeApi.html" title="interface in it.unina.picus.utenze.api"><code>UtenzeApi</code></a> (reale o stub).
+sui tentativi.
 
 <p>Prima di ogni tentativo dice al limitatore se l'email appartiene a un account, così il contatore di un
 account non si perde sotto un'ondata di indirizzi inventati (#25). La consultazione avviene per ogni email,
-esistente o no, e la risposta non cambia: messaggi e tempi restano gli stessi. Nel profilo skeleton, senza
-database, tutte le email sono trattate come sconosciute.</p></div>
+esistente o no, e la risposta non cambia: messaggi e tempi restano gli stessi.</p></div>
 </div>
 </section>
 <section class="summary">
@@ -111,13 +110,13 @@ database, tutte le email sono trattate come sconosciute.</p></div>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.api.UtenzeApi,it.unina.picus.utenze.web.LimitatoreAccessi,java.util.function.Predicate)" class="member-name-link">AutenticazionePicus</a><wbr>(<a href="../api/UtenzeApi.html" title="interface in it.unina.picus.utenze.api">UtenzeApi</a>&nbsp;utenze,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze,it.unina.picus.utenze.web.LimitatoreAccessi,it.unina.picus.utenze.interno.applicazione.IndirizziRegistrati)" class="member-name-link">AutenticazionePicus</a><wbr>(<a href="../interno/applicazione/AutenticazioneUtenze.html" title="interface in it.unina.picus.utenze.interno.applicazione">AutenticazioneUtenze</a>&nbsp;utenze,
+ <a href="LimitatoreAccessi.html" title="class in it.unina.picus.utenze.web">LimitatoreAccessi</a>&nbsp;limitatore,
+ <a href="../interno/applicazione/IndirizziRegistrati.html" title="class in it.unina.picus.utenze.interno.applicazione">IndirizziRegistrati</a>&nbsp;indirizzi)</code></div>
+<div class="col-last even-row-color">&nbsp;</div>
+<div class="col-constructor-name odd-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze,it.unina.picus.utenze.web.LimitatoreAccessi,java.util.function.Predicate)" class="member-name-link">AutenticazionePicus</a><wbr>(<a href="../interno/applicazione/AutenticazioneUtenze.html" title="interface in it.unina.picus.utenze.interno.applicazione">AutenticazioneUtenze</a>&nbsp;utenze,
  <a href="LimitatoreAccessi.html" title="class in it.unina.picus.utenze.web">LimitatoreAccessi</a>&nbsp;limitatore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/function/Predicate.html" title="class or interface in java.util.function" class="external-link">Predicate</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;registrata)</code></div>
-<div class="col-last even-row-color">&nbsp;</div>
-<div class="col-constructor-name odd-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.api.UtenzeApi,it.unina.picus.utenze.web.LimitatoreAccessi,org.springframework.beans.factory.ObjectProvider)" class="member-name-link">AutenticazionePicus</a><wbr>(<a href="../api/UtenzeApi.html" title="interface in it.unina.picus.utenze.api">UtenzeApi</a>&nbsp;utenze,
- <a href="LimitatoreAccessi.html" title="class in it.unina.picus.utenze.web">LimitatoreAccessi</a>&nbsp;limitatore,
- org.springframework.beans.factory.ObjectProvider&lt;<a href="../interno/applicazione/IndirizziRegistrati.html" title="class in it.unina.picus.utenze.interno.applicazione">IndirizziRegistrati</a>&gt;&nbsp;indirizzi)</code></div>
 <div class="col-last odd-row-color">&nbsp;</div>
 </div>
 </section>
@@ -157,21 +156,21 @@ database, tutte le email sono trattate come sconosciute.</p></div>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.api.UtenzeApi,it.unina.picus.utenze.web.LimitatoreAccessi,org.springframework.beans.factory.ObjectProvider)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze,it.unina.picus.utenze.web.LimitatoreAccessi,it.unina.picus.utenze.interno.applicazione.IndirizziRegistrati)">
 <h3>AutenticazionePicus</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Autowired
-</span><span class="element-name">AutenticazionePicus</span><wbr><span class="parameters">(<a href="../api/UtenzeApi.html" title="interface in it.unina.picus.utenze.api">UtenzeApi</a>&nbsp;utenze,
+</span><span class="element-name">AutenticazionePicus</span><wbr><span class="parameters">(<a href="../interno/applicazione/AutenticazioneUtenze.html" title="interface in it.unina.picus.utenze.interno.applicazione">AutenticazioneUtenze</a>&nbsp;utenze,
  <a href="LimitatoreAccessi.html" title="class in it.unina.picus.utenze.web">LimitatoreAccessi</a>&nbsp;limitatore,
- org.springframework.beans.factory.ObjectProvider&lt;<a href="../interno/applicazione/IndirizziRegistrati.html" title="class in it.unina.picus.utenze.interno.applicazione">IndirizziRegistrati</a>&gt;&nbsp;indirizzi)</span></div>
+ <a href="../interno/applicazione/IndirizziRegistrati.html" title="class in it.unina.picus.utenze.interno.applicazione">IndirizziRegistrati</a>&nbsp;indirizzi)</span></div>
 </div>
 </section>
 </li>
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.api.UtenzeApi,it.unina.picus.utenze.web.LimitatoreAccessi,java.util.function.Predicate)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze,it.unina.picus.utenze.web.LimitatoreAccessi,java.util.function.Predicate)">
 <h3>AutenticazionePicus</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="element-name">AutenticazionePicus</span><wbr><span class="parameters">(<a href="../api/UtenzeApi.html" title="interface in it.unina.picus.utenze.api">UtenzeApi</a>&nbsp;utenze,
+<div class="member-signature"><span class="element-name">AutenticazionePicus</span><wbr><span class="parameters">(<a href="../interno/applicazione/AutenticazioneUtenze.html" title="interface in it.unina.picus.utenze.interno.applicazione">AutenticazioneUtenze</a>&nbsp;utenze,
  <a href="LimitatoreAccessi.html" title="class in it.unina.picus.utenze.web">LimitatoreAccessi</a>&nbsp;limitatore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/function/Predicate.html" title="class or interface in java.util.function" class="external-link">Predicate</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;registrata)</span></div>
 </div>

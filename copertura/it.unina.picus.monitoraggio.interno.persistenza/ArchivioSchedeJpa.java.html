@@ -8,7 +8,6 @@ import it.unina.picus.monitoraggio.interno.dominio.ArchivioSchedeRendicontabili;
 import it.unina.picus.monitoraggio.interno.dominio.SchedaGiaInviataException;
 import jakarta.persistence.EntityManager;
 import org.hibernate.exception.ConstraintViolationException;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,7 +20,6 @@ import java.util.function.Consumer;
 
 /** Adattatore JPA delle schede personali. Il vincolo sul periodo arbitra gli invii concorrenti. */
 @Repository
-@Profile(&quot;!skeleton&quot;)
 public class ArchivioSchedeJpa implements ArchivioSchedeOperatore, ArchivioSchedeRendicontabili {
 
     private static final String VINCOLO_PRIMO_INVIO = &quot;uq_scheda_operatore_periodo&quot;;
@@ -38,75 +36,75 @@ public class ArchivioSchedeJpa implements ArchivioSchedeOperatore, ArchivioSched
      *
      * @param entita gestore JPA condiviso
      */
-<span class="fc" id="L41">    public ArchivioSchedeJpa(EntityManager entita) {</span>
-<span class="fc" id="L42">        this.entita = entita;</span>
-<span class="fc" id="L43">    }</span>
+<span class="fc" id="L39">    public ArchivioSchedeJpa(EntityManager entita) {</span>
+<span class="fc" id="L40">        this.entita = entita;</span>
+<span class="fc" id="L41">    }</span>
 
     /** {@inheritDoc} */
     @Override
     public void registra(SchedaOperatore scheda, UUID versioneCategorieId) {
-<span class="fc" id="L48">        entita.persist(new SchedaOperatoreJpa(scheda, versioneCategorieId));</span>
+<span class="fc" id="L46">        entita.persist(new SchedaOperatoreJpa(scheda, versioneCategorieId));</span>
         try {
-<span class="fc" id="L50">            entita.flush();</span>
-<span class="fc" id="L51">        } catch (ConstraintViolationException ex) {</span>
-<span class="pc bpc" id="L52" title="1 of 2 branches missed.">            if (vincoloPrimoInvio(ex.getConstraintName())) {</span>
-<span class="fc" id="L53">                throw new SchedaGiaInviataException();</span>
+<span class="fc" id="L48">            entita.flush();</span>
+<span class="fc" id="L49">        } catch (ConstraintViolationException ex) {</span>
+<span class="pc bpc" id="L50" title="1 of 2 branches missed.">            if (vincoloPrimoInvio(ex.getConstraintName())) {</span>
+<span class="fc" id="L51">                throw new SchedaGiaInviataException();</span>
             }
-<span class="nc" id="L55">            throw ex;</span>
-<span class="fc" id="L56">        }</span>
-<span class="fc" id="L57">    }</span>
+<span class="nc" id="L53">            throw ex;</span>
+<span class="fc" id="L54">        }</span>
+<span class="fc" id="L55">    }</span>
 
     /** {@inheritDoc} */
     @Override
     public Optional&lt;SchedaOperatore&gt; cerca(UUID id, Consumer&lt;UUID&gt; verificaTitolare) {
-<span class="fc" id="L62">        return Optional.ofNullable(entita.find(SchedaOperatoreJpa.class, id)).map(scheda -&gt; {</span>
-<span class="fc" id="L63">            verificaTitolare.accept(scheda.operatoreId());</span>
-<span class="fc" id="L64">            return scheda.aScheda();</span>
+<span class="fc" id="L60">        return Optional.ofNullable(entita.find(SchedaOperatoreJpa.class, id)).map(scheda -&gt; {</span>
+<span class="fc" id="L61">            verificaTitolare.accept(scheda.operatoreId());</span>
+<span class="fc" id="L62">            return scheda.aScheda();</span>
         });
     }
 
     /** {@inheritDoc} */
     @Override
     public List&lt;SchedaSintesi&gt; perOperatore(UUID operatoreId) {
-<span class="fc" id="L71">        return entita.createQuery(PROIEZIONE_SINTESI + &quot; where s.operatoreId = :id&quot; + ORDINE_INVIO, RigaSintesi.class)</span>
-<span class="fc" id="L72">                .setParameter(&quot;id&quot;, operatoreId)</span>
-<span class="fc" id="L73">                .getResultList().stream().map(RigaSintesi::aSintesi).toList();</span>
+<span class="fc" id="L69">        return entita.createQuery(PROIEZIONE_SINTESI + &quot; where s.operatoreId = :id&quot; + ORDINE_INVIO, RigaSintesi.class)</span>
+<span class="fc" id="L70">                .setParameter(&quot;id&quot;, operatoreId)</span>
+<span class="fc" id="L71">                .getResultList().stream().map(RigaSintesi::aSintesi).toList();</span>
     }
 
     /** {@inheritDoc} */
     @Override
     public List&lt;SchedaSintesi&gt; perTrimestre(Trimestre trimestre) {
-<span class="fc" id="L79">        return entita.createQuery(PROIEZIONE_SINTESI + PER_PERIODO + ORDINE_INVIO, RigaSintesi.class)</span>
-<span class="fc" id="L80">                .setParameter(&quot;anno&quot;, trimestre.anno())</span>
-<span class="fc" id="L81">                .setParameter(&quot;trimestre&quot;, trimestre.numero())</span>
-<span class="fc" id="L82">                .getResultList().stream().map(RigaSintesi::aSintesi).toList();</span>
+<span class="fc" id="L77">        return entita.createQuery(PROIEZIONE_SINTESI + PER_PERIODO + ORDINE_INVIO, RigaSintesi.class)</span>
+<span class="fc" id="L78">                .setParameter(&quot;anno&quot;, trimestre.anno())</span>
+<span class="fc" id="L79">                .setParameter(&quot;trimestre&quot;, trimestre.numero())</span>
+<span class="fc" id="L80">                .getResultList().stream().map(RigaSintesi::aSintesi).toList();</span>
     }
 
     /** {@inheritDoc} */
     @Override
     @Transactional(readOnly = true)
     public List&lt;VersioneInviata&gt; elencaVersioniInviate(Trimestre trimestre) {
-<span class="fc" id="L89">        return entita.createQuery(&quot;select s from SchedaOperatoreJpa s left join fetch s.conteggi&quot;</span>
+<span class="fc" id="L87">        return entita.createQuery(&quot;select s from SchedaOperatoreJpa s left join fetch s.conteggi&quot;</span>
                         + PER_PERIODO + ORDINE_INVIO, SchedaOperatoreJpa.class)
-<span class="fc" id="L91">                .setParameter(&quot;anno&quot;, trimestre.anno())</span>
-<span class="fc" id="L92">                .setParameter(&quot;trimestre&quot;, trimestre.numero())</span>
-<span class="fc" id="L93">                .getResultList().stream().map(SchedaOperatoreJpa::aVersioneInviata).toList();</span>
+<span class="fc" id="L89">                .setParameter(&quot;anno&quot;, trimestre.anno())</span>
+<span class="fc" id="L90">                .setParameter(&quot;trimestre&quot;, trimestre.numero())</span>
+<span class="fc" id="L91">                .getResultList().stream().map(SchedaOperatoreJpa::aVersioneInviata).toList();</span>
     }
 
     /** PostgreSQL restituisce il vincolo, H2 può indicare l'indice generato per quel vincolo. */
     private static boolean vincoloPrimoInvio(String nome) {
-<span class="pc bpc" id="L98" title="1 of 2 branches missed.">        if (nome == null) {</span>
-<span class="nc" id="L99">            return false;</span>
+<span class="pc bpc" id="L96" title="1 of 2 branches missed.">        if (nome == null) {</span>
+<span class="nc" id="L97">            return false;</span>
         }
-<span class="fc" id="L101">        String normalizzato = nome.toLowerCase(Locale.ROOT);</span>
-<span class="pc bpc" id="L102" title="1 of 2 branches missed.">        return normalizzato.equals(VINCOLO_PRIMO_INVIO)</span>
-<span class="pc bnc" id="L103" title="All 2 branches missed.">                || normalizzato.startsWith(&quot;public.&quot; + VINCOLO_PRIMO_INVIO + &quot;_index_&quot;);</span>
+<span class="fc" id="L99">        String normalizzato = nome.toLowerCase(Locale.ROOT);</span>
+<span class="pc bpc" id="L100" title="1 of 2 branches missed.">        return normalizzato.equals(VINCOLO_PRIMO_INVIO)</span>
+<span class="pc bnc" id="L101" title="All 2 branches missed.">                || normalizzato.startsWith(&quot;public.&quot; + VINCOLO_PRIMO_INVIO + &quot;_index_&quot;);</span>
     }
 
     /** Proiezione delle sole colonne di sintesi, senza anagrafica e conteggi. */
-<span class="fc" id="L107">    public record RigaSintesi(UUID id, UUID operatoreId, int anno, int trimestre, Instant inviataIl) {</span>
+<span class="fc" id="L105">    public record RigaSintesi(UUID id, UUID operatoreId, int anno, int trimestre, Instant inviataIl) {</span>
         SchedaSintesi aSintesi() {
-<span class="fc" id="L109">            return new SchedaSintesi(id, operatoreId, new Trimestre(anno, trimestre), inviataIl);</span>
+<span class="fc" id="L107">            return new SchedaSintesi(id, operatoreId, new Trimestre(anno, trimestre), inviataIl);</span>
         }
     }
 }

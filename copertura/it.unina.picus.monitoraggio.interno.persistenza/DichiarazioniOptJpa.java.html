@@ -5,42 +5,40 @@ import it.unina.picus.monitoraggio.interno.dominio.DichiarazioniTracciato;
 import it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.Tuple;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
 
 /** Conteggi trimestrali delle OPT (TM-OPT-01) già dichiarati. */
 @Repository
-@Profile(&quot;!skeleton&quot;)
 class DichiarazioniOptJpa implements DichiarazioniTracciato {
 
     private final EntityManager entita;
     private final ConteggioOptRepository conteggi;
 
-<span class="fc" id="L21">    DichiarazioniOptJpa(EntityManager entita, ConteggioOptRepository conteggi) {</span>
-<span class="fc" id="L22">        this.entita = entita;</span>
-<span class="fc" id="L23">        this.conteggi = conteggi;</span>
-<span class="fc" id="L24">    }</span>
+<span class="fc" id="L19">    DichiarazioniOptJpa(EntityManager entita, ConteggioOptRepository conteggi) {</span>
+<span class="fc" id="L20">        this.entita = entita;</span>
+<span class="fc" id="L21">        this.conteggi = conteggi;</span>
+<span class="fc" id="L22">    }</span>
 
     @Override
     public TracciatoMonitoraggio tracciato() {
-<span class="fc" id="L28">        return TracciatoMonitoraggio.TM_OPT_01;</span>
+<span class="fc" id="L26">        return TracciatoMonitoraggio.TM_OPT_01;</span>
     }
 
     @Override
     public List&lt;Trimestre&gt; periodiRendicontati() {
-<span class="fc" id="L33">        return entita.createQuery(&quot;&quot;&quot;</span>
+<span class="fc" id="L31">        return entita.createQuery(&quot;&quot;&quot;</span>
                 select distinct r.anno as anno, r.trimestre as trimestre
                 from ConteggioOptJpa r order by r.anno, r.trimestre
-<span class="fc" id="L36">                &quot;&quot;&quot;, Tuple.class).getResultList().stream()</span>
-<span class="fc" id="L37">                .map(RighePeriodo::periodo)</span>
-<span class="fc" id="L38">                .toList();</span>
+<span class="fc" id="L34">                &quot;&quot;&quot;, Tuple.class).getResultList().stream()</span>
+<span class="fc" id="L35">                .map(RighePeriodo::periodo)</span>
+<span class="fc" id="L36">                .toList();</span>
     }
 
     @Override
     public List&lt;String&gt; codiciDichiarati(Trimestre trimestre) {
-<span class="fc" id="L43">        return conteggi.cercaCodiciDichiarati(trimestre.anno(), trimestre.numero());</span>
+<span class="fc" id="L41">        return conteggi.cercaCodiciDichiarati(trimestre.anno(), trimestre.numero());</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

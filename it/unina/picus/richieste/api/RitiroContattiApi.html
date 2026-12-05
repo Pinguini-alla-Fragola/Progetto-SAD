@@ -60,7 +60,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#ritiraContatto(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID,java.util.UUID,java.lang.String)" tabindex="0">ritiraContatto(UtenzeApi.IdentitaAutenticata, UUID, UUID, String)</a></li>
+<li><a href="#ritiraContatto(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,java.util.UUID)" tabindex="0">ritiraContatto(IdentitaAutenticata, UUID, UUID)</a></li>
 </ol>
 </li>
 </ol>
@@ -71,10 +71,14 @@ loadScripts(document, 'script');</script>
 <h1 title="Interface RitiroContattiApi" class="title">Interface RitiroContattiApi</h1>
 </div>
 <section class="class-description" id="class-description">
+<dl class="notes">
+<dt>All Known Implementing Classes:</dt>
+<dd><code><a href="../interno/applicazione/ServizioRitiroContatti.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioRitiroContatti</a></code></dd>
+</dl>
 <hr>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="modifiers">public interface </span><span class="element-name type-name-label">RitiroContattiApi</span></div>
-<div class="block">Comando con cui il Banco chiude un contatto rimasto in attesa di risposta.</div>
+<div class="block">Comando con cui il Banco chiude un contatto rimasto in attesa di risposta (Q-19, #66).</div>
 </div>
 </section>
 <section class="summary">
@@ -91,12 +95,11 @@ loadScripts(document, 'script');</script>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="RichiesteApi.ContattoDisponibilita.html" title="class in it.unina.picus.richieste.api">RichiesteApi.ContattoDisponibilita</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#ritiraContatto(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID,java.util.UUID,java.lang.String)" class="member-name-link">ritiraContatto</a><wbr>(<a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#ritiraContatto(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,java.util.UUID)" class="member-name-link">ritiraContatto</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;contattoId,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;motivo)</code></div>
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;contattoId)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
-<div class="block">Ritira un contatto pendente lasciando la richiesta in carico al Banco.</div>
+<div class="block">Ritira un contatto ancora in attesa lasciando la richiesta Presa in carico.</div>
 </div>
 </div>
 </div>
@@ -113,32 +116,30 @@ loadScripts(document, 'script');</script>
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="ritiraContatto(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID,java.util.UUID,java.lang.String)">
+<section class="detail" id="ritiraContatto(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,java.util.UUID)">
 <h3>ritiraContatto</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type"><a href="RichiesteApi.ContattoDisponibilita.html" title="class in it.unina.picus.richieste.api">RichiesteApi.ContattoDisponibilita</a></span>&nbsp;<span class="element-name">ritiraContatto</span><wbr><span class="parameters">(<a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+<div class="member-signature"><span class="return-type"><a href="RichiesteApi.ContattoDisponibilita.html" title="class in it.unina.picus.richieste.api">RichiesteApi.ContattoDisponibilita</a></span>&nbsp;<span class="element-name">ritiraContatto</span><wbr><span class="parameters">(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;contattoId,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;motivo)</span></div>
-<div class="block">Ritira un contatto pendente lasciando la richiesta in carico al Banco. Il destinatario
-riceve un avviso CONTATTO_RITIRATO. Un ritento restituisce l'esito già registrato.
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;contattoId)</span></div>
+<div class="block">Ritira un contatto ancora in attesa lasciando la richiesta Presa in carico. Il contatto passa a
+RITIRATO e il destinatario riceve un avviso CONTATTO_RITIRATO; una sua risposta successiva
+riceve un conflitto e un avviso RISPOSTA_TARDIVA (#66). Un ritento restituisce il contatto
+già ritirato.
 
-<p>Il caso d'uso di risposta rifiuta una risposta tardiva per conflitto di stato e
-genera un avviso RISPOSTA_TARDIVA. L'erogatore ritirato è escluso dai candidati
-e dalle assegnazioni successive della stessa pratica.</p></div>
+<p>L'erogatore ritirato è escluso dai candidati, dai nuovi contatti e dalle assegnazioni
+della stessa pratica.</p></div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>attore</code> - identità verificata del Banco</dd>
 <dd><code>richiestaId</code> - identificativo della richiesta</dd>
 <dd><code>contattoId</code> - identificativo del contatto</dd>
-<dd><code>motivo</code> - eventuale motivo del ritiro</dd>
 <dt>Returns:</dt>
-<dd>contatto con l’esito RITIRATO</dd>
+<dd>contatto con l'esito RITIRATO</dd>
 <dt>Throws:</dt>
 <dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/SecurityException.html" title="class or interface in java.lang" class="external-link">SecurityException</a></code> - se l'attore non è il Banco</dd>
-<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/IllegalArgumentException.html" title="class or interface in java.lang" class="external-link">IllegalArgumentException</a></code> - se il motivo fornito non è valido</dd>
-<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/NoSuchElementException.html" title="class or interface in java.util" class="external-link">NoSuchElementException</a></code> - se la pratica non esiste o il contatto non le appartiene</dd>
-<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/IllegalStateException.html" title="class or interface in java.lang" class="external-link">IllegalStateException</a></code> - se il contatto ha già ricevuto risposta o la pratica non consente il ritiro</dd>
+<dd><code><a href="RisorsaRichiesteNonTrovataException.html" title="class in it.unina.picus.richieste.api">RisorsaRichiesteNonTrovataException</a></code> - se la pratica non esiste o il contatto non le appartiene</dd>
+<dd><code><a href="ConflittoRichiestaException.html" title="class in it.unina.picus.richieste.api">ConflittoRichiestaException</a></code> - se il contatto ha già una risposta o la pratica non è Presa in carico</dd>
 </dl>
 </div>
 </section>

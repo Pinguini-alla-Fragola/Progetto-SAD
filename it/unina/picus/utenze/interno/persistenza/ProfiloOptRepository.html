@@ -198,7 +198,7 @@ extends org.springframework.data.jpa.repository.JpaRepository&lt;<a href="Profil
 <section class="detail" id="attive(java.util.Set)">
 <h3>attive</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@Query("select p.accountId as accountId, a.nome as nome, p.comuneCodice as comuneCodice\nfrom ProfiloOptJpa p, AccountJpa a\nwhere p.accountId = a.id and a.id in :ids and a.stato = 'ATTIVO' and a.ruolo = 'OPT'\n")
+<div class="member-signature"><span class="annotations">@Query("select p.accountId as accountId, a.nome as nome, p.comuneCodice as comuneCodice\nfrom ProfiloOptJpa p, AccountJpa a\nwhere p.accountId = a.id and a.id in :ids and a.stato = ATTIVO and a.ruolo = OPT\n")
 </span><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="ProfiloOptRepository.ProfiloAttivo.html" title="interface in it.unina.picus.utenze.interno.persistenza">ProfiloOptRepository.ProfiloAttivo</a>&gt;</span>&nbsp;<span class="element-name">attive</span><wbr><span class="parameters">(@Param("ids")
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;ids)</span></div>
 </div>
@@ -208,7 +208,7 @@ extends org.springframework.data.jpa.repository.JpaRepository&lt;<a href="Profil
 <section class="detail" id="attiveNeiComuni(java.util.Set,java.util.Set)">
 <h3>attiveNeiComuni</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@Query("select p.accountId as accountId, a.nome as nome, p.comuneCodice as comuneCodice\nfrom ProfiloOptJpa p, AccountJpa a\nwhere p.accountId = a.id and a.id in :ids and p.comuneCodice in :comuni\n  and a.stato = 'ATTIVO' and a.ruolo = 'OPT'\n")
+<div class="member-signature"><span class="annotations">@Query("select p.accountId as accountId, a.nome as nome, p.comuneCodice as comuneCodice\nfrom ProfiloOptJpa p, AccountJpa a\nwhere p.accountId = a.id and a.id in :ids and p.comuneCodice in :comuni\n  and a.stato = ATTIVO and a.ruolo = OPT\n")
 </span><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="ProfiloOptRepository.ProfiloAttivo.html" title="interface in it.unina.picus.utenze.interno.persistenza">ProfiloOptRepository.ProfiloAttivo</a>&gt;</span>&nbsp;<span class="element-name">attiveNeiComuni</span><wbr><span class="parameters">(@Param("ids")
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;ids,
  @Param("comuni")
@@ -220,7 +220,7 @@ extends org.springframework.data.jpa.repository.JpaRepository&lt;<a href="Profil
 <section class="detail" id="sediAttive(java.util.Set)">
 <h3>sediAttive</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@Query("select p.accountId as accountId, p.sedeIndirizzo as indirizzo, p.sedeLatitudine as latitudine,\n       p.sedeLongitudine as longitudine, p.fotoVersione as fotoVersione\nfrom ProfiloOptJpa p, AccountJpa a\nwhere p.accountId = a.id and a.id in :ids and a.stato = 'ATTIVO' and a.ruolo = 'OPT'\n")
+<div class="member-signature"><span class="annotations">@Query("select p.accountId as accountId, p.sedeIndirizzo as indirizzo, p.sedeLatitudine as latitudine,\n       p.sedeLongitudine as longitudine, p.fotoVersione as fotoVersione\nfrom ProfiloOptJpa p, AccountJpa a\nwhere p.accountId = a.id and a.id in :ids and a.stato = ATTIVO and a.ruolo = OPT\n")
 </span><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="ProfiloOptRepository.SedeAttiva.html" title="interface in it.unina.picus.utenze.interno.persistenza">ProfiloOptRepository.SedeAttiva</a>&gt;</span>&nbsp;<span class="element-name">sediAttive</span><wbr><span class="parameters">(@Param("ids")
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;ids)</span></div>
 <div class="block">Sedi delle OPT attive indicate, in una sola lettura e senza i byte delle foto.</div>

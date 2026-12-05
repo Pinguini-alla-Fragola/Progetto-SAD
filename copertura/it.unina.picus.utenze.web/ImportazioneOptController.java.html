@@ -2,10 +2,9 @@
 
 import java.io.IOException;
 
-import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestPart;
@@ -14,13 +13,14 @@ import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.multipart.MultipartFile;
 
+import it.unina.picus.shared.ErroreApi;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.interno.applicazione.CsvOptNonValidoException;
 import it.unina.picus.utenze.interno.applicazione.ImportazioneOptService;
 import it.unina.picus.utenze.interno.applicazione.ReportImportazioneOpt;
 
 /** Endpoint Banco per confermare l'importazione di un file CSV di OPT. */
 @RestController
-@Profile(&quot;!skeleton&quot;)
 class ImportazioneOptController {
 
     private static final long DIMENSIONE_MASSIMA_CSV = 1024 * 1024;
@@ -34,35 +34,36 @@ class ImportazioneOptController {
     /**
      * Elabora il CSV inviato dopo la conferma del Banco.
      *
+     * @param attore identità verificata ricavata dalla sessione
      * @param file parte multipart contenente il CSV
      * @return report degli esiti per riga
      */
     @PostMapping(path = &quot;/api/opt/importazioni&quot;, consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    ReportImportazioneOpt importa(@RequestPart(&quot;file&quot;) MultipartFile file) {
-<span class="fc bfc" id="L42" title="All 2 branches covered.">        if (file.getSize() &gt; DIMENSIONE_MASSIMA_CSV) {</span>
-<span class="fc" id="L43">            throw new MaxUploadSizeExceededException(DIMENSIONE_MASSIMA_CSV);</span>
+    ReportImportazioneOpt importa(IdentitaAutenticata attore, @RequestPart(&quot;file&quot;) MultipartFile file) {
+<span class="fc bfc" id="L43" title="All 2 branches covered.">        if (file.getSize() &gt; DIMENSIONE_MASSIMA_CSV) {</span>
+<span class="fc" id="L44">            throw new MaxUploadSizeExceededException(DIMENSIONE_MASSIMA_CSV);</span>
         }
         try {
-<span class="fc" id="L46">            return importazione.importa(file.getInputStream());</span>
-<span class="nc" id="L47">        } catch (IOException ex) {</span>
-<span class="nc" id="L48">            throw new CsvOptNonValidoException(ex);</span>
+<span class="fc" id="L47">            return importazione.importa(attore, file.getInputStream());</span>
+<span class="nc" id="L48">        } catch (IOException ex) {</span>
+<span class="nc" id="L49">            throw new CsvOptNonValidoException(ex);</span>
         }
     }
 
     /** Restituisce il motivo del rifiuto dell'intero file. */
     @ExceptionHandler(CsvOptNonValidoException.class)
-    ProblemDetail fileNonValido(CsvOptNonValidoException ex) {
-<span class="fc" id="L55">        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());</span>
+    ResponseEntity&lt;ErroreApi&gt; fileNonValido(CsvOptNonValidoException ex) {
+<span class="fc" id="L56">        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, ex.getMessage());</span>
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
-    ProblemDetail fileTroppoGrande() {
-<span class="fc" id="L60">        return ProblemDetail.forStatusAndDetail(HttpStatus.CONTENT_TOO_LARGE, &quot;Il file CSV può pesare al massimo 1 MB.&quot;);</span>
+    ResponseEntity&lt;ErroreApi&gt; fileTroppoGrande() {
+<span class="fc" id="L61">        return ErroreApi.risposta(HttpStatus.CONTENT_TOO_LARGE, &quot;Il file CSV può pesare al massimo &quot; + DIMENSIONE_MASSIMA_CSV / (1024 * 1024) + &quot; MB.&quot;);</span>
     }
 
     @ExceptionHandler(MultipartException.class)
-    ProblemDetail multipartNonValido() {
-<span class="nc" id="L65">        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, &quot;Impossibile leggere il file CSV caricato.&quot;);</span>
+    ResponseEntity&lt;ErroreApi&gt; multipartNonValido() {
+<span class="nc" id="L66">        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, &quot;Impossibile leggere il file CSV caricato.&quot;);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

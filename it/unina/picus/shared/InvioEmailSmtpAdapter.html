@@ -68,7 +68,6 @@ loadScripts(document, 'script');</script>
 <ol class="toc-list">
 <li><a href="#inviaLinkAttivazione(java.lang.String,java.lang.String,java.lang.String)" tabindex="0">inviaLinkAttivazione(String, String, String)</a></li>
 <li><a href="#inviaLinkResetPassword(java.lang.String,java.lang.String,java.lang.String)" tabindex="0">inviaLinkResetPassword(String, String, String)</a></li>
-<li><a href="#costruisciLink(java.lang.String)" tabindex="0">costruisciLink(String)</a></li>
 </ol>
 </li>
 </ol>
@@ -91,6 +90,7 @@ loadScripts(document, 'script');</script>
 <div class="type-signature"><span class="modifiers">public class </span><span class="element-name type-name-label">InvioEmailSmtpAdapter</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>
 implements <a href="InvioEmail.html" title="interface in it.unina.picus.shared">InvioEmail</a></span></div>
+<div class="block">Spedisce via SMTP le email con un link monouso, con i testi di <a href="ModelloEmailLink.html" title="class in it.unina.picus.shared"><code>ModelloEmailLink</code></a>.</div>
 </div>
 </section>
 <section class="summary">
@@ -107,7 +107,9 @@ implements <a href="InvioEmail.html" title="interface in it.unina.picus.shared">
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;baseUrl,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;mittente,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nomeMittente)</code></div>
-<div class="col-last even-row-color">&nbsp;</div>
+<div class="col-last even-row-color">
+<div class="block">Crea l'adattatore; i valori vengono dalla configurazione (<a href="ConfigurazioneInvioEmail.html" title="class in it.unina.picus.shared"><code>ConfigurazioneInvioEmail</code></a>).</div>
+</div>
 </div>
 </section>
 </li>
@@ -122,19 +124,16 @@ implements <a href="InvioEmail.html" title="interface in it.unina.picus.shared">
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#costruisciLink(java.lang.String)" class="member-name-link">costruisciLink</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;tokenInChiaro)</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#inviaLinkAttivazione(java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">inviaLinkAttivazione</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;emailDestinatario,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nomeDestinatario,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;tokenInChiaro)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#inviaLinkAttivazione(java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">inviaLinkAttivazione</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;emailDestinatario,
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#inviaLinkResetPassword(java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">inviaLinkResetPassword</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;emailDestinatario,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nomeDestinatario,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;tokenInChiaro)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#inviaLinkResetPassword(java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">inviaLinkResetPassword</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;emailDestinatario,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nomeDestinatario,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;tokenInChiaro)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 </div>
 </div>
 </div>
@@ -160,12 +159,17 @@ implements <a href="InvioEmail.html" title="interface in it.unina.picus.shared">
 <h3>InvioEmailSmtpAdapter</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">InvioEmailSmtpAdapter</span><wbr><span class="parameters">(org.springframework.mail.javamail.JavaMailSender&nbsp;mailSender,
- @Value("${picus.app.base-url:http://localhost:8080}")
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;baseUrl,
- @Value("${picus.mail.from:noreply@strawberrypenguin.it}")
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;mittente,
- @Value("${picus.mail.from-name:Piattaforma PICUS}")
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nomeMittente)</span></div>
+<div class="block">Crea l'adattatore; i valori vengono dalla configurazione (<a href="ConfigurazioneInvioEmail.html" title="class in it.unina.picus.shared"><code>ConfigurazioneInvioEmail</code></a>).</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>mailSender</code> - client SMTP</dd>
+<dd><code>baseUrl</code> - indirizzo pubblico dell'applicazione, base dei link</dd>
+<dd><code>mittente</code> - indirizzo del mittente</dd>
+<dd><code>nomeMittente</code> - nome mostrato del mittente</dd>
+</dl>
 </div>
 </section>
 </li>
@@ -202,14 +206,6 @@ implements <a href="InvioEmail.html" title="interface in it.unina.picus.shared">
 <dt>Specified by:</dt>
 <dd><code><a href="InvioEmail.html#inviaLinkResetPassword(java.lang.String,java.lang.String,java.lang.String)">inviaLinkResetPassword</a></code>&nbsp;in interface&nbsp;<code><a href="InvioEmail.html" title="interface in it.unina.picus.shared">InvioEmail</a></code></dd>
 </dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="costruisciLink(java.lang.String)">
-<h3>costruisciLink</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">costruisciLink</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;tokenInChiaro)</span></div>
 </div>
 </section>
 </li>

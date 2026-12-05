@@ -60,7 +60,9 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#verificaBanco(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" tabindex="0">verificaBanco(UtenzeApi.IdentitaAutenticata)</a></li>
+<li><a href="#verificaLetturaOfferta(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" tabindex="0">verificaLetturaOfferta(IdentitaAutenticata, UUID)</a></li>
+<li><a href="#verificaOpt(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">verificaOpt(IdentitaAutenticata)</a></li>
+<li><a href="#verificaBanco(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">verificaBanco(IdentitaAutenticata)</a></li>
 </ol>
 </li>
 </ol>
@@ -78,7 +80,7 @@ loadScripts(document, 'script');</script>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="modifiers">public final class </span><span class="element-name type-name-label">RegoleAccessoCatalogo</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
-<div class="block">Regole di autorizzazione per la gestione amministrativa del catalogo delle misure (#46).
+<div class="block">Regole di autorizzazione del catalogo: gestione delle misure (#46) e offerta delle OPT (#47).
 
 <p>Le politiche sono espresse tramite predicati componibili sull'identità verificata dal
 server e delegano il diniego a <a href="../../../shared/ControlloAccesso.html" title="class in it.unina.picus.shared"><code>ControlloAccesso</code></a>, così da sollevare
@@ -99,9 +101,20 @@ server e delegano il diniego a <a href="../../../shared/ControlloAccesso.html" t
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#verificaBanco(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" class="member-name-link">verificaBanco</a><wbr>(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#verificaBanco(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">verificaBanco</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Verifica che l'attore autenticato possieda il ruolo del Banco di coordinamento.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#verificaLetturaOfferta(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" class="member-name-link">verificaLetturaOfferta</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;optId)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Verifica che l'attore possa leggere l'offerta di una OPT: il Banco, oppure la OPT stessa.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#verificaOpt(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">verificaOpt</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Verifica che l'attore sia una OPT, l'unico ruolo che dichiara o ritira la propria offerta.</div>
 </div>
 </div>
 </div>
@@ -121,17 +134,51 @@ server e delegano il diniego a <a href="../../../shared/ControlloAccesso.html" t
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="verificaBanco(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)">
+<section class="detail" id="verificaLetturaOfferta(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)">
+<h3>verificaLetturaOfferta</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">verificaLetturaOfferta</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;optId)</span></div>
+<div class="block">Verifica che l'attore possa leggere l'offerta di una OPT: il Banco, oppure la OPT stessa.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>attore</code> - identità verificata della sessione corrente</dd>
+<dd><code>optId</code> - OPT di cui si legge l'offerta</dd>
+<dt>Throws:</dt>
+<dd><code><a href="../../../shared/AccessoNegatoException.html" title="class in it.unina.picus.shared">AccessoNegatoException</a></code> - negli altri casi</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="verificaOpt(it.unina.picus.utenze.api.IdentitaAutenticata)">
+<h3>verificaOpt</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a></span>&nbsp;<span class="element-name">verificaOpt</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</span></div>
+<div class="block">Verifica che l'attore sia una OPT, l'unico ruolo che dichiara o ritira la propria offerta.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>attore</code> - identità verificata della sessione corrente</dd>
+<dt>Returns:</dt>
+<dd>identificativo della OPT</dd>
+<dt>Throws:</dt>
+<dd><code><a href="../../../shared/AccessoNegatoException.html" title="class in it.unina.picus.shared">AccessoNegatoException</a></code> - se l'attore non è una OPT</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="verificaBanco(it.unina.picus.utenze.api.IdentitaAutenticata)">
 <h3>verificaBanco</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">verificaBanco</span><wbr><span class="parameters">(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore)</span></div>
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">verificaBanco</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</span></div>
 <div class="block">Verifica che l'attore autenticato possieda il ruolo del Banco di coordinamento.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>attore</code> - identità verificata della sessione corrente</dd>
 <dt>Throws:</dt>
 <dd><code><a href="../../../shared/AccessoNegatoException.html" title="class in it.unina.picus.shared">AccessoNegatoException</a></code> - se l'identità è mancante, incompleta
-                                                     o appartiene a un ruolo diverso da <a href="../../../utenze/api/UtenzeApi.RuoloUtente.html#BANCO"><code>UtenzeApi.RuoloUtente.BANCO</code></a></dd>
+                                                     o appartiene a un ruolo diverso da <a href="../../../utenze/api/RuoloUtente.html#BANCO"><code>RuoloUtente.BANCO</code></a></dd>
 </dl>
 </div>
 </section>

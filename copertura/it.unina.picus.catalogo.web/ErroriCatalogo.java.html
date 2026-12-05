@@ -3,32 +3,18 @@
 import it.unina.picus.catalogo.interno.dominio.CodiceMisuraDuplicatoException;
 import it.unina.picus.catalogo.interno.dominio.DatiMisuraNonValidiException;
 import it.unina.picus.catalogo.interno.dominio.MisuraNonTrovataException;
-import org.springframework.core.Ordered;
-import org.springframework.core.annotation.Order;
+import it.unina.picus.shared.ErroreApi;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
-
-import java.util.Map;
 
 /**
  * Traduce gli esiti di errore specifici del modulo Catalogo in risposte JSON uniformi,
  * senza esporre valori ricevuti dal client o dettagli interni.
  */
 @RestControllerAdvice(basePackages = &quot;it.unina.picus.catalogo.web&quot;)
-@Order(Ordered.HIGHEST_PRECEDENCE)
-<span class="fc" id="L21">public class ErroriCatalogo {</span>
-
-    /**
-     * Struttura uniforme degli errori restituiti dagli endpoint di Catalogo.
-     *
-     * @param codice codice testuale dello stato HTTP
-     * @param messaggio messaggio controllato per l'utente
-     * @param campi eventuale mappa degli errori per singolo campo
-     */
-<span class="fc" id="L30">    public record ErroreCatalogo(String codice, String messaggio, Map&lt;String, String&gt; campi) {</span>
-    }
+<span class="fc" id="L17">class ErroriCatalogo {</span>
 
     /**
      * Gestisce il conflitto di unicità sul codice misura ({@code 409 Conflict}).
@@ -37,8 +23,8 @@ import java.util.Map;
      * @return risposta HTTP 409 con indicazione sul campo {@code codice}
      */
     @ExceptionHandler(CodiceMisuraDuplicatoException.class)
-    public ResponseEntity&lt;ErroreCatalogo&gt; codiceDuplicato(CodiceMisuraDuplicatoException ex) {
-<span class="fc" id="L41">        return risposta(HttpStatus.CONFLICT, &quot;Esiste già una misura con questo codice&quot;, ex.campi());</span>
+    public ResponseEntity&lt;ErroreApi&gt; codiceDuplicato(CodiceMisuraDuplicatoException ex) {
+<span class="fc" id="L27">        return ErroreApi.risposta(HttpStatus.CONFLICT, &quot;Esiste già una misura con questo codice&quot;, ex.campi());</span>
     }
 
     /**
@@ -48,8 +34,8 @@ import java.util.Map;
      * @return risposta HTTP 400 con la mappa dei campi errati
      */
     @ExceptionHandler(DatiMisuraNonValidiException.class)
-    public ResponseEntity&lt;ErroreCatalogo&gt; datiNonValidi(DatiMisuraNonValidiException ex) {
-<span class="fc" id="L52">        return risposta(HttpStatus.BAD_REQUEST, &quot;Controlla i campi della misura&quot;, ex.campi());</span>
+    public ResponseEntity&lt;ErroreApi&gt; datiNonValidi(DatiMisuraNonValidiException ex) {
+<span class="fc" id="L38">        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, &quot;Controlla i campi della misura&quot;, ex.campi());</span>
     }
 
     /**
@@ -58,13 +44,8 @@ import java.util.Map;
      * @return risposta HTTP 404 priva di dettagli sulla risorsa
      */
     @ExceptionHandler(MisuraNonTrovataException.class)
-    public ResponseEntity&lt;ErroreCatalogo&gt; nonTrovata() {
-<span class="fc" id="L62">        return risposta(HttpStatus.NOT_FOUND, &quot;Misura non trovata&quot;, Map.of());</span>
-    }
-
-    private static ResponseEntity&lt;ErroreCatalogo&gt; risposta(
-            HttpStatus stato, String messaggio, Map&lt;String, String&gt; campi) {
-<span class="fc" id="L67">        return ResponseEntity.status(stato).body(new ErroreCatalogo(stato.name(), messaggio, campi));</span>
+    public ResponseEntity&lt;ErroreApi&gt; nonTrovata() {
+<span class="fc" id="L48">        return ErroreApi.risposta(HttpStatus.NOT_FOUND, &quot;Misura non trovata&quot;);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

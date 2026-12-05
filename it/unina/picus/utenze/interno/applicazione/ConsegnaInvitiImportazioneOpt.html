@@ -82,12 +82,11 @@ loadScripts(document, 'script');</script>
 <section class="class-description" id="class-description">
 <hr>
 <div class="horizontal-scroll">
-<div class="type-signature"><span class="annotations">@Configuration(proxyBeanMethods=false)
-@EnableScheduling
-@Profile("!skeleton")
+<div class="type-signature"><span class="annotations">@Component
 </span><span class="modifiers">class </span><span class="element-name type-name-label">ConsegnaInvitiImportazioneOpt</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
-<div class="block">Consegna gli inviti persistiti dopo il commit e fuori dalla richiesta HTTP.</div>
+<div class="block">Consegna gli inviti persistiti dopo il commit e fuori dalla richiesta HTTP. L'intervallo tra due controlli della
+coda è la proprietà <code>picus.utenze.importazione.intervallo-consegna-inviti</code>.</div>
 </div>
 </section>
 <section class="summary">
@@ -158,7 +157,7 @@ loadScripts(document, 'script');</script>
 <section class="detail" id="consegnaInAttesa()">
 <h3>consegnaInAttesa</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@Scheduled(fixedDelay=1000L)
+<div class="member-signature"><span class="annotations">@Scheduled(fixedDelayString="${picus.utenze.importazione.intervallo-consegna-inviti:PT1S}")
 </span><span class="return-type">void</span>&nbsp;<span class="element-name">consegnaInAttesa</span>()</div>
 </div>
 </section>

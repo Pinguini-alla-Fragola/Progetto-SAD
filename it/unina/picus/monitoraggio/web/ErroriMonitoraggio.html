@@ -57,7 +57,6 @@ loadScripts(document, 'script');</script>
 <div class="toc-header">Contents&nbsp;<input type="text" class="filter-input" disabled placeholder="Filter contents (type .)" aria-label="Filter table of contents" autocomplete="off" spellcheck="false"><input type="reset" class="reset-filter" disabled tabindex="-1" value="Reset"></div>
 <ol class="toc-list" tabindex="-1">
 <li><a href="#" tabindex="0">Description</a></li>
-<li><a href="#nested-class-summary" tabindex="0">Nested Class Summary</a></li>
 <li><a href="#constructor-summary" tabindex="0">Constructor Summary</a></li>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
@@ -69,7 +68,10 @@ loadScripts(document, 'script');</script>
 <ol class="toc-list">
 <li><a href="#accessoNegato()" tabindex="0">accessoNegato()</a></li>
 <li><a href="#validazione(it.unina.picus.monitoraggio.api.DatiConteggiNonValidiException)" tabindex="0">validazione(DatiConteggiNonValidiException)</a></li>
-<li><a href="#argomentoNonValido(java.lang.Exception)" tabindex="0">argomentoNonValido(Exception)</a></li>
+<li><a href="#datiNonValidi(it.unina.picus.monitoraggio.api.DatiMonitoraggioNonValidiException)" tabindex="0">datiNonValidi(DatiMonitoraggioNonValidiException)</a></li>
+<li><a href="#nonTrovata(it.unina.picus.monitoraggio.interno.dominio.RisorsaMonitoraggioNonTrovataException)" tabindex="0">nonTrovata(RisorsaMonitoraggioNonTrovataException)</a></li>
+<li><a href="#conflitto(java.lang.IllegalStateException)" tabindex="0">conflitto(IllegalStateException)</a></li>
+<li><a href="#argomentoNonValido(java.lang.IllegalArgumentException)" tabindex="0">argomentoNonValido(IllegalArgumentException)</a></li>
 <li><a href="#nonTrovato(java.util.NoSuchElementException)" tabindex="0">nonTrovato(NoSuchElementException)</a></li>
 <li><a href="#statoNonConsentito(java.lang.IllegalStateException)" tabindex="0">statoNonConsentito(IllegalStateException)</a></li>
 </ol>
@@ -90,25 +92,13 @@ loadScripts(document, 'script');</script>
 <div class="type-signature"><span class="annotations">@RestControllerAdvice(basePackages="it.unina.picus.monitoraggio.web")
 </span><span class="modifiers">class </span><span class="element-name type-name-label">ErroriMonitoraggio</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
+<div class="block">Risposte di errore del modulo Monitoraggio. Solo le eccezioni del modulo portano al client il proprio messaggio,
+scritto per l'utente; le eccezioni generiche del JDK rispondono con lo stesso stato ma con un messaggio fisso e un
+codice di riferimento, mentre il dettaglio resta nel log del server.</div>
 </div>
 </section>
 <section class="summary">
 <ul class="summary-list">
-<!-- ======== NESTED CLASS SUMMARY ======== -->
-<li>
-<section class="nested-class-summary" id="nested-class-summary">
-<h2>Nested Class Summary</h2>
-<div class="caption"><span>Nested Classes</span></div>
-<div class="summary-table three-column-summary">
-<div class="table-header col-first">Modifier and Type</div>
-<div class="table-header col-second">Class</div>
-<div class="table-header col-last">Description</div>
-<div class="col-first even-row-color"><code>(package private) static final record&nbsp;</code></div>
-<div class="col-second even-row-color"><code><a href="ErroriMonitoraggio.Errore.html" class="type-name-link" title="class in it.unina.picus.monitoraggio.web">ErroriMonitoraggio.Errore</a></code></div>
-<div class="col-last even-row-color">&nbsp;</div>
-</div>
-</section>
-</li>
 <!-- ======== CONSTRUCTOR SUMMARY ======== -->
 <li>
 <section class="constructor-summary" id="constructor-summary">
@@ -136,18 +126,27 @@ loadScripts(document, 'script');</script>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Void.html" title="class or interface in java.lang" class="external-link">Void</a>&gt;</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#accessoNegato()" class="member-name-link">accessoNegato</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="ErroriMonitoraggio.Errore.html" title="class in it.unina.picus.monitoraggio.web">ErroriMonitoraggio.Errore</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#argomentoNonValido(java.lang.Exception)" class="member-name-link">argomentoNonValido</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Exception.html" title="class or interface in java.lang" class="external-link">Exception</a>&nbsp;ex)</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#argomentoNonValido(java.lang.IllegalArgumentException)" class="member-name-link">argomentoNonValido</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/IllegalArgumentException.html" title="class or interface in java.lang" class="external-link">IllegalArgumentException</a>&nbsp;ex)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="ErroriMonitoraggio.Errore.html" title="class in it.unina.picus.monitoraggio.web">ErroriMonitoraggio.Errore</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#nonTrovato(java.util.NoSuchElementException)" class="member-name-link">nonTrovato</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/NoSuchElementException.html" title="class or interface in java.util" class="external-link">NoSuchElementException</a>&nbsp;ex)</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#conflitto(java.lang.IllegalStateException)" class="member-name-link">conflitto</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/IllegalStateException.html" title="class or interface in java.lang" class="external-link">IllegalStateException</a>&nbsp;ex)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="ErroriMonitoraggio.Errore.html" title="class in it.unina.picus.monitoraggio.web">ErroriMonitoraggio.Errore</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#statoNonConsentito(java.lang.IllegalStateException)" class="member-name-link">statoNonConsentito</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/IllegalStateException.html" title="class or interface in java.lang" class="external-link">IllegalStateException</a>&nbsp;ex)</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#datiNonValidi(it.unina.picus.monitoraggio.api.DatiMonitoraggioNonValidiException)" class="member-name-link">datiNonValidi</a><wbr>(<a href="../api/DatiMonitoraggioNonValidiException.html" title="class in it.unina.picus.monitoraggio.api">DatiMonitoraggioNonValidiException</a>&nbsp;ex)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="ErroriMonitoraggio.Errore.html" title="class in it.unina.picus.monitoraggio.web">ErroriMonitoraggio.Errore</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#validazione(it.unina.picus.monitoraggio.api.DatiConteggiNonValidiException)" class="member-name-link">validazione</a><wbr>(<a href="../api/DatiConteggiNonValidiException.html" title="class in it.unina.picus.monitoraggio.api">DatiConteggiNonValidiException</a>&nbsp;ex)</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#nonTrovata(it.unina.picus.monitoraggio.interno.dominio.RisorsaMonitoraggioNonTrovataException)" class="member-name-link">nonTrovata</a><wbr>(<a href="../interno/dominio/RisorsaMonitoraggioNonTrovataException.html" title="class in it.unina.picus.monitoraggio.interno.dominio">RisorsaMonitoraggioNonTrovataException</a>&nbsp;ex)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#nonTrovato(java.util.NoSuchElementException)" class="member-name-link">nonTrovato</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/NoSuchElementException.html" title="class or interface in java.util" class="external-link">NoSuchElementException</a>&nbsp;ex)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#statoNonConsentito(java.lang.IllegalStateException)" class="member-name-link">statoNonConsentito</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/IllegalStateException.html" title="class or interface in java.lang" class="external-link">IllegalStateException</a>&nbsp;ex)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#validazione(it.unina.picus.monitoraggio.api.DatiConteggiNonValidiException)" class="member-name-link">validazione</a><wbr>(<a href="../api/DatiConteggiNonValidiException.html" title="class in it.unina.picus.monitoraggio.api">DatiConteggiNonValidiException</a>&nbsp;ex)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 </div>
 </div>
 </div>
@@ -195,16 +194,43 @@ loadScripts(document, 'script');</script>
 <h3>validazione</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@ExceptionHandler(<a href="../api/DatiConteggiNonValidiException.html" title="class in it.unina.picus.monitoraggio.api">DatiConteggiNonValidiException</a>.class)
-</span><span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="ErroriMonitoraggio.Errore.html" title="class in it.unina.picus.monitoraggio.web">ErroriMonitoraggio.Errore</a>&gt;</span>&nbsp;<span class="element-name">validazione</span><wbr><span class="parameters">(<a href="../api/DatiConteggiNonValidiException.html" title="class in it.unina.picus.monitoraggio.api">DatiConteggiNonValidiException</a>&nbsp;ex)</span></div>
+</span><span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</span>&nbsp;<span class="element-name">validazione</span><wbr><span class="parameters">(<a href="../api/DatiConteggiNonValidiException.html" title="class in it.unina.picus.monitoraggio.api">DatiConteggiNonValidiException</a>&nbsp;ex)</span></div>
 </div>
 </section>
 </li>
 <li>
-<section class="detail" id="argomentoNonValido(java.lang.Exception)">
+<section class="detail" id="datiNonValidi(it.unina.picus.monitoraggio.api.DatiMonitoraggioNonValidiException)">
+<h3>datiNonValidi</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@ExceptionHandler(<a href="../api/DatiMonitoraggioNonValidiException.html" title="class in it.unina.picus.monitoraggio.api">DatiMonitoraggioNonValidiException</a>.class)
+</span><span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</span>&nbsp;<span class="element-name">datiNonValidi</span><wbr><span class="parameters">(<a href="../api/DatiMonitoraggioNonValidiException.html" title="class in it.unina.picus.monitoraggio.api">DatiMonitoraggioNonValidiException</a>&nbsp;ex)</span></div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="nonTrovata(it.unina.picus.monitoraggio.interno.dominio.RisorsaMonitoraggioNonTrovataException)">
+<h3>nonTrovata</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@ExceptionHandler(<a href="../interno/dominio/RisorsaMonitoraggioNonTrovataException.html" title="class in it.unina.picus.monitoraggio.interno.dominio">RisorsaMonitoraggioNonTrovataException</a>.class)
+</span><span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</span>&nbsp;<span class="element-name">nonTrovata</span><wbr><span class="parameters">(<a href="../interno/dominio/RisorsaMonitoraggioNonTrovataException.html" title="class in it.unina.picus.monitoraggio.interno.dominio">RisorsaMonitoraggioNonTrovataException</a>&nbsp;ex)</span></div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="conflitto(java.lang.IllegalStateException)">
+<h3>conflitto</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@ExceptionHandler({<a href="../interno/dominio/ConflittoMonitoraggioException.html" title="class in it.unina.picus.monitoraggio.interno.dominio">ConflittoMonitoraggioException</a>.class,<a href="../interno/dominio/VersioneCategorieImmutabileException.html" title="class in it.unina.picus.monitoraggio.interno.dominio">VersioneCategorieImmutabileException</a>.class,<a href="../interno/dominio/ConfigurazioneTrimestreGiaPubblicataException.html" title="class in it.unina.picus.monitoraggio.interno.dominio">ConfigurazioneTrimestreGiaPubblicataException</a>.class,<a href="../interno/dominio/ConfigurazioneTrimestreIncompatibileException.html" title="class in it.unina.picus.monitoraggio.interno.dominio">ConfigurazioneTrimestreIncompatibileException</a>.class,<a href="../interno/dominio/ConfigurazioneTrimestreAssenteException.html" title="class in it.unina.picus.monitoraggio.interno.dominio">ConfigurazioneTrimestreAssenteException</a>.class,<a href="../interno/dominio/SchedaGiaInviataException.html" title="class in it.unina.picus.monitoraggio.interno.dominio">SchedaGiaInviataException</a>.class})
+</span><span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</span>&nbsp;<span class="element-name">conflitto</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/IllegalStateException.html" title="class or interface in java.lang" class="external-link">IllegalStateException</a>&nbsp;ex)</span></div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="argomentoNonValido(java.lang.IllegalArgumentException)">
 <h3>argomentoNonValido</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@ExceptionHandler({<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/IllegalArgumentException.html" title="class or interface in java.lang" class="external-link">IllegalArgumentException</a>.class,org.springframework.http.converter.HttpMessageNotReadableException.class,org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class})
-</span><span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="ErroriMonitoraggio.Errore.html" title="class in it.unina.picus.monitoraggio.web">ErroriMonitoraggio.Errore</a>&gt;</span>&nbsp;<span class="element-name">argomentoNonValido</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Exception.html" title="class or interface in java.lang" class="external-link">Exception</a>&nbsp;ex)</span></div>
+<div class="member-signature"><span class="annotations">@ExceptionHandler(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/IllegalArgumentException.html" title="class or interface in java.lang" class="external-link">IllegalArgumentException</a>.class)
+</span><span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</span>&nbsp;<span class="element-name">argomentoNonValido</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/IllegalArgumentException.html" title="class or interface in java.lang" class="external-link">IllegalArgumentException</a>&nbsp;ex)</span></div>
 </div>
 </section>
 </li>
@@ -213,7 +239,7 @@ loadScripts(document, 'script');</script>
 <h3>nonTrovato</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@ExceptionHandler(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/NoSuchElementException.html" title="class or interface in java.util" class="external-link">NoSuchElementException</a>.class)
-</span><span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="ErroriMonitoraggio.Errore.html" title="class in it.unina.picus.monitoraggio.web">ErroriMonitoraggio.Errore</a>&gt;</span>&nbsp;<span class="element-name">nonTrovato</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/NoSuchElementException.html" title="class or interface in java.util" class="external-link">NoSuchElementException</a>&nbsp;ex)</span></div>
+</span><span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</span>&nbsp;<span class="element-name">nonTrovato</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/NoSuchElementException.html" title="class or interface in java.util" class="external-link">NoSuchElementException</a>&nbsp;ex)</span></div>
 </div>
 </section>
 </li>
@@ -222,7 +248,7 @@ loadScripts(document, 'script');</script>
 <h3>statoNonConsentito</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@ExceptionHandler(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/IllegalStateException.html" title="class or interface in java.lang" class="external-link">IllegalStateException</a>.class)
-</span><span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="ErroriMonitoraggio.Errore.html" title="class in it.unina.picus.monitoraggio.web">ErroriMonitoraggio.Errore</a>&gt;</span>&nbsp;<span class="element-name">statoNonConsentito</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/IllegalStateException.html" title="class or interface in java.lang" class="external-link">IllegalStateException</a>&nbsp;ex)</span></div>
+</span><span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</span>&nbsp;<span class="element-name">statoNonConsentito</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/IllegalStateException.html" title="class or interface in java.lang" class="external-link">IllegalStateException</a>&nbsp;ex)</span></div>
 </div>
 </section>
 </li>

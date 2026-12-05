@@ -3,8 +3,7 @@
 import it.unina.picus.comunicazioni.interno.dominio.ArchivioComunicazioni;
 import it.unina.picus.comunicazioni.interno.dominio.RegoleAccessoComunicazione;
 import it.unina.picus.shared.AccessoNegatoException;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
-import org.springframework.context.annotation.Profile;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,7 +14,6 @@ import java.util.UUID;
 
 /** Registra il riscontro esplicito di un destinatario sulla comunicazione del Banco. */
 @Service
-@Profile(&quot;!skeleton&quot;)
 public class ServizioConfermaRicezione {
 
     private final ArchivioComunicazioni archivio;
@@ -27,10 +25,10 @@ public class ServizioConfermaRicezione {
      * @param archivio archivio delle comunicazioni, dei destinatari effettivi e dei loro riscontri
      * @param clock orologio usato per datare il primo riscontro
      */
-<span class="fc" id="L30">    public ServizioConfermaRicezione(ArchivioComunicazioni archivio, Clock clock) {</span>
-<span class="fc" id="L31">        this.archivio = archivio;</span>
-<span class="fc" id="L32">        this.clock = clock;</span>
-<span class="fc" id="L33">    }</span>
+<span class="fc" id="L28">    public ServizioConfermaRicezione(ArchivioComunicazioni archivio, Clock clock) {</span>
+<span class="fc" id="L29">        this.archivio = archivio;</span>
+<span class="fc" id="L30">        this.clock = clock;</span>
+<span class="fc" id="L31">    }</span>
 
     /**
      * Conferma la ricezione per l'account verificato della sessione. La verifica dei
@@ -45,11 +43,11 @@ public class ServizioConfermaRicezione {
      */
     @Transactional
     public Instant confermaRicezione(IdentitaAutenticata attore, UUID comunicazioneId) {
-<span class="fc" id="L48">        RegoleAccessoComunicazione.verificaPossibileDestinatario(attore);</span>
-<span class="fc" id="L49">        Objects.requireNonNull(comunicazioneId, &quot;comunicazioneId&quot;);</span>
+<span class="fc" id="L46">        RegoleAccessoComunicazione.verificaPossibileDestinatario(attore);</span>
+<span class="fc" id="L47">        Objects.requireNonNull(comunicazioneId, &quot;comunicazioneId&quot;);</span>
 
-<span class="fc" id="L51">        return archivio.registraPrimaConferma(comunicazioneId, attore.accountId(), clock.instant())</span>
-<span class="fc" id="L52">                .orElseThrow(() -&gt; new AccessoNegatoException(&quot;Conferma riservata ai destinatari&quot;));</span>
+<span class="fc" id="L49">        return archivio.registraPrimaConferma(comunicazioneId, attore.accountId(), clock.instant())</span>
+<span class="fc" id="L50">                .orElseThrow(() -&gt; new AccessoNegatoException(&quot;Conferma riservata ai destinatari&quot;));</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

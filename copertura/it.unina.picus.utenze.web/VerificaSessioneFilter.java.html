@@ -3,12 +3,9 @@
 import java.io.IOException;
 import java.time.Clock;
 import java.time.Duration;
-import java.util.List;
 
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.util.matcher.OrRequestMatcher;
@@ -18,7 +15,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import it.unina.picus.shared.ControlloSessione;
 import it.unina.picus.shared.RichiestaApi;
-import it.unina.picus.utenze.api.UtenzeApi;
+import it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -43,84 +40,81 @@ import jakarta.servlet.http.HttpSession;
 @Component
 class VerificaSessioneFilter extends OncePerRequestFilter implements ControlloSessione {
 
-<span class="fc" id="L46">    private static final PathPatternRequestMatcher.Builder PERCORSO = PathPatternRequestMatcher.withDefaults();</span>
-<span class="fc" id="L47">    private static final RequestMatcher ASSET_STATICI = new OrRequestMatcher(</span>
-<span class="fc" id="L48">            PERCORSO.matcher(&quot;/css/**&quot;),</span>
-<span class="fc" id="L49">            PERCORSO.matcher(&quot;/js/**&quot;),</span>
-<span class="fc" id="L50">            PERCORSO.matcher(&quot;/img/**&quot;),</span>
-<span class="fc" id="L51">            PERCORSO.matcher(&quot;/fonts/**&quot;),</span>
-<span class="fc" id="L52">            PERCORSO.matcher(&quot;/favicon.ico&quot;));</span>
+<span class="fc" id="L43">    private static final PathPatternRequestMatcher.Builder PERCORSO = PathPatternRequestMatcher.withDefaults();</span>
+<span class="fc" id="L44">    private static final RequestMatcher ASSET_STATICI = new OrRequestMatcher(</span>
+<span class="fc" id="L45">            PERCORSO.matcher(&quot;/css/**&quot;),</span>
+<span class="fc" id="L46">            PERCORSO.matcher(&quot;/js/**&quot;),</span>
+<span class="fc" id="L47">            PERCORSO.matcher(&quot;/img/**&quot;),</span>
+<span class="fc" id="L48">            PERCORSO.matcher(&quot;/fonts/**&quot;),</span>
+<span class="fc" id="L49">            PERCORSO.matcher(&quot;/favicon.ico&quot;));</span>
 
     /** Attributo di sessione con l'istante, in millisecondi, della prima richiesta autenticata. */
-<span class="fc" id="L55">    static final String INIZIO_SESSIONE = VerificaSessioneFilter.class.getName() + &quot;.inizio&quot;;</span>
+<span class="fc" id="L52">    static final String INIZIO_SESSIONE = VerificaSessioneFilter.class.getName() + &quot;.inizio&quot;;</span>
 
-    private final UtenzeApi utenze;
+    private final AutenticazioneUtenze utenze;
     private final Clock clock;
     private final Duration durataMassima;
 
-    VerificaSessioneFilter(UtenzeApi utenze, Clock clock,
-<span class="fc" id="L62">            @Value(&quot;${picus.utenze.sessione.durata-massima}&quot;) Duration durataMassima) {</span>
-<span class="fc" id="L63">        this.utenze = utenze;</span>
-<span class="fc" id="L64">        this.clock = clock;</span>
-<span class="fc" id="L65">        this.durataMassima = durataMassima;</span>
-<span class="fc" id="L66">    }</span>
+    VerificaSessioneFilter(AutenticazioneUtenze utenze, Clock clock,
+<span class="fc" id="L59">            @Value(&quot;${picus.utenze.sessione.durata-massima}&quot;) Duration durataMassima) {</span>
+<span class="fc" id="L60">        this.utenze = utenze;</span>
+<span class="fc" id="L61">        this.clock = clock;</span>
+<span class="fc" id="L62">        this.durataMassima = durataMassima;</span>
+<span class="fc" id="L63">    }</span>
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-<span class="fc" id="L70">        return ASSET_STATICI.matches(request);</span>
+<span class="fc" id="L67">        return ASSET_STATICI.matches(request);</span>
     }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
             FilterChain chain) throws ServletException, IOException {
-<span class="fc" id="L76">        Authentication auth = SecurityContextHolder.getContext().getAuthentication();</span>
-<span class="fc bfc" id="L77" title="All 4 branches covered.">        if (auth == null || !(auth.getPrincipal() instanceof PrincipalePicus principale)) {</span>
-<span class="fc" id="L78">            chain.doFilter(request, response);</span>
-<span class="fc" id="L79">            return;</span>
+<span class="fc" id="L73">        Authentication auth = SecurityContextHolder.getContext().getAuthentication();</span>
+<span class="fc bfc" id="L74" title="All 4 branches covered.">        if (auth == null || !(auth.getPrincipal() instanceof PrincipalePicus principale)) {</span>
+<span class="fc" id="L75">            chain.doFilter(request, response);</span>
+<span class="fc" id="L76">            return;</span>
         }
 
-<span class="fc" id="L82">        HttpSession sessione = request.getSession(false);</span>
-<span class="fc bfc" id="L83" title="All 4 branches covered.">        if (sessione != null &amp;&amp; oltreLaDurataMassima(sessione)) {</span>
-<span class="fc" id="L84">            chiudiSessione(request, response, sessione);</span>
-<span class="fc" id="L85">            return;</span>
+<span class="fc" id="L79">        HttpSession sessione = request.getSession(false);</span>
+<span class="fc bfc" id="L80" title="All 4 branches covered.">        if (sessione != null &amp;&amp; oltreLaDurataMassima(sessione)) {</span>
+<span class="fc" id="L81">            chiudiSessione(request, response, sessione);</span>
+<span class="fc" id="L82">            return;</span>
         }
-<span class="fc" id="L87">        var corrente = utenze.verificaAccountSessione(principale.accountId(), principale.versioneCredenziali());</span>
-<span class="fc bfc" id="L88" title="All 2 branches covered.">        if (corrente.isEmpty()) {</span>
-<span class="fc" id="L89">            chiudiSessione(request, response, sessione);</span>
-<span class="fc" id="L90">            return;</span>
+<span class="fc" id="L84">        var corrente = utenze.verificaAccountSessione(principale.accountId(), principale.versioneCredenziali());</span>
+<span class="fc bfc" id="L85" title="All 2 branches covered.">        if (corrente.isEmpty()) {</span>
+<span class="fc" id="L86">            chiudiSessione(request, response, sessione);</span>
+<span class="fc" id="L87">            return;</span>
         }
-<span class="fc" id="L92">        var identita = corrente.orElseThrow();</span>
-<span class="fc" id="L93">        request.setAttribute(IdentitaResolver.ATTRIBUTO_IDENTITA, identita);</span>
+<span class="fc" id="L89">        var identita = corrente.orElseThrow();</span>
+<span class="fc" id="L90">        request.setAttribute(IdentitaResolver.ATTRIBUTO_IDENTITA, identita);</span>
         // I matcher di sicurezza devono vedere il ruolo corrente prima del binding HTTP.
-<span class="fc" id="L95">        var aggiornata = UsernamePasswordAuthenticationToken.authenticated(</span>
-<span class="fc" id="L96">                new PrincipalePicus(identita.accountId(), identita.ruolo(), principale.versioneCredenziali()), null,</span>
-<span class="fc" id="L97">                List.of(new SimpleGrantedAuthority(&quot;ROLE_&quot; + identita.ruolo().name())));</span>
-<span class="fc" id="L98">        aggiornata.setDetails(auth.getDetails());</span>
-<span class="fc" id="L99">        SecurityContextHolder.getContext().setAuthentication(aggiornata);</span>
-<span class="fc" id="L100">        chain.doFilter(request, response);</span>
-<span class="fc" id="L101">    }</span>
+<span class="fc" id="L92">        var aggiornata = PrincipalePicus.autenticazione(identita, principale.versioneCredenziali(), auth.getDetails());</span>
+<span class="fc" id="L93">        SecurityContextHolder.getContext().setAuthentication(aggiornata);</span>
+<span class="fc" id="L94">        chain.doFilter(request, response);</span>
+<span class="fc" id="L95">    }</span>
 
     /** La durata si conta dalla prima richiesta autenticata della sessione, che segue subito l'accesso. */
     private boolean oltreLaDurataMassima(HttpSession sessione) {
-<span class="fc" id="L105">        long ora = clock.millis();</span>
-<span class="fc bfc" id="L106" title="All 2 branches covered.">        if (!(sessione.getAttribute(INIZIO_SESSIONE) instanceof Long inizio)) {</span>
-<span class="fc" id="L107">            sessione.setAttribute(INIZIO_SESSIONE, ora);</span>
-<span class="fc" id="L108">            return false;</span>
+<span class="fc" id="L99">        long ora = clock.millis();</span>
+<span class="fc bfc" id="L100" title="All 2 branches covered.">        if (!(sessione.getAttribute(INIZIO_SESSIONE) instanceof Long inizio)) {</span>
+<span class="fc" id="L101">            sessione.setAttribute(INIZIO_SESSIONE, ora);</span>
+<span class="fc" id="L102">            return false;</span>
         }
-<span class="fc bfc" id="L110" title="All 2 branches covered.">        return ora - inizio &gt; durataMassima.toMillis();</span>
+<span class="fc bfc" id="L104" title="All 2 branches covered.">        return ora - inizio &gt; durataMassima.toMillis();</span>
     }
 
     private static void chiudiSessione(HttpServletRequest request, HttpServletResponse response, HttpSession sessione)
             throws IOException {
-<span class="fc" id="L115">        SecurityContextHolder.clearContext();</span>
-<span class="fc bfc" id="L116" title="All 2 branches covered.">        if (sessione != null) {</span>
-<span class="fc" id="L117">            sessione.invalidate();</span>
+<span class="fc" id="L109">        SecurityContextHolder.clearContext();</span>
+<span class="fc bfc" id="L110" title="All 2 branches covered.">        if (sessione != null) {</span>
+<span class="fc" id="L111">            sessione.invalidate();</span>
         }
-<span class="fc bfc" id="L119" title="All 2 branches covered.">        if (RichiestaApi.e(request)) {</span>
-<span class="fc" id="L120">            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED); // API: 401, nessun redirect</span>
+<span class="fc bfc" id="L113" title="All 2 branches covered.">        if (RichiestaApi.chiedeJson(request)) {</span>
+<span class="fc" id="L114">            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED); // API: 401, nessun redirect</span>
         } else {
-<span class="fc" id="L122">            response.sendRedirect(request.getContextPath() + &quot;/login?error&quot;);</span>
+<span class="fc" id="L116">            response.sendRedirect(request.getContextPath() + &quot;/login?error&quot;);</span>
         }
-<span class="fc" id="L124">    }</span>
+<span class="fc" id="L118">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

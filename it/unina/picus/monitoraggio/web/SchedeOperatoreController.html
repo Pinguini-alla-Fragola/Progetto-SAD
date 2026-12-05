@@ -73,12 +73,12 @@ loadScripts(document, 'script');</script>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#modulo(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.lang.Integer,java.lang.Integer)" tabindex="0">modulo(UtenzeApi.IdentitaAutenticata, Integer, Integer)</a></li>
-<li><a href="#invia(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.lang.Integer,java.lang.Integer,java.io.InputStream)" tabindex="0">invia(UtenzeApi.IdentitaAutenticata, Integer, Integer, InputStream)</a></li>
-<li><a href="#mie(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" tabindex="0">mie(UtenzeApi.IdentitaAutenticata)</a></li>
-<li><a href="#ricevute(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.lang.Integer,java.lang.Integer)" tabindex="0">ricevute(UtenzeApi.IdentitaAutenticata, Integer, Integer)</a></li>
-<li><a href="#riepilogo(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.lang.Integer,java.lang.Integer)" tabindex="0">riepilogo(UtenzeApi.IdentitaAutenticata, Integer, Integer)</a></li>
-<li><a href="#dettaglio(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)" tabindex="0">dettaglio(UtenzeApi.IdentitaAutenticata, UUID)</a></li>
+<li><a href="#modulo(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.Integer,java.lang.Integer)" tabindex="0">modulo(IdentitaAutenticata, Integer, Integer)</a></li>
+<li><a href="#invia(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.Integer,java.lang.Integer,java.io.InputStream)" tabindex="0">invia(IdentitaAutenticata, Integer, Integer, InputStream)</a></li>
+<li><a href="#mie(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">mie(IdentitaAutenticata)</a></li>
+<li><a href="#ricevute(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.Integer,java.lang.Integer)" tabindex="0">ricevute(IdentitaAutenticata, Integer, Integer)</a></li>
+<li><a href="#riepilogo(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.Integer,java.lang.Integer)" tabindex="0">riepilogo(IdentitaAutenticata, Integer, Integer)</a></li>
+<li><a href="#dettaglio(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" tabindex="0">dettaglio(IdentitaAutenticata, UUID)</a></li>
 <li><a href="#datiNonValidi(it.unina.picus.monitoraggio.interno.dominio.DatiSchedaNonValidiException)" tabindex="0">datiNonValidi(DatiSchedaNonValidiException)</a></li>
 <li><a href="#parametroNonValido(org.springframework.web.method.annotation.MethodArgumentTypeMismatchException)" tabindex="0">parametroNonValido(MethodArgumentTypeMismatchException)</a></li>
 <li><a href="#giaInviata()" tabindex="0">giaInviata()</a></li>
@@ -100,7 +100,6 @@ loadScripts(document, 'script');</script>
 <hr>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="annotations">@RestController
-@Profile("!skeleton")
 @RequestMapping(value="/api/monitoraggio/schede-operatore",
                 produces="application/json")
 </span><span class="modifiers">class </span><span class="element-name type-name-label">SchedeOperatoreController</span>
@@ -130,23 +129,18 @@ loadScripts(document, 'script');</script>
 <div class="block">Versione di categorie applicata al modulo e le sue voci.</div>
 </div>
 <div class="col-first even-row-color"><code>(package private) static final record&nbsp;</code></div>
-<div class="col-second even-row-color"><code><a href="SchedeOperatoreController.Errore.html" class="type-name-link" title="class in it.unina.picus.monitoraggio.web">SchedeOperatoreController.Errore</a></code></div>
+<div class="col-second even-row-color"><code><a href="SchedeOperatoreController.Modulo.html" class="type-name-link" title="class in it.unina.picus.monitoraggio.web">SchedeOperatoreController.Modulo</a></code></div>
 <div class="col-last even-row-color">
-<div class="block">Errore HTTP senza valori dichiarati dal compilatore.</div>
-</div>
-<div class="col-first odd-row-color"><code>(package private) static final record&nbsp;</code></div>
-<div class="col-second odd-row-color"><code><a href="SchedeOperatoreController.Modulo.html" class="type-name-link" title="class in it.unina.picus.monitoraggio.web">SchedeOperatoreController.Modulo</a></code></div>
-<div class="col-last odd-row-color">
 <div class="block">Metadati del tracciato e della configurazione di categorie applicabile per il periodo selezionato.</div>
 </div>
-<div class="col-first even-row-color"><code>(package private) static final record&nbsp;</code></div>
-<div class="col-second even-row-color"><code><a href="SchedeOperatoreController.Ricevuta.html" class="type-name-link" title="class in it.unina.picus.monitoraggio.web">SchedeOperatoreController.Ricevuta</a></code></div>
-<div class="col-last even-row-color">
+<div class="col-first odd-row-color"><code>(package private) static final record&nbsp;</code></div>
+<div class="col-second odd-row-color"><code><a href="SchedeOperatoreController.Ricevuta.html" class="type-name-link" title="class in it.unina.picus.monitoraggio.web">SchedeOperatoreController.Ricevuta</a></code></div>
+<div class="col-last odd-row-color">
 <div class="block">Conferma del primo invio accettato.</div>
 </div>
-<div class="col-first odd-row-color"><code>(package private) static final record&nbsp;</code></div>
-<div class="col-second odd-row-color"><code><a href="SchedeOperatoreController.RiepilogoRicevute.html" class="type-name-link" title="class in it.unina.picus.monitoraggio.web">SchedeOperatoreController.RiepilogoRicevute</a></code></div>
-<div class="col-last odd-row-color">
+<div class="col-first even-row-color"><code>(package private) static final record&nbsp;</code></div>
+<div class="col-second even-row-color"><code><a href="SchedeOperatoreController.RiepilogoRicevute.html" class="type-name-link" title="class in it.unina.picus.monitoraggio.web">SchedeOperatoreController.RiepilogoRicevute</a></code></div>
+<div class="col-last even-row-color">
 <div class="block">Totali in stringhe decimali per preservarne la precisione anche nei client JavaScript.</div>
 </div>
 </div>
@@ -194,29 +188,29 @@ loadScripts(document, 'script');</script>
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="SchedeOperatoreController.Errore.html" title="class in it.unina.picus.monitoraggio.web">SchedeOperatoreController.Errore</a>&gt;</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#configurazioneAssente(it.unina.picus.monitoraggio.interno.dominio.ConfigurazioneTrimestreAssenteException)" class="member-name-link">configurazioneAssente</a><wbr>(<a href="../interno/dominio/ConfigurazioneTrimestreAssenteException.html" title="class in it.unina.picus.monitoraggio.interno.dominio">ConfigurazioneTrimestreAssenteException</a>&nbsp;ex)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Segnala che il Banco non ha ancora pubblicato la configurazione di categorie per il trimestre.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="SchedeOperatoreController.Errore.html" title="class in it.unina.picus.monitoraggio.web">SchedeOperatoreController.Errore</a>&gt;</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#datiNonValidi(it.unina.picus.monitoraggio.interno.dominio.DatiSchedaNonValidiException)" class="member-name-link">datiNonValidi</a><wbr>(<a href="../interno/dominio/DatiSchedaNonValidiException.html" title="class in it.unina.picus.monitoraggio.interno.dominio">DatiSchedaNonValidiException</a>&nbsp;ex)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Espone i soli messaggi controllati della validazione.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="../api/MonitoraggioApi.SchedaOperatore.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.SchedaOperatore</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#dettaglio(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)" class="member-name-link">dettaglio</a><wbr>(<a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#dettaglio(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" class="member-name-link">dettaglio</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Restituisce la scheda al titolare o al Banco autorizzato.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="SchedeOperatoreController.Errore.html" title="class in it.unina.picus.monitoraggio.web">SchedeOperatoreController.Errore</a>&gt;</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#giaInviata()" class="member-name-link">giaInviata</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Segnala un invio già registrato nel periodo, senza modificare la scheda salvata.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="SchedeOperatoreController.Ricevuta.html" title="class in it.unina.picus.monitoraggio.web">SchedeOperatoreController.Ricevuta</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#invia(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.lang.Integer,java.lang.Integer,java.io.InputStream)" class="member-name-link">invia</a><wbr>(<a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#invia(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.Integer,java.lang.Integer,java.io.InputStream)" class="member-name-link">invia</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;anno,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;trimestre,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/InputStream.html" title="class or interface in java.io" class="external-link">InputStream</a>&nbsp;corpo)</code></div>
@@ -224,36 +218,36 @@ loadScripts(document, 'script');</script>
 <div class="block">Invia la scheda e conferma con HTTP 201, riferimento alla risorsa e periodo registrato.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../api/MonitoraggioApi.SchedaSintesi.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.SchedaSintesi</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#mie(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" class="member-name-link">mie</a><wbr>(<a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#mie(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">mie</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Elenca le schede personali inviate dall'operatore autenticato.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="SchedeOperatoreController.Modulo.html" title="class in it.unina.picus.monitoraggio.web">SchedeOperatoreController.Modulo</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#modulo(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.lang.Integer,java.lang.Integer)" class="member-name-link">modulo</a><wbr>(<a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#modulo(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.Integer,java.lang.Integer)" class="member-name-link">modulo</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;anno,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;trimestre)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Restituisce all'operatore i campi del modulo e la configurazione di categorie per il periodo scelto.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="SchedeOperatoreController.Errore.html" title="class in it.unina.picus.monitoraggio.web">SchedeOperatoreController.Errore</a>&gt;</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#nonTrovata()" class="member-name-link">nonTrovata</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Segnala l'assenza della scheda richiesta.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="SchedeOperatoreController.Errore.html" title="class in it.unina.picus.monitoraggio.web">SchedeOperatoreController.Errore</a>&gt;</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#parametroNonValido(org.springframework.web.method.annotation.MethodArgumentTypeMismatchException)" class="member-name-link">parametroNonValido</a><wbr>(org.springframework.web.method.annotation.MethodArgumentTypeMismatchException&nbsp;ex)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Segnala un parametro di URL malformato senza restituirne il valore.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../api/MonitoraggioApi.SchedaSintesi.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.SchedaSintesi</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#ricevute(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.lang.Integer,java.lang.Integer)" class="member-name-link">ricevute</a><wbr>(<a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#ricevute(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.Integer,java.lang.Integer)" class="member-name-link">ricevute</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;anno,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;trimestre)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Elenca per il Banco le schede ricevute nel periodo selezionato.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="SchedeOperatoreController.RiepilogoRicevute.html" title="class in it.unina.picus.monitoraggio.web">SchedeOperatoreController.RiepilogoRicevute</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#riepilogo(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.lang.Integer,java.lang.Integer)" class="member-name-link">riepilogo</a><wbr>(<a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#riepilogo(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.Integer,java.lang.Integer)" class="member-name-link">riepilogo</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;anno,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;trimestre)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
@@ -319,11 +313,11 @@ loadScripts(document, 'script');</script>
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="modulo(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.lang.Integer,java.lang.Integer)">
+<section class="detail" id="modulo(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.Integer,java.lang.Integer)">
 <h3>modulo</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@GetMapping("/modulo")
-</span><span class="return-type"><a href="SchedeOperatoreController.Modulo.html" title="class in it.unina.picus.monitoraggio.web">SchedeOperatoreController.Modulo</a></span>&nbsp;<span class="element-name">modulo</span><wbr><span class="parameters">(<a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+</span><span class="return-type"><a href="SchedeOperatoreController.Modulo.html" title="class in it.unina.picus.monitoraggio.web">SchedeOperatoreController.Modulo</a></span>&nbsp;<span class="element-name">modulo</span><wbr><span class="parameters">(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  @RequestParam(required=false)
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;anno,
  @RequestParam(required=false)
@@ -333,11 +327,11 @@ loadScripts(document, 'script');</script>
 </section>
 </li>
 <li>
-<section class="detail" id="invia(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.lang.Integer,java.lang.Integer,java.io.InputStream)">
+<section class="detail" id="invia(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.Integer,java.lang.Integer,java.io.InputStream)">
 <h3>invia</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@PostMapping(consumes="application/json")
-</span><span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="SchedeOperatoreController.Ricevuta.html" title="class in it.unina.picus.monitoraggio.web">SchedeOperatoreController.Ricevuta</a>&gt;</span>&nbsp;<span class="element-name">invia</span><wbr><span class="parameters">(<a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+</span><span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="SchedeOperatoreController.Ricevuta.html" title="class in it.unina.picus.monitoraggio.web">SchedeOperatoreController.Ricevuta</a>&gt;</span>&nbsp;<span class="element-name">invia</span><wbr><span class="parameters">(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  @RequestParam(required=false)
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;anno,
  @RequestParam(required=false)
@@ -353,21 +347,21 @@ loadScripts(document, 'script');</script>
 </section>
 </li>
 <li>
-<section class="detail" id="mie(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)">
+<section class="detail" id="mie(it.unina.picus.utenze.api.IdentitaAutenticata)">
 <h3>mie</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@GetMapping("/mie")
-</span><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../api/MonitoraggioApi.SchedaSintesi.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.SchedaSintesi</a>&gt;</span>&nbsp;<span class="element-name">mie</span><wbr><span class="parameters">(<a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore)</span></div>
+</span><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../api/MonitoraggioApi.SchedaSintesi.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.SchedaSintesi</a>&gt;</span>&nbsp;<span class="element-name">mie</span><wbr><span class="parameters">(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</span></div>
 <div class="block">Elenca le schede personali inviate dall'operatore autenticato.</div>
 </div>
 </section>
 </li>
 <li>
-<section class="detail" id="ricevute(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.lang.Integer,java.lang.Integer)">
+<section class="detail" id="ricevute(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.Integer,java.lang.Integer)">
 <h3>ricevute</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@GetMapping("/ricevute")
-</span><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../api/MonitoraggioApi.SchedaSintesi.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.SchedaSintesi</a>&gt;</span>&nbsp;<span class="element-name">ricevute</span><wbr><span class="parameters">(<a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+</span><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../api/MonitoraggioApi.SchedaSintesi.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.SchedaSintesi</a>&gt;</span>&nbsp;<span class="element-name">ricevute</span><wbr><span class="parameters">(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  @RequestParam(required=false)
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;anno,
  @RequestParam(required=false)
@@ -377,11 +371,11 @@ loadScripts(document, 'script');</script>
 </section>
 </li>
 <li>
-<section class="detail" id="riepilogo(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.lang.Integer,java.lang.Integer)">
+<section class="detail" id="riepilogo(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.Integer,java.lang.Integer)">
 <h3>riepilogo</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@GetMapping("/ricevute/riepilogo")
-</span><span class="return-type"><a href="SchedeOperatoreController.RiepilogoRicevute.html" title="class in it.unina.picus.monitoraggio.web">SchedeOperatoreController.RiepilogoRicevute</a></span>&nbsp;<span class="element-name">riepilogo</span><wbr><span class="parameters">(<a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+</span><span class="return-type"><a href="SchedeOperatoreController.RiepilogoRicevute.html" title="class in it.unina.picus.monitoraggio.web">SchedeOperatoreController.RiepilogoRicevute</a></span>&nbsp;<span class="element-name">riepilogo</span><wbr><span class="parameters">(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  @RequestParam(required=false)
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;anno,
  @RequestParam(required=false)
@@ -391,11 +385,11 @@ loadScripts(document, 'script');</script>
 </section>
 </li>
 <li>
-<section class="detail" id="dettaglio(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)">
+<section class="detail" id="dettaglio(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)">
 <h3>dettaglio</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@GetMapping("/{id}")
-</span><span class="return-type"><a href="../api/MonitoraggioApi.SchedaOperatore.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.SchedaOperatore</a></span>&nbsp;<span class="element-name">dettaglio</span><wbr><span class="parameters">(<a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+</span><span class="return-type"><a href="../api/MonitoraggioApi.SchedaOperatore.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.SchedaOperatore</a></span>&nbsp;<span class="element-name">dettaglio</span><wbr><span class="parameters">(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  @PathVariable
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id)</span></div>
 <div class="block">Restituisce la scheda al titolare o al Banco autorizzato.</div>
@@ -407,7 +401,7 @@ loadScripts(document, 'script');</script>
 <h3>datiNonValidi</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@ExceptionHandler(<a href="../interno/dominio/DatiSchedaNonValidiException.html" title="class in it.unina.picus.monitoraggio.interno.dominio">DatiSchedaNonValidiException</a>.class)
-</span><span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="SchedeOperatoreController.Errore.html" title="class in it.unina.picus.monitoraggio.web">SchedeOperatoreController.Errore</a>&gt;</span>&nbsp;<span class="element-name">datiNonValidi</span><wbr><span class="parameters">(<a href="../interno/dominio/DatiSchedaNonValidiException.html" title="class in it.unina.picus.monitoraggio.interno.dominio">DatiSchedaNonValidiException</a>&nbsp;ex)</span></div>
+</span><span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</span>&nbsp;<span class="element-name">datiNonValidi</span><wbr><span class="parameters">(<a href="../interno/dominio/DatiSchedaNonValidiException.html" title="class in it.unina.picus.monitoraggio.interno.dominio">DatiSchedaNonValidiException</a>&nbsp;ex)</span></div>
 <div class="block">Espone i soli messaggi controllati della validazione.</div>
 </div>
 </section>
@@ -417,7 +411,7 @@ loadScripts(document, 'script');</script>
 <h3>parametroNonValido</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@ExceptionHandler(org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class)
-</span><span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="SchedeOperatoreController.Errore.html" title="class in it.unina.picus.monitoraggio.web">SchedeOperatoreController.Errore</a>&gt;</span>&nbsp;<span class="element-name">parametroNonValido</span><wbr><span class="parameters">(org.springframework.web.method.annotation.MethodArgumentTypeMismatchException&nbsp;ex)</span></div>
+</span><span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</span>&nbsp;<span class="element-name">parametroNonValido</span><wbr><span class="parameters">(org.springframework.web.method.annotation.MethodArgumentTypeMismatchException&nbsp;ex)</span></div>
 <div class="block">Segnala un parametro di URL malformato senza restituirne il valore.</div>
 </div>
 </section>
@@ -427,7 +421,7 @@ loadScripts(document, 'script');</script>
 <h3>giaInviata</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@ExceptionHandler(<a href="../interno/dominio/SchedaGiaInviataException.html" title="class in it.unina.picus.monitoraggio.interno.dominio">SchedaGiaInviataException</a>.class)
-</span><span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="SchedeOperatoreController.Errore.html" title="class in it.unina.picus.monitoraggio.web">SchedeOperatoreController.Errore</a>&gt;</span>&nbsp;<span class="element-name">giaInviata</span>()</div>
+</span><span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</span>&nbsp;<span class="element-name">giaInviata</span>()</div>
 <div class="block">Segnala un invio già registrato nel periodo, senza modificare la scheda salvata.</div>
 </div>
 </section>
@@ -437,7 +431,7 @@ loadScripts(document, 'script');</script>
 <h3>configurazioneAssente</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@ExceptionHandler(<a href="../interno/dominio/ConfigurazioneTrimestreAssenteException.html" title="class in it.unina.picus.monitoraggio.interno.dominio">ConfigurazioneTrimestreAssenteException</a>.class)
-</span><span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="SchedeOperatoreController.Errore.html" title="class in it.unina.picus.monitoraggio.web">SchedeOperatoreController.Errore</a>&gt;</span>&nbsp;<span class="element-name">configurazioneAssente</span><wbr><span class="parameters">(<a href="../interno/dominio/ConfigurazioneTrimestreAssenteException.html" title="class in it.unina.picus.monitoraggio.interno.dominio">ConfigurazioneTrimestreAssenteException</a>&nbsp;ex)</span></div>
+</span><span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</span>&nbsp;<span class="element-name">configurazioneAssente</span><wbr><span class="parameters">(<a href="../interno/dominio/ConfigurazioneTrimestreAssenteException.html" title="class in it.unina.picus.monitoraggio.interno.dominio">ConfigurazioneTrimestreAssenteException</a>&nbsp;ex)</span></div>
 <div class="block">Segnala che il Banco non ha ancora pubblicato la configurazione di categorie per il trimestre.</div>
 </div>
 </section>
@@ -447,7 +441,7 @@ loadScripts(document, 'script');</script>
 <h3>nonTrovata</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@ExceptionHandler(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/NoSuchElementException.html" title="class or interface in java.util" class="external-link">NoSuchElementException</a>.class)
-</span><span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="SchedeOperatoreController.Errore.html" title="class in it.unina.picus.monitoraggio.web">SchedeOperatoreController.Errore</a>&gt;</span>&nbsp;<span class="element-name">nonTrovata</span>()</div>
+</span><span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</span>&nbsp;<span class="element-name">nonTrovata</span>()</div>
 <div class="block">Segnala l'assenza della scheda richiesta.</div>
 </div>
 </section>

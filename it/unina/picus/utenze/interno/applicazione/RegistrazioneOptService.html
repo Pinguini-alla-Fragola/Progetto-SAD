@@ -70,15 +70,14 @@ loadScripts(document, 'script');</script>
 </li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository,it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService,it.unina.picus.utenze.interno.applicazione.ConclusioneReinvio)" tabindex="0">RegistrazioneOptService(AccountRepository, ProfiloOptRepository, AttivazioneUtenzaService, ConclusioneReinvio)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository,it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService,it.unina.picus.utenze.api.RiferimentiCatalogo)" tabindex="0">RegistrazioneOptService(AccountRepository, ProfiloOptRepository, AttivazioneUtenzaService, RiferimentiCatalogo)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#registraOpt(it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.ComandoRegistrazioneOpt)" tabindex="0">registraOpt(RegistrazioneOptService.ComandoRegistrazioneOpt)</a></li>
-<li><a href="#preparaReinvio(java.util.UUID)" tabindex="0">preparaReinvio(UUID)</a></li>
-<li><a href="#concludeReinvio(java.util.UUID,it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService.DatiInvioAttivazione,boolean)" tabindex="0">concludeReinvio(UUID, AttivazioneUtenzaService.DatiInvioAttivazione, boolean)</a></li>
+<li><a href="#registraOpt(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.ComandoRegistrazioneOpt)" tabindex="0">registraOpt(IdentitaAutenticata, RegistrazioneOptService.ComandoRegistrazioneOpt)</a></li>
 <li><a href="#valida(it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.ComandoRegistrazioneOpt)" tabindex="0">valida(RegistrazioneOptService.ComandoRegistrazioneOpt)</a></li>
+<li><a href="#conComuneCanonico(it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.DatiOpt)" tabindex="0">conComuneCanonico(RegistrazioneOptService.DatiOpt)</a></li>
 <li><a href="#creaAccount(it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.DatiOpt)" tabindex="0">creaAccount(RegistrazioneOptService.DatiOpt)</a></li>
 <li><a href="#classificaViolazioneVincolo(org.springframework.dao.DataIntegrityViolationException)" tabindex="0">classificaViolazioneVincolo(DataIntegrityViolationException)</a></li>
 </ol>
@@ -97,7 +96,6 @@ loadScripts(document, 'script');</script>
 <hr>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="annotations">@Service
-@Profile("!skeleton")
 @Transactional
 </span><span class="modifiers">public class </span><span class="element-name type-name-label">RegistrazioneOptService</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
@@ -157,10 +155,10 @@ loadScripts(document, 'script');</script>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository,it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService,it.unina.picus.utenze.interno.applicazione.ConclusioneReinvio)" class="member-name-link">RegistrazioneOptService</a><wbr>(<a href="../persistenza/AccountRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository</a>&nbsp;accounts,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository,it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService,it.unina.picus.utenze.api.RiferimentiCatalogo)" class="member-name-link">RegistrazioneOptService</a><wbr>(<a href="../persistenza/AccountRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository</a>&nbsp;accounts,
  <a href="../persistenza/ProfiloOptRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">ProfiloOptRepository</a>&nbsp;profiliOpt,
  <a href="AttivazioneUtenzaService.html" title="class in it.unina.picus.utenze.interno.applicazione">AttivazioneUtenzaService</a>&nbsp;attivazioneService,
- <a href="ConclusioneReinvio.html" title="class in it.unina.picus.utenze.interno.applicazione">ConclusioneReinvio</a>&nbsp;conclusioneReinvio)</code></div>
+ <a href="../../api/RiferimentiCatalogo.html" title="interface in it.unina.picus.utenze.api">RiferimentiCatalogo</a>&nbsp;catalogo)</code></div>
 <div class="col-last even-row-color">&nbsp;</div>
 </div>
 </section>
@@ -181,31 +179,26 @@ loadScripts(document, 'script');</script>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Converte i conflitti anagrafici prevedibili in scarti e propaga gli altri errori tecnici.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#concludeReinvio(java.util.UUID,it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService.DatiInvioAttivazione,boolean)" class="member-name-link">concludeReinvio</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId,
- <a href="AttivazioneUtenzaService.DatiInvioAttivazione.html" title="class in it.unina.picus.utenze.interno.applicazione">AttivazioneUtenzaService.DatiInvioAttivazione</a>&nbsp;dati,
- boolean&nbsp;riuscito)</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="RegistrazioneOptService.DatiOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">RegistrazioneOptService.DatiOpt</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#conComuneCanonico(it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.DatiOpt)" class="member-name-link">conComuneCanonico</a><wbr>(<a href="RegistrazioneOptService.DatiOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">RegistrazioneOptService.DatiOpt</a>&nbsp;dati)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Registra l'esito dell'invio e rimuove l'invito CSV solo se la consegna è riuscita.</div>
+<div class="block">Sostituisce il comune indicato con il suo codice nel catalogo, come per gli Operatori: un comune che il
+catalogo non conosce è un errore sul campo, non una violazione di chiave esterna.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="../persistenza/AccountJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">AccountJpa</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#creaAccount(it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.DatiOpt)" class="member-name-link">creaAccount</a><wbr>(<a href="RegistrazioneOptService.DatiOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">RegistrazioneOptService.DatiOpt</a>&nbsp;dati)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Crea account e profilo nella transazione del caso d'uso chiamante.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="AttivazioneUtenzaService.DatiInvioAttivazione.html" title="class in it.unina.picus.utenze.interno.applicazione">AttivazioneUtenzaService.DatiInvioAttivazione</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#preparaReinvio(java.util.UUID)" class="member-name-link">preparaReinvio</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId)</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="RegistrazioneOptService.EsitoRegistrazioneOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">RegistrazioneOptService.EsitoRegistrazioneOpt</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#registraOpt(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.ComandoRegistrazioneOpt)" class="member-name-link">registraOpt</a><wbr>(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="RegistrazioneOptService.ComandoRegistrazioneOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">RegistrazioneOptService.ComandoRegistrazioneOpt</a>&nbsp;comando)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Prepara un nuovo link per il reinvio del Banco, lasciando attivi i link precedenti.</div>
-</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="RegistrazioneOptService.EsitoRegistrazioneOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">RegistrazioneOptService.EsitoRegistrazioneOpt</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#registraOpt(it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.ComandoRegistrazioneOpt)" class="member-name-link">registraOpt</a><wbr>(<a href="RegistrazioneOptService.ComandoRegistrazioneOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">RegistrazioneOptService.ComandoRegistrazioneOpt</a>&nbsp;comando)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Registra una nuova OPT in attesa di attivazione e prepara il link monouso.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="RegistrazioneOptService.DatiOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">RegistrazioneOptService.DatiOpt</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#valida(it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.ComandoRegistrazioneOpt)" class="member-name-link">valida</a><wbr>(<a href="RegistrazioneOptService.ComandoRegistrazioneOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">RegistrazioneOptService.ComandoRegistrazioneOpt</a>&nbsp;comando)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="RegistrazioneOptService.DatiOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">RegistrazioneOptService.DatiOpt</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#valida(it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.ComandoRegistrazioneOpt)" class="member-name-link">valida</a><wbr>(<a href="RegistrazioneOptService.ComandoRegistrazioneOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">RegistrazioneOptService.ComandoRegistrazioneOpt</a>&nbsp;comando)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Applica le regole condivise della registrazione manuale e dell'importazione.</div>
 </div>
 </div>
@@ -282,13 +275,13 @@ loadScripts(document, 'script');</script>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository,it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService,it.unina.picus.utenze.interno.applicazione.ConclusioneReinvio)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository,it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService,it.unina.picus.utenze.api.RiferimentiCatalogo)">
 <h3>RegistrazioneOptService</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="element-name">RegistrazioneOptService</span><wbr><span class="parameters">(<a href="../persistenza/AccountRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository</a>&nbsp;accounts,
  <a href="../persistenza/ProfiloOptRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">ProfiloOptRepository</a>&nbsp;profiliOpt,
  <a href="AttivazioneUtenzaService.html" title="class in it.unina.picus.utenze.interno.applicazione">AttivazioneUtenzaService</a>&nbsp;attivazioneService,
- <a href="ConclusioneReinvio.html" title="class in it.unina.picus.utenze.interno.applicazione">ConclusioneReinvio</a>&nbsp;conclusioneReinvio)</span></div>
+ <a href="../../api/RiferimentiCatalogo.html" title="interface in it.unina.picus.utenze.api">RiferimentiCatalogo</a>&nbsp;catalogo)</span></div>
 </div>
 </section>
 </li>
@@ -301,48 +294,18 @@ loadScripts(document, 'script');</script>
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="registraOpt(it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.ComandoRegistrazioneOpt)">
+<section class="detail" id="registraOpt(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.ComandoRegistrazioneOpt)">
 <h3>registraOpt</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="RegistrazioneOptService.EsitoRegistrazioneOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">RegistrazioneOptService.EsitoRegistrazioneOpt</a></span>&nbsp;<span class="element-name">registraOpt</span><wbr><span class="parameters">(<a href="RegistrazioneOptService.ComandoRegistrazioneOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">RegistrazioneOptService.ComandoRegistrazioneOpt</a>&nbsp;comando)</span></div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="RegistrazioneOptService.EsitoRegistrazioneOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">RegistrazioneOptService.EsitoRegistrazioneOpt</a></span>&nbsp;<span class="element-name">registraOpt</span><wbr><span class="parameters">(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="RegistrazioneOptService.ComandoRegistrazioneOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">RegistrazioneOptService.ComandoRegistrazioneOpt</a>&nbsp;comando)</span></div>
 <div class="block">Registra una nuova OPT in attesa di attivazione e prepara il link monouso.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
+<dd><code>attore</code> - identità che chiede la registrazione, che deve essere il Banco</dd>
 <dd><code>comando</code> - dati inseriti dal Banco</dd>
 <dt>Returns:</dt>
 <dd>identificativo dell'account e dati per l'invio dopo il commit</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="preparaReinvio(java.util.UUID)">
-<h3>preparaReinvio</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="AttivazioneUtenzaService.DatiInvioAttivazione.html" title="class in it.unina.picus.utenze.interno.applicazione">AttivazioneUtenzaService.DatiInvioAttivazione</a></span>&nbsp;<span class="element-name">preparaReinvio</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId)</span></div>
-<div class="block">Prepara un nuovo link per il reinvio del Banco, lasciando attivi i link precedenti.</div>
-<dl class="notes">
-<dt>Parameters:</dt>
-<dd><code>accountId</code> - identificativo dell'OPT in attesa</dd>
-<dt>Returns:</dt>
-<dd>dati per l'invio dopo il commit</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="concludeReinvio(java.util.UUID,it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService.DatiInvioAttivazione,boolean)">
-<h3>concludeReinvio</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">concludeReinvio</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId,
- <a href="AttivazioneUtenzaService.DatiInvioAttivazione.html" title="class in it.unina.picus.utenze.interno.applicazione">AttivazioneUtenzaService.DatiInvioAttivazione</a>&nbsp;dati,
- boolean&nbsp;riuscito)</span></div>
-<div class="block">Registra l'esito dell'invio e rimuove l'invito CSV solo se la consegna è riuscita.</div>
-<dl class="notes">
-<dt>Parameters:</dt>
-<dd><code>accountId</code> - identificativo dell'OPT</dd>
-<dd><code>dati</code> - link preparato per questo reinvio</dd>
-<dd><code>riuscito</code> - consegna accettata dal server SMTP oppure completata in modalità simulata</dd>
 </dl>
 </div>
 </section>
@@ -360,6 +323,24 @@ loadScripts(document, 'script');</script>
 <dd>anagrafica normalizzata</dd>
 <dt>Throws:</dt>
 <dd><code><a href="DatiOptNonValidiException.html" title="class in it.unina.picus.utenze.interno.applicazione">DatiOptNonValidiException</a></code> - se un campo è invalido</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="conComuneCanonico(it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.DatiOpt)">
+<h3>conComuneCanonico</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="return-type"><a href="RegistrazioneOptService.DatiOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">RegistrazioneOptService.DatiOpt</a></span>&nbsp;<span class="element-name">conComuneCanonico</span><wbr><span class="parameters">(<a href="RegistrazioneOptService.DatiOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">RegistrazioneOptService.DatiOpt</a>&nbsp;dati)</span></div>
+<div class="block">Sostituisce il comune indicato con il suo codice nel catalogo, come per gli Operatori: un comune che il
+catalogo non conosce è un errore sul campo, non una violazione di chiave esterna.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>dati</code> - anagrafica già validata</dd>
+<dt>Returns:</dt>
+<dd>anagrafica con il codice canonico del comune</dd>
+<dt>Throws:</dt>
+<dd><code><a href="DatiOptNonValidiException.html" title="class in it.unina.picus.utenze.interno.applicazione">DatiOptNonValidiException</a></code> - se il comune non esiste</dd>
 </dl>
 </div>
 </section>

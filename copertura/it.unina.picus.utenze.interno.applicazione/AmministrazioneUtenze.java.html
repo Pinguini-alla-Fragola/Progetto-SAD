@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AmministrazioneUtenze.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.utenze.interno.applicazione</a> &gt; <span class="el_source">AmministrazioneUtenze.java</span></div><h1>AmministrazioneUtenze.java</h1><pre class="source lang-java linenums">package it.unina.picus.utenze.interno.applicazione;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.OperazioneUtenzaNonConsentitaException;
+import it.unina.picus.utenze.api.RuoloUtente;
+import it.unina.picus.utenze.api.UtenzaNonTrovataException;
+import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
+
+/** Casi d'uso amministrativi e area personale degli account, usati solo dagli adattatori web di Utenze. */
+public interface AmministrazioneUtenze {
+
+    /**
+     * Elenca gli account di un ruolo per la gestione amministrativa del Banco, in qualsiasi stato.
+     *
+     * @param ruolo ruolo degli account da elencare
+     * @return account amministrativi del ruolo richiesto, eventualmente nessuno
+     */
+    List&lt;AccountAmministrativo&gt; elencoAccountPerRuolo(RuoloUtente ruolo);
+
+    /**
+     * Legge l'anagrafica dell'OPT attiva associata all'identità autenticata.
+     *
+     * @param identita identità ricavata dal server, senza identificativi forniti dal client
+     * @return profilo dell'organizzazione corrente, se disponibile
+     */
+    Optional&lt;ProfiloOrganizzazione&gt; consultaPropriaOpt(IdentitaAutenticata identita);
+
+    /**
+     * Revoca l'accesso di una OPT attiva o in attesa di attivazione e invalida gli inviti pendenti.
+     *
+     * @param attore identità che chiede la revoca, che deve essere il Banco
+     * @param optAccountId identificativo dell'account OPT da revocare
+     * @throws UtenzaNonTrovataException se l'account non esiste
+     * @throws OperazioneUtenzaNonConsentitaException se il ruolo è diverso o l'account è già revocato
+     * @throws it.unina.picus.shared.AccessoNegatoException se l'attore non è il Banco
+     */
+    void revocaUtenzaOpt(IdentitaAutenticata attore, UUID optAccountId);
+
+    /**
+     * Revoca l'accesso di un operatore attivo o in attesa di attivazione e invalida gli inviti pendenti.
+     *
+     * @param attore identità che chiede la revoca, che deve essere il Banco
+     * @param operatoreAccountId identificativo dell'account operatore da revocare
+     * @throws UtenzaNonTrovataException se l'account non esiste
+     * @throws OperazioneUtenzaNonConsentitaException se il ruolo è diverso o l'account è già revocato
+     * @throws it.unina.picus.shared.AccessoNegatoException se l'attore non è il Banco
+     */
+    void revocaUtenzaOperatore(IdentitaAutenticata attore, UUID operatoreAccountId);
+
+    /**
+     * Anagrafica visibile alla sola OPT titolare nella propria area di lavoro.
+     *
+     * @param email indirizzo istituzionale di accesso
+     * @param codiceStruttura identificativo dell'organizzazione
+     * @param comuneCodice comune della sede
+     * @param codiceFiscale codice fiscale dell'organizzazione, se registrato
+     */
+<span class="fc" id="L62">    record ProfiloOrganizzazione(String email, String codiceStruttura, String comuneCodice, String codiceFiscale) {}</span>
+
+    /**
+     * Dati di un account per le operazioni amministrative del Banco.
+     *
+     * @param id identificativo stabile dell'account
+     * @param nomeVisualizzato nome mostrato nelle liste
+     * @param email indirizzo associato all'account
+     * @param riferimento codice struttura per una OPT o tipologia per un operatore, se disponibile
+     * @param comuneCodice comune della OPT o territorio dell'operatore, se disponibile
+     * @param ruolo ruolo dell'account
+     * @param stato stato corrente dell'utenza
+     */
+<span class="fc" id="L75">    record AccountAmministrativo(</span>
+            UUID id,
+            String nomeVisualizzato,
+            String email,
+            String riferimento,
+            String comuneCodice,
+            RuoloUtente ruolo,
+            StatoUtenza stato
+    ) {}
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

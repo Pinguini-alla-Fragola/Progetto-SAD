@@ -1,50 +1,82 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ErroriMonitoraggio.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.monitoraggio.web</a> &gt; <span class="el_source">ErroriMonitoraggio.java</span></div><h1>ErroriMonitoraggio.java</h1><pre class="source lang-java linenums">package it.unina.picus.monitoraggio.web;
 
-import java.util.Map;
 import java.util.NoSuchElementException;
+import java.util.UUID;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
-import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import it.unina.picus.monitoraggio.api.DatiConteggiNonValidiException;
+import it.unina.picus.monitoraggio.api.DatiMonitoraggioNonValidiException;
+import it.unina.picus.monitoraggio.interno.dominio.ConfigurazioneTrimestreAssenteException;
+import it.unina.picus.monitoraggio.interno.dominio.ConfigurazioneTrimestreGiaPubblicataException;
+import it.unina.picus.monitoraggio.interno.dominio.ConfigurazioneTrimestreIncompatibileException;
+import it.unina.picus.monitoraggio.interno.dominio.ConflittoMonitoraggioException;
+import it.unina.picus.monitoraggio.interno.dominio.RisorsaMonitoraggioNonTrovataException;
+import it.unina.picus.monitoraggio.interno.dominio.SchedaGiaInviataException;
+import it.unina.picus.monitoraggio.interno.dominio.VersioneCategorieImmutabileException;
+import it.unina.picus.shared.ErroreApi;
 
+/**
+ * Risposte di errore del modulo Monitoraggio. Solo le eccezioni del modulo portano al client il proprio messaggio,
+ * scritto per l'utente; le eccezioni generiche del JDK rispondono con lo stesso stato ma con un messaggio fisso e un
+ * codice di riferimento, mentre il dettaglio resta nel log del server.
+ */
 @RestControllerAdvice(basePackages = &quot;it.unina.picus.monitoraggio.web&quot;)
-<span class="fc" id="L16">class ErroriMonitoraggio {</span>
+<span class="fc" id="L30">class ErroriMonitoraggio {</span>
 
-<span class="fc" id="L18">    record Errore(String codice, String messaggio, Map&lt;String, String&gt; campi) {}</span>
+<span class="fc" id="L32">    private static final Logger LOG = LoggerFactory.getLogger(ErroriMonitoraggio.class);</span>
 
     @ExceptionHandler(SecurityException.class)
     ResponseEntity&lt;Void&gt; accessoNegato() {
-<span class="fc" id="L22">        return ResponseEntity.status(HttpStatus.FORBIDDEN).build();</span>
+<span class="fc" id="L36">        return ResponseEntity.status(HttpStatus.FORBIDDEN).build();</span>
     }
 
     @ExceptionHandler(DatiConteggiNonValidiException.class)
-    ResponseEntity&lt;Errore&gt; validazione(DatiConteggiNonValidiException ex) {
-<span class="fc" id="L27">        return ResponseEntity.status(HttpStatus.BAD_REQUEST)</span>
-<span class="fc" id="L28">                .body(new Errore(&quot;BAD_REQUEST&quot;, ex.getMessage(), ex.campi()));</span>
+    ResponseEntity&lt;ErroreApi&gt; validazione(DatiConteggiNonValidiException ex) {
+<span class="fc" id="L41">        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, ex.getMessage(), ex.campi());</span>
     }
 
-    @ExceptionHandler({IllegalArgumentException.class, HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})
-    ResponseEntity&lt;Errore&gt; argomentoNonValido(Exception ex) {
-<span class="fc bfc" id="L33" title="All 2 branches covered.">        String msg = ex instanceof IllegalArgumentException ? ex.getMessage() : &quot;Formato dei dati non valido.&quot;;</span>
-<span class="fc" id="L34">        return ResponseEntity.status(HttpStatus.BAD_REQUEST)</span>
-<span class="fc" id="L35">                .body(new Errore(&quot;BAD_REQUEST&quot;, msg, Map.of()));</span>
+    @ExceptionHandler(DatiMonitoraggioNonValidiException.class)
+    ResponseEntity&lt;ErroreApi&gt; datiNonValidi(DatiMonitoraggioNonValidiException ex) {
+<span class="fc" id="L46">        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, ex.getMessage());</span>
+    }
+
+    @ExceptionHandler(RisorsaMonitoraggioNonTrovataException.class)
+    ResponseEntity&lt;ErroreApi&gt; nonTrovata(RisorsaMonitoraggioNonTrovataException ex) {
+<span class="fc" id="L51">        return ErroreApi.risposta(HttpStatus.NOT_FOUND, ex.getMessage());</span>
+    }
+
+    @ExceptionHandler({ConflittoMonitoraggioException.class, VersioneCategorieImmutabileException.class,
+            ConfigurazioneTrimestreGiaPubblicataException.class, ConfigurazioneTrimestreIncompatibileException.class,
+            ConfigurazioneTrimestreAssenteException.class, SchedaGiaInviataException.class})
+    ResponseEntity&lt;ErroreApi&gt; conflitto(IllegalStateException ex) {
+<span class="fc" id="L58">        return ErroreApi.risposta(HttpStatus.CONFLICT, ex.getMessage());</span>
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    ResponseEntity&lt;ErroreApi&gt; argomentoNonValido(IllegalArgumentException ex) {
+<span class="nc" id="L63">        return generico(HttpStatus.BAD_REQUEST, &quot;Richiesta non valida&quot;, ex);</span>
     }
 
     @ExceptionHandler(NoSuchElementException.class)
-    ResponseEntity&lt;Errore&gt; nonTrovato(NoSuchElementException ex) {
-<span class="fc" id="L40">        return ResponseEntity.status(HttpStatus.NOT_FOUND)</span>
-<span class="fc" id="L41">                .body(new Errore(&quot;NOT_FOUND&quot;, ex.getMessage(), Map.of()));</span>
+    ResponseEntity&lt;ErroreApi&gt; nonTrovato(NoSuchElementException ex) {
+<span class="nc" id="L68">        return generico(HttpStatus.NOT_FOUND, &quot;Dato non trovato&quot;, ex);</span>
     }
 
     @ExceptionHandler(IllegalStateException.class)
-    ResponseEntity&lt;Errore&gt; statoNonConsentito(IllegalStateException ex) {
-<span class="fc" id="L46">        return ResponseEntity.status(HttpStatus.CONFLICT)</span>
-<span class="fc" id="L47">                .body(new Errore(&quot;CONFLICT&quot;, ex.getMessage(), Map.of()));</span>
+    ResponseEntity&lt;ErroreApi&gt; statoNonConsentito(IllegalStateException ex) {
+<span class="nc" id="L73">        return generico(HttpStatus.CONFLICT, &quot;Operazione non consentita nello stato attuale&quot;, ex);</span>
+    }
+
+    private static ResponseEntity&lt;ErroreApi&gt; generico(HttpStatus stato, String messaggio, RuntimeException ex) {
+<span class="nc" id="L77">        String riferimento = UUID.randomUUID().toString().substring(0, 8);</span>
+<span class="nc" id="L78">        LOG.warn(&quot;Errore {} [rif. {}]: {}&quot;, stato.value(), riferimento, ex.toString());</span>
+<span class="nc" id="L79">        return ErroreApi.risposta(stato, messaggio + &quot; (rif. &quot; + riferimento + &quot;)&quot;);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

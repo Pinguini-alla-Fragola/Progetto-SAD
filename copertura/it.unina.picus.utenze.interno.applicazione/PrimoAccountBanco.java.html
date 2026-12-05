@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
+import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService.DatiInvioAttivazione;
 import it.unina.picus.utenze.interno.dominio.FormatoEmail;
 import it.unina.picus.utenze.interno.persistenza.AccountJpa;
@@ -40,7 +40,7 @@ import it.unina.picus.utenze.interno.persistenza.AccountRepository;
  * Banco esistenti.&lt;/p&gt;
  */
 @Component
-@Profile(&quot;!skeleton &amp; !demo&quot;)
+@Profile(&quot;!demo&quot;)
 class PrimoAccountBanco implements ApplicationRunner {
 
     static final String NOME = &quot;Banco di coordinamento&quot;;
@@ -84,7 +84,7 @@ class PrimoAccountBanco implements ApplicationRunner {
      * @throws IllegalStateException se l'indirizzo non è valido o appartiene a un account di un altro ruolo
      */
     boolean inizializza(String email) {
-<span class="fc" id="L87">        String indirizzo = UtenzeService.normalizzaEmail(email);</span>
+<span class="fc" id="L87">        String indirizzo = FormatoEmail.chiave(email);</span>
 <span class="pc bpc" id="L88" title="1 of 4 branches missed.">        if (indirizzo == null || !FormatoEmail.haFormatoBase(indirizzo)) {</span>
 <span class="fc" id="L89">            throw new IllegalStateException(VARIABILE + &quot; non contiene un indirizzo email valido.&quot;);</span>
         }
@@ -108,7 +108,7 @@ class PrimoAccountBanco implements ApplicationRunner {
     private Optional&lt;DatiInvioAttivazione&gt; creaSeManca(String email) {
         // rilasciato da PostgreSQL alla fine della transazione, con il commit o con il rollback
 <span class="fc" id="L110">        jdbc.query(&quot;select pg_advisory_xact_lock(?)&quot;, risultato -&gt; null, BLOCCO_PRIMO_BANCO);</span>
-<span class="fc bfc" id="L111" title="All 2 branches covered.">        if (!accounts.findByRuolo(RuoloUtente.BANCO.name()).isEmpty()) {</span>
+<span class="fc bfc" id="L111" title="All 2 branches covered.">        if (!accounts.findByRuolo(RuoloUtente.BANCO).isEmpty()) {</span>
 <span class="fc" id="L112">            return Optional.empty();</span>
         }
 <span class="fc bfc" id="L114" title="All 2 branches covered.">        if (accounts.existsByEmailIgnoreCase(email)) {</span>

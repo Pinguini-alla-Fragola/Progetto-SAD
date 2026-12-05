@@ -66,10 +66,10 @@ loadScripts(document, 'script');</script>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#elencoMisure(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" tabindex="0">elencoMisure(UtenzeApi.IdentitaAutenticata)</a></li>
-<li><a href="#creaMisura(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.catalogo.api.CatalogoApi.DatiMisura)" tabindex="0">creaMisura(UtenzeApi.IdentitaAutenticata, CatalogoApi.DatiMisura)</a></li>
-<li><a href="#aggiornaMisura(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,long,it.unina.picus.catalogo.api.CatalogoApi.DatiMisura,boolean)" tabindex="0">aggiornaMisura(UtenzeApi.IdentitaAutenticata, long, CatalogoApi.DatiMisura, boolean)</a></li>
-<li><a href="#disattivaMisura(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,long)" tabindex="0">disattivaMisura(UtenzeApi.IdentitaAutenticata, long)</a></li>
+<li><a href="#elencoMisure(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">elencoMisure(IdentitaAutenticata)</a></li>
+<li><a href="#creaMisura(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.catalogo.api.CatalogoApi.DatiMisura)" tabindex="0">creaMisura(IdentitaAutenticata, CatalogoApi.DatiMisura)</a></li>
+<li><a href="#aggiornaMisura(it.unina.picus.utenze.api.IdentitaAutenticata,long,it.unina.picus.catalogo.api.CatalogoApi.DatiMisura,boolean)" tabindex="0">aggiornaMisura(IdentitaAutenticata, long, CatalogoApi.DatiMisura, boolean)</a></li>
+<li><a href="#disattivaMisura(it.unina.picus.utenze.api.IdentitaAutenticata,long)" tabindex="0">disattivaMisura(IdentitaAutenticata, long)</a></li>
 </ol>
 </li>
 </ol>
@@ -126,7 +126,7 @@ e orchestra il dominio <a href="../dominio/MisuraDiCatalogo.html" title="class i
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../api/CatalogoApi.Misura.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.Misura</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#aggiornaMisura(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,long,it.unina.picus.catalogo.api.CatalogoApi.DatiMisura,boolean)" class="member-name-link">aggiornaMisura</a><wbr>(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#aggiornaMisura(it.unina.picus.utenze.api.IdentitaAutenticata,long,it.unina.picus.catalogo.api.CatalogoApi.DatiMisura,boolean)" class="member-name-link">aggiornaMisura</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  long&nbsp;misuraId,
  <a href="../../api/CatalogoApi.DatiMisura.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.DatiMisura</a>&nbsp;dati,
  boolean&nbsp;attiva)</code></div>
@@ -134,19 +134,19 @@ e orchestra il dominio <a href="../dominio/MisuraDiCatalogo.html" title="class i
 <div class="block">Aggiorna i dati o lo stato di attivazione di una misura mantenendone l'identificativo storico.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../api/CatalogoApi.Misura.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.Misura</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#creaMisura(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.catalogo.api.CatalogoApi.DatiMisura)" class="member-name-link">creaMisura</a><wbr>(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#creaMisura(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.catalogo.api.CatalogoApi.DatiMisura)" class="member-name-link">creaMisura</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="../../api/CatalogoApi.DatiMisura.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.DatiMisura</a>&nbsp;dati)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Crea una nuova misura attiva dopo aver verificato permessi, validità e unicità del codice.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../api/CatalogoApi.Misura.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.Misura</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#disattivaMisura(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,long)" class="member-name-link">disattivaMisura</a><wbr>(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#disattivaMisura(it.unina.picus.utenze.api.IdentitaAutenticata,long)" class="member-name-link">disattivaMisura</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  long&nbsp;misuraId)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Disattiva una misura mantenendo dati e identificativo nello storico.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../../api/CatalogoApi.Misura.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.Misura</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elencoMisure(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" class="member-name-link">elencoMisure</a><wbr>(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elencoMisure(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">elencoMisure</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Elenca per il Banco tutte le misure del catalogo, comprese quelle disattivate.</div>
 </div>
@@ -189,10 +189,10 @@ e orchestra il dominio <a href="../dominio/MisuraDiCatalogo.html" title="class i
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="elencoMisure(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)">
+<section class="detail" id="elencoMisure(it.unina.picus.utenze.api.IdentitaAutenticata)">
 <h3>elencoMisure</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../../api/CatalogoApi.Misura.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.Misura</a>&gt;</span>&nbsp;<span class="element-name">elencoMisure</span><wbr><span class="parameters">(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore)</span></div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../../api/CatalogoApi.Misura.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.Misura</a>&gt;</span>&nbsp;<span class="element-name">elencoMisure</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</span></div>
 <div class="block">Elenca per il Banco tutte le misure del catalogo, comprese quelle disattivate.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
@@ -206,11 +206,11 @@ e orchestra il dominio <a href="../dominio/MisuraDiCatalogo.html" title="class i
 </section>
 </li>
 <li>
-<section class="detail" id="creaMisura(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.catalogo.api.CatalogoApi.DatiMisura)">
+<section class="detail" id="creaMisura(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.catalogo.api.CatalogoApi.DatiMisura)">
 <h3>creaMisura</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Transactional
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../../api/CatalogoApi.Misura.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.Misura</a></span>&nbsp;<span class="element-name">creaMisura</span><wbr><span class="parameters">(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../../api/CatalogoApi.Misura.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.Misura</a></span>&nbsp;<span class="element-name">creaMisura</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="../../api/CatalogoApi.DatiMisura.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.DatiMisura</a>&nbsp;dati)</span></div>
 <div class="block">Crea una nuova misura attiva dopo aver verificato permessi, validità e unicità del codice.</div>
 <dl class="notes">
@@ -228,11 +228,11 @@ e orchestra il dominio <a href="../dominio/MisuraDiCatalogo.html" title="class i
 </section>
 </li>
 <li>
-<section class="detail" id="aggiornaMisura(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,long,it.unina.picus.catalogo.api.CatalogoApi.DatiMisura,boolean)">
+<section class="detail" id="aggiornaMisura(it.unina.picus.utenze.api.IdentitaAutenticata,long,it.unina.picus.catalogo.api.CatalogoApi.DatiMisura,boolean)">
 <h3>aggiornaMisura</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Transactional
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../../api/CatalogoApi.Misura.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.Misura</a></span>&nbsp;<span class="element-name">aggiornaMisura</span><wbr><span class="parameters">(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../../api/CatalogoApi.Misura.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.Misura</a></span>&nbsp;<span class="element-name">aggiornaMisura</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  long&nbsp;misuraId,
  <a href="../../api/CatalogoApi.DatiMisura.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.DatiMisura</a>&nbsp;dati,
  boolean&nbsp;attiva)</span></div>
@@ -255,11 +255,11 @@ e orchestra il dominio <a href="../dominio/MisuraDiCatalogo.html" title="class i
 </section>
 </li>
 <li>
-<section class="detail" id="disattivaMisura(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,long)">
+<section class="detail" id="disattivaMisura(it.unina.picus.utenze.api.IdentitaAutenticata,long)">
 <h3>disattivaMisura</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Transactional
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../../api/CatalogoApi.Misura.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.Misura</a></span>&nbsp;<span class="element-name">disattivaMisura</span><wbr><span class="parameters">(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../../api/CatalogoApi.Misura.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.Misura</a></span>&nbsp;<span class="element-name">disattivaMisura</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  long&nbsp;misuraId)</span></div>
 <div class="block">Disattiva una misura mantenendo dati e identificativo nello storico.
 

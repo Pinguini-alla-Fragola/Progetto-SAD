@@ -3,7 +3,6 @@
 import java.util.Objects;
 import java.util.UUID;
 
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,17 +20,16 @@ import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService.DatiI
  * l'invito e spedisce un secondo link valido.&lt;/p&gt;
  */
 @Service
-@Profile(&quot;!skeleton&quot;)
 @Transactional
-public class ConclusioneReinvio {
+class ConclusioneReinvio {
 
     private final CodaInvitiImportazioneOpt codaInviti;
     private final AttivazioneUtenzaService attivazione;
 
-<span class="fc" id="L31">    ConclusioneReinvio(CodaInvitiImportazioneOpt codaInviti, AttivazioneUtenzaService attivazione) {</span>
-<span class="fc" id="L32">        this.codaInviti = Objects.requireNonNull(codaInviti);</span>
-<span class="fc" id="L33">        this.attivazione = Objects.requireNonNull(attivazione);</span>
-<span class="fc" id="L34">    }</span>
+<span class="fc" id="L29">    ConclusioneReinvio(CodaInvitiImportazioneOpt codaInviti, AttivazioneUtenzaService attivazione) {</span>
+<span class="fc" id="L30">        this.codaInviti = Objects.requireNonNull(codaInviti);</span>
+<span class="fc" id="L31">        this.attivazione = Objects.requireNonNull(attivazione);</span>
+<span class="fc" id="L32">    }</span>
 
     /**
      * Registra l'esito dell'invio del link preparato per questo reinvio.
@@ -41,11 +39,11 @@ public class ConclusioneReinvio {
      * @param riuscito consegna accettata dal server SMTP oppure completata in modalità simulata
      */
     public void concludi(UUID accountId, DatiInvioAttivazione dati, boolean riuscito) {
-<span class="fc bfc" id="L44" title="All 2 branches covered.">        if (riuscito) {</span>
+<span class="fc bfc" id="L42" title="All 2 branches covered.">        if (riuscito) {</span>
             // La prenotazione del job acquisisce i lock nello stesso ordine: coda, account, token.
-<span class="fc" id="L46">            codaInviti.rimuovi(accountId);</span>
+<span class="fc" id="L44">            codaInviti.rimuovi(accountId);</span>
         }
-<span class="fc" id="L48">        attivazione.concludeReinvio(accountId, dati, riuscito);</span>
-<span class="fc" id="L49">    }</span>
+<span class="fc" id="L46">        attivazione.concludeReinvio(accountId, dati, riuscito);</span>
+<span class="fc" id="L47">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

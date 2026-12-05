@@ -6,7 +6,7 @@ import it.unina.picus.comunicazioni.api.ComunicazioniApi.AvvisoOperativo;
 import it.unina.picus.comunicazioni.api.DestinatariAvvisi;
 import it.unina.picus.comunicazioni.interno.dominio.ArchivioAvvisi;
 import it.unina.picus.shared.ControlloAccesso;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,30 +32,51 @@ class ServizioAvvisiOperativi implements AvvisiOperativiApi, AvvisiAnnullamentoA
     @Override
     @Transactional
     public void avvisaDisponibilita(UUID richiestaId, UUID contattoId, UUID destinatarioId) {
-<span class="pc bpc" id="L35" title="2 of 6 branches missed.">        if (richiestaId == null || contattoId == null || destinatarioId == null) {</span>
-<span class="fc" id="L36">            throw new IllegalArgumentException(&quot;Riferimenti dell'avviso obbligatori&quot;);</span>
+<span class="fc" id="L35">        verificaRiferimenti(richiestaId, contattoId, destinatarioId);</span>
+<span class="fc" id="L36">        archivio.registraDisponibilita(richiestaId, contattoId, destinatarioId, clock.instant());</span>
+<span class="fc" id="L37">    }</span>
+
+    /** {@inheritDoc} */
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void avvisaRitiro(UUID richiestaId, UUID contattoId, UUID destinatarioId) {
+<span class="fc" id="L43">        verificaRiferimenti(richiestaId, contattoId, destinatarioId);</span>
+<span class="fc" id="L44">        archivio.registraRitiro(richiestaId, contattoId, destinatarioId, clock.instant());</span>
+<span class="fc" id="L45">    }</span>
+
+    /** {@inheritDoc} */
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void avvisaRispostaTardiva(UUID richiestaId, UUID contattoId, UUID destinatarioId) {
+<span class="fc" id="L51">        verificaRiferimenti(richiestaId, contattoId, destinatarioId);</span>
+<span class="fc" id="L52">        archivio.registraRispostaTardiva(richiestaId, contattoId, destinatarioId, clock.instant());</span>
+<span class="fc" id="L53">    }</span>
+
+    /** Un avviso legato a un contatto va al solo destinatario di quel contatto. */
+    private void verificaRiferimenti(UUID richiestaId, UUID contattoId, UUID destinatarioId) {
+<span class="pc bpc" id="L57" title="2 of 6 branches missed.">        if (richiestaId == null || contattoId == null || destinatarioId == null) {</span>
+<span class="fc" id="L58">            throw new IllegalArgumentException(&quot;Riferimenti dell'avviso obbligatori&quot;);</span>
         }
-<span class="fc bfc" id="L38" title="All 2 branches covered.">        if (!destinatari.corrisponde(richiestaId, contattoId, destinatarioId)) {</span>
-<span class="fc" id="L39">            throw new IllegalArgumentException(&quot;Riferimenti dell'avviso non coerenti con il contatto&quot;);</span>
+<span class="fc bfc" id="L60" title="All 2 branches covered.">        if (!destinatari.corrisponde(richiestaId, contattoId, destinatarioId)) {</span>
+<span class="fc" id="L61">            throw new IllegalArgumentException(&quot;Riferimenti dell'avviso non coerenti con il contatto&quot;);</span>
         }
-<span class="fc" id="L41">        archivio.registraDisponibilita(richiestaId, contattoId, destinatarioId, clock.instant());</span>
-<span class="fc" id="L42">    }</span>
+<span class="fc" id="L63">    }</span>
 
     /** {@inheritDoc} */
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public void avvisaAnnullamento(RichiestaAnnullata richiesta, Set&lt;UUID&gt; destinatari) {
-<span class="fc" id="L48">        var istante = clock.instant();</span>
-<span class="fc bfc" id="L49" title="All 2 branches covered.">        for (UUID destinatarioId : destinatari) {</span>
-<span class="fc" id="L50">            archivio.registraAnnullamento(richiesta, destinatarioId, istante);</span>
-<span class="fc" id="L51">        }</span>
-<span class="fc" id="L52">    }</span>
+<span class="fc" id="L69">        var istante = clock.instant();</span>
+<span class="fc bfc" id="L70" title="All 2 branches covered.">        for (UUID destinatarioId : destinatari) {</span>
+<span class="fc" id="L71">            archivio.registraAnnullamento(richiesta, destinatarioId, istante);</span>
+<span class="fc" id="L72">        }</span>
+<span class="fc" id="L73">    }</span>
 
     @Override
     public List&lt;AvvisoOperativo&gt; elencoAvvisiOperativi(IdentitaAutenticata attore) {
-<span class="pc bpc" id="L56" title="2 of 6 branches missed.">        ControlloAccesso.richiedi(attore != null &amp;&amp; attore.accountId() != null &amp;&amp; attore.ruolo() != null,</span>
+<span class="pc bpc" id="L77" title="2 of 6 branches missed.">        ControlloAccesso.richiedi(attore != null &amp;&amp; attore.accountId() != null &amp;&amp; attore.ruolo() != null,</span>
                 &quot;Identità verificata obbligatoria&quot;);
-<span class="fc" id="L58">        return archivio.elencoPer(attore.accountId());</span>
+<span class="fc" id="L79">        return archivio.elencoPer(attore.accountId());</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

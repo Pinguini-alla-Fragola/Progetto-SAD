@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RiferimentiCatalogo.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.utenze.api</a> &gt; <span class="el_source">RiferimentiCatalogo.java</span></div><h1>RiferimentiCatalogo.java</h1><pre class="source lang-java linenums">package it.unina.picus.utenze.api;
 
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
- * Porta con cui il modulo Utenze verifica i riferimenti al Catalogo, fornita dal modulo Catalogo.
+ * Porta con cui il modulo Utenze verifica e mostra i riferimenti al Catalogo, fornita dal modulo Catalogo.
  * Così Utenze non dipende dal Catalogo: è il Catalogo a implementarla, come per {@code DestinatariAvvisi}.
  */
 public interface RiferimentiCatalogo {
@@ -41,11 +44,44 @@ public interface RiferimentiCatalogo {
     Optional&lt;LuogoComune&gt; luogoComune(String codice);
 
     /**
+     * Comuni che il Banco può scegliere nei moduli delle proprie pagine, nell'ordine del catalogo.
+     *
+     * @return comuni selezionabili, eventualmente nessuno
+     */
+    List&lt;ComuneSelezionabile&gt; comuniSelezionabili();
+
+    /**
+     * Nomi dei comuni richiesti, indicizzati per codice canonico. I codici sconosciuti non compaiono.
+     *
+     * @param codici codici interni o ISTAT dei comuni
+     * @return nome di ciascun comune trovato
+     */
+    Map&lt;String, String&gt; nomiComuni(Collection&lt;String&gt; codici);
+
+    /**
+     * Nome del comune affiancato dalla provincia o città metropolitana, per distinguere le omonimie.
+     *
+     * @param codice codice interno o ISTAT del comune
+     * @return etichetta completa, se il comune esiste
+     */
+    Optional&lt;String&gt; etichettaComune(String codice);
+
+    /**
      * Comune in cui cercare un indirizzo.
      *
      * @param nome denominazione ufficiale
      * @param provincia provincia o città metropolitana, se nota
      */
-<span class="fc" id="L49">    record LuogoComune(String nome, String provincia) {}</span>
+<span class="fc" id="L75">    record LuogoComune(String nome, String provincia) {}</span>
+
+    /**
+     * Comune proposto in un elenco di scelta.
+     *
+     * @param codice codice canonico del comune
+     * @param nome denominazione ufficiale
+     * @param descrizioneTerritoriale provincia o città metropolitana, vuota se non nota
+     * @param etichettaCompleta nome seguito dal riferimento territoriale
+     */
+<span class="fc" id="L85">    record ComuneSelezionabile(String codice, String nome, String descrizioneTerritoriale, String etichettaCompleta) {}</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -60,8 +60,8 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#invia(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.comunicazioni.interno.applicazione.ComandoInvioComunicazione)" tabindex="0">invia(UtenzeApi.IdentitaAutenticata, ComandoInvioComunicazione)</a></li>
-<li><a href="#selezionabili(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.lang.String)" tabindex="0">selezionabili(UtenzeApi.IdentitaAutenticata, String)</a></li>
+<li><a href="#invia(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.comunicazioni.interno.applicazione.ComandoInvioComunicazione)" tabindex="0">invia(IdentitaAutenticata, ComandoInvioComunicazione)</a></li>
+<li><a href="#selezionabili(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String)" tabindex="0">selezionabili(IdentitaAutenticata, String)</a></li>
 </ol>
 </li>
 </ol>
@@ -96,13 +96,13 @@ loadScripts(document, 'script');</script>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="ComunicazioneInviata.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ComunicazioneInviata</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#invia(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.comunicazioni.interno.applicazione.ComandoInvioComunicazione)" class="member-name-link">invia</a><wbr>(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#invia(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.comunicazioni.interno.applicazione.ComandoInvioComunicazione)" class="member-name-link">invia</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="ComandoInvioComunicazione.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ComandoInvioComunicazione</a>&nbsp;comando)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Controlla la comunicazione, individua gli account destinatari e la registra insieme a loro e agli allegati.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="AccountSelezionabile.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">AccountSelezionabile</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#selezionabili(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.lang.String)" class="member-name-link">selezionabili</a><wbr>(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#selezionabili(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String)" class="member-name-link">selezionabili</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;destinatariTipo)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Elenca gli account attivi tra cui il Banco può scegliere il gruppo per un tipo di destinatari.</div>
@@ -122,10 +122,10 @@ loadScripts(document, 'script');</script>
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="invia(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.comunicazioni.interno.applicazione.ComandoInvioComunicazione)">
+<section class="detail" id="invia(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.comunicazioni.interno.applicazione.ComandoInvioComunicazione)">
 <h3>invia</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type"><a href="ComunicazioneInviata.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ComunicazioneInviata</a></span>&nbsp;<span class="element-name">invia</span><wbr><span class="parameters">(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+<div class="member-signature"><span class="return-type"><a href="ComunicazioneInviata.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ComunicazioneInviata</a></span>&nbsp;<span class="element-name">invia</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="ComandoInvioComunicazione.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ComandoInvioComunicazione</a>&nbsp;comando)</span></div>
 <div class="block">Controlla la comunicazione, individua gli account destinatari e la registra insieme a loro e agli allegati.</div>
 <dl class="notes">
@@ -142,10 +142,10 @@ loadScripts(document, 'script');</script>
 </section>
 </li>
 <li>
-<section class="detail" id="selezionabili(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.lang.String)">
+<section class="detail" id="selezionabili(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String)">
 <h3>selezionabili</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="AccountSelezionabile.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">AccountSelezionabile</a>&gt;</span>&nbsp;<span class="element-name">selezionabili</span><wbr><span class="parameters">(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="AccountSelezionabile.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">AccountSelezionabile</a>&gt;</span>&nbsp;<span class="element-name">selezionabili</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;destinatariTipo)</span></div>
 <div class="block">Elenca gli account attivi tra cui il Banco può scegliere il gruppo per un tipo di destinatari.</div>
 <dl class="notes">

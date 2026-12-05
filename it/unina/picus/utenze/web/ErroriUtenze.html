@@ -57,7 +57,6 @@ loadScripts(document, 'script');</script>
 <div class="toc-header">Contents&nbsp;<input type="text" class="filter-input" disabled placeholder="Filter contents (type .)" aria-label="Filter table of contents" autocomplete="off" spellcheck="false"><input type="reset" class="reset-filter" disabled tabindex="-1" value="Reset"></div>
 <ol class="toc-list" tabindex="-1">
 <li><a href="#" tabindex="0">Description</a></li>
-<li><a href="#nested-class-summary" tabindex="0">Nested Class Summary</a></li>
 <li><a href="#constructor-summary" tabindex="0">Constructor Summary</a></li>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
@@ -68,9 +67,9 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#datiNonValidi(it.unina.picus.utenze.interno.applicazione.DatiOperatoreNonValidiException)" tabindex="0">datiNonValidi(DatiOperatoreNonValidiException)</a></li>
+<li><a href="#datiOptNonValidi(it.unina.picus.utenze.interno.applicazione.DatiOptNonValidiException)" tabindex="0">datiOptNonValidi(DatiOptNonValidiException)</a></li>
 <li><a href="#nonTrovata(it.unina.picus.utenze.api.UtenzaNonTrovataException)" tabindex="0">nonTrovata(UtenzaNonTrovataException)</a></li>
 <li><a href="#nonConsentita(it.unina.picus.utenze.api.OperazioneUtenzaNonConsentitaException)" tabindex="0">nonConsentita(OperazioneUtenzaNonConsentitaException)</a></li>
-<li><a href="#formatoNonValido()" tabindex="0">formatoNonValido()</a></li>
 </ol>
 </li>
 </ol>
@@ -86,31 +85,15 @@ loadScripts(document, 'script');</script>
 <section class="class-description" id="class-description">
 <hr>
 <div class="horizontal-scroll">
-<div class="type-signature"><span class="annotations">@RestControllerAdvice(assignableTypes={<a href="OperatoriController.html" title="class in it.unina.picus.utenze.web">OperatoriController</a>.class,<a href="InvitiOperatoriController.html" title="class in it.unina.picus.utenze.web">InvitiOperatoriController</a>.class})
-</span><span class="modifiers">public class </span><span class="element-name type-name-label">ErroriUtenze</span>
+<div class="type-signature"><span class="annotations">@RestControllerAdvice(assignableTypes={<a href="OperatoriController.html" title="class in it.unina.picus.utenze.web">OperatoriController</a>.class,<a href="InvitiOperatoriController.html" title="class in it.unina.picus.utenze.web">InvitiOperatoriController</a>.class,<a href="RegistrazioneOptController.html" title="class in it.unina.picus.utenze.web">RegistrazioneOptController</a>.class,<a href="RevocaOperatoriController.html" title="class in it.unina.picus.utenze.web">RevocaOperatoriController</a>.class})
+</span><span class="modifiers">class </span><span class="element-name type-name-label">ErroriUtenze</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
-<div class="block">Trasforma gli errori del modulo Utenze in risposte con messaggi controllati, senza mai i valori inseriti.</div>
+<div class="block">Trasforma gli errori del modulo Utenze in risposte con messaggi controllati, senza mai i valori inseriti.
+Vale per le API di gestione degli account, non per le pagine né per i flussi di accesso, che rispondono da sé.</div>
 </div>
 </section>
 <section class="summary">
 <ul class="summary-list">
-<!-- ======== NESTED CLASS SUMMARY ======== -->
-<li>
-<section class="nested-class-summary" id="nested-class-summary">
-<h2>Nested Class Summary</h2>
-<div class="caption"><span>Nested Classes</span></div>
-<div class="summary-table three-column-summary">
-<div class="table-header col-first">Modifier and Type</div>
-<div class="table-header col-second">Class</div>
-<div class="table-header col-last">Description</div>
-<div class="col-first even-row-color"><code>static final record&nbsp;</code></div>
-<div class="col-second even-row-color"><code><a href="ErroriUtenze.Errore.html" class="type-name-link" title="class in it.unina.picus.utenze.web">ErroriUtenze.Errore</a></code></div>
-<div class="col-last even-row-color">
-<div class="block">Stessa forma degli errori degli altri moduli: elenca i campi da correggere.</div>
-</div>
-</div>
-</section>
-</li>
 <!-- ======== CONSTRUCTOR SUMMARY ======== -->
 <li>
 <section class="constructor-summary" id="constructor-summary">
@@ -135,18 +118,20 @@ loadScripts(document, 'script');</script>
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>org.springframework.http.ResponseEntity<wbr>&lt;<a href="ErroriUtenze.Errore.html" title="class in it.unina.picus.utenze.web">ErroriUtenze.Errore</a>&gt;</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#datiNonValidi(it.unina.picus.utenze.interno.applicazione.DatiOperatoreNonValidiException)" class="member-name-link">datiNonValidi</a><wbr>(<a href="../interno/applicazione/DatiOperatoreNonValidiException.html" title="class in it.unina.picus.utenze.interno.applicazione">DatiOperatoreNonValidiException</a>&nbsp;ex)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>org.springframework.http.ResponseEntity<wbr>&lt;<a href="ErroriUtenze.Errore.html" title="class in it.unina.picus.utenze.web">ErroriUtenze.Errore</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#formatoNonValido()" class="member-name-link">formatoNonValido</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>org.springframework.http.ResponseEntity<wbr>&lt;<a href="ErroriUtenze.Errore.html" title="class in it.unina.picus.utenze.web">ErroriUtenze.Errore</a>&gt;</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#datiOptNonValidi(it.unina.picus.utenze.interno.applicazione.DatiOptNonValidiException)" class="member-name-link">datiOptNonValidi</a><wbr>(<a href="../interno/applicazione/DatiOptNonValidiException.html" title="class in it.unina.picus.utenze.interno.applicazione">DatiOptNonValidiException</a>&nbsp;ex)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Il modulo della OPT chiama <code>comune</code> il campo che il servizio chiama <code>comuneCodice</code>.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#nonConsentita(it.unina.picus.utenze.api.OperazioneUtenzaNonConsentitaException)" class="member-name-link">nonConsentita</a><wbr>(<a href="../api/OperazioneUtenzaNonConsentitaException.html" title="class in it.unina.picus.utenze.api">OperazioneUtenzaNonConsentitaException</a>&nbsp;ex)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Ruolo o stato dell'account non compatibili con l'operazione, per esempio un reinvio a un account già attivo.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>org.springframework.http.ResponseEntity<wbr>&lt;<a href="ErroriUtenze.Errore.html" title="class in it.unina.picus.utenze.web">ErroriUtenze.Errore</a>&gt;</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#nonTrovata(it.unina.picus.utenze.api.UtenzaNonTrovataException)" class="member-name-link">nonTrovata</a><wbr>(<a href="../api/UtenzaNonTrovataException.html" title="class in it.unina.picus.utenze.api">UtenzaNonTrovataException</a>&nbsp;ex)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 </div>
@@ -170,7 +155,7 @@ loadScripts(document, 'script');</script>
 <section class="detail" id="&lt;init&gt;()">
 <h3>ErroriUtenze</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">ErroriUtenze</span>()</div>
+<div class="member-signature"><span class="element-name">ErroriUtenze</span>()</div>
 </div>
 </section>
 </li>
@@ -187,7 +172,17 @@ loadScripts(document, 'script');</script>
 <h3>datiNonValidi</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@ExceptionHandler(<a href="../interno/applicazione/DatiOperatoreNonValidiException.html" title="class in it.unina.picus.utenze.interno.applicazione">DatiOperatoreNonValidiException</a>.class)
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="ErroriUtenze.Errore.html" title="class in it.unina.picus.utenze.web">ErroriUtenze.Errore</a>&gt;</span>&nbsp;<span class="element-name">datiNonValidi</span><wbr><span class="parameters">(<a href="../interno/applicazione/DatiOperatoreNonValidiException.html" title="class in it.unina.picus.utenze.interno.applicazione">DatiOperatoreNonValidiException</a>&nbsp;ex)</span></div>
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</span>&nbsp;<span class="element-name">datiNonValidi</span><wbr><span class="parameters">(<a href="../interno/applicazione/DatiOperatoreNonValidiException.html" title="class in it.unina.picus.utenze.interno.applicazione">DatiOperatoreNonValidiException</a>&nbsp;ex)</span></div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="datiOptNonValidi(it.unina.picus.utenze.interno.applicazione.DatiOptNonValidiException)">
+<h3>datiOptNonValidi</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@ExceptionHandler(<a href="../interno/applicazione/DatiOptNonValidiException.html" title="class in it.unina.picus.utenze.interno.applicazione">DatiOptNonValidiException</a>.class)
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</span>&nbsp;<span class="element-name">datiOptNonValidi</span><wbr><span class="parameters">(<a href="../interno/applicazione/DatiOptNonValidiException.html" title="class in it.unina.picus.utenze.interno.applicazione">DatiOptNonValidiException</a>&nbsp;ex)</span></div>
+<div class="block">Il modulo della OPT chiama <code>comune</code> il campo che il servizio chiama <code>comuneCodice</code>.</div>
 </div>
 </section>
 </li>
@@ -196,7 +191,7 @@ loadScripts(document, 'script');</script>
 <h3>nonTrovata</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@ExceptionHandler(<a href="../api/UtenzaNonTrovataException.html" title="class in it.unina.picus.utenze.api">UtenzaNonTrovataException</a>.class)
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="ErroriUtenze.Errore.html" title="class in it.unina.picus.utenze.web">ErroriUtenze.Errore</a>&gt;</span>&nbsp;<span class="element-name">nonTrovata</span><wbr><span class="parameters">(<a href="../api/UtenzaNonTrovataException.html" title="class in it.unina.picus.utenze.api">UtenzaNonTrovataException</a>&nbsp;ex)</span></div>
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</span>&nbsp;<span class="element-name">nonTrovata</span><wbr><span class="parameters">(<a href="../api/UtenzaNonTrovataException.html" title="class in it.unina.picus.utenze.api">UtenzaNonTrovataException</a>&nbsp;ex)</span></div>
 </div>
 </section>
 </li>
@@ -205,17 +200,8 @@ loadScripts(document, 'script');</script>
 <h3>nonConsentita</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@ExceptionHandler(<a href="../api/OperazioneUtenzaNonConsentitaException.html" title="class in it.unina.picus.utenze.api">OperazioneUtenzaNonConsentitaException</a>.class)
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="ErroriUtenze.Errore.html" title="class in it.unina.picus.utenze.web">ErroriUtenze.Errore</a>&gt;</span>&nbsp;<span class="element-name">nonConsentita</span><wbr><span class="parameters">(<a href="../api/OperazioneUtenzaNonConsentitaException.html" title="class in it.unina.picus.utenze.api">OperazioneUtenzaNonConsentitaException</a>&nbsp;ex)</span></div>
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</span>&nbsp;<span class="element-name">nonConsentita</span><wbr><span class="parameters">(<a href="../api/OperazioneUtenzaNonConsentitaException.html" title="class in it.unina.picus.utenze.api">OperazioneUtenzaNonConsentitaException</a>&nbsp;ex)</span></div>
 <div class="block">Ruolo o stato dell'account non compatibili con l'operazione, per esempio un reinvio a un account già attivo.</div>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="formatoNonValido()">
-<h3>formatoNonValido</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@ExceptionHandler(org.springframework.http.converter.HttpMessageNotReadableException.class)
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="ErroriUtenze.Errore.html" title="class in it.unina.picus.utenze.web">ErroriUtenze.Errore</a>&gt;</span>&nbsp;<span class="element-name">formatoNonValido</span>()</div>
 </div>
 </section>
 </li>

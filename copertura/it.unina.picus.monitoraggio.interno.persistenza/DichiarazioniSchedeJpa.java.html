@@ -5,47 +5,45 @@ import it.unina.picus.monitoraggio.interno.dominio.DichiarazioniTracciato;
 import it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.Tuple;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
 
 /** Schede trimestrali degli operatori (TM-OP-01) già inviate. */
 @Repository
-@Profile(&quot;!skeleton&quot;)
 class DichiarazioniSchedeJpa implements DichiarazioniTracciato {
 
     private final EntityManager entita;
 
-<span class="fc" id="L20">    DichiarazioniSchedeJpa(EntityManager entita) {</span>
-<span class="fc" id="L21">        this.entita = entita;</span>
-<span class="fc" id="L22">    }</span>
+<span class="fc" id="L18">    DichiarazioniSchedeJpa(EntityManager entita) {</span>
+<span class="fc" id="L19">        this.entita = entita;</span>
+<span class="fc" id="L20">    }</span>
 
     @Override
     public TracciatoMonitoraggio tracciato() {
-<span class="fc" id="L26">        return TracciatoMonitoraggio.TM_OP_01;</span>
+<span class="fc" id="L24">        return TracciatoMonitoraggio.TM_OP_01;</span>
     }
 
     @Override
     public List&lt;Trimestre&gt; periodiRendicontati() {
-<span class="fc" id="L31">        return entita.createQuery(&quot;&quot;&quot;</span>
+<span class="fc" id="L29">        return entita.createQuery(&quot;&quot;&quot;</span>
                 select distinct r.anno as anno, r.trimestre as trimestre
                 from SchedaOperatoreJpa r order by r.anno, r.trimestre
-<span class="fc" id="L34">                &quot;&quot;&quot;, Tuple.class).getResultList().stream()</span>
-<span class="fc" id="L35">                .map(RighePeriodo::periodo)</span>
-<span class="fc" id="L36">                .toList();</span>
+<span class="fc" id="L32">                &quot;&quot;&quot;, Tuple.class).getResultList().stream()</span>
+<span class="fc" id="L33">                .map(RighePeriodo::periodo)</span>
+<span class="fc" id="L34">                .toList();</span>
     }
 
     @Override
     public List&lt;String&gt; codiciDichiarati(Trimestre trimestre) {
-<span class="fc" id="L41">        return entita.createQuery(&quot;&quot;&quot;</span>
+<span class="fc" id="L39">        return entita.createQuery(&quot;&quot;&quot;</span>
                 select distinct key(c) from SchedaOperatoreJpa s join s.conteggi c
                 where s.anno = :anno and s.trimestre = :trimestre
                 order by key(c)
                 &quot;&quot;&quot;, String.class)
-<span class="fc" id="L46">                .setParameter(&quot;anno&quot;, trimestre.anno())</span>
-<span class="fc" id="L47">                .setParameter(&quot;trimestre&quot;, trimestre.numero())</span>
-<span class="fc" id="L48">                .getResultList();</span>
+<span class="fc" id="L44">                .setParameter(&quot;anno&quot;, trimestre.anno())</span>
+<span class="fc" id="L45">                .setParameter(&quot;trimestre&quot;, trimestre.numero())</span>
+<span class="fc" id="L46">                .getResultList();</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

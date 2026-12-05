@@ -10,9 +10,11 @@ import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import tools.jackson.databind.json.JsonMapper;
+
 /** Soglie dei limitatori delle richieste senza sessione: una istanza per ciascun uso, con valori propri. */
 @Configuration(proxyBeanMethods = false)
-<span class="fc" id="L15">class ConfigurazioneLimitatori {</span>
+<span class="fc" id="L17">class ConfigurazioneLimitatori {</span>
 
     static final String RECUPERO_PASSWORD = &quot;limitatoreRecuperoPassword&quot;;
     static final String USO_LINK_RECUPERO = &quot;limitatoreUsoLinkRecupero&quot;;
@@ -23,18 +25,18 @@ import org.springframework.context.annotation.Configuration;
     static final String INGRESSI_PER_IP = &quot;limitatoreIngressiPerIp&quot;;
 
     static final int RECUPERI_MAX_RICHIESTE = 3;
-<span class="fc" id="L26">    static final Duration RECUPERI_FINESTRA = Duration.ofMinutes(5);</span>
-<span class="fc" id="L27">    static final Duration REINVII_FINESTRA = Duration.ofMinutes(5);</span>
+<span class="fc" id="L28">    static final Duration RECUPERI_FINESTRA = Duration.ofMinutes(5);</span>
+<span class="fc" id="L29">    static final Duration REINVII_FINESTRA = Duration.ofMinutes(5);</span>
     static final int MAX_INDIRIZZI_RICORDATI = 10_000;
-<span class="fc" id="L29">    static final Duration USO_LINK_FINESTRA = Duration.ofMinutes(5);</span>
-<span class="fc" id="L30">    static final Duration FOTO_FINESTRA = Duration.ofMinutes(5);</span>
-<span class="fc" id="L31">    static final Duration SEDE_FINESTRA = Duration.ofMinutes(5);</span>
-<span class="fc" id="L32">    static final Duration INGRESSI_FINESTRA = Duration.ofMinutes(5);</span>
+<span class="fc" id="L31">    static final Duration USO_LINK_FINESTRA = Duration.ofMinutes(5);</span>
+<span class="fc" id="L32">    static final Duration FOTO_FINESTRA = Duration.ofMinutes(5);</span>
+<span class="fc" id="L33">    static final Duration SEDE_FINESTRA = Duration.ofMinutes(5);</span>
+<span class="fc" id="L34">    static final Duration INGRESSI_FINESTRA = Duration.ofMinutes(5);</span>
 
     /** Al massimo 3 richieste di recupero ogni 5 minuti per indirizzo (soglia da validare con il PO). */
     @Bean(RECUPERO_PASSWORD)
     LimitatoreRichieste limitatoreRecuperoPassword(Clock clock) {
-<span class="fc" id="L37">        return new LimitatoreRichieste(clock, RECUPERI_MAX_RICHIESTE, RECUPERI_FINESTRA, MAX_INDIRIZZI_RICORDATI);</span>
+<span class="fc" id="L39">        return new LimitatoreRichieste(clock, RECUPERI_MAX_RICHIESTE, RECUPERI_FINESTRA, MAX_INDIRIZZI_RICORDATI);</span>
     }
 
     /**
@@ -45,7 +47,7 @@ import org.springframework.context.annotation.Configuration;
     @Bean(USO_LINK_RECUPERO)
     LimitatoreRichieste limitatoreUsoLinkRecupero(Clock clock,
             @Value(&quot;${picus.utenze.recupero.link.max-richieste:30}&quot;) int maxRichieste) {
-<span class="fc" id="L48">        return new LimitatoreRichieste(clock, maxRichieste, USO_LINK_FINESTRA, MAX_INDIRIZZI_RICORDATI);</span>
+<span class="fc" id="L50">        return new LimitatoreRichieste(clock, maxRichieste, USO_LINK_FINESTRA, MAX_INDIRIZZI_RICORDATI);</span>
     }
 
     /**
@@ -55,7 +57,7 @@ import org.springframework.context.annotation.Configuration;
     @Bean(USO_LINK_ATTIVAZIONE)
     LimitatoreRichieste limitatoreUsoLinkAttivazione(Clock clock,
             @Value(&quot;${picus.utenze.attivazione.link.max-richieste:30}&quot;) int maxRichieste) {
-<span class="fc" id="L58">        return new LimitatoreRichieste(clock, maxRichieste, USO_LINK_FINESTRA, MAX_INDIRIZZI_RICORDATI);</span>
+<span class="fc" id="L60">        return new LimitatoreRichieste(clock, maxRichieste, USO_LINK_FINESTRA, MAX_INDIRIZZI_RICORDATI);</span>
     }
 
     /**
@@ -66,7 +68,7 @@ import org.springframework.context.annotation.Configuration;
     @Bean(REINVIO_ATTIVAZIONE)
     LimitatoreRichieste limitatoreReinvioAttivazione(Clock clock,
             @Value(&quot;${picus.utenze.attivazione.reinvio.max-richieste:3}&quot;) int maxRichieste) {
-<span class="fc" id="L69">        return new LimitatoreRichieste(clock, maxRichieste, REINVII_FINESTRA, MAX_INDIRIZZI_RICORDATI);</span>
+<span class="fc" id="L71">        return new LimitatoreRichieste(clock, maxRichieste, REINVII_FINESTRA, MAX_INDIRIZZI_RICORDATI);</span>
     }
 
     /**
@@ -76,7 +78,7 @@ import org.springframework.context.annotation.Configuration;
     @Bean(FOTO_PROFILO)
     LimitatoreRichieste limitatoreFotoProfilo(Clock clock,
             @Value(&quot;${picus.utenze.foto.max-richieste:10}&quot;) int maxRichieste) {
-<span class="fc" id="L79">        return new LimitatoreRichieste(clock, maxRichieste, FOTO_FINESTRA, MAX_INDIRIZZI_RICORDATI);</span>
+<span class="fc" id="L81">        return new LimitatoreRichieste(clock, maxRichieste, FOTO_FINESTRA, MAX_INDIRIZZI_RICORDATI);</span>
     }
 
     /**
@@ -86,7 +88,7 @@ import org.springframework.context.annotation.Configuration;
     @Bean(SEDE_PROFILO)
     LimitatoreRichieste limitatoreSedeProfilo(Clock clock,
             @Value(&quot;${picus.utenze.sede.max-richieste:10}&quot;) int maxRichieste) {
-<span class="fc" id="L89">        return new LimitatoreRichieste(clock, maxRichieste, SEDE_FINESTRA, MAX_INDIRIZZI_RICORDATI);</span>
+<span class="fc" id="L91">        return new LimitatoreRichieste(clock, maxRichieste, SEDE_FINESTRA, MAX_INDIRIZZI_RICORDATI);</span>
     }
 
     /**
@@ -98,17 +100,17 @@ import org.springframework.context.annotation.Configuration;
     @Bean(INGRESSI_PER_IP)
     LimitatoreRichieste limitatoreIngressiPerIp(Clock clock,
             @Value(&quot;${picus.utenze.ingressi.max-richieste:60}&quot;) int maxRichieste) {
-<span class="fc" id="L101">        return new LimitatoreRichieste(clock, maxRichieste, INGRESSI_FINESTRA, MAX_INDIRIZZI_RICORDATI);</span>
+<span class="fc" id="L103">        return new LimitatoreRichieste(clock, maxRichieste, INGRESSI_FINESTRA, MAX_INDIRIZZI_RICORDATI);</span>
     }
 
     /** Il limite per IP agisce prima della catena di sicurezza, quindi prima di ogni verifica della password. */
     @Bean
     FilterRegistrationBean&lt;LimitatoreIngressiFilter&gt; limitatoreIngressiFilter(
-            @Qualifier(INGRESSI_PER_IP) LimitatoreRichieste limitatore) {
-<span class="fc" id="L108">        FilterRegistrationBean&lt;LimitatoreIngressiFilter&gt; registrazione =</span>
-                new FilterRegistrationBean&lt;&gt;(new LimitatoreIngressiFilter(limitatore));
-<span class="fc" id="L110">        registrazione.setOrder(SecurityFilterProperties.DEFAULT_FILTER_ORDER - 1);</span>
-<span class="fc" id="L111">        return registrazione;</span>
+            @Qualifier(INGRESSI_PER_IP) LimitatoreRichieste limitatore, JsonMapper json) {
+<span class="fc" id="L110">        FilterRegistrationBean&lt;LimitatoreIngressiFilter&gt; registrazione =</span>
+                new FilterRegistrationBean&lt;&gt;(new LimitatoreIngressiFilter(limitatore, json));
+<span class="fc" id="L112">        registrazione.setOrder(SecurityFilterProperties.DEFAULT_FILTER_ORDER - 1);</span>
+<span class="fc" id="L113">        return registrazione;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

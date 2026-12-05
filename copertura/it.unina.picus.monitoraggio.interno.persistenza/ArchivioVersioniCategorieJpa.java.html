@@ -4,7 +4,9 @@ import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
 import it.unina.picus.monitoraggio.interno.dominio.ArchivioVersioniCategorie;
 import it.unina.picus.monitoraggio.interno.dominio.ConfigurazioneTrimestreGiaPubblicataException;
 import it.unina.picus.monitoraggio.interno.dominio.ConfigurazioneTrimestreIncompatibileException;
+import it.unina.picus.monitoraggio.interno.dominio.ConflittoMonitoraggioException;
 import it.unina.picus.monitoraggio.interno.dominio.DichiarazioniTracciato;
+import it.unina.picus.monitoraggio.interno.dominio.RisorsaMonitoraggioNonTrovataException;
 import it.unina.picus.monitoraggio.interno.dominio.StatoVersioneCategorie;
 import it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio;
 import it.unina.picus.monitoraggio.interno.dominio.VersioneCategorie;
@@ -15,7 +17,6 @@ import jakarta.persistence.LockModeType;
 import jakarta.persistence.PersistenceException;
 import jakarta.persistence.Tuple;
 import org.hibernate.exception.ConstraintViolationException;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,7 +24,6 @@ import java.time.Instant;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
-import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -33,72 +33,71 @@ import java.util.UUID;
  * Le dichiarazioni già registrate si leggono dalla {@link DichiarazioniTracciato} di ciascun tracciato.
  */
 @Repository
-@Profile(&quot;!skeleton&quot;)
 class ArchivioVersioniCategorieJpa implements ArchivioVersioniCategorie {
 
     private final EntityManager entita;
     private final ConfigurazioneMonitoraggioRepository configurazioni;
-<span class="fc" id="L41">    private final Map&lt;TracciatoMonitoraggio, DichiarazioniTracciato&gt; perTracciato =</span>
+<span class="fc" id="L40">    private final Map&lt;TracciatoMonitoraggio, DichiarazioniTracciato&gt; perTracciato =</span>
             new EnumMap&lt;&gt;(TracciatoMonitoraggio.class);
 
     ArchivioVersioniCategorieJpa(EntityManager entita, ConfigurazioneMonitoraggioRepository configurazioni,
-<span class="fc" id="L45">            List&lt;DichiarazioniTracciato&gt; dichiarazioni) {</span>
-<span class="fc" id="L46">        this.entita = entita;</span>
-<span class="fc" id="L47">        this.configurazioni = configurazioni;</span>
-<span class="fc" id="L48">        dichiarazioni.forEach(d -&gt; perTracciato.put(d.tracciato(), d));</span>
-<span class="fc bfc" id="L49" title="All 2 branches covered.">        for (TracciatoMonitoraggio tracciato : TracciatoMonitoraggio.values()) {</span>
-<span class="pc bpc" id="L50" title="1 of 2 branches missed.">            if (!perTracciato.containsKey(tracciato)) {</span>
-<span class="nc" id="L51">                throw new IllegalStateException(&quot;Dichiarazioni non disponibili per il tracciato &quot; + tracciato.codice());</span>
+<span class="fc" id="L44">            List&lt;DichiarazioniTracciato&gt; dichiarazioni) {</span>
+<span class="fc" id="L45">        this.entita = entita;</span>
+<span class="fc" id="L46">        this.configurazioni = configurazioni;</span>
+<span class="fc" id="L47">        dichiarazioni.forEach(d -&gt; perTracciato.put(d.tracciato(), d));</span>
+<span class="fc bfc" id="L48" title="All 2 branches covered.">        for (TracciatoMonitoraggio tracciato : TracciatoMonitoraggio.values()) {</span>
+<span class="pc bpc" id="L49" title="1 of 2 branches missed.">            if (!perTracciato.containsKey(tracciato)) {</span>
+<span class="nc" id="L50">                throw new IllegalStateException(&quot;Dichiarazioni non disponibili per il tracciato &quot; + tracciato.codice());</span>
             }
         }
-<span class="fc" id="L54">    }</span>
+<span class="fc" id="L53">    }</span>
 
     @Override
     @Transactional(readOnly = true)
     public List&lt;Assegnazione&gt; elencaAssegnazioni(TracciatoMonitoraggio tracciato) {
-<span class="fc" id="L59">        return entita.createQuery(&quot;&quot;&quot;</span>
+<span class="fc" id="L58">        return entita.createQuery(&quot;&quot;&quot;</span>
                 select c.id.anno as anno, c.id.trimestre as trimestre, v.id as versioneId,
                        v.codiceVersione as codiceVersione, v.descrizione as descrizione, v.stato as stato
                 from ConfigurazioneTrimestreJpa c join c.versione v
                 where c.id.tracciato = :tracciato
                 order by c.id.anno, c.id.trimestre
                 &quot;&quot;&quot;, Tuple.class)
-<span class="fc" id="L66">                .setParameter(&quot;tracciato&quot;, tracciato.codice())</span>
-<span class="fc" id="L67">                .getResultList().stream()</span>
-<span class="fc" id="L68">                .map(riga -&gt; new Assegnazione(RighePeriodo.periodo(riga), riga.get(&quot;versioneId&quot;, UUID.class),</span>
-<span class="fc" id="L69">                        riga.get(&quot;codiceVersione&quot;, String.class), riga.get(&quot;descrizione&quot;, String.class),</span>
-<span class="fc" id="L70">                        riga.get(&quot;stato&quot;, StatoVersioneCategorie.class)))</span>
-<span class="fc" id="L71">                .toList();</span>
+<span class="fc" id="L65">                .setParameter(&quot;tracciato&quot;, tracciato.codice())</span>
+<span class="fc" id="L66">                .getResultList().stream()</span>
+<span class="fc" id="L67">                .map(riga -&gt; new Assegnazione(RighePeriodo.periodo(riga), riga.get(&quot;versioneId&quot;, UUID.class),</span>
+<span class="fc" id="L68">                        riga.get(&quot;codiceVersione&quot;, String.class), riga.get(&quot;descrizione&quot;, String.class),</span>
+<span class="fc" id="L69">                        riga.get(&quot;stato&quot;, StatoVersioneCategorie.class)))</span>
+<span class="fc" id="L70">                .toList();</span>
     }
 
     @Override
     @Transactional(readOnly = true)
     public List&lt;Trimestre&gt; elencaPeriodiRendicontati(TracciatoMonitoraggio tracciato) {
-<span class="fc" id="L77">        return dichiarazioni(tracciato).periodiRendicontati();</span>
+<span class="fc" id="L76">        return dichiarazioni(tracciato).periodiRendicontati();</span>
     }
 
     @Override
     @Transactional(readOnly = true)
     public List&lt;VersioneCategorie&gt; elencaVersioni(TracciatoMonitoraggio tracciato) {
-<span class="fc" id="L83">        return entita.createQuery(&quot;&quot;&quot;</span>
+<span class="fc" id="L82">        return entita.createQuery(&quot;&quot;&quot;</span>
                 select distinct v from VersioneCategorieJpa v
                 left join fetch v.voci
                 where v.tracciato = :tracciato
                 order by v.creataIl desc, v.codiceVersione asc
                 &quot;&quot;&quot;, VersioneCategorieJpa.class)
-<span class="fc" id="L89">            .setParameter(&quot;tracciato&quot;, tracciato.codice())</span>
-<span class="fc" id="L90">            .getResultList()</span>
-<span class="fc" id="L91">            .stream()</span>
-<span class="fc" id="L92">            .map(VersioneCategorieJpa::aDominio)</span>
-<span class="fc" id="L93">            .toList();</span>
+<span class="fc" id="L88">            .setParameter(&quot;tracciato&quot;, tracciato.codice())</span>
+<span class="fc" id="L89">            .getResultList()</span>
+<span class="fc" id="L90">            .stream()</span>
+<span class="fc" id="L91">            .map(VersioneCategorieJpa::aDominio)</span>
+<span class="fc" id="L92">            .toList();</span>
     }
 
     @Override
     @Transactional(readOnly = true)
     public Optional&lt;VersioneCategorie&gt; trovaVersione(TracciatoMonitoraggio tracciato, UUID versioneId) {
-<span class="fc" id="L99">        return Optional.ofNullable(entita.find(VersioneCategorieJpa.class, versioneId))</span>
-<span class="fc" id="L100">                .filter(versione -&gt; tracciato.codice().equals(versione.tracciato()))</span>
-<span class="fc" id="L101">                .map(VersioneCategorieJpa::aDominio);</span>
+<span class="fc" id="L98">        return Optional.ofNullable(entita.find(VersioneCategorieJpa.class, versioneId))</span>
+<span class="fc" id="L99">                .filter(versione -&gt; tracciato.codice().equals(versione.tracciato()))</span>
+<span class="fc" id="L100">                .map(VersioneCategorieJpa::aDominio);</span>
     }
 
     @Override
@@ -109,19 +108,19 @@ class ArchivioVersioniCategorieJpa implements ArchivioVersioniCategorie {
         String descrizione,
         Instant adesso,
         List&lt;VoceCategoriaVersione&gt; voci) {
-<span class="fc" id="L112">        VersioneCategorieJpa bozza = VersioneCategorieJpa.nuovaBozza(</span>
-<span class="fc" id="L113">            UUID.randomUUID(), tracciato, codiceVersione, descrizione, adesso, voci);</span>
+<span class="fc" id="L111">        VersioneCategorieJpa bozza = VersioneCategorieJpa.nuovaBozza(</span>
+<span class="fc" id="L112">            UUID.randomUUID(), tracciato, codiceVersione, descrizione, adesso, voci);</span>
         try {
-<span class="fc" id="L115">            entita.persist(bozza);</span>
-<span class="fc" id="L116">            entita.flush();</span>
-<span class="fc" id="L117">        } catch (PersistenceException ex) {</span>
-<span class="pc bpc" id="L118" title="1 of 2 branches missed.">            if (violaUnicita(ex)) {</span>
-<span class="fc" id="L119">                throw new IllegalStateException(&quot;Esiste già una versione con codice &quot; + codiceVersione.trim()</span>
-<span class="fc" id="L120">                    + &quot; per il tracciato &quot; + tracciato.codice() + &quot;.&quot;, ex);</span>
+<span class="fc" id="L114">            entita.persist(bozza);</span>
+<span class="fc" id="L115">            entita.flush();</span>
+<span class="fc" id="L116">        } catch (PersistenceException ex) {</span>
+<span class="pc bpc" id="L117" title="1 of 2 branches missed.">            if (violaUnicita(ex)) {</span>
+<span class="fc" id="L118">                throw new ConflittoMonitoraggioException(&quot;Esiste già una versione con codice &quot; + codiceVersione.trim()</span>
+<span class="fc" id="L119">                    + &quot; per il tracciato &quot; + tracciato.codice() + &quot;.&quot;, ex);</span>
             }
-<span class="nc" id="L122">            throw ex;</span>
-<span class="fc" id="L123">        }</span>
-<span class="fc" id="L124">        return bozza.aDominio();</span>
+<span class="nc" id="L121">            throw ex;</span>
+<span class="fc" id="L122">        }</span>
+<span class="fc" id="L123">        return bozza.aDominio();</span>
     }
 
     @Override
@@ -132,17 +131,17 @@ class ArchivioVersioniCategorieJpa implements ArchivioVersioniCategorie {
         long versioneAttesa,
         String descrizione,
         List&lt;VoceCategoriaVersione&gt; voci) {
-<span class="fc" id="L135">        VersioneCategorieJpa bozza = caricaVersionePerTracciatoConLock(tracciato, versioneId);</span>
-<span class="fc bfc" id="L136" title="All 2 branches covered.">        if (bozza.versioneRecord() != versioneAttesa) {</span>
-<span class="fc" id="L137">            throw new IllegalStateException(&quot;La versione è cambiata. Riapri la bozza prima di salvarla.&quot;);</span>
+<span class="fc" id="L134">        VersioneCategorieJpa bozza = caricaVersionePerTracciatoConLock(tracciato, versioneId);</span>
+<span class="fc bfc" id="L135" title="All 2 branches covered.">        if (bozza.versioneRecord() != versioneAttesa) {</span>
+<span class="fc" id="L136">            throw new ConflittoMonitoraggioException(&quot;La versione è cambiata. Riapri la bozza prima di salvarla.&quot;);</span>
         }
-<span class="fc" id="L139">        bozza.aggiornaBozza(descrizione, voci);</span>
-<span class="fc" id="L140">        entita.flush();</span>
+<span class="fc" id="L138">        bozza.aggiornaBozza(descrizione, voci);</span>
+<span class="fc" id="L139">        entita.flush();</span>
         // Le modifiche alle sole voci possono lasciare invariata la revisione della loro versione.
-<span class="fc bfc" id="L142" title="All 2 branches covered.">        if (bozza.versioneRecord() == versioneAttesa) {</span>
-<span class="fc" id="L143">            entita.lock(bozza, LockModeType.PESSIMISTIC_FORCE_INCREMENT);</span>
+<span class="fc bfc" id="L141" title="All 2 branches covered.">        if (bozza.versioneRecord() == versioneAttesa) {</span>
+<span class="fc" id="L142">            entita.lock(bozza, LockModeType.PESSIMISTIC_FORCE_INCREMENT);</span>
         }
-<span class="fc" id="L145">        return bozza.aDominio();</span>
+<span class="fc" id="L144">        return bozza.aDominio();</span>
     }
 
     @Override
@@ -153,77 +152,77 @@ class ArchivioVersioniCategorieJpa implements ArchivioVersioniCategorie {
         Trimestre trimestre,
         long versioneAttesa,
         Instant adesso) {
-<span class="fc" id="L156">        Objects.requireNonNull(trimestre, &quot;trimestre&quot;);</span>
+<span class="fc" id="L155">        Objects.requireNonNull(trimestre, &quot;trimestre&quot;);</span>
         // Coordinamento con gli invii di entrambi i tracciati: la pubblicazione attende quelli in corso
         // e ne vede le voci; la prima pubblicazione cambia inoltre il regime degli altri trimestri.
-<span class="fc" id="L159">        configurazioni.bloccaInScrittura()</span>
-<span class="fc" id="L160">                .orElseThrow(ConfigurazioneMonitoraggioRepository::assente);</span>
-<span class="fc" id="L161">        VersioneCategorieJpa versione = caricaVersionePerTracciatoConLock(tracciato, versioneId);</span>
-<span class="fc bfc" id="L162" title="All 2 branches covered.">        if (versione.versioneRecord() != versioneAttesa) {</span>
-<span class="fc" id="L163">            throw new IllegalStateException(&quot;La versione è cambiata. Controllala di nuovo prima di pubblicarla.&quot;);</span>
+<span class="fc" id="L158">        configurazioni.bloccaInScrittura()</span>
+<span class="fc" id="L159">                .orElseThrow(ConfigurazioneMonitoraggioRepository::assente);</span>
+<span class="fc" id="L160">        VersioneCategorieJpa versione = caricaVersionePerTracciatoConLock(tracciato, versioneId);</span>
+<span class="fc bfc" id="L161" title="All 2 branches covered.">        if (versione.versioneRecord() != versioneAttesa) {</span>
+<span class="fc" id="L162">            throw new ConflittoMonitoraggioException(&quot;La versione è cambiata. Controllala di nuovo prima di pubblicarla.&quot;);</span>
         }
-<span class="fc" id="L165">        ConfigurazioneTrimestreJpa.Id idTrimestre =</span>
-<span class="fc" id="L166">            new ConfigurazioneTrimestreJpa.Id(tracciato.codice(), trimestre.anno(), trimestre.numero());</span>
-<span class="fc bfc" id="L167" title="All 2 branches covered.">        if (entita.find(ConfigurazioneTrimestreJpa.class, idTrimestre, LockModeType.PESSIMISTIC_WRITE) != null) {</span>
-<span class="fc" id="L168">            throw new ConfigurazioneTrimestreGiaPubblicataException(</span>
-<span class="fc" id="L169">                &quot;Il trimestre &quot; + trimestre.anno() + &quot;-T&quot; + trimestre.numero()</span>
-<span class="fc" id="L170">                    + &quot; ha già una configurazione pubblicata per &quot; + tracciato.codice() + &quot;.&quot;);</span>
+<span class="fc" id="L164">        ConfigurazioneTrimestreJpa.Id idTrimestre =</span>
+<span class="fc" id="L165">            new ConfigurazioneTrimestreJpa.Id(tracciato.codice(), trimestre.anno(), trimestre.numero());</span>
+<span class="fc bfc" id="L166" title="All 2 branches covered.">        if (entita.find(ConfigurazioneTrimestreJpa.class, idTrimestre, LockModeType.PESSIMISTIC_WRITE) != null) {</span>
+<span class="fc" id="L167">            throw new ConfigurazioneTrimestreGiaPubblicataException(</span>
+<span class="fc" id="L168">                &quot;Il trimestre &quot; + trimestre.anno() + &quot;-T&quot; + trimestre.numero()</span>
+<span class="fc" id="L169">                    + &quot; ha già una configurazione pubblicata per &quot; + tracciato.codice() + &quot;.&quot;);</span>
         }
-<span class="fc bfc" id="L172" title="All 2 branches covered.">        if (versione.stato() == StatoVersioneCategorie.LEGACY) {</span>
-<span class="fc" id="L173">            throw new VersioneCategorieImmutabileException(&quot;Una versione LEGACY non può essere pubblicata su un trimestre.&quot;);</span>
+<span class="fc bfc" id="L171" title="All 2 branches covered.">        if (versione.stato() == StatoVersioneCategorie.LEGACY) {</span>
+<span class="fc" id="L172">            throw new VersioneCategorieImmutabileException(&quot;Una versione LEGACY non può essere pubblicata su un trimestre.&quot;);</span>
         }
-<span class="fc" id="L175">        verificaCoperturaConteggi(tracciato, trimestre, versione);</span>
-<span class="fc bfc" id="L176" title="All 2 branches covered.">        if (versione.stato() == StatoVersioneCategorie.BOZZA) {</span>
-<span class="fc" id="L177">            versione.pubblica(adesso);</span>
+<span class="fc" id="L174">        verificaCoperturaConteggi(tracciato, trimestre, versione);</span>
+<span class="fc bfc" id="L175" title="All 2 branches covered.">        if (versione.stato() == StatoVersioneCategorie.BOZZA) {</span>
+<span class="fc" id="L176">            versione.pubblica(adesso);</span>
         }
         try {
-<span class="fc" id="L180">            entita.persist(ConfigurazioneTrimestreJpa.assegna(tracciato, trimestre, versione, adesso));</span>
-<span class="fc" id="L181">            entita.flush();</span>
-<span class="nc" id="L182">        } catch (PersistenceException ex) {</span>
-<span class="nc bnc" id="L183" title="All 2 branches missed.">            if (violaUnicita(ex)) {</span>
-<span class="nc" id="L184">                throw new ConfigurazioneTrimestreGiaPubblicataException(</span>
-<span class="nc" id="L185">                    &quot;Il trimestre &quot; + trimestre.anno() + &quot;-T&quot; + trimestre.numero()</span>
-<span class="nc" id="L186">                        + &quot; ha già una configurazione pubblicata per &quot; + tracciato.codice() + &quot;.&quot;,</span>
+<span class="fc" id="L179">            entita.persist(ConfigurazioneTrimestreJpa.assegna(tracciato, trimestre, versione, adesso));</span>
+<span class="fc" id="L180">            entita.flush();</span>
+<span class="nc" id="L181">        } catch (PersistenceException ex) {</span>
+<span class="nc bnc" id="L182" title="All 2 branches missed.">            if (violaUnicita(ex)) {</span>
+<span class="nc" id="L183">                throw new ConfigurazioneTrimestreGiaPubblicataException(</span>
+<span class="nc" id="L184">                    &quot;Il trimestre &quot; + trimestre.anno() + &quot;-T&quot; + trimestre.numero()</span>
+<span class="nc" id="L185">                        + &quot; ha già una configurazione pubblicata per &quot; + tracciato.codice() + &quot;.&quot;,</span>
                     ex);
             }
-<span class="nc" id="L189">            throw ex;</span>
-<span class="fc" id="L190">        }</span>
-<span class="fc" id="L191">        return versione.aDominio();</span>
+<span class="nc" id="L188">            throw ex;</span>
+<span class="fc" id="L189">        }</span>
+<span class="fc" id="L190">        return versione.aDominio();</span>
     }
 
     /** Verifica che la pubblicazione lasci valida ogni voce già dichiarata per il trimestre. */
     private void verificaCoperturaConteggi(
             TracciatoMonitoraggio tracciato, Trimestre trimestre, VersioneCategorieJpa versione) {
-<span class="fc" id="L197">        var codiciDichiarati = dichiarazioni(tracciato).codiciDichiarati(trimestre);</span>
-<span class="fc bfc" id="L198" title="All 2 branches covered.">        if (codiciDichiarati.isEmpty()) {</span>
-<span class="fc" id="L199">            return;</span>
+<span class="fc" id="L196">        var codiciDichiarati = dichiarazioni(tracciato).codiciDichiarati(trimestre);</span>
+<span class="fc bfc" id="L197" title="All 2 branches covered.">        if (codiciDichiarati.isEmpty()) {</span>
+<span class="fc" id="L198">            return;</span>
         }
-<span class="fc" id="L201">        var ammessi = versione.aDominio().codiciAmmessi();</span>
-<span class="fc bfc" id="L202" title="All 2 branches covered.">        var mancanti = codiciDichiarati.stream().filter(codice -&gt; !ammessi.contains(codice)).toList();</span>
-<span class="fc bfc" id="L203" title="All 2 branches covered.">        if (!mancanti.isEmpty()) {</span>
-<span class="fc" id="L204">            throw new ConfigurazioneTrimestreIncompatibileException(mancanti);</span>
+<span class="fc" id="L200">        var ammessi = versione.aDominio().codiciAmmessi();</span>
+<span class="fc bfc" id="L201" title="All 2 branches covered.">        var mancanti = codiciDichiarati.stream().filter(codice -&gt; !ammessi.contains(codice)).toList();</span>
+<span class="fc bfc" id="L202" title="All 2 branches covered.">        if (!mancanti.isEmpty()) {</span>
+<span class="fc" id="L203">            throw new ConfigurazioneTrimestreIncompatibileException(mancanti);</span>
         }
-<span class="fc" id="L206">    }</span>
+<span class="fc" id="L205">    }</span>
 
     private DichiarazioniTracciato dichiarazioni(TracciatoMonitoraggio tracciato) {
-<span class="fc" id="L209">        return perTracciato.get(tracciato);</span>
+<span class="fc" id="L208">        return perTracciato.get(tracciato);</span>
     }
 
     private VersioneCategorieJpa caricaVersionePerTracciatoConLock(TracciatoMonitoraggio tracciato, UUID versioneId) {
-<span class="fc" id="L213">        VersioneCategorieJpa trovata = entita.find(VersioneCategorieJpa.class, versioneId, LockModeType.PESSIMISTIC_WRITE);</span>
-<span class="fc bfc" id="L214" title="All 4 branches covered.">        if (trovata == null || !tracciato.codice().equals(trovata.tracciato())) {</span>
-<span class="fc" id="L215">            throw new NoSuchElementException(&quot;Versione categorie non trovata per il tracciato &quot; + tracciato.codice() + &quot;.&quot;);</span>
+<span class="fc" id="L212">        VersioneCategorieJpa trovata = entita.find(VersioneCategorieJpa.class, versioneId, LockModeType.PESSIMISTIC_WRITE);</span>
+<span class="fc bfc" id="L213" title="All 4 branches covered.">        if (trovata == null || !tracciato.codice().equals(trovata.tracciato())) {</span>
+<span class="fc" id="L214">            throw new RisorsaMonitoraggioNonTrovataException(&quot;Versione categorie non trovata per il tracciato &quot; + tracciato.codice() + &quot;.&quot;);</span>
         }
-<span class="fc" id="L217">        return trovata;</span>
+<span class="fc" id="L216">        return trovata;</span>
     }
 
     private static boolean violaUnicita(Throwable ex) {
-<span class="pc bpc" id="L221" title="1 of 2 branches missed.">        for (Throwable t = ex; t != null; t = t.getCause()) {</span>
-<span class="pc bpc" id="L222" title="2 of 4 branches missed.">            if (t instanceof ConstraintViolationException violazione &amp;&amp; &quot;23505&quot;.equals(violazione.getSQLState())) {</span>
-<span class="fc" id="L223">                return true;</span>
+<span class="pc bpc" id="L220" title="1 of 2 branches missed.">        for (Throwable t = ex; t != null; t = t.getCause()) {</span>
+<span class="pc bpc" id="L221" title="2 of 4 branches missed.">            if (t instanceof ConstraintViolationException violazione &amp;&amp; &quot;23505&quot;.equals(violazione.getSQLState())) {</span>
+<span class="fc" id="L222">                return true;</span>
             }
         }
-<span class="nc" id="L226">        return false;</span>
+<span class="nc" id="L225">        return false;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

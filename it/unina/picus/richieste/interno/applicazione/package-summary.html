@@ -74,7 +74,8 @@ loadScripts(document, 'script');</script>
 <ul class="summary-list">
 <li>
 <div id="class-summary">
-<div class="caption"><span>Classes</span></div>
+<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="class-summary-tab0" role="tab" aria-selected="true" aria-controls="class-summary.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary', 2)" class="active-table-tab">All Classes and Interfaces</button><button id="class-summary-tab2" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab2', 2)" class="table-tab">Classes</button><button id="class-summary-tab5" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab5', 2)" class="table-tab">Exception Classes</button></div>
+<div id="class-summary.tabpanel" role="tabpanel" aria-labelledby="class-summary-tab0">
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Class</div>
 <div class="table-header col-last">Description</div>
@@ -109,23 +110,33 @@ all'attore.</div>
 <div class="block">Compone sintesi e dettagli delle pratiche: risolve i nomi delle misure in blocco e nasconde all'attore
 i dati riservati al titolare e al Banco.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ServizioAnnullamentoRevocaErogatore.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioAnnullamentoRevocaErogatore</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="col-first odd-row-color class-summary class-summary-tab5"><a href="RispostaDopoIlRitiroException.html" title="class in it.unina.picus.richieste.interno.applicazione">RispostaDopoIlRitiroException</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab5">
+<div class="block">Risposta arrivata dopo il ritiro del contatto (#66).</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ServizioAnnullamentoRevocaErogatore.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioAnnullamentoRevocaErogatore</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
 <div class="block">Implementazione pubblica della porta di annullamento automatico delle pratiche
 al momento della revoca dell'account dell'erogatore assegnato (#67).</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ServizioAnnullamentoRichieste.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioAnnullamentoRichieste</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ServizioAnnullamentoRichieste.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioAnnullamentoRichieste</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
 <div class="block">Service Layer per registrare l'annullamento e consegnare gli avvisi nella stessa transazione.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ServizioCoordinamentoRichieste.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioCoordinamentoRichieste</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ServizioCoordinamentoRichieste.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioCoordinamentoRichieste</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
 <div class="block">Service Layer: i comandi condividono il lock della pratica con le risposte degli erogatori.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ServizioInvioRichieste.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioInvioRichieste</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ServizioInvioRichieste.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioInvioRichieste</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
 <div class="block">Casi d'uso della #48, senza comandi di transizione appartenenti al coordinamento: invio idempotente,
 elenchi e consultazioni.</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ServizioRitiroContatti.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioRitiroContatti</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="block">Service Layer del ritiro dei contatti (Q-19): il Banco chiude un contatto in attesa e l'annullamento
+chiude quelli rimasti aperti.</div>
+</div>
 </div>
 </div>
 </div>

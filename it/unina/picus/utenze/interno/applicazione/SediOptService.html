@@ -68,12 +68,12 @@ loadScripts(document, 'script');</script>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#consultaSede(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" tabindex="0">consultaSede(UtenzeApi.IdentitaAutenticata)</a></li>
-<li><a href="#aggiornaSede(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.lang.String)" tabindex="0">aggiornaSede(UtenzeApi.IdentitaAutenticata, String)</a></li>
-<li><a href="#aggiornaFoto(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,byte%5B%5D)" tabindex="0">aggiornaFoto(UtenzeApi.IdentitaAutenticata, byte[])</a></li>
-<li><a href="#rimuoviFoto(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" tabindex="0">rimuoviFoto(UtenzeApi.IdentitaAutenticata)</a></li>
-<li><a href="#posizioniOpt(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.Set)" tabindex="0">posizioniOpt(UtenzeApi.IdentitaAutenticata, Set)</a></li>
-<li><a href="#foto(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)" tabindex="0">foto(UtenzeApi.IdentitaAutenticata, UUID)</a></li>
+<li><a href="#consultaSede(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">consultaSede(IdentitaAutenticata)</a></li>
+<li><a href="#aggiornaSede(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String)" tabindex="0">aggiornaSede(IdentitaAutenticata, String)</a></li>
+<li><a href="#aggiornaFoto(it.unina.picus.utenze.api.IdentitaAutenticata,byte%5B%5D)" tabindex="0">aggiornaFoto(IdentitaAutenticata, byte[])</a></li>
+<li><a href="#rimuoviFoto(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">rimuoviFoto(IdentitaAutenticata)</a></li>
+<li><a href="#posizioniOpt(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.Set)" tabindex="0">posizioniOpt(IdentitaAutenticata, Set)</a></li>
+<li><a href="#foto(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" tabindex="0">foto(IdentitaAutenticata, UUID)</a></li>
 </ol>
 </li>
 </ol>
@@ -94,7 +94,6 @@ loadScripts(document, 'script');</script>
 <hr>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="annotations">@Service
-@Profile("!skeleton")
 </span><span class="modifiers">class </span><span class="element-name type-name-label">SediOptService</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>
 implements <a href="../../api/SediOptApi.html" title="interface in it.unina.picus.utenze.api">SediOptApi</a></span></div>
@@ -151,36 +150,36 @@ risposta lenta del servizio non tiene aperta una connessione al database.</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../api/SediOptApi.SedeOpt.html" title="class in it.unina.picus.utenze.api">SediOptApi.SedeOpt</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#aggiornaFoto(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,byte%5B%5D)" class="member-name-link">aggiornaFoto</a><wbr>(<a href="../../api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;opt,
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#aggiornaFoto(it.unina.picus.utenze.api.IdentitaAutenticata,byte%5B%5D)" class="member-name-link">aggiornaFoto</a><wbr>(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;opt,
  byte[]&nbsp;contenuto)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Sostituisce la foto profilo dell'OPT autenticata con l'immagine indicata, ridimensionata.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../api/SediOptApi.SedeOpt.html" title="class in it.unina.picus.utenze.api">SediOptApi.SedeOpt</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#aggiornaSede(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.lang.String)" class="member-name-link">aggiornaSede</a><wbr>(<a href="../../api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;opt,
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#aggiornaSede(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String)" class="member-name-link">aggiornaSede</a><wbr>(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;opt,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;indirizzo)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Salva l'indirizzo della sede dell'OPT autenticata e ne ricava le coordinate nel suo comune.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../api/SediOptApi.SedeOpt.html" title="class in it.unina.picus.utenze.api">SediOptApi.SedeOpt</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#consultaSede(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" class="member-name-link">consultaSede</a><wbr>(<a href="../../api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;opt)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#consultaSede(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">consultaSede</a><wbr>(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;opt)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Legge sede e foto dell'OPT autenticata.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="../../api/SediOptApi.FotoOpt.html" title="class in it.unina.picus.utenze.api">SediOptApi.FotoOpt</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#foto(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)" class="member-name-link">foto</a><wbr>(<a href="../../api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#foto(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" class="member-name-link">foto</a><wbr>(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;optId)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Foto profilo di un'OPT, visibile al Banco e all'OPT stessa.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../../api/SediOptApi.PosizioneOpt.html" title="class in it.unina.picus.utenze.api">SediOptApi.PosizioneOpt</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#posizioniOpt(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.Set)" class="member-name-link">posizioniOpt</a><wbr>(<a href="../../api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;banco,
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#posizioniOpt(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.Set)" class="member-name-link">posizioniOpt</a><wbr>(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;banco,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;ids)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Posizioni delle OPT attive indicate, per la mappa del Banco.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../api/SediOptApi.SedeOpt.html" title="class in it.unina.picus.utenze.api">SediOptApi.SedeOpt</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#rimuoviFoto(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" class="member-name-link">rimuoviFoto</a><wbr>(<a href="../../api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;opt)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#rimuoviFoto(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">rimuoviFoto</a><wbr>(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;opt)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Toglie la foto profilo dell'OPT autenticata: sulla mappa torna l'icona predefinita.</div>
 </div>
@@ -238,15 +237,15 @@ risposta lenta del servizio non tiene aperta una connessione al database.</div>
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="consultaSede(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)">
+<section class="detail" id="consultaSede(it.unina.picus.utenze.api.IdentitaAutenticata)">
 <h3>consultaSede</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../../api/SediOptApi.SedeOpt.html" title="class in it.unina.picus.utenze.api">SediOptApi.SedeOpt</a></span>&nbsp;<span class="element-name">consultaSede</span><wbr><span class="parameters">(<a href="../../api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;opt)</span></div>
-<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../api/SediOptApi.html#consultaSede(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)">SediOptApi</a></code></span></div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../../api/SediOptApi.SedeOpt.html" title="class in it.unina.picus.utenze.api">SediOptApi.SedeOpt</a></span>&nbsp;<span class="element-name">consultaSede</span><wbr><span class="parameters">(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;opt)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../api/SediOptApi.html#consultaSede(it.unina.picus.utenze.api.IdentitaAutenticata)">SediOptApi</a></code></span></div>
 <div class="block">Legge sede e foto dell'OPT autenticata.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
-<dd><code><a href="../../api/SediOptApi.html#consultaSede(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)">consultaSede</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/SediOptApi.html" title="interface in it.unina.picus.utenze.api">SediOptApi</a></code></dd>
+<dd><code><a href="../../api/SediOptApi.html#consultaSede(it.unina.picus.utenze.api.IdentitaAutenticata)">consultaSede</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/SediOptApi.html" title="interface in it.unina.picus.utenze.api">SediOptApi</a></code></dd>
 <dt>Parameters:</dt>
 <dd><code>opt</code> - identità ricavata dal server</dd>
 <dt>Returns:</dt>
@@ -256,16 +255,16 @@ risposta lenta del servizio non tiene aperta una connessione al database.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="aggiornaSede(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.lang.String)">
+<section class="detail" id="aggiornaSede(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String)">
 <h3>aggiornaSede</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../../api/SediOptApi.SedeOpt.html" title="class in it.unina.picus.utenze.api">SediOptApi.SedeOpt</a></span>&nbsp;<span class="element-name">aggiornaSede</span><wbr><span class="parameters">(<a href="../../api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;opt,
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../../api/SediOptApi.SedeOpt.html" title="class in it.unina.picus.utenze.api">SediOptApi.SedeOpt</a></span>&nbsp;<span class="element-name">aggiornaSede</span><wbr><span class="parameters">(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;opt,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;indirizzo)</span></div>
-<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../api/SediOptApi.html#aggiornaSede(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.lang.String)">SediOptApi</a></code></span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../api/SediOptApi.html#aggiornaSede(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String)">SediOptApi</a></code></span></div>
 <div class="block">Salva l'indirizzo della sede dell'OPT autenticata e ne ricava le coordinate nel suo comune.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
-<dd><code><a href="../../api/SediOptApi.html#aggiornaSede(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.lang.String)">aggiornaSede</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/SediOptApi.html" title="interface in it.unina.picus.utenze.api">SediOptApi</a></code></dd>
+<dd><code><a href="../../api/SediOptApi.html#aggiornaSede(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String)">aggiornaSede</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/SediOptApi.html" title="interface in it.unina.picus.utenze.api">SediOptApi</a></code></dd>
 <dt>Parameters:</dt>
 <dd><code>opt</code> - identità ricavata dal server</dd>
 <dd><code>indirizzo</code> - via e numero civico, senza il comune già presente nel profilo</dd>
@@ -276,16 +275,16 @@ risposta lenta del servizio non tiene aperta una connessione al database.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="aggiornaFoto(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,byte[])">
+<section class="detail" id="aggiornaFoto(it.unina.picus.utenze.api.IdentitaAutenticata,byte[])">
 <h3>aggiornaFoto</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../../api/SediOptApi.SedeOpt.html" title="class in it.unina.picus.utenze.api">SediOptApi.SedeOpt</a></span>&nbsp;<span class="element-name">aggiornaFoto</span><wbr><span class="parameters">(<a href="../../api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;opt,
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../../api/SediOptApi.SedeOpt.html" title="class in it.unina.picus.utenze.api">SediOptApi.SedeOpt</a></span>&nbsp;<span class="element-name">aggiornaFoto</span><wbr><span class="parameters">(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;opt,
  byte[]&nbsp;contenuto)</span></div>
-<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../api/SediOptApi.html#aggiornaFoto(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,byte%5B%5D)">SediOptApi</a></code></span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../api/SediOptApi.html#aggiornaFoto(it.unina.picus.utenze.api.IdentitaAutenticata,byte%5B%5D)">SediOptApi</a></code></span></div>
 <div class="block">Sostituisce la foto profilo dell'OPT autenticata con l'immagine indicata, ridimensionata.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
-<dd><code><a href="../../api/SediOptApi.html#aggiornaFoto(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,byte%5B%5D)">aggiornaFoto</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/SediOptApi.html" title="interface in it.unina.picus.utenze.api">SediOptApi</a></code></dd>
+<dd><code><a href="../../api/SediOptApi.html#aggiornaFoto(it.unina.picus.utenze.api.IdentitaAutenticata,byte%5B%5D)">aggiornaFoto</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/SediOptApi.html" title="interface in it.unina.picus.utenze.api">SediOptApi</a></code></dd>
 <dt>Parameters:</dt>
 <dd><code>opt</code> - identità ricavata dal server</dd>
 <dd><code>contenuto</code> - file PNG o JPEG</dd>
@@ -296,15 +295,15 @@ risposta lenta del servizio non tiene aperta una connessione al database.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="rimuoviFoto(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)">
+<section class="detail" id="rimuoviFoto(it.unina.picus.utenze.api.IdentitaAutenticata)">
 <h3>rimuoviFoto</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../../api/SediOptApi.SedeOpt.html" title="class in it.unina.picus.utenze.api">SediOptApi.SedeOpt</a></span>&nbsp;<span class="element-name">rimuoviFoto</span><wbr><span class="parameters">(<a href="../../api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;opt)</span></div>
-<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../api/SediOptApi.html#rimuoviFoto(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)">SediOptApi</a></code></span></div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../../api/SediOptApi.SedeOpt.html" title="class in it.unina.picus.utenze.api">SediOptApi.SedeOpt</a></span>&nbsp;<span class="element-name">rimuoviFoto</span><wbr><span class="parameters">(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;opt)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../api/SediOptApi.html#rimuoviFoto(it.unina.picus.utenze.api.IdentitaAutenticata)">SediOptApi</a></code></span></div>
 <div class="block">Toglie la foto profilo dell'OPT autenticata: sulla mappa torna l'icona predefinita.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
-<dd><code><a href="../../api/SediOptApi.html#rimuoviFoto(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)">rimuoviFoto</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/SediOptApi.html" title="interface in it.unina.picus.utenze.api">SediOptApi</a></code></dd>
+<dd><code><a href="../../api/SediOptApi.html#rimuoviFoto(it.unina.picus.utenze.api.IdentitaAutenticata)">rimuoviFoto</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/SediOptApi.html" title="interface in it.unina.picus.utenze.api">SediOptApi</a></code></dd>
 <dt>Parameters:</dt>
 <dd><code>opt</code> - identità ricavata dal server</dd>
 <dt>Returns:</dt>
@@ -314,16 +313,16 @@ risposta lenta del servizio non tiene aperta una connessione al database.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="posizioniOpt(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.Set)">
+<section class="detail" id="posizioniOpt(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.Set)">
 <h3>posizioniOpt</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../../api/SediOptApi.PosizioneOpt.html" title="class in it.unina.picus.utenze.api">SediOptApi.PosizioneOpt</a>&gt;</span>&nbsp;<span class="element-name">posizioniOpt</span><wbr><span class="parameters">(<a href="../../api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;banco,
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../../api/SediOptApi.PosizioneOpt.html" title="class in it.unina.picus.utenze.api">SediOptApi.PosizioneOpt</a>&gt;</span>&nbsp;<span class="element-name">posizioniOpt</span><wbr><span class="parameters">(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;banco,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;ids)</span></div>
-<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../api/SediOptApi.html#posizioniOpt(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.Set)">SediOptApi</a></code></span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../api/SediOptApi.html#posizioniOpt(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.Set)">SediOptApi</a></code></span></div>
 <div class="block">Posizioni delle OPT attive indicate, per la mappa del Banco. Una sola lettura, senza i byte delle foto.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
-<dd><code><a href="../../api/SediOptApi.html#posizioniOpt(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.Set)">posizioniOpt</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/SediOptApi.html" title="interface in it.unina.picus.utenze.api">SediOptApi</a></code></dd>
+<dd><code><a href="../../api/SediOptApi.html#posizioniOpt(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.Set)">posizioniOpt</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/SediOptApi.html" title="interface in it.unina.picus.utenze.api">SediOptApi</a></code></dd>
 <dt>Parameters:</dt>
 <dd><code>banco</code> - identità del Banco</dd>
 <dd><code>ids</code> - OPT da collocare</dd>
@@ -334,16 +333,16 @@ risposta lenta del servizio non tiene aperta una connessione al database.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="foto(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)">
+<section class="detail" id="foto(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)">
 <h3>foto</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="../../api/SediOptApi.FotoOpt.html" title="class in it.unina.picus.utenze.api">SediOptApi.FotoOpt</a>&gt;</span>&nbsp;<span class="element-name">foto</span><wbr><span class="parameters">(<a href="../../api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="../../api/SediOptApi.FotoOpt.html" title="class in it.unina.picus.utenze.api">SediOptApi.FotoOpt</a>&gt;</span>&nbsp;<span class="element-name">foto</span><wbr><span class="parameters">(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;optId)</span></div>
-<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../api/SediOptApi.html#foto(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)">SediOptApi</a></code></span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../api/SediOptApi.html#foto(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)">SediOptApi</a></code></span></div>
 <div class="block">Foto profilo di un'OPT, visibile al Banco e all'OPT stessa.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
-<dd><code><a href="../../api/SediOptApi.html#foto(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)">foto</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/SediOptApi.html" title="interface in it.unina.picus.utenze.api">SediOptApi</a></code></dd>
+<dd><code><a href="../../api/SediOptApi.html#foto(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)">foto</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/SediOptApi.html" title="interface in it.unina.picus.utenze.api">SediOptApi</a></code></dd>
 <dt>Parameters:</dt>
 <dd><code>attore</code> - identità ricavata dal server</dd>
 <dd><code>optId</code> - OPT di cui leggere la foto</dd>

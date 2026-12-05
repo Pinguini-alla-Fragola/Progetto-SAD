@@ -67,6 +67,8 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#registraDisponibilita(java.util.UUID,java.util.UUID,java.util.UUID,java.time.Instant)" tabindex="0">registraDisponibilita(UUID, UUID, UUID, Instant)</a></li>
+<li><a href="#registraRitiro(java.util.UUID,java.util.UUID,java.util.UUID,java.time.Instant)" tabindex="0">registraRitiro(UUID, UUID, UUID, Instant)</a></li>
+<li><a href="#registraRispostaTardiva(java.util.UUID,java.util.UUID,java.util.UUID,java.time.Instant)" tabindex="0">registraRispostaTardiva(UUID, UUID, UUID, Instant)</a></li>
 <li><a href="#registraAnnullamento(it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi.RichiestaAnnullata,java.util.UUID,java.time.Instant)" tabindex="0">registraAnnullamento(AvvisiAnnullamentoApi.RichiestaAnnullata, UUID, Instant)</a></li>
 <li><a href="#elencoPer(java.util.UUID)" tabindex="0">elencoPer(UUID)</a></li>
 </ol>
@@ -141,6 +143,22 @@ implements <a href="../dominio/ArchivioAvvisi.html" title="interface in it.unina
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Registra l'avviso di disponibilità del contatto, una sola volta per contatto.</div>
 </div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#registraRispostaTardiva(java.util.UUID,java.util.UUID,java.util.UUID,java.time.Instant)" class="member-name-link">registraRispostaTardiva</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;contattoId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;destinatarioId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Registra l'avviso della risposta arrivata dopo il ritiro, una sola volta per contatto.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#registraRitiro(java.util.UUID,java.util.UUID,java.util.UUID,java.time.Instant)" class="member-name-link">registraRitiro</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;contattoId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;destinatarioId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Registra l'avviso di ritiro del contatto, una sola volta per contatto.</div>
+</div>
 </div>
 </div>
 </div>
@@ -191,6 +209,50 @@ implements <a href="../dominio/ArchivioAvvisi.html" title="interface in it.unina
 <dd><code>richiestaId</code> - pratica associata</dd>
 <dd><code>contattoId</code> - contatto da aprire per rispondere</dd>
 <dd><code>destinatarioId</code> - account interpellato</dd>
+<dd><code>istante</code> - istante di registrazione</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="registraRitiro(java.util.UUID,java.util.UUID,java.util.UUID,java.time.Instant)">
+<h3>registraRitiro</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">registraRitiro</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;contattoId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;destinatarioId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../dominio/ArchivioAvvisi.html#registraRitiro(java.util.UUID,java.util.UUID,java.util.UUID,java.time.Instant)">ArchivioAvvisi</a></code></span></div>
+<div class="block">Registra l'avviso di ritiro del contatto, una sola volta per contatto.</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../dominio/ArchivioAvvisi.html#registraRitiro(java.util.UUID,java.util.UUID,java.util.UUID,java.time.Instant)">registraRitiro</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioAvvisi.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioAvvisi</a></code></dd>
+<dt>Parameters:</dt>
+<dd><code>richiestaId</code> - pratica associata</dd>
+<dd><code>contattoId</code> - contatto ritirato</dd>
+<dd><code>destinatarioId</code> - erogatore del contatto</dd>
+<dd><code>istante</code> - istante di registrazione</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="registraRispostaTardiva(java.util.UUID,java.util.UUID,java.util.UUID,java.time.Instant)">
+<h3>registraRispostaTardiva</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">registraRispostaTardiva</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;contattoId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;destinatarioId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../dominio/ArchivioAvvisi.html#registraRispostaTardiva(java.util.UUID,java.util.UUID,java.util.UUID,java.time.Instant)">ArchivioAvvisi</a></code></span></div>
+<div class="block">Registra l'avviso della risposta arrivata dopo il ritiro, una sola volta per contatto.</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../dominio/ArchivioAvvisi.html#registraRispostaTardiva(java.util.UUID,java.util.UUID,java.util.UUID,java.time.Instant)">registraRispostaTardiva</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioAvvisi.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioAvvisi</a></code></dd>
+<dt>Parameters:</dt>
+<dd><code>richiestaId</code> - pratica associata</dd>
+<dd><code>contattoId</code> - contatto ritirato</dd>
+<dd><code>destinatarioId</code> - erogatore del contatto</dd>
 <dd><code>istante</code> - istante di registrazione</dd>
 </dl>
 </div>

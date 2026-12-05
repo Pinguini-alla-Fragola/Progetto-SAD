@@ -6,7 +6,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
-import org.springframework.context.annotation.Profile;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -18,13 +17,12 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.SediOptApi;
 import it.unina.picus.utenze.api.SediOptApi.PosizioneOpt;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
 
 /** Dati con cui la mappa del Banco colloca le OPT: posizione della sede e foto profilo. */
 @RestController
-@Profile(&quot;!skeleton&quot;)
 @RequestMapping(&quot;/api/erogatori/opt&quot;)
 class PosizioniErogatoriController {
 
@@ -36,9 +34,9 @@ class PosizioniErogatoriController {
 
     private final SediOptApi sedi;
 
-<span class="fc" id="L39">    PosizioniErogatoriController(SediOptApi sedi) {</span>
-<span class="fc" id="L40">        this.sedi = sedi;</span>
-<span class="fc" id="L41">    }</span>
+<span class="fc" id="L37">    PosizioniErogatoriController(SediOptApi sedi) {</span>
+<span class="fc" id="L38">        this.sedi = sedi;</span>
+<span class="fc" id="L39">    }</span>
 
     /**
      * Posizioni delle OPT indicate, lette in una sola query.
@@ -49,10 +47,10 @@ class PosizioniErogatoriController {
      */
     @GetMapping(value = &quot;/posizioni&quot;, produces = MediaType.APPLICATION_JSON_VALUE)
     List&lt;PosizioneOpt&gt; posizioni(IdentitaAutenticata banco, @RequestParam(name = &quot;id&quot;, required = false) List&lt;UUID&gt; ids) {
-<span class="pc bpc" id="L52" title="1 of 4 branches missed.">        if (ids != null &amp;&amp; ids.size() &gt; MASSIMO_ID) {</span>
-<span class="fc" id="L53">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Troppe OPT in una sola richiesta&quot;);</span>
+<span class="pc bpc" id="L50" title="1 of 4 branches missed.">        if (ids != null &amp;&amp; ids.size() &gt; MASSIMO_ID) {</span>
+<span class="fc" id="L51">            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, &quot;Troppe OPT in una sola richiesta&quot;);</span>
         }
-<span class="pc bpc" id="L55" title="1 of 2 branches missed.">        return sedi.posizioniOpt(banco, ids == null ? Set.of() : new LinkedHashSet&lt;&gt;(ids));</span>
+<span class="pc bpc" id="L53" title="1 of 2 branches missed.">        return sedi.posizioniOpt(banco, ids == null ? Set.of() : new LinkedHashSet&lt;&gt;(ids));</span>
     }
 
     /**
@@ -67,17 +65,17 @@ class PosizioniErogatoriController {
     @GetMapping(&quot;/{id}/foto&quot;)
     ResponseEntity&lt;byte[]&gt; foto(IdentitaAutenticata attore, @PathVariable UUID id,
             @RequestParam(name = &quot;v&quot;, required = false) Long versione) {
-<span class="fc" id="L70">        return sedi.foto(attore, id)</span>
-<span class="fc" id="L71">                .map(foto -&gt; ResponseEntity.ok()</span>
-<span class="fc" id="L72">                        .contentType(MediaType.parseMediaType(foto.tipoMime()))</span>
-<span class="pc bpc" id="L73" title="1 of 4 branches missed.">                        .cacheControl(versione != null &amp;&amp; versione == foto.versione()</span>
-<span class="fc" id="L74">                                ? CacheControl.maxAge(Duration.ofDays(365)).cachePrivate().immutable()</span>
-<span class="fc" id="L75">                                : CacheControl.noCache().cachePrivate())</span>
-<span class="fc" id="L76">                        .eTag(&quot;\&quot;&quot; + foto.versione() + &quot;\&quot;&quot;)</span>
-<span class="fc" id="L77">                        .header(&quot;X-Content-Type-Options&quot;, &quot;nosniff&quot;)</span>
-<span class="fc" id="L78">                        .header(&quot;Content-Security-Policy&quot;, &quot;default-src 'none'; sandbox&quot;)</span>
-<span class="fc" id="L79">                        .body(foto.contenuto()))</span>
-<span class="fc" id="L80">                .orElseGet(() -&gt; ResponseEntity.notFound().build());</span>
+<span class="fc" id="L68">        return sedi.foto(attore, id)</span>
+<span class="fc" id="L69">                .map(foto -&gt; ResponseEntity.ok()</span>
+<span class="fc" id="L70">                        .contentType(MediaType.parseMediaType(foto.tipoMime()))</span>
+<span class="pc bpc" id="L71" title="1 of 4 branches missed.">                        .cacheControl(versione != null &amp;&amp; versione == foto.versione()</span>
+<span class="fc" id="L72">                                ? CacheControl.maxAge(Duration.ofDays(365)).cachePrivate().immutable()</span>
+<span class="fc" id="L73">                                : CacheControl.noCache().cachePrivate())</span>
+<span class="fc" id="L74">                        .eTag(&quot;\&quot;&quot; + foto.versione() + &quot;\&quot;&quot;)</span>
+<span class="fc" id="L75">                        .header(&quot;X-Content-Type-Options&quot;, &quot;nosniff&quot;)</span>
+<span class="fc" id="L76">                        .header(&quot;Content-Security-Policy&quot;, &quot;default-src 'none'; sandbox&quot;)</span>
+<span class="fc" id="L77">                        .body(foto.contenuto()))</span>
+<span class="fc" id="L78">                .orElseGet(() -&gt; ResponseEntity.notFound().build());</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

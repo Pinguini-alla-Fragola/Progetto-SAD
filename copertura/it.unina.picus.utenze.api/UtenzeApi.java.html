@@ -6,57 +6,11 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Fornisce identità verificate e le informazioni minime degli account necessarie ai moduli PICUS.
+ * Informazioni minime sugli account che servono agli altri moduli PICUS.
  * Il chiamante applica i controlli di titolarità, assegnazione o ricezione sulla propria risorsa.
+ * Accesso, sessione e amministrazione degli account restano interni al modulo Utenze.
  */
 public interface UtenzeApi {
-
-    /**
-     * Verifica le credenziali per l'apertura di una sessione di un account attivo.
-     *
-     * @param email indirizzo presentato per l'accesso
-     * @param password credenziale da verificare
-     * @return identità verificata oppure vuoto per credenziali errate o account non attivo
-     */
-    Optional&lt;IdentitaAutenticata&gt; verificaCredenziali(String email, String password);
-
-    /**
-     * Conferma l'identità associata a una sessione valida, verificando lo stato corrente dell'account.
-     *
-     * @param accountId identificativo ricavato dal server dalla sessione, dopo la sua verifica
-     * @return identità corrente oppure vuoto se l'account non è più attivo o non esiste
-     */
-    Optional&lt;IdentitaAutenticata&gt; verificaAccountSessione(UUID accountId);
-
-    /**
-     * Verifica le credenziali e restituisce anche la versione delle credenziali con cui si apre la sessione.
-     *
-     * @param email indirizzo presentato per l'accesso
-     * @param password credenziale da verificare
-     * @return accesso verificato oppure vuoto per credenziali errate o account non attivo
-     */
-    default Optional&lt;AccessoVerificato&gt; verificaAccesso(String email, String password) {
-<span class="fc" id="L39">        return verificaCredenziali(email, password).map(identita -&gt; new AccessoVerificato(identita, 0));</span>
-    }
-
-    /**
-     * Conferma una sessione solo se l'account è attivo e la password non è cambiata dopo l'accesso.
-     *
-     * @param accountId identificativo ricavato dal server dalla sessione, dopo la sua verifica
-     * @param versioneCredenziali versione delle credenziali registrata all'apertura della sessione
-     * @return identità corrente oppure vuoto se l'account non è attivo o la password è cambiata
-     */
-    default Optional&lt;IdentitaAutenticata&gt; verificaAccountSessione(UUID accountId, long versioneCredenziali) {
-<span class="nc" id="L50">        return verificaAccountSessione(accountId);</span>
-    }
-
-    /**
-     * Esito di un accesso riuscito.
-     *
-     * @param identita identità verificata
-     * @param versioneCredenziali versione delle credenziali al momento dell'accesso
-     */
-<span class="fc" id="L59">    record AccessoVerificato(IdentitaAutenticata identita, long versioneCredenziali) {}</span>
 
     /**
      * Cerca i dati minimi di un account anche per visualizzare un riferimento storico.
@@ -67,15 +21,6 @@ public interface UtenzeApi {
     Optional&lt;AccountSintetico&gt; cercaAccount(UUID accountId);
 
     /**
-     * Legge l'anagrafica dell'OPT attiva associata all'identità autenticata.
-     * @param identita identità ricavata dal server, senza identificativi forniti dal client
-     * @return profilo dell'organizzazione corrente, se disponibile
-     */
-    default Optional&lt;ProfiloOrganizzazione&gt; consultaPropriaOpt(IdentitaAutenticata identita) {
-<span class="nc" id="L75">        return Optional.empty();</span>
-    }
-
-    /**
      * Elenca gli account attivi di un ruolo per risolvere una selezione di destinatari.
      *
      * @param ruolo categoria degli account da cercare
@@ -84,56 +29,13 @@ public interface UtenzeApi {
     List&lt;AccountSintetico&gt; elencoAccountAttivi(RuoloUtente ruolo);
 
     /**
-     * Cerca il profilo di un soggetto abilitato a erogare, per esempio di una OPT con un'offerta.
-     *
-     * @param accountId identificativo dell'account organizzativo o personale
-     * @return profilo minimo, oppure vuoto se l'account manca, non è attivo o non è un erogatore
-     */
-    Optional&lt;ProfiloErogatore&gt; cercaProfiloErogatoreAttivo(UUID accountId);
-
-    /**
-     * Legge in blocco i profili delle OPT attive appartenenti alla selezione.
-     * @param accountIds selezione di account organizzativi
-     * @return soli profili OPT attivi trovati, eventualmente nessuno
-     */
-    List&lt;ProfiloErogatore&gt; elencoOptAttive(Set&lt;UUID&gt; accountIds);
-
-    /**
      * Legge in blocco i profili delle OPT attive della selezione con sede in uno dei comuni indicati.
      *
      * @param accountIds selezione di account organizzativi
      * @param comuni codici canonici dei comuni ammessi
      * @return soli profili OPT attivi con sede nei comuni indicati
      */
-    default List&lt;ProfiloErogatore&gt; elencoOptAttiveNeiComuni(Set&lt;UUID&gt; accountIds, Set&lt;String&gt; comuni) {
-<span class="nc" id="L109">        return elencoOptAttive(accountIds).stream().filter(p -&gt; comuni.contains(p.comuneCodice())).toList();</span>
-    }
-
-    /**
-     * Elenca gli account di un ruolo per la gestione amministrativa del Banco, in qualsiasi stato.
-     *
-     * @param ruolo ruolo degli account da elencare
-     * @return account amministrativi del ruolo richiesto, eventualmente nessuno
-     */
-    List&lt;AccountAmministrativo&gt; elencoAccountPerRuolo(RuoloUtente ruolo);
-
-    /**
-     * Revoca l'accesso di una OPT attiva o in attesa di attivazione e invalida gli inviti pendenti.
-     *
-     * @param optAccountId identificativo dell'account OPT da revocare
-     * @throws UtenzaNonTrovataException se l'account non esiste
-     * @throws OperazioneUtenzaNonConsentitaException se il ruolo è diverso o l'account è già revocato
-     */
-    void revocaUtenzaOpt(UUID optAccountId);
-
-    /**
-     * Revoca l'accesso di un operatore attivo o in attesa di attivazione e invalida gli inviti pendenti.
-     *
-     * @param operatoreAccountId identificativo dell'account operatore da revocare
-     * @throws UtenzaNonTrovataException se l'account non esiste
-     * @throws OperazioneUtenzaNonConsentitaException se il ruolo è diverso o l'account è già revocato
-     */
-    void revocaUtenzaOperatore(UUID operatoreAccountId);
+    List&lt;ProfiloErogatore&gt; elencoOptAttiveNeiComuni(Set&lt;UUID&gt; accountIds, Set&lt;String&gt; comuni);
 
     /**
      * Rilegge il profilo attivo e la competenza personale, bloccandoli fino al commit chiamante.
@@ -156,14 +58,6 @@ public interface UtenzeApi {
     boolean bloccaAccountAttivo(UUID accountId);
 
     /**
-     * Elenca gli operatori attivi del Banco il cui profilo comprende la misura indicata.
-     *
-     * @param misuraId identificativo della misura di Catalogo
-     * @return profili degli operatori compatibili con la misura, eventualmente nessuno
-     */
-    List&lt;ProfiloErogatore&gt; elencoOperatoriAttiviPerMisura(long misuraId);
-
-    /**
      * Elenca gli operatori attivi compatibili con la misura che operano in uno dei comuni indicati,
      * più i centri PICUS quando richiesto.
      *
@@ -172,21 +66,8 @@ public interface UtenzeApi {
      * @param includiCentriPicus include i centri PICUS indipendentemente dal comune
      * @return profili compatibili, eventualmente nessuno
      */
-    default List&lt;ProfiloErogatore&gt; elencoOperatoriAttiviPerMisura(
-            long misuraId, Set&lt;String&gt; comuni, boolean includiCentriPicus) {
-<span class="nc" id="L177">        return elencoOperatoriAttiviPerMisura(misuraId).stream()</span>
-<span class="nc bnc" id="L178" title="All 6 branches missed.">                .filter(p -&gt; comuni.contains(p.comuneCodice()) || (includiCentriPicus &amp;&amp; p.centroPicus()))</span>
-<span class="nc" id="L179">                .toList();</span>
-    }
-
-    /**
-     * Identità di chi esegue un caso d'uso. Il server la ricava dall'autenticazione o dalla sessione
-     * verificata. Il client può identificare una risorsa, mentre l'attore è stabilito dal server.
-     *
-     * @param accountId identificativo dell'account autenticato
-     * @param ruolo ruolo verificato
-     */
-<span class="fc" id="L189">    record IdentitaAutenticata(UUID accountId, RuoloUtente ruolo) {}</span>
+    List&lt;ProfiloErogatore&gt; elencoOperatoriAttiviPerMisura(
+            long misuraId, Set&lt;String&gt; comuni, boolean includiCentriPicus);
 
     /**
      * Riferimento minimo a un account, utilizzabile nelle selezioni e negli storici.
@@ -196,37 +77,7 @@ public interface UtenzeApi {
      * @param ruolo ruolo dell'account
      * @param stato stato corrente dell'utenza
      */
-<span class="fc" id="L199">    record AccountSintetico(UUID id, String nomeVisualizzato, RuoloUtente ruolo, StatoUtenza stato) {}</span>
-
-    /**
-     * Anagrafica visibile alla sola OPT titolare nella propria area di lavoro.
-     * @param email indirizzo istituzionale di accesso
-     * @param codiceStruttura identificativo dell'organizzazione
-     * @param comuneCodice comune della sede
-     * @param codiceFiscale codice fiscale dell'organizzazione, se registrato
-     */
-<span class="fc" id="L208">    record ProfiloOrganizzazione(String email, String codiceStruttura, String comuneCodice, String codiceFiscale) {}</span>
-
-    /**
-     * Dati di un account per le operazioni amministrative del Banco.
-     *
-     * @param id identificativo stabile dell'account
-     * @param nomeVisualizzato nome mostrato nelle liste
-     * @param email indirizzo associato all'account
-     * @param riferimento codice struttura per una OPT o tipologia per un operatore, se disponibile
-     * @param comuneCodice comune della OPT o territorio dell'operatore, se disponibile
-     * @param ruolo ruolo dell'account
-     * @param stato stato corrente dell'utenza
-     */
-<span class="fc" id="L221">    record AccountAmministrativo(</span>
-            UUID id,
-            String nomeVisualizzato,
-            String email,
-            String riferimento,
-            String comuneCodice,
-            RuoloUtente ruolo,
-            StatoUtenza stato
-    ) {}
+<span class="fc" id="L80">    record AccountSintetico(UUID id, String nomeVisualizzato, RuoloUtente ruolo, StatoUtenza stato) {}</span>
 
     /**
      * Dati di profilo utilizzati dal Catalogo per individuare gli erogatori compatibili.
@@ -237,37 +88,27 @@ public interface UtenzeApi {
      * @param comuneCodice comune dell'OPT o territorio di riferimento dell'operatore
      * @param centroPicus indica l'appartenenza di un operatore al Centro PICUS
      */
-<span class="fc" id="L240">    record ProfiloErogatore(</span>
+<span class="fc" id="L91">    record ProfiloErogatore(</span>
             UUID accountId, String nomeVisualizzato, TipoErogatore tipo, String comuneCodice, boolean centroPicus) {}
 
-    /** Ruoli di accesso a PICUS. */
-<span class="fc" id="L244">    enum RuoloUtente {</span>
-        /** Account di coordinamento del Banco. */
-<span class="fc" id="L246">        BANCO,</span>
-        /** Account unico dell'organizzazione partner territoriale. */
-<span class="fc" id="L248">        OPT,</span>
-        /** Account personale di un operatore interno o esterno pagato dal Banco. */
-<span class="fc" id="L250">        OPERATORE</span>
-    }
-
     /** Stati di abilitazione dell'account, allineati alla persistenza di Utenze. */
-<span class="fc" id="L254">    enum StatoUtenza {</span>
+<span class="fc" id="L95">    enum StatoUtenza {</span>
         /** Utenza creata che deve ancora essere attivata. */
-<span class="fc" id="L256">        IN_ATTESA_DI_ATTIVAZIONE,</span>
+<span class="fc" id="L97">        IN_ATTESA_DI_ATTIVAZIONE,</span>
         /** Utenza abilitata all'accesso. */
-<span class="fc" id="L258">        ATTIVO,</span>
+<span class="fc" id="L99">        ATTIVO,</span>
         /** Utenza il cui accesso è stato revocato. */
-<span class="fc" id="L260">        REVOCATO</span>
+<span class="fc" id="L101">        REVOCATO</span>
     }
 
     /** Tipologie di erogatore rilevanti per la ricerca del Banco. */
-<span class="fc" id="L264">    enum TipoErogatore {</span>
+<span class="fc" id="L105">    enum TipoErogatore {</span>
         /** OPT, anche quando si avvale di un professionista. */
-<span class="fc" id="L266">        OPT,</span>
+<span class="fc" id="L107">        OPT,</span>
         /** Operatore interno del Banco. */
-<span class="fc" id="L268">        INTERNO_BANCO,</span>
+<span class="fc" id="L109">        INTERNO_BANCO,</span>
         /** Operatore esterno pagato dal Banco. */
-<span class="fc" id="L270">        ESTERNO_PAGATO_BANCO</span>
+<span class="fc" id="L111">        ESTERNO_PAGATO_BANCO</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

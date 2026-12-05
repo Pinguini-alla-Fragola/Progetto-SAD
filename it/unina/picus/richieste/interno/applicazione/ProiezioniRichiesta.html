@@ -75,8 +75,8 @@ loadScripts(document, 'script');</script>
 <li><a href="#sintesi(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura)" tabindex="0">sintesi(RichiestaDiMisura)</a></li>
 <li><a href="#sintesi(java.util.List)" tabindex="0">sintesi(List)</a></li>
 <li><a href="#vociCoda(java.util.List)" tabindex="0">vociCoda(List)</a></li>
-<li><a href="#dettaglio(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.richieste.interno.dominio.RichiestaDiMisura)" tabindex="0">dettaglio(UtenzeApi.IdentitaAutenticata, RichiestaDiMisura)</a></li>
-<li><a href="#dettagli(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.List)" tabindex="0">dettagli(UtenzeApi.IdentitaAutenticata, List)</a></li>
+<li><a href="#dettaglio(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.interno.dominio.RichiestaDiMisura,java.time.Instant)" tabindex="0">dettaglio(IdentitaAutenticata, RichiestaDiMisura, Instant)</a></li>
+<li><a href="#dettagli(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.List,java.util.Map)" tabindex="0">dettagli(IdentitaAutenticata, List, Map)</a></li>
 </ol>
 </li>
 </ol>
@@ -142,13 +142,19 @@ i dati riservati al titolare e al Banco.</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../../api/RichiesteApi.RichiestaDettaglio.html" title="class in it.unina.picus.richieste.api">RichiesteApi.RichiestaDettaglio</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#dettagli(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.List)" class="member-name-link">dettagli</a><wbr>(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../dominio/RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a>&gt;&nbsp;richieste)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#dettagli(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.List,java.util.Map)" class="member-name-link">dettagli</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../dominio/RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a>&gt;&nbsp;richieste,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&gt;&nbsp;ingressi)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Dettagli di più pratiche come le vede l'attore.</div>
+</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="../../api/RichiesteApi.RichiestaDettaglio.html" title="class in it.unina.picus.richieste.api">RichiesteApi.RichiestaDettaglio</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#dettaglio(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.richieste.interno.dominio.RichiestaDiMisura)" class="member-name-link">dettaglio</a><wbr>(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
- <a href="../dominio/RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a>&nbsp;richiesta)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#dettaglio(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.interno.dominio.RichiestaDiMisura,java.time.Instant)" class="member-name-link">dettaglio</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="../dominio/RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a>&nbsp;richiesta,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;esitoIl)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Dettaglio di una pratica come lo vede l'attore.</div>
+</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="../../api/RichiesteApi.RichiestaSintesi.html" title="class in it.unina.picus.richieste.api">RichiesteApi.RichiestaSintesi</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#sintesi(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura)" class="member-name-link">sintesi</a><wbr>(<a href="../dominio/RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a>&nbsp;richiesta)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
@@ -241,20 +247,32 @@ i dati riservati al titolare e al Banco.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="dettaglio(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.richieste.interno.dominio.RichiestaDiMisura)">
+<section class="detail" id="dettaglio(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.interno.dominio.RichiestaDiMisura,java.time.Instant)">
 <h3>dettaglio</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type"><a href="../../api/RichiesteApi.RichiestaDettaglio.html" title="class in it.unina.picus.richieste.api">RichiesteApi.RichiestaDettaglio</a></span>&nbsp;<span class="element-name">dettaglio</span><wbr><span class="parameters">(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
- <a href="../dominio/RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a>&nbsp;richiesta)</span></div>
+<div class="member-signature"><span class="return-type"><a href="../../api/RichiesteApi.RichiestaDettaglio.html" title="class in it.unina.picus.richieste.api">RichiesteApi.RichiestaDettaglio</a></span>&nbsp;<span class="element-name">dettaglio</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="../dominio/RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a>&nbsp;richiesta,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;esitoIl)</span></div>
+<div class="block">Dettaglio di una pratica come lo vede l'attore.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>esitoIl</code> - istante in cui la pratica ha raggiunto lo stato attuale, se noto; conta solo per un esito</dd>
+</dl>
 </div>
 </section>
 </li>
 <li>
-<section class="detail" id="dettagli(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.List)">
+<section class="detail" id="dettagli(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.List,java.util.Map)">
 <h3>dettagli</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../../api/RichiesteApi.RichiestaDettaglio.html" title="class in it.unina.picus.richieste.api">RichiesteApi.RichiestaDettaglio</a>&gt;</span>&nbsp;<span class="element-name">dettagli</span><wbr><span class="parameters">(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../dominio/RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a>&gt;&nbsp;richieste)</span></div>
+<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../../api/RichiesteApi.RichiestaDettaglio.html" title="class in it.unina.picus.richieste.api">RichiesteApi.RichiestaDettaglio</a>&gt;</span>&nbsp;<span class="element-name">dettagli</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../dominio/RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a>&gt;&nbsp;richieste,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&gt;&nbsp;ingressi)</span></div>
+<div class="block">Dettagli di più pratiche come le vede l'attore.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>ingressi</code> - istante in cui ogni pratica ha raggiunto lo stato attuale, se noto</dd>
+</dl>
 </div>
 </section>
 </li>

@@ -70,6 +70,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#annulla(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura,java.lang.String)" tabindex="0">annulla(RichiestaDiMisura, String)</a></li>
 <li><a href="#motivoAnnullamentoObbligatorio()" tabindex="0">motivoAnnullamentoObbligatorio()</a></li>
 <li><a href="#inCodaBanco()" tabindex="0">inCodaBanco()</a></li>
+<li><a href="#esito()" tabindex="0">esito()</a></li>
 <li><a href="#annullabilePerRevocaErogatore()" tabindex="0">annullabilePerRevocaErogatore()</a></li>
 <li><a href="#consenteRispostaAiContatti()" tabindex="0">consenteRispostaAiContatti()</a></li>
 <li><a href="#rifiutoRichiedeOpzioniEsaurite()" tabindex="0">rifiutoRichiedeOpzioniEsaurite()</a></li>
@@ -154,38 +155,43 @@ assegnazione, accordo e stato di partenza.</div>
 <div class="block">Returns se l'erogatore interpellato può ancora rispondere al contatto di disponibilità.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code>default boolean</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code><a href="#inCodaBanco()" class="member-name-link">inCodaBanco</a>()</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code><a href="#esito()" class="member-name-link">esito</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5">
-<div class="block">Returns se la pratica è ancora in lavorazione e compare nella coda del Banco.</div>
+<div class="block">Returns se lo stato è l'esito della richiesta, cioè se la pratica è uscita dalla coda del Banco.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code>default boolean</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code><a href="#motivoAnnullamentoObbligatorio()" class="member-name-link">motivoAnnullamentoObbligatorio</a>()</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code><a href="#inCodaBanco()" class="member-name-link">inCodaBanco</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5">
-<div class="block">Returns se per annullare partendo da questo stato serve un motivo.</div>
-</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code>default <a href="RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code><a href="#prendiInCarico(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura)" class="member-name-link">prendiInCarico</a><wbr>(<a href="RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a>&nbsp;pratica)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5">
-<div class="block">Esegue la presa in carico esplicita del Banco.</div>
-</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code>default <a href="RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code><a href="#rifiuta(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura)" class="member-name-link">rifiuta</a><wbr>(<a href="RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a>&nbsp;pratica)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5">
-<div class="block">Chiude la pratica con il rifiuto definitivo del Banco.</div>
+<div class="block">Returns se la pratica è ancora in lavorazione e compare nella coda del Banco.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code>default boolean</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code><a href="#rifiutoRichiedeOpzioniEsaurite()" class="member-name-link">rifiutoRichiedeOpzioniEsaurite</a>()</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code><a href="#motivoAnnullamentoObbligatorio()" class="member-name-link">motivoAnnullamentoObbligatorio</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5">
+<div class="block">Returns se per annullare partendo da questo stato serve un motivo.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code>default <a href="RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code><a href="#prendiInCarico(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura)" class="member-name-link">prendiInCarico</a><wbr>(<a href="RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a>&nbsp;pratica)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5">
+<div class="block">Esegue la presa in carico esplicita del Banco.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code>default <a href="RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code><a href="#rifiuta(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura)" class="member-name-link">rifiuta</a><wbr>(<a href="RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a>&nbsp;pratica)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5">
+<div class="block">Chiude la pratica con il rifiuto definitivo del Banco.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code>default boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code><a href="#rifiutoRichiedeOpzioniEsaurite()" class="member-name-link">rifiutoRichiedeOpzioniEsaurite</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5">
 <div class="block">Returns se il rifiuto è ammesso solo dopo il diniego di tutte le opzioni compatibili.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code>default <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/OptionalInt.html" title="class or interface in java.util" class="external-link">OptionalInt</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code><a href="#tappa()" class="member-name-link">tappa</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code>default <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/OptionalInt.html" title="class or interface in java.util" class="external-link">OptionalInt</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code><a href="#tappa()" class="member-name-link">tappa</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5">
 <div class="block">Posizione nella barra di avanzamento (Creata, Presa in carico, In programmazione, Confermata).</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code>default void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code><a href="#verificaRicercaAperta(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura)" class="member-name-link">verificaRicercaAperta</a><wbr>(<a href="RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a>&nbsp;pratica)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code>default void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code><a href="#verificaRicercaAperta(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura)" class="member-name-link">verificaRicercaAperta</a><wbr>(<a href="RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a>&nbsp;pratica)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5">
 <div class="block">Impone lo stato in cui si cercano, si interpellano e si assegnano gli erogatori.</div>
 </div>
 </div>
@@ -361,6 +367,19 @@ assegnazione, accordo e stato di partenza. <a href="StatoAnnullata.html" title="
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>se la pratica è ancora in lavorazione e compare nella coda del Banco</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="esito()">
+<h3>esito</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">default</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">esito</span>()</div>
+<div class="block">Returns se lo stato è l'esito della richiesta, cioè se la pratica è uscita dalla coda del Banco.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>se lo stato è l'esito della richiesta, cioè se la pratica è uscita dalla coda del Banco</dd>
 </dl>
 </div>
 </section>

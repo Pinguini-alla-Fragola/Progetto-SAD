@@ -3,13 +3,12 @@
 import java.util.Map;
 import java.util.UUID;
 
-import org.springframework.context.annotation.Profile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
-import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService.DatiInvioAttivazione;
 import it.unina.picus.utenze.interno.dominio.DatiOperatore;
 import it.unina.picus.utenze.interno.dominio.Errori;
@@ -22,7 +21,6 @@ import it.unina.picus.utenze.interno.dominio.ValidatoreDatiOperatore;
 
 /** Coordina i passi della creazione: permesso, pulizia dei dati, controlli, registrazione e link di attivazione. */
 @Service
-@Profile(&quot;!skeleton&quot;)
 @Transactional
 class ServizioCreazioneOperatori implements CreazioneOperatori {
 
@@ -32,35 +30,35 @@ class ServizioCreazioneOperatori implements CreazioneOperatori {
     private final AttivazioneUtenzaService attivazione;
 
     ServizioCreazioneOperatori(ValidatoreDatiOperatore validatore, RegistroOperatori registro,
-<span class="fc" id="L35">            PasswordEncoder encoder, AttivazioneUtenzaService attivazione) {</span>
-<span class="fc" id="L36">        this.validatore = validatore;</span>
-<span class="fc" id="L37">        this.registro = registro;</span>
-<span class="fc" id="L38">        this.encoder = encoder;</span>
-<span class="fc" id="L39">        this.attivazione = attivazione;</span>
-<span class="fc" id="L40">    }</span>
+<span class="fc" id="L33">            PasswordEncoder encoder, AttivazioneUtenzaService attivazione) {</span>
+<span class="fc" id="L34">        this.validatore = validatore;</span>
+<span class="fc" id="L35">        this.registro = registro;</span>
+<span class="fc" id="L36">        this.encoder = encoder;</span>
+<span class="fc" id="L37">        this.attivazione = attivazione;</span>
+<span class="fc" id="L38">    }</span>
 
     @Override
     public OperatoreCreato crea(IdentitaAutenticata attore, ComandoCreaOperatore comando) {
-<span class="fc" id="L44">        RegoleAccessoUtenze.verificaBanco(attore);</span>
-<span class="fc" id="L45">        DatiOperatore dati = NormalizzatoreDatiOperatore.normalizza(comando);</span>
-<span class="fc" id="L46">        Errori errori = validatore.verifica(dati);</span>
-<span class="fc bfc" id="L47" title="All 2 branches covered.">        if (!errori.vuoto()) {</span>
-<span class="fc" id="L48">            throw new DatiOperatoreNonValidiException(errori.perCampo());</span>
+<span class="fc" id="L42">        RegoleAccessoUtenze.verificaBanco(attore);</span>
+<span class="fc" id="L43">        DatiOperatore dati = NormalizzatoreDatiOperatore.normalizza(comando);</span>
+<span class="fc" id="L44">        Errori errori = validatore.verifica(dati);</span>
+<span class="fc bfc" id="L45" title="All 2 branches covered.">        if (!errori.vuoto()) {</span>
+<span class="fc" id="L46">            throw new DatiOperatoreNonValidiException(errori.perCampo());</span>
         }
         try {
-<span class="fc" id="L51">            OperatoreRegistrato registrato = registro.registra(dati, passwordInutilizzabile());</span>
+<span class="fc" id="L49">            OperatoreRegistrato registrato = registro.registra(dati, passwordInutilizzabile());</span>
             // Il link nasce nella stessa transazione dell'account: o esistono entrambi o nessuno dei due.
-<span class="fc" id="L53">            DatiInvioAttivazione invito = attivazione.rigeneraTokenPerAccount(registrato.id(), RuoloUtente.OPERATORE);</span>
-<span class="fc" id="L54">            return new OperatoreCreato(registrato.id(), registrato.nomeVisualizzato(), registrato.email(), invito);</span>
-<span class="fc" id="L55">        } catch (RegistrazioneInConflittoException e) {</span>
+<span class="fc" id="L51">            DatiInvioAttivazione invito = attivazione.rigeneraTokenPerAccount(registrato.id(), RuoloUtente.OPERATORE);</span>
+<span class="fc" id="L52">            return new OperatoreCreato(registrato.id(), registrato.nomeVisualizzato(), registrato.email(), invito);</span>
+<span class="fc" id="L53">        } catch (RegistrazioneInConflittoException e) {</span>
             // Un'altra creazione, nello stesso momento, ha salvato la stessa email o lo stesso codice fiscale.
-<span class="fc" id="L57">            throw new DatiOperatoreNonValidiException(Map.of(e.campo(), RegolaUnicita.messaggioDuplicato(e.campo())));</span>
+<span class="fc" id="L55">            throw new DatiOperatoreNonValidiException(Map.of(e.campo(), RegolaUnicita.messaggioDuplicato(e.campo())));</span>
         }
     }
 
     /** Password casuale che nessuno conosce: l'Operatore ne sceglierà una dal link di attivazione. */
     private String passwordInutilizzabile() {
-<span class="fc" id="L63">        return encoder.encode(UUID.randomUUID().toString());</span>
+<span class="fc" id="L61">        return encoder.encode(UUID.randomUUID().toString());</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -4,8 +4,8 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiPredicate;
 
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
-import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.RuoloUtente;
 
 import static it.unina.picus.shared.ControlloAccesso.richiedi;
 

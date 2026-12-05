@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ProiezioniRichiesta.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.richieste.interno.applicazione</a> &gt; <span class="el_source">ProiezioniRichiesta.java</span></div><h1>ProiezioniRichiesta.java</h1><pre class="source lang-java linenums">package it.unina.picus.richieste.interno.applicazione;
 
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -13,83 +15,95 @@ import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
 import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta;
 import it.unina.picus.richieste.interno.dominio.RichiestaDiMisura;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
 
 /**
  * Compone sintesi e dettagli delle pratiche: risolve i nomi delle misure in blocco e nasconde all'attore
  * i dati riservati al titolare e al Banco.
  */
 final class ProiezioniRichiesta {
-<span class="fc" id="L23">    private static final Logger LOG = LoggerFactory.getLogger(ProiezioniRichiesta.class);</span>
+<span class="fc" id="L25">    private static final Logger LOG = LoggerFactory.getLogger(ProiezioniRichiesta.class);</span>
 
     /** Etichetta della riga quando il catalogo non risolve più la misura: l'elenco resta consultabile. */
     static final String MISURA_NON_DISPONIBILE = &quot;Misura non disponibile&quot;;
 
     private final ConsultazioneCatalogoApi catalogo;
 
-<span class="fc" id="L30">    ProiezioniRichiesta(ConsultazioneCatalogoApi catalogo) {</span>
-<span class="fc" id="L31">        this.catalogo = catalogo;</span>
-<span class="fc" id="L32">    }</span>
+<span class="fc" id="L32">    ProiezioniRichiesta(ConsultazioneCatalogoApi catalogo) {</span>
+<span class="fc" id="L33">        this.catalogo = catalogo;</span>
+<span class="fc" id="L34">    }</span>
 
     RichiestaSintesi sintesi(RichiestaDiMisura richiesta) {
-<span class="fc" id="L35">        return sintesi(richiesta, nomeMisura(richiesta));</span>
+<span class="fc" id="L37">        return sintesi(richiesta, nomeMisura(richiesta));</span>
     }
 
     List&lt;RichiestaSintesi&gt; sintesi(List&lt;RichiestaDiMisura&gt; richieste) {
-<span class="fc" id="L39">        Map&lt;Long, String&gt; nomiMisure = nomiMisure(richieste);</span>
-<span class="fc" id="L40">        return richieste.stream().map(r -&gt; sintesi(r, nomiMisure)).toList();</span>
+<span class="fc" id="L41">        Map&lt;Long, String&gt; nomiMisure = nomiMisure(richieste);</span>
+<span class="fc" id="L42">        return richieste.stream().map(r -&gt; sintesi(r, nomiMisure)).toList();</span>
     }
 
     List&lt;VoceCodaBanco&gt; vociCoda(List&lt;RichiestaDiMisura&gt; coda) {
-<span class="fc" id="L44">        Map&lt;Long, String&gt; nomiMisure = nomiMisure(coda);</span>
-<span class="fc" id="L45">        return coda.stream()</span>
-<span class="fc" id="L46">                .map(r -&gt; new VoceCodaBanco(sintesi(r, nomiMisure), r.titolareId(), r.comuneCodice()))</span>
-<span class="fc" id="L47">                .toList();</span>
+<span class="fc" id="L46">        Map&lt;Long, String&gt; nomiMisure = nomiMisure(coda);</span>
+<span class="fc" id="L47">        return coda.stream()</span>
+<span class="fc" id="L48">                .map(r -&gt; new VoceCodaBanco(sintesi(r, nomiMisure), r.titolareId(), r.comuneCodice()))</span>
+<span class="fc" id="L49">                .toList();</span>
     }
 
-    RichiestaDettaglio dettaglio(IdentitaAutenticata attore, RichiestaDiMisura richiesta) {
-<span class="fc" id="L51">        return dettaglio(attore, richiesta, nomeMisura(richiesta));</span>
+    /**
+     * Dettaglio di una pratica come lo vede l'attore.
+     *
+     * @param esitoIl istante in cui la pratica ha raggiunto lo stato attuale, se noto; conta solo per un esito
+     */
+    RichiestaDettaglio dettaglio(IdentitaAutenticata attore, RichiestaDiMisura richiesta, Instant esitoIl) {
+<span class="fc" id="L58">        return dettaglio(attore, richiesta, nomeMisura(richiesta), esitoIl);</span>
     }
 
-    List&lt;RichiestaDettaglio&gt; dettagli(IdentitaAutenticata attore, List&lt;RichiestaDiMisura&gt; richieste) {
-<span class="fc" id="L55">        Map&lt;Long, String&gt; nomiMisure = nomiMisure(richieste);</span>
-<span class="fc" id="L56">        return richieste.stream().map(r -&gt; dettaglio(attore, r, nomiMisure)).toList();</span>
+    /**
+     * Dettagli di più pratiche come le vede l'attore.
+     *
+     * @param ingressi istante in cui ogni pratica ha raggiunto lo stato attuale, se noto
+     */
+    List&lt;RichiestaDettaglio&gt; dettagli(IdentitaAutenticata attore, List&lt;RichiestaDiMisura&gt; richieste,
+            Map&lt;UUID, Instant&gt; ingressi) {
+<span class="fc" id="L68">        Map&lt;Long, String&gt; nomiMisure = nomiMisure(richieste);</span>
+<span class="fc" id="L69">        return richieste.stream().map(r -&gt; dettaglio(attore, r, nomiMisure, ingressi.get(r.id()))).toList();</span>
     }
 
     private RichiestaDettaglio dettaglio(IdentitaAutenticata attore, RichiestaDiMisura richiesta,
-            Map&lt;Long, String&gt; nomiMisure) {
-<span class="fc" id="L61">        boolean riservati = RegoleAccessoRichiesta.vedeDatiDelTitolare(attore, richiesta.soggetti());</span>
-<span class="fc" id="L62">        return new RichiestaDettaglio(sintesi(richiesta, nomiMisure),</span>
-<span class="fc bfc" id="L63" title="All 2 branches covered.">                riservati ? richiesta.titolareId() : null,</span>
-<span class="fc" id="L64">                richiesta.tipoDestinatario(), richiesta.comuneCodice(),</span>
-<span class="fc bfc" id="L65" title="All 2 branches covered.">                riservati ? richiesta.description() : null,</span>
-<span class="fc" id="L66">                richiesta.erogatoreId(), richiesta.accordo(),</span>
-<span class="fc bfc" id="L67" title="All 2 branches covered.">                riservati ? richiesta.motivoAnnullamento() : null, richiesta.statoPrimaAnnullamento(), null);</span>
+            Map&lt;Long, String&gt; nomiMisure, Instant ingresso) {
+<span class="fc" id="L74">        boolean riservati = RegoleAccessoRichiesta.vedeDatiDelTitolare(attore, richiesta.soggetti());</span>
+<span class="fc" id="L75">        return new RichiestaDettaglio(sintesi(richiesta, nomiMisure),</span>
+<span class="fc bfc" id="L76" title="All 2 branches covered.">                riservati ? richiesta.titolareId() : null,</span>
+<span class="fc" id="L77">                richiesta.tipoDestinatario(), richiesta.comuneCodice(),</span>
+<span class="fc bfc" id="L78" title="All 2 branches covered.">                riservati ? richiesta.description() : null,</span>
+<span class="fc" id="L79">                richiesta.erogatoreId(), richiesta.accordo(),</span>
+<span class="fc bfc" id="L80" title="All 2 branches covered.">                riservati ? richiesta.motivoAnnullamento() : null, richiesta.statoPrimaAnnullamento(), null,</span>
+<span class="fc bfc" id="L81" title="All 2 branches covered.">                richiesta.statoPratica().esito() ? ingresso : null);</span>
     }
 
     /** Legge in blocco i nomi delle misure citate, invece di una lettura per ogni misura distinta. */
     private Map&lt;Long, String&gt; nomiMisure(List&lt;RichiestaDiMisura&gt; richieste) {
-<span class="fc" id="L72">        Map&lt;Long, String&gt; nomi = new HashMap&lt;&gt;();</span>
-<span class="fc" id="L73">        catalogo.cercaMisure(richieste.stream().map(RichiestaDiMisura::misuraId).toList())</span>
-<span class="fc" id="L74">                .forEach((id, misura) -&gt; nomi.put(id, misura.dati().nome()));</span>
-<span class="fc" id="L75">        return nomi;</span>
+<span class="fc" id="L86">        Map&lt;Long, String&gt; nomi = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L87">        catalogo.cercaMisure(richieste.stream().map(RichiestaDiMisura::misuraId).toList())</span>
+<span class="fc" id="L88">                .forEach((id, misura) -&gt; nomi.put(id, misura.dati().nome()));</span>
+<span class="fc" id="L89">        return nomi;</span>
     }
 
     /** Nome della misura di una sola pratica, con una lettura come per il dettaglio. */
     private Map&lt;Long, String&gt; nomeMisura(RichiestaDiMisura richiesta) {
-<span class="fc" id="L80">        return catalogo.cercaMisura(richiesta.misuraId())</span>
-<span class="fc" id="L81">                .map(misura -&gt; Map.of(richiesta.misuraId(), misura.dati().nome()))</span>
-<span class="fc" id="L82">                .orElseGet(Map::of);</span>
+<span class="fc" id="L94">        return catalogo.cercaMisura(richiesta.misuraId())</span>
+<span class="fc" id="L95">                .map(misura -&gt; Map.of(richiesta.misuraId(), misura.dati().nome()))</span>
+<span class="fc" id="L96">                .orElseGet(Map::of);</span>
     }
 
     private static RichiestaSintesi sintesi(RichiestaDiMisura richiesta, Map&lt;Long, String&gt; nomiMisure) {
-<span class="fc" id="L86">        String nomeMisura = nomiMisure.get(richiesta.misuraId());</span>
-<span class="fc bfc" id="L87" title="All 2 branches covered.">        if (nomeMisura == null) {</span>
-<span class="fc" id="L88">            LOG.warn(&quot;Misura {} della richiesta {} non risolta dal catalogo&quot;, richiesta.misuraId(), richiesta.id());</span>
-<span class="fc" id="L89">            nomeMisura = MISURA_NON_DISPONIBILE;</span>
+<span class="fc" id="L100">        String nomeMisura = nomiMisure.get(richiesta.misuraId());</span>
+<span class="fc bfc" id="L101" title="All 2 branches covered.">        if (nomeMisura == null) {</span>
+<span class="fc" id="L102">            LOG.warn(&quot;Misura {} della richiesta {} non risolta dal catalogo&quot;, richiesta.misuraId(), richiesta.id());</span>
+<span class="fc" id="L103">            nomeMisura = MISURA_NON_DISPONIBILE;</span>
         }
-<span class="fc" id="L91">        return new RichiestaSintesi(richiesta.id(), richiesta.inviataIl(), richiesta.misuraId(),</span>
-<span class="fc" id="L92">                nomeMisura, richiesta.stato());</span>
+<span class="fc" id="L105">        return new RichiestaSintesi(richiesta.id(), richiesta.inviataIl(), richiesta.misuraId(),</span>
+<span class="fc" id="L106">                nomeMisura, richiesta.stato());</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

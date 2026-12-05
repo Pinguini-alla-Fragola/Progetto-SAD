@@ -7,7 +7,6 @@ import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -16,11 +15,11 @@ import it.unina.picus.shared.ControlloAccesso;
 import it.unina.picus.utenze.api.RiferimentiCatalogo;
 import it.unina.picus.utenze.api.SediOptApi;
 import it.unina.picus.utenze.api.SedeOptNonValidaException;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
-import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
-import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.interno.dominio.FotoProfiloOpt;
 import it.unina.picus.utenze.interno.dominio.IndirizzoSede;
+import it.unina.picus.utenze.interno.persistenza.AccountJpa;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
 import it.unina.picus.utenze.interno.persistenza.FotoOptJpa;
 import it.unina.picus.utenze.interno.persistenza.FotoOptRepository;
@@ -32,7 +31,6 @@ import it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository;
  * risposta lenta del servizio non tiene aperta una connessione al database.
  */
 @Service
-@Profile(&quot;!skeleton&quot;)
 class SediOptService implements SediOptApi {
 
     private static final String SOLO_OPT = &quot;Sede e foto sono gestite dall'OPT stessa&quot;;
@@ -49,117 +47,117 @@ class SediOptService implements SediOptApi {
     @Autowired
     SediOptService(AccountRepository accounts, ProfiloOptRepository profili, FotoOptRepository foto,
             RiferimentiCatalogo catalogo, Geocodificatore geocodificatore, PlatformTransactionManager transazioni) {
-<span class="fc" id="L52">        this(accounts, profili, foto, catalogo, geocodificatore, transazioni, Clock.systemUTC());</span>
-<span class="fc" id="L53">    }</span>
+<span class="fc" id="L50">        this(accounts, profili, foto, catalogo, geocodificatore, transazioni, Clock.systemUTC());</span>
+<span class="fc" id="L51">    }</span>
 
     SediOptService(AccountRepository accounts, ProfiloOptRepository profili, FotoOptRepository foto,
             RiferimentiCatalogo catalogo, Geocodificatore geocodificatore, PlatformTransactionManager transazioni,
-<span class="fc" id="L57">            Clock clock) {</span>
-<span class="fc" id="L58">        this.accounts = accounts;</span>
-<span class="fc" id="L59">        this.profili = profili;</span>
-<span class="fc" id="L60">        this.foto = foto;</span>
-<span class="fc" id="L61">        this.catalogo = catalogo;</span>
-<span class="fc" id="L62">        this.geocodificatore = geocodificatore;</span>
-<span class="fc" id="L63">        this.scrittura = new TransactionTemplate(transazioni);</span>
-<span class="fc" id="L64">        this.lettura = new TransactionTemplate(transazioni);</span>
-<span class="fc" id="L65">        this.lettura.setReadOnly(true);</span>
-<span class="fc" id="L66">        this.clock = clock;</span>
-<span class="fc" id="L67">    }</span>
+<span class="fc" id="L55">            Clock clock) {</span>
+<span class="fc" id="L56">        this.accounts = accounts;</span>
+<span class="fc" id="L57">        this.profili = profili;</span>
+<span class="fc" id="L58">        this.foto = foto;</span>
+<span class="fc" id="L59">        this.catalogo = catalogo;</span>
+<span class="fc" id="L60">        this.geocodificatore = geocodificatore;</span>
+<span class="fc" id="L61">        this.scrittura = new TransactionTemplate(transazioni);</span>
+<span class="fc" id="L62">        this.lettura = new TransactionTemplate(transazioni);</span>
+<span class="fc" id="L63">        this.lettura.setReadOnly(true);</span>
+<span class="fc" id="L64">        this.clock = clock;</span>
+<span class="fc" id="L65">    }</span>
 
     @Override
     public SedeOpt consultaSede(IdentitaAutenticata opt) {
-<span class="fc" id="L71">        return lettura.execute(stato -&gt; sede(profiloAttivo(opt)));</span>
+<span class="fc" id="L69">        return lettura.execute(stato -&gt; sede(profiloAttivo(opt)));</span>
     }
 
     @Override
     public SedeOpt aggiornaSede(IdentitaAutenticata opt, String indirizzo) {
-<span class="fc" id="L76">        String normalizzato = IndirizzoSede.normalizza(indirizzo);</span>
-<span class="fc" id="L77">        String comuneCodice = lettura.execute(stato -&gt; profiloAttivo(opt).getComuneCodice());</span>
-<span class="fc" id="L78">        var luogo = catalogo.luogoComune(comuneCodice)</span>
-<span class="pc" id="L79">                .orElseThrow(() -&gt; new SedeOptNonValidaException(IndirizzoSede.CAMPO, &quot;Il comune del profilo non è più nel catalogo&quot;));</span>
-<span class="fc" id="L80">        var punto = geocodificatore.cerca(normalizzato, luogo.nome(), luogo.provincia())</span>
-<span class="fc" id="L81">                .orElseThrow(() -&gt; new SedeOptNonValidaException(IndirizzoSede.CAMPO,</span>
-<span class="fc" id="L82">                        &quot;Non troviamo questo indirizzo a &quot; + luogo.nome() + &quot;: controlla via e numero civico&quot;));</span>
-<span class="fc" id="L83">        return scrittura.execute(stato -&gt; {</span>
+<span class="fc" id="L74">        String normalizzato = IndirizzoSede.normalizza(indirizzo);</span>
+<span class="fc" id="L75">        String comuneCodice = lettura.execute(stato -&gt; profiloAttivo(opt).getComuneCodice());</span>
+<span class="fc" id="L76">        var luogo = catalogo.luogoComune(comuneCodice)</span>
+<span class="pc" id="L77">                .orElseThrow(() -&gt; new SedeOptNonValidaException(IndirizzoSede.CAMPO, &quot;Il comune del profilo non è più nel catalogo&quot;));</span>
+<span class="fc" id="L78">        var punto = geocodificatore.cerca(normalizzato, luogo.nome(), luogo.provincia())</span>
+<span class="fc" id="L79">                .orElseThrow(() -&gt; new SedeOptNonValidaException(IndirizzoSede.CAMPO,</span>
+<span class="fc" id="L80">                        &quot;Non troviamo questo indirizzo a &quot; + luogo.nome() + &quot;: controlla via e numero civico&quot;));</span>
+<span class="fc" id="L81">        return scrittura.execute(stato -&gt; {</span>
             // Lo stesso lock dell'importazione CSV: un cambio di comune concorrente non può sovrapporsi al salvataggio.
-<span class="fc" id="L85">            ProfiloOptJpa profilo = profiloAttivoBloccato(opt);</span>
+<span class="fc" id="L83">            ProfiloOptJpa profilo = profiloAttivoBloccato(opt);</span>
             // Il comune può essere cambiato mentre si cercavano le coordinate: la sede deve stare nel comune attuale.
-<span class="pc bpc" id="L87" title="1 of 2 branches missed.">            if (!profilo.getComuneCodice().equals(comuneCodice)) {</span>
-<span class="nc" id="L88">                throw new SedeOptNonValidaException(IndirizzoSede.CAMPO, &quot;Il comune del profilo è cambiato: riprova&quot;);</span>
+<span class="pc bpc" id="L85" title="1 of 2 branches missed.">            if (!profilo.getComuneCodice().equals(comuneCodice)) {</span>
+<span class="nc" id="L86">                throw new SedeOptNonValidaException(IndirizzoSede.CAMPO, &quot;Il comune del profilo è cambiato: riprova&quot;);</span>
             }
-<span class="fc" id="L90">            profilo.aggiornaSede(normalizzato, punto.latitudine(), punto.longitudine());</span>
-<span class="fc" id="L91">            return sede(profilo);</span>
+<span class="fc" id="L88">            profilo.aggiornaSede(normalizzato, punto.latitudine(), punto.longitudine());</span>
+<span class="fc" id="L89">            return sede(profilo);</span>
         });
     }
 
     @Override
     public SedeOpt aggiornaFoto(IdentitaAutenticata opt, byte[] contenuto) {
         // La ricodifica dell'immagine richiede tempo di calcolo: si fa prima di aprire la transazione.
-<span class="fc" id="L98">        var nuova = FotoProfiloOpt.normalizza(contenuto);</span>
-<span class="fc" id="L99">        return scrittura.execute(stato -&gt; {</span>
-<span class="fc" id="L100">            ProfiloOptJpa profilo = profiloAttivoBloccato(opt);</span>
-<span class="fc" id="L101">            foto.findById(profilo.getAccountId()).ifPresentOrElse(</span>
-<span class="fc" id="L102">                    esistente -&gt; esistente.sostituisci(nuova.tipoMime(), nuova.contenuto()),</span>
-<span class="fc" id="L103">                    () -&gt; foto.save(new FotoOptJpa(profilo.getAccountId(), nuova.tipoMime(), nuova.contenuto())));</span>
-<span class="fc" id="L104">            profilo.nuovaVersioneFoto(clock.millis());</span>
-<span class="fc" id="L105">            return sede(profilo);</span>
+<span class="fc" id="L96">        var nuova = FotoProfiloOpt.normalizza(contenuto);</span>
+<span class="fc" id="L97">        return scrittura.execute(stato -&gt; {</span>
+<span class="fc" id="L98">            ProfiloOptJpa profilo = profiloAttivoBloccato(opt);</span>
+<span class="fc" id="L99">            foto.findById(profilo.getAccountId()).ifPresentOrElse(</span>
+<span class="fc" id="L100">                    esistente -&gt; esistente.sostituisci(nuova.tipoMime(), nuova.contenuto()),</span>
+<span class="fc" id="L101">                    () -&gt; foto.save(new FotoOptJpa(profilo.getAccountId(), nuova.tipoMime(), nuova.contenuto())));</span>
+<span class="fc" id="L102">            profilo.nuovaVersioneFoto(clock.millis());</span>
+<span class="fc" id="L103">            return sede(profilo);</span>
         });
     }
 
     @Override
     public SedeOpt rimuoviFoto(IdentitaAutenticata opt) {
-<span class="fc" id="L111">        return scrittura.execute(stato -&gt; {</span>
-<span class="fc" id="L112">            ProfiloOptJpa profilo = profiloAttivoBloccato(opt);</span>
-<span class="fc" id="L113">            foto.deleteById(profilo.getAccountId());</span>
-<span class="fc" id="L114">            profilo.rimuoviFoto();</span>
-<span class="fc" id="L115">            return sede(profilo);</span>
+<span class="fc" id="L109">        return scrittura.execute(stato -&gt; {</span>
+<span class="fc" id="L110">            ProfiloOptJpa profilo = profiloAttivoBloccato(opt);</span>
+<span class="fc" id="L111">            foto.deleteById(profilo.getAccountId());</span>
+<span class="fc" id="L112">            profilo.rimuoviFoto();</span>
+<span class="fc" id="L113">            return sede(profilo);</span>
         });
     }
 
     @Override
     public List&lt;PosizioneOpt&gt; posizioniOpt(IdentitaAutenticata banco, Set&lt;UUID&gt; ids) {
-<span class="pc bpc" id="L121" title="2 of 4 branches missed.">        ControlloAccesso.richiedi(banco != null &amp;&amp; banco.ruolo() == RuoloUtente.BANCO,</span>
+<span class="pc bpc" id="L119" title="2 of 4 branches missed.">        ControlloAccesso.richiedi(banco != null &amp;&amp; banco.ruolo() == RuoloUtente.BANCO,</span>
                 &quot;Le posizioni delle OPT sono riservate al Banco&quot;);
-<span class="pc bpc" id="L123" title="2 of 4 branches missed.">        if (ids == null || ids.isEmpty()) {</span>
-<span class="nc" id="L124">            return List.of();</span>
+<span class="pc bpc" id="L121" title="2 of 4 branches missed.">        if (ids == null || ids.isEmpty()) {</span>
+<span class="nc" id="L122">            return List.of();</span>
         }
-<span class="fc" id="L126">        return lettura.execute(stato -&gt; profili.sediAttive(ids).stream()</span>
-<span class="fc" id="L127">                .map(s -&gt; new PosizioneOpt(s.getAccountId(), s.getIndirizzo(), s.getLatitudine(), s.getLongitudine(),</span>
-<span class="fc" id="L128">                        s.getFotoVersione()))</span>
-<span class="fc" id="L129">                .toList());</span>
+<span class="fc" id="L124">        return lettura.execute(stato -&gt; profili.sediAttive(ids).stream()</span>
+<span class="fc" id="L125">                .map(s -&gt; new PosizioneOpt(s.getAccountId(), s.getIndirizzo(), s.getLatitudine(), s.getLongitudine(),</span>
+<span class="fc" id="L126">                        s.getFotoVersione()))</span>
+<span class="fc" id="L127">                .toList());</span>
     }
 
     @Override
     public Optional&lt;FotoOpt&gt; foto(IdentitaAutenticata attore, UUID optId) {
-<span class="pc bpc" id="L134" title="1 of 4 branches missed.">        boolean banco = attore != null &amp;&amp; attore.ruolo() == RuoloUtente.BANCO;</span>
-<span class="pc bpc" id="L135" title="1 of 6 branches missed.">        boolean stessa = attore != null &amp;&amp; attore.ruolo() == RuoloUtente.OPT &amp;&amp; attore.accountId().equals(optId);</span>
-<span class="fc bfc" id="L136" title="All 4 branches covered.">        ControlloAccesso.richiedi(banco || stessa, &quot;La foto di un'OPT è visibile al Banco e all'OPT stessa&quot;);</span>
-<span class="fc" id="L137">        return lettura.execute(stato -&gt; profili.findById(optId)</span>
-<span class="fc bfc" id="L138" title="All 2 branches covered.">                .filter(profilo -&gt; profilo.getFotoVersione() != null)</span>
-<span class="fc" id="L139">                .flatMap(profilo -&gt; foto.findById(optId).map(f -&gt;</span>
-<span class="fc" id="L140">                        new FotoOpt(f.getTipoMime(), f.getContenuto(), profilo.getFotoVersione()))));</span>
+<span class="pc bpc" id="L132" title="1 of 4 branches missed.">        boolean banco = attore != null &amp;&amp; attore.ruolo() == RuoloUtente.BANCO;</span>
+<span class="pc bpc" id="L133" title="1 of 6 branches missed.">        boolean stessa = attore != null &amp;&amp; attore.ruolo() == RuoloUtente.OPT &amp;&amp; attore.accountId().equals(optId);</span>
+<span class="fc bfc" id="L134" title="All 4 branches covered.">        ControlloAccesso.richiedi(banco || stessa, &quot;La foto di un'OPT è visibile al Banco e all'OPT stessa&quot;);</span>
+<span class="fc" id="L135">        return lettura.execute(stato -&gt; profili.findById(optId)</span>
+<span class="fc bfc" id="L136" title="All 2 branches covered.">                .filter(profilo -&gt; profilo.getFotoVersione() != null)</span>
+<span class="fc" id="L137">                .flatMap(profilo -&gt; foto.findById(optId).map(f -&gt;</span>
+<span class="fc" id="L138">                        new FotoOpt(f.getTipoMime(), f.getContenuto(), profilo.getFotoVersione()))));</span>
     }
 
     private ProfiloOptJpa profiloAttivoBloccato(IdentitaAutenticata opt) {
-<span class="pc bpc" id="L144" title="2 of 4 branches missed.">        ControlloAccesso.richiedi(opt != null &amp;&amp; opt.ruolo() == RuoloUtente.OPT, SOLO_OPT);</span>
-<span class="fc" id="L145">        accounts.findByIdForUpdate(opt.accountId());</span>
-<span class="fc" id="L146">        return profiloAttivo(opt);</span>
+<span class="pc bpc" id="L142" title="2 of 4 branches missed.">        ControlloAccesso.richiedi(opt != null &amp;&amp; opt.ruolo() == RuoloUtente.OPT, SOLO_OPT);</span>
+<span class="fc" id="L143">        accounts.findByIdForUpdate(opt.accountId());</span>
+<span class="fc" id="L144">        return profiloAttivo(opt);</span>
     }
 
     private ProfiloOptJpa profiloAttivo(IdentitaAutenticata opt) {
-<span class="pc bpc" id="L150" title="2 of 4 branches missed.">        ControlloAccesso.richiedi(opt != null &amp;&amp; opt.ruolo() == RuoloUtente.OPT, SOLO_OPT);</span>
-<span class="fc" id="L151">        boolean attiva = accounts.findById(opt.accountId())</span>
-<span class="fc" id="L152">                .filter(a -&gt; RuoloUtente.OPT.name().equals(a.getRuolo()))</span>
-<span class="fc" id="L153">                .filter(a -&gt; StatoUtenza.ATTIVO.name().equals(a.getStato()))</span>
-<span class="fc" id="L154">                .isPresent();</span>
-<span class="fc" id="L155">        ControlloAccesso.richiedi(attiva, SOLO_OPT);</span>
-<span class="fc" id="L156">        return profili.findById(opt.accountId())</span>
-<span class="pc" id="L157">                .orElseThrow(() -&gt; new SedeOptNonValidaException(IndirizzoSede.CAMPO, &quot;Profilo dell'OPT non trovato&quot;));</span>
+<span class="pc bpc" id="L148" title="2 of 4 branches missed.">        ControlloAccesso.richiedi(opt != null &amp;&amp; opt.ruolo() == RuoloUtente.OPT, SOLO_OPT);</span>
+<span class="fc" id="L149">        boolean attiva = accounts.findById(opt.accountId())</span>
+<span class="fc" id="L150">                .filter(a -&gt; a.haRuolo(RuoloUtente.OPT))</span>
+<span class="fc" id="L151">                .filter(AccountJpa::isAttivo)</span>
+<span class="fc" id="L152">                .isPresent();</span>
+<span class="fc" id="L153">        ControlloAccesso.richiedi(attiva, SOLO_OPT);</span>
+<span class="fc" id="L154">        return profili.findById(opt.accountId())</span>
+<span class="pc" id="L155">                .orElseThrow(() -&gt; new SedeOptNonValidaException(IndirizzoSede.CAMPO, &quot;Profilo dell'OPT non trovato&quot;));</span>
     }
 
     private static SedeOpt sede(ProfiloOptJpa profilo) {
-<span class="fc" id="L161">        return new SedeOpt(profilo.getSedeIndirizzo(), profilo.getSedeLatitudine(), profilo.getSedeLongitudine(),</span>
-<span class="fc" id="L162">                profilo.getFotoVersione());</span>
+<span class="fc" id="L159">        return new SedeOpt(profilo.getSedeIndirizzo(), profilo.getSedeLatitudine(), profilo.getSedeLongitudine(),</span>
+<span class="fc" id="L160">                profilo.getFotoVersione());</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

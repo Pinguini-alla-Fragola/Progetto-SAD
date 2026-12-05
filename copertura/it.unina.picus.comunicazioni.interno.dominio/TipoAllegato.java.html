@@ -9,31 +9,34 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 
+import it.unina.picus.shared.Testo;
+import it.unina.picus.shared.Testo.Impaginazione;
+
 /**
  * I tipi di file che si possono allegare: PDF, immagini PNG e JPEG, testo semplice. Sono quelli già indicati nel
  * modulo della pagina del Banco. Il tipo si riconosce dal contenuto del file, non dal nome né da quello che
  * dichiara il browser: un file rinominato non può fingersi un altro tipo. Che un PDF o un'immagine siano anche
  * completi e si possano aprire lo controlla {@link VerificaStrutturaAllegato}.
  */
-<span class="fc" id="L18">public enum TipoAllegato {</span>
-<span class="fc" id="L19">    PDF(&quot;application/pdf&quot;, Set.of(&quot;pdf&quot;), Firme.PDF),</span>
-<span class="fc" id="L20">    PNG(&quot;image/png&quot;, Set.of(&quot;png&quot;), Firme.PNG),</span>
-<span class="fc" id="L21">    JPEG(&quot;image/jpeg&quot;, Set.of(&quot;jpg&quot;, &quot;jpeg&quot;), Firme.JPEG),</span>
+<span class="fc" id="L21">public enum TipoAllegato {</span>
+<span class="fc" id="L22">    PDF(&quot;application/pdf&quot;, Set.of(&quot;pdf&quot;), Firme.PDF),</span>
+<span class="fc" id="L23">    PNG(&quot;image/png&quot;, Set.of(&quot;png&quot;), Firme.PNG),</span>
+<span class="fc" id="L24">    JPEG(&quot;image/jpeg&quot;, Set.of(&quot;jpg&quot;, &quot;jpeg&quot;), Firme.JPEG),</span>
     /** Il testo non ha una firma: è l'ultima possibilità, se nessun formato binario corrisponde. */
-<span class="fc" id="L23">    TESTO(&quot;text/plain&quot;, Set.of(&quot;txt&quot;), Firme.NESSUNA);</span>
+<span class="fc" id="L26">    TESTO(&quot;text/plain&quot;, Set.of(&quot;txt&quot;), Firme.NESSUNA);</span>
 
     private final String tipoMime;
     private final Set&lt;String&gt; estensioni;
     private final byte[] firma;
 
-<span class="fc" id="L29">    TipoAllegato(String tipoMime, Set&lt;String&gt; estensioni, byte[] firma) {</span>
-<span class="fc" id="L30">        this.tipoMime = tipoMime;</span>
-<span class="fc" id="L31">        this.estensioni = estensioni;</span>
-<span class="fc" id="L32">        this.firma = firma;</span>
-<span class="fc" id="L33">    }</span>
+<span class="fc" id="L32">    TipoAllegato(String tipoMime, Set&lt;String&gt; estensioni, byte[] firma) {</span>
+<span class="fc" id="L33">        this.tipoMime = tipoMime;</span>
+<span class="fc" id="L34">        this.estensioni = estensioni;</span>
+<span class="fc" id="L35">        this.firma = firma;</span>
+<span class="fc" id="L36">    }</span>
 
     public String tipoMime() {
-<span class="fc" id="L36">        return tipoMime;</span>
+<span class="fc" id="L39">        return tipoMime;</span>
     }
 
     /**
@@ -43,8 +46,8 @@ import java.util.Set;
      * @return vero se l'estensione è una di quelle del tipo
      */
     public boolean ammette(String nomeFile) {
-<span class="fc" id="L46">        int punto = nomeFile.lastIndexOf('.');</span>
-<span class="pc bpc" id="L47" title="1 of 4 branches missed.">        return punto &gt;= 0 &amp;&amp; estensioni.contains(nomeFile.substring(punto + 1).toLowerCase(Locale.ROOT));</span>
+<span class="fc" id="L49">        int punto = nomeFile.lastIndexOf('.');</span>
+<span class="pc bpc" id="L50" title="1 of 4 branches missed.">        return punto &gt;= 0 &amp;&amp; estensioni.contains(nomeFile.substring(punto + 1).toLowerCase(Locale.ROOT));</span>
     }
 
     /**
@@ -54,7 +57,7 @@ import java.util.Set;
      * @return il tipo corrispondente, se è tra quelli ammessi
      */
     public static Optional&lt;TipoAllegato&gt; daTipoMime(String tipoMime) {
-<span class="fc" id="L57">        return Arrays.stream(values()).filter(tipo -&gt; tipo.tipoMime.equals(tipoMime)).findFirst();</span>
+<span class="fc" id="L60">        return Arrays.stream(values()).filter(tipo -&gt; tipo.tipoMime.equals(tipoMime)).findFirst();</span>
     }
 
     /**
@@ -66,36 +69,35 @@ import java.util.Set;
      * @return il tipo riconosciuto, oppure vuoto se il file non è di un tipo ammesso
      */
     public static Optional&lt;TipoAllegato&gt; riconosci(byte[] contenuto) {
-<span class="fc" id="L69">        return Arrays.stream(values())</span>
-<span class="fc bfc" id="L70" title="All 4 branches covered.">                .filter(tipo -&gt; tipo.firma.length &gt; 0 &amp;&amp; iniziaCon(contenuto, tipo.firma))</span>
-<span class="fc" id="L71">                .findFirst()</span>
-<span class="fc bfc" id="L72" title="All 2 branches covered.">                .or(() -&gt; testoSemplice(contenuto) ? Optional.of(TESTO) : Optional.empty());</span>
+<span class="fc" id="L72">        return Arrays.stream(values())</span>
+<span class="fc bfc" id="L73" title="All 4 branches covered.">                .filter(tipo -&gt; tipo.firma.length &gt; 0 &amp;&amp; iniziaCon(contenuto, tipo.firma))</span>
+<span class="fc" id="L74">                .findFirst()</span>
+<span class="fc bfc" id="L75" title="All 2 branches covered.">                .or(() -&gt; testoSemplice(contenuto) ? Optional.of(TESTO) : Optional.empty());</span>
     }
 
     /** Testo semplice: UTF-8 valido, senza caratteri di controllo oltre a a capo e tabulazioni. */
     private static boolean testoSemplice(byte[] contenuto) {
         try {
-<span class="fc" id="L78">            String testo = StandardCharsets.UTF_8.newDecoder()</span>
-<span class="fc" id="L79">                    .onMalformedInput(CodingErrorAction.REPORT)</span>
-<span class="fc" id="L80">                    .onUnmappableCharacter(CodingErrorAction.REPORT)</span>
-<span class="fc" id="L81">                    .decode(ByteBuffer.wrap(contenuto)).toString();</span>
-<span class="pc bpc" id="L82" title="1 of 8 branches missed.">            return testo.chars().noneMatch(carattere -&gt; Character.isISOControl(carattere)</span>
-                    &amp;&amp; carattere != '\n' &amp;&amp; carattere != '\r' &amp;&amp; carattere != '\t');
-<span class="fc" id="L84">        } catch (CharacterCodingException e) {</span>
-<span class="fc" id="L85">            return false;</span>
+<span class="fc" id="L81">            String testo = StandardCharsets.UTF_8.newDecoder()</span>
+<span class="fc" id="L82">                    .onMalformedInput(CodingErrorAction.REPORT)</span>
+<span class="fc" id="L83">                    .onUnmappableCharacter(CodingErrorAction.REPORT)</span>
+<span class="fc" id="L84">                    .decode(ByteBuffer.wrap(contenuto)).toString();</span>
+<span class="fc bfc" id="L85" title="All 2 branches covered.">            return !Testo.contieneCaratteriDiControllo(testo, Impaginazione.AMMESSA);</span>
+<span class="fc" id="L86">        } catch (CharacterCodingException e) {</span>
+<span class="fc" id="L87">            return false;</span>
         }
     }
 
     private static boolean iniziaCon(byte[] contenuto, byte[] firma) {
-<span class="fc bfc" id="L90" title="All 4 branches covered.">        return contenuto.length &gt;= firma.length &amp;&amp; Arrays.equals(contenuto, 0, firma.length, firma, 0, firma.length);</span>
+<span class="fc bfc" id="L92" title="All 4 branches covered.">        return contenuto.length &gt;= firma.length &amp;&amp; Arrays.equals(contenuto, 0, firma.length, firma, 0, firma.length);</span>
     }
 
     /** Primi byte che identificano i formati binari. */
     private static final class Firme {
-<span class="fc" id="L95">        static final byte[] PDF = {'%', 'P', 'D', 'F', '-'};</span>
-<span class="fc" id="L96">        static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'};</span>
-<span class="fc" id="L97">        static final byte[] JPEG = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF};</span>
-<span class="fc" id="L98">        static final byte[] NESSUNA = {};</span>
+<span class="fc" id="L97">        static final byte[] PDF = {'%', 'P', 'D', 'F', '-'};</span>
+<span class="fc" id="L98">        static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'};</span>
+<span class="fc" id="L99">        static final byte[] JPEG = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF};</span>
+<span class="fc" id="L100">        static final byte[] NESSUNA = {};</span>
 
         private Firme() {
         }

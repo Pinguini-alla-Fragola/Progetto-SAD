@@ -71,6 +71,9 @@ loadScripts(document, 'script');</script>
 <li><a href="#codiceComuneCanonico(java.lang.String)" tabindex="0">codiceComuneCanonico(String)</a></li>
 <li><a href="#misuraAttiva(long)" tabindex="0">misuraAttiva(long)</a></li>
 <li><a href="#luogoComune(java.lang.String)" tabindex="0">luogoComune(String)</a></li>
+<li><a href="#comuniSelezionabili()" tabindex="0">comuniSelezionabili()</a></li>
+<li><a href="#nomiComuni(java.util.Collection)" tabindex="0">nomiComuni(Collection)</a></li>
+<li><a href="#etichettaComune(java.lang.String)" tabindex="0">etichettaComune(String)</a></li>
 </ol>
 </li>
 </ol>
@@ -94,7 +97,7 @@ loadScripts(document, 'script');</script>
 </span><span class="modifiers">class </span><span class="element-name type-name-label">VerificaRiferimentiCatalogo</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>
 implements <a href="../../../utenze/api/RiferimentiCatalogo.html" title="interface in it.unina.picus.utenze.api">RiferimentiCatalogo</a></span></div>
-<div class="block">Fornisce a Utenze la verifica di comuni e misure. Usa solo la consultazione del catalogo: il servizio di
+<div class="block">Fornisce a Utenze la verifica di comuni e misure e i comuni da mostrare nelle sue pagine. Usa solo la consultazione del catalogo: il servizio di
 ricerca degli erogatori dipende da <code>UtenzeApi</code> e qui creerebbe un ciclo tra i bean.</div>
 </div>
 </section>
@@ -106,7 +109,7 @@ ricerca degli erogatori dipende da <code>UtenzeApi</code> e qui creerebbe un cic
 <h2>Nested Class Summary</h2>
 <div class="inherited-list">
 <h3 id="nested-classes-inherited-from-class-it.unina.picus.utenze.api.RiferimentiCatalogo">Nested classes/interfaces inherited from interface&nbsp;<a href="../../../utenze/api/RiferimentiCatalogo.html#nested-class-summary" title="interface in it.unina.picus.utenze.api">RiferimentiCatalogo</a></h3>
-<code><a href="../../../utenze/api/RiferimentiCatalogo.LuogoComune.html" title="class in it.unina.picus.utenze.api">RiferimentiCatalogo.LuogoComune</a></code></div>
+<code><a href="../../../utenze/api/RiferimentiCatalogo.ComuneSelezionabile.html" title="class in it.unina.picus.utenze.api">RiferimentiCatalogo.ComuneSelezionabile</a>, <a href="../../../utenze/api/RiferimentiCatalogo.LuogoComune.html" title="class in it.unina.picus.utenze.api">RiferimentiCatalogo.LuogoComune</a></code></div>
 </section>
 </li>
 <!-- ======== CONSTRUCTOR SUMMARY ======== -->
@@ -143,6 +146,16 @@ ricerca degli erogatori dipende da <code>UtenzeApi</code> e qui creerebbe un cic
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Verifica che il comune scelto sia presente nel catalogo.</div>
 </div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../../../utenze/api/RiferimentiCatalogo.ComuneSelezionabile.html" title="class in it.unina.picus.utenze.api">RiferimentiCatalogo.ComuneSelezionabile</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#comuniSelezionabili()" class="member-name-link">comuniSelezionabili</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Comuni che il Banco può scegliere nei moduli delle proprie pagine, nell'ordine del catalogo.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#etichettaComune(java.lang.String)" class="member-name-link">etichettaComune</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codice)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Nome del comune affiancato dalla provincia o città metropolitana, per distinguere le omonimie.</div>
+</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="../../../utenze/api/RiferimentiCatalogo.LuogoComune.html" title="class in it.unina.picus.utenze.api">RiferimentiCatalogo.LuogoComune</a>&gt;</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#luogoComune(java.lang.String)" class="member-name-link">luogoComune</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codice)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
@@ -152,6 +165,11 @@ ricerca degli erogatori dipende da <code>UtenzeApi</code> e qui creerebbe un cic
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#misuraAttiva(long)" class="member-name-link">misuraAttiva</a><wbr>(long&nbsp;misuraId)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block"><code>cercaMisura</code> trova anche le misure disattivate, che restano per lo storico: conta solo se è attiva.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#nomiComuni(java.util.Collection)" class="member-name-link">nomiComuni</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Collection.html" title="class or interface in java.util" class="external-link">Collection</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;codici)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Nomi dei comuni richiesti, indicizzati per codice canonico.</div>
 </div>
 </div>
 </div>
@@ -253,6 +271,58 @@ ricerca degli erogatori dipende da <code>UtenzeApi</code> e qui creerebbe un cic
 <dd><code>codice</code> - codice del comune nel catalogo</dd>
 <dt>Returns:</dt>
 <dd>luogo del comune, se esiste</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="comuniSelezionabili()">
+<h3>comuniSelezionabili</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../../../utenze/api/RiferimentiCatalogo.ComuneSelezionabile.html" title="class in it.unina.picus.utenze.api">RiferimentiCatalogo.ComuneSelezionabile</a>&gt;</span>&nbsp;<span class="element-name">comuniSelezionabili</span>()</div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../../utenze/api/RiferimentiCatalogo.html#comuniSelezionabili()">RiferimentiCatalogo</a></code></span></div>
+<div class="block">Comuni che il Banco può scegliere nei moduli delle proprie pagine, nell'ordine del catalogo.</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../../../utenze/api/RiferimentiCatalogo.html#comuniSelezionabili()">comuniSelezionabili</a></code>&nbsp;in interface&nbsp;<code><a href="../../../utenze/api/RiferimentiCatalogo.html" title="interface in it.unina.picus.utenze.api">RiferimentiCatalogo</a></code></dd>
+<dt>Returns:</dt>
+<dd>comuni selezionabili, eventualmente nessuno</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="nomiComuni(java.util.Collection)">
+<h3>nomiComuni</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</span>&nbsp;<span class="element-name">nomiComuni</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Collection.html" title="class or interface in java.util" class="external-link">Collection</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;codici)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../../utenze/api/RiferimentiCatalogo.html#nomiComuni(java.util.Collection)">RiferimentiCatalogo</a></code></span></div>
+<div class="block">Nomi dei comuni richiesti, indicizzati per codice canonico. I codici sconosciuti non compaiono.</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../../../utenze/api/RiferimentiCatalogo.html#nomiComuni(java.util.Collection)">nomiComuni</a></code>&nbsp;in interface&nbsp;<code><a href="../../../utenze/api/RiferimentiCatalogo.html" title="interface in it.unina.picus.utenze.api">RiferimentiCatalogo</a></code></dd>
+<dt>Parameters:</dt>
+<dd><code>codici</code> - codici interni o ISTAT dei comuni</dd>
+<dt>Returns:</dt>
+<dd>nome di ciascun comune trovato</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="etichettaComune(java.lang.String)">
+<h3>etichettaComune</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</span>&nbsp;<span class="element-name">etichettaComune</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codice)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../../utenze/api/RiferimentiCatalogo.html#etichettaComune(java.lang.String)">RiferimentiCatalogo</a></code></span></div>
+<div class="block">Nome del comune affiancato dalla provincia o città metropolitana, per distinguere le omonimie.</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../../../utenze/api/RiferimentiCatalogo.html#etichettaComune(java.lang.String)">etichettaComune</a></code>&nbsp;in interface&nbsp;<code><a href="../../../utenze/api/RiferimentiCatalogo.html" title="interface in it.unina.picus.utenze.api">RiferimentiCatalogo</a></code></dd>
+<dt>Parameters:</dt>
+<dd><code>codice</code> - codice interno o ISTAT del comune</dd>
+<dt>Returns:</dt>
+<dd>etichetta completa, se il comune esiste</dd>
 </dl>
 </div>
 </section>

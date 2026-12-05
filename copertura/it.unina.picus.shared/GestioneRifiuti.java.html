@@ -31,7 +31,7 @@ import jakarta.servlet.http.HttpServletRequest;
     /** Accesso non consentito dal ruolo o dalla relazione con la risorsa. */
     @ExceptionHandler(AccessoNegatoException.class)
     Object accessoNegato(HttpServletRequest richiesta) {
-<span class="fc bfc" id="L34" title="All 2 branches covered.">        if (RichiestaApi.e(richiesta)) {</span>
+<span class="fc bfc" id="L34" title="All 2 branches covered.">        if (RichiestaApi.chiedeJson(richiesta)) {</span>
 <span class="fc" id="L35">            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();</span>
         }
 <span class="fc" id="L37">        return new ModelAndView(&quot;error&quot;, Map.of(</span>

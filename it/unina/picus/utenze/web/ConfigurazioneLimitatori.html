@@ -93,7 +93,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#limitatoreFotoProfilo(java.time.Clock,int)" tabindex="0">limitatoreFotoProfilo(Clock, int)</a></li>
 <li><a href="#limitatoreSedeProfilo(java.time.Clock,int)" tabindex="0">limitatoreSedeProfilo(Clock, int)</a></li>
 <li><a href="#limitatoreIngressiPerIp(java.time.Clock,int)" tabindex="0">limitatoreIngressiPerIp(Clock, int)</a></li>
-<li><a href="#limitatoreIngressiFilter(it.unina.picus.utenze.web.LimitatoreRichieste)" tabindex="0">limitatoreIngressiFilter(LimitatoreRichieste)</a></li>
+<li><a href="#limitatoreIngressiFilter(it.unina.picus.utenze.web.LimitatoreRichieste,tools.jackson.databind.json.JsonMapper)" tabindex="0">limitatoreIngressiFilter(LimitatoreRichieste, JsonMapper)</a></li>
 </ol>
 </li>
 </ol>
@@ -206,7 +206,8 @@ loadScripts(document, 'script');</script>
 caricamento decodifica e ricodifica un'immagine.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.boot.web.servlet.FilterRegistrationBean<wbr>&lt;<a href="LimitatoreIngressiFilter.html" title="class in it.unina.picus.utenze.web">LimitatoreIngressiFilter</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#limitatoreIngressiFilter(it.unina.picus.utenze.web.LimitatoreRichieste)" class="member-name-link">limitatoreIngressiFilter</a><wbr>(<a href="LimitatoreRichieste.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste</a>&nbsp;limitatore)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#limitatoreIngressiFilter(it.unina.picus.utenze.web.LimitatoreRichieste,tools.jackson.databind.json.JsonMapper)" class="member-name-link">limitatoreIngressiFilter</a><wbr>(<a href="LimitatoreRichieste.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste</a>&nbsp;limitatore,
+ tools.jackson.databind.json.JsonMapper&nbsp;json)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Il limite per IP agisce prima della catena di sicurezza, quindi prima di ogni verifica della password.</div>
 </div>
@@ -576,12 +577,13 @@ di un ente).</div>
 </section>
 </li>
 <li>
-<section class="detail" id="limitatoreIngressiFilter(it.unina.picus.utenze.web.LimitatoreRichieste)">
+<section class="detail" id="limitatoreIngressiFilter(it.unina.picus.utenze.web.LimitatoreRichieste,tools.jackson.databind.json.JsonMapper)">
 <h3>limitatoreIngressiFilter</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Bean
 </span><span class="return-type">org.springframework.boot.web.servlet.FilterRegistrationBean&lt;<a href="LimitatoreIngressiFilter.html" title="class in it.unina.picus.utenze.web">LimitatoreIngressiFilter</a>&gt;</span>&nbsp;<span class="element-name">limitatoreIngressiFilter</span><wbr><span class="parameters">(@Qualifier("limitatoreIngressiPerIp")
- <a href="LimitatoreRichieste.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste</a>&nbsp;limitatore)</span></div>
+ <a href="LimitatoreRichieste.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste</a>&nbsp;limitatore,
+ tools.jackson.databind.json.JsonMapper&nbsp;json)</span></div>
 <div class="block">Il limite per IP agisce prima della catena di sicurezza, quindi prima di ogni verifica della password.</div>
 </div>
 </section>

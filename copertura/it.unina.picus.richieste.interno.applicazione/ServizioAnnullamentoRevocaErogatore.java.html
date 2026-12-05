@@ -5,10 +5,12 @@ import it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi;
 import it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi.RichiestaAnnullata;
 import it.unina.picus.richieste.api.AnnullamentoRevocaErogatoreApi;
 import it.unina.picus.richieste.api.ConflittoRichiestaException;
+import it.unina.picus.richieste.interno.dominio.OrigineTransizione;
 import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta.Soggetti;
 import it.unina.picus.richieste.interno.dominio.RichiestaRepository;
+import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi;
-import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
+import java.time.Clock;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
@@ -29,6 +31,7 @@ public class ServizioAnnullamentoRevocaErogatore implements AnnullamentoRevocaEr
     private final UtenzeApi utenze;
     private final AvvisiAnnullamentoApi avvisi;
     private final ConsultazioneCatalogoApi catalogo;
+    private final Clock clock;
 
     /**
      * Collega il comando alle porte di persistenza, notifica e risoluzione degli account del Banco.
@@ -37,63 +40,68 @@ public class ServizioAnnullamentoRevocaErogatore implements AnnullamentoRevocaEr
      * @param utenze lettura degli account attivi del Banco
      * @param avvisi scrittura degli avvisi operativi
      * @param catalogo lettura dei nomi delle misure riportati negli avvisi
+     * @param clock orologio dello storico dei cambi di stato
      */
     public ServizioAnnullamentoRevocaErogatore(
         RichiestaRepository richieste,
         UtenzeApi utenze,
         AvvisiAnnullamentoApi avvisi,
-<span class="fc" id="L45">        ConsultazioneCatalogoApi catalogo) {</span>
-<span class="fc" id="L46">        this.richieste = richieste;</span>
-<span class="fc" id="L47">        this.utenze = utenze;</span>
-<span class="fc" id="L48">        this.avvisi = avvisi;</span>
-<span class="fc" id="L49">        this.catalogo = catalogo;</span>
-<span class="fc" id="L50">    }</span>
+        ConsultazioneCatalogoApi catalogo,
+<span class="fc" id="L50">        Clock clock) {</span>
+<span class="fc" id="L51">        this.richieste = richieste;</span>
+<span class="fc" id="L52">        this.utenze = utenze;</span>
+<span class="fc" id="L53">        this.avvisi = avvisi;</span>
+<span class="fc" id="L54">        this.catalogo = catalogo;</span>
+<span class="fc" id="L55">        this.clock = clock;</span>
+<span class="fc" id="L56">    }</span>
 
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public int annullaRichiestePerRevocaErogatore(UUID erogatoreId) {
-<span class="pc bpc" id="L55" title="1 of 2 branches missed.">        if (erogatoreId == null) {</span>
-<span class="nc" id="L56">            return 0;</span>
+<span class="pc bpc" id="L61" title="1 of 2 branches missed.">        if (erogatoreId == null) {</span>
+<span class="nc" id="L62">            return 0;</span>
         }
-<span class="fc" id="L58">        var daAnnullare = richieste.cercaPerAggiornamentoDaErogatore(erogatoreId);</span>
-<span class="fc bfc" id="L59" title="All 2 branches covered.">        if (daAnnullare.isEmpty()) {</span>
-<span class="fc" id="L60">            return 0;</span>
+<span class="fc" id="L64">        var daAnnullare = richieste.cercaPerAggiornamentoDaErogatore(erogatoreId);</span>
+<span class="fc bfc" id="L65" title="All 2 branches covered.">        if (daAnnullare.isEmpty()) {</span>
+<span class="fc" id="L66">            return 0;</span>
         }
-<span class="fc" id="L62">        Set&lt;UUID&gt; destinatariBanco = caricaDestinatariBanco();</span>
-<span class="fc" id="L63">        var misure = catalogo.cercaMisure(daAnnullare.stream().map(richiesta -&gt; richiesta.misuraId()).toList());</span>
-<span class="fc" id="L64">        int annullate = 0;</span>
-<span class="fc bfc" id="L65" title="All 2 branches covered.">        for (var richiesta : daAnnullare) {</span>
-<span class="fc" id="L66">            var annullata = richiesta.annulla(MOTIVO_REVOCA_EROGATORE);</span>
-<span class="pc bpc" id="L67" title="1 of 2 branches missed.">            if (annullata.stato() != richiesta.stato()) {</span>
-<span class="pc bpc" id="L68" title="1 of 2 branches missed.">                if (!richieste.aggiorna(richiesta.stato(), annullata)) {</span>
-<span class="nc" id="L69">                    throw new ConflittoRichiestaException(&quot;La pratica è cambiata nel frattempo&quot;);</span>
+<span class="fc" id="L68">        Set&lt;UUID&gt; destinatariBanco = caricaDestinatariBanco();</span>
+<span class="fc" id="L69">        var misure = catalogo.cercaMisure(daAnnullare.stream().map(richiesta -&gt; richiesta.misuraId()).toList());</span>
+        // L'annullamento segue la revoca senza un comando: lo storico non ne indica l'autore.
+<span class="fc" id="L71">        var origine = OrigineTransizione.automatica(clock.instant());</span>
+<span class="fc" id="L72">        int annullate = 0;</span>
+<span class="fc bfc" id="L73" title="All 2 branches covered.">        for (var richiesta : daAnnullare) {</span>
+<span class="fc" id="L74">            var annullata = richiesta.annulla(MOTIVO_REVOCA_EROGATORE);</span>
+<span class="pc bpc" id="L75" title="1 of 2 branches missed.">            if (annullata.stato() != richiesta.stato()) {</span>
+<span class="pc bpc" id="L76" title="1 of 2 branches missed.">                if (!richieste.aggiorna(richiesta.stato(), annullata, origine)) {</span>
+<span class="nc" id="L77">                    throw new ConflittoRichiestaException(&quot;La pratica è cambiata nel frattempo&quot;);</span>
                 }
-<span class="fc" id="L71">                var soggetti = richiesta.soggetti();</span>
-<span class="fc" id="L72">                var misura = misure.get(richiesta.misuraId());</span>
-<span class="fc" id="L73">                var riferimento = new RichiestaAnnullata(richiesta.id(),</span>
-<span class="pc bpc" id="L74" title="1 of 2 branches missed.">                        misura == null ? null : misura.dati().nome(), richiesta.comuneCodice());</span>
-<span class="fc" id="L75">                avvisi.avvisaAnnullamento(riferimento, destinatariPerPratica(destinatariBanco, soggetti));</span>
-<span class="fc" id="L76">                annullate++;</span>
+<span class="fc" id="L79">                var soggetti = richiesta.soggetti();</span>
+<span class="fc" id="L80">                var misura = misure.get(richiesta.misuraId());</span>
+<span class="fc" id="L81">                var riferimento = new RichiestaAnnullata(richiesta.id(),</span>
+<span class="pc bpc" id="L82" title="1 of 2 branches missed.">                        misura == null ? null : misura.dati().nome(), richiesta.comuneCodice());</span>
+<span class="fc" id="L83">                avvisi.avvisaAnnullamento(riferimento, destinatariPerPratica(destinatariBanco, soggetti));</span>
+<span class="fc" id="L84">                annullate++;</span>
             }
-<span class="fc" id="L78">        }</span>
-<span class="fc" id="L79">        return annullate;</span>
+<span class="fc" id="L86">        }</span>
+<span class="fc" id="L87">        return annullate;</span>
     }
 
     /** {@return identificativi degli account attivi del Banco caricati una sola volta per revoca} */
     private Set&lt;UUID&gt; caricaDestinatariBanco() {
-<span class="fc" id="L84">        Set&lt;UUID&gt; bancoIds = new HashSet&lt;&gt;();</span>
-<span class="fc" id="L85">        utenze.elencoAccountAttivi(RuoloUtente.BANCO).forEach(banco -&gt; bancoIds.add(banco.id()));</span>
-<span class="fc" id="L86">        return Set.copyOf(bancoIds);</span>
+<span class="fc" id="L92">        Set&lt;UUID&gt; bancoIds = new HashSet&lt;&gt;();</span>
+<span class="fc" id="L93">        utenze.elencoAccountAttivi(RuoloUtente.BANCO).forEach(banco -&gt; bancoIds.add(banco.id()));</span>
+<span class="fc" id="L94">        return Set.copyOf(bancoIds);</span>
     }
 
     /** {@return account del Banco precaricati, OPT titolare ed eventuale erogatore assegnato} */
     private static Set&lt;UUID&gt; destinatariPerPratica(Set&lt;UUID&gt; destinatariBanco, Soggetti soggetti) {
-<span class="fc" id="L91">        Set&lt;UUID&gt; destinatari = new HashSet&lt;&gt;(destinatariBanco);</span>
-<span class="fc" id="L92">        destinatari.add(soggetti.titolareId());</span>
-<span class="pc bpc" id="L93" title="1 of 2 branches missed.">        if (soggetti.erogatoreId() != null) {</span>
-<span class="fc" id="L94">            destinatari.add(soggetti.erogatoreId());</span>
+<span class="fc" id="L99">        Set&lt;UUID&gt; destinatari = new HashSet&lt;&gt;(destinatariBanco);</span>
+<span class="fc" id="L100">        destinatari.add(soggetti.titolareId());</span>
+<span class="pc bpc" id="L101" title="1 of 2 branches missed.">        if (soggetti.erogatoreId() != null) {</span>
+<span class="fc" id="L102">            destinatari.add(soggetti.erogatoreId());</span>
         }
-<span class="fc" id="L96">        return destinatari;</span>
+<span class="fc" id="L104">        return destinatari;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

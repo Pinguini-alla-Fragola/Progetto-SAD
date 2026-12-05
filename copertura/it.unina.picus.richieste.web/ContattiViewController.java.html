@@ -17,8 +17,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.http.HttpStatus;
 
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
-import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
 import it.unina.picus.utenze.api.UtenzeApi;
 import it.unina.picus.richieste.api.InvioRichiesteApi;
@@ -93,82 +93,87 @@ class ContattiViewController {
 <span class="fc" id="L93">        modello.addAttribute(&quot;comuneIstat&quot;, comuneCatalogo</span>
 <span class="pc bpc" id="L94" title="1 of 2 branches missed.">                .map(c -&gt; c.codiceIstat() != null ? c.codiceIstat() : &quot;&quot;).orElse(&quot;&quot;));</span>
 <span class="fc" id="L95">        modello.addAttribute(&quot;dataInvio&quot;, DATA.format(dettaglio.richiesta().inviataIl()));</span>
-<span class="fc bfc" id="L96" title="All 2 branches covered.">        modello.addAttribute(&quot;banco&quot;, identita.ruolo() == RuoloUtente.BANCO);</span>
+<span class="fc bfc" id="L96" title="All 2 branches covered.">        if (dettaglio.esitoIl() != null) {</span>
+            // Confermata, rifiutata o annullata: l'istante viene dallo storico dei cambi di stato.
+<span class="fc" id="L98">            modello.addAttribute(&quot;etichettaEsito&quot;, ETICHETTE_STATO.get(dettaglio.richiesta().stato()));</span>
+<span class="fc" id="L99">            modello.addAttribute(&quot;dataEsito&quot;, DATA.format(dettaglio.esitoIl()));</span>
+        }
+<span class="fc bfc" id="L101" title="All 2 branches covered.">        modello.addAttribute(&quot;banco&quot;, identita.ruolo() == RuoloUtente.BANCO);</span>
         // La OPT che ha inviato la richiesta ne segue l'andamento in una vista a colonna unica.
-<span class="fc bfc" id="L98" title="All 2 branches covered.">        modello.addAttribute(&quot;vistaTitolare&quot;, identita.ruolo() == RuoloUtente.OPT</span>
-<span class="fc bfc" id="L99" title="All 2 branches covered.">                &amp;&amp; identita.accountId().equals(dettaglio.titolareId()));</span>
-<span class="fc bfc" id="L100" title="All 2 branches covered.">        if (dettaglio.titolareId() != null) {</span>
-<span class="fc" id="L101">            modello.addAttribute(&quot;nomeOptRichiedente&quot;, utenze.cercaAccount(dettaglio.titolareId())</span>
-<span class="fc" id="L102">                    .map(UtenzeApi.AccountSintetico::nomeVisualizzato).orElse(&quot;OPT non disponibile&quot;));</span>
+<span class="fc bfc" id="L103" title="All 2 branches covered.">        modello.addAttribute(&quot;vistaTitolare&quot;, identita.ruolo() == RuoloUtente.OPT</span>
+<span class="fc bfc" id="L104" title="All 2 branches covered.">                &amp;&amp; identita.accountId().equals(dettaglio.titolareId()));</span>
+<span class="fc bfc" id="L105" title="All 2 branches covered.">        if (dettaglio.titolareId() != null) {</span>
+<span class="fc" id="L106">            modello.addAttribute(&quot;nomeOptRichiedente&quot;, utenze.cercaAccount(dettaglio.titolareId())</span>
+<span class="fc" id="L107">                    .map(UtenzeApi.AccountSintetico::nomeVisualizzato).orElse(&quot;OPT non disponibile&quot;));</span>
         }
-<span class="fc bfc" id="L104" title="All 2 branches covered.">        if (dettaglio.erogatoreAssegnatoId() != null) {</span>
-<span class="fc" id="L105">            var erogatore = utenze.cercaAccount(dettaglio.erogatoreAssegnatoId());</span>
-<span class="fc" id="L106">            modello.addAttribute(&quot;nomeErogatore&quot;,</span>
-<span class="fc" id="L107">                    erogatore.map(UtenzeApi.AccountSintetico::nomeVisualizzato).orElse(&quot;Erogatore assegnato&quot;));</span>
-<span class="fc bfc" id="L108" title="All 2 branches covered.">            modello.addAttribute(&quot;erogatoreOpt&quot;, erogatore.filter(account -&gt; account.ruolo() == RuoloUtente.OPT).isPresent());</span>
-<span class="fc" id="L109">        } else {</span>
-<span class="fc" id="L110">            modello.addAttribute(&quot;erogatoreOpt&quot;, false);</span>
+<span class="fc bfc" id="L109" title="All 2 branches covered.">        if (dettaglio.erogatoreAssegnatoId() != null) {</span>
+<span class="fc" id="L110">            var erogatore = utenze.cercaAccount(dettaglio.erogatoreAssegnatoId());</span>
+<span class="fc" id="L111">            modello.addAttribute(&quot;nomeErogatore&quot;,</span>
+<span class="fc" id="L112">                    erogatore.map(UtenzeApi.AccountSintetico::nomeVisualizzato).orElse(&quot;Erogatore assegnato&quot;));</span>
+<span class="fc bfc" id="L113" title="All 2 branches covered.">            modello.addAttribute(&quot;erogatoreOpt&quot;, erogatore.filter(account -&gt; account.ruolo() == RuoloUtente.OPT).isPresent());</span>
+<span class="fc" id="L114">        } else {</span>
+<span class="fc" id="L115">            modello.addAttribute(&quot;erogatoreOpt&quot;, false);</span>
         }
-<span class="fc bfc" id="L112" title="All 2 branches covered.">        if (dettaglio.accordo() instanceof AccordoInPresenza accordo) {</span>
-<span class="fc" id="L113">            modello.addAttribute(&quot;accordoPresenza&quot;, accordo);</span>
-<span class="fc" id="L114">            modello.addAttribute(&quot;dataAccordo&quot;, DATA.format(accordo.dataOra()));</span>
-<span class="fc bfc" id="L115" title="All 2 branches covered.">        } else if (dettaglio.accordo() instanceof AccordoADistanza accordo) {</span>
-<span class="fc" id="L116">            modello.addAttribute(&quot;accordoRemoto&quot;, accordo);</span>
-<span class="fc" id="L117">            modello.addAttribute(&quot;dataAccordo&quot;, DATA.format(accordo.dataOra()));</span>
+<span class="fc bfc" id="L117" title="All 2 branches covered.">        if (dettaglio.accordo() instanceof AccordoInPresenza accordo) {</span>
+<span class="fc" id="L118">            modello.addAttribute(&quot;accordoPresenza&quot;, accordo);</span>
+<span class="fc" id="L119">            modello.addAttribute(&quot;dataAccordo&quot;, DATA.format(accordo.dataOra()));</span>
+<span class="fc bfc" id="L120" title="All 2 branches covered.">        } else if (dettaglio.accordo() instanceof AccordoADistanza accordo) {</span>
+<span class="fc" id="L121">            modello.addAttribute(&quot;accordoRemoto&quot;, accordo);</span>
+<span class="fc" id="L122">            modello.addAttribute(&quot;dataAccordo&quot;, DATA.format(accordo.dataOra()));</span>
         }
-<span class="fc" id="L119">        var consentite = azioni.per(identita, richiestaId);</span>
+<span class="fc" id="L124">        var consentite = azioni.per(identita, richiestaId);</span>
         // La vista propone solo i comandi che il server accetterebbe ora da questo account.
-<span class="fc" id="L121">        modello.addAttribute(&quot;azioni&quot;, consentite.stream().map(Enum::name).toList());</span>
-<span class="fc" id="L122">        annullamento.tappaRaggiunta(dettaglio.richiesta().stato())</span>
-<span class="fc" id="L123">                .ifPresent(tappa -&gt; modello.addAttribute(&quot;tappa&quot;, tappa));</span>
+<span class="fc" id="L126">        modello.addAttribute(&quot;azioni&quot;, consentite.stream().map(Enum::name).toList());</span>
+<span class="fc" id="L127">        annullamento.tappaRaggiunta(dettaglio.richiesta().stato())</span>
+<span class="fc" id="L128">                .ifPresent(tappa -&gt; modello.addAttribute(&quot;tappa&quot;, tappa));</span>
         // Stato precedente e motivo esistono solo per le pratiche annullate.
-<span class="fc" id="L125">        var prima = dettaglio.statoPrimaAnnullamento();</span>
-<span class="fc" id="L126">        annullamento.tappaRaggiunta(prima).ifPresent(tappa -&gt; modello.addAttribute(&quot;tappaAnnullamento&quot;, tappa));</span>
-<span class="fc bfc" id="L127" title="All 2 branches covered.">        if (prima != null) {</span>
-<span class="fc" id="L128">            modello.addAttribute(&quot;statoPrimaAnnullamento&quot;, ETICHETTE_STATO.get(prima));</span>
+<span class="fc" id="L130">        var prima = dettaglio.statoPrimaAnnullamento();</span>
+<span class="fc" id="L131">        annullamento.tappaRaggiunta(prima).ifPresent(tappa -&gt; modello.addAttribute(&quot;tappaAnnullamento&quot;, tappa));</span>
+<span class="fc bfc" id="L132" title="All 2 branches covered.">        if (prima != null) {</span>
+<span class="fc" id="L133">            modello.addAttribute(&quot;statoPrimaAnnullamento&quot;, ETICHETTE_STATO.get(prima));</span>
         }
-<span class="fc" id="L130">        modello.addAttribute(&quot;motivoAnnullamento&quot;, dettaglio.motivoAnnullamento());</span>
-<span class="fc" id="L131">        modello.addAttribute(&quot;annullamentoDisponibile&quot;, consentite.contains(AzioneRichiesta.ANNULLA));</span>
-<span class="fc" id="L132">        modello.addAttribute(&quot;motivoAnnullamentoObbligatorio&quot;,</span>
-<span class="fc" id="L133">                annullamento.motivoObbligatorio(dettaglio.richiesta().stato()));</span>
-<span class="fc" id="L134">        return &quot;richieste/dettaglio&quot;;</span>
+<span class="fc" id="L135">        modello.addAttribute(&quot;motivoAnnullamento&quot;, dettaglio.motivoAnnullamento());</span>
+<span class="fc" id="L136">        modello.addAttribute(&quot;annullamentoDisponibile&quot;, consentite.contains(AzioneRichiesta.ANNULLA));</span>
+<span class="fc" id="L137">        modello.addAttribute(&quot;motivoAnnullamentoObbligatorio&quot;,</span>
+<span class="fc" id="L138">                annullamento.motivoObbligatorio(dettaglio.richiesta().stato()));</span>
+<span class="fc" id="L139">        return &quot;richieste/dettaglio&quot;;</span>
     }
 
     @GetMapping(&quot;/richieste/contatti/{contattoId}&quot;)
     String risposta(@PathVariable UUID contattoId, IdentitaAutenticata identita, Model modello) {
-<span class="pc bpc" id="L139" title="1 of 2 branches missed.">        if (identita.ruolo() == RuoloUtente.BANCO) {</span>
-<span class="nc" id="L140">            throw new AccessDeniedException(&quot;Consultazione riservata all'erogatore&quot;);</span>
+<span class="pc bpc" id="L144" title="1 of 2 branches missed.">        if (identita.ruolo() == RuoloUtente.BANCO) {</span>
+<span class="nc" id="L145">            throw new AccessDeniedException(&quot;Consultazione riservata all'erogatore&quot;);</span>
         }
-<span class="fc" id="L142">        impostaRitorno(identita.ruolo(), &quot;assegnazioni&quot;, modello);</span>
-<span class="fc" id="L143">        modello.addAttribute(&quot;contattoId&quot;, contattoId);</span>
-<span class="fc" id="L144">        return &quot;richieste/rispondi&quot;;</span>
+<span class="fc" id="L147">        impostaRitorno(identita.ruolo(), &quot;assegnazioni&quot;, modello);</span>
+<span class="fc" id="L148">        modello.addAttribute(&quot;contattoId&quot;, contattoId);</span>
+<span class="fc" id="L149">        return &quot;richieste/rispondi&quot;;</span>
     }
 
     @GetMapping(&quot;/banco/richieste/{richiestaId}/contatti&quot;)
     String storico(@PathVariable UUID richiestaId, Model modello) {
-<span class="fc" id="L149">        modello.addAttribute(&quot;richiestaId&quot;, richiestaId);</span>
-<span class="fc" id="L150">        return &quot;richieste/contatti&quot;;</span>
+<span class="fc" id="L154">        modello.addAttribute(&quot;richiestaId&quot;, richiestaId);</span>
+<span class="fc" id="L155">        return &quot;richieste/contatti&quot;;</span>
     }
 
     /** Le pagine mostrano un errore HTML; gli endpoint API conservano il proprio contratto JSON. */
     @ExceptionHandler(RisorsaRichiesteNonTrovataException.class)
     @ResponseStatus(HttpStatus.NOT_FOUND)
     String richiestaNonTrovata() {
-<span class="fc" id="L157">        return &quot;error/404&quot;;</span>
+<span class="fc" id="L162">        return &quot;error/404&quot;;</span>
     }
 
     private static void impostaRitorno(RuoloUtente ruolo, String provenienza, Model modello) {
-<span class="pc bpc" id="L161" title="1 of 5 branches missed.">        boolean valida = switch (provenienza) {</span>
-<span class="nc bnc" id="L162" title="All 2 branches missed.">            case &quot;coda&quot; -&gt; ruolo == RuoloUtente.BANCO;</span>
-<span class="pc bpc" id="L163" title="1 of 2 branches missed.">            case &quot;mie&quot; -&gt; ruolo == RuoloUtente.OPT;</span>
-<span class="pc bpc" id="L164" title="1 of 2 branches missed.">            case &quot;assegnazioni&quot; -&gt; ruolo != RuoloUtente.BANCO;</span>
-<span class="fc" id="L165">            case &quot;avvisi&quot; -&gt; true;</span>
-<span class="fc" id="L166">            default -&gt; false;</span>
+<span class="pc bpc" id="L166" title="1 of 5 branches missed.">        boolean valida = switch (provenienza) {</span>
+<span class="nc bnc" id="L167" title="All 2 branches missed.">            case &quot;coda&quot; -&gt; ruolo == RuoloUtente.BANCO;</span>
+<span class="pc bpc" id="L168" title="1 of 2 branches missed.">            case &quot;mie&quot; -&gt; ruolo == RuoloUtente.OPT;</span>
+<span class="pc bpc" id="L169" title="1 of 2 branches missed.">            case &quot;assegnazioni&quot; -&gt; ruolo != RuoloUtente.BANCO;</span>
+<span class="fc" id="L170">            case &quot;avvisi&quot; -&gt; true;</span>
+<span class="fc" id="L171">            default -&gt; false;</span>
         };
-<span class="fc bfc" id="L168" title="All 2 branches covered.">        modello.addAttribute(&quot;ritornoVista&quot;, valida ? provenienza : null);</span>
-<span class="fc bfc" id="L169" title="All 2 branches covered.">        modello.addAttribute(&quot;dashboard&quot;, valida</span>
-<span class="fc" id="L170">                ? &quot;/&quot; + ruolo.name().toLowerCase(Locale.ROOT) + &quot;/dashboard?vista=&quot; + provenienza + &quot;#richieste&quot;</span>
-<span class="fc" id="L171">                : &quot;/dashboard&quot;);</span>
-<span class="fc" id="L172">    }</span>
+<span class="fc bfc" id="L173" title="All 2 branches covered.">        modello.addAttribute(&quot;ritornoVista&quot;, valida ? provenienza : null);</span>
+<span class="fc bfc" id="L174" title="All 2 branches covered.">        modello.addAttribute(&quot;dashboard&quot;, valida</span>
+<span class="fc" id="L175">                ? &quot;/&quot; + ruolo.name().toLowerCase(Locale.ROOT) + &quot;/dashboard?vista=&quot; + provenienza + &quot;#richieste&quot;</span>
+<span class="fc" id="L176">                : &quot;/dashboard&quot;);</span>
+<span class="fc" id="L177">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

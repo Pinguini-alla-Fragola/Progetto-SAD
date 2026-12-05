@@ -11,32 +11,34 @@
      * enormi che appesantirebbero il server.
      */
     public static final int MASSIMO_GRUPPO = 1_000;
+    public static final String MESSAGGIO_GRUPPO_TROPPO_GRANDE =
+            &quot;Il gruppo può avere al massimo &quot; + MASSIMO_GRUPPO + &quot; account&quot;;
+    public static final String MESSAGGIO_GRUPPO_ILLEGGIBILE = &quot;Il gruppo contiene un account non riconosciuto&quot;;
 
     @Override
     public void verifica(BozzaComunicazione bozza, Errori errori) {
-<span class="fc bfc" id="L17" title="All 2 branches covered.">        if (bozza.tipo() == null) {</span>
-<span class="fc" id="L18">            errori.aggiungi(CampoComunicazione.DESTINATARI_TIPO, &quot;Scegli a chi inviare la comunicazione&quot;);</span>
-<span class="fc" id="L19">            return;</span>
+<span class="fc bfc" id="L20" title="All 2 branches covered.">        if (bozza.tipo() == null) {</span>
+<span class="fc" id="L21">            errori.aggiungi(CampoComunicazione.DESTINATARI_TIPO, &quot;Scegli a chi inviare la comunicazione&quot;);</span>
+<span class="fc" id="L22">            return;</span>
         }
-<span class="pc bpc" id="L21" title="2 of 3 branches missed.">        switch (bozza.letturaGruppo()) {</span>
+<span class="pc bpc" id="L24" title="2 of 3 branches missed.">        switch (bozza.letturaGruppo()) {</span>
             case TROPPO_GRANDE -&gt; {
-<span class="nc" id="L23">                errori.aggiungi(CampoComunicazione.GRUPPO,</span>
-                        &quot;Il gruppo può avere al massimo &quot; + MASSIMO_GRUPPO + &quot; account&quot;);
-<span class="nc" id="L25">                return;</span>
+<span class="nc" id="L26">                errori.aggiungi(CampoComunicazione.GRUPPO, MESSAGGIO_GRUPPO_TROPPO_GRANDE);</span>
+<span class="nc" id="L27">                return;</span>
             }
             case ILLEGGIBILE -&gt; {
-<span class="nc" id="L28">                errori.aggiungi(CampoComunicazione.GRUPPO, &quot;Il gruppo contiene un account non riconosciuto&quot;);</span>
-<span class="nc" id="L29">                return;</span>
+<span class="nc" id="L30">                errori.aggiungi(CampoComunicazione.GRUPPO, MESSAGGIO_GRUPPO_ILLEGGIBILE);</span>
+<span class="nc" id="L31">                return;</span>
             }
             case LEGGIBILE -&gt; { }
         }
-<span class="fc" id="L33">        boolean perGruppo = PlateaDestinatari.di(bozza.tipo()).gruppo();</span>
-<span class="fc bfc" id="L34" title="All 4 branches covered.">        if (perGruppo &amp;&amp; bozza.gruppo().isEmpty()) {</span>
-<span class="fc" id="L35">            errori.aggiungi(CampoComunicazione.GRUPPO, &quot;Scegli almeno un account del gruppo&quot;);</span>
+<span class="fc" id="L35">        boolean perGruppo = PlateaDestinatari.di(bozza.tipo()).gruppo();</span>
+<span class="fc bfc" id="L36" title="All 4 branches covered.">        if (perGruppo &amp;&amp; bozza.gruppo().isEmpty()) {</span>
+<span class="fc" id="L37">            errori.aggiungi(CampoComunicazione.GRUPPO, &quot;Scegli almeno un account del gruppo&quot;);</span>
         }
-<span class="pc bpc" id="L37" title="1 of 4 branches missed.">        if (!perGruppo &amp;&amp; !bozza.gruppo().isEmpty()) {</span>
-<span class="nc" id="L38">            errori.aggiungi(CampoComunicazione.GRUPPO, &quot;Per un invio a tutti non serve scegliere un gruppo&quot;);</span>
+<span class="pc bpc" id="L39" title="1 of 4 branches missed.">        if (!perGruppo &amp;&amp; !bozza.gruppo().isEmpty()) {</span>
+<span class="nc" id="L40">            errori.aggiungi(CampoComunicazione.GRUPPO, &quot;Per un invio a tutti non serve scegliere un gruppo&quot;);</span>
         }
-<span class="fc" id="L40">    }</span>
+<span class="fc" id="L42">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

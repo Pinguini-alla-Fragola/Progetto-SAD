@@ -7,55 +7,56 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @Profile(&quot;demo&quot;)
-public class UtenzeDemo implements ApplicationRunner {
+class UtenzeDemo implements ApplicationRunner {
     private final JdbcTemplate jdbc;
     private final String password;
-<span class="fc" id="L19">    private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();</span>
+    private final PasswordEncoder encoder;
 
-<span class="fc" id="L21">    public UtenzeDemo(JdbcTemplate jdbc, @Value(&quot;${PICUS_DEMO_PASSWORD}&quot;) String password) {</span>
+<span class="fc" id="L21">    UtenzeDemo(JdbcTemplate jdbc, PasswordEncoder encoder, @Value(&quot;${PICUS_DEMO_PASSWORD}&quot;) String password) {</span>
 <span class="fc" id="L22">        this.jdbc = jdbc;</span>
-<span class="fc" id="L23">        this.password = password;</span>
-<span class="fc" id="L24">    }</span>
+<span class="fc" id="L23">        this.encoder = encoder;</span>
+<span class="fc" id="L24">        this.password = password;</span>
+<span class="fc" id="L25">    }</span>
 
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
-<span class="fc" id="L29">        creaAccount(&quot;banco@picus.test&quot;, &quot;Banco Demo&quot;, &quot;BANCO&quot;);</span>
-<span class="fc" id="L30">        creaOpt(&quot;opt-a@picus.test&quot;, &quot;OPT A&quot;, &quot;OPT-01&quot;, &quot;napoli&quot;, &quot;00000000001&quot;);</span>
-<span class="fc" id="L31">        creaOpt(&quot;opt-b@picus.test&quot;, &quot;OPT B&quot;, &quot;OPT-02&quot;, &quot;pozzuoli&quot;, &quot;00000000002&quot;);</span>
+<span class="fc" id="L30">        creaAccount(&quot;banco@picus.test&quot;, &quot;Banco Demo&quot;, &quot;BANCO&quot;);</span>
+<span class="fc" id="L31">        creaOpt(&quot;opt-a@picus.test&quot;, &quot;OPT A&quot;, &quot;OPT-01&quot;, &quot;napoli&quot;, &quot;00000000001&quot;);</span>
+<span class="fc" id="L32">        creaOpt(&quot;opt-b@picus.test&quot;, &quot;OPT B&quot;, &quot;OPT-02&quot;, &quot;pozzuoli&quot;, &quot;00000000002&quot;);</span>
 
-<span class="fc" id="L33">        String operatore = &quot;operatore@picus.test&quot;;</span>
-<span class="fc" id="L34">        creaAccount(operatore, &quot;Operatore Demo&quot;, &quot;OPERATORE&quot;);</span>
-<span class="fc" id="L35">        jdbc.update(&quot;&quot;&quot;</span>
+<span class="fc" id="L34">        String operatore = &quot;operatore@picus.test&quot;;</span>
+<span class="fc" id="L35">        creaAccount(operatore, &quot;Operatore Demo&quot;, &quot;OPERATORE&quot;);</span>
+<span class="fc" id="L36">        jdbc.update(&quot;&quot;&quot;</span>
                 insert into utenze_profili_operatore (account_id, tipologia, comune_codice)
                 select id, 'INTERNO_BANCO', 'napoli'
                 from utenze_account where email = ? and ruolo = 'OPERATORE'
                 on conflict (account_id) do nothing
                 &quot;&quot;&quot;, operatore);
-<span class="fc" id="L41">    }</span>
+<span class="fc" id="L42">    }</span>
 
     private void creaOpt(String email, String nome, String codiceStruttura, String comune, String codiceFiscale) {
-<span class="fc" id="L44">        creaAccount(email, nome, &quot;OPT&quot;);</span>
-<span class="fc" id="L45">        jdbc.update(&quot;&quot;&quot;</span>
+<span class="fc" id="L45">        creaAccount(email, nome, &quot;OPT&quot;);</span>
+<span class="fc" id="L46">        jdbc.update(&quot;&quot;&quot;</span>
                 insert into utenze_profili_opt (account_id, codice_struttura, comune_codice, codice_fiscale)
                 select id, ?, ?, ?
                 from utenze_account where email = ? and ruolo = 'OPT'
                 on conflict (account_id) do nothing
                 &quot;&quot;&quot;, codiceStruttura, comune, codiceFiscale, email);
-<span class="fc" id="L51">    }</span>
+<span class="fc" id="L52">    }</span>
 
     private void creaAccount(String email, String nome, String ruolo) {
-<span class="fc" id="L54">        jdbc.update(&quot;&quot;&quot;</span>
+<span class="fc" id="L55">        jdbc.update(&quot;&quot;&quot;</span>
                 insert into utenze_account (id, email, password_hash, nome, ruolo, stato)
                 values (?, ?, ?, ?, ?, 'ATTIVO')
-                on conflict (email) do nothing
-<span class="fc" id="L58">                &quot;&quot;&quot;, UUID.randomUUID(), email, encoder.encode(password), nome, ruolo);</span>
-<span class="fc" id="L59">    }</span>
+                on conflict ((lower(email))) do nothing
+<span class="fc" id="L59">                &quot;&quot;&quot;, UUID.randomUUID(), email, encoder.encode(password), nome, ruolo);</span>
+<span class="fc" id="L60">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

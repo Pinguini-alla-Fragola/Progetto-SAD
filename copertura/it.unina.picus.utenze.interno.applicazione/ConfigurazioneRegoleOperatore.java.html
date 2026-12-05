@@ -4,7 +4,6 @@ import java.util.List;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.Profile;
 
 import it.unina.picus.utenze.api.RiferimentiCatalogo;
 import it.unina.picus.utenze.interno.dominio.RegistroOperatori;
@@ -18,12 +17,11 @@ import it.unina.picus.utenze.interno.dominio.ValidatoreDatiOperatore;
 
 /** L'elenco delle regole applicate alla creazione di un Operatore. Per aggiungerne una, si aggiunge qui. */
 @Configuration
-@Profile(&quot;!skeleton&quot;)
-<span class="fc" id="L22">class ConfigurazioneRegoleOperatore {</span>
+<span class="fc" id="L20">class ConfigurazioneRegoleOperatore {</span>
 
     @Bean
     ValidatoreDatiOperatore validatoreDatiOperatore(RiferimentiCatalogo catalogo, RegistroOperatori registro) {
-<span class="fc" id="L26">        return new ValidatoreDatiOperatore(List.of(</span>
+<span class="fc" id="L24">        return new ValidatoreDatiOperatore(List.of(</span>
                 new RegolaCaratteri(),
                 new RegolaAnagrafica(),
                 new RegolaContatti(),

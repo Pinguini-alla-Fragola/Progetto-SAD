@@ -81,7 +81,7 @@ loadScripts(document, 'script');</script>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
 <div class="block">Regole sul motivo dell'annullamento di una richiesta (#28, criteri 10, 11, 12 e 15).
 
-<p>Chi può annullare lo decide <a href="RegoleAccessoRichiesta.html#richiedi(it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta,it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta.Soggetti)"><code>RegoleAccessoRichiesta.richiedi(RichiesteApi.AzioneRichiesta, UtenzeApi.IdentitaAutenticata, RegoleAccessoRichiesta.Soggetti)</code></a> con
+<p>Chi può annullare lo decide <a href="RegoleAccessoRichiesta.html#richiedi(it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta,it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta.Soggetti)"><code>RegoleAccessoRichiesta.richiedi(RichiesteApi.AzioneRichiesta, IdentitaAutenticata, RegoleAccessoRichiesta.Soggetti)</code></a> con
 <a href="../../api/RichiesteApi.AzioneRichiesta.html#ANNULLA"><code>RichiesteApi.AzioneRichiesta.ANNULLA</code></a>, da chiamare per prima: a un account non
 autorizzato non si rivela nulla sulle regole di stato. Se il motivo è obbligatorio lo decide lo
 stato concreto (<a href="StatoPratica.html#motivoAnnullamentoObbligatorio()"><code>StatoPratica.motivoAnnullamentoObbligatorio()</code></a>); qui restano la definizione di motivo vuoto e la validazione del testo da registrare.</div>

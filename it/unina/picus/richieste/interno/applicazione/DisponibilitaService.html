@@ -61,15 +61,15 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.richieste.interno.dominio.ContattiRepository)" tabindex="0">DisponibilitaService(RichiestaRepository, ContattiRepository)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.richieste.interno.dominio.ContattiRepository,it.unina.picus.comunicazioni.api.AvvisiOperativiApi)" tabindex="0">DisponibilitaService(RichiestaRepository, ContattiRepository, AvvisiOperativiApi)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#consultaContatto(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)" tabindex="0">consultaContatto(UtenzeApi.IdentitaAutenticata, UUID)</a></li>
-<li><a href="#consultaContatti(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.Collection)" tabindex="0">consultaContatti(UtenzeApi.IdentitaAutenticata, Collection)</a></li>
-<li><a href="#rispondiDisponibilita(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID,boolean)" tabindex="0">rispondiDisponibilita(UtenzeApi.IdentitaAutenticata, UUID, boolean)</a></li>
-<li><a href="#elencoContatti(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)" tabindex="0">elencoContatti(UtenzeApi.IdentitaAutenticata, UUID)</a></li>
+<li><a href="#consultaContatto(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" tabindex="0">consultaContatto(IdentitaAutenticata, UUID)</a></li>
+<li><a href="#consultaContatti(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.Collection)" tabindex="0">consultaContatti(IdentitaAutenticata, Collection)</a></li>
+<li><a href="#rispondiDisponibilita(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,boolean)" tabindex="0">rispondiDisponibilita(IdentitaAutenticata, UUID, boolean)</a></li>
+<li><a href="#elencoContatti(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" tabindex="0">elencoContatti(IdentitaAutenticata, UUID)</a></li>
 </ol>
 </li>
 </ol>
@@ -105,8 +105,9 @@ confini delle transazioni dei casi d'uso e usa i repository per accedere ai dati
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.richieste.interno.dominio.ContattiRepository)" class="member-name-link">DisponibilitaService</a><wbr>(<a href="../dominio/RichiestaRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">RichiestaRepository</a>&nbsp;richieste,
- <a href="../dominio/ContattiRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">ContattiRepository</a>&nbsp;contatti)</code></div>
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.richieste.interno.dominio.ContattiRepository,it.unina.picus.comunicazioni.api.AvvisiOperativiApi)" class="member-name-link">DisponibilitaService</a><wbr>(<a href="../dominio/RichiestaRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">RichiestaRepository</a>&nbsp;richieste,
+ <a href="../dominio/ContattiRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">ContattiRepository</a>&nbsp;contatti,
+ <a href="../../../comunicazioni/api/AvvisiOperativiApi.html" title="interface in it.unina.picus.comunicazioni.api">AvvisiOperativiApi</a>&nbsp;avvisi)</code></div>
 <div class="col-last even-row-color">
 <div class="block">Costruisce il servizio con i repository usati dai casi d'uso di disponibilità.</div>
 </div>
@@ -125,27 +126,27 @@ confini delle transazioni dei casi d'uso e usa i repository per accedere ai dati
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../../api/RichiesteApi.DettaglioContatto.html" title="class in it.unina.picus.richieste.api">RichiesteApi.DettaglioContatto</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#consultaContatti(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.Collection)" class="member-name-link">consultaContatti</a><wbr>(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#consultaContatti(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.Collection)" class="member-name-link">consultaContatti</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Collection.html" title="class or interface in java.util" class="external-link">Collection</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;contattoIds)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Consulta più contatti in una sola lettura, con le stesse regole di
-<a href="#consultaContatto(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)"><code>consultaContatto(IdentitaAutenticata, UUID)</code></a>: i contatti indirizzati ad altri account o
+<a href="#consultaContatto(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)"><code>consultaContatto(IdentitaAutenticata, UUID)</code></a>: i contatti indirizzati ad altri account o
 inesistenti sono omessi.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../api/RichiesteApi.DettaglioContatto.html" title="class in it.unina.picus.richieste.api">RichiesteApi.DettaglioContatto</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#consultaContatto(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)" class="member-name-link">consultaContatto</a><wbr>(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#consultaContatto(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" class="member-name-link">consultaContatto</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;contattoId)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Fornisce all'erogatore destinatario solo le informazioni necessarie per valutare il contatto.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../../api/RichiesteApi.ContattoDisponibilita.html" title="class in it.unina.picus.richieste.api">RichiesteApi.ContattoDisponibilita</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elencoContatti(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)" class="member-name-link">elencoContatti</a><wbr>(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elencoContatti(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" class="member-name-link">elencoContatti</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Elenca per il Banco i contatti della richiesta e i rispettivi esiti.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../api/RichiesteApi.ContattoDisponibilita.html" title="class in it.unina.picus.richieste.api">RichiesteApi.ContattoDisponibilita</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#rispondiDisponibilita(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID,boolean)" class="member-name-link">rispondiDisponibilita</a><wbr>(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#rispondiDisponibilita(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,boolean)" class="member-name-link">rispondiDisponibilita</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;contattoId,
  boolean&nbsp;disponibile)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
@@ -169,16 +170,18 @@ inesistenti sono omessi.</div>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.richieste.interno.dominio.ContattiRepository)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.richieste.interno.dominio.ContattiRepository,it.unina.picus.comunicazioni.api.AvvisiOperativiApi)">
 <h3>DisponibilitaService</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">DisponibilitaService</span><wbr><span class="parameters">(<a href="../dominio/RichiestaRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">RichiestaRepository</a>&nbsp;richieste,
- <a href="../dominio/ContattiRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">ContattiRepository</a>&nbsp;contatti)</span></div>
+ <a href="../dominio/ContattiRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">ContattiRepository</a>&nbsp;contatti,
+ <a href="../../../comunicazioni/api/AvvisiOperativiApi.html" title="interface in it.unina.picus.comunicazioni.api">AvvisiOperativiApi</a>&nbsp;avvisi)</span></div>
 <div class="block">Costruisce il servizio con i repository usati dai casi d'uso di disponibilità.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>richieste</code> - repository delle richieste di misura</dd>
 <dd><code>contatti</code> - repository dei contatti di disponibilità</dd>
+<dd><code>avvisi</code> - avviso della risposta arrivata dopo il ritiro</dd>
 </dl>
 </div>
 </section>
@@ -192,10 +195,10 @@ inesistenti sono omessi.</div>
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="consultaContatto(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)">
+<section class="detail" id="consultaContatto(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)">
 <h3>consultaContatto</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../../api/RichiesteApi.DettaglioContatto.html" title="class in it.unina.picus.richieste.api">RichiesteApi.DettaglioContatto</a></span>&nbsp;<span class="element-name">consultaContatto</span><wbr><span class="parameters">(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../../api/RichiesteApi.DettaglioContatto.html" title="class in it.unina.picus.richieste.api">RichiesteApi.DettaglioContatto</a></span>&nbsp;<span class="element-name">consultaContatto</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;contattoId)</span></div>
 <div class="block">Fornisce all'erogatore destinatario solo le informazioni necessarie per valutare il contatto.</div>
 <dl class="notes">
@@ -212,13 +215,13 @@ inesistenti sono omessi.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="consultaContatti(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.Collection)">
+<section class="detail" id="consultaContatti(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.Collection)">
 <h3>consultaContatti</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../../api/RichiesteApi.DettaglioContatto.html" title="class in it.unina.picus.richieste.api">RichiesteApi.DettaglioContatto</a>&gt;</span>&nbsp;<span class="element-name">consultaContatti</span><wbr><span class="parameters">(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../../api/RichiesteApi.DettaglioContatto.html" title="class in it.unina.picus.richieste.api">RichiesteApi.DettaglioContatto</a>&gt;</span>&nbsp;<span class="element-name">consultaContatti</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Collection.html" title="class or interface in java.util" class="external-link">Collection</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;contattoIds)</span></div>
 <div class="block">Consulta più contatti in una sola lettura, con le stesse regole di
-<a href="#consultaContatto(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)"><code>consultaContatto(IdentitaAutenticata, UUID)</code></a>: i contatti indirizzati ad altri account o
+<a href="#consultaContatto(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)"><code>consultaContatto(IdentitaAutenticata, UUID)</code></a>: i contatti indirizzati ad altri account o
 inesistenti sono omessi.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
@@ -231,18 +234,22 @@ inesistenti sono omessi.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="rispondiDisponibilita(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID,boolean)">
+<section class="detail" id="rispondiDisponibilita(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,boolean)">
 <h3>rispondiDisponibilita</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@Transactional
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../../api/RichiesteApi.ContattoDisponibilita.html" title="class in it.unina.picus.richieste.api">RichiesteApi.ContattoDisponibilita</a></span>&nbsp;<span class="element-name">rispondiDisponibilita</span><wbr><span class="parameters">(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+<div class="member-signature"><span class="annotations">@Transactional(noRollbackFor=<a href="RispostaDopoIlRitiroException.html" title="class in it.unina.picus.richieste.interno.applicazione">RispostaDopoIlRitiroException</a>.class)
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../../api/RichiesteApi.ContattoDisponibilita.html" title="class in it.unina.picus.richieste.api">RichiesteApi.ContattoDisponibilita</a></span>&nbsp;<span class="element-name">rispondiDisponibilita</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;contattoId,
  boolean&nbsp;disponibile)</span></div>
 <div class="block">Registra la risposta del destinatario mantenendo la richiesta in presa in carico.
 
 <p>Dopo aver verificato il destinatario, acquisisce un lock pessimistico sulla richiesta.
 Legge l'esito del contatto sotto lock, così soltanto un invio concorrente può registrare
-la risposta.</div>
+la risposta.
+
+<p>Una risposta a un contatto ritirato è respinta in ogni stato della pratica, ma lascia al
+destinatario un avviso di risposta tardiva (#66): il conflitto non annulla la transazione,
+che non ha registrato altro.</p></div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>attore</code> - identità verificata della OPT o dell'operatore destinatario</dd>
@@ -253,17 +260,17 @@ la risposta.</div>
 <dt>Throws:</dt>
 <dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/SecurityException.html" title="class or interface in java.lang" class="external-link">SecurityException</a></code> - se l'attore non è un erogatore o non è il destinatario</dd>
 <dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/NoSuchElementException.html" title="class or interface in java.util" class="external-link">NoSuchElementException</a></code> - se il contatto o la richiesta non esistono</dd>
-<dd><code><a href="../../api/ConflittoRichiestaException.html" title="class in it.unina.picus.richieste.api">ConflittoRichiestaException</a></code> - se il contatto non è in attesa o la richiesta
-        non è in presa in carico</dd>
+<dd><code><a href="../../api/ConflittoRichiestaException.html" title="class in it.unina.picus.richieste.api">ConflittoRichiestaException</a></code> - se il contatto non è in attesa, anche perché il Banco
+        l'ha ritirato, o la richiesta non è in presa in carico</dd>
 </dl>
 </div>
 </section>
 </li>
 <li>
-<section class="detail" id="elencoContatti(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)">
+<section class="detail" id="elencoContatti(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)">
 <h3>elencoContatti</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../../api/RichiesteApi.ContattoDisponibilita.html" title="class in it.unina.picus.richieste.api">RichiesteApi.ContattoDisponibilita</a>&gt;</span>&nbsp;<span class="element-name">elencoContatti</span><wbr><span class="parameters">(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../../api/RichiesteApi.ContattoDisponibilita.html" title="class in it.unina.picus.richieste.api">RichiesteApi.ContattoDisponibilita</a>&gt;</span>&nbsp;<span class="element-name">elencoContatti</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId)</span></div>
 <div class="block">Elenca per il Banco i contatti della richiesta e i rispettivi esiti.</div>
 <dl class="notes">

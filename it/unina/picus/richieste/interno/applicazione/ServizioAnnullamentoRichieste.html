@@ -67,15 +67,15 @@ loadScripts(document, 'script');</script>
 </li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.utenze.api.UtenzeApi,it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi)" tabindex="0">ServizioAnnullamentoRichieste(RichiestaRepository, ConsultazioneCatalogoApi, UtenzeApi, AvvisiAnnullamentoApi)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.utenze.api.UtenzeApi,it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi,it.unina.picus.richieste.interno.applicazione.ServizioRitiroContatti,java.time.Clock)" tabindex="0">ServizioAnnullamentoRichieste(RichiestaRepository, ConsultazioneCatalogoApi, UtenzeApi, AvvisiAnnullamentoApi, ServizioRitiroContatti, Clock)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#verificaAccesso(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)" tabindex="0">verificaAccesso(UtenzeApi.IdentitaAutenticata, UUID)</a></li>
+<li><a href="#verificaAccesso(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" tabindex="0">verificaAccesso(IdentitaAutenticata, UUID)</a></li>
 <li><a href="#motivoObbligatorio(it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta)" tabindex="0">motivoObbligatorio(RichiesteApi.StatoRichiesta)</a></li>
 <li><a href="#tappaRaggiunta(it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta)" tabindex="0">tappaRaggiunta(RichiesteApi.StatoRichiesta)</a></li>
-<li><a href="#annullaRichiesta(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID,java.lang.String)" tabindex="0">annullaRichiesta(UtenzeApi.IdentitaAutenticata, UUID, String)</a></li>
+<li><a href="#annullaRichiesta(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,java.lang.String)" tabindex="0">annullaRichiesta(IdentitaAutenticata, UUID, String)</a></li>
 </ol>
 </li>
 </ol>
@@ -124,10 +124,12 @@ loadScripts(document, 'script');</script>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.utenze.api.UtenzeApi,it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi)" class="member-name-link">ServizioAnnullamentoRichieste</a><wbr>(<a href="../dominio/RichiestaRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">RichiestaRepository</a>&nbsp;richieste,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.utenze.api.UtenzeApi,it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi,it.unina.picus.richieste.interno.applicazione.ServizioRitiroContatti,java.time.Clock)" class="member-name-link">ServizioAnnullamentoRichieste</a><wbr>(<a href="../dominio/RichiestaRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">RichiestaRepository</a>&nbsp;richieste,
  <a href="../../../catalogo/api/ConsultazioneCatalogoApi.html" title="interface in it.unina.picus.catalogo.api">ConsultazioneCatalogoApi</a>&nbsp;misure,
  <a href="../../../utenze/api/UtenzeApi.html" title="interface in it.unina.picus.utenze.api">UtenzeApi</a>&nbsp;utenze,
- <a href="../../../comunicazioni/api/AvvisiAnnullamentoApi.html" title="interface in it.unina.picus.comunicazioni.api">AvvisiAnnullamentoApi</a>&nbsp;avvisi)</code></div>
+ <a href="../../../comunicazioni/api/AvvisiAnnullamentoApi.html" title="interface in it.unina.picus.comunicazioni.api">AvvisiAnnullamentoApi</a>&nbsp;avvisi,
+ <a href="ServizioRitiroContatti.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioRitiroContatti</a>&nbsp;ritiro,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock)</code></div>
 <div class="col-last even-row-color">
 <div class="block">Collega il comando alle porte usate per leggere, aggiornare e notificare la richiesta.</div>
 </div>
@@ -146,7 +148,7 @@ loadScripts(document, 'script');</script>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../api/RichiesteApi.RichiestaSintesi.html" title="class in it.unina.picus.richieste.api">RichiesteApi.RichiestaSintesi</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#annullaRichiesta(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID,java.lang.String)" class="member-name-link">annullaRichiesta</a><wbr>(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#annullaRichiesta(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,java.lang.String)" class="member-name-link">annullaRichiesta</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;motivo)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
@@ -164,7 +166,7 @@ loadScripts(document, 'script');</script>
 lo stato corrente della pratica oppure quello registrato all'annullamento.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#verificaAccesso(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)" class="member-name-link">verificaAccesso</a><wbr>(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#verificaAccesso(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" class="member-name-link">verificaAccesso</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Controlla l'accesso prima che il controller legga il corpo del comando.</div>
@@ -212,13 +214,15 @@ lo stato corrente della pratica oppure quello registrato all'annullamento.</div>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.utenze.api.UtenzeApi,it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.utenze.api.UtenzeApi,it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi,it.unina.picus.richieste.interno.applicazione.ServizioRitiroContatti,java.time.Clock)">
 <h3>ServizioAnnullamentoRichieste</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">ServizioAnnullamentoRichieste</span><wbr><span class="parameters">(<a href="../dominio/RichiestaRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">RichiestaRepository</a>&nbsp;richieste,
  <a href="../../../catalogo/api/ConsultazioneCatalogoApi.html" title="interface in it.unina.picus.catalogo.api">ConsultazioneCatalogoApi</a>&nbsp;misure,
  <a href="../../../utenze/api/UtenzeApi.html" title="interface in it.unina.picus.utenze.api">UtenzeApi</a>&nbsp;utenze,
- <a href="../../../comunicazioni/api/AvvisiAnnullamentoApi.html" title="interface in it.unina.picus.comunicazioni.api">AvvisiAnnullamentoApi</a>&nbsp;avvisi)</span></div>
+ <a href="../../../comunicazioni/api/AvvisiAnnullamentoApi.html" title="interface in it.unina.picus.comunicazioni.api">AvvisiAnnullamentoApi</a>&nbsp;avvisi,
+ <a href="ServizioRitiroContatti.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioRitiroContatti</a>&nbsp;ritiro,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock)</span></div>
 <div class="block">Collega il comando alle porte usate per leggere, aggiornare e notificare la richiesta.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
@@ -226,6 +230,8 @@ lo stato corrente della pratica oppure quello registrato all'annullamento.</div>
 <dd><code>misure</code> - nomi delle misure riportati nella risposta e negli avvisi</dd>
 <dd><code>utenze</code> - risoluzione dell'account di coordinamento del Banco</dd>
 <dd><code>avvisi</code> - scrittura degli avvisi operativi</dd>
+<dd><code>ritiro</code> - ritiro dei contatti rimasti in attesa</dd>
+<dd><code>clock</code> - orologio dello storico dei cambi di stato</dd>
 </dl>
 </div>
 </section>
@@ -239,11 +245,11 @@ lo stato corrente della pratica oppure quello registrato all'annullamento.</div>
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="verificaAccesso(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)">
+<section class="detail" id="verificaAccesso(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)">
 <h3>verificaAccesso</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Transactional(readOnly=true)
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">verificaAccesso</span><wbr><span class="parameters">(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">verificaAccesso</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId)</span></div>
 <div class="block">Controlla l'accesso prima che il controller legga il corpo del comando.
 Il comando ripete il controllo sulla richiesta bloccata prima di modificarla.</div>
@@ -287,16 +293,17 @@ lo stato corrente della pratica oppure quello registrato all'annullamento.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="annullaRichiesta(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID,java.lang.String)">
+<section class="detail" id="annullaRichiesta(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,java.lang.String)">
 <h3>annullaRichiesta</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Transactional
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../../api/RichiesteApi.RichiestaSintesi.html" title="class in it.unina.picus.richieste.api">RichiesteApi.RichiestaSintesi</a></span>&nbsp;<span class="element-name">annullaRichiesta</span><wbr><span class="parameters">(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../../api/RichiesteApi.RichiestaSintesi.html" title="class in it.unina.picus.richieste.api">RichiesteApi.RichiestaSintesi</a></span>&nbsp;<span class="element-name">annullaRichiesta</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;motivo)</span></div>
 <div class="block">Annulla la richiesta dopo aver verificato i permessi sulla pratica bloccata.
-Il lock è condiviso con l'interpello, l'assegnazione e la risposta. Dopo l'annullamento
-questi comandi ricevono un conflitto di stato e lo storico dei contatti resta consultabile.</div>
+Il lock è condiviso con l'interpello, l'assegnazione e la risposta. I contatti ancora in attesa
+vengono ritirati con un avviso all'erogatore; dopo l'annullamento questi comandi ricevono un
+conflitto di stato e lo storico dei contatti resta consultabile.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>attore</code> - identità verificata dalla sessione</dd>

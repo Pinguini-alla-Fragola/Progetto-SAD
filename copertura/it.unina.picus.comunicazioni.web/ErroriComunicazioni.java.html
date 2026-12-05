@@ -14,28 +14,20 @@ import it.unina.picus.comunicazioni.interno.applicazione.DatiComunicazioneNonVal
 import it.unina.picus.comunicazioni.interno.applicazione.RisorsaComunicazioniNonTrovataException;
 import it.unina.picus.comunicazioni.interno.dominio.CampoComunicazione;
 import it.unina.picus.comunicazioni.interno.dominio.RegolaAllegati;
+import it.unina.picus.shared.ErroreApi;
 
 /**
  * Trasforma gli errori delle comunicazioni in risposte con messaggi controllati, senza mai i valori inseriti.
- * Il JSON illeggibile è già gestito per questo package dai gestori comuni.
+ * Il JSON illeggibile e i parametri del tipo sbagliato sono gestiti per tutte le API da {@code ErroriFormatoApi}.
  */
 @RestControllerAdvice(assignableTypes = {ComunicazioniController.class, ConsultazioneComunicazioniController.class})
-<span class="fc" id="L23">public class ErroriComunicazioni {</span>
+<span class="fc" id="L24">class ErroriComunicazioni {</span>
 
     private static final String CONTROLLA_CAMPI = &quot;Controlla i campi della comunicazione&quot;;
 
-    /**
-     * Stessa forma degli errori degli altri moduli: elenca i campi da correggere.
-     *
-     * @param codice stato HTTP
-     * @param messaggio messaggio generale
-     * @param campi campi da correggere con il loro messaggio
-     */
-<span class="fc" id="L34">    public record Errore(String codice, String messaggio, Map&lt;String, String&gt; campi) {}</span>
-
     @ExceptionHandler(DatiComunicazioneNonValidiException.class)
-    public ResponseEntity&lt;Errore&gt; datiNonValidi(DatiComunicazioneNonValidiException ex) {
-<span class="fc" id="L38">        return risposta(HttpStatus.BAD_REQUEST, CONTROLLA_CAMPI, ex.campi());</span>
+    public ResponseEntity&lt;ErroreApi&gt; datiNonValidi(DatiComunicazioneNonValidiException ex) {
+<span class="fc" id="L30">        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, CONTROLLA_CAMPI, ex.campi());</span>
     }
 
     /**
@@ -44,35 +36,32 @@ import it.unina.picus.comunicazioni.interno.dominio.RegolaAllegati;
      * superato riguarda la dimensione dei file.
      */
     @ExceptionHandler(MultipartException.class)
-    public ResponseEntity&lt;Errore&gt; moduloTroppoGrande(MultipartException ex) {
-<span class="nc bnc" id="L48" title="All 2 branches missed.">        String messaggio = causataDa(ex, FileCountLimitExceededException.class)</span>
-<span class="nc" id="L49">                ? &quot;Si possono allegare al massimo &quot; + RegolaAllegati.MASSIMO_ALLEGATI + &quot; file&quot;</span>
-<span class="nc" id="L50">                : &quot;Ogni allegato può pesare al massimo 5 MB&quot;;</span>
-<span class="nc" id="L51">        return risposta(HttpStatus.BAD_REQUEST, CONTROLLA_CAMPI, Map.of(CampoComunicazione.ALLEGATI, messaggio));</span>
+    public ResponseEntity&lt;ErroreApi&gt; moduloTroppoGrande(MultipartException ex) {
+<span class="nc bnc" id="L40" title="All 2 branches missed.">        String messaggio = causataDa(ex, FileCountLimitExceededException.class)</span>
+<span class="nc" id="L41">                ? RegolaAllegati.MESSAGGIO_TROPPI_ALLEGATI</span>
+<span class="nc" id="L42">                : RegolaAllegati.MESSAGGIO_ALLEGATO_TROPPO_GRANDE;</span>
+<span class="nc" id="L43">        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, CONTROLLA_CAMPI,</span>
+<span class="nc" id="L44">                Map.of(CampoComunicazione.ALLEGATI, messaggio));</span>
     }
 
     /** Manca la parte con i campi del modulo: la pagina la manda sempre, quindi la richiesta non viene da lì. */
     @ExceptionHandler(MissingServletRequestPartException.class)
-    public ResponseEntity&lt;Errore&gt; parteMancante() {
-<span class="nc" id="L57">        return risposta(HttpStatus.BAD_REQUEST, &quot;Richiesta non valida&quot;, Map.of());</span>
+    public ResponseEntity&lt;ErroreApi&gt; parteMancante() {
+<span class="nc" id="L50">        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, &quot;Richiesta non valida&quot;);</span>
     }
 
     @ExceptionHandler(RisorsaComunicazioniNonTrovataException.class)
-    public ResponseEntity&lt;Errore&gt; nonTrovata() {
-<span class="fc" id="L62">        return risposta(HttpStatus.NOT_FOUND, &quot;Comunicazione o allegato non trovati&quot;, Map.of());</span>
+    public ResponseEntity&lt;ErroreApi&gt; nonTrovata() {
+<span class="fc" id="L55">        return ErroreApi.risposta(HttpStatus.NOT_FOUND, &quot;Comunicazione o allegato non trovati&quot;);</span>
     }
 
     private static boolean causataDa(Throwable errore, Class&lt;? extends Throwable&gt; tipo) {
-<span class="nc bnc" id="L66" title="All 2 branches missed.">        for (Throwable causa = errore; causa != null; causa = causa.getCause()) {</span>
-<span class="nc bnc" id="L67" title="All 2 branches missed.">            if (tipo.isInstance(causa)) {</span>
-<span class="nc" id="L68">                return true;</span>
+<span class="nc bnc" id="L59" title="All 2 branches missed.">        for (Throwable causa = errore; causa != null; causa = causa.getCause()) {</span>
+<span class="nc bnc" id="L60" title="All 2 branches missed.">            if (tipo.isInstance(causa)) {</span>
+<span class="nc" id="L61">                return true;</span>
             }
         }
-<span class="nc" id="L71">        return false;</span>
-    }
-
-    private static ResponseEntity&lt;Errore&gt; risposta(HttpStatus stato, String messaggio, Map&lt;String, String&gt; campi) {
-<span class="fc" id="L75">        return ResponseEntity.status(stato).body(new Errore(stato.name(), messaggio, campi));</span>
+<span class="nc" id="L64">        return false;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

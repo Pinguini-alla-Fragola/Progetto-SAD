@@ -10,8 +10,8 @@ import it.unina.picus.richieste.api.InvioRichiesteApi;
 import it.unina.picus.richieste.api.RichiesteApi;
 import it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta;
 import it.unina.picus.shared.ControlloAccesso;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
-import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.RuoloUtente;
 
 
 /**
@@ -252,7 +252,7 @@ public final class RegoleAccessoRichiesta {
     /** Lo {@code switch} è esaustivo: un nuovo comando senza regola non compila. */
     private static Politica politica(AzioneRichiesta azione) {
 <span class="fc bfc" id="L254" title="All 2 branches covered.">        return switch (Objects.requireNonNull(azione, &quot;azione&quot;)) {</span>
-<span class="fc" id="L255">            case PRENDI_IN_CARICO, INTERPELLA, ASSEGNA, CONFERMA, RIFIUTA -&gt; COORDINAMENTO;</span>
+<span class="fc" id="L255">            case PRENDI_IN_CARICO, INTERPELLA, RITIRA_CONTATTO, ASSEGNA, CONFERMA, RIFIUTA -&gt; COORDINAMENTO;</span>
 <span class="fc" id="L256">            case ANNULLA -&gt; ANNULLAMENTO;</span>
         };
     }

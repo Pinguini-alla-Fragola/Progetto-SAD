@@ -67,10 +67,10 @@ loadScripts(document, 'script');</script>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#consultaContatti(java.util.List,it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" tabindex="0">consultaContatti(List, UtenzeApi.IdentitaAutenticata)</a></li>
-<li><a href="#consultaContatto(java.util.UUID,it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" tabindex="0">consultaContatto(UUID, UtenzeApi.IdentitaAutenticata)</a></li>
-<li><a href="#rispondiDisponibilita(java.util.UUID,it.unina.picus.richieste.web.ContattiDisponibilitaController.DatiRisposta,it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" tabindex="0">rispondiDisponibilita(UUID, ContattiDisponibilitaController.DatiRisposta, UtenzeApi.IdentitaAutenticata)</a></li>
-<li><a href="#elencoContatti(java.util.UUID,it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" tabindex="0">elencoContatti(UUID, UtenzeApi.IdentitaAutenticata)</a></li>
+<li><a href="#consultaContatti(java.util.List,it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">consultaContatti(List, IdentitaAutenticata)</a></li>
+<li><a href="#consultaContatto(java.util.UUID,it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">consultaContatto(UUID, IdentitaAutenticata)</a></li>
+<li><a href="#rispondiDisponibilita(java.util.UUID,it.unina.picus.richieste.web.ContattiDisponibilitaController.DatiRisposta,it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">rispondiDisponibilita(UUID, ContattiDisponibilitaController.DatiRisposta, IdentitaAutenticata)</a></li>
+<li><a href="#elencoContatti(java.util.UUID,it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">elencoContatti(UUID, IdentitaAutenticata)</a></li>
 </ol>
 </li>
 </ol>
@@ -151,25 +151,25 @@ Il gestore comune del modulo traduce gli errori applicativi in risposte HTTP.</d
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../api/RichiesteApi.DettaglioContatto.html" title="class in it.unina.picus.richieste.api">RichiesteApi.DettaglioContatto</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#consultaContatti(java.util.List,it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" class="member-name-link">consultaContatti</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;ids,
- <a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#consultaContatti(java.util.List,it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">consultaContatti</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;ids,
+ <a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Restituisce in una sola richiesta i contatti indicati che sono indirizzati all'account corrente.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="../api/RichiesteApi.DettaglioContatto.html" title="class in it.unina.picus.richieste.api">RichiesteApi.DettaglioContatto</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#consultaContatto(java.util.UUID,it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" class="member-name-link">consultaContatto</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;contattoId,
- <a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#consultaContatto(java.util.UUID,it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">consultaContatto</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;contattoId,
+ <a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../api/RichiesteApi.ContattoDisponibilita.html" title="class in it.unina.picus.richieste.api">RichiesteApi.ContattoDisponibilita</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elencoContatti(java.util.UUID,it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" class="member-name-link">elencoContatti</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
- <a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elencoContatti(java.util.UUID,it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">elencoContatti</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
+ <a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Restituisce al Banco lo storico dei contatti in ordine di invio.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="../api/RichiesteApi.ContattoDisponibilita.html" title="class in it.unina.picus.richieste.api">RichiesteApi.ContattoDisponibilita</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#rispondiDisponibilita(java.util.UUID,it.unina.picus.richieste.web.ContattiDisponibilitaController.DatiRisposta,it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" class="member-name-link">rispondiDisponibilita</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;contattoId,
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#rispondiDisponibilita(java.util.UUID,it.unina.picus.richieste.web.ContattiDisponibilitaController.DatiRisposta,it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">rispondiDisponibilita</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;contattoId,
  @Valid <a href="ContattiDisponibilitaController.DatiRisposta.html" title="class in it.unina.picus.richieste.web">ContattiDisponibilitaController.DatiRisposta</a>&nbsp;dati,
- <a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore)</code></div>
+ <a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Registra la decisione del destinatario sul contatto.</div>
 </div>
@@ -212,14 +212,14 @@ Il gestore comune del modulo traduce gli errori applicativi in risposte HTTP.</d
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="consultaContatti(java.util.List,it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)">
+<section class="detail" id="consultaContatti(java.util.List,it.unina.picus.utenze.api.IdentitaAutenticata)">
 <h3>consultaContatti</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@GetMapping(value="/contatti-disponibilita",
             params="ids")
 </span><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../api/RichiesteApi.DettaglioContatto.html" title="class in it.unina.picus.richieste.api">RichiesteApi.DettaglioContatto</a>&gt;</span>&nbsp;<span class="element-name">consultaContatti</span><wbr><span class="parameters">(@RequestParam
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;ids,
- <a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore)</span></div>
+ <a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</span></div>
 <div class="block">Restituisce in una sola richiesta i contatti indicati che sono indirizzati all'account corrente.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
@@ -232,18 +232,18 @@ Il gestore comune del modulo traduce gli errori applicativi in risposte HTTP.</d
 </section>
 </li>
 <li>
-<section class="detail" id="consultaContatto(java.util.UUID,it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)">
+<section class="detail" id="consultaContatto(java.util.UUID,it.unina.picus.utenze.api.IdentitaAutenticata)">
 <h3>consultaContatto</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@GetMapping("/contatti-disponibilita/{contattoId}")
 </span><span class="return-type"><a href="../api/RichiesteApi.DettaglioContatto.html" title="class in it.unina.picus.richieste.api">RichiesteApi.DettaglioContatto</a></span>&nbsp;<span class="element-name">consultaContatto</span><wbr><span class="parameters">(@PathVariable
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;contattoId,
- <a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore)</span></div>
+ <a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</span></div>
 </div>
 </section>
 </li>
 <li>
-<section class="detail" id="rispondiDisponibilita(java.util.UUID,it.unina.picus.richieste.web.ContattiDisponibilitaController.DatiRisposta,it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)">
+<section class="detail" id="rispondiDisponibilita(java.util.UUID,it.unina.picus.richieste.web.ContattiDisponibilitaController.DatiRisposta,it.unina.picus.utenze.api.IdentitaAutenticata)">
 <h3>rispondiDisponibilita</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@PostMapping("/contatti-disponibilita/{contattoId}/risposta")
@@ -251,7 +251,7 @@ Il gestore comune del modulo traduce gli errori applicativi in risposte HTTP.</d
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;contattoId,
  @Valid @RequestBody
  @Valid <a href="ContattiDisponibilitaController.DatiRisposta.html" title="class in it.unina.picus.richieste.web">ContattiDisponibilitaController.DatiRisposta</a>&nbsp;dati,
- <a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore)</span></div>
+ <a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</span></div>
 <div class="block">Registra la decisione del destinatario sul contatto.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
@@ -265,13 +265,13 @@ Il gestore comune del modulo traduce gli errori applicativi in risposte HTTP.</d
 </section>
 </li>
 <li>
-<section class="detail" id="elencoContatti(java.util.UUID,it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)">
+<section class="detail" id="elencoContatti(java.util.UUID,it.unina.picus.utenze.api.IdentitaAutenticata)">
 <h3>elencoContatti</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@GetMapping("/richieste/{richiestaId}/contatti")
 </span><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../api/RichiesteApi.ContattoDisponibilita.html" title="class in it.unina.picus.richieste.api">RichiesteApi.ContattoDisponibilita</a>&gt;</span>&nbsp;<span class="element-name">elencoContatti</span><wbr><span class="parameters">(@PathVariable
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
- <a href="../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore)</span></div>
+ <a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</span></div>
 <div class="block">Restituisce al Banco lo storico dei contatti in ordine di invio.</div>
 <dl class="notes">
 <dt>Parameters:</dt>

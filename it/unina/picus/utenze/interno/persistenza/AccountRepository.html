@@ -65,8 +65,8 @@ loadScripts(document, 'script');</script>
 <li><a href="#findByEmailIgnoreCase(java.lang.String)" tabindex="0">findByEmailIgnoreCase(String)</a></li>
 <li><a href="#findIdByEmailIgnoreCase(java.lang.String)" tabindex="0">findIdByEmailIgnoreCase(String)</a></li>
 <li><a href="#existsByEmailIgnoreCase(java.lang.String)" tabindex="0">existsByEmailIgnoreCase(String)</a></li>
-<li><a href="#findByRuoloAndStato(java.lang.String,java.lang.String)" tabindex="0">findByRuoloAndStato(String, String)</a></li>
-<li><a href="#findByRuolo(java.lang.String)" tabindex="0">findByRuolo(String)</a></li>
+<li><a href="#findByRuoloAndStato(it.unina.picus.utenze.api.RuoloUtente,it.unina.picus.utenze.api.UtenzeApi.StatoUtenza)" tabindex="0">findByRuoloAndStato(RuoloUtente, UtenzeApi.StatoUtenza)</a></li>
+<li><a href="#findByRuolo(it.unina.picus.utenze.api.RuoloUtente)" tabindex="0">findByRuolo(RuoloUtente)</a></li>
 <li><a href="#findNomiByIdIn(java.util.Set)" tabindex="0">findNomiByIdIn(Set)</a></li>
 <li><a href="#aggiornaHash(java.util.UUID,java.lang.String)" tabindex="0">aggiornaHash(UUID, String)</a></li>
 <li><a href="#aggiornaHashSeInvariato(java.util.UUID,java.lang.String,java.lang.String)" tabindex="0">aggiornaHashSeInvariato(UUID, String, String)</a></li>
@@ -136,16 +136,20 @@ extends org.springframework.data.jpa.repository.JpaRepository&lt;<a href="Accoun
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">&nbsp;</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="AccountJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">AccountJpa</a>&gt;</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#findByEmailIgnoreCase(java.lang.String)" class="member-name-link">findByEmailIgnoreCase</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;email)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">&nbsp;</div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="block">Le ricerche per email confrontano <code>lower(email)</code>, l'espressione dell'indice unico
+<code>utenze_account_email_key</code>: i metodi derivati <code>IgnoreCase</code> userebbero <code>upper</code> e
+leggerebbero tutta la tabella.</div>
+</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="AccountJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">AccountJpa</a>&gt;</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#findByIdForUpdate(java.util.UUID)" class="member-name-link">findByIdForUpdate</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">&nbsp;</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="AccountJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">AccountJpa</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#findByRuolo(java.lang.String)" class="member-name-link">findByRuolo</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;ruolo)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#findByRuolo(it.unina.picus.utenze.api.RuoloUtente)" class="member-name-link">findByRuolo</a><wbr>(<a href="../../api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&nbsp;ruolo)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">&nbsp;</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="AccountJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">AccountJpa</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#findByRuoloAndStato(java.lang.String,java.lang.String)" class="member-name-link">findByRuoloAndStato</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;ruolo,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;stato)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#findByRuoloAndStato(it.unina.picus.utenze.api.RuoloUtente,it.unina.picus.utenze.api.UtenzeApi.StatoUtenza)" class="member-name-link">findByRuoloAndStato</a><wbr>(<a href="../../api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&nbsp;ruolo,
+ <a href="../../api/UtenzeApi.StatoUtenza.html" title="enum class in it.unina.picus.utenze.api">UtenzeApi.StatoUtenza</a>&nbsp;stato)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">&nbsp;</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#findIdByEmailIgnoreCase(java.lang.String)" class="member-name-link">findIdByEmailIgnoreCase</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;email)</code></div>
@@ -204,7 +208,12 @@ extends org.springframework.data.jpa.repository.JpaRepository&lt;<a href="Accoun
 <section class="detail" id="findByEmailIgnoreCase(java.lang.String)">
 <h3>findByEmailIgnoreCase</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="AccountJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">AccountJpa</a>&gt;</span>&nbsp;<span class="element-name">findByEmailIgnoreCase</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;email)</span></div>
+<div class="member-signature"><span class="annotations">@Query("select a from AccountJpa a where lower(a.email) = lower(:email)")
+</span><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="AccountJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">AccountJpa</a>&gt;</span>&nbsp;<span class="element-name">findByEmailIgnoreCase</span><wbr><span class="parameters">(@Param("email")
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;email)</span></div>
+<div class="block">Le ricerche per email confrontano <code>lower(email)</code>, l'espressione dell'indice unico
+<code>utenze_account_email_key</code>: i metodi derivati <code>IgnoreCase</code> userebbero <code>upper</code> e
+leggerebbero tutta la tabella.</div>
 </div>
 </section>
 </li>
@@ -225,24 +234,26 @@ l'istanza in memoria con lo stato di prima e non quello aggiornato da una revoca
 <section class="detail" id="existsByEmailIgnoreCase(java.lang.String)">
 <h3>existsByEmailIgnoreCase</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type">boolean</span>&nbsp;<span class="element-name">existsByEmailIgnoreCase</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;email)</span></div>
+<div class="member-signature"><span class="annotations">@Query("select count(a) &gt; 0 from AccountJpa a where lower(a.email) = lower(:email)")
+</span><span class="return-type">boolean</span>&nbsp;<span class="element-name">existsByEmailIgnoreCase</span><wbr><span class="parameters">(@Param("email")
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;email)</span></div>
 </div>
 </section>
 </li>
 <li>
-<section class="detail" id="findByRuoloAndStato(java.lang.String,java.lang.String)">
+<section class="detail" id="findByRuoloAndStato(it.unina.picus.utenze.api.RuoloUtente,it.unina.picus.utenze.api.UtenzeApi.StatoUtenza)">
 <h3>findByRuoloAndStato</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="AccountJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">AccountJpa</a>&gt;</span>&nbsp;<span class="element-name">findByRuoloAndStato</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;ruolo,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;stato)</span></div>
+<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="AccountJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">AccountJpa</a>&gt;</span>&nbsp;<span class="element-name">findByRuoloAndStato</span><wbr><span class="parameters">(<a href="../../api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&nbsp;ruolo,
+ <a href="../../api/UtenzeApi.StatoUtenza.html" title="enum class in it.unina.picus.utenze.api">UtenzeApi.StatoUtenza</a>&nbsp;stato)</span></div>
 </div>
 </section>
 </li>
 <li>
-<section class="detail" id="findByRuolo(java.lang.String)">
+<section class="detail" id="findByRuolo(it.unina.picus.utenze.api.RuoloUtente)">
 <h3>findByRuolo</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="AccountJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">AccountJpa</a>&gt;</span>&nbsp;<span class="element-name">findByRuolo</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;ruolo)</span></div>
+<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="AccountJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">AccountJpa</a>&gt;</span>&nbsp;<span class="element-name">findByRuolo</span><wbr><span class="parameters">(<a href="../../api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&nbsp;ruolo)</span></div>
 </div>
 </section>
 </li>

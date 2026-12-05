@@ -66,8 +66,8 @@ loadScripts(document, 'script');</script>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#per(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)" tabindex="0">per(UtenzeApi.IdentitaAutenticata, UUID)</a></li>
-<li><a href="#per(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.richieste.interno.dominio.RichiestaDiMisura)" tabindex="0">per(UtenzeApi.IdentitaAutenticata, RichiestaDiMisura)</a></li>
+<li><a href="#per(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" tabindex="0">per(IdentitaAutenticata, UUID)</a></li>
+<li><a href="#per(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.interno.dominio.RichiestaDiMisura)" tabindex="0">per(IdentitaAutenticata, RichiestaDiMisura)</a></li>
 </ol>
 </li>
 </ol>
@@ -117,11 +117,11 @@ all'attore. I comandi ripetono gli stessi controlli, quindi la vista non decide 
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a><wbr>&lt;<a href="../../api/RichiesteApi.AzioneRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.AzioneRichiesta</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#per(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.richieste.interno.dominio.RichiestaDiMisura)" class="member-name-link">per</a><wbr>(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#per(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.interno.dominio.RichiestaDiMisura)" class="member-name-link">per</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="../dominio/RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a>&nbsp;pratica)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a><wbr>&lt;<a href="../../api/RichiesteApi.AzioneRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.AzioneRichiesta</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#per(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)" class="member-name-link">per</a><wbr>(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#per(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" class="member-name-link">per</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Calcola i comandi che l'attore può eseguire ora sulla pratica.</div>
@@ -164,11 +164,11 @@ all'attore. I comandi ripetono gli stessi controlli, quindi la vista non decide 
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="per(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)">
+<section class="detail" id="per(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)">
 <h3>per</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Transactional(readOnly=true)
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="../../api/RichiesteApi.AzioneRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.AzioneRichiesta</a>&gt;</span>&nbsp;<span class="element-name">per</span><wbr><span class="parameters">(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="../../api/RichiesteApi.AzioneRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.AzioneRichiesta</a>&gt;</span>&nbsp;<span class="element-name">per</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId)</span></div>
 <div class="block">Calcola i comandi che l'attore può eseguire ora sulla pratica.</div>
 <dl class="notes">
@@ -182,10 +182,10 @@ all'attore. I comandi ripetono gli stessi controlli, quindi la vista non decide 
 </section>
 </li>
 <li>
-<section class="detail" id="per(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.richieste.interno.dominio.RichiestaDiMisura)">
+<section class="detail" id="per(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.interno.dominio.RichiestaDiMisura)">
 <h3>per</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="../../api/RichiesteApi.AzioneRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.AzioneRichiesta</a>&gt;</span>&nbsp;<span class="element-name">per</span><wbr><span class="parameters">(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+<div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="../../api/RichiesteApi.AzioneRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.AzioneRichiesta</a>&gt;</span>&nbsp;<span class="element-name">per</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="../dominio/RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a>&nbsp;pratica)</span></div>
 </div>
 </section>

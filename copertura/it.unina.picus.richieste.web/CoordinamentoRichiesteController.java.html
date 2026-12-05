@@ -7,7 +7,8 @@ import it.unina.picus.richieste.api.RichiesteApi.Candidato;
 import it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
+import it.unina.picus.richieste.api.RitiroContattiApi;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -27,71 +28,91 @@ import java.util.UUID;
 @RequestMapping(value = &quot;/api&quot;, produces = MediaType.APPLICATION_JSON_VALUE)
 public class CoordinamentoRichiesteController {
     private final CoordinamentoRichiesteApi coordinamento;
+    private final RitiroContattiApi ritiro;
 
     /**
      * Collega l’adattatore REST ai casi d’uso del Banco.
      *
      * @param coordinamento servizio di coordinamento e registrazione dell'esito
+     * @param ritiro ritiro dei contatti in attesa
      */
-<span class="fc" id="L36">    public CoordinamentoRichiesteController(CoordinamentoRichiesteApi coordinamento) {</span>
-<span class="fc" id="L37">        this.coordinamento = coordinamento;</span>
-<span class="fc" id="L38">    }</span>
+<span class="fc" id="L39">    public CoordinamentoRichiesteController(CoordinamentoRichiesteApi coordinamento, RitiroContattiApi ritiro) {</span>
+<span class="fc" id="L40">        this.coordinamento = coordinamento;</span>
+<span class="fc" id="L41">        this.ritiro = ritiro;</span>
+<span class="fc" id="L42">    }</span>
 
     @PostMapping(&quot;/richieste/{id}/presa-in-carico&quot;)
     public RichiestaSintesi prendiInCarico(IdentitaAutenticata attore, @PathVariable UUID id,
             @RequestBody(required = false) CorpoJson corpo) {
-<span class="fc" id="L43">        verificaCorpoVuoto(corpo);</span>
-<span class="fc" id="L44">        return coordinamento.prendiInCarico(attore, id);</span>
+<span class="fc" id="L47">        verificaCorpoVuoto(corpo);</span>
+<span class="fc" id="L48">        return coordinamento.prendiInCarico(attore, id);</span>
     }
 
     @GetMapping(&quot;/richieste/{id}/candidati&quot;)
     public List&lt;Candidato&gt; candidati(IdentitaAutenticata attore, @PathVariable UUID id) {
-<span class="fc" id="L49">        return coordinamento.cercaErogatoriOrdinati(attore, id);</span>
+<span class="fc" id="L53">        return coordinamento.cercaErogatoriOrdinati(attore, id);</span>
     }
 
     @PostMapping(value = &quot;/richieste/{id}/contatti&quot;, consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity&lt;ContattoDisponibilita&gt; interpella(IdentitaAutenticata attore, @PathVariable UUID id,
             @RequestBody CorpoJson ingresso) {
-<span class="fc" id="L55">        var corpo = ingresso.campi();</span>
-<span class="fc bfc" id="L56" title="All 4 branches covered.">        if (corpo == null || !corpo.keySet().equals(Set.of(&quot;erogatoreId&quot;, &quot;ambito&quot;))) {</span>
-<span class="fc" id="L57">            throw nonValido(&quot;contatto&quot;, &quot;Indica soltanto erogatoreId e ambito&quot;);</span>
+<span class="fc" id="L59">        var corpo = ingresso.campi();</span>
+<span class="fc bfc" id="L60" title="All 4 branches covered.">        if (corpo == null || !corpo.keySet().equals(Set.of(&quot;erogatoreId&quot;, &quot;ambito&quot;))) {</span>
+<span class="fc" id="L61">            throw nonValido(&quot;contatto&quot;, &quot;Indica soltanto erogatoreId e ambito&quot;);</span>
         }
         UUID erogatoreId;
         try {
-<span class="pc bpc" id="L61" title="1 of 2 branches missed.">            if (!(corpo.get(&quot;erogatoreId&quot;) instanceof String testo)) {</span>
-<span class="nc" id="L62">                throw new IllegalArgumentException();</span>
-            }
-<span class="fc" id="L64">            erogatoreId = UUID.fromString(testo);</span>
-<span class="pc bpc" id="L65" title="1 of 2 branches missed.">            if (!erogatoreId.toString().equalsIgnoreCase(testo)) {</span>
+<span class="pc bpc" id="L65" title="1 of 2 branches missed.">            if (!(corpo.get(&quot;erogatoreId&quot;) instanceof String testo)) {</span>
 <span class="nc" id="L66">                throw new IllegalArgumentException();</span>
             }
-<span class="fc" id="L68">        } catch (IllegalArgumentException ex) {</span>
-<span class="fc" id="L69">            throw nonValido(&quot;erogatoreId&quot;, &quot;Seleziona un account erogatore valido&quot;);</span>
-<span class="fc" id="L70">        }</span>
+<span class="fc" id="L68">            erogatoreId = UUID.fromString(testo);</span>
+<span class="pc bpc" id="L69" title="1 of 2 branches missed.">            if (!erogatoreId.toString().equalsIgnoreCase(testo)) {</span>
+<span class="nc" id="L70">                throw new IllegalArgumentException();</span>
+            }
+<span class="fc" id="L72">        } catch (IllegalArgumentException ex) {</span>
+<span class="fc" id="L73">            throw nonValido(&quot;erogatoreId&quot;, &quot;Seleziona un account erogatore valido&quot;);</span>
+<span class="fc" id="L74">        }</span>
         AmbitoErogazione ambito;
         try {
-<span class="fc bfc" id="L73" title="All 2 branches covered.">            if (!(corpo.get(&quot;ambito&quot;) instanceof String testo)) {</span>
-<span class="fc" id="L74">                throw new IllegalArgumentException();</span>
+<span class="fc bfc" id="L77" title="All 2 branches covered.">            if (!(corpo.get(&quot;ambito&quot;) instanceof String testo)) {</span>
+<span class="fc" id="L78">                throw new IllegalArgumentException();</span>
             }
-<span class="fc" id="L76">            ambito = AmbitoErogazione.valueOf(testo);</span>
-<span class="fc" id="L77">        } catch (IllegalArgumentException ex) {</span>
-<span class="fc" id="L78">            throw nonValido(&quot;ambito&quot;, &quot;Seleziona un ambito di erogazione valido&quot;);</span>
-<span class="fc" id="L79">        }</span>
-<span class="fc" id="L80">        var contatto = coordinamento.interpellaErogatore(attore, id, erogatoreId, ambito);</span>
-<span class="fc" id="L81">        return ResponseEntity.created(URI.create(&quot;/api/richieste/&quot; + id + &quot;/contatti/&quot; + contatto.id())).body(contatto);</span>
+<span class="fc" id="L80">            ambito = AmbitoErogazione.valueOf(testo);</span>
+<span class="fc" id="L81">        } catch (IllegalArgumentException ex) {</span>
+<span class="fc" id="L82">            throw nonValido(&quot;ambito&quot;, &quot;Seleziona un ambito di erogazione valido&quot;);</span>
+<span class="fc" id="L83">        }</span>
+<span class="fc" id="L84">        var contatto = coordinamento.interpellaErogatore(attore, id, erogatoreId, ambito);</span>
+<span class="fc" id="L85">        return ResponseEntity.created(URI.create(&quot;/api/richieste/&quot; + id + &quot;/contatti/&quot; + contatto.id())).body(contatto);</span>
     }
 
     @GetMapping(&quot;/richieste/{id}/contatti/{contattoId}&quot;)
     public ContattoDisponibilita consultaContatto(IdentitaAutenticata attore, @PathVariable UUID id,
             @PathVariable UUID contattoId) {
-<span class="fc" id="L87">        return coordinamento.consultaContattoBanco(attore, id, contattoId);</span>
+<span class="fc" id="L91">        return coordinamento.consultaContattoBanco(attore, id, contattoId);</span>
+    }
+
+    /**
+     * Ritira il contatto ancora in attesa di risposta; la pratica resta Presa in carico.
+     *
+     * @param attore identità verificata ricavata dalla sessione
+     * @param id identificativo della richiesta
+     * @param contattoId identificativo del contatto
+     * @param corpo corpo assente o oggetto JSON vuoto
+     * @return contatto con l’esito RITIRATO
+     * @see RitiroContattiApi#ritiraContatto
+     */
+    @PostMapping(&quot;/richieste/{id}/contatti/{contattoId}/ritiro&quot;)
+    public ContattoDisponibilita ritiraContatto(IdentitaAutenticata attore, @PathVariable UUID id,
+            @PathVariable UUID contattoId, @RequestBody(required = false) CorpoJson corpo) {
+<span class="fc" id="L107">        verificaCorpoVuoto(corpo);</span>
+<span class="fc" id="L108">        return ritiro.ritiraContatto(attore, id, contattoId);</span>
     }
 
     @PostMapping(&quot;/contatti-disponibilita/{id}/assegnazione&quot;)
     public RichiestaSintesi assegna(IdentitaAutenticata attore, @PathVariable UUID id,
             @RequestBody(required = false) CorpoJson corpo) {
-<span class="fc" id="L93">        verificaCorpoVuoto(corpo);</span>
-<span class="fc" id="L94">        return coordinamento.assegnaErogatore(attore, id);</span>
+<span class="fc" id="L114">        verificaCorpoVuoto(corpo);</span>
+<span class="fc" id="L115">        return coordinamento.assegnaErogatore(attore, id);</span>
     }
 
     /**
@@ -105,7 +126,7 @@ public class CoordinamentoRichiesteController {
      */
     @PostMapping(value = &quot;/richieste/{id}/conferma&quot;, consumes = MediaType.APPLICATION_JSON_VALUE)
     public RichiestaDettaglio conferma(IdentitaAutenticata attore, @PathVariable UUID id, @RequestBody CorpoJson corpo) {
-<span class="fc" id="L108">        return coordinamento.confermaAccordo(attore, id, AccordoJson.leggi(corpo.campi()));</span>
+<span class="fc" id="L129">        return coordinamento.confermaAccordo(attore, id, AccordoJson.leggi(corpo.campi()));</span>
     }
 
     /**
@@ -120,18 +141,18 @@ public class CoordinamentoRichiesteController {
     @PostMapping(&quot;/richieste/{id}/rifiuta&quot;)
     public RichiestaSintesi rifiuta(IdentitaAutenticata attore, @PathVariable UUID id,
             @RequestBody(required = false) CorpoJson corpo) {
-<span class="fc" id="L123">        verificaCorpoVuoto(corpo);</span>
-<span class="fc" id="L124">        return coordinamento.rifiutaRichiesta(attore, id);</span>
+<span class="fc" id="L144">        verificaCorpoVuoto(corpo);</span>
+<span class="fc" id="L145">        return coordinamento.rifiutaRichiesta(attore, id);</span>
     }
 
     private static void verificaCorpoVuoto(CorpoJson corpo) {
-<span class="fc bfc" id="L128" title="All 6 branches covered.">        if (corpo != null &amp;&amp; (corpo.campi() == null || !corpo.campi().isEmpty())) {</span>
-<span class="fc" id="L129">            throw nonValido(&quot;comando&quot;, &quot;Questo comando non prevede campi aggiuntivi&quot;);</span>
+<span class="fc bfc" id="L149" title="All 6 branches covered.">        if (corpo != null &amp;&amp; (corpo.campi() == null || !corpo.campi().isEmpty())) {</span>
+<span class="fc" id="L150">            throw nonValido(&quot;comando&quot;, &quot;Questo comando non prevede campi aggiuntivi&quot;);</span>
         }
-<span class="fc" id="L131">    }</span>
+<span class="fc" id="L152">    }</span>
 
     private static DatiRichiestaNonValidiException nonValido(String campo, String messaggio) {
-<span class="fc" id="L134">        return new DatiRichiestaNonValidiException(Map.of(campo, messaggio));</span>
+<span class="fc" id="L155">        return new DatiRichiestaNonValidiException(Map.of(campo, messaggio));</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

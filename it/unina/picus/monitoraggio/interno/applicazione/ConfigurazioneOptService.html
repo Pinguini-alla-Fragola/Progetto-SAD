@@ -67,14 +67,14 @@ loadScripts(document, 'script');</script>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#leggiConfigurazioneCorrezioni(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" tabindex="0">leggiConfigurazioneCorrezioni(UtenzeApi.IdentitaAutenticata)</a></li>
-<li><a href="#aggiornaConfigurazioneCorrezioni(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,boolean,java.time.Instant,java.lang.Long)" tabindex="0">aggiornaConfigurazioneCorrezioni(UtenzeApi.IdentitaAutenticata, boolean, Instant, Long)</a></li>
-<li><a href="#leggiPianoCategorie(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio)" tabindex="0">leggiPianoCategorie(UtenzeApi.IdentitaAutenticata, TracciatoMonitoraggio)</a></li>
-<li><a href="#elencaVersioni(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio)" tabindex="0">elencaVersioni(UtenzeApi.IdentitaAutenticata, TracciatoMonitoraggio)</a></li>
-<li><a href="#trovaVersione(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio,java.util.UUID)" tabindex="0">trovaVersione(UtenzeApi.IdentitaAutenticata, TracciatoMonitoraggio, UUID)</a></li>
-<li><a href="#creaBozza(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio,java.lang.String,java.lang.String,java.util.List)" tabindex="0">creaBozza(UtenzeApi.IdentitaAutenticata, TracciatoMonitoraggio, String, String, List)</a></li>
-<li><a href="#aggiornaBozza(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio,java.util.UUID,java.lang.Long,java.lang.String,java.util.List)" tabindex="0">aggiornaBozza(UtenzeApi.IdentitaAutenticata, TracciatoMonitoraggio, UUID, Long, String, List)</a></li>
-<li><a href="#pubblicaVersione(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio,java.util.UUID,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre,java.lang.Long)" tabindex="0">pubblicaVersione(UtenzeApi.IdentitaAutenticata, TracciatoMonitoraggio, UUID, MonitoraggioApi.Trimestre, Long)</a></li>
+<li><a href="#leggiConfigurazioneCorrezioni(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">leggiConfigurazioneCorrezioni(IdentitaAutenticata)</a></li>
+<li><a href="#aggiornaConfigurazioneCorrezioni(it.unina.picus.utenze.api.IdentitaAutenticata,boolean,java.time.Instant,java.lang.Long)" tabindex="0">aggiornaConfigurazioneCorrezioni(IdentitaAutenticata, boolean, Instant, Long)</a></li>
+<li><a href="#leggiPianoCategorie(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio)" tabindex="0">leggiPianoCategorie(IdentitaAutenticata, TracciatoMonitoraggio)</a></li>
+<li><a href="#elencaVersioni(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio)" tabindex="0">elencaVersioni(IdentitaAutenticata, TracciatoMonitoraggio)</a></li>
+<li><a href="#trovaVersione(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio,java.util.UUID)" tabindex="0">trovaVersione(IdentitaAutenticata, TracciatoMonitoraggio, UUID)</a></li>
+<li><a href="#creaBozza(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio,java.lang.String,java.lang.String,java.util.List)" tabindex="0">creaBozza(IdentitaAutenticata, TracciatoMonitoraggio, String, String, List)</a></li>
+<li><a href="#aggiornaBozza(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio,java.util.UUID,java.lang.Long,java.lang.String,java.util.List)" tabindex="0">aggiornaBozza(IdentitaAutenticata, TracciatoMonitoraggio, UUID, Long, String, List)</a></li>
+<li><a href="#pubblicaVersione(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio,java.util.UUID,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre,java.lang.Long)" tabindex="0">pubblicaVersione(IdentitaAutenticata, TracciatoMonitoraggio, UUID, MonitoraggioApi.Trimestre, Long)</a></li>
 </ol>
 </li>
 </ol>
@@ -91,7 +91,6 @@ loadScripts(document, 'script');</script>
 <hr>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="annotations">@Service
-@Profile("!skeleton")
 </span><span class="modifiers">public class </span><span class="element-name type-name-label">ConfigurazioneOptService</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
 <div class="block">Casi d'uso del Banco per la configurazione del monitoraggio (#172, #246, #41):
@@ -149,7 +148,7 @@ gestione bozze/pubblicazione categorie per tracciato e abilitazione/scadenza cor
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../dominio/VersioneCategorie.html" title="class in it.unina.picus.monitoraggio.interno.dominio">VersioneCategorie</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#aggiornaBozza(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio,java.util.UUID,java.lang.Long,java.lang.String,java.util.List)" class="member-name-link">aggiornaBozza</a><wbr>(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#aggiornaBozza(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio,java.util.UUID,java.lang.Long,java.lang.String,java.util.List)" class="member-name-link">aggiornaBozza</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="../dominio/TracciatoMonitoraggio.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TracciatoMonitoraggio</a>&nbsp;tracciato,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;versioneId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a>&nbsp;versioneAttesa,
@@ -157,7 +156,7 @@ gestione bozze/pubblicazione categorie per tracciato e abilitazione/scadenza cor
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../dominio/BozzaCategorie.VoceRichiesta.html" title="class in it.unina.picus.monitoraggio.interno.dominio">BozzaCategorie.VoceRichiesta</a>&gt;&nbsp;richieste)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="ConfigurazioneOptService.StatoCorrezioniOpt.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">ConfigurazioneOptService.StatoCorrezioniOpt</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#aggiornaConfigurazioneCorrezioni(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,boolean,java.time.Instant,java.lang.Long)" class="member-name-link">aggiornaConfigurazioneCorrezioni</a><wbr>(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#aggiornaConfigurazioneCorrezioni(it.unina.picus.utenze.api.IdentitaAutenticata,boolean,java.time.Instant,java.lang.Long)" class="member-name-link">aggiornaConfigurazioneCorrezioni</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  boolean&nbsp;correzioniAbilitate,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;scadenzaCorrezioni,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a>&nbsp;versioneAttesa)</code></div>
@@ -165,34 +164,34 @@ gestione bozze/pubblicazione categorie per tracciato e abilitazione/scadenza cor
 <div class="block">Aggiorna le regole delle rettifiche soltanto se la revisione attesa è quella salvata.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../dominio/VersioneCategorie.html" title="class in it.unina.picus.monitoraggio.interno.dominio">VersioneCategorie</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#creaBozza(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio,java.lang.String,java.lang.String,java.util.List)" class="member-name-link">creaBozza</a><wbr>(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#creaBozza(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio,java.lang.String,java.lang.String,java.util.List)" class="member-name-link">creaBozza</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="../dominio/TracciatoMonitoraggio.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TracciatoMonitoraggio</a>&nbsp;tracciato,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codiceVersione,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;descrizione,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../dominio/BozzaCategorie.VoceRichiesta.html" title="class in it.unina.picus.monitoraggio.interno.dominio">BozzaCategorie.VoceRichiesta</a>&gt;&nbsp;richieste)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../dominio/VersioneCategorie.html" title="class in it.unina.picus.monitoraggio.interno.dominio">VersioneCategorie</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elencaVersioni(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio)" class="member-name-link">elencaVersioni</a><wbr>(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elencaVersioni(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio)" class="member-name-link">elencaVersioni</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="../dominio/TracciatoMonitoraggio.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TracciatoMonitoraggio</a>&nbsp;tracciato)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="ConfigurazioneOptService.StatoCorrezioniOpt.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">ConfigurazioneOptService.StatoCorrezioniOpt</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#leggiConfigurazioneCorrezioni(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" class="member-name-link">leggiConfigurazioneCorrezioni</a><wbr>(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#leggiConfigurazioneCorrezioni(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">leggiConfigurazioneCorrezioni</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="ConfigurazioneOptService.PianoCategorie.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">ConfigurazioneOptService.PianoCategorie</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#leggiPianoCategorie(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio)" class="member-name-link">leggiPianoCategorie</a><wbr>(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#leggiPianoCategorie(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio)" class="member-name-link">leggiPianoCategorie</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="../dominio/TracciatoMonitoraggio.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TracciatoMonitoraggio</a>&nbsp;tracciato)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns configurazioni dei trimestri e periodi già rendicontati per il tracciato richiesto.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../dominio/VersioneCategorie.html" title="class in it.unina.picus.monitoraggio.interno.dominio">VersioneCategorie</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#pubblicaVersione(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio,java.util.UUID,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre,java.lang.Long)" class="member-name-link">pubblicaVersione</a><wbr>(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#pubblicaVersione(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio,java.util.UUID,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre,java.lang.Long)" class="member-name-link">pubblicaVersione</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="../dominio/TracciatoMonitoraggio.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TracciatoMonitoraggio</a>&nbsp;tracciato,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;versioneId,
  <a href="../../api/MonitoraggioApi.Trimestre.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.Trimestre</a>&nbsp;trimestre,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a>&nbsp;versioneAttesa)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../dominio/VersioneCategorie.html" title="class in it.unina.picus.monitoraggio.interno.dominio">VersioneCategorie</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#trovaVersione(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio,java.util.UUID)" class="member-name-link">trovaVersione</a><wbr>(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#trovaVersione(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio,java.util.UUID)" class="member-name-link">trovaVersione</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="../dominio/TracciatoMonitoraggio.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TracciatoMonitoraggio</a>&nbsp;tracciato,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;versioneId)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
@@ -232,20 +231,20 @@ gestione bozze/pubblicazione categorie per tracciato e abilitazione/scadenza cor
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="leggiConfigurazioneCorrezioni(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)">
+<section class="detail" id="leggiConfigurazioneCorrezioni(it.unina.picus.utenze.api.IdentitaAutenticata)">
 <h3>leggiConfigurazioneCorrezioni</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Transactional(readOnly=true)
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="ConfigurazioneOptService.StatoCorrezioniOpt.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">ConfigurazioneOptService.StatoCorrezioniOpt</a></span>&nbsp;<span class="element-name">leggiConfigurazioneCorrezioni</span><wbr><span class="parameters">(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore)</span></div>
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="ConfigurazioneOptService.StatoCorrezioniOpt.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">ConfigurazioneOptService.StatoCorrezioniOpt</a></span>&nbsp;<span class="element-name">leggiConfigurazioneCorrezioni</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</span></div>
 </div>
 </section>
 </li>
 <li>
-<section class="detail" id="aggiornaConfigurazioneCorrezioni(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,boolean,java.time.Instant,java.lang.Long)">
+<section class="detail" id="aggiornaConfigurazioneCorrezioni(it.unina.picus.utenze.api.IdentitaAutenticata,boolean,java.time.Instant,java.lang.Long)">
 <h3>aggiornaConfigurazioneCorrezioni</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Transactional
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="ConfigurazioneOptService.StatoCorrezioniOpt.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">ConfigurazioneOptService.StatoCorrezioniOpt</a></span>&nbsp;<span class="element-name">aggiornaConfigurazioneCorrezioni</span><wbr><span class="parameters">(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="ConfigurazioneOptService.StatoCorrezioniOpt.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">ConfigurazioneOptService.StatoCorrezioniOpt</a></span>&nbsp;<span class="element-name">aggiornaConfigurazioneCorrezioni</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  boolean&nbsp;correzioniAbilitate,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;scadenzaCorrezioni,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a>&nbsp;versioneAttesa)</span></div>
@@ -254,19 +253,19 @@ gestione bozze/pubblicazione categorie per tracciato e abilitazione/scadenza cor
 <dt>Parameters:</dt>
 <dd><code>versioneAttesa</code> - revisione letta dal client</dd>
 <dt>Throws:</dt>
-<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/IllegalStateException.html" title="class or interface in java.lang" class="external-link">IllegalStateException</a></code> - se nel frattempo le regole sono cambiate o se la revisione manca, come accade a una
-        pagina aperta prima che diventasse obbligatoria</dd>
+<dd><code><a href="../dominio/ConflittoMonitoraggioException.html" title="class in it.unina.picus.monitoraggio.interno.dominio">ConflittoMonitoraggioException</a></code> - se nel frattempo le regole sono cambiate o se la revisione manca, come
+        accade a una pagina aperta prima che diventasse obbligatoria</dd>
 <dd><code><a href="../../api/DatiConteggiNonValidiException.html" title="class in it.unina.picus.monitoraggio.api">DatiConteggiNonValidiException</a></code> - se la revisione è negativa</dd>
 </dl>
 </div>
 </section>
 </li>
 <li>
-<section class="detail" id="leggiPianoCategorie(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio)">
+<section class="detail" id="leggiPianoCategorie(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio)">
 <h3>leggiPianoCategorie</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Transactional(readOnly=true)
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="ConfigurazioneOptService.PianoCategorie.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">ConfigurazioneOptService.PianoCategorie</a></span>&nbsp;<span class="element-name">leggiPianoCategorie</span><wbr><span class="parameters">(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="ConfigurazioneOptService.PianoCategorie.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">ConfigurazioneOptService.PianoCategorie</a></span>&nbsp;<span class="element-name">leggiPianoCategorie</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="../dominio/TracciatoMonitoraggio.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TracciatoMonitoraggio</a>&nbsp;tracciato)</span></div>
 <div class="block">Returns configurazioni dei trimestri e periodi già rendicontati per il tracciato richiesto.</div>
 <dl class="notes">
@@ -277,32 +276,32 @@ gestione bozze/pubblicazione categorie per tracciato e abilitazione/scadenza cor
 </section>
 </li>
 <li>
-<section class="detail" id="elencaVersioni(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio)">
+<section class="detail" id="elencaVersioni(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio)">
 <h3>elencaVersioni</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Transactional(readOnly=true)
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../dominio/VersioneCategorie.html" title="class in it.unina.picus.monitoraggio.interno.dominio">VersioneCategorie</a>&gt;</span>&nbsp;<span class="element-name">elencaVersioni</span><wbr><span class="parameters">(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../dominio/VersioneCategorie.html" title="class in it.unina.picus.monitoraggio.interno.dominio">VersioneCategorie</a>&gt;</span>&nbsp;<span class="element-name">elencaVersioni</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="../dominio/TracciatoMonitoraggio.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TracciatoMonitoraggio</a>&nbsp;tracciato)</span></div>
 </div>
 </section>
 </li>
 <li>
-<section class="detail" id="trovaVersione(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio,java.util.UUID)">
+<section class="detail" id="trovaVersione(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio,java.util.UUID)">
 <h3>trovaVersione</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Transactional(readOnly=true)
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../dominio/VersioneCategorie.html" title="class in it.unina.picus.monitoraggio.interno.dominio">VersioneCategorie</a></span>&nbsp;<span class="element-name">trovaVersione</span><wbr><span class="parameters">(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../dominio/VersioneCategorie.html" title="class in it.unina.picus.monitoraggio.interno.dominio">VersioneCategorie</a></span>&nbsp;<span class="element-name">trovaVersione</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="../dominio/TracciatoMonitoraggio.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TracciatoMonitoraggio</a>&nbsp;tracciato,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;versioneId)</span></div>
 </div>
 </section>
 </li>
 <li>
-<section class="detail" id="creaBozza(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio,java.lang.String,java.lang.String,java.util.List)">
+<section class="detail" id="creaBozza(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio,java.lang.String,java.lang.String,java.util.List)">
 <h3>creaBozza</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Transactional
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../dominio/VersioneCategorie.html" title="class in it.unina.picus.monitoraggio.interno.dominio">VersioneCategorie</a></span>&nbsp;<span class="element-name">creaBozza</span><wbr><span class="parameters">(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../dominio/VersioneCategorie.html" title="class in it.unina.picus.monitoraggio.interno.dominio">VersioneCategorie</a></span>&nbsp;<span class="element-name">creaBozza</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="../dominio/TracciatoMonitoraggio.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TracciatoMonitoraggio</a>&nbsp;tracciato,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codiceVersione,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;descrizione,
@@ -311,11 +310,11 @@ gestione bozze/pubblicazione categorie per tracciato e abilitazione/scadenza cor
 </section>
 </li>
 <li>
-<section class="detail" id="aggiornaBozza(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio,java.util.UUID,java.lang.Long,java.lang.String,java.util.List)">
+<section class="detail" id="aggiornaBozza(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio,java.util.UUID,java.lang.Long,java.lang.String,java.util.List)">
 <h3>aggiornaBozza</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Transactional
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../dominio/VersioneCategorie.html" title="class in it.unina.picus.monitoraggio.interno.dominio">VersioneCategorie</a></span>&nbsp;<span class="element-name">aggiornaBozza</span><wbr><span class="parameters">(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../dominio/VersioneCategorie.html" title="class in it.unina.picus.monitoraggio.interno.dominio">VersioneCategorie</a></span>&nbsp;<span class="element-name">aggiornaBozza</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="../dominio/TracciatoMonitoraggio.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TracciatoMonitoraggio</a>&nbsp;tracciato,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;versioneId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a>&nbsp;versioneAttesa,
@@ -325,11 +324,11 @@ gestione bozze/pubblicazione categorie per tracciato e abilitazione/scadenza cor
 </section>
 </li>
 <li>
-<section class="detail" id="pubblicaVersione(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio,java.util.UUID,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre,java.lang.Long)">
+<section class="detail" id="pubblicaVersione(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio,java.util.UUID,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre,java.lang.Long)">
 <h3>pubblicaVersione</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Transactional(isolation=READ_COMMITTED)
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../dominio/VersioneCategorie.html" title="class in it.unina.picus.monitoraggio.interno.dominio">VersioneCategorie</a></span>&nbsp;<span class="element-name">pubblicaVersione</span><wbr><span class="parameters">(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../dominio/VersioneCategorie.html" title="class in it.unina.picus.monitoraggio.interno.dominio">VersioneCategorie</a></span>&nbsp;<span class="element-name">pubblicaVersione</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="../dominio/TracciatoMonitoraggio.html" title="enum class in it.unina.picus.monitoraggio.interno.dominio">TracciatoMonitoraggio</a>&nbsp;tracciato,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;versioneId,
  <a href="../../api/MonitoraggioApi.Trimestre.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.Trimestre</a>&nbsp;trimestre,

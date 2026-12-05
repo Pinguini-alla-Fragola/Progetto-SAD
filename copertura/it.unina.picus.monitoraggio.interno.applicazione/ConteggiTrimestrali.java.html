@@ -4,15 +4,15 @@ import java.math.BigInteger;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.NoSuchElementException;
 import java.util.UUID;
 
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.ConteggioOpt;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.VoceMisura;
 import it.unina.picus.monitoraggio.interno.applicazione.ConsultazioneConteggiOpt.ConteggioEsatto;
 import it.unina.picus.monitoraggio.interno.applicazione.ConsultazioneConteggiOpt.TotaleEsatto;
+import it.unina.picus.monitoraggio.interno.dominio.RisorsaMonitoraggioNonTrovataException;
+import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi;
-import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
 
 final class ConteggiTrimestrali {
 
@@ -23,9 +23,9 @@ final class ConteggiTrimestrali {
     static void verificaOpt(UtenzeApi utenze, UUID optId) {
 <span class="fc bfc" id="L24" title="All 2 branches covered.">        if (optId != null) {</span>
 <span class="fc" id="L25">            var account = utenze.cercaAccount(optId)</span>
-<span class="fc" id="L26">                    .orElseThrow(() -&gt; new NoSuchElementException(&quot;Organizzazione partner non trovata.&quot;));</span>
+<span class="fc" id="L26">                    .orElseThrow(() -&gt; new RisorsaMonitoraggioNonTrovataException(&quot;Organizzazione partner non trovata.&quot;));</span>
 <span class="fc bfc" id="L27" title="All 2 branches covered.">            if (account.ruolo() != RuoloUtente.OPT) {</span>
-<span class="fc" id="L28">                throw new NoSuchElementException(&quot;L'account indicato non è una OPT.&quot;);</span>
+<span class="fc" id="L28">                throw new RisorsaMonitoraggioNonTrovataException(&quot;L'account indicato non è una OPT.&quot;);</span>
             }
         }
 <span class="fc" id="L31">    }</span>

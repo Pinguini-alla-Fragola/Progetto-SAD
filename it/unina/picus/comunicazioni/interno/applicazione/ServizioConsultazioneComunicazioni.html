@@ -66,11 +66,11 @@ loadScripts(document, 'script');</script>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#inviate(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.comunicazioni.interno.applicazione.RichiestaElenco)" tabindex="0">inviate(UtenzeApi.IdentitaAutenticata, RichiestaElenco)</a></li>
-<li><a href="#ricevute(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.comunicazioni.interno.applicazione.RichiestaElenco)" tabindex="0">ricevute(UtenzeApi.IdentitaAutenticata, RichiestaElenco)</a></li>
-<li><a href="#consulta(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)" tabindex="0">consulta(UtenzeApi.IdentitaAutenticata, UUID)</a></li>
-<li><a href="#elencoRiscontri(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)" tabindex="0">elencoRiscontri(UtenzeApi.IdentitaAutenticata, UUID)</a></li>
-<li><a href="#scarica(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)" tabindex="0">scarica(UtenzeApi.IdentitaAutenticata, UUID)</a></li>
+<li><a href="#inviate(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.comunicazioni.interno.applicazione.RichiestaElenco)" tabindex="0">inviate(IdentitaAutenticata, RichiestaElenco)</a></li>
+<li><a href="#ricevute(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.comunicazioni.interno.applicazione.RichiestaElenco)" tabindex="0">ricevute(IdentitaAutenticata, RichiestaElenco)</a></li>
+<li><a href="#consulta(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" tabindex="0">consulta(IdentitaAutenticata, UUID)</a></li>
+<li><a href="#elencoRiscontri(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" tabindex="0">elencoRiscontri(IdentitaAutenticata, UUID)</a></li>
+<li><a href="#scarica(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" tabindex="0">scarica(IdentitaAutenticata, UUID)</a></li>
 </ol>
 </li>
 </ol>
@@ -127,32 +127,32 @@ chi non è autorizzato riceve sempre lo stesso diniego, così non scopre se una 
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../dominio/ComunicazioneSalvata.html" title="class in it.unina.picus.comunicazioni.interno.dominio">ComunicazioneSalvata</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#consulta(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)" class="member-name-link">consulta</a><wbr>(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#consulta(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" class="member-name-link">consulta</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Apre una comunicazione.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../../api/ComunicazioniApi.Riscontro.html" title="class in it.unina.picus.comunicazioni.api">ComunicazioniApi.Riscontro</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elencoRiscontri(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)" class="member-name-link">elencoRiscontri</a><wbr>(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elencoRiscontri(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" class="member-name-link">elencoRiscontri</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Mostra al Banco il primo riscontro o l'attesa di ogni destinatario registrato all'invio.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../dominio/PaginaComunicazioni.html" title="class in it.unina.picus.comunicazioni.interno.dominio">PaginaComunicazioni</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#inviate(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.comunicazioni.interno.applicazione.RichiestaElenco)" class="member-name-link">inviate</a><wbr>(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#inviate(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.comunicazioni.interno.applicazione.RichiestaElenco)" class="member-name-link">inviate</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="RichiestaElenco.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">RichiestaElenco</a>&nbsp;richiesta)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Restituisce una pagina delle comunicazioni inviate, con ricerca e filtri su tutto lo storico.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../dominio/PaginaComunicazioni.html" title="class in it.unina.picus.comunicazioni.interno.dominio">PaginaComunicazioni</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#ricevute(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.comunicazioni.interno.applicazione.RichiestaElenco)" class="member-name-link">ricevute</a><wbr>(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#ricevute(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.comunicazioni.interno.applicazione.RichiestaElenco)" class="member-name-link">ricevute</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="RichiestaElenco.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">RichiestaElenco</a>&nbsp;richiesta)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Restituisce una pagina delle comunicazioni ricevute dall'account della sessione, con ricerca e filtri su
 tutto lo storico.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../dominio/FileSalvato.html" title="class in it.unina.picus.comunicazioni.interno.dominio">FileSalvato</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#scarica(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)" class="member-name-link">scarica</a><wbr>(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#scarica(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" class="member-name-link">scarica</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;allegatoId)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Scarica un allegato, con gli stessi permessi della comunicazione a cui appartiene.</div>
@@ -192,16 +192,16 @@ tutto lo storico.</div>
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="inviate(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.comunicazioni.interno.applicazione.RichiestaElenco)">
+<section class="detail" id="inviate(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.comunicazioni.interno.applicazione.RichiestaElenco)">
 <h3>inviate</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../dominio/PaginaComunicazioni.html" title="class in it.unina.picus.comunicazioni.interno.dominio">PaginaComunicazioni</a></span>&nbsp;<span class="element-name">inviate</span><wbr><span class="parameters">(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../dominio/PaginaComunicazioni.html" title="class in it.unina.picus.comunicazioni.interno.dominio">PaginaComunicazioni</a></span>&nbsp;<span class="element-name">inviate</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="RichiestaElenco.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">RichiestaElenco</a>&nbsp;richiesta)</span></div>
-<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="ConsultazioneComunicazioni.html#inviate(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.comunicazioni.interno.applicazione.RichiestaElenco)">ConsultazioneComunicazioni</a></code></span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="ConsultazioneComunicazioni.html#inviate(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.comunicazioni.interno.applicazione.RichiestaElenco)">ConsultazioneComunicazioni</a></code></span></div>
 <div class="block">Restituisce una pagina delle comunicazioni inviate, con ricerca e filtri su tutto lo storico.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
-<dd><code><a href="ConsultazioneComunicazioni.html#inviate(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.comunicazioni.interno.applicazione.RichiestaElenco)">inviate</a></code>&nbsp;in interface&nbsp;<code><a href="ConsultazioneComunicazioni.html" title="interface in it.unina.picus.comunicazioni.interno.applicazione">ConsultazioneComunicazioni</a></code></dd>
+<dd><code><a href="ConsultazioneComunicazioni.html#inviate(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.comunicazioni.interno.applicazione.RichiestaElenco)">inviate</a></code>&nbsp;in interface&nbsp;<code><a href="ConsultazioneComunicazioni.html" title="interface in it.unina.picus.comunicazioni.interno.applicazione">ConsultazioneComunicazioni</a></code></dd>
 <dt>Parameters:</dt>
 <dd><code>attore</code> - l'utente che fa la richiesta</dd>
 <dd><code>richiesta</code> - ricerca e pagina chieste</dd>
@@ -212,17 +212,17 @@ tutto lo storico.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="ricevute(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.comunicazioni.interno.applicazione.RichiestaElenco)">
+<section class="detail" id="ricevute(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.comunicazioni.interno.applicazione.RichiestaElenco)">
 <h3>ricevute</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../dominio/PaginaComunicazioni.html" title="class in it.unina.picus.comunicazioni.interno.dominio">PaginaComunicazioni</a></span>&nbsp;<span class="element-name">ricevute</span><wbr><span class="parameters">(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../dominio/PaginaComunicazioni.html" title="class in it.unina.picus.comunicazioni.interno.dominio">PaginaComunicazioni</a></span>&nbsp;<span class="element-name">ricevute</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="RichiestaElenco.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">RichiestaElenco</a>&nbsp;richiesta)</span></div>
-<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="ConsultazioneComunicazioni.html#ricevute(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.comunicazioni.interno.applicazione.RichiestaElenco)">ConsultazioneComunicazioni</a></code></span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="ConsultazioneComunicazioni.html#ricevute(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.comunicazioni.interno.applicazione.RichiestaElenco)">ConsultazioneComunicazioni</a></code></span></div>
 <div class="block">Restituisce una pagina delle comunicazioni ricevute dall'account della sessione, con ricerca e filtri su
 tutto lo storico.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
-<dd><code><a href="ConsultazioneComunicazioni.html#ricevute(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.comunicazioni.interno.applicazione.RichiestaElenco)">ricevute</a></code>&nbsp;in interface&nbsp;<code><a href="ConsultazioneComunicazioni.html" title="interface in it.unina.picus.comunicazioni.interno.applicazione">ConsultazioneComunicazioni</a></code></dd>
+<dd><code><a href="ConsultazioneComunicazioni.html#ricevute(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.comunicazioni.interno.applicazione.RichiestaElenco)">ricevute</a></code>&nbsp;in interface&nbsp;<code><a href="ConsultazioneComunicazioni.html" title="interface in it.unina.picus.comunicazioni.interno.applicazione">ConsultazioneComunicazioni</a></code></dd>
 <dt>Parameters:</dt>
 <dd><code>attore</code> - l'utente che fa la richiesta</dd>
 <dd><code>richiesta</code> - ricerca e pagina chieste</dd>
@@ -233,16 +233,16 @@ tutto lo storico.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="consulta(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)">
+<section class="detail" id="consulta(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)">
 <h3>consulta</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../dominio/ComunicazioneSalvata.html" title="class in it.unina.picus.comunicazioni.interno.dominio">ComunicazioneSalvata</a></span>&nbsp;<span class="element-name">consulta</span><wbr><span class="parameters">(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../dominio/ComunicazioneSalvata.html" title="class in it.unina.picus.comunicazioni.interno.dominio">ComunicazioneSalvata</a></span>&nbsp;<span class="element-name">consulta</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId)</span></div>
-<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="ConsultazioneComunicazioni.html#consulta(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)">ConsultazioneComunicazioni</a></code></span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="ConsultazioneComunicazioni.html#consulta(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)">ConsultazioneComunicazioni</a></code></span></div>
 <div class="block">Apre una comunicazione.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
-<dd><code><a href="ConsultazioneComunicazioni.html#consulta(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)">consulta</a></code>&nbsp;in interface&nbsp;<code><a href="ConsultazioneComunicazioni.html" title="interface in it.unina.picus.comunicazioni.interno.applicazione">ConsultazioneComunicazioni</a></code></dd>
+<dd><code><a href="ConsultazioneComunicazioni.html#consulta(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)">consulta</a></code>&nbsp;in interface&nbsp;<code><a href="ConsultazioneComunicazioni.html" title="interface in it.unina.picus.comunicazioni.interno.applicazione">ConsultazioneComunicazioni</a></code></dd>
 <dt>Parameters:</dt>
 <dd><code>attore</code> - l'utente che fa la richiesta</dd>
 <dd><code>comunicazioneId</code> - comunicazione da aprire</dd>
@@ -253,15 +253,15 @@ tutto lo storico.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="elencoRiscontri(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)">
+<section class="detail" id="elencoRiscontri(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)">
 <h3>elencoRiscontri</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../../api/ComunicazioniApi.Riscontro.html" title="class in it.unina.picus.comunicazioni.api">ComunicazioniApi.Riscontro</a>&gt;</span>&nbsp;<span class="element-name">elencoRiscontri</span><wbr><span class="parameters">(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../../api/ComunicazioniApi.Riscontro.html" title="class in it.unina.picus.comunicazioni.api">ComunicazioniApi.Riscontro</a>&gt;</span>&nbsp;<span class="element-name">elencoRiscontri</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId)</span></div>
 <div class="block">Mostra al Banco il primo riscontro o l'attesa di ogni destinatario registrato all'invio.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
-<dd><code><a href="ConsultazioneComunicazioni.html#elencoRiscontri(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)">elencoRiscontri</a></code>&nbsp;in interface&nbsp;<code><a href="ConsultazioneComunicazioni.html" title="interface in it.unina.picus.comunicazioni.interno.applicazione">ConsultazioneComunicazioni</a></code></dd>
+<dd><code><a href="ConsultazioneComunicazioni.html#elencoRiscontri(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)">elencoRiscontri</a></code>&nbsp;in interface&nbsp;<code><a href="ConsultazioneComunicazioni.html" title="interface in it.unina.picus.comunicazioni.interno.applicazione">ConsultazioneComunicazioni</a></code></dd>
 <dt>Parameters:</dt>
 <dd><code>attore</code> - identità verificata della sessione</dd>
 <dd><code>comunicazioneId</code> - identificativo della comunicazione inviata</dd>
@@ -272,16 +272,16 @@ tutto lo storico.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="scarica(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)">
+<section class="detail" id="scarica(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)">
 <h3>scarica</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../dominio/FileSalvato.html" title="class in it.unina.picus.comunicazioni.interno.dominio">FileSalvato</a></span>&nbsp;<span class="element-name">scarica</span><wbr><span class="parameters">(<a href="../../../utenze/api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;attore,
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../dominio/FileSalvato.html" title="class in it.unina.picus.comunicazioni.interno.dominio">FileSalvato</a></span>&nbsp;<span class="element-name">scarica</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;allegatoId)</span></div>
-<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="ConsultazioneComunicazioni.html#scarica(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)">ConsultazioneComunicazioni</a></code></span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="ConsultazioneComunicazioni.html#scarica(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)">ConsultazioneComunicazioni</a></code></span></div>
 <div class="block">Scarica un allegato, con gli stessi permessi della comunicazione a cui appartiene.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
-<dd><code><a href="ConsultazioneComunicazioni.html#scarica(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,java.util.UUID)">scarica</a></code>&nbsp;in interface&nbsp;<code><a href="ConsultazioneComunicazioni.html" title="interface in it.unina.picus.comunicazioni.interno.applicazione">ConsultazioneComunicazioni</a></code></dd>
+<dd><code><a href="ConsultazioneComunicazioni.html#scarica(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)">scarica</a></code>&nbsp;in interface&nbsp;<code><a href="ConsultazioneComunicazioni.html" title="interface in it.unina.picus.comunicazioni.interno.applicazione">ConsultazioneComunicazioni</a></code></dd>
 <dt>Parameters:</dt>
 <dd><code>attore</code> - l'utente che fa la richiesta</dd>
 <dd><code>allegatoId</code> - allegato da scaricare</dd>

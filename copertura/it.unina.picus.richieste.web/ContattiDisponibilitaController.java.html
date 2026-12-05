@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 import it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita;
 import it.unina.picus.richieste.api.RichiesteApi.DettaglioContatto;
 import it.unina.picus.richieste.interno.applicazione.DisponibilitaService;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;

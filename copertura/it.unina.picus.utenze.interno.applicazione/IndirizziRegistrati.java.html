@@ -2,10 +2,10 @@
 
 import java.util.Objects;
 
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import it.unina.picus.utenze.interno.dominio.FormatoEmail;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
 
 /**
@@ -14,14 +14,13 @@ import it.unina.picus.utenze.interno.persistenza.AccountRepository;
  * mai a chi tenta l'accesso.
  */
 @Component
-@Profile(&quot;!skeleton&quot;)
 public class IndirizziRegistrati {
 
     private final AccountRepository accounts;
 
-<span class="fc" id="L22">    IndirizziRegistrati(AccountRepository accounts) {</span>
-<span class="fc" id="L23">        this.accounts = Objects.requireNonNull(accounts);</span>
-<span class="fc" id="L24">    }</span>
+<span class="fc" id="L21">    IndirizziRegistrati(AccountRepository accounts) {</span>
+<span class="fc" id="L22">        this.accounts = Objects.requireNonNull(accounts);</span>
+<span class="fc" id="L23">    }</span>
 
     /**
      * @param email indirizzo così come è stato digitato
@@ -29,8 +28,8 @@ public class IndirizziRegistrati {
      */
     @Transactional(readOnly = true)
     public boolean registrato(String email) {
-<span class="fc" id="L32">        String chiave = UtenzeService.normalizzaEmail(email);</span>
-<span class="fc bfc" id="L33" title="All 4 branches covered.">        return chiave != null &amp;&amp; accounts.existsByEmailIgnoreCase(chiave);</span>
+<span class="fc" id="L31">        String chiave = FormatoEmail.chiave(email);</span>
+<span class="fc bfc" id="L32" title="All 4 branches covered.">        return chiave != null &amp;&amp; accounts.existsByEmailIgnoreCase(chiave);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

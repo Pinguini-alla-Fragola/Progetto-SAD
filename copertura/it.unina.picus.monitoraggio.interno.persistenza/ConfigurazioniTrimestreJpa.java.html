@@ -9,7 +9,6 @@ import it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio;
 import it.unina.picus.monitoraggio.interno.dominio.VersioneCategorie;
 import it.unina.picus.monitoraggio.interno.dominio.VersioniProvvisorie;
 import jakarta.persistence.EntityManager;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,7 +17,6 @@ import java.util.UUID;
 
 /** Configurazione delle categorie applicabile a un trimestre, per le schede (TM-OP-01) e i conteggi (TM-OPT-01). */
 @Repository
-@Profile(&quot;!skeleton&quot;)
 class ConfigurazioniTrimestreJpa
         implements CategorieSchedeRendicontabili, CategorieOptRendicontabili, VersioniProvvisorie {
 
@@ -27,52 +25,52 @@ class ConfigurazioniTrimestreJpa
     private final EntityManager entita;
     private final ConfigurazioneMonitoraggioRepository configurazioni;
 
-<span class="fc" id="L30">    ConfigurazioniTrimestreJpa(EntityManager entita, ConfigurazioneMonitoraggioRepository configurazioni) {</span>
-<span class="fc" id="L31">        this.entita = entita;</span>
-<span class="fc" id="L32">        this.configurazioni = configurazioni;</span>
-<span class="fc" id="L33">    }</span>
+<span class="fc" id="L28">    ConfigurazioniTrimestreJpa(EntityManager entita, ConfigurazioneMonitoraggioRepository configurazioni) {</span>
+<span class="fc" id="L29">        this.entita = entita;</span>
+<span class="fc" id="L30">        this.configurazioni = configurazioni;</span>
+<span class="fc" id="L31">    }</span>
 
     @Override
     @Transactional(readOnly = true)
     public ConfigurazioneTrimestre configurazioneOptPer(Trimestre trimestre) {
-<span class="fc" id="L38">        return configurazionePer(TracciatoMonitoraggio.TM_OPT_01, trimestre);</span>
+<span class="fc" id="L36">        return configurazionePer(TracciatoMonitoraggio.TM_OPT_01, trimestre);</span>
     }
 
     @Override
     @Transactional
     public ConfigurazioneTrimestre configurazionePerInvio(Trimestre trimestre) {
-<span class="fc" id="L44">        configurazioni.bloccaPerRegistrazione()</span>
-<span class="fc" id="L45">                .orElseThrow(ConfigurazioneMonitoraggioRepository::assente);</span>
-<span class="fc" id="L46">        return configurazionePer(trimestre);</span>
+<span class="fc" id="L42">        configurazioni.bloccaPerRegistrazione()</span>
+<span class="fc" id="L43">                .orElseThrow(ConfigurazioneMonitoraggioRepository::assente);</span>
+<span class="fc" id="L44">        return configurazionePer(trimestre);</span>
     }
 
     @Override
     @Transactional(readOnly = true)
     public ConfigurazioneTrimestre configurazionePer(Trimestre trimestre) {
-<span class="fc" id="L52">        return configurazionePer(TracciatoMonitoraggio.TM_OP_01, trimestre);</span>
+<span class="fc" id="L50">        return configurazionePer(TracciatoMonitoraggio.TM_OP_01, trimestre);</span>
     }
 
     @Override
     @Transactional(readOnly = true)
     public VersioneCategorie versioneProvvisoria(TracciatoMonitoraggio tracciato) {
-<span class="fc" id="L58">        return entita.createQuery(&quot;&quot;&quot;</span>
+<span class="fc" id="L56">        return entita.createQuery(&quot;&quot;&quot;</span>
                 select distinct v from VersioneCategorieJpa v
                 left join fetch v.voci
                 where v.tracciato = :tracciato and v.stato = :legacy and v.codiceVersione = :codice
                 &quot;&quot;&quot;, VersioneCategorieJpa.class)
-<span class="fc" id="L63">            .setParameter(&quot;tracciato&quot;, tracciato.codice())</span>
-<span class="fc" id="L64">            .setParameter(&quot;legacy&quot;, StatoVersioneCategorie.LEGACY)</span>
-<span class="fc" id="L65">            .setParameter(&quot;codice&quot;, CODICE_VERSIONE_PROVVISORIA)</span>
-<span class="fc" id="L66">            .getResultStream()</span>
-<span class="fc" id="L67">            .findFirst()</span>
-<span class="fc" id="L68">            .map(VersioneCategorieJpa::aDominio)</span>
-<span class="pc" id="L69">            .orElseThrow(() -&gt; new IllegalStateException(</span>
-<span class="nc" id="L70">                    &quot;Versione provvisoria &quot; + CODICE_VERSIONE_PROVVISORIA + &quot; assente per &quot; + tracciato.codice()));</span>
+<span class="fc" id="L61">            .setParameter(&quot;tracciato&quot;, tracciato.codice())</span>
+<span class="fc" id="L62">            .setParameter(&quot;legacy&quot;, StatoVersioneCategorie.LEGACY)</span>
+<span class="fc" id="L63">            .setParameter(&quot;codice&quot;, CODICE_VERSIONE_PROVVISORIA)</span>
+<span class="fc" id="L64">            .getResultStream()</span>
+<span class="fc" id="L65">            .findFirst()</span>
+<span class="fc" id="L66">            .map(VersioneCategorieJpa::aDominio)</span>
+<span class="pc" id="L67">            .orElseThrow(() -&gt; new IllegalStateException(</span>
+<span class="nc" id="L68">                    &quot;Versione provvisoria &quot; + CODICE_VERSIONE_PROVVISORIA + &quot; assente per &quot; + tracciato.codice()));</span>
     }
 
     private ConfigurazioneTrimestre configurazionePer(TracciatoMonitoraggio tracciato, Trimestre trimestre) {
-<span class="fc" id="L74">        String codiceTracciato = tracciato.codice();</span>
-<span class="fc" id="L75">        List&lt;ConfigurazioneTrimestreJpa&gt; righe = entita.createQuery(&quot;&quot;&quot;</span>
+<span class="fc" id="L72">        String codiceTracciato = tracciato.codice();</span>
+<span class="fc" id="L73">        List&lt;ConfigurazioneTrimestreJpa&gt; righe = entita.createQuery(&quot;&quot;&quot;</span>
                 select c from ConfigurazioneTrimestreJpa c
                 join fetch c.versione v
                 left join fetch v.voci
@@ -80,28 +78,28 @@ class ConfigurazioniTrimestreJpa
                   and c.id.anno = :anno
                   and c.id.trimestre = :trimestre
                 &quot;&quot;&quot;, ConfigurazioneTrimestreJpa.class)
-<span class="fc" id="L83">            .setParameter(&quot;tracciato&quot;, codiceTracciato)</span>
-<span class="fc" id="L84">            .setParameter(&quot;anno&quot;, trimestre.anno())</span>
-<span class="fc" id="L85">            .setParameter(&quot;trimestre&quot;, trimestre.numero())</span>
-<span class="fc" id="L86">            .getResultList();</span>
-<span class="fc bfc" id="L87" title="All 2 branches covered.">        if (righe.isEmpty()) {</span>
-<span class="fc" id="L88">            boolean esistonoPubblicazioni = !entita.createQuery(&quot;&quot;&quot;</span>
+<span class="fc" id="L81">            .setParameter(&quot;tracciato&quot;, codiceTracciato)</span>
+<span class="fc" id="L82">            .setParameter(&quot;anno&quot;, trimestre.anno())</span>
+<span class="fc" id="L83">            .setParameter(&quot;trimestre&quot;, trimestre.numero())</span>
+<span class="fc" id="L84">            .getResultList();</span>
+<span class="fc bfc" id="L85" title="All 2 branches covered.">        if (righe.isEmpty()) {</span>
+<span class="fc" id="L86">            boolean esistonoPubblicazioni = !entita.createQuery(&quot;&quot;&quot;</span>
                     select v.id from VersioneCategorieJpa v
                     where v.tracciato = :tracciato and v.stato = :pubblicata
                     &quot;&quot;&quot;, UUID.class)
-<span class="fc" id="L92">                .setParameter(&quot;tracciato&quot;, codiceTracciato)</span>
-<span class="fc" id="L93">                .setParameter(&quot;pubblicata&quot;, StatoVersioneCategorie.PUBBLICATA)</span>
-<span class="fc" id="L94">                .setMaxResults(1)</span>
-<span class="fc" id="L95">                .getResultList()</span>
-<span class="fc bfc" id="L96" title="All 2 branches covered.">                .isEmpty();</span>
-<span class="fc bfc" id="L97" title="All 2 branches covered.">            return new ConfigurazioneTrimestre.NonConfigurata(trimestre, !esistonoPubblicazioni);</span>
+<span class="fc" id="L90">                .setParameter(&quot;tracciato&quot;, codiceTracciato)</span>
+<span class="fc" id="L91">                .setParameter(&quot;pubblicata&quot;, StatoVersioneCategorie.PUBBLICATA)</span>
+<span class="fc" id="L92">                .setMaxResults(1)</span>
+<span class="fc" id="L93">                .getResultList()</span>
+<span class="fc bfc" id="L94" title="All 2 branches covered.">                .isEmpty();</span>
+<span class="fc bfc" id="L95" title="All 2 branches covered.">            return new ConfigurazioneTrimestre.NonConfigurata(trimestre, !esistonoPubblicazioni);</span>
         }
-<span class="fc" id="L99">        ConfigurazioneTrimestreJpa riga = righe.getFirst();</span>
-<span class="fc" id="L100">        VersioneCategorie versione = riga.versione().aDominio();</span>
-<span class="fc bfc" id="L101" title="All 2 branches covered.">        if (versione.stato() == StatoVersioneCategorie.LEGACY) {</span>
-<span class="fc" id="L102">            return new ConfigurazioneTrimestre.LegacyProvvisoria(trimestre, versione, riga.assegnataIl());</span>
+<span class="fc" id="L97">        ConfigurazioneTrimestreJpa riga = righe.getFirst();</span>
+<span class="fc" id="L98">        VersioneCategorie versione = riga.versione().aDominio();</span>
+<span class="fc bfc" id="L99" title="All 2 branches covered.">        if (versione.stato() == StatoVersioneCategorie.LEGACY) {</span>
+<span class="fc" id="L100">            return new ConfigurazioneTrimestre.LegacyProvvisoria(trimestre, versione, riga.assegnataIl());</span>
         }
-<span class="fc" id="L104">        return new ConfigurazioneTrimestre.Pubblicata(trimestre, versione, riga.assegnataIl());</span>
+<span class="fc" id="L102">        return new ConfigurazioneTrimestre.Pubblicata(trimestre, versione, riga.assegnataIl());</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

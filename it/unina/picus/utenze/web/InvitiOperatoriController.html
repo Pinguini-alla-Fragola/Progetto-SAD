@@ -57,17 +57,16 @@ loadScripts(document, 'script');</script>
 <div class="toc-header">Contents&nbsp;<input type="text" class="filter-input" disabled placeholder="Filter contents (type .)" aria-label="Filter table of contents" autocomplete="off" spellcheck="false"><input type="reset" class="reset-filter" disabled tabindex="-1" value="Reset"></div>
 <ol class="toc-list" tabindex="-1">
 <li><a href="#" tabindex="0">Description</a></li>
-<li><a href="#nested-class-summary" tabindex="0">Nested Class Summary</a></li>
 <li><a href="#constructor-summary" tabindex="0">Constructor Summary</a></li>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService,it.unina.picus.utenze.interno.applicazione.ConsegnaLinkAttivazione,it.unina.picus.utenze.interno.applicazione.ConclusioneReinvio)" tabindex="0">InvitiOperatoriController(AttivazioneUtenzaService, ConsegnaLinkAttivazione, ConclusioneReinvio)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.applicazione.ReinvioInvitoBanco)" tabindex="0">InvitiOperatoriController(ReinvioInvitoBanco)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#reinvia(java.util.UUID)" tabindex="0">reinvia(UUID)</a></li>
+<li><a href="#reinvia(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" tabindex="0">reinvia(IdentitaAutenticata, UUID)</a></li>
 </ol>
 </li>
 </ol>
@@ -84,7 +83,6 @@ loadScripts(document, 'script');</script>
 <hr>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="annotations">@RestController
-@Profile("!skeleton")
 @RequestMapping("/api/operatori")
 </span><span class="modifiers">class </span><span class="element-name type-name-label">InvitiOperatoriController</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
@@ -93,23 +91,6 @@ loadScripts(document, 'script');</script>
 </section>
 <section class="summary">
 <ul class="summary-list">
-<!-- ======== NESTED CLASS SUMMARY ======== -->
-<li>
-<section class="nested-class-summary" id="nested-class-summary">
-<h2>Nested Class Summary</h2>
-<div class="caption"><span>Nested Classes</span></div>
-<div class="summary-table three-column-summary">
-<div class="table-header col-first">Modifier and Type</div>
-<div class="table-header col-second">Class</div>
-<div class="table-header col-last">Description</div>
-<div class="col-first even-row-color"><code>(package private) static final record&nbsp;</code></div>
-<div class="col-second even-row-color"><code><a href="InvitiOperatoriController.EsitoReinvio.html" class="type-name-link" title="class in it.unina.picus.utenze.web">InvitiOperatoriController.EsitoReinvio</a></code></div>
-<div class="col-last even-row-color">
-<div class="block">Esito del reinvio, con gli stessi campi della risposta equivalente per le OPT.</div>
-</div>
-</div>
-</section>
-</li>
 <!-- ======== CONSTRUCTOR SUMMARY ======== -->
 <li>
 <section class="constructor-summary" id="constructor-summary">
@@ -118,9 +99,7 @@ loadScripts(document, 'script');</script>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService,it.unina.picus.utenze.interno.applicazione.ConsegnaLinkAttivazione,it.unina.picus.utenze.interno.applicazione.ConclusioneReinvio)" class="member-name-link">InvitiOperatoriController</a><wbr>(<a href="../interno/applicazione/AttivazioneUtenzaService.html" title="class in it.unina.picus.utenze.interno.applicazione">AttivazioneUtenzaService</a>&nbsp;attivazione,
- <a href="../interno/applicazione/ConsegnaLinkAttivazione.html" title="class in it.unina.picus.utenze.interno.applicazione">ConsegnaLinkAttivazione</a>&nbsp;consegna,
- <a href="../interno/applicazione/ConclusioneReinvio.html" title="class in it.unina.picus.utenze.interno.applicazione">ConclusioneReinvio</a>&nbsp;conclusione)</code></div>
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.applicazione.ReinvioInvitoBanco)" class="member-name-link">InvitiOperatoriController</a><wbr>(<a href="../interno/applicazione/ReinvioInvitoBanco.html" title="class in it.unina.picus.utenze.interno.applicazione">ReinvioInvitoBanco</a>&nbsp;reinvio)</code></div>
 <div class="col-last even-row-color">&nbsp;</div>
 </div>
 </section>
@@ -136,8 +115,9 @@ loadScripts(document, 'script');</script>
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="InvitiOperatoriController.EsitoReinvio.html" title="class in it.unina.picus.utenze.web">InvitiOperatoriController.EsitoReinvio</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#reinvia(java.util.UUID)" class="member-name-link">reinvia</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id)</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="EsitoReinvioJson.html" title="class in it.unina.picus.utenze.web">EsitoReinvioJson</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#reinvia(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" class="member-name-link">reinvia</a><wbr>(<a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Crea un nuovo link, lo spedisce e solo se la posta lo accetta sostituisce il precedente: se l'invio fallisce
 l'Operatore conserva il link che aveva già ricevuto.</div>
@@ -160,12 +140,10 @@ l'Operatore conserva il link che aveva già ricevuto.</div>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService,it.unina.picus.utenze.interno.applicazione.ConsegnaLinkAttivazione,it.unina.picus.utenze.interno.applicazione.ConclusioneReinvio)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.interno.applicazione.ReinvioInvitoBanco)">
 <h3>InvitiOperatoriController</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="element-name">InvitiOperatoriController</span><wbr><span class="parameters">(<a href="../interno/applicazione/AttivazioneUtenzaService.html" title="class in it.unina.picus.utenze.interno.applicazione">AttivazioneUtenzaService</a>&nbsp;attivazione,
- <a href="../interno/applicazione/ConsegnaLinkAttivazione.html" title="class in it.unina.picus.utenze.interno.applicazione">ConsegnaLinkAttivazione</a>&nbsp;consegna,
- <a href="../interno/applicazione/ConclusioneReinvio.html" title="class in it.unina.picus.utenze.interno.applicazione">ConclusioneReinvio</a>&nbsp;conclusione)</span></div>
+<div class="member-signature"><span class="element-name">InvitiOperatoriController</span><wbr><span class="parameters">(<a href="../interno/applicazione/ReinvioInvitoBanco.html" title="class in it.unina.picus.utenze.interno.applicazione">ReinvioInvitoBanco</a>&nbsp;reinvio)</span></div>
 </div>
 </section>
 </li>
@@ -178,11 +156,12 @@ l'Operatore conserva il link che aveva già ricevuto.</div>
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="reinvia(java.util.UUID)">
+<section class="detail" id="reinvia(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)">
 <h3>reinvia</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@PostMapping("/{id}/reinvia-invito")
-</span><span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="InvitiOperatoriController.EsitoReinvio.html" title="class in it.unina.picus.utenze.web">InvitiOperatoriController.EsitoReinvio</a>&gt;</span>&nbsp;<span class="element-name">reinvia</span><wbr><span class="parameters">(@PathVariable
+</span><span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="EsitoReinvioJson.html" title="class in it.unina.picus.utenze.web">EsitoReinvioJson</a>&gt;</span>&nbsp;<span class="element-name">reinvia</span><wbr><span class="parameters">(<a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ @PathVariable
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id)</span></div>
 <div class="block">Crea un nuovo link, lo spedisce e solo se la posta lo accetta sostituisce il precedente: se l'invio fallisce
 l'Operatore conserva il link che aveva già ricevuto. Risponde <code>404</code> se l'account non esiste,

@@ -6,53 +6,54 @@ import java.util.List;
 import java.util.Map;
 
 import it.unina.picus.comunicazioni.interno.applicazione.DatiComunicazioneNonValidiException;
+import it.unina.picus.comunicazioni.interno.dominio.RegolaDestinatari;
 
 /**
  * Legge i campi JSON accettando soltanto il tipo previsto per ciascuno. Senza questo controllo un booleano o un
  * numero verrebbe convertito in testo in silenzio e inviato come comunicazione. Raccoglie gli errori di tutti i
  * campi e li segnala insieme.
  */
-<span class="fc" id="L15">final class CampiJson {</span>
+<span class="fc" id="L16">final class CampiJson {</span>
 
-<span class="fc" id="L17">    private final Map&lt;String, String&gt; errori = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L18">    private final Map&lt;String, String&gt; errori = new LinkedHashMap&lt;&gt;();</span>
 
     /** Un testo oppure niente; qualsiasi altro valore JSON è un errore sul campo. */
     String testo(Object valore, String campo) {
-<span class="pc bpc" id="L21" title="1 of 4 branches missed.">        if (valore == null || valore instanceof String) {</span>
-<span class="fc" id="L22">            return (String) valore;</span>
+<span class="pc bpc" id="L22" title="1 of 4 branches missed.">        if (valore == null || valore instanceof String) {</span>
+<span class="fc" id="L23">            return (String) valore;</span>
         }
-<span class="nc" id="L24">        errori.putIfAbsent(campo, &quot;Il campo deve contenere un testo&quot;);</span>
-<span class="nc" id="L25">        return null;</span>
+<span class="nc" id="L25">        errori.putIfAbsent(campo, &quot;Il campo deve contenere un testo&quot;);</span>
+<span class="nc" id="L26">        return null;</span>
     }
 
     /**
-     * Una lista di testi, con al massimo {@code massimo} elementi. Oltre il limite gli elementi non vengono
-     * nemmeno esaminati.
+     * Gli account del gruppo, come testi, al massimo {@value RegolaDestinatari#MASSIMO_GRUPPO}. Oltre il limite gli
+     * elementi non vengono nemmeno esaminati.
      */
-    List&lt;String&gt; testi(List&lt;Object&gt; valori, String campo, int massimo) {
-<span class="fc bfc" id="L33" title="All 2 branches covered.">        if (valori == null) {</span>
-<span class="fc" id="L34">            return null;</span>
+    List&lt;String&gt; gruppo(List&lt;Object&gt; valori, String campo) {
+<span class="fc bfc" id="L34" title="All 2 branches covered.">        if (valori == null) {</span>
+<span class="fc" id="L35">            return null;</span>
         }
-<span class="pc bpc" id="L36" title="1 of 2 branches missed.">        if (valori.size() &gt; massimo) {</span>
-<span class="nc" id="L37">            errori.putIfAbsent(campo, &quot;Il gruppo può avere al massimo &quot; + massimo + &quot; account&quot;);</span>
-<span class="nc" id="L38">            return List.of();</span>
+<span class="pc bpc" id="L37" title="1 of 2 branches missed.">        if (valori.size() &gt; RegolaDestinatari.MASSIMO_GRUPPO) {</span>
+<span class="nc" id="L38">            errori.putIfAbsent(campo, RegolaDestinatari.MESSAGGIO_GRUPPO_TROPPO_GRANDE);</span>
+<span class="nc" id="L39">            return List.of();</span>
         }
-<span class="fc" id="L40">        List&lt;String&gt; testi = new ArrayList&lt;&gt;();</span>
-<span class="fc bfc" id="L41" title="All 2 branches covered.">        for (Object valore : valori) {</span>
-<span class="pc bpc" id="L42" title="1 of 2 branches missed.">            if (!(valore instanceof String testo)) {</span>
-<span class="nc" id="L43">                errori.putIfAbsent(campo, &quot;Il gruppo contiene un account non riconosciuto&quot;);</span>
-<span class="nc" id="L44">                return List.of();</span>
+<span class="fc" id="L41">        List&lt;String&gt; testi = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L42" title="All 2 branches covered.">        for (Object valore : valori) {</span>
+<span class="pc bpc" id="L43" title="1 of 2 branches missed.">            if (!(valore instanceof String testo)) {</span>
+<span class="nc" id="L44">                errori.putIfAbsent(campo, RegolaDestinatari.MESSAGGIO_GRUPPO_ILLEGGIBILE);</span>
+<span class="nc" id="L45">                return List.of();</span>
             }
-<span class="fc" id="L46">            testi.add(testo);</span>
-<span class="fc" id="L47">        }</span>
-<span class="fc" id="L48">        return testi;</span>
+<span class="fc" id="L47">            testi.add(testo);</span>
+<span class="fc" id="L48">        }</span>
+<span class="fc" id="L49">        return testi;</span>
     }
 
     /** Se qualche campo ha il tipo sbagliato, ferma la richiesta indicando quali. */
     void verifica() {
-<span class="pc bpc" id="L53" title="1 of 2 branches missed.">        if (!errori.isEmpty()) {</span>
-<span class="nc" id="L54">            throw new DatiComunicazioneNonValidiException(errori);</span>
+<span class="pc bpc" id="L54" title="1 of 2 branches missed.">        if (!errori.isEmpty()) {</span>
+<span class="nc" id="L55">            throw new DatiComunicazioneNonValidiException(errori);</span>
         }
-<span class="fc" id="L56">    }</span>
+<span class="fc" id="L57">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

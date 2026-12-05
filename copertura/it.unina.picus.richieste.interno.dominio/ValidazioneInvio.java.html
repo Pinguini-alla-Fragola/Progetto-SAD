@@ -5,6 +5,8 @@ import java.util.Map;
 
 import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
 import it.unina.picus.richieste.api.RichiesteApi.DatiInvio;
+import it.unina.picus.shared.Testo;
+import it.unina.picus.shared.Testo.Impaginazione;
 
 /**
  * Regole di forma dei dati di invio (#48): campi obbligatori, lunghezze e caratteri ammessi.
@@ -23,7 +25,7 @@ public final class ValidazioneInvio {
             &quot;Usa testo semplice, fino a 1000 caratteri, senza identificativi degli assistiti&quot;;
     private static final int MASSIMO_COMUNE = 50;
     private static final int MASSIMO_DESCRIZIONE = 1000;
-<span class="fc" id="L26">    private static final DatiInvio ASSENTI = new DatiInvio(0, null, null, null);</span>
+<span class="fc" id="L28">    private static final DatiInvio ASSENTI = new DatiInvio(0, null, null, null);</span>
 
     private ValidazioneInvio() {
     }
@@ -37,45 +39,41 @@ public final class ValidazioneInvio {
      * @throws DatiRichiestaNonValidiException con un errore per ogni campo non valido
      */
     public static DatiInvio normalizza(DatiInvio dati) {
-<span class="fc bfc" id="L40" title="All 2 branches covered.">        DatiInvio ricevuti = dati == null ? ASSENTI : dati;</span>
-<span class="fc" id="L41">        String comune = senzaSpazi(ricevuti.comuneCodice());</span>
-<span class="fc" id="L42">        String descrizione = senzaSpazi(ricevuti.description());</span>
-<span class="fc" id="L43">        Map&lt;String, String&gt; errori = new LinkedHashMap&lt;&gt;();</span>
-<span class="fc bfc" id="L44" title="All 2 branches covered.">        if (ricevuti.misuraId() &lt;= 0) {</span>
-<span class="fc" id="L45">            errori.put(&quot;misuraId&quot;, ERRORE_MISURA);</span>
+<span class="fc bfc" id="L42" title="All 2 branches covered.">        DatiInvio ricevuti = dati == null ? ASSENTI : dati;</span>
+<span class="fc" id="L43">        String comune = senzaSpazi(ricevuti.comuneCodice());</span>
+<span class="fc" id="L44">        String descrizione = senzaSpazi(ricevuti.description());</span>
+<span class="fc" id="L45">        Map&lt;String, String&gt; errori = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L46" title="All 2 branches covered.">        if (ricevuti.misuraId() &lt;= 0) {</span>
+<span class="fc" id="L47">            errori.put(&quot;misuraId&quot;, ERRORE_MISURA);</span>
         }
-<span class="fc bfc" id="L47" title="All 2 branches covered.">        if (ricevuti.tipoDestinatario() == null) {</span>
-<span class="fc" id="L48">            errori.put(&quot;tipoDestinatario&quot;, ERRORE_DESTINATARIO);</span>
+<span class="fc bfc" id="L49" title="All 2 branches covered.">        if (ricevuti.tipoDestinatario() == null) {</span>
+<span class="fc" id="L50">            errori.put(&quot;tipoDestinatario&quot;, ERRORE_DESTINATARIO);</span>
         }
-<span class="fc bfc" id="L50" title="All 2 branches covered.">        if (!comuneValido(comune)) {</span>
-<span class="fc" id="L51">            errori.put(&quot;comuneCodice&quot;, ERRORE_COMUNE);</span>
+<span class="fc bfc" id="L52" title="All 2 branches covered.">        if (!comuneValido(comune)) {</span>
+<span class="fc" id="L53">            errori.put(&quot;comuneCodice&quot;, ERRORE_COMUNE);</span>
         }
-<span class="fc bfc" id="L53" title="All 4 branches covered.">        if (descrizione != null &amp;&amp; !descrizioneValida(descrizione)) {</span>
-<span class="fc" id="L54">            errori.put(&quot;description&quot;, ERRORE_DESCRIZIONE);</span>
+<span class="fc bfc" id="L55" title="All 4 branches covered.">        if (descrizione != null &amp;&amp; !descrizioneValida(descrizione)) {</span>
+<span class="fc" id="L56">            errori.put(&quot;description&quot;, ERRORE_DESCRIZIONE);</span>
         }
-<span class="fc bfc" id="L56" title="All 2 branches covered.">        if (!errori.isEmpty()) {</span>
-<span class="fc" id="L57">            throw new DatiRichiestaNonValidiException(errori);</span>
+<span class="fc bfc" id="L58" title="All 2 branches covered.">        if (!errori.isEmpty()) {</span>
+<span class="fc" id="L59">            throw new DatiRichiestaNonValidiException(errori);</span>
         }
-<span class="fc" id="L59">        return new DatiInvio(ricevuti.misuraId(), ricevuti.tipoDestinatario(), comune,</span>
-<span class="fc bfc" id="L60" title="All 4 branches covered.">                descrizione == null || descrizione.isEmpty() ? null : descrizione);</span>
+<span class="fc" id="L61">        return new DatiInvio(ricevuti.misuraId(), ricevuti.tipoDestinatario(), comune,</span>
+<span class="fc bfc" id="L62" title="All 4 branches covered.">                descrizione == null || descrizione.isEmpty() ? null : descrizione);</span>
     }
 
     private static String senzaSpazi(String testo) {
-<span class="fc bfc" id="L64" title="All 2 branches covered.">        return testo == null ? null : testo.strip();</span>
+<span class="fc bfc" id="L66" title="All 2 branches covered.">        return testo == null ? null : testo.strip();</span>
     }
 
     private static boolean comuneValido(String comune) {
-<span class="fc bfc" id="L68" title="All 6 branches covered.">        return comune != null &amp;&amp; !comune.isEmpty() &amp;&amp; comune.length() &lt;= MASSIMO_COMUNE</span>
-<span class="fc bfc" id="L69" title="All 2 branches covered.">                &amp;&amp; comune.codePoints().noneMatch(Character::isISOControl);</span>
+<span class="fc bfc" id="L70" title="All 6 branches covered.">        return comune != null &amp;&amp; !comune.isEmpty() &amp;&amp; comune.length() &lt;= MASSIMO_COMUNE</span>
+<span class="fc bfc" id="L71" title="All 2 branches covered.">                &amp;&amp; !Testo.contieneCaratteriDiControllo(comune, Impaginazione.VIETATA);</span>
     }
 
     private static boolean descrizioneValida(String descrizione) {
-<span class="fc bfc" id="L73" title="All 2 branches covered.">        return descrizione.length() &lt;= MASSIMO_DESCRIZIONE</span>
-<span class="fc bfc" id="L74" title="All 2 branches covered.">                &amp;&amp; descrizione.codePoints().noneMatch(ValidazioneInvio::controlloNonAmmesso);</span>
-    }
-
-    private static boolean controlloNonAmmesso(int carattere) {
-<span class="fc bfc" id="L78" title="All 8 branches covered.">        return Character.isISOControl(carattere) &amp;&amp; carattere != '\n' &amp;&amp; carattere != '\r' &amp;&amp; carattere != '\t';</span>
+<span class="fc bfc" id="L75" title="All 2 branches covered.">        return descrizione.length() &lt;= MASSIMO_DESCRIZIONE</span>
+<span class="fc bfc" id="L76" title="All 2 branches covered.">                &amp;&amp; !Testo.contieneCaratteriDiControllo(descrizione, Impaginazione.AMMESSA);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

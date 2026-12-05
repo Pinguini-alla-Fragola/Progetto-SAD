@@ -7,6 +7,8 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import it.unina.picus.monitoraggio.api.DatiMonitoraggioNonValidiException;
+
 /**
  * Versione delle categorie di un tracciato di monitoraggio (#41, #181).
  * Le versioni in {@link StatoVersioneCategorie#BOZZA} sono modificabili dal Banco;
@@ -33,31 +35,31 @@ public record VersioneCategorie(
         long versioneRecord,
         List&lt;VoceCategoriaVersione&gt; voci) {
 
-<span class="fc" id="L36">    public VersioneCategorie {</span>
-<span class="fc" id="L37">        Objects.requireNonNull(id, &quot;id&quot;);</span>
-<span class="fc" id="L38">        Objects.requireNonNull(tracciato, &quot;tracciato&quot;);</span>
-<span class="pc bpc" id="L39" title="1 of 2 branches missed.">        if (!CodiceMonitoraggio.valido(codiceVersione)) {</span>
-<span class="nc" id="L40">            throw new IllegalArgumentException(&quot;Codice versione non valido&quot;);</span>
+<span class="fc" id="L38">    public VersioneCategorie {</span>
+<span class="fc" id="L39">        Objects.requireNonNull(id, &quot;id&quot;);</span>
+<span class="fc" id="L40">        Objects.requireNonNull(tracciato, &quot;tracciato&quot;);</span>
+<span class="pc bpc" id="L41" title="1 of 2 branches missed.">        if (!CodiceMonitoraggio.valido(codiceVersione)) {</span>
+<span class="nc" id="L42">            throw new DatiMonitoraggioNonValidiException(&quot;Codice versione non valido&quot;);</span>
         }
-<span class="fc" id="L42">        Objects.requireNonNull(stato, &quot;stato&quot;);</span>
-<span class="fc" id="L43">        Objects.requireNonNull(descrizione, &quot;descrizione&quot;);</span>
-<span class="fc" id="L44">        descrizione = descrizione.trim();</span>
-<span class="pc bpc" id="L45" title="2 of 4 branches missed.">        if (descrizione.isEmpty() || descrizione.length() &gt; LimitiCategorie.MAX_DESCRIZIONE) {</span>
-<span class="nc" id="L46">            throw new IllegalArgumentException(&quot;Descrizione della versione non valida&quot;);</span>
+<span class="fc" id="L44">        Objects.requireNonNull(stato, &quot;stato&quot;);</span>
+<span class="fc" id="L45">        Objects.requireNonNull(descrizione, &quot;descrizione&quot;);</span>
+<span class="fc" id="L46">        descrizione = descrizione.trim();</span>
+<span class="pc bpc" id="L47" title="2 of 4 branches missed.">        if (descrizione.isEmpty() || descrizione.length() &gt; LimitiCategorie.MAX_DESCRIZIONE) {</span>
+<span class="nc" id="L48">            throw new DatiMonitoraggioNonValidiException(&quot;Descrizione della versione non valida&quot;);</span>
         }
-<span class="fc" id="L48">        Objects.requireNonNull(creataIl, &quot;creataIl&quot;);</span>
-<span class="pc bpc" id="L49" title="1 of 4 branches missed.">        if (stato == StatoVersioneCategorie.BOZZA &amp;&amp; pubblicataIl != null) {</span>
-<span class="nc" id="L50">            throw new IllegalArgumentException(&quot;Una bozza non può avere istante di pubblicazione&quot;);</span>
+<span class="fc" id="L50">        Objects.requireNonNull(creataIl, &quot;creataIl&quot;);</span>
+<span class="pc bpc" id="L51" title="1 of 4 branches missed.">        if (stato == StatoVersioneCategorie.BOZZA &amp;&amp; pubblicataIl != null) {</span>
+<span class="nc" id="L52">            throw new IllegalArgumentException(&quot;Una bozza non può avere istante di pubblicazione&quot;);</span>
         }
-<span class="pc bpc" id="L52" title="1 of 4 branches missed.">        if (stato != StatoVersioneCategorie.BOZZA &amp;&amp; pubblicataIl == null) {</span>
-<span class="nc" id="L53">            throw new IllegalArgumentException(&quot;Una versione pubblicata o legacy richiede l'istante di pubblicazione&quot;);</span>
+<span class="pc bpc" id="L54" title="1 of 4 branches missed.">        if (stato != StatoVersioneCategorie.BOZZA &amp;&amp; pubblicataIl == null) {</span>
+<span class="nc" id="L55">            throw new IllegalArgumentException(&quot;Una versione pubblicata o legacy richiede l'istante di pubblicazione&quot;);</span>
         }
-<span class="fc" id="L55">        voci = List.copyOf(Objects.requireNonNull(voci, &quot;voci&quot;));</span>
-<span class="fc" id="L56">    }</span>
+<span class="fc" id="L57">        voci = List.copyOf(Objects.requireNonNull(voci, &quot;voci&quot;));</span>
+<span class="fc" id="L58">    }</span>
 
     /** {@return insieme immutabile dei codici ammessi dalla versione} */
     public Set&lt;String&gt; codiciAmmessi() {
-<span class="fc" id="L60">        return voci.stream().map(VoceCategoriaVersione::codice).collect(Collectors.toUnmodifiableSet());</span>
+<span class="fc" id="L62">        return voci.stream().map(VoceCategoriaVersione::codice).collect(Collectors.toUnmodifiableSet());</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

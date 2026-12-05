@@ -62,17 +62,16 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.TokenAttivazioneRepository,org.springframework.security.crypto.password.PasswordEncoder,org.springframework.context.ApplicationEventPublisher,java.time.Duration)" tabindex="0">AttivazioneUtenzaService(AccountRepository, TokenAttivazioneRepository, PasswordEncoder, ApplicationEventPublisher, Duration)</a></li>
-<li><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.TokenAttivazioneRepository,org.springframework.security.crypto.password.PasswordEncoder,org.springframework.context.ApplicationEventPublisher,java.time.Duration,java.time.Clock)" tabindex="0">AttivazioneUtenzaService(AccountRepository, TokenAttivazioneRepository, PasswordEncoder, ApplicationEventPublisher, Duration, Clock)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.TokenAttivazioneRepository,org.springframework.security.crypto.password.PasswordEncoder,java.time.Duration)" tabindex="0">AttivazioneUtenzaService(AccountRepository, TokenAttivazioneRepository, PasswordEncoder, Duration)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.TokenAttivazioneRepository,org.springframework.security.crypto.password.PasswordEncoder,java.time.Duration,java.time.Clock)" tabindex="0">AttivazioneUtenzaService(AccountRepository, TokenAttivazioneRepository, PasswordEncoder, Duration, Clock)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#preparaTokenAttivazione(it.unina.picus.utenze.interno.persistenza.AccountJpa)" tabindex="0">preparaTokenAttivazione(AccountJpa)</a></li>
-<li><a href="#rigeneraTokenPerAccount(java.util.UUID,it.unina.picus.utenze.api.UtenzeApi.RuoloUtente)" tabindex="0">rigeneraTokenPerAccount(UUID, UtenzeApi.RuoloUtente)</a></li>
+<li><a href="#rigeneraTokenPerAccount(java.util.UUID,it.unina.picus.utenze.api.RuoloUtente)" tabindex="0">rigeneraTokenPerAccount(UUID, RuoloUtente)</a></li>
 <li><a href="#preparaTokenPerEmail(java.lang.String)" tabindex="0">preparaTokenPerEmail(String)</a></li>
-<li><a href="#preparaReinvio(java.util.UUID,it.unina.picus.utenze.api.UtenzeApi.RuoloUtente)" tabindex="0">preparaReinvio(UUID, UtenzeApi.RuoloUtente)</a></li>
-<li><a href="#generaEInviaAttivazione(it.unina.picus.utenze.interno.persistenza.AccountJpa)" tabindex="0">generaEInviaAttivazione(AccountJpa)</a></li>
+<li><a href="#preparaReinvio(java.util.UUID,it.unina.picus.utenze.api.RuoloUtente)" tabindex="0">preparaReinvio(UUID, RuoloUtente)</a></li>
 <li><a href="#isTokenValido(java.lang.String)" tabindex="0">isTokenValido(String)</a></li>
 <li><a href="#attivaAccount(java.lang.String,java.lang.String)" tabindex="0">attivaAccount(String, String)</a></li>
 <li><a href="#preparaTokenImportazioneOpt(it.unina.picus.utenze.interno.persistenza.AccountJpa)" tabindex="0">preparaTokenImportazioneOpt(AccountJpa)</a></li>
@@ -93,7 +92,6 @@ loadScripts(document, 'script');</script>
 <hr>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="annotations">@Service
-@Profile("!skeleton")
 @Transactional
 </span><span class="modifiers">public class </span><span class="element-name type-name-label">AttivazioneUtenzaService</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
@@ -119,11 +117,8 @@ l'impostazione iniziale della password (Task #147). Vale per OPT e Operatori: il
 <div class="block">Dati per consegnare il link.</div>
 </div>
 <div class="col-first odd-row-color"><code>static final record&nbsp;</code></div>
-<div class="col-second odd-row-color"><code><a href="AttivazioneUtenzaService.LinkAttivazioneDaInviareEvent.html" class="type-name-link" title="class in it.unina.picus.utenze.interno.applicazione">AttivazioneUtenzaService.LinkAttivazioneDaInviareEvent</a></code></div>
-<div class="col-last odd-row-color">&nbsp;</div>
-<div class="col-first even-row-color"><code>static final record&nbsp;</code></div>
-<div class="col-second even-row-color"><code><a href="AttivazioneUtenzaService.LinkPreparato.html" class="type-name-link" title="class in it.unina.picus.utenze.interno.applicazione">AttivazioneUtenzaService.LinkPreparato</a></code></div>
-<div class="col-last even-row-color">
+<div class="col-second odd-row-color"><code><a href="AttivazioneUtenzaService.LinkPreparato.html" class="type-name-link" title="class in it.unina.picus.utenze.interno.applicazione">AttivazioneUtenzaService.LinkPreparato</a></code></div>
+<div class="col-last odd-row-color">
 <div class="block">Link appena creato, non ancora consegnato, per chi lo chiede con la propria email.</div>
 </div>
 </div>
@@ -137,16 +132,14 @@ l'impostazione iniziale della password (Task #147). Vale per OPT e Operatori: il
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.TokenAttivazioneRepository,org.springframework.security.crypto.password.PasswordEncoder,org.springframework.context.ApplicationEventPublisher,java.time.Duration)" class="member-name-link">AttivazioneUtenzaService</a><wbr>(<a href="../persistenza/AccountRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository</a>&nbsp;accounts,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.TokenAttivazioneRepository,org.springframework.security.crypto.password.PasswordEncoder,java.time.Duration)" class="member-name-link">AttivazioneUtenzaService</a><wbr>(<a href="../persistenza/AccountRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository</a>&nbsp;accounts,
  <a href="../persistenza/TokenAttivazioneRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">TokenAttivazioneRepository</a>&nbsp;tokens,
  org.springframework.security.crypto.password.PasswordEncoder&nbsp;passwordEncoder,
- org.springframework.context.ApplicationEventPublisher&nbsp;eventPublisher,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;durataValidita)</code></div>
 <div class="col-last even-row-color">&nbsp;</div>
-<div class="col-constructor-name odd-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.TokenAttivazioneRepository,org.springframework.security.crypto.password.PasswordEncoder,org.springframework.context.ApplicationEventPublisher,java.time.Duration,java.time.Clock)" class="member-name-link">AttivazioneUtenzaService</a><wbr>(<a href="../persistenza/AccountRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository</a>&nbsp;accounts,
+<div class="col-constructor-name odd-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.TokenAttivazioneRepository,org.springframework.security.crypto.password.PasswordEncoder,java.time.Duration,java.time.Clock)" class="member-name-link">AttivazioneUtenzaService</a><wbr>(<a href="../persistenza/AccountRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository</a>&nbsp;accounts,
  <a href="../persistenza/TokenAttivazioneRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">TokenAttivazioneRepository</a>&nbsp;tokens,
  org.springframework.security.crypto.password.PasswordEncoder&nbsp;passwordEncoder,
- org.springframework.context.ApplicationEventPublisher&nbsp;eventPublisher,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;durataValidita,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock)</code></div>
 <div class="col-last odd-row-color">&nbsp;</div>
@@ -180,46 +173,41 @@ e attiva l'account.</div>
 <div class="block">Ultimo passo del reinvio: se la posta ha accettato l'email il link nuovo sostituisce i precedenti, altrimenti
 viene scartato e restano validi quelli di prima.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#generaEInviaAttivazione(it.unina.picus.utenze.interno.persistenza.AccountJpa)" class="member-name-link">generaEInviaAttivazione</a><wbr>(<a href="../persistenza/AccountJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">AccountJpa</a>&nbsp;account)</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#isTokenValido(java.lang.String)" class="member-name-link">isTokenValido</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;tokenInChiaro)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Mantiene la compatibilità per i chiamanti interni che usano l'evento AFTER_COMMIT.</div>
-</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#isTokenValido(java.lang.String)" class="member-name-link">isTokenValido</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;tokenInChiaro)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Verifica che un token esista, non sia scaduto e non sia già stato usato.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="AttivazioneUtenzaService.DatiInvioAttivazione.html" title="class in it.unina.picus.utenze.interno.applicazione">AttivazioneUtenzaService.DatiInvioAttivazione</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#preparaReinvio(java.util.UUID,it.unina.picus.utenze.api.UtenzeApi.RuoloUtente)" class="member-name-link">preparaReinvio</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId,
- <a href="../../api/UtenzeApi.RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">UtenzeApi.RuoloUtente</a>&nbsp;ruoloAtteso)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="AttivazioneUtenzaService.DatiInvioAttivazione.html" title="class in it.unina.picus.utenze.interno.applicazione">AttivazioneUtenzaService.DatiInvioAttivazione</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#preparaReinvio(java.util.UUID,it.unina.picus.utenze.api.RuoloUtente)" class="member-name-link">preparaReinvio</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId,
+ <a href="../../api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&nbsp;ruoloAtteso)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Primo passo del reinvio del Banco: crea un nuovo link per l'account del ruolo atteso ancora in attesa di
 attivazione, senza chiudere quelli già emessi.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="AttivazioneUtenzaService.DatiInvioAttivazione.html" title="class in it.unina.picus.utenze.interno.applicazione">AttivazioneUtenzaService.DatiInvioAttivazione</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#preparaTokenAttivazione(it.unina.picus.utenze.interno.persistenza.AccountJpa)" class="member-name-link">preparaTokenAttivazione</a><wbr>(<a href="../persistenza/AccountJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">AccountJpa</a>&nbsp;account)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="AttivazioneUtenzaService.DatiInvioAttivazione.html" title="class in it.unina.picus.utenze.interno.applicazione">AttivazioneUtenzaService.DatiInvioAttivazione</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#preparaTokenAttivazione(it.unina.picus.utenze.interno.persistenza.AccountJpa)" class="member-name-link">preparaTokenAttivazione</a><wbr>(<a href="../persistenza/AccountJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">AccountJpa</a>&nbsp;account)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Genera un nuovo token monouso per un account in attesa di attivazione,
 invalida eventuali token precedenti ancora attivi sotto lock e restituisce
 i dati per la consegna post-commit.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="AttivazioneUtenzaService.DatiInvioAttivazione.html" title="class in it.unina.picus.utenze.interno.applicazione">AttivazioneUtenzaService.DatiInvioAttivazione</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#preparaTokenImportazioneOpt(it.unina.picus.utenze.interno.persistenza.AccountJpa)" class="member-name-link">preparaTokenImportazioneOpt</a><wbr>(<a href="../persistenza/AccountJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">AccountJpa</a>&nbsp;account)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="AttivazioneUtenzaService.DatiInvioAttivazione.html" title="class in it.unina.picus.utenze.interno.applicazione">AttivazioneUtenzaService.DatiInvioAttivazione</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#preparaTokenImportazioneOpt(it.unina.picus.utenze.interno.persistenza.AccountJpa)" class="member-name-link">preparaTokenImportazioneOpt</a><wbr>(<a href="../persistenza/AccountJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">AccountJpa</a>&nbsp;account)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Crea il link di un tentativo di consegna con l'account già bloccato dalla coda.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="AttivazioneUtenzaService.LinkPreparato.html" title="class in it.unina.picus.utenze.interno.applicazione">AttivazioneUtenzaService.LinkPreparato</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#preparaTokenPerEmail(java.lang.String)" class="member-name-link">preparaTokenPerEmail</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;email)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="AttivazioneUtenzaService.LinkPreparato.html" title="class in it.unina.picus.utenze.interno.applicazione">AttivazioneUtenzaService.LinkPreparato</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#preparaTokenPerEmail(java.lang.String)" class="member-name-link">preparaTokenPerEmail</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;email)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Primo passo del reinvio richiesto da chi possiede l'indirizzo, senza sessione: crea un nuovo link solo se
 l'email appartiene a un account in attesa di attivazione, di qualsiasi ruolo, e non tocca quelli già
 emessi.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="AttivazioneUtenzaService.DatiInvioAttivazione.html" title="class in it.unina.picus.utenze.interno.applicazione">AttivazioneUtenzaService.DatiInvioAttivazione</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#rigeneraTokenPerAccount(java.util.UUID,it.unina.picus.utenze.api.UtenzeApi.RuoloUtente)" class="member-name-link">rigeneraTokenPerAccount</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId,
- <a href="../../api/UtenzeApi.RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">UtenzeApi.RuoloUtente</a>&nbsp;ruoloAtteso)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="AttivazioneUtenzaService.DatiInvioAttivazione.html" title="class in it.unina.picus.utenze.interno.applicazione">AttivazioneUtenzaService.DatiInvioAttivazione</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#rigeneraTokenPerAccount(java.util.UUID,it.unina.picus.utenze.api.RuoloUtente)" class="member-name-link">rigeneraTokenPerAccount</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId,
+ <a href="../../api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&nbsp;ruoloAtteso)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Emette un token monouso per un account del ruolo atteso ancora in attesa di attivazione: vale sia per il
 primo link, alla creazione, sia per i reinvii, che sostituiscono il link precedente.</div>
 </div>
@@ -241,27 +229,25 @@ primo link, alla creazione, sia per i reinvii, che sostituiscono il link precede
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.TokenAttivazioneRepository,org.springframework.security.crypto.password.PasswordEncoder,org.springframework.context.ApplicationEventPublisher,java.time.Duration)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.TokenAttivazioneRepository,org.springframework.security.crypto.password.PasswordEncoder,java.time.Duration)">
 <h3>AttivazioneUtenzaService</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Autowired
 </span><span class="modifiers">public</span>&nbsp;<span class="element-name">AttivazioneUtenzaService</span><wbr><span class="parameters">(<a href="../persistenza/AccountRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository</a>&nbsp;accounts,
  <a href="../persistenza/TokenAttivazioneRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">TokenAttivazioneRepository</a>&nbsp;tokens,
  org.springframework.security.crypto.password.PasswordEncoder&nbsp;passwordEncoder,
- org.springframework.context.ApplicationEventPublisher&nbsp;eventPublisher,
  @Value("${picus.utenze.attivazione.validita:PT72H}")
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;durataValidita)</span></div>
 </div>
 </section>
 </li>
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.TokenAttivazioneRepository,org.springframework.security.crypto.password.PasswordEncoder,org.springframework.context.ApplicationEventPublisher,java.time.Duration,java.time.Clock)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.TokenAttivazioneRepository,org.springframework.security.crypto.password.PasswordEncoder,java.time.Duration,java.time.Clock)">
 <h3>AttivazioneUtenzaService</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="element-name">AttivazioneUtenzaService</span><wbr><span class="parameters">(<a href="../persistenza/AccountRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository</a>&nbsp;accounts,
  <a href="../persistenza/TokenAttivazioneRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">TokenAttivazioneRepository</a>&nbsp;tokens,
  org.springframework.security.crypto.password.PasswordEncoder&nbsp;passwordEncoder,
- org.springframework.context.ApplicationEventPublisher&nbsp;eventPublisher,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;durataValidita,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock)</span></div>
 </div>
@@ -288,15 +274,15 @@ nella transazione corrente oppure già bloccato dal chiamante.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="rigeneraTokenPerAccount(java.util.UUID,it.unina.picus.utenze.api.UtenzeApi.RuoloUtente)">
+<section class="detail" id="rigeneraTokenPerAccount(java.util.UUID,it.unina.picus.utenze.api.RuoloUtente)">
 <h3>rigeneraTokenPerAccount</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="AttivazioneUtenzaService.DatiInvioAttivazione.html" title="class in it.unina.picus.utenze.interno.applicazione">AttivazioneUtenzaService.DatiInvioAttivazione</a></span>&nbsp;<span class="element-name">rigeneraTokenPerAccount</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId,
- <a href="../../api/UtenzeApi.RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">UtenzeApi.RuoloUtente</a>&nbsp;ruoloAtteso)</span></div>
+ <a href="../../api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&nbsp;ruoloAtteso)</span></div>
 <div class="block">Emette un token monouso per un account del ruolo atteso ancora in attesa di attivazione: vale sia per il
 primo link, alla creazione, sia per i reinvii, che sostituiscono il link precedente.
 
-<p>Mantiene lo stesso ordine dei lock di <a href="#attivaAccount(java.lang.String,java.lang.String)"><code>attivaAccount(String, String)</code></a> e <code>UtenzeService.revocaAccount</code>
+<p>Mantiene lo stesso ordine dei lock di <a href="#attivaAccount(java.lang.String,java.lang.String)"><code>attivaAccount(String, String)</code></a> e <code>ServizioAmministrazioneUtenze.revocaAccount</code>
 (prima l'account, poi i token pendenti) e rilegge i token attivi dopo l'acquisizione del lock
 sull'account per serializzare eventuali reinvii concorrenti ed evitare doppi token attivi.</p></div>
 </div>
@@ -328,11 +314,11 @@ nel frattempo non lascia un link valido.</p></div>
 </section>
 </li>
 <li>
-<section class="detail" id="preparaReinvio(java.util.UUID,it.unina.picus.utenze.api.UtenzeApi.RuoloUtente)">
+<section class="detail" id="preparaReinvio(java.util.UUID,it.unina.picus.utenze.api.RuoloUtente)">
 <h3>preparaReinvio</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="AttivazioneUtenzaService.DatiInvioAttivazione.html" title="class in it.unina.picus.utenze.interno.applicazione">AttivazioneUtenzaService.DatiInvioAttivazione</a></span>&nbsp;<span class="element-name">preparaReinvio</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId,
- <a href="../../api/UtenzeApi.RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">UtenzeApi.RuoloUtente</a>&nbsp;ruoloAtteso)</span></div>
+ <a href="../../api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&nbsp;ruoloAtteso)</span></div>
 <div class="block">Primo passo del reinvio del Banco: crea un nuovo link per l'account del ruolo atteso ancora in attesa di
 attivazione, senza chiudere quelli già emessi. Il link nuovo sostituisce i precedenti solo quando
 <a href="#concludeReinvio(java.util.UUID,it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService.DatiInvioAttivazione,boolean)"><code>concludeReinvio(UUID, AttivazioneUtenzaService.DatiInvioAttivazione, boolean)</code></a> registra che la posta lo ha accettato; se l'invio fallisce, l'utente conserva l'ultimo
@@ -344,15 +330,6 @@ link che ha ricevuto davvero.</div>
 <dt>Returns:</dt>
 <dd>dati per consegnare il nuovo link</dd>
 </dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="generaEInviaAttivazione(it.unina.picus.utenze.interno.persistenza.AccountJpa)">
-<h3>generaEInviaAttivazione</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">generaEInviaAttivazione</span><wbr><span class="parameters">(<a href="../persistenza/AccountJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">AccountJpa</a>&nbsp;account)</span></div>
-<div class="block">Mantiene la compatibilità per i chiamanti interni che usano l'evento AFTER_COMMIT.</div>
 </div>
 </section>
 </li>

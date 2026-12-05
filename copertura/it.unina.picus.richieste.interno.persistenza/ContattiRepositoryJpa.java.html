@@ -47,7 +47,7 @@ public class ContattiRepositoryJpa implements ContattiRepository {
 
     private static DettaglioContatto dettaglio(ContattoDisponibilitaJpa contatto) {
 <span class="fc" id="L49">        var richiesta = contatto.getRichiesta();</span>
-<span class="pc bpc" id="L50" title="1 of 2 branches missed.">        boolean rispondibile = contatto.getEsito() == EsitoContatto.IN_ATTESA</span>
+<span class="fc bfc" id="L50" title="All 2 branches covered.">        boolean rispondibile = contatto.getEsito() == EsitoContatto.IN_ATTESA</span>
 <span class="fc bfc" id="L51" title="All 2 branches covered.">                &amp;&amp; StatiPratica.di(richiesta.getStato()).consenteRispostaAiContatti();</span>
 <span class="fc" id="L52">        return new DettaglioContatto(aDto(contatto), richiesta.getMisuraId(), contatto.getNomeMisura(),</span>
 <span class="fc" id="L53">                richiesta.getTipoDestinatario(), richiesta.getComuneCodice(), rispondibile);</span>

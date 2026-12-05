@@ -2,6 +2,7 @@
 
 import it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi.RichiestaAnnullata;
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.AvvisoOperativo;
+import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoAvviso;
 import it.unina.picus.comunicazioni.interno.dominio.ArchivioAvvisi;
 import jakarta.persistence.EntityManager;
 import org.springframework.stereotype.Repository;
@@ -14,42 +15,57 @@ import java.util.UUID;
 class ArchivioAvvisiJpa implements ArchivioAvvisi {
     private final EntityManager entityManager;
 
-<span class="fc" id="L17">    ArchivioAvvisiJpa(EntityManager entityManager) {</span>
-<span class="fc" id="L18">        this.entityManager = entityManager;</span>
-<span class="fc" id="L19">    }</span>
+<span class="fc" id="L18">    ArchivioAvvisiJpa(EntityManager entityManager) {</span>
+<span class="fc" id="L19">        this.entityManager = entityManager;</span>
+<span class="fc" id="L20">    }</span>
 
     @Override
     public void registraDisponibilita(UUID richiestaId, UUID contattoId, UUID destinatarioId, Instant istante) {
-<span class="fc" id="L23">        entityManager.createNativeQuery(&quot;&quot;&quot;</span>
+<span class="fc" id="L24">        registraAvvisoContatto(TipoAvviso.RICHIESTA_DISPONIBILITA, richiestaId, contattoId, destinatarioId, istante);</span>
+<span class="fc" id="L25">    }</span>
+
+    @Override
+    public void registraRitiro(UUID richiestaId, UUID contattoId, UUID destinatarioId, Instant istante) {
+<span class="fc" id="L29">        registraAvvisoContatto(TipoAvviso.CONTATTO_RITIRATO, richiestaId, contattoId, destinatarioId, istante);</span>
+<span class="fc" id="L30">    }</span>
+
+    @Override
+    public void registraRispostaTardiva(UUID richiestaId, UUID contattoId, UUID destinatarioId, Instant istante) {
+<span class="fc" id="L34">        registraAvvisoContatto(TipoAvviso.RISPOSTA_TARDIVA, richiestaId, contattoId, destinatarioId, istante);</span>
+<span class="fc" id="L35">    }</span>
+
+    private void registraAvvisoContatto(TipoAvviso tipo, UUID richiestaId, UUID contattoId, UUID destinatarioId,
+            Instant istante) {
+<span class="fc" id="L39">        entityManager.createNativeQuery(&quot;&quot;&quot;</span>
                 insert into comunicazioni_avvisi_operativi
                     (id, richiesta_id, contatto_id, destinatario_id, tipo, registrato_il)
-                values (:id, :richiesta, :contatto, :destinatario, 'RICHIESTA_DISPONIBILITA', :istante)
+                values (:id, :richiesta, :contatto, :destinatario, :tipo, :istante)
                 on conflict (contatto_id, tipo) do nothing
-<span class="fc" id="L28">                &quot;&quot;&quot;).setParameter(&quot;id&quot;, UUID.randomUUID()).setParameter(&quot;richiesta&quot;, richiestaId)</span>
-<span class="fc" id="L29">                .setParameter(&quot;contatto&quot;, contattoId).setParameter(&quot;destinatario&quot;, destinatarioId)</span>
-<span class="fc" id="L30">                .setParameter(&quot;istante&quot;, istante).executeUpdate();</span>
-<span class="fc" id="L31">    }</span>
+<span class="fc" id="L44">                &quot;&quot;&quot;).setParameter(&quot;id&quot;, UUID.randomUUID()).setParameter(&quot;richiesta&quot;, richiestaId)</span>
+<span class="fc" id="L45">                .setParameter(&quot;contatto&quot;, contattoId).setParameter(&quot;destinatario&quot;, destinatarioId)</span>
+<span class="fc" id="L46">                .setParameter(&quot;tipo&quot;, tipo.name()).setParameter(&quot;istante&quot;, istante).executeUpdate();</span>
+<span class="fc" id="L47">    }</span>
 
     @Override
     public void registraAnnullamento(RichiestaAnnullata richiesta, UUID destinatarioId, Instant istante) {
-<span class="fc" id="L35">        entityManager.createNativeQuery(&quot;&quot;&quot;</span>
+<span class="fc" id="L51">        entityManager.createNativeQuery(&quot;&quot;&quot;</span>
                 insert into comunicazioni_avvisi_operativi
                     (id, richiesta_id, destinatario_id, tipo, registrato_il, nome_misura, comune_codice)
                 values (:id, :richiesta, :destinatario, 'RICHIESTA_ANNULLATA', :istante, :misura, :comune)
                 on conflict (richiesta_id, destinatario_id) where tipo = 'RICHIESTA_ANNULLATA' do nothing
-<span class="fc" id="L40">                &quot;&quot;&quot;).setParameter(&quot;id&quot;, UUID.randomUUID()).setParameter(&quot;richiesta&quot;, richiesta.richiestaId())</span>
-<span class="fc" id="L41">                .setParameter(&quot;destinatario&quot;, destinatarioId).setParameter(&quot;istante&quot;, istante)</span>
-<span class="fc" id="L42">                .setParameter(&quot;misura&quot;, richiesta.nomeMisura()).setParameter(&quot;comune&quot;, richiesta.comuneCodice())</span>
-<span class="fc" id="L43">                .executeUpdate();</span>
-<span class="fc" id="L44">    }</span>
+<span class="fc" id="L56">                &quot;&quot;&quot;).setParameter(&quot;id&quot;, UUID.randomUUID()).setParameter(&quot;richiesta&quot;, richiesta.richiestaId())</span>
+<span class="fc" id="L57">                .setParameter(&quot;destinatario&quot;, destinatarioId).setParameter(&quot;istante&quot;, istante)</span>
+<span class="fc" id="L58">                .setParameter(&quot;misura&quot;, richiesta.nomeMisura()).setParameter(&quot;comune&quot;, richiesta.comuneCodice())</span>
+<span class="fc" id="L59">                .executeUpdate();</span>
+<span class="fc" id="L60">    }</span>
 
     @Override
     public List&lt;AvvisoOperativo&gt; elencoPer(UUID destinatarioId) {
-<span class="fc" id="L48">        return entityManager.createQuery(&quot;&quot;&quot;</span>
+<span class="fc" id="L64">        return entityManager.createQuery(&quot;&quot;&quot;</span>
                 select a from AvvisoOperativoJpa a where a.destinatarioId = :account
                 order by a.registratoIl, a.id
-<span class="fc" id="L51">                &quot;&quot;&quot;, AvvisoOperativoJpa.class).setParameter(&quot;account&quot;, destinatarioId)</span>
-<span class="fc" id="L52">                .getResultList().stream().map(AvvisoOperativoJpa::aDto).toList();</span>
+<span class="fc" id="L67">                &quot;&quot;&quot;, AvvisoOperativoJpa.class).setParameter(&quot;account&quot;, destinatarioId)</span>
+<span class="fc" id="L68">                .getResultList().stream().map(AvvisoOperativoJpa::aDto).toList();</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

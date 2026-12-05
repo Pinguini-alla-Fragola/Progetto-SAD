@@ -76,8 +76,10 @@ public final class RichiesteApi {
      * @param statoPrimaAnnullamento stato da cui la pratica è stata annullata, oppure {@code null} se non è annullata
      *                               o se l'annullamento è precedente alla registrazione di questo dato
      * @param personeNucleo conteggio riservato a BE-06, attualmente {@code null} nei dettagli restituiti dal servizio
+     * @param esitoIl istante in cui la pratica è stata confermata, rifiutata o annullata, letto dallo storico
+     *                dei cambi di stato; {@code null} se la pratica è aperta o l'esito precede lo storico
      */
-<span class="fc" id="L80">    public record RichiestaDettaglio(</span>
+<span class="fc" id="L82">    public record RichiestaDettaglio(</span>
         RichiestaSintesi richiesta,
         UUID titolareId,
         TipoDestinatario tipoDestinatario,
@@ -87,7 +89,8 @@ public final class RichiesteApi {
         DettagliAccordo accordo,
         String motivoAnnullamento,
         StatoRichiesta statoPrimaAnnullamento,
-        Integer personeNucleo) {
+        Integer personeNucleo,
+        Instant esitoIl) {
         /**
          * Dettaglio di una pratica senza annullamento né conteggio del nucleo.
          *
@@ -102,9 +105,9 @@ public final class RichiesteApi {
         public RichiestaDettaglio(RichiestaSintesi richiesta, UUID titolareId, TipoDestinatario tipoDestinatario,
                                   String comuneCodice, String description, UUID erogatoreAssegnatoId,
                                   DettagliAccordo accordo) {
-<span class="nc" id="L105">            this(richiesta, titolareId, tipoDestinatario, comuneCodice, description, erogatoreAssegnatoId, accordo,</span>
-                    null, null, null);
-<span class="nc" id="L107">        }</span>
+<span class="nc" id="L108">            this(richiesta, titolareId, tipoDestinatario, comuneCodice, description, erogatoreAssegnatoId, accordo,</span>
+                    null, null, null, null);
+<span class="nc" id="L110">        }</span>
     }
 
     /**
@@ -113,7 +116,7 @@ public final class RichiesteApi {
      * @param erogatore opzione compatibile restituita da Catalogo
      * @param caricoAppuntamenti conteggio degli appuntamenti assegnati usato per l'ordinamento
      */
-<span class="fc" id="L116">    public record Candidato(ErogatoreCompatibile erogatore, int caricoAppuntamenti) {}</span>
+<span class="fc" id="L119">    public record Candidato(ErogatoreCompatibile erogatore, int caricoAppuntamenti) {}</span>
 
     /**
      * Contatto con un singolo erogatore e relativo esito.
@@ -124,7 +127,7 @@ public final class RichiesteApi {
      * @param ambito opzione per cui è stato interpellato
      * @param esito esito del contatto, distinto dallo stato della richiesta
      */
-<span class="fc" id="L127">    public record ContattoDisponibilita(</span>
+<span class="fc" id="L130">    public record ContattoDisponibilita(</span>
         UUID id, UUID richiestaId, UUID erogatoreId, AmbitoErogazione ambito, EsitoContatto esito) {}
 
     /**
@@ -137,7 +140,7 @@ public final class RichiesteApi {
      * @param comuneCodice comune della richiesta
      * @param rispondibile contatto in attesa su una richiesta ancora in presa in carico
      */
-<span class="fc" id="L140">    public record DettaglioContatto(</span>
+<span class="fc" id="L143">    public record DettaglioContatto(</span>
         ContattoDisponibilita contatto,
         long misuraId,
         String nomeMisura,
@@ -158,7 +161,7 @@ public final class RichiesteApi {
      * @param cognomeReferente cognome del referente
      * @param telefonoReferente recapito telefonico del referente
      */
-<span class="fc" id="L161">    public record AccordoInPresenza(</span>
+<span class="fc" id="L164">    public record AccordoInPresenza(</span>
         Instant dataOra, String luogo, String nomeReferente, String cognomeReferente, String telefonoReferente)
         implements DettagliAccordo {}
 
@@ -168,22 +171,22 @@ public final class RichiesteApi {
      * @param dataOra istante concordato
      * @param link collegamento per l'appuntamento
      */
-<span class="fc" id="L171">    public record AccordoADistanza(Instant dataOra, URI link) implements DettagliAccordo {}</span>
+<span class="fc" id="L174">    public record AccordoADistanza(Instant dataOra, URI link) implements DettagliAccordo {}</span>
 
     /** Stati funzionali dell'unico ciclo della richiesta. */
-<span class="fc" id="L174">    public enum StatoRichiesta {</span>
+<span class="fc" id="L177">    public enum StatoRichiesta {</span>
         /** Ricevuta e in attesa della presa in carico del Banco. */
-<span class="fc" id="L176">        CREATA,</span>
+<span class="fc" id="L179">        CREATA,</span>
         /** In lavorazione e in ricerca di un erogatore disponibile. */
-<span class="fc" id="L178">        PRESA_IN_CARICO,</span>
+<span class="fc" id="L181">        PRESA_IN_CARICO,</span>
         /** Erogatore assegnato e dettagli in via di definizione. */
-<span class="fc" id="L180">        IN_PROGRAMMAZIONE,</span>
+<span class="fc" id="L183">        IN_PROGRAMMAZIONE,</span>
         /** Accordo confermato dal Banco. */
-<span class="fc" id="L182">        CONFERMATA,</span>
+<span class="fc" id="L185">        CONFERMATA,</span>
         /** Ricerca chiusa dal Banco per assenza di soluzioni praticabili. */
-<span class="fc" id="L184">        RIFIUTATA,</span>
+<span class="fc" id="L187">        RIFIUTATA,</span>
         /** Richiesta chiusa da un account coinvolto e autorizzato. */
-<span class="fc" id="L186">        ANNULLATA</span>
+<span class="fc" id="L189">        ANNULLATA</span>
     }
 
     /**
@@ -193,39 +196,41 @@ public final class RichiesteApi {
      * &lt;p&gt;La risposta a un contatto di disponibilità non compare: riguarda il contatto e il suo
      * destinatario, non i soggetti della pratica.
      */
-<span class="fc" id="L196">    public enum AzioneRichiesta {</span>
+<span class="fc" id="L199">    public enum AzioneRichiesta {</span>
         /** Presa in carico esplicita del Banco. */
-<span class="fc" id="L198">        PRENDI_IN_CARICO,</span>
+<span class="fc" id="L201">        PRENDI_IN_CARICO,</span>
         /** Contatto di un erogatore compatibile durante la ricerca. */
-<span class="fc" id="L200">        INTERPELLA,</span>
+<span class="fc" id="L203">        INTERPELLA,</span>
+        /** Ritiro del contatto ancora in attesa di risposta, senza cambiare lo stato della pratica. */
+<span class="fc" id="L205">        RITIRA_CONTATTO,</span>
         /** Assegnazione all'erogatore che ha dato disponibilità. */
-<span class="fc" id="L202">        ASSEGNA,</span>
+<span class="fc" id="L207">        ASSEGNA,</span>
         /** Conferma dell'accordo con l'erogatore assegnato. */
-<span class="fc" id="L204">        CONFERMA,</span>
+<span class="fc" id="L209">        CONFERMA,</span>
         /** Rifiuto definitivo per assenza di soluzioni praticabili. */
-<span class="fc" id="L206">        RIFIUTA,</span>
+<span class="fc" id="L211">        RIFIUTA,</span>
         /** Annullamento da parte di un account coinvolto. */
-<span class="fc" id="L208">        ANNULLA</span>
+<span class="fc" id="L213">        ANNULLA</span>
     }
 
     /** Tipo di destinatario della misura, senza identificativi personali. */
-<span class="fc" id="L212">    public enum TipoDestinatario {</span>
+<span class="fc" id="L217">    public enum TipoDestinatario {</span>
         /** Singola persona. */
-<span class="fc" id="L214">        PERSONA,</span>
+<span class="fc" id="L219">        PERSONA,</span>
         /** Nucleo familiare. */
-<span class="fc" id="L216">        NUCLEO</span>
+<span class="fc" id="L221">        NUCLEO</span>
     }
 
     /** Esiti del contatto di disponibilità. */
-<span class="fc" id="L220">    public enum EsitoContatto {</span>
+<span class="fc" id="L225">    public enum EsitoContatto {</span>
         /** Il contatto è stato inviato e nessuna risposta è stata acquisita. */
-<span class="fc" id="L222">        IN_ATTESA,</span>
+<span class="fc" id="L227">        IN_ATTESA,</span>
         /** L'erogatore ha dato disponibilità. */
-<span class="fc" id="L224">        DISPONIBILE,</span>
+<span class="fc" id="L229">        DISPONIBILE,</span>
         /** L'erogatore ha declinato il contatto. */
-<span class="fc" id="L226">        NON_DISPONIBILE,</span>
-        /** Esito previsto per il ritiro del contatto prima della risposta. */
-<span class="fc" id="L228">        RITIRATO</span>
+<span class="fc" id="L231">        NON_DISPONIBILE,</span>
+        /** Il Banco ha ritirato il contatto prima della risposta, oppure la richiesta è stata annullata. */
+<span class="fc" id="L233">        RITIRATO</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

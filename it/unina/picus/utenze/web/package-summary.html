@@ -85,7 +85,7 @@ loadScripts(document, 'script');</script>
 </div>
 <div class="col-first odd-row-color class-summary class-summary-tab2"><a href="AttivazioneController.html" title="class in it.unina.picus.utenze.web">AttivazioneController</a></div>
 <div class="col-last odd-row-color class-summary class-summary-tab2">
-<div class="block">Attivazione dell'account con il link ricevuto per email.</div>
+<div class="block">API dell'attivazione dell'account con il link ricevuto per email: verifica del link e scelta della password.</div>
 </div>
 <div class="col-first even-row-color class-summary class-summary-tab4"><a href="AttivazioneController.RichiestaAttivazione.html" title="class in it.unina.picus.utenze.web">AttivazioneController.RichiestaAttivazione</a></div>
 <div class="col-last even-row-color class-summary class-summary-tab4">&nbsp;</div>
@@ -93,47 +93,48 @@ loadScripts(document, 'script');</script>
 <div class="col-last odd-row-color class-summary class-summary-tab4">
 <div class="block">Il token resta un valore JSON generico fino al controllo del tipo: un numero o un booleano non diventano testo.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="AutenticazionePicus.html" title="class in it.unina.picus.utenze.web">AutenticazionePicus</a></div>
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="AttivazioneViewController.html" title="class in it.unina.picus.utenze.web">AttivazioneViewController</a></div>
 <div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="block">Pagina di attivazione dell'account.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="AutenticazionePicus.html" title="class in it.unina.picus.utenze.web">AutenticazionePicus</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
 <div class="block">Collega il form di login di Spring Security alla verifica del modulo Utenze, applicando il limite
 sui tentativi.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="CampiJson.html" title="class in it.unina.picus.utenze.web">CampiJson</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="CampiJson.html" title="class in it.unina.picus.utenze.web">CampiJson</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
 <div class="block">Legge i campi JSON accettando soltanto il tipo previsto per ciascuno.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ConfigurazioneLimitatori.html" title="class in it.unina.picus.utenze.web">ConfigurazioneLimitatori</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ConfigurazioneLimitatori.html" title="class in it.unina.picus.utenze.web">ConfigurazioneLimitatori</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
 <div class="block">Soglie dei limitatori delle richieste senza sessione: una istanza per ciascun uso, con valori propri.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="EmailDigitata.html" title="class in it.unina.picus.utenze.web">EmailDigitata</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="EmailDigitata.html" title="class in it.unina.picus.utenze.web">EmailDigitata</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
 <div class="block">Legge l'indirizzo scritto da un utente non autenticato in un modulo di richiesta (recupero, nuovo link).</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ErroriUtenze.html" title="class in it.unina.picus.utenze.web">ErroriUtenze</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ErroriUtenze.html" title="class in it.unina.picus.utenze.web">ErroriUtenze</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
 <div class="block">Trasforma gli errori del modulo Utenze in risposte con messaggi controllati, senza mai i valori inseriti.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="ErroriUtenze.Errore.html" title="class in it.unina.picus.utenze.web">ErroriUtenze.Errore</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab4">
-<div class="block">Stessa forma degli errori degli altri moduli: elenca i campi da correggere.</div>
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="EsitoReinvioJson.html" title="class in it.unina.picus.utenze.web">EsitoReinvioJson</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab4">
+<div class="block">Risposta al reinvio del link di attivazione, uguale per OPT e Operatori: <code>200</code> se la posta ha accettato
+l'email o in modalità simulata, <code>502</code> se l'invio è fallito.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="IdentitaResolver.html" title="class in it.unina.picus.utenze.web">IdentitaResolver</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab2">
-<div class="block">Permette ai controller di tutti i moduli di dichiarare un parametro <a href="../api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api"><code>UtenzeApi.IdentitaAutenticata</code></a>:
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="IdentitaResolver.html" title="class in it.unina.picus.utenze.web">IdentitaResolver</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="block">Permette ai controller di tutti i moduli di dichiarare un parametro <a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api"><code>IdentitaAutenticata</code></a>:
 l'attore è sempre quello della sessione, mai un valore inviato dal client.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ImportazioneOptController.html" title="class in it.unina.picus.utenze.web">ImportazioneOptController</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ImportazioneOptController.html" title="class in it.unina.picus.utenze.web">ImportazioneOptController</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
 <div class="block">Endpoint Banco per confermare l'importazione di un file CSV di OPT.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="InvitiOperatoriController.html" title="class in it.unina.picus.utenze.web">InvitiOperatoriController</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="InvitiOperatoriController.html" title="class in it.unina.picus.utenze.web">InvitiOperatoriController</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
 <div class="block">Reinvio del link di attivazione di un Operatore in attesa, a cura del Banco.</div>
-</div>
-<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="InvitiOperatoriController.EsitoReinvio.html" title="class in it.unina.picus.utenze.web">InvitiOperatoriController.EsitoReinvio</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab4">
-<div class="block">Esito del reinvio, con gli stessi campi della risposta equivalente per le OPT.</div>
 </div>
 <div class="col-first even-row-color class-summary class-summary-tab2"><a href="LimitatoreAccessi.html" title="class in it.unina.picus.utenze.web">LimitatoreAccessi</a></div>
 <div class="col-last even-row-color class-summary class-summary-tab2">
@@ -182,8 +183,8 @@ personale né credenziale.</div>
 </div>
 <div class="col-first even-row-color class-summary class-summary-tab2"><a href="RecuperoPasswordController.html" title="class in it.unina.picus.utenze.web">RecuperoPasswordController</a></div>
 <div class="col-last even-row-color class-summary class-summary-tab2">
-<div class="block">Recupero autonomo della password (US #33): pagina di richiesta e di cambio password, richiesta del link e
-scelta della nuova password con il link.</div>
+<div class="block">API del recupero autonomo della password (US #33): richiesta del link, verifica del link e scelta della nuova
+password.</div>
 </div>
 <div class="col-first odd-row-color class-summary class-summary-tab4"><a href="RecuperoPasswordController.RichiestaCambioPassword.html" title="class in it.unina.picus.utenze.web">RecuperoPasswordController.RichiestaCambioPassword</a></div>
 <div class="col-last odd-row-color class-summary class-summary-tab4">
@@ -197,51 +198,55 @@ scelta della nuova password con il link.</div>
 <div class="col-last odd-row-color class-summary class-summary-tab4">
 <div class="block">Il token resta un valore JSON generico fino al controllo del tipo, e non compare nel testo del record.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="RegistrazioneOptController.html" title="class in it.unina.picus.utenze.web">RegistrazioneOptController</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab2">&nbsp;</div>
-<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="RegistrazioneOptController.RichiestaCreazioneOpt.html" title="class in it.unina.picus.utenze.web">RegistrazioneOptController.RichiestaCreazioneOpt</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab4">&nbsp;</div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ReinvioAttivazioneController.html" title="class in it.unina.picus.utenze.web">ReinvioAttivazioneController</a></div>
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="RecuperoPasswordViewController.html" title="class in it.unina.picus.utenze.web">RecuperoPasswordViewController</a></div>
 <div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="block">Pagina del recupero della password; le sue chiamate vanno alle API di <a href="RecuperoPasswordController.html" title="class in it.unina.picus.utenze.web"><code>RecuperoPasswordController</code></a>.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="RegistrazioneOptController.html" title="class in it.unina.picus.utenze.web">RegistrazioneOptController</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">&nbsp;</div>
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="RegistrazioneOptController.RichiestaCreazioneOpt.html" title="class in it.unina.picus.utenze.web">RegistrazioneOptController.RichiestaCreazioneOpt</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab4">&nbsp;</div>
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ReinvioAttivazioneController.html" title="class in it.unina.picus.utenze.web">ReinvioAttivazioneController</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
 <div class="block">Nuovo link di attivazione chiesto da chi possiede l'indirizzo, senza sessione (link scaduto o già usato).</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="ReinvioAttivazioneController.RichiestaReinvio.html" title="class in it.unina.picus.utenze.web">ReinvioAttivazioneController.RichiestaReinvio</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab4">
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="ReinvioAttivazioneController.RichiestaReinvio.html" title="class in it.unina.picus.utenze.web">ReinvioAttivazioneController.RichiestaReinvio</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab4">
 <div class="block">L'email resta un valore JSON generico fino al controllo del tipo: un numero o un booleano non diventano testo.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="RevocaOperatoriController.html" title="class in it.unina.picus.utenze.web">RevocaOperatoriController</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab2">&nbsp;</div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="RubricaBancoController.html" title="class in it.unina.picus.utenze.web">RubricaBancoController</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="RevocaOperatoriController.html" title="class in it.unina.picus.utenze.web">RevocaOperatoriController</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">&nbsp;</div>
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="RubricaBancoController.html" title="class in it.unina.picus.utenze.web">RubricaBancoController</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
 <div class="block">Espone al Banco l'elenco aggiornato di OPT o Operatori senza ricaricare la pagina,
 omettendo recapiti email e altri dati personali superflui per le consultazioni.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab4"><a href="RubricaBancoController.VoceRubricaJson.html" title="class in it.unina.picus.utenze.web">RubricaBancoController.VoceRubricaJson</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab4">
+<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="RubricaBancoController.VoceRubricaJson.html" title="class in it.unina.picus.utenze.web">RubricaBancoController.VoceRubricaJson</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab4">
 <div class="block">Voce minima di rubrica per identificare OPT o Operatori e distinguere gli omonimi.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="SedeOptController.html" title="class in it.unina.picus.utenze.web">SedeOptController</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="SedeOptController.html" title="class in it.unina.picus.utenze.web">SedeOptController</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
 <div class="block">Sede e foto profilo dell'OPT autenticata, gestite dalla sezione Profilo.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab4"><a href="SedeOptController.CorpoSede.html" title="class in it.unina.picus.utenze.web">SedeOptController.CorpoSede</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab4">
+<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="SedeOptController.CorpoSede.html" title="class in it.unina.picus.utenze.web">SedeOptController.CorpoSede</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab4">
 <div class="block">Corpo della richiesta di modifica della sede.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab5"><a href="SedeOptController.TroppiCaricamentiException.html" title="class in it.unina.picus.utenze.web">SedeOptController.TroppiCaricamentiException</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab5">
+<div class="col-first even-row-color class-summary class-summary-tab5"><a href="SedeOptController.TroppiCaricamentiException.html" title="class in it.unina.picus.utenze.web">SedeOptController.TroppiCaricamentiException</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab5">
 <div class="block">Caricamenti della foto oltre il limite per account.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab5"><a href="SedeOptController.TroppiSalvataggiException.html" title="class in it.unina.picus.utenze.web">SedeOptController.TroppiSalvataggiException</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab5">
+<div class="col-first odd-row-color class-summary class-summary-tab5"><a href="SedeOptController.TroppiSalvataggiException.html" title="class in it.unina.picus.utenze.web">SedeOptController.TroppiSalvataggiException</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab5">
 <div class="block">Salvataggi della sede oltre il limite per account.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="TokenCsrfController.html" title="class in it.unina.picus.utenze.web">TokenCsrfController</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="TokenCsrfController.html" title="class in it.unina.picus.utenze.web">TokenCsrfController</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
 <div class="block">Fornisce al client il token CSRF associato alla sessione per le operazioni mutative.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="VerificaSessioneFilter.html" title="class in it.unina.picus.utenze.web">VerificaSessioneFilter</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="VerificaSessioneFilter.html" title="class in it.unina.picus.utenze.web">VerificaSessioneFilter</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
 <div class="block">A ogni richiesta conferma che l'account della sessione esista ancora, sia attivo e abbia la stessa password
 dell'accesso: una revoca o un cambio di password chiude la sessione alla richiesta successiva (302 al login per le pagine HTML, 401 per le API,
 come in <a href="../../shared/RichiestaApi.html" title="class in it.unina.picus.shared"><code>RichiestaApi</code></a>).</div>

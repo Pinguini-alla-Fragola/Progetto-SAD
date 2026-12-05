@@ -7,7 +7,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
 
 /**
  * Sede e foto profilo delle OPT, con cui la mappa degli erogatori mostra ogni OPT nel punto in cui si trova.
@@ -78,9 +77,9 @@ public interface SediOptApi {
      * @param longitudine longitudine WGS84 della sede
      * @param fotoVersione versione della foto profilo, vuota senza foto
      */
-<span class="fc" id="L81">    record SedeOpt(String indirizzo, Double latitudine, Double longitudine, Long fotoVersione) {</span>
+<span class="fc" id="L80">    record SedeOpt(String indirizzo, Double latitudine, Double longitudine, Long fotoVersione) {</span>
         /** Sede non ancora indicata e senza foto. */
-<span class="fc" id="L83">        public static final SedeOpt VUOTA = new SedeOpt(null, null, null, null);</span>
+<span class="fc" id="L82">        public static final SedeOpt VUOTA = new SedeOpt(null, null, null, null);</span>
     }
 
     /**
@@ -92,7 +91,7 @@ public interface SediOptApi {
      * @param longitudine longitudine WGS84, vuota se la sede non è indicata
      * @param fotoVersione versione della foto profilo, vuota senza foto
      */
-<span class="fc" id="L95">    record PosizioneOpt(UUID accountId, String indirizzo, Double latitudine, Double longitudine, Long fotoVersione) {}</span>
+<span class="fc" id="L94">    record PosizioneOpt(UUID accountId, String indirizzo, Double latitudine, Double longitudine, Long fotoVersione) {}</span>
 
     /**
      * Foto profilo già ridimensionata.
@@ -101,21 +100,21 @@ public interface SediOptApi {
      * @param contenuto byte dell'immagine
      * @param versione versione corrente della foto
      */
-<span class="fc" id="L104">    record FotoOpt(String tipoMime, byte[] contenuto, long versione) {</span>
+<span class="fc" id="L103">    record FotoOpt(String tipoMime, byte[] contenuto, long versione) {</span>
         @Override
         public boolean equals(Object altro) {
-<span class="fc bfc" id="L107" title="All 2 branches covered.">            return altro instanceof FotoOpt foto &amp;&amp; versione == foto.versione</span>
-<span class="pc bpc" id="L108" title="3 of 6 branches missed.">                    &amp;&amp; Objects.equals(tipoMime, foto.tipoMime) &amp;&amp; Arrays.equals(contenuto, foto.contenuto);</span>
+<span class="fc bfc" id="L106" title="All 2 branches covered.">            return altro instanceof FotoOpt foto &amp;&amp; versione == foto.versione</span>
+<span class="pc bpc" id="L107" title="3 of 6 branches missed.">                    &amp;&amp; Objects.equals(tipoMime, foto.tipoMime) &amp;&amp; Arrays.equals(contenuto, foto.contenuto);</span>
         }
 
         @Override
         public int hashCode() {
-<span class="fc" id="L113">            return Objects.hash(tipoMime, Arrays.hashCode(contenuto), versione);</span>
+<span class="fc" id="L112">            return Objects.hash(tipoMime, Arrays.hashCode(contenuto), versione);</span>
         }
 
         @Override
         public String toString() {
-<span class="nc bnc" id="L118" title="All 2 branches missed.">            return &quot;FotoOpt[tipoMime=&quot; + tipoMime + &quot;, byte=&quot; + (contenuto == null ? 0 : contenuto.length)</span>
+<span class="nc bnc" id="L117" title="All 2 branches missed.">            return &quot;FotoOpt[tipoMime=&quot; + tipoMime + &quot;, byte=&quot; + (contenuto == null ? 0 : contenuto.length)</span>
                     + &quot;, versione=&quot; + versione + &quot;]&quot;;
         }
     }

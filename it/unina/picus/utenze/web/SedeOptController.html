@@ -74,10 +74,10 @@ loadScripts(document, 'script');</script>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#sede(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" tabindex="0">sede(UtenzeApi.IdentitaAutenticata)</a></li>
-<li><a href="#aggiornaSede(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.utenze.web.SedeOptController.CorpoSede)" tabindex="0">aggiornaSede(UtenzeApi.IdentitaAutenticata, SedeOptController.CorpoSede)</a></li>
-<li><a href="#aggiornaFoto(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,org.springframework.web.multipart.MultipartFile)" tabindex="0">aggiornaFoto(UtenzeApi.IdentitaAutenticata, MultipartFile)</a></li>
-<li><a href="#rimuoviFoto(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" tabindex="0">rimuoviFoto(UtenzeApi.IdentitaAutenticata)</a></li>
+<li><a href="#sede(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">sede(IdentitaAutenticata)</a></li>
+<li><a href="#aggiornaSede(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.utenze.web.SedeOptController.CorpoSede)" tabindex="0">aggiornaSede(IdentitaAutenticata, SedeOptController.CorpoSede)</a></li>
+<li><a href="#aggiornaFoto(it.unina.picus.utenze.api.IdentitaAutenticata,org.springframework.web.multipart.MultipartFile)" tabindex="0">aggiornaFoto(IdentitaAutenticata, MultipartFile)</a></li>
+<li><a href="#rimuoviFoto(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">rimuoviFoto(IdentitaAutenticata)</a></li>
 <li><a href="#nonValida(it.unina.picus.utenze.api.SedeOptNonValidaException)" tabindex="0">nonValida(SedeOptNonValidaException)</a></li>
 <li><a href="#localizzazioneNonDisponibile()" tabindex="0">localizzazioneNonDisponibile()</a></li>
 <li><a href="#troppiSalvataggi()" tabindex="0">troppiSalvataggi()</a></li>
@@ -100,7 +100,6 @@ loadScripts(document, 'script');</script>
 <hr>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="annotations">@RestController
-@Profile("!skeleton")
 @RequestMapping(value="/api/opt/profilo",
                 produces="application/json")
 </span><span class="modifiers">class </span><span class="element-name type-name-label">SedeOptController</span>
@@ -182,37 +181,37 @@ loadScripts(document, 'script');</script>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="../api/SediOptApi.SedeOpt.html" title="class in it.unina.picus.utenze.api">SediOptApi.SedeOpt</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#aggiornaFoto(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,org.springframework.web.multipart.MultipartFile)" class="member-name-link">aggiornaFoto</a><wbr>(<a href="../api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;opt,
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#aggiornaFoto(it.unina.picus.utenze.api.IdentitaAutenticata,org.springframework.web.multipart.MultipartFile)" class="member-name-link">aggiornaFoto</a><wbr>(<a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;opt,
  org.springframework.web.multipart.MultipartFile&nbsp;file)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="../api/SediOptApi.SedeOpt.html" title="class in it.unina.picus.utenze.api">SediOptApi.SedeOpt</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#aggiornaSede(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.utenze.web.SedeOptController.CorpoSede)" class="member-name-link">aggiornaSede</a><wbr>(<a href="../api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;opt,
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#aggiornaSede(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.utenze.web.SedeOptController.CorpoSede)" class="member-name-link">aggiornaSede</a><wbr>(<a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;opt,
  <a href="SedeOptController.CorpoSede.html" title="class in it.unina.picus.utenze.web">SedeOptController.CorpoSede</a>&nbsp;corpo)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Salva via e numero civico e ne ricava la posizione nel comune del profilo.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="ErroriUtenze.Errore.html" title="class in it.unina.picus.utenze.web">ErroriUtenze.Errore</a>&gt;</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#localizzazioneNonDisponibile()" class="member-name-link">localizzazioneNonDisponibile</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="ErroriUtenze.Errore.html" title="class in it.unina.picus.utenze.web">ErroriUtenze.Errore</a>&gt;</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#multipartNonValido()" class="member-name-link">multipartNonValido</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="ErroriUtenze.Errore.html" title="class in it.unina.picus.utenze.web">ErroriUtenze.Errore</a>&gt;</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#nonValida(it.unina.picus.utenze.api.SedeOptNonValidaException)" class="member-name-link">nonValida</a><wbr>(<a href="../api/SedeOptNonValidaException.html" title="class in it.unina.picus.utenze.api">SedeOptNonValidaException</a>&nbsp;ex)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="../api/SediOptApi.SedeOpt.html" title="class in it.unina.picus.utenze.api">SediOptApi.SedeOpt</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#rimuoviFoto(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" class="member-name-link">rimuoviFoto</a><wbr>(<a href="../api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;opt)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#rimuoviFoto(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">rimuoviFoto</a><wbr>(<a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;opt)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="../api/SediOptApi.SedeOpt.html" title="class in it.unina.picus.utenze.api">SediOptApi.SedeOpt</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#sede(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)" class="member-name-link">sede</a><wbr>(<a href="../api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;opt)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#sede(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">sede</a><wbr>(<a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;opt)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="ErroriUtenze.Errore.html" title="class in it.unina.picus.utenze.web">ErroriUtenze.Errore</a>&gt;</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#troppiCaricamenti()" class="member-name-link">troppiCaricamenti</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="ErroriUtenze.Errore.html" title="class in it.unina.picus.utenze.web">ErroriUtenze.Errore</a>&gt;</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#troppiSalvataggi()" class="member-name-link">troppiSalvataggi</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="ErroriUtenze.Errore.html" title="class in it.unina.picus.utenze.web">ErroriUtenze.Errore</a>&gt;</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#troppoGrande()" class="member-name-link">troppoGrande</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 </div>
@@ -293,21 +292,21 @@ loadScripts(document, 'script');</script>
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="sede(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)">
+<section class="detail" id="sede(it.unina.picus.utenze.api.IdentitaAutenticata)">
 <h3>sede</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@GetMapping("/sede")
-</span><span class="return-type"><a href="../api/SediOptApi.SedeOpt.html" title="class in it.unina.picus.utenze.api">SediOptApi.SedeOpt</a></span>&nbsp;<span class="element-name">sede</span><wbr><span class="parameters">(<a href="../api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;opt)</span></div>
+</span><span class="return-type"><a href="../api/SediOptApi.SedeOpt.html" title="class in it.unina.picus.utenze.api">SediOptApi.SedeOpt</a></span>&nbsp;<span class="element-name">sede</span><wbr><span class="parameters">(<a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;opt)</span></div>
 </div>
 </section>
 </li>
 <li>
-<section class="detail" id="aggiornaSede(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,it.unina.picus.utenze.web.SedeOptController.CorpoSede)">
+<section class="detail" id="aggiornaSede(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.utenze.web.SedeOptController.CorpoSede)">
 <h3>aggiornaSede</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@PutMapping(value="/sede",
             consumes="application/json")
-</span><span class="return-type"><a href="../api/SediOptApi.SedeOpt.html" title="class in it.unina.picus.utenze.api">SediOptApi.SedeOpt</a></span>&nbsp;<span class="element-name">aggiornaSede</span><wbr><span class="parameters">(<a href="../api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;opt,
+</span><span class="return-type"><a href="../api/SediOptApi.SedeOpt.html" title="class in it.unina.picus.utenze.api">SediOptApi.SedeOpt</a></span>&nbsp;<span class="element-name">aggiornaSede</span><wbr><span class="parameters">(<a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;opt,
  @RequestBody
  <a href="SedeOptController.CorpoSede.html" title="class in it.unina.picus.utenze.web">SedeOptController.CorpoSede</a>&nbsp;corpo)</span></div>
 <div class="block">Salva via e numero civico e ne ricava la posizione nel comune del profilo.</div>
@@ -322,23 +321,23 @@ loadScripts(document, 'script');</script>
 </section>
 </li>
 <li>
-<section class="detail" id="aggiornaFoto(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata,org.springframework.web.multipart.MultipartFile)">
+<section class="detail" id="aggiornaFoto(it.unina.picus.utenze.api.IdentitaAutenticata,org.springframework.web.multipart.MultipartFile)">
 <h3>aggiornaFoto</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@PutMapping(value="/foto",
             consumes="multipart/form-data")
-</span><span class="return-type"><a href="../api/SediOptApi.SedeOpt.html" title="class in it.unina.picus.utenze.api">SediOptApi.SedeOpt</a></span>&nbsp;<span class="element-name">aggiornaFoto</span><wbr><span class="parameters">(<a href="../api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;opt,
+</span><span class="return-type"><a href="../api/SediOptApi.SedeOpt.html" title="class in it.unina.picus.utenze.api">SediOptApi.SedeOpt</a></span>&nbsp;<span class="element-name">aggiornaFoto</span><wbr><span class="parameters">(<a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;opt,
  @RequestPart("foto")
  org.springframework.web.multipart.MultipartFile&nbsp;file)</span></div>
 </div>
 </section>
 </li>
 <li>
-<section class="detail" id="rimuoviFoto(it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata)">
+<section class="detail" id="rimuoviFoto(it.unina.picus.utenze.api.IdentitaAutenticata)">
 <h3>rimuoviFoto</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@DeleteMapping("/foto")
-</span><span class="return-type"><a href="../api/SediOptApi.SedeOpt.html" title="class in it.unina.picus.utenze.api">SediOptApi.SedeOpt</a></span>&nbsp;<span class="element-name">rimuoviFoto</span><wbr><span class="parameters">(<a href="../api/UtenzeApi.IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">UtenzeApi.IdentitaAutenticata</a>&nbsp;opt)</span></div>
+</span><span class="return-type"><a href="../api/SediOptApi.SedeOpt.html" title="class in it.unina.picus.utenze.api">SediOptApi.SedeOpt</a></span>&nbsp;<span class="element-name">rimuoviFoto</span><wbr><span class="parameters">(<a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;opt)</span></div>
 </div>
 </section>
 </li>
@@ -347,7 +346,7 @@ loadScripts(document, 'script');</script>
 <h3>nonValida</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@ExceptionHandler(<a href="../api/SedeOptNonValidaException.html" title="class in it.unina.picus.utenze.api">SedeOptNonValidaException</a>.class)
-</span><span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="ErroriUtenze.Errore.html" title="class in it.unina.picus.utenze.web">ErroriUtenze.Errore</a>&gt;</span>&nbsp;<span class="element-name">nonValida</span><wbr><span class="parameters">(<a href="../api/SedeOptNonValidaException.html" title="class in it.unina.picus.utenze.api">SedeOptNonValidaException</a>&nbsp;ex)</span></div>
+</span><span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</span>&nbsp;<span class="element-name">nonValida</span><wbr><span class="parameters">(<a href="../api/SedeOptNonValidaException.html" title="class in it.unina.picus.utenze.api">SedeOptNonValidaException</a>&nbsp;ex)</span></div>
 </div>
 </section>
 </li>
@@ -356,7 +355,7 @@ loadScripts(document, 'script');</script>
 <h3>localizzazioneNonDisponibile</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@ExceptionHandler(<a href="../api/LocalizzazioneNonDisponibileException.html" title="class in it.unina.picus.utenze.api">LocalizzazioneNonDisponibileException</a>.class)
-</span><span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="ErroriUtenze.Errore.html" title="class in it.unina.picus.utenze.web">ErroriUtenze.Errore</a>&gt;</span>&nbsp;<span class="element-name">localizzazioneNonDisponibile</span>()</div>
+</span><span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</span>&nbsp;<span class="element-name">localizzazioneNonDisponibile</span>()</div>
 </div>
 </section>
 </li>
@@ -365,7 +364,7 @@ loadScripts(document, 'script');</script>
 <h3>troppiSalvataggi</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@ExceptionHandler(<a href="SedeOptController.TroppiSalvataggiException.html" title="class in it.unina.picus.utenze.web">SedeOptController.TroppiSalvataggiException</a>.class)
-</span><span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="ErroriUtenze.Errore.html" title="class in it.unina.picus.utenze.web">ErroriUtenze.Errore</a>&gt;</span>&nbsp;<span class="element-name">troppiSalvataggi</span>()</div>
+</span><span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</span>&nbsp;<span class="element-name">troppiSalvataggi</span>()</div>
 </div>
 </section>
 </li>
@@ -374,7 +373,7 @@ loadScripts(document, 'script');</script>
 <h3>troppiCaricamenti</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@ExceptionHandler(<a href="SedeOptController.TroppiCaricamentiException.html" title="class in it.unina.picus.utenze.web">SedeOptController.TroppiCaricamentiException</a>.class)
-</span><span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="ErroriUtenze.Errore.html" title="class in it.unina.picus.utenze.web">ErroriUtenze.Errore</a>&gt;</span>&nbsp;<span class="element-name">troppiCaricamenti</span>()</div>
+</span><span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</span>&nbsp;<span class="element-name">troppiCaricamenti</span>()</div>
 </div>
 </section>
 </li>
@@ -383,7 +382,7 @@ loadScripts(document, 'script');</script>
 <h3>troppoGrande</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
-</span><span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="ErroriUtenze.Errore.html" title="class in it.unina.picus.utenze.web">ErroriUtenze.Errore</a>&gt;</span>&nbsp;<span class="element-name">troppoGrande</span>()</div>
+</span><span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</span>&nbsp;<span class="element-name">troppoGrande</span>()</div>
 </div>
 </section>
 </li>
@@ -392,7 +391,7 @@ loadScripts(document, 'script');</script>
 <h3>multipartNonValido</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@ExceptionHandler(org.springframework.web.multipart.MultipartException.class)
-</span><span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="ErroriUtenze.Errore.html" title="class in it.unina.picus.utenze.web">ErroriUtenze.Errore</a>&gt;</span>&nbsp;<span class="element-name">multipartNonValido</span>()</div>
+</span><span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</span>&nbsp;<span class="element-name">multipartNonValido</span>()</div>
 </div>
 </section>
 </li>
