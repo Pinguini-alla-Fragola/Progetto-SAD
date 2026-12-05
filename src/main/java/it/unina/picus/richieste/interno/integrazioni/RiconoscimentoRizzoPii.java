@@ -4,6 +4,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.net.http.HttpTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -136,13 +137,27 @@ final class RiconoscimentoRizzoPii implements RiconoscimentoDatiPersonali {
             return risposta.get(timeout.toMillis(), TimeUnit.MILLISECONDS);
         } catch (TimeoutException e) {
             risposta.cancel(true);
-            throw nonDisponibile("nessuna risposta entro " + timeout.toMillis() + " ms");
+            throw nonDisponibile(scaduto());
         } catch (ExecutionException e) {
-            throw nonDisponibile("servizio non raggiungibile (" + e.getCause().getClass().getSimpleName() + ")");
+            throw nonDisponibile(motivo(e.getCause()));
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw nonDisponibile("attesa interrotta");
         }
+    }
+
+    /**
+     * La richiesta HTTP e l'attesa scadono dopo la stessa durata: se scatta prima la richiesta, il motivo resta quello
+     * del timeout.
+     */
+    private String motivo(Throwable causa) {
+        return causa instanceof HttpTimeoutException
+                ? scaduto()
+                : "servizio non raggiungibile (" + causa.getClass().getSimpleName() + ")";
+    }
+
+    private String scaduto() {
+        return "nessuna risposta entro " + timeout.toMillis() + " ms";
     }
 
     private RispostaAnalisi leggi(String corpo) {
