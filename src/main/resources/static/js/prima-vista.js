@@ -4,7 +4,8 @@
     const voci = [...document.querySelectorAll('#workspace-sidebar a')];
     const attiva = voci.find(voce => voce.hasAttribute('aria-current')) ?? voci[0];
     for (const voce of voci) document.getElementById(voce.hash.slice(1)).hidden = voce !== attiva;
-    document.getElementById('workspace-title').textContent = attiva.querySelector('span').textContent;
+    // Come titoloSezione in navigazione.js: conta solo la prima etichetta della voce.
+    document.getElementById('workspace-title').textContent = (attiva.querySelector(':scope > span') ?? attiva).textContent.trim();
 
     const vista = new URLSearchParams(location.search).get('vista');
     const scheda = [...document.querySelectorAll('[role="tab"][data-vista]')].find(voce => voce.dataset.vista === vista);

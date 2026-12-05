@@ -4,10 +4,10 @@ import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
 import it.unina.picus.richieste.api.RichiesteApi.AccordoADistanza;
 import it.unina.picus.richieste.api.RichiesteApi.AccordoInPresenza;
 import it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo;
+import it.unina.picus.shared.OraDiRoma;
 
 import java.net.URI;
 import java.time.Instant;
-import java.time.OffsetDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -79,9 +79,9 @@ final class AccordoJson {
             return null;
         }
         try {
-            return OffsetDateTime.parse(valore.strip()).toInstant();
+            return OraDiRoma.leggi(valore);
         } catch (DateTimeParseException ex) {
-            errori.put("dataOra", "Indica data e ora in formato ISO 8601 con fuso orario");
+            errori.put("dataOra", "Indica una data e un orario esistenti, in ora di Roma");
             return null;
         }
     }

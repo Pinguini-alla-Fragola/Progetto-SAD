@@ -2,11 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { preparaAccordo, motivoBloccoRifiuto } from '../../main/resources/static/js/accordo.js';
 
-test('converte l’ora locale in un istante e invia solo i campi della modalità scelta', () => {
+test('invia data e ora come sono scritte, in ora di Roma, e solo i campi della modalità scelta', () => {
     const dati = { modalita: 'IN_PRESENZA', dataOra: '2026-12-03T10:30', luogo: ' Sede ',
         nomeReferente: ' Nome ', cognomeReferente: ' Referente ', telefonoReferente: '+39 081 0000000', link: 'https://example.test' };
     const presenza = preparaAccordo(dati);
-    assert.equal(presenza.dataOra, new Date(dati.dataOra).toISOString());
+    assert.equal(presenza.dataOra, '2026-12-03T10:30');
     assert.equal(presenza.luogo, 'Sede');
     assert.equal('link' in presenza, false);
     const remoto = preparaAccordo({ ...dati, modalita: 'A_DISTANZA' });
@@ -18,13 +18,16 @@ test('rifiuta date non valide senza inviare il comando', () => {
     assert.throws(() => preparaAccordo({ modalita: 'A_DISTANZA', dataOra: '2026-02-30T12:00' }), e => !!e.campi.dataOra);
 });
 
-test('rispetta il fuso del dispositivo anche nel cambio dell’ora legale', () => {
+test('controlla data e ora sul calendario di Roma, qualunque sia il fuso del dispositivo', () => {
     const precedente = process.env.TZ;
-    process.env.TZ = 'Europe/Rome';
     try {
-        assert.equal(preparaAccordo({ modalita: 'A_DISTANZA', dataOra: '2026-07-03T10:30' }).dataOra, '2026-07-03T08:30:00.000Z');
-        assert.equal(preparaAccordo({ modalita: 'A_DISTANZA', dataOra: '2026-12-03T10:30' }).dataOra, '2026-12-03T09:30:00.000Z');
-        assert.throws(() => preparaAccordo({ modalita: 'A_DISTANZA', dataOra: '2026-03-29T02:30' }), e => !!e.campi.dataOra);
+        for (const fuso of ['Europe/Rome', 'UTC', 'America/New_York', 'Asia/Tokyo']) {
+            process.env.TZ = fuso;
+            assert.equal(preparaAccordo({ modalita: 'A_DISTANZA', dataOra: '2026-07-03T10:30' }).dataOra, '2026-07-03T10:30', fuso);
+            // Le 2:30 del 29 marzo 2026 non esistono a Roma; quelle dell'8 marzo sì, anche se mancano a New York.
+            assert.throws(() => preparaAccordo({ modalita: 'A_DISTANZA', dataOra: '2026-03-29T02:30' }), e => !!e.campi.dataOra, fuso);
+            assert.equal(preparaAccordo({ modalita: 'A_DISTANZA', dataOra: '2026-03-08T02:30' }).dataOra, '2026-03-08T02:30', fuso);
+        }
     } finally {
         if (precedente === undefined) delete process.env.TZ;
         else process.env.TZ = precedente;

@@ -74,7 +74,7 @@ class AzioniAmmesseTest {
             }
             case ASSEGNA -> pratica.assegna(UUID.randomUUID(), AmbitoContatto.STESSO_COMUNE);
             // Senza accordo uno stato che ammette la conferma rifiuta i dati, non la transizione.
-            case CONFERMA -> pratica.conferma(null);
+            case CONFERMA -> pratica.conferma(null, Instant.parse("2026-11-02T09:00:00Z"));
             case RIFIUTA -> pratica.rifiuta();
             case ANNULLA -> pratica.annulla("Motivo sintetico");
         };

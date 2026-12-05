@@ -63,5 +63,7 @@ function avvia(voce) {
     aggiorna();
 }
 
-const voce = document.querySelector('.area-nav a[href="#comunicazioni"]');
-if (voce) avvia(voce);
+/** Il contatore delle comunicazioni da confermare accanto alla voce del menu. */
+export function avviaNotificheComunicazioni(voce = document.querySelector('.area-nav a[href="#comunicazioni"]')) {
+    if (voce) avvia(voce);
+}

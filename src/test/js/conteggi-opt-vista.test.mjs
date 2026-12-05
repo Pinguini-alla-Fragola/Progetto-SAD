@@ -23,6 +23,7 @@ import { initImpostazioniMonitoraggioBanco } from '../../main/resources/static/j
 import { ultimoTrimestreConcluso } from '../../main/resources/static/js/periodo-monitoraggio.js';
 import { dimenticaElenchi } from '../../main/resources/static/js/catalogo-condiviso.js';
 import { dimenticaTokenCsrf } from '../../main/resources/static/js/area-client.js';
+import { EVENTI, pubblica } from '../../main/resources/static/js/eventi-area.js';
 
 /** Limite di ogni caso: un'attesa non soddisfatta fa fallire il test invece di bloccare la suite. */
 const LIMITE_MS = 5000;
@@ -47,8 +48,7 @@ class Nodo {
     eventi = {};
     dataset = {};
     value = '';
-    #hidden = false;
-    osservatoriVisibilita = new Set();
+    hidden = false;
     disabled = false;
     className = '';
     classList = {
@@ -61,12 +61,6 @@ class Nodo {
         Object.assign(this, proprieta);
     }
 
-    get hidden() { return this.#hidden; }
-    set hidden(valore) {
-        if (this.#hidden === valore) return;
-        this.#hidden = valore;
-        for (const osservatore of this.osservatoriVisibilita) queueMicrotask(osservatore);
-    }
     get childElementCount() { return this.children.length; }
     get parentElement() { return this.padre ?? null; }
     get nextElementSibling() { return this.padre?.children[this.padre.children.indexOf(this) + 1]; }
@@ -326,18 +320,19 @@ async function monta(t, area, { api = {}, periodo = { anno: '2025', trimestre: '
     // Catalogo, rubrica e token CSRF sono letti una volta per pagina: ogni caso è una pagina nuova.
     dimenticaElenchi();
     dimenticaTokenCsrf();
+    // Navigazione e schede annunciano sul documento il pannello che mostrano.
+    const eventiDocumento = new EventTarget();
     const globali = {
         document: {
+            addEventListener: eventiDocumento.addEventListener.bind(eventiDocumento),
+            removeEventListener: eventiDocumento.removeEventListener.bind(eventiDocumento),
+            dispatchEvent: eventiDocumento.dispatchEvent.bind(eventiDocumento),
             body: n('body', { dataset: { utente: 'opt-a' } }),
             activeElement: null,
             createElement: tag => new Nodo(tag),
             getElementById: id => radice.discendenti().find(nodo => nodo.id === id) ?? null,
             querySelector: selettore => radice.querySelector(selettore),
             querySelectorAll: selettore => radice.querySelectorAll(selettore)
-        },
-        MutationObserver: class {
-            constructor(notifica) { this.notifica = notifica; }
-            observe(nodo) { nodo.osservatoriVisibilita.add(this.notifica); }
         },
         Option: class extends Nodo {
             constructor(testo = '', valore = '') { super('option', { value: valore }); this.textContent = testo; }
@@ -427,7 +422,18 @@ async function monta(t, area, { api = {}, periodo = { anno: '2025', trimestre: '
         avviaConsultazione: () => filtro.emetti('submit'),
         consulta: async () => { await filtro.emetti('submit'); await quiete(); },
         /** Emette un evento e attende che la vista si sia assestata. */
-        agisci: async (nodo, evento) => { await nodo.emetti(evento); await quiete(); }
+        agisci: async (nodo, evento) => { await nodo.emetti(evento); await quiete(); },
+        /** Apre una sezione come la navigazione della dashboard. */
+        mostraSezione: id => {
+            el(id).hidden = false;
+            pubblica(EVENTI.SEZIONE_MOSTRATA, { pannello: el(id) });
+        },
+        /** Apre una scheda e chiude le altre del gruppo, come le schede della dashboard. */
+        mostraScheda: (id, ...altre) => {
+            for (const altra of altre) el(altra).hidden = true;
+            el(id).hidden = false;
+            pubblica(EVENTI.SCHEDA_MOSTRATA, { pannello: el(id) });
+        }
     };
 }
 
@@ -956,7 +962,7 @@ async function configurazioneTmOpt(t, { versioni = [], assegnazioni = [], period
             }
         }
     });
-    ui.el('impostazioni').hidden = false;
+    ui.mostraSezione('impostazioni');
     await ui.quiete();
     const righe = () => ui.el('voci-bozza-tm-opt').children;
     const campo = (riga, nome) => riga.querySelector('[name="' + nome + '"]');
@@ -1155,13 +1161,12 @@ prova('#172 · Rettifiche mostra lo stato e apre il form solo quando si modifica
     assert.deepEqual(richiesteA(ui.chiamate, '/api/monitoraggio/tracciati'), []);
     assert.deepEqual(richiesteA(ui.chiamate, rotta), []);
 
-    ui.el('impostazioni').hidden = false;
+    ui.mostraSezione('impostazioni');
     await ui.quiete();
     assert.deepEqual(richiesteA(ui.chiamate, PERCORSO_OPT), [PERCORSO_OPT + '/configurazioni', PERCORSO_OPT + '/versioni']);
     assert.deepEqual(richiesteA(ui.chiamate, rotta), []);
 
-    categorie.hidden = true;
-    rettifiche.hidden = false;
+    ui.mostraScheda('impostazioni-rettifiche', 'impostazioni-categorie');
     await ui.quiete();
     assert.deepEqual(richiesteA(ui.chiamate, rotta), [rotta]);
     assert.equal(form.hidden, true);
@@ -1177,13 +1182,6 @@ prova('#172 · Rettifiche mostra lo stato e apre il form solo quando si modifica
 });
 
 // ------------------------------------------------------------------ #174 / #177 pannello Rettifiche (#172)
-
-/** Ora locale nel formato dei campi datetime-local, come la mostra il browser. */
-const oraLocale = iso => {
-    const d = new Date(iso);
-    const due = numero => String(numero).padStart(2, '0');
-    return `${d.getFullYear()}-${due(d.getMonth() + 1)}-${due(d.getDate())}T${due(d.getHours())}:${due(d.getMinutes())}`;
-};
 
 const ROTTA_REGOLE = '/api/monitoraggio/configurazione-opt';
 
@@ -1216,9 +1214,8 @@ async function pannelloRettifiche(t, { salvate = { correzioniAbilitate: false, s
             }
         }
     });
-    ui.el('impostazioni').hidden = false;
-    ui.el('impostazioni-categorie').hidden = true;
-    ui.el('impostazioni-rettifiche').hidden = false;
+    ui.mostraSezione('impostazioni');
+    ui.mostraScheda('impostazioni-rettifiche', 'impostazioni-categorie');
     await ui.quiete();
     const form = ui.el('config-correzioni-opt');
     const modifica = ui.el('modifica-regole-correzioni-opt');
@@ -1251,7 +1248,7 @@ prova('#177 · Rettifiche mostra le regole salvate: aperte fino alla scadenza, i
 
     await ui.apri();
     assert.equal(ui.abilitate.checked, true);
-    assert.equal(ui.scadenza.value, oraLocale(scadenza), 'nel campo la scadenza è nell’ora locale del browser');
+    assert.equal(ui.scadenza.value, '2030-06-15T12:30', 'nel campo la scadenza è in ora di Roma, qualunque sia il fuso del browser');
     assert.equal(ui.scadenza.disabled, false);
 });
 
@@ -1270,7 +1267,7 @@ prova('#177 · predefinito: rettifiche chiuse e scadenza non modificabile finch�
     assert.equal(ui.scadenza.disabled, false);
 });
 
-prova('#174 · rettifiche consentite con una scadenza: il server riceve l’istante ISO, il riquadro si aggiorna e il form si chiude', async t => {
+prova('#174 · rettifiche consentite con una scadenza: il server riceve data e ora di Roma, il riquadro si aggiorna e il form si chiude', async t => {
     const ui = await pannelloRettifiche(t);
     await ui.apri();
     await ui.consenti(true);
@@ -1278,13 +1275,37 @@ prova('#174 · rettifiche consentite con una scadenza: il server riceve l’ista
 
     await ui.salva();
 
-    assert.deepEqual(ui.invii, [{ correzioniAbilitate: true, scadenzaCorrezioni: new Date('2030-06-15T10:30').toISOString() }],
-        'la scadenza inserita in ora locale arriva al server come istante assoluto');
+    assert.deepEqual(ui.invii, [{ correzioniAbilitate: true, scadenzaCorrezioni: '2030-06-15T10:30' }],
+        'la scadenza arriva al server come è scritta: il server la legge in ora di Roma');
     assert.equal(ui.form.hidden, true);
     assert.equal(ui.esitoRegole.textContent, 'Regole aggiornate.');
     assert.match(ui.titolo.textContent, /^Rettifiche aperte fino al /);
     assert.match(ui.stato.textContent, /^Conteggi OPT correggibili fino al .+ \(ora di Roma\)\.$/);
     assert.equal(ui.pulsante.disabled, false);
+});
+
+prova('una scadenza salvata all’ora ripetuta e non modificata riparte con l’istante salvato', async t => {
+    // Le 02:30 del 31 ottobre 2027 a Roma esistono due volte: alle 00:30Z, in ora legale, e alle 01:30Z, in ora solare.
+    const ui = await pannelloRettifiche(t, {
+        salvate: { correzioniAbilitate: true, scadenzaCorrezioni: '2027-10-31T01:30:00Z' } });
+    await ui.apri();
+    assert.equal(ui.scadenza.value, '2027-10-31T02:30');
+
+    await ui.salva();
+
+    assert.deepEqual(ui.invii, [{ correzioniAbilitate: true, scadenzaCorrezioni: '2027-10-31T01:30:00Z' }],
+        'il campo non distingue le due occorrenze: senza modifiche si reinvia l’istante salvato');
+});
+
+prova('una scadenza salvata e poi modificata arriva al server come è scritta nel campo', async t => {
+    const ui = await pannelloRettifiche(t, {
+        salvate: { correzioniAbilitate: true, scadenzaCorrezioni: '2027-10-31T01:30:00Z' } });
+    await ui.apri();
+    ui.scadenza.value = '2027-11-15T18:00';
+
+    await ui.salva();
+
+    assert.deepEqual(ui.invii, [{ correzioniAbilitate: true, scadenzaCorrezioni: '2027-11-15T18:00' }]);
 });
 
 prova('#174 · togliendo il consenso la scadenza scritta non viene inviata e le rettifiche risultano chiuse', async t => {
@@ -1445,13 +1466,13 @@ prova('#172 · regole cambiate da un altro utente: dopo il 409 il form non prend
     assert.equal(ricarica.hidden, true);
     assert.equal(ui.pulsante.disabled, false);
     assert.equal(Boolean(ui.abilitate.checked), false, 'valori e revisione arrivano insieme dalle regole in vigore');
-    assert.equal(ui.scadenza.value, oraLocale(scadenzaSalvata));
+    assert.equal(ui.scadenza.value, '2030-06-15T12:30');
     assert.equal(ui.titolo.textContent, 'Rettifiche chiuse');
     assert.match(ui.esitoRegole.textContent, /Regole ricaricate/);
 
     await ui.salva();
     assert.deepEqual(ui.invii, [
-        { correzioniAbilitate: true, scadenzaCorrezioni: new Date('2031-01-31T18:00').toISOString(), versioneRecord: 1 },
+        { correzioniAbilitate: true, scadenzaCorrezioni: '2031-01-31T18:00', versioneRecord: 1 },
         { correzioniAbilitate: false, scadenzaCorrezioni: null, versioneRecord: 2 }
     ]);
     assert.equal(ui.form.hidden, true);

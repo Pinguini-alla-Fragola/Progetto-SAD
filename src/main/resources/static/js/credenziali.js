@@ -1,16 +1,14 @@
 import { api } from './area-client.js';
+import { messaggioErrore } from './esiti-form.js';
 import { segnalaFunzioniInattive } from './funzioni-inattive.js';
 import { leggiTokenDelLink } from './link-monouso.js';
 
-segnalaFunzioniInattive();
-
-const MESSAGGIO_RETE = 'Connessione non disponibile. Riprova.';
 const MESSAGGIO_TROPPE_RICHIESTE = 'Hai chiesto troppi link per questo indirizzo. Riprova tra qualche minuto.';
 
 /** Il server dà già un messaggio leggibile; il limite di richieste ha il suo testo, perché non dura un minuto. */
-function messaggioErrore(causa) {
+function descriviErrore(causa) {
     if (causa?.stato === 429) return MESSAGGIO_TROPPE_RICHIESTE;
-    return causa?.message || MESSAGGIO_RETE;
+    return messaggioErrore(causa);
 }
 
 /**
@@ -18,8 +16,9 @@ function messaggioErrore(causa) {
  * con un link valido chiede la password e la invia insieme al token, che resta in memoria e non passa dal server
  * con la pagina.
  */
-const form = document.getElementById('credenziali');
-if (form) {
+export async function avviaCredenziali(form = document.getElementById('credenziali')) {
+    segnalaFunzioniInattive();
+    if (!form) return;
     const campi = form.querySelector('fieldset');
     const button = form.querySelector('button[type="submit"]');
     const esito = document.getElementById('esito');
@@ -73,7 +72,7 @@ if (form) {
             button.textContent = button.dataset.testoPassword;
         } catch (causa) {
             if (causa?.stato === 429) mostraAvviso('troppi-tentativi');
-            else esito.textContent = messaggioErrore(causa);
+            else esito.textContent = descriviErrore(causa);
             riprova.hidden = false;
         }
     }
@@ -108,7 +107,7 @@ if (form) {
                 document.getElementById('vai-al-login').hidden = false;
             }
         } catch (causa) {
-            esito.textContent = messaggioErrore(causa);
+            esito.textContent = descriviErrore(causa);
         } finally {
             // dopo l'attivazione il modulo resta chiuso: il pulsante torna attivo solo se si può riprovare
             if (!campi.disabled) button.disabled = false;

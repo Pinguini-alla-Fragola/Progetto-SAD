@@ -2,8 +2,6 @@ import { api } from './area-client.js';
 import { segnalaFunzioniInattive } from './funzioni-inattive.js';
 import { caricaNomiComuni, contattoRispondibile, nomeComune } from './avvisi-operativi.js';
 
-segnalaFunzioniInattive();
-
 const etichetteEsito = {
     IN_ATTESA: 'In attesa',
     DISPONIBILE: 'Disponibile',
@@ -17,11 +15,9 @@ const etichetteAmbito = {
 };
 const etichetteDestinatario = { PERSONA: 'Persona', NUCLEO: 'Nucleo familiare' };
 const perId = id => document.getElementById(id);
-const pagina = perId('contenuto');
-const caricamento = perId('caricamento');
-const errore = perId('errore-contatto');
 
 function mostraErrore(causa, assente) {
+    const errore = perId('errore-contatto');
     const messaggi = {
         401: 'La sessione è terminata. Accedi di nuovo dall’area di lavoro.',
         403: 'Non puoi accedere a questo contatto.',
@@ -100,7 +96,7 @@ async function collegaRisposta(contattoId) {
         mostraErrore(causa, 'Il contatto non è disponibile.');
         return;
     } finally {
-        caricamento.hidden = true;
+        perId('caricamento').hidden = true;
     }
 
     for (const pulsante of pulsanti) {
@@ -110,7 +106,7 @@ async function collegaRisposta(contattoId) {
             azioni.setAttribute('aria-busy', 'true');
             const etichetta = pulsante.textContent;
             pulsante.textContent = 'Invio della risposta…';
-            errore.hidden = true;
+            perId('errore-contatto').hidden = true;
             try {
                 const disponibile = pulsante.dataset.disponibile === 'true';
                 const contatto = await api(percorso + '/risposta', {
@@ -146,12 +142,13 @@ async function caricaStorico(richiestaId) {
     } catch (causa) {
         mostraErrore(causa, 'Lo storico dei contatti non è disponibile.');
     } finally {
-        caricamento.hidden = true;
+        perId('caricamento').hidden = true;
     }
 }
 
-if (pagina.dataset.contattoId) {
-    await collegaRisposta(pagina.dataset.contattoId);
-} else {
-    await caricaStorico(pagina.dataset.richiestaId);
+/** Con un contatto, la risposta dell'erogatore; altrimenti lo storico dei contatti della richiesta. */
+export function avviaDisponibilita(pagina = perId('contenuto')) {
+    segnalaFunzioniInattive();
+    if (pagina.dataset.contattoId) return collegaRisposta(pagina.dataset.contattoId);
+    return caricaStorico(pagina.dataset.richiestaId);
 }

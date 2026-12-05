@@ -10,21 +10,21 @@ import { el } from './dom.js';
  * L'espressione regolare riconosce per prime le stringhe JSON (così da non alterare eventuali cifre
  * dentro i valori testuali) e quota i soli token numerici prima del parsing.
  */
-export function decodificaDettaglio(testo) {
+function decodificaDettaglio(testo) {
     const tokenNumericiOStringhe = /"(?:[^"\\]|\\[\s\S])*"|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/g;
     return JSON.parse(testo.replace(tokenNumericiOStringhe, token =>
         token.startsWith('"') ? token : '"' + token + '"'
     ));
 }
 
-/** Tabella a due colonne (voce, valore) con le intestazioni indicate. */
 /** Le voci arrivano come chiavi (PERSONE_RAGGIUNTE): in tabella si leggono come testo (Persone raggiunte). */
-export function etichettaVoce(voce) {
+function etichettaVoce(voce) {
     if (!/^[A-Z0-9_]+$/.test(voce)) return voce;
     const testo = voce.toLowerCase().replaceAll('_', ' ');
     return testo.charAt(0).toUpperCase() + testo.slice(1);
 }
 
+/** Tabella a due colonne (voce, valore) con le intestazioni indicate. */
 export function tabellaConteggi(intestazioni, righe) {
     const wrap = el('div', null, 'report-table-wrap');
     const table = el('table', null, 'report-table');
@@ -51,7 +51,7 @@ export function tabellaConteggi(intestazioni, righe) {
  * Mostra anagrafica e conteggi di una scheda. Con {@code conRettifica} aggiunge in coda il modello
  * #rettifica-scheda della pagina, se presente.
  */
-export function renderDettaglioScheda(contenitore, scheda, { conRettifica = false } = {}) {
+function renderDettaglioScheda(contenitore, scheda, { conRettifica = false } = {}) {
     contenitore.replaceChildren();
     const dati = scheda?.dati || {};
     const anagrafica = el('dl', null, 'picus-dati');

@@ -155,6 +155,16 @@ class ConfigurazioneConteggiOptIntegrazioneTest {
     }
 
     @Test
+    @DisplayName("C2 - un termine senza fuso, come lo invia l'interfaccia, si legge in ora di Roma")
+    void c2_termineSenzaFusoInOraDiRoma() throws Exception {
+        sessione(banco).put(CONFIGURAZIONE, "{\"correzioniAbilitate\": true, \"scadenzaCorrezioni\": \"2030-06-15T12:30\", "
+                + "\"versioneRecord\": " + revisioneRegole() + "}")
+            .andExpect(status().isOk());
+
+        assertEquals(Instant.parse("2030-06-15T10:30:00Z"), scadenzaLetta(), "12:30 a Roma in estate sono le 10:30 UTC");
+    }
+
+    @Test
     @DisplayName("C2 - il Banco disattiva di nuovo le correzioni: la successiva è respinta con 409 e resta l'ultima versione valida")
     void c2_bancoDisattivaCorrezioni() throws Exception {
         registra(optA, ANNO, 1, voce("MINORI", 15)).andExpect(status().isNoContent());
@@ -203,6 +213,8 @@ class ConfigurazioneConteggiOptIntegrazioneTest {
             Arguments.of("abilitazione numerica", "{\"correzioniAbilitate\": 1}"),
             Arguments.of("termine non ISO-8601", "{\"correzioniAbilitate\": true, \"scadenzaCorrezioni\": \"domani\"}"),
             Arguments.of("termine senza orario", "{\"correzioniAbilitate\": true, \"scadenzaCorrezioni\": \"2026-12-31\"}"),
+            Arguments.of("termine in un orario saltato dall'ora legale",
+                "{\"correzioniAbilitate\": true, \"scadenzaCorrezioni\": \"2030-03-31T02:30\"}"),
             Arguments.of("termine vuoto", "{\"correzioniAbilitate\": true, \"scadenzaCorrezioni\": \"  \"}"),
             Arguments.of("termine numerico", "{\"correzioniAbilitate\": true, \"scadenzaCorrezioni\": 1767225600}"),
             Arguments.of("corpo JSON null", "null"),

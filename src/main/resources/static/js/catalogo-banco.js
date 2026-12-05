@@ -1,10 +1,10 @@
-import { api, ErroreHttp } from './area-client.js';
+import { api } from './area-client.js';
 import { renderList, listRow } from './list-view.js';
 import { leggiElenco, ricordaElenco } from './catalogo-condiviso.js';
-import { aggiornaScelteMisureOperatore } from './operatori.js';
-import { aggiornaCatalogoOfferteBanco } from './offerte-opt.js';
 import { el } from './dom.js';
-import { pulisciErroriForm } from './esiti-form.js';
+import { messaggioErrore, mostraErroriForm, pulisciErroriForm } from './esiti-form.js';
+import { confermaOperazione } from './conferma.js';
+import { EVENTI, pubblica } from './eventi-area.js';
 
 const URL_CATALOGO = '/api/catalogo/misure/tutte';
 
@@ -14,29 +14,9 @@ const MAPPA_CAMPI_NUOVA = {
     erogabileADistanza: 'remoto'
 };
 
-function messaggioErrore(causa, predefinito) {
-    if (causa instanceof ErroreHttp) {
-        return causa.stato === 409 && causa.messaggioServer ? causa.messaggioServer : causa.message;
-    }
-    return predefinito;
-}
-
-function mostraErroriForm(form, campi, mappaCampi = null) {
-    let primo = null;
-    for (const [campoServer, testo] of Object.entries(campi || {})) {
-        const nomeControllo = mappaCampi ? (mappaCampi[campoServer] || campoServer) : campoServer;
-        const controllo = form.elements?.[nomeControllo] ?? form.querySelector(`[name="${nomeControllo}"]`);
-        const msg = el('span', testo, 'picus-errore');
-        msg.setAttribute('role', 'alert');
-        if (controllo) {
-            controllo.setAttribute('aria-invalid', 'true');
-            (controllo.closest?.('label') ?? controllo.parentElement ?? form).append(msg);
-            if (!primo) primo = controllo;
-        } else {
-            form.querySelector('.form-submit')?.append(msg);
-        }
-    }
-    primo?.focus?.();
+/** Su un conflitto il server spiega che cosa è cambiato nel catalogo: il suo testo vale più del ripiego. */
+function messaggioCatalogo(causa, ripiego) {
+    return messaggioErrore(causa, { ripiego, preferisciServerSu409: true });
 }
 
 function creaCampoInput(etichetta, nome, valore, maxLength, tipo = 'text', esteso = false) {
@@ -67,9 +47,15 @@ function creaCheckbox(etichetta, nome, checked) {
     return { label, input };
 }
 
+/** Il dialog delle altre conferme: annullare o chiudere lascia la misura attiva. */
 function confermaDisattivazione(codice) {
-    const messaggio = `Disattivare la misura ${codice}? Non sarà più selezionabile per nuove richieste o nuovi operatori.`;
-    return typeof globalThis.confirm === 'function' ? globalThis.confirm(messaggio) : true;
+    return confermaOperazione({
+        titolo: 'Disattivare la misura?',
+        richiesta: codice,
+        testo: 'Non sarà più selezionabile per nuove richieste o nuovi operatori.',
+        azione: 'Disattiva',
+        pericolo: true
+    });
 }
 
 /** Il codice dopo il più alto della serie M01, M02…, contando anche le misure disattivate. */
@@ -92,24 +78,80 @@ export async function creaMisuraConCodice(dati, chiama = api) {
     }
 }
 
-export function initCatalogoBanco() {
-    const lista = document.getElementById('catalogo-lista');
-    const esitoLista = document.getElementById('catalogo-esito');
-    const btnAggiorna = document.getElementById('catalogo-aggiorna');
-    const formNuova = document.getElementById('nuova-misura');
-    if (!lista || !esitoLista || !formNuova) return;
+/** Codice, titolo, descrizione, modalità e stato di una misura, nella riga dell'elenco. */
+function intestazioneMisura(misura) {
+    const codice = el('span', misura.dati.codice, 'misura-codice');
+    const identita = el('div');
+    identita.className = 'misura-identita';
+    identita.append(el('strong', misura.dati.nome));
+    if (misura.dati.descrizione) identita.append(el('p', misura.dati.descrizione, 'misura-descrizione'));
+    const modalita = el('span', misura.dati.erogabileADistanza ? 'Anche a distanza' : 'In presenza', 'misura-modalita');
+    modalita.dataset.remota = String(Boolean(misura.dati.erogabileADistanza));
+    const badge = el(
+        'span',
+        misura.attiva ? 'Attiva' : 'Disattivata',
+        'badge-stato ' + (misura.attiva ? 'badge-confermata' : 'badge-annullata')
+    );
+    return { codice, identita, modalita, badge };
+}
 
-    const esitoNuova = document.getElementById('nuova-misura-esito') || formNuova.querySelector('.picus-esito');
-    let misureCorrenti = [];
-    let progressivoLista = 0;
-    let modificaApertaId = null;
-    const bozzeModifica = new Map();
+function pulsanteAzione(testo, classe, tipo, azione) {
+    const btn = el('button', testo, classe);
+    btn.type = tipo;
+    btn.dataset.azione = azione;
+    return btn;
+}
 
-    const isFocusabile = nodo => Boolean(nodo && !nodo.hidden && !nodo.disabled && !nodo.closest?.('[hidden]'));
+/** Modulo di modifica di una misura, con i valori della bozza in corso. */
+function editorMisura(bozza, aperto) {
+    const editor = el('form', null, 'catalog-editor picus-form');
+    editor.noValidate = true;
+    editor.hidden = !aperto;
+    const campiGrid = el('div', null, 'picus-fields fields-two');
+    const fCodice = creaCampoInput('Codice misura', 'codice', bozza.codice, 10);
+    const fNome = creaCampoInput('Titolo', 'nome', bozza.nome, 255);
+    fNome.control.dataset.characterCount = '';
+    const fDesc = creaCampoInput('Descrizione', 'descrizione', bozza.descrizione, 255, 'textarea', true);
+    const fRemoto = creaCheckbox('Compatibile con il remoto', 'erogabileADistanza', bozza.erogabileADistanza);
+    const fAttiva = creaCheckbox('Misura attiva per nuove selezioni', 'attiva', bozza.attiva);
+    campiGrid.append(fCodice.label, fNome.label, fDesc.label, fRemoto.label, fAttiva.label);
+    const editorAzioni = el('div', null, 'picus-actions');
+    const btnSalva = pulsanteAzione('Salva modifiche', 'btn btn-primary btn-sm', 'submit', 'salva');
+    const btnAnnulla = pulsanteAzione('Annulla', 'btn btn-secondary btn-sm', 'button', 'annulla');
+    const esitoEditor = el('p', '', 'picus-esito');
+    esitoEditor.setAttribute('role', 'status');
+    editorAzioni.append(btnSalva, btnAnnulla, esitoEditor);
+    editor.append(campiGrid, editorAzioni);
+    return { editor, btnSalva, btnAnnulla, esitoEditor };
+}
 
-    const catturaTargetFocus = () => {
+const valoriEditor = form => ({
+    codice: form.elements.codice.value,
+    nome: form.elements.nome.value,
+    descrizione: form.elements.descrizione.value,
+    erogabileADistanza: Boolean(form.elements.erogabileADistanza.checked),
+    attiva: Boolean(form.elements.attiva.checked)
+});
+
+/**
+ * Catalogo delle misure nella dashboard del Banco: elenco con modifica in linea, disattivazione e creazione.
+ * Le bozze delle modifiche sopravvivono ai ridisegni dell'elenco; il focus torna dove si trovava.
+ */
+class CatalogoBanco {
+    constructor({ lista, esitoLista, btnAggiorna, formNuova, conferma = confermaDisattivazione }) {
+        Object.assign(this, { lista, esitoLista, btnAggiorna, formNuova, conferma });
+        this.esitoNuova = document.getElementById('nuova-misura-esito') || formNuova.querySelector('.picus-esito');
+        this.misure = [];
+        this.progressivo = 0;
+        this.modificaApertaId = null;
+        this.bozze = new Map();
+        this.primaLettura = true;
+        this.creazioneInCorso = false;
+    }
+
+    catturaFocus() {
         const attivo = document.activeElement;
-        if (!attivo || !lista.contains(attivo)) return null;
+        if (!attivo || !this.lista.contains(attivo)) return null;
         if (attivo.id === 'catalogo-lista-search') return { search: true };
         const riga = attivo.closest?.('[data-misura-id]');
         if (!riga) return null;
@@ -117,235 +159,184 @@ export function initCatalogoBanco() {
         if (attivo.dataset?.azione) return { misuraId, azione: attivo.dataset.azione };
         if (attivo.name) return { misuraId, campo: attivo.name };
         return { misuraId, azione: 'modifica' };
-    };
+    }
 
-    const ripristinaTargetFocus = target => {
+    destinazioneFocus(target) {
+        if (target.search) return document.getElementById('catalogo-lista-search');
+        if (target.misuraId == null) return null;
+        const righe = this.lista.querySelectorAll('[data-misura-id]');
+        const riga = Array.from(righe).find(r => String(r.dataset?.misuraId) === String(target.misuraId));
+        if (!riga || riga.hidden || riga.closest?.('[hidden]')) return null;
+        if (target.campo) return riga.querySelector(`[name="${target.campo}"]`);
+        if (target.azione) return riga.querySelector(`[data-azione="${target.azione}"]`);
+        return null;
+    }
+
+    /** Il focus torna sul controllo di prima; se è sparito, sulla ricerca o sul pulsante Aggiorna. */
+    ripristinaFocus(target) {
         if (!target) return;
-        let destinazione = null;
-        if (target.search) {
-            destinazione = document.getElementById('catalogo-lista-search');
-        } else if (target.misuraId != null) {
-            const righe = lista.querySelectorAll('[data-misura-id]');
-            const riga = Array.from(righe).find(r => String(r.dataset?.misuraId) === String(target.misuraId));
-            if (riga && !riga.hidden && !riga.closest?.('[hidden]')) {
-                if (target.campo) {
-                    destinazione = riga.querySelector(`[name="${target.campo}"]`);
-                } else if (target.azione) {
-                    destinazione = riga.querySelector(`[data-azione="${target.azione}"]`);
-                }
-            }
-        }
-        if (!isFocusabile(destinazione)) {
+        const focusabile = nodo => Boolean(nodo && !nodo.hidden && !nodo.disabled && !nodo.closest?.('[hidden]'));
+        let destinazione = this.destinazioneFocus(target);
+        if (!focusabile(destinazione)) {
             const ricerca = document.getElementById('catalogo-lista-search');
-            destinazione = isFocusabile(ricerca) ? ricerca : btnAggiorna;
+            destinazione = focusabile(ricerca) ? ricerca : this.btnAggiorna;
         }
-        if (isFocusabile(destinazione)) destinazione.focus({ preventScroll: true });
-    };
+        if (focusabile(destinazione)) destinazione.focus({ preventScroll: true });
+    }
 
-    const focusInternoOPage = () => {
+    focusInternoOPagina() {
         const attivo = document.activeElement;
-        return !attivo || attivo === document.body || lista.contains(attivo);
-    };
+        return !attivo || attivo === document.body || this.lista.contains(attivo);
+    }
 
-    const mostraEsitoLista = (testo, { errore = false, mostraLogin = false, azioneRiprova = null } = {}) => {
-        esitoLista.classList.toggle('picus-errore', errore);
-        esitoLista.replaceChildren();
-        if (testo) esitoLista.append(document.createTextNode(testo));
+    mostraEsito(testo, { errore = false, mostraLogin = false, azioneRiprova = null } = {}) {
+        const esito = this.esitoLista;
+        esito.classList.toggle('picus-errore', errore);
+        esito.replaceChildren();
+        if (testo) esito.append(document.createTextNode(testo));
         if (azioneRiprova) {
             const btn = el('button', 'Riprova', 'btn btn-secondary btn-sm');
             btn.type = 'button';
             btn.addEventListener('click', azioneRiprova);
-            esitoLista.append(' ', btn);
+            esito.append(' ', btn);
         }
         if (mostraLogin) {
             const link = el('a', 'Accedi di nuovo', 'btn btn-secondary btn-sm');
             link.href = '/login';
-            esitoLista.append(' ', link);
+            esito.append(' ', link);
         }
-    };
+    }
 
-    const salvaBozza = (id, form) => {
-        bozzeModifica.set(id, {
+    salvaBozza(id, form) {
+        this.bozze.set(id, {
             codice: form.elements.codice.value,
             nome: form.elements.nome.value,
             descrizione: form.elements.descrizione.value,
             erogabileADistanza: form.elements.erogabileADistanza.checked,
             attiva: form.elements.attiva.checked
         });
-    };
+    }
 
-    const costruisciRiga = misura => {
-        const nodo = el('article', null, 'record');
-        nodo.dataset.misuraId = String(misura.id);
-
-        const heading = el('div', null, 'record-heading');
-        const identita = el('div');
-        const codice = el('span', misura.dati.codice, 'misura-codice');
-        const titolo = el('strong', misura.dati.nome);
-        const badge = el(
-            'span',
-            misura.attiva ? 'Attiva' : 'Disattivata',
-            'badge-stato ' + (misura.attiva ? 'badge-confermata' : 'badge-annullata')
-        );
-        identita.className = 'misura-identita';
-        identita.append(titolo);
-        if (misura.dati.descrizione) identita.append(el('p', misura.dati.descrizione, 'misura-descrizione'));
-        const modalita = el('span', misura.dati.erogabileADistanza ? 'Anche a distanza' : 'In presenza', 'misura-modalita');
-        modalita.dataset.remota = String(Boolean(misura.dati.erogabileADistanza));
-
-        const azioni = el('div', null, 'picus-actions');
-        const btnModifica = el('button', modificaApertaId === misura.id ? 'Chiudi modifica' : 'Modifica', 'btn btn-secondary btn-sm');
-        btnModifica.type = 'button';
-        btnModifica.dataset.azione = 'modifica';
-        btnModifica.setAttribute('aria-expanded', String(modificaApertaId === misura.id));
-
-        const editor = el('form', null, 'catalog-editor picus-form');
-        editor.noValidate = true;
-        editor.hidden = modificaApertaId !== misura.id;
-
-        const bozza = bozzeModifica.get(misura.id) || {
+    bozzaDi(misura) {
+        return this.bozze.get(misura.id) || {
             codice: misura.dati.codice,
             nome: misura.dati.nome,
             descrizione: misura.dati.descrizione ?? '',
             erogabileADistanza: Boolean(misura.dati.erogabileADistanza),
             attiva: Boolean(misura.attiva)
         };
-        const campiGrid = el('div', null, 'picus-fields fields-two');
-        const fCodice = creaCampoInput('Codice misura', 'codice', bozza.codice, 10);
-        const fNome = creaCampoInput('Titolo', 'nome', bozza.nome, 255);
-        fNome.control.dataset.characterCount = '';
-        const fDesc = creaCampoInput('Descrizione', 'descrizione', bozza.descrizione, 255, 'textarea', true);
-        const fRemoto = creaCheckbox('Compatibile con il remoto', 'erogabileADistanza', bozza.erogabileADistanza);
-        const fAttiva = creaCheckbox('Misura attiva per nuove selezioni', 'attiva', bozza.attiva);
-        campiGrid.append(fCodice.label, fNome.label, fDesc.label, fRemoto.label, fAttiva.label);
+    }
 
-        const editorAzioni = el('div', null, 'picus-actions');
-        const btnSalva = el('button', 'Salva modifiche', 'btn btn-primary btn-sm');
-        btnSalva.type = 'submit';
-        btnSalva.dataset.azione = 'salva';
-        const btnAnnulla = el('button', 'Annulla', 'btn btn-secondary btn-sm');
-        btnAnnulla.type = 'button';
-        btnAnnulla.dataset.azione = 'annulla';
-        const esitoEditor = el('p', '', 'picus-esito');
-        esitoEditor.setAttribute('role', 'status');
-        editorAzioni.append(btnSalva, btnAnnulla, esitoEditor);
-        editor.append(campiGrid, editorAzioni);
-
-        editor.addEventListener('input', () => salvaBozza(misura.id, editor));
-        editor.addEventListener('change', () => salvaBozza(misura.id, editor));
-
-        btnModifica.addEventListener('click', () => {
-            const apri = editor.hidden;
-            modificaApertaId = apri ? misura.id : null;
-            if (!apri) bozzeModifica.delete(misura.id);
-            renderMisure(apri ? { misuraId: misura.id, campo: 'codice' } : { misuraId: misura.id, azione: 'modifica' });
-        });
-
+    /** Salvataggio della modifica; disattivare una misura attiva chiede conferma. */
+    collegaEditor(misura, { editor, btnSalva, btnAnnulla, esitoEditor }) {
+        editor.addEventListener('input', () => this.salvaBozza(misura.id, editor));
+        editor.addEventListener('change', () => this.salvaBozza(misura.id, editor));
         btnAnnulla.addEventListener('click', () => {
-            modificaApertaId = null;
-            bozzeModifica.delete(misura.id);
-            renderMisure({ misuraId: misura.id, azione: 'modifica' });
+            this.modificaApertaId = null;
+            this.bozze.delete(misura.id);
+            this.mostra({ misuraId: misura.id, azione: 'modifica' });
         });
-
         let salvataggioInCorso = false;
         editor.addEventListener('submit', async event => {
             event.preventDefault();
             if (salvataggioInCorso) return;
-
-            const payload = {
-                codice: editor.elements.codice.value,
-                nome: editor.elements.nome.value,
-                descrizione: editor.elements.descrizione.value,
-                erogabileADistanza: Boolean(editor.elements.erogabileADistanza.checked),
-                attiva: Boolean(editor.elements.attiva.checked)
-            };
-            if (misura.attiva && !payload.attiva && !confermaDisattivazione(misura.dati.codice)) {
+            const payload = valoriEditor(editor);
+            salvataggioInCorso = true;
+            if (misura.attiva && !payload.attiva && !await this.conferma(misura.dati.codice)) {
+                salvataggioInCorso = false;
                 return;
             }
-
-            salvataggioInCorso = true;
-            btnSalva.disabled = true;
-            btnAnnulla.disabled = true;
+            btnSalva.disabled = btnAnnulla.disabled = true;
             pulisciErroriForm(editor);
             esitoEditor.classList.remove('picus-errore');
             esitoEditor.textContent = 'Salvataggio in corso…';
-
             try {
-                const aggiornata = await api(`/api/catalogo/misure/${encodeURIComponent(misura.id)}`, {
-                    method: 'PUT',
-                    body: payload
-                });
-                bozzeModifica.delete(misura.id);
-                modificaApertaId = null;
-                applicaAggiornamentoLocale(aggiornata, focusInternoOPage() ? { misuraId: aggiornata.id, azione: 'modifica' } : null);
-                await aggiornaDopoSalvataggio(`Misura ${aggiornata.dati.codice} aggiornata.`);
+                const aggiornata = await api(`/api/catalogo/misure/${encodeURIComponent(misura.id)}`, { method: 'PUT', body: payload });
+                this.bozze.delete(misura.id);
+                this.modificaApertaId = null;
+                this.applicaAggiornamento(aggiornata, this.focusInternoOPagina() ? { misuraId: aggiornata.id, azione: 'modifica' } : null);
+                await this.aggiornaDopoSalvataggio(`Misura ${aggiornata.dati.codice} aggiornata.`);
             } catch (causa) {
-                salvaBozza(misura.id, editor);
+                this.salvaBozza(misura.id, editor);
                 esitoEditor.classList.add('picus-errore');
-                esitoEditor.textContent = messaggioErrore(causa, 'Impossibile aggiornare la misura. Riprova.');
+                esitoEditor.textContent = messaggioCatalogo(causa, 'Impossibile aggiornare la misura. Riprova.');
                 mostraErroriForm(editor, causa?.campi);
             } finally {
                 salvataggioInCorso = false;
-                btnSalva.disabled = false;
-                btnAnnulla.disabled = false;
+                btnSalva.disabled = btnAnnulla.disabled = false;
             }
         });
+    }
 
-        azioni.append(btnModifica);
-        if (misura.attiva) {
-            const btnDisattiva = el('button', 'Disattiva', 'btn btn-ghost btn-ghost-danger btn-sm');
-            btnDisattiva.type = 'button';
-            btnDisattiva.dataset.azione = 'disattiva';
-            let disattivazioneInCorso = false;
-            btnDisattiva.addEventListener('click', async () => {
-                if (disattivazioneInCorso) return;
-                if (!confermaDisattivazione(misura.dati.codice)) return;
-                disattivazioneInCorso = true;
-                btnDisattiva.disabled = true;
-                btnModifica.disabled = true;
-                mostraEsitoLista(`Disattivazione di ${misura.dati.codice} in corso…`);
-                try {
-                    const disattivata = await api(`/api/catalogo/misure/${encodeURIComponent(misura.id)}/disattivazione`, {
-                        method: 'POST'
-                    });
-                    if (modificaApertaId === misura.id) {
-                        bozzeModifica.delete(misura.id);
-                        modificaApertaId = null;
-                    }
-                    applicaAggiornamentoLocale(disattivata, focusInternoOPage() ? { misuraId: disattivata.id, azione: 'modifica' } : null);
-                    await aggiornaDopoSalvataggio(`Misura ${disattivata.dati.codice} disattivata per le nuove selezioni.`);
-                } catch (causa) {
-                    mostraEsitoLista(messaggioErrore(causa, 'Impossibile disattivare la misura. Riprova.'), {
-                        errore: true,
-                        mostraLogin: causa?.stato === 401
-                    });
-                } finally {
-                    disattivazioneInCorso = false;
-                    btnDisattiva.disabled = false;
-                    btnModifica.disabled = false;
+    pulsanteDisattiva(misura, btnModifica) {
+        const btnDisattiva = pulsanteAzione('Disattiva', 'btn btn-ghost btn-ghost-danger btn-sm', 'button', 'disattiva');
+        let disattivazioneInCorso = false;
+        btnDisattiva.addEventListener('click', async () => {
+            if (disattivazioneInCorso) return;
+            disattivazioneInCorso = true;
+            if (!await this.conferma(misura.dati.codice)) {
+                disattivazioneInCorso = false;
+                return;
+            }
+            btnDisattiva.disabled = btnModifica.disabled = true;
+            this.mostraEsito(`Disattivazione di ${misura.dati.codice} in corso…`);
+            try {
+                const disattivata = await api(`/api/catalogo/misure/${encodeURIComponent(misura.id)}/disattivazione`, { method: 'POST' });
+                if (this.modificaApertaId === misura.id) {
+                    this.bozze.delete(misura.id);
+                    this.modificaApertaId = null;
                 }
-            });
-            azioni.append(btnDisattiva);
-        }
+                this.applicaAggiornamento(disattivata, this.focusInternoOPagina() ? { misuraId: disattivata.id, azione: 'modifica' } : null);
+                await this.aggiornaDopoSalvataggio(`Misura ${disattivata.dati.codice} disattivata per le nuove selezioni.`);
+            } catch (causa) {
+                this.mostraEsito(messaggioCatalogo(causa, 'Impossibile disattivare la misura. Riprova.'), {
+                    errore: true,
+                    mostraLogin: causa?.stato === 401
+                });
+            } finally {
+                disattivazioneInCorso = false;
+                btnDisattiva.disabled = btnModifica.disabled = false;
+            }
+        });
+        return btnDisattiva;
+    }
 
+    riga(misura) {
+        const nodo = el('article', null, 'record');
+        nodo.dataset.misuraId = String(misura.id);
+        const aperta = this.modificaApertaId === misura.id;
+        const { codice, identita, modalita, badge } = intestazioneMisura(misura);
+        const btnModifica = pulsanteAzione(aperta ? 'Chiudi modifica' : 'Modifica', 'btn btn-secondary btn-sm', 'button', 'modifica');
+        btnModifica.setAttribute('aria-expanded', String(aperta));
+        const parti = editorMisura(this.bozzaDi(misura), aperta);
+        this.collegaEditor(misura, parti);
+        btnModifica.addEventListener('click', () => {
+            const apri = parti.editor.hidden;
+            this.modificaApertaId = apri ? misura.id : null;
+            if (!apri) this.bozze.delete(misura.id);
+            this.mostra(apri ? { misuraId: misura.id, campo: 'codice' } : { misuraId: misura.id, azione: 'modifica' });
+        });
+        const azioni = el('div', null, 'picus-actions');
+        azioni.append(btnModifica);
+        if (misura.attiva) azioni.append(this.pulsanteDisattiva(misura, btnModifica));
+        const heading = el('div', null, 'record-heading');
         heading.classList.add('misura-riga');
         heading.append(codice, identita, modalita, badge, azioni);
-        nodo.append(heading, editor);
-
+        nodo.append(heading, parti.editor);
         const statoEtichetta = misura.attiva ? 'Attiva' : 'Disattivata';
         return listRow(nodo, {
             text: [misura.dati.codice, misura.dati.nome, misura.dati.descrizione, statoEtichetta, String(misura.id)].join(' '),
             filters: { stato: statoEtichetta, modalita: misura.dati.erogabileADistanza ? 'Anche a distanza' : 'In presenza' },
             data: misura
         });
-    };
+    }
 
-    const renderMisure = (targetFocus = catturaTargetFocus()) => {
-        const ordinate = [...misureCorrenti].sort((a, b) =>
+    mostra(targetFocus = this.catturaFocus()) {
+        const ordinate = [...this.misure].sort((a, b) =>
             String(a.dati.codice).localeCompare(String(b.dati.codice), 'it', { sensitivity: 'base' })
             || a.id - b.id
         );
-        renderList(lista, ordinate.map(costruisciRiga), {
+        renderList(this.lista, ordinate.map(misura => this.riga(misura)), {
             searchLabel: 'Cerca misura',
             placeholder: 'Codice, nome o descrizione',
             filters: [{ key: 'modalita', label: 'Modalità', all: 'Tutte' }, { key: 'stato', label: 'Stato' }],
@@ -353,78 +344,74 @@ export function initCatalogoBanco() {
             showAll: true,
             empty: 'Nessuna misura presente in catalogo.'
         });
-        ripristinaTargetFocus(targetFocus);
-    };
+        this.ripristinaFocus(targetFocus);
+    }
 
-    const applicaAggiornamentoLocale = (misura, targetFocus = undefined) => {
-        const idx = misureCorrenti.findIndex(m => m.id === misura.id);
-        if (idx >= 0) misureCorrenti[idx] = misura;
-        else misureCorrenti.push(misura);
-        renderMisure(targetFocus);
-    };
+    applicaAggiornamento(misura, targetFocus = undefined) {
+        const idx = this.misure.findIndex(m => m.id === misura.id);
+        if (idx >= 0) this.misure[idx] = misura;
+        else this.misure.push(misura);
+        this.mostra(targetFocus);
+    }
 
-    let primaLettura = true;
-    const caricaMisure = async ({ messaggioSuccesso = '' } = {}) => {
-        const richiesta = ++progressivoLista;
+    /** La prima lettura condivide il catalogo già chiesto dagli altri pannelli; le successive sono esplicite. */
+    leggi() {
+        if (this.primaLettura) return leggiElenco(URL_CATALOGO);
+        return api(URL_CATALOGO).then(elenco => {
+            ricordaElenco(URL_CATALOGO, elenco);
+            return elenco;
+        });
+    }
+
+    /** @returns {Promise<boolean>} false se la lettura non è riuscita */
+    async carica({ messaggioSuccesso = '' } = {}) {
+        const richiesta = ++this.progressivo;
+        const { lista, btnAggiorna } = this;
         lista.setAttribute('aria-busy', 'true');
         if (btnAggiorna) btnAggiorna.disabled = true;
-        if (!misureCorrenti.length) {
-            mostraEsitoLista('Caricamento del catalogo in corso…');
-        }
+        if (!this.misure.length) this.mostraEsito('Caricamento del catalogo in corso…');
         try {
-            // La prima lettura condivide il catalogo già chiesto dagli altri pannelli; le successive sono esplicite.
-            const dati = primaLettura
-                ? await leggiElenco(URL_CATALOGO)
-                : await api(URL_CATALOGO).then(elenco => { ricordaElenco(URL_CATALOGO, elenco); return elenco; });
-            primaLettura = false;
-            if (richiesta !== progressivoLista) return true;
-            misureCorrenti = Array.isArray(dati) ? dati : [];
-            aggiornaCatalogoOfferteBanco(misureCorrenti);
-            renderMisure();
-            mostraEsitoLista(messaggioSuccesso);
+            const dati = await this.leggi();
+            this.primaLettura = false;
+            if (richiesta !== this.progressivo) return true;
+            this.misure = Array.isArray(dati) ? dati : [];
+            pubblica(EVENTI.MISURE_AGGIORNATE, this.misure);
+            this.mostra();
+            this.mostraEsito(messaggioSuccesso);
             return true;
         } catch (causa) {
-            if (richiesta !== progressivoLista) return false;
-            const errore = messaggioErrore(causa, 'Connessione interrotta durante il caricamento del catalogo.');
-            mostraEsitoLista(errore, {
+            if (richiesta !== this.progressivo) return false;
+            this.mostraEsito(messaggioCatalogo(causa, 'Connessione interrotta durante il caricamento del catalogo.'), {
                 errore: true,
                 mostraLogin: causa?.stato === 401,
-                azioneRiprova: () => caricaMisure()
+                azioneRiprova: () => this.carica()
             });
             return false;
         } finally {
-            if (richiesta === progressivoLista) {
+            if (richiesta === this.progressivo) {
                 lista.setAttribute('aria-busy', 'false');
                 if (btnAggiorna) btnAggiorna.disabled = false;
             }
         }
-    };
+    }
 
-    const aggiornaDopoSalvataggio = async messaggioSalvataggio => {
-        aggiornaScelteMisureOperatore(misureCorrenti);
-        aggiornaCatalogoOfferteBanco(misureCorrenti);
-        const ok = await caricaMisure({ messaggioSuccesso: messaggioSalvataggio });
-        if (!ok) {
-            mostraEsitoLista(
+    /** Le scelte delle misure negli altri pannelli seguono il catalogo, prima e dopo la rilettura. */
+    async aggiornaDopoSalvataggio(messaggioSalvataggio) {
+        pubblica(EVENTI.MISURE_AGGIORNATE, this.misure);
+        if (!await this.carica({ messaggioSuccesso: messaggioSalvataggio })) {
+            this.mostraEsito(
                 `${messaggioSalvataggio} Aggiornamento completo dell’elenco non riuscito: usa Riprova per sincronizzare.`,
-                {
-                    errore: true,
-                    azioneRiprova: () => caricaMisure()
-                }
+                { errore: true, azioneRiprova: () => this.carica() }
             );
-        } else {
-            aggiornaScelteMisureOperatore(misureCorrenti);
-            aggiornaCatalogoOfferteBanco(misureCorrenti);
+            return;
         }
-    };
+        pubblica(EVENTI.MISURE_AGGIORNATE, this.misure);
+    }
 
-    btnAggiorna?.addEventListener('click', () => caricaMisure());
-
-    let creazioneInCorso = false;
-    formNuova.addEventListener('submit', async event => {
-        event.preventDefault();
-        if (creazioneInCorso) return;
-        creazioneInCorso = true;
+    async crea() {
+        const { formNuova, esitoNuova } = this;
+        if (this.creazioneInCorso) return;
+        this.creazioneInCorso = true;
         const submitBtn = formNuova.querySelector('button[type="submit"]');
         if (submitBtn) submitBtn.disabled = true;
         pulisciErroriForm(formNuova);
@@ -432,31 +419,45 @@ export function initCatalogoBanco() {
             esitoNuova.classList.remove('picus-errore');
             esitoNuova.textContent = 'Salvataggio misura in corso…';
         }
-
         const payload = {
             nome: formNuova.elements.titolo.value,
             descrizione: formNuova.elements.descrizione.value,
             erogabileADistanza: Boolean(formNuova.elements.remoto.checked)
         };
-
         try {
             const creata = await creaMisuraConCodice(payload);
             formNuova.reset();
-            applicaAggiornamentoLocale(creata);
+            this.applicaAggiornamento(creata);
             const msg = `Misura ${creata.dati.codice} · ${creata.dati.nome} creata.`;
             if (esitoNuova) esitoNuova.textContent = msg;
-            await aggiornaDopoSalvataggio(msg);
+            await this.aggiornaDopoSalvataggio(msg);
         } catch (causa) {
             if (esitoNuova) {
                 esitoNuova.classList.add('picus-errore');
-                esitoNuova.textContent = messaggioErrore(causa, 'Impossibile salvare la misura. Riprova.');
+                esitoNuova.textContent = messaggioCatalogo(causa, 'Impossibile salvare la misura. Riprova.');
             }
             mostraErroriForm(formNuova, causa?.campi, MAPPA_CAMPI_NUOVA);
         } finally {
-            creazioneInCorso = false;
+            this.creazioneInCorso = false;
             if (submitBtn) submitBtn.disabled = false;
         }
-    });
+    }
 
-    return caricaMisure();
+    collega() {
+        this.btnAggiorna?.addEventListener('click', () => this.carica());
+        this.formNuova.addEventListener('submit', event => {
+            event.preventDefault();
+            return this.crea();
+        });
+        return this.carica();
+    }
+}
+
+export function initCatalogoBanco() {
+    const lista = document.getElementById('catalogo-lista');
+    const esitoLista = document.getElementById('catalogo-esito');
+    const btnAggiorna = document.getElementById('catalogo-aggiorna');
+    const formNuova = document.getElementById('nuova-misura');
+    if (!lista || !esitoLista || !formNuova) return undefined;
+    return new CatalogoBanco({ lista, esitoLista, btnAggiorna, formNuova }).collega();
 }
