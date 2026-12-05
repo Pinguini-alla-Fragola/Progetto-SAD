@@ -58,7 +58,7 @@ class ElaborazioneRigaOpt {
             }
             return aggiorna(numeroRiga, dati, accountId.orElseThrow());
         } catch (DataIntegrityViolationException ex) {
-            throw RegistrazioneOptService.classificaViolazioneVincolo(ex);
+            throw ConflittiAnagraficaOpt.classifica(ex);
         }
     }
 

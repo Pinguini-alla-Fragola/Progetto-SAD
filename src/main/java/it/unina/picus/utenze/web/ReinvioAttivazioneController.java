@@ -11,6 +11,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 import it.unina.picus.shared.ErroreApi;
+import it.unina.picus.shared.FormatoJson;
+import it.unina.picus.shared.JsonRigoroso;
 import it.unina.picus.utenze.interno.applicazione.ReinvioLinkSuRichiesta;
 
 /**
@@ -32,8 +34,13 @@ class ReinvioAttivazioneController {
     static final String MESSAGGIO_SERVIZIO_OCCUPATO =
             "Il servizio è momentaneamente occupato. Riprova tra qualche minuto.";
 
-    /** L'email resta un valore JSON generico fino al controllo del tipo: un numero o un booleano non diventano testo. */
-    record RichiestaReinvio(Object email) {}
+    /**
+     * Corpo della richiesta: un numero o un booleano al posto dell'email non diventano testo.
+     *
+     * @param email indirizzo scritto dall'utente
+     */
+    @JsonRigoroso(campo = "email", messaggio = EmailDigitata.MESSAGGIO_NON_VALIDA)
+    record RichiestaReinvio(@FormatoJson(EmailDigitata.MESSAGGIO_NON_VALIDA) String email) {}
 
     private final ReinvioLinkSuRichiesta reinvio;
     private final LimitatoreRichieste limitatore;

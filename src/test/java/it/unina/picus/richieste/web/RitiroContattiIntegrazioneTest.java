@@ -18,6 +18,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -205,18 +207,35 @@ class RitiroContattiIntegrazioneTest {
         assertThat(avvisiRitiro(richiesta)).isEmpty();
     }
 
-    @Test
-    @DisplayName("il comando non accetta campi nel corpo")
-    void corpoNonVuoto() throws Exception {
+    @ParameterizedTest(name = "corpo {0}")
+    @ValueSource(strings = {"{\"motivo\":\"x\"}", "{\"motivo\":\"x\",\"motivo\":\"y\"}", "{}{}"})
+    @DisplayName("il comando non accetta campi, chiavi ripetute o altro contenuto nel corpo")
+    void corpoNonVuoto(String corpo) throws Exception {
         UUID richiesta = presaInCarico();
         UUID contatto = contattoCreato(richiesta, operatore, STESSO_COMUNE);
 
         mvc.perform(post("/api/richieste/{id}/contatti/{contatto}/ritiro", richiesta, contatto)
                         .with(come(banco, BANCO)).with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"motivo\":\"x\"}"))
+                        .contentType(MediaType.APPLICATION_JSON).content(corpo))
                 .andExpect(status().isBadRequest());
 
         assertThat(dati.esitoContatto(contatto)).isEqualTo("IN_ATTESA");
+        assertThat(avvisiRitiro(richiesta)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("il comando accetta un oggetto JSON vuoto come l'assenza del corpo")
+    void corpoVuoto() throws Exception {
+        UUID richiesta = presaInCarico();
+        UUID contatto = contattoCreato(richiesta, operatore, STESSO_COMUNE);
+
+        mvc.perform(post("/api/richieste/{id}/contatti/{contatto}/ritiro", richiesta, contatto)
+                        .with(come(banco, BANCO)).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.esito").value("RITIRATO"));
+
+        assertThat(dati.esitoContatto(contatto)).isEqualTo("RITIRATO");
     }
 
     @Test

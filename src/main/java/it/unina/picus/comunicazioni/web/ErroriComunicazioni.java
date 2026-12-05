@@ -18,9 +18,11 @@ import it.unina.picus.shared.ErroreApi;
 
 /**
  * Trasforma gli errori delle comunicazioni in risposte con messaggi controllati, senza mai i valori inseriti.
- * Il JSON illeggibile e i parametri del tipo sbagliato sono gestiti per tutte le API da {@code ErroriFormatoApi}.
+ * Il JSON illeggibile, i campi del tipo sbagliato e i parametri del tipo sbagliato sono gestiti per tutte le API in
+ * {@code shared}.
  */
-@RestControllerAdvice(assignableTypes = {ComunicazioniController.class, ConsultazioneComunicazioniController.class})
+@RestControllerAdvice(assignableTypes = {ComunicazioniController.class, ConsultazioneComunicazioniController.class,
+        AvvisiEmailComunicazioniController.class})
 class ErroriComunicazioni {
 
     private static final String CONTROLLA_CAMPI = "Controlla i campi della comunicazione";

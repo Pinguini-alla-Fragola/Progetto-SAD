@@ -3,6 +3,7 @@ package it.unina.picus.utenze.interno.dominio;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+import it.unina.picus.shared.Errori;
 import it.unina.picus.shared.Testo;
 import it.unina.picus.shared.Testo.Impaginazione;
 

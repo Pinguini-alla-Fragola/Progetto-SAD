@@ -192,7 +192,7 @@ async function salvaConteggi(modulo) {
     } catch (err) {
         const dettagliCampi = Object.values(err.campi || {}).join(' ');
         esito.textContent = dettagliCampi ? `${err.message} ${dettagliCampi}` : err.message;
-        ricaricaCatalogo(modulo);
+        void ricaricaCatalogo(modulo);
         return;
     } finally {
         submitBtn.disabled = false;

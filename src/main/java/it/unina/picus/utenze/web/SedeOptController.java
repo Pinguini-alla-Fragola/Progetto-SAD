@@ -20,6 +20,8 @@ import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.multipart.MultipartFile;
 
 import it.unina.picus.shared.ErroreApi;
+import it.unina.picus.shared.FormatoJson;
+import it.unina.picus.shared.JsonRigoroso;
 import it.unina.picus.utenze.api.LocalizzazioneNonDisponibileException;
 import it.unina.picus.utenze.api.SediOptApi;
 import it.unina.picus.utenze.api.SediOptApi.SedeOpt;
@@ -66,7 +68,7 @@ class SedeOptController {
         if (limitatoreSede.ammetti(opt.accountId().toString()).isEmpty()) {
             throw new TroppiSalvataggiException();
         }
-        return sedi.aggiornaSede(opt, corpo == null ? null : corpo.indirizzo());
+        return sedi.aggiornaSede(opt, corpo.indirizzo());
     }
 
     @PutMapping(value = "/foto", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -91,11 +93,15 @@ class SedeOptController {
     }
 
     /**
-     * Corpo della richiesta di modifica della sede.
+     * Corpo della richiesta di modifica della sede: un numero o un booleano non diventano un indirizzo.
      *
      * @param indirizzo via e numero civico
      */
-    record CorpoSede(String indirizzo) {}
+    @JsonRigoroso(campo = IndirizzoSede.CAMPO, messaggio = CorpoSede.MESSAGGIO)
+    record CorpoSede(@FormatoJson(CorpoSede.MESSAGGIO) String indirizzo) {
+
+        static final String MESSAGGIO = "Indica soltanto l'indirizzo, come testo";
+    }
 
     @ExceptionHandler(SedeOptNonValidaException.class)
     ResponseEntity<ErroreApi> nonValida(SedeOptNonValidaException ex) {

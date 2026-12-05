@@ -46,6 +46,17 @@ dopo il rilascio. In quella finestra il token può comparire nei log di accesso:
 configurare il proxy in modo che non registri la query string di `/attiva` e
 `/recupera`, oppure che ne mascheri il parametro `token`.
 
+## Avvisi email delle comunicazioni
+
+Ogni comunicazione del Banco accoda un avviso email per destinatario, spedito
+dopo l'invio da un lavoro periodico (`picus.comunicazioni.avvisi-email.intervallo`,
+5 secondi). L'email porta solo il nome del destinatario e il link
+`/dashboard#comunicazioni`: niente titolo, testo, allegati o token. Un errore
+del server di posta si riprova fino a 5 volte con attesa crescente; poi il
+Banco vede l'avviso non riuscito e può ripeterlo. Senza `spring.mail.host`,
+e sempre con i profili `dev` e `test`, la spedizione è simulata. I log
+riportano solo gli identificativi, mai gli indirizzi.
+
 ## Limiti di frequenza
 
 I limitatori tengono lo stato in memoria, adatto a una sola istanza.

@@ -62,6 +62,9 @@ public class RichiestaJpa {
     @Column(length = 30)
     private AmbitoErogazione erogatoreAmbito;
 
+    /** Numero facoltativo di persone di un nucleo, scritto solo all'invio; assente per le richieste precedenti. */
+    private Integer personeNucleo;
+
     /** Costruttore riservato a JPA. */
     protected RichiestaJpa() {
     }
@@ -70,7 +73,7 @@ public class RichiestaJpa {
         return new RichiestaDiMisura(id, titolareId, misuraId, tipoDestinatario,
                 comuneCodice, description, inviataIl, stato, erogatoreId,
                 accordo == null ? null : accordo.aDto(), riferimentoInvio, erogatoreAmbito, motivoAnnullamento,
-                statoPrimaAnnullamento);
+                statoPrimaAnnullamento, personeNucleo);
     }
 
     /** {@return identificativo della richiesta} */
