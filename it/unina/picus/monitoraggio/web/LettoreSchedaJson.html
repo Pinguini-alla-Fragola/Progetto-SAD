@@ -61,7 +61,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(tools.jackson.databind.json.JsonMapper)" tabindex="0">LettoreSchedaJson(JsonMapper)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.shared.LettoreJsonRigoroso)" tabindex="0">LettoreSchedaJson(LettoreJsonRigoroso)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -85,7 +85,8 @@ loadScripts(document, 'script');</script>
 <div class="type-signature"><span class="annotations">@Component
 </span><span class="modifiers">class </span><span class="element-name type-name-label">LettoreSchedaJson</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
-<div class="block">Binding dedicato alla scheda. Le regole di deserializzazione degli altri moduli restano indipendenti.</div>
+<div class="block">Lettura della scheda con il lettore JSON condiviso. Qui restano solo il limite di dimensione del corpo e il
+controllo dei conteggi, che la scheda segnala come campo da compilare.</div>
 </div>
 </section>
 <section class="summary">
@@ -98,9 +99,9 @@ loadScripts(document, 'script');</script>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(tools.jackson.databind.json.JsonMapper)" class="member-name-link">LettoreSchedaJson</a><wbr>(tools.jackson.databind.json.JsonMapper&nbsp;json)</code></div>
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.shared.LettoreJsonRigoroso)" class="member-name-link">LettoreSchedaJson</a><wbr>(<a href="../../shared/LettoreJsonRigoroso.html" title="class in it.unina.picus.shared">LettoreJsonRigoroso</a>&nbsp;lettore)</code></div>
 <div class="col-last even-row-color">
-<div class="block">Prepara il lettore con controllo di tipi, chiavi duplicate e campi sconosciuti.</div>
+<div class="block">Usa il lettore JSON rigoroso dell'applicazione.</div>
 </div>
 </div>
 </section>
@@ -139,11 +140,11 @@ loadScripts(document, 'script');</script>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(tools.jackson.databind.json.JsonMapper)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.shared.LettoreJsonRigoroso)">
 <h3>LettoreSchedaJson</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="element-name">LettoreSchedaJson</span><wbr><span class="parameters">(tools.jackson.databind.json.JsonMapper&nbsp;json)</span></div>
-<div class="block">Prepara il lettore con controllo di tipi, chiavi duplicate e campi sconosciuti.</div>
+<div class="member-signature"><span class="element-name">LettoreSchedaJson</span><wbr><span class="parameters">(<a href="../../shared/LettoreJsonRigoroso.html" title="class in it.unina.picus.shared">LettoreJsonRigoroso</a>&nbsp;lettore)</span></div>
+<div class="block">Usa il lettore JSON rigoroso dell'applicazione.</div>
 </div>
 </section>
 </li>

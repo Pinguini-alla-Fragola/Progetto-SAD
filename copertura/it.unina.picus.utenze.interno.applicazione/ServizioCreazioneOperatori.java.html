@@ -11,7 +11,7 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService.DatiInvioAttivazione;
 import it.unina.picus.utenze.interno.dominio.DatiOperatore;
-import it.unina.picus.utenze.interno.dominio.Errori;
+import it.unina.picus.shared.Errori;
 import it.unina.picus.utenze.interno.dominio.RegistrazioneInConflittoException;
 import it.unina.picus.utenze.interno.dominio.RegistroOperatori;
 import it.unina.picus.utenze.interno.dominio.RegistroOperatori.OperatoreRegistrato;

@@ -91,13 +91,22 @@ loadScripts(document, 'script');</script>
 </div>
 <section class="class-description" id="class-description">
 <dl class="notes">
+<dt>Record Components:</dt>
+<dd><code><span id="param-codice">codice</span></code> - codice della categoria</dd>
+<dd><code><span id="param-descrizione">descrizione</span></code> - descrizione breve</dd>
+<dd><code><span id="param-definizione">definizione</span></code> - regola di conteggio</dd>
+<dd><code><span id="param-ordine">ordine</span></code> - posizione nel modulo</dd>
+</dl>
+<dl class="notes">
 <dt>Enclosing class:</dt>
 <dd><code><a href="ConfigurazioneMonitoraggioController.html" title="class in it.unina.picus.monitoraggio.web">ConfigurazioneMonitoraggioController</a></code></dd>
 </dl>
 <hr>
 <div class="horizontal-scroll">
-<div class="type-signature"><span class="modifiers">static record </span><span class="element-name type-name-label">ConfigurazioneMonitoraggioController.VoceBozzaJson</span>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codice, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;descrizione, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;definizione, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;ordine)
+<div class="type-signature"><span class="annotations"><a href="../../shared/JsonRigoroso.html" title="annotation interface in it.unina.picus.shared">@JsonRigoroso</a>(<a href="../../shared/JsonRigoroso.html#messaggio()">messaggio</a>="Indica soltanto codice, descrizione, definizione e ordine della categoria.")
+</span><span class="modifiers">static record </span><span class="element-name type-name-label">ConfigurazioneMonitoraggioController.VoceBozzaJson</span>(<a href="../../shared/FormatoJson.html" title="annotation interface in it.unina.picus.shared">@FormatoJson</a>("Indica un testo.") <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codice, <a href="../../shared/FormatoJson.html" title="annotation interface in it.unina.picus.shared">@FormatoJson</a>("Indica un testo.") <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;descrizione, <a href="../../shared/FormatoJson.html" title="annotation interface in it.unina.picus.shared">@FormatoJson</a>("Indica un testo.") <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;definizione, <a href="../../shared/FormatoJson.html" title="annotation interface in it.unina.picus.shared">@FormatoJson</a>("Indica l'ordine come numero intero.") <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;ordine)
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html" title="class or interface in java.lang" class="external-link">Record</a></span></div>
+<div class="block">Categoria di una bozza.</div>
 </div>
 </section>
 <section class="summary">
@@ -134,17 +143,17 @@ loadScripts(document, 'script');</script>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#codice()" class="member-name-link">codice</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Returns the value of the <code>codice</code> record component.</div>
+<div class="block">Returns the value of the <a href="#param-codice"><code>codice</code></a> record component.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#definizione()" class="member-name-link">definizione</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Returns the value of the <code>definizione</code> record component.</div>
+<div class="block">Returns the value of the <a href="#param-definizione"><code>definizione</code></a> record component.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#descrizione()" class="member-name-link">descrizione</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Returns the value of the <code>descrizione</code> record component.</div>
+<div class="block">Returns the value of the <a href="#param-descrizione"><code>descrizione</code></a> record component.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final boolean</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#equals(java.lang.Object)" class="member-name-link">equals</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&nbsp;o)</code></div>
@@ -159,7 +168,7 @@ loadScripts(document, 'script');</script>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a></code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#ordine()" class="member-name-link">ordine</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Returns the value of the <code>ordine</code> record component.</div>
+<div class="block">Returns the value of the <a href="#param-ordine"><code>ordine</code></a> record component.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../interno/dominio/BozzaCategorie.VoceRichiesta.html" title="class in it.unina.picus.monitoraggio.interno.dominio">BozzaCategorie.VoceRichiesta</a>&gt;</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#richieste(java.util.List)" class="member-name-link">richieste</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="ConfigurazioneMonitoraggioController.VoceBozzaJson.html" title="class in it.unina.picus.monitoraggio.web">ConfigurazioneMonitoraggioController.VoceBozzaJson</a>&gt;&nbsp;voci)</code></div>
@@ -199,10 +208,10 @@ loadScripts(document, 'script');</script>
 <div class="block">Creates an instance of a <code>VoceBozzaJson</code> record class.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
-<dd><code>codice</code> - the value for the <code>codice</code> record component</dd>
-<dd><code>descrizione</code> - the value for the <code>descrizione</code> record component</dd>
-<dd><code>definizione</code> - the value for the <code>definizione</code> record component</dd>
-<dd><code>ordine</code> - the value for the <code>ordine</code> record component</dd>
+<dd><code>codice</code> - the value for the <a href="#param-codice"><code>codice</code></a> record component</dd>
+<dd><code>descrizione</code> - the value for the <a href="#param-descrizione"><code>descrizione</code></a> record component</dd>
+<dd><code>definizione</code> - the value for the <a href="#param-definizione"><code>definizione</code></a> record component</dd>
+<dd><code>ordine</code> - the value for the <a href="#param-ordine"><code>ordine</code></a> record component</dd>
 </dl>
 </div>
 </section>
@@ -276,10 +285,10 @@ loadScripts(document, 'script');</script>
 <h3>codice</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">codice</span>()</div>
-<div class="block">Returns the value of the <code>codice</code> record component.</div>
+<div class="block">Returns the value of the <a href="#param-codice"><code>codice</code></a> record component.</div>
 <dl class="notes">
 <dt>Returns:</dt>
-<dd>the value of the <code>codice</code> record component</dd>
+<dd>the value of the <a href="#param-codice"><code>codice</code></a> record component</dd>
 </dl>
 </div>
 </section>
@@ -289,10 +298,10 @@ loadScripts(document, 'script');</script>
 <h3>descrizione</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">descrizione</span>()</div>
-<div class="block">Returns the value of the <code>descrizione</code> record component.</div>
+<div class="block">Returns the value of the <a href="#param-descrizione"><code>descrizione</code></a> record component.</div>
 <dl class="notes">
 <dt>Returns:</dt>
-<dd>the value of the <code>descrizione</code> record component</dd>
+<dd>the value of the <a href="#param-descrizione"><code>descrizione</code></a> record component</dd>
 </dl>
 </div>
 </section>
@@ -302,10 +311,10 @@ loadScripts(document, 'script');</script>
 <h3>definizione</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">definizione</span>()</div>
-<div class="block">Returns the value of the <code>definizione</code> record component.</div>
+<div class="block">Returns the value of the <a href="#param-definizione"><code>definizione</code></a> record component.</div>
 <dl class="notes">
 <dt>Returns:</dt>
-<dd>the value of the <code>definizione</code> record component</dd>
+<dd>the value of the <a href="#param-definizione"><code>definizione</code></a> record component</dd>
 </dl>
 </div>
 </section>
@@ -315,10 +324,10 @@ loadScripts(document, 'script');</script>
 <h3>ordine</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a></span>&nbsp;<span class="element-name">ordine</span>()</div>
-<div class="block">Returns the value of the <code>ordine</code> record component.</div>
+<div class="block">Returns the value of the <a href="#param-ordine"><code>ordine</code></a> record component.</div>
 <dl class="notes">
 <dt>Returns:</dt>
-<dd>the value of the <code>ordine</code> record component</dd>
+<dd>the value of the <a href="#param-ordine"><code>ordine</code></a> record component</dd>
 </dl>
 </div>
 </section>

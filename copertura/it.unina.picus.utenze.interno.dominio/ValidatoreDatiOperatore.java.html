@@ -2,21 +2,23 @@
 
 import java.util.List;
 
+import it.unina.picus.shared.Errori;
+
 /** Applica in ordine tutte le regole e restituisce gli errori trovati. */
 public final class ValidatoreDatiOperatore {
 
     private final List&lt;RegolaDatiOperatore&gt; regole;
 
-<span class="fc" id="L10">    public ValidatoreDatiOperatore(List&lt;RegolaDatiOperatore&gt; regole) {</span>
-<span class="fc" id="L11">        this.regole = List.copyOf(regole);</span>
-<span class="fc" id="L12">    }</span>
+<span class="fc" id="L12">    public ValidatoreDatiOperatore(List&lt;RegolaDatiOperatore&gt; regole) {</span>
+<span class="fc" id="L13">        this.regole = List.copyOf(regole);</span>
+<span class="fc" id="L14">    }</span>
 
     public Errori verifica(DatiOperatore dati) {
-<span class="fc" id="L15">        Errori errori = new Errori();</span>
-<span class="fc bfc" id="L16" title="All 2 branches covered.">        for (RegolaDatiOperatore regola : regole) {</span>
-<span class="fc" id="L17">            regola.verifica(dati, errori);</span>
-<span class="fc" id="L18">        }</span>
-<span class="fc" id="L19">        return errori;</span>
+<span class="fc" id="L17">        Errori errori = new Errori();</span>
+<span class="fc bfc" id="L18" title="All 2 branches covered.">        for (RegolaDatiOperatore regola : regole) {</span>
+<span class="fc" id="L19">            regola.verifica(dati, errori);</span>
+<span class="fc" id="L20">        }</span>
+<span class="fc" id="L21">        return errori;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

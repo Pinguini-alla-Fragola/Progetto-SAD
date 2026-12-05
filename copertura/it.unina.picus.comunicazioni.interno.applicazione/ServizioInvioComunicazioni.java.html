@@ -16,7 +16,7 @@ import it.unina.picus.comunicazioni.interno.dominio.AllegatoRicevuto;
 import it.unina.picus.comunicazioni.interno.dominio.ArchivioComunicazioni;
 import it.unina.picus.comunicazioni.interno.dominio.BozzaComunicazione;
 import it.unina.picus.comunicazioni.interno.dominio.CampoComunicazione;
-import it.unina.picus.comunicazioni.interno.dominio.Errori;
+import it.unina.picus.shared.Errori;
 import it.unina.picus.comunicazioni.interno.dominio.NuovaComunicazione;
 import it.unina.picus.comunicazioni.interno.dominio.NuovoAllegato;
 import it.unina.picus.comunicazioni.interno.dominio.PlateaDestinatari;

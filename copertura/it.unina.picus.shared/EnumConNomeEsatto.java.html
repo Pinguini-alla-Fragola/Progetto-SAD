@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>EnumConNomeEsatto.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.shared</a> &gt; <span class="el_source">EnumConNomeEsatto.java</span></div><h1>EnumConNomeEsatto.java</h1><pre class="source lang-java linenums">package it.unina.picus.shared;
+
+import tools.jackson.core.JsonParser;
+import tools.jackson.core.JsonToken;
+import tools.jackson.databind.BeanDescription;
+import tools.jackson.databind.DeserializationConfig;
+import tools.jackson.databind.DeserializationContext;
+import tools.jackson.databind.JavaType;
+import tools.jackson.databind.ValueDeserializer;
+import tools.jackson.databind.deser.ValueDeserializerModifier;
+import tools.jackson.databind.deser.std.DelegatingDeserializer;
+
+/**
+ * Nei record letti da {@link LettoreJsonRigoroso} un valore enumerato vale solo se il testo è il nome esatto di una
+ * costante, come con {@link Enum#valueOf}. Jackson cerca anche il testo senza spazi ai bordi: qui quel testo è un
+ * errore di formato sul campo.
+ */
+<span class="fc" id="L18">final class EnumConNomeEsatto extends ValueDeserializerModifier {</span>
+
+    private static final long serialVersionUID = 1L;
+
+    @Override
+    public ValueDeserializer&lt;?&gt; modifyEnumDeserializer(DeserializationConfig config, JavaType tipo,
+            BeanDescription.Supplier descrizione, ValueDeserializer&lt;?&gt; lettore) {
+<span class="fc" id="L25">        return new LettoreNomeEsatto(lettore);</span>
+    }
+
+    /** Lascia la lettura a Jackson e scarta la costante trovata se il testo ricevuto non è il suo nome. */
+    private static final class LettoreNomeEsatto extends DelegatingDeserializer {
+
+        LettoreNomeEsatto(ValueDeserializer&lt;?&gt; lettore) {
+<span class="fc" id="L32">            super(lettore);</span>
+<span class="fc" id="L33">        }</span>
+
+        @Override
+        protected ValueDeserializer&lt;?&gt; newDelegatingInstance(ValueDeserializer&lt;?&gt; lettore) {
+<span class="nc" id="L37">            return new LettoreNomeEsatto(lettore);</span>
+        }
+
+        @Override
+        public Object deserialize(JsonParser parser, DeserializationContext contesto) {
+<span class="fc bfc" id="L42" title="All 2 branches covered.">            if (!parser.hasToken(JsonToken.VALUE_STRING)) {</span>
+<span class="nc" id="L43">                return super.deserialize(parser, contesto);</span>
+            }
+<span class="fc" id="L45">            String testo = parser.getString();</span>
+<span class="fc" id="L46">            Object valore = super.deserialize(parser, contesto);</span>
+<span class="pc bpc" id="L47" title="1 of 4 branches missed.">            if (valore instanceof Enum&lt;?&gt; costante &amp;&amp; costante.name().equals(testo)) {</span>
+<span class="fc" id="L48">                return valore;</span>
+            }
+<span class="nc" id="L50">            return contesto.handleWeirdStringValue(handledType(), testo, &quot;atteso il nome esatto di una costante&quot;);</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

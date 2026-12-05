@@ -61,13 +61,13 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.catalogo.api.GestioneOffertaOptApi,tools.jackson.databind.json.JsonMapper)" tabindex="0">OffertaOptController(GestioneOffertaOptApi, JsonMapper)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.catalogo.api.GestioneOffertaOptApi)" tabindex="0">OffertaOptController(GestioneOffertaOptApi)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#elenco(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" tabindex="0">elenco(IdentitaAutenticata, UUID)</a></li>
-<li><a href="#registra(it.unina.picus.utenze.api.IdentitaAutenticata,long,java.io.InputStream)" tabindex="0">registra(IdentitaAutenticata, long, InputStream)</a></li>
+<li><a href="#registra(it.unina.picus.utenze.api.IdentitaAutenticata,long,it.unina.picus.catalogo.web.OffertaJson)" tabindex="0">registra(IdentitaAutenticata, long, OffertaJson)</a></li>
 <li><a href="#ritira(it.unina.picus.utenze.api.IdentitaAutenticata,long)" tabindex="0">ritira(IdentitaAutenticata, long)</a></li>
 <li><a href="#misuraNonOffribile(it.unina.picus.catalogo.interno.applicazione.MisuraNonOffribileException)" tabindex="0">misuraNonOffribile(MisuraNonOffribileException)</a></li>
 <li><a href="#nonTrovata(it.unina.picus.catalogo.interno.dominio.OffertaNonTrovataException)" tabindex="0">nonTrovata(OffertaNonTrovataException)</a></li>
@@ -104,8 +104,7 @@ loadScripts(document, 'script');</script>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.catalogo.api.GestioneOffertaOptApi,tools.jackson.databind.json.JsonMapper)" class="member-name-link">OffertaOptController</a><wbr>(<a href="../api/GestioneOffertaOptApi.html" title="interface in it.unina.picus.catalogo.api">GestioneOffertaOptApi</a>&nbsp;offerta,
- tools.jackson.databind.json.JsonMapper&nbsp;json)</code></div>
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.catalogo.api.GestioneOffertaOptApi)" class="member-name-link">OffertaOptController</a><wbr>(<a href="../api/GestioneOffertaOptApi.html" title="interface in it.unina.picus.catalogo.api">GestioneOffertaOptApi</a>&nbsp;offerta)</code></div>
 <div class="col-last even-row-color">
 <div class="block">Collega l'adattatore REST ai casi d'uso dell'offerta.</div>
 </div>
@@ -139,10 +138,10 @@ loadScripts(document, 'script');</script>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Segnala una OPT sconosciuta o una dichiarazione corrente assente.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#registra(it.unina.picus.utenze.api.IdentitaAutenticata,long,java.io.InputStream)" class="member-name-link">registra</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#registra(it.unina.picus.utenze.api.IdentitaAutenticata,long,it.unina.picus.catalogo.web.OffertaJson)" class="member-name-link">registra</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  long&nbsp;misuraId,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/InputStream.html" title="class or interface in java.io" class="external-link">InputStream</a>&nbsp;ingresso)</code></div>
+ <a href="OffertaJson.html" title="class in it.unina.picus.catalogo.web">OffertaJson</a>&nbsp;corpo)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Dichiara o aggiorna la misura offerta dall'OPT autenticata.</div>
 </div>
@@ -170,16 +169,14 @@ loadScripts(document, 'script');</script>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.catalogo.api.GestioneOffertaOptApi,tools.jackson.databind.json.JsonMapper)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.catalogo.api.GestioneOffertaOptApi)">
 <h3>OffertaOptController</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">OffertaOptController</span><wbr><span class="parameters">(<a href="../api/GestioneOffertaOptApi.html" title="interface in it.unina.picus.catalogo.api">GestioneOffertaOptApi</a>&nbsp;offerta,
- tools.jackson.databind.json.JsonMapper&nbsp;json)</span></div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">OffertaOptController</span><wbr><span class="parameters">(<a href="../api/GestioneOffertaOptApi.html" title="interface in it.unina.picus.catalogo.api">GestioneOffertaOptApi</a>&nbsp;offerta)</span></div>
 <div class="block">Collega l'adattatore REST ai casi d'uso dell'offerta.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>offerta</code> - servizio applicativo delle offerte OPT</dd>
-<dd><code>json</code> - configurazione JSON dell'applicazione</dd>
 </dl>
 </div>
 </section>
@@ -212,23 +209,23 @@ loadScripts(document, 'script');</script>
 </section>
 </li>
 <li>
-<section class="detail" id="registra(it.unina.picus.utenze.api.IdentitaAutenticata,long,java.io.InputStream)">
+<section class="detail" id="registra(it.unina.picus.utenze.api.IdentitaAutenticata,long,it.unina.picus.catalogo.web.OffertaJson)">
 <h3>registra</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@PutMapping(value="/misure/{misuraId}",
             consumes="application/json")
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</span>&nbsp;<span class="element-name">registra</span><wbr><span class="parameters">(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+@ResponseStatus(NO_CONTENT)
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">registra</span><wbr><span class="parameters">(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  @PathVariable
  long&nbsp;misuraId,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/InputStream.html" title="class or interface in java.io" class="external-link">InputStream</a>&nbsp;ingresso)</span></div>
+ @RequestBody
+ <a href="OffertaJson.html" title="class in it.unina.picus.catalogo.web">OffertaJson</a>&nbsp;corpo)</span></div>
 <div class="block">Dichiara o aggiorna la misura offerta dall'OPT autenticata.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>attore</code> - identità verificata ricavata dalla sessione</dd>
 <dd><code>misuraId</code> - identificativo della misura da offrire</dd>
-<dd><code>ingresso</code> - corpo JSON con il solo campo booleano <code>tramiteProfessionista</code></dd>
-<dt>Returns:</dt>
-<dd>stato 204 dopo il salvataggio o 400 se il corpo non è valido</dd>
+<dd><code>corpo</code> - corpo JSON con il solo campo booleano <code>tramiteProfessionista</code></dd>
 </dl>
 </div>
 </section>

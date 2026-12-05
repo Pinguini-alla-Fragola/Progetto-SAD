@@ -3,6 +3,7 @@
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+import it.unina.picus.shared.Errori;
 import it.unina.picus.shared.Testo;
 import it.unina.picus.shared.Testo.Impaginazione;
 
@@ -11,23 +12,23 @@ import it.unina.picus.shared.Testo.Impaginazione;
  * in un indirizzo e il database non li accetta: senza questa regola il salvataggio fallirebbe con un errore
  * generico invece di indicare il campo da correggere. È la prima regola, così le altre lavorano su testo pulito.
  */
-<span class="fc" id="L14">public final class RegolaCaratteri implements RegolaDatiOperatore {</span>
+<span class="fc" id="L15">public final class RegolaCaratteri implements RegolaDatiOperatore {</span>
 
     @Override
     public void verifica(DatiOperatore dati, Errori errori) {
-<span class="fc" id="L18">        Map&lt;String, String&gt; campi = new LinkedHashMap&lt;&gt;();</span>
-<span class="fc" id="L19">        campi.put(CampoOperatore.NOME, dati.nome());</span>
-<span class="fc" id="L20">        campi.put(CampoOperatore.COGNOME, dati.cognome());</span>
-<span class="fc" id="L21">        campi.put(CampoOperatore.CODICE_FISCALE, dati.codiceFiscale());</span>
-<span class="fc" id="L22">        campi.put(CampoOperatore.EMAIL, dati.email());</span>
-<span class="fc" id="L23">        campi.put(CampoOperatore.TELEFONO, dati.telefono());</span>
-<span class="fc" id="L24">        campi.put(CampoOperatore.COMUNE, dati.comuneCodice());</span>
-<span class="fc" id="L25">        campi.put(CampoOperatore.TIPOLOGIA, dati.tipologia());</span>
-<span class="fc" id="L26">        campi.forEach((campo, valore) -&gt; {</span>
-<span class="pc bpc" id="L27" title="1 of 2 branches missed.">            if (Testo.contieneCaratteriDiControllo(valore, Impaginazione.VIETATA)) {</span>
-<span class="nc" id="L28">                errori.aggiungi(campo, &quot;Il campo contiene caratteri non ammessi&quot;);</span>
+<span class="fc" id="L19">        Map&lt;String, String&gt; campi = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L20">        campi.put(CampoOperatore.NOME, dati.nome());</span>
+<span class="fc" id="L21">        campi.put(CampoOperatore.COGNOME, dati.cognome());</span>
+<span class="fc" id="L22">        campi.put(CampoOperatore.CODICE_FISCALE, dati.codiceFiscale());</span>
+<span class="fc" id="L23">        campi.put(CampoOperatore.EMAIL, dati.email());</span>
+<span class="fc" id="L24">        campi.put(CampoOperatore.TELEFONO, dati.telefono());</span>
+<span class="fc" id="L25">        campi.put(CampoOperatore.COMUNE, dati.comuneCodice());</span>
+<span class="fc" id="L26">        campi.put(CampoOperatore.TIPOLOGIA, dati.tipologia());</span>
+<span class="fc" id="L27">        campi.forEach((campo, valore) -&gt; {</span>
+<span class="pc bpc" id="L28" title="1 of 2 branches missed.">            if (Testo.contieneCaratteriDiControllo(valore, Impaginazione.VIETATA)) {</span>
+<span class="nc" id="L29">                errori.aggiungi(campo, &quot;Il campo contiene caratteri non ammessi&quot;);</span>
             }
-<span class="fc" id="L30">        });</span>
-<span class="fc" id="L31">    }</span>
+<span class="fc" id="L31">        });</span>
+<span class="fc" id="L32">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -11,6 +11,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 import it.unina.picus.shared.ErroreApi;
+import it.unina.picus.shared.FormatoJson;
+import it.unina.picus.shared.JsonRigoroso;
 import it.unina.picus.utenze.interno.applicazione.ReinvioLinkSuRichiesta;
 
 /**
@@ -32,40 +34,45 @@ class ReinvioAttivazioneController {
     static final String MESSAGGIO_SERVIZIO_OCCUPATO =
             &quot;Il servizio è momentaneamente occupato. Riprova tra qualche minuto.&quot;;
 
-    /** L'email resta un valore JSON generico fino al controllo del tipo: un numero o un booleano non diventano testo. */
-<span class="fc" id="L36">    record RichiestaReinvio(Object email) {}</span>
+    /**
+     * Corpo della richiesta: un numero o un booleano al posto dell'email non diventano testo.
+     *
+     * @param email indirizzo scritto dall'utente
+     */
+    @JsonRigoroso(campo = &quot;email&quot;, messaggio = EmailDigitata.MESSAGGIO_NON_VALIDA)
+<span class="fc" id="L43">    record RichiestaReinvio(@FormatoJson(EmailDigitata.MESSAGGIO_NON_VALIDA) String email) {}</span>
 
     private final ReinvioLinkSuRichiesta reinvio;
     private final LimitatoreRichieste limitatore;
 
     ReinvioAttivazioneController(ReinvioLinkSuRichiesta reinvio,
-<span class="fc" id="L42">            @Qualifier(ConfigurazioneLimitatori.REINVIO_ATTIVAZIONE) LimitatoreRichieste limitatore) {</span>
-<span class="fc" id="L43">        this.reinvio = reinvio;</span>
-<span class="fc" id="L44">        this.limitatore = limitatore;</span>
-<span class="fc" id="L45">    }</span>
+<span class="fc" id="L49">            @Qualifier(ConfigurazioneLimitatori.REINVIO_ATTIVAZIONE) LimitatoreRichieste limitatore) {</span>
+<span class="fc" id="L50">        this.reinvio = reinvio;</span>
+<span class="fc" id="L51">        this.limitatore = limitatore;</span>
+<span class="fc" id="L52">    }</span>
 
     @PostMapping(&quot;/api/auth/attiva/reinvio&quot;)
     ResponseEntity&lt;?&gt; richiediNuovoLink(@RequestBody RichiestaReinvio corpo) {
-<span class="fc" id="L49">        Optional&lt;String&gt; indirizzo = EmailDigitata.leggi(corpo.email());</span>
-<span class="pc bpc" id="L50" title="1 of 2 branches missed.">        if (indirizzo.isEmpty()) {</span>
-<span class="nc" id="L51">            return emailNonValida();</span>
+<span class="fc" id="L56">        Optional&lt;String&gt; indirizzo = EmailDigitata.leggi(corpo.email());</span>
+<span class="pc bpc" id="L57" title="1 of 2 branches missed.">        if (indirizzo.isEmpty()) {</span>
+<span class="nc" id="L58">            return emailNonValida();</span>
         }
-<span class="fc" id="L53">        String email = indirizzo.orElseThrow();</span>
-<span class="fc" id="L54">        Optional&lt;LimitatoreRichieste.Ammissione&gt; ammissione = limitatore.ammetti(email);</span>
-<span class="pc bpc" id="L55" title="1 of 2 branches missed.">        if (ammissione.isEmpty()) {</span>
-<span class="nc" id="L56">            return ErroreApi.risposta(HttpStatus.TOO_MANY_REQUESTS, MESSAGGIO_TROPPE_RICHIESTE);</span>
+<span class="fc" id="L60">        String email = indirizzo.orElseThrow();</span>
+<span class="fc" id="L61">        Optional&lt;LimitatoreRichieste.Ammissione&gt; ammissione = limitatore.ammetti(email);</span>
+<span class="pc bpc" id="L62" title="1 of 2 branches missed.">        if (ammissione.isEmpty()) {</span>
+<span class="nc" id="L63">            return ErroreApi.risposta(HttpStatus.TOO_MANY_REQUESTS, MESSAGGIO_TROPPE_RICHIESTE);</span>
         }
-<span class="pc bpc" id="L58" title="1 of 2 branches missed.">        if (!reinvio.richiedi(email)) {</span>
+<span class="pc bpc" id="L65" title="1 of 2 branches missed.">        if (!reinvio.richiedi(email)) {</span>
             // La richiesta non è stata presa in carico: si restituisce proprio il suo posto nel limite.
-<span class="nc" id="L60">            limitatore.rilascia(ammissione.get());</span>
-<span class="nc" id="L61">            return ErroreApi.risposta(HttpStatus.SERVICE_UNAVAILABLE, MESSAGGIO_SERVIZIO_OCCUPATO);</span>
+<span class="nc" id="L67">            limitatore.rilascia(ammissione.get());</span>
+<span class="nc" id="L68">            return ErroreApi.risposta(HttpStatus.SERVICE_UNAVAILABLE, MESSAGGIO_SERVIZIO_OCCUPATO);</span>
         }
-<span class="fc" id="L63">        return ResponseEntity.ok(Map.of(&quot;messaggio&quot;, MESSAGGIO_CONFERMA));</span>
+<span class="fc" id="L70">        return ResponseEntity.ok(Map.of(&quot;messaggio&quot;, MESSAGGIO_CONFERMA));</span>
     }
 
     private static ResponseEntity&lt;ErroreApi&gt; emailNonValida() {
-<span class="nc" id="L67">        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, EmailDigitata.MESSAGGIO_NON_VALIDA,</span>
-<span class="nc" id="L68">                Map.of(&quot;email&quot;, EmailDigitata.MESSAGGIO_NON_VALIDA));</span>
+<span class="nc" id="L74">        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, EmailDigitata.MESSAGGIO_NON_VALIDA,</span>
+<span class="nc" id="L75">                Map.of(&quot;email&quot;, EmailDigitata.MESSAGGIO_NON_VALIDA));</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

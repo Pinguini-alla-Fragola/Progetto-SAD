@@ -3,6 +3,7 @@
 import java.util.Objects;
 import java.util.Optional;
 
+import it.unina.picus.shared.Errori;
 import it.unina.picus.shared.Testo;
 import it.unina.picus.shared.Testo.Impaginazione;
 
@@ -30,19 +31,19 @@ public final class RegolaAllegati implements RegolaComunicazione {
      *
      * @param struttura controllo dei PDF e delle immagini, che richiede librerie esterne al dominio
      */
-<span class="fc" id="L33">    public RegolaAllegati(VerificaStrutturaAllegato struttura) {</span>
-<span class="fc" id="L34">        this.struttura = Objects.requireNonNull(struttura, &quot;struttura&quot;);</span>
-<span class="fc" id="L35">    }</span>
+<span class="fc" id="L34">    public RegolaAllegati(VerificaStrutturaAllegato struttura) {</span>
+<span class="fc" id="L35">        this.struttura = Objects.requireNonNull(struttura, &quot;struttura&quot;);</span>
+<span class="fc" id="L36">    }</span>
 
     @Override
     public void verifica(BozzaComunicazione bozza, Errori errori) {
-<span class="pc bpc" id="L39" title="1 of 2 branches missed.">        if (bozza.allegati().size() &gt; MASSIMO_ALLEGATI) {</span>
-<span class="nc" id="L40">            errori.aggiungi(CampoComunicazione.ALLEGATI, MESSAGGIO_TROPPI_ALLEGATI);</span>
-<span class="nc" id="L41">            return;</span>
+<span class="pc bpc" id="L40" title="1 of 2 branches missed.">        if (bozza.allegati().size() &gt; MASSIMO_ALLEGATI) {</span>
+<span class="nc" id="L41">            errori.aggiungi(CampoComunicazione.ALLEGATI, MESSAGGIO_TROPPI_ALLEGATI);</span>
+<span class="nc" id="L42">            return;</span>
         }
-<span class="fc" id="L43">        bozza.allegati().stream().map(this::problema).flatMap(Optional::stream).findFirst()</span>
-<span class="fc" id="L44">                .ifPresent(problema -&gt; errori.aggiungi(CampoComunicazione.ALLEGATI, problema));</span>
-<span class="fc" id="L45">    }</span>
+<span class="fc" id="L44">        bozza.allegati().stream().map(this::problema).flatMap(Optional::stream).findFirst()</span>
+<span class="fc" id="L45">                .ifPresent(problema -&gt; errori.aggiungi(CampoComunicazione.ALLEGATI, problema));</span>
+<span class="fc" id="L46">    }</span>
 
     /**
      * Riconosce il tipo dal contenuto, senza copiarlo, e lo accetta solo se è coerente con l'estensione del nome.
@@ -52,36 +53,36 @@ public final class RegolaAllegati implements RegolaComunicazione {
      * @return il tipo ammesso, oppure vuoto se il file non è di un tipo ammesso
      */
     public static Optional&lt;TipoAllegato&gt; tipoAmmesso(AllegatoRicevuto allegato) {
-<span class="fc" id="L55">        return TipoAllegato.riconosci(allegato.contenutoCondiviso())</span>
-<span class="fc" id="L56">                .filter(riconosciuto -&gt; riconosciuto.ammette(allegato.nomeFile()));</span>
+<span class="fc" id="L56">        return TipoAllegato.riconosci(allegato.contenutoCondiviso())</span>
+<span class="fc" id="L57">                .filter(riconosciuto -&gt; riconosciuto.ammette(allegato.nomeFile()));</span>
     }
 
     private Optional&lt;String&gt; problema(AllegatoRicevuto allegato) {
-<span class="fc bfc" id="L60" title="All 2 branches covered.">        if (!nomeValido(allegato.nomeFile())) {</span>
-<span class="fc" id="L61">            return Optional.of(&quot;Il nome di un allegato non è valido&quot;);</span>
+<span class="fc bfc" id="L61" title="All 2 branches covered.">        if (!nomeValido(allegato.nomeFile())) {</span>
+<span class="fc" id="L62">            return Optional.of(&quot;Il nome di un allegato non è valido&quot;);</span>
         }
-<span class="fc bfc" id="L63" title="All 2 branches covered.">        if (allegato.dimensione() == 0) {</span>
-<span class="fc" id="L64">            return Optional.of(&quot;Un allegato è vuoto&quot;);</span>
+<span class="fc bfc" id="L64" title="All 2 branches covered.">        if (allegato.dimensione() == 0) {</span>
+<span class="fc" id="L65">            return Optional.of(&quot;Un allegato è vuoto&quot;);</span>
         }
-<span class="fc bfc" id="L66" title="All 2 branches covered.">        if (allegato.dimensione() &gt; DIMENSIONE_MASSIMA_BYTE) {</span>
-<span class="fc" id="L67">            return Optional.of(MESSAGGIO_ALLEGATO_TROPPO_GRANDE);</span>
+<span class="fc bfc" id="L67" title="All 2 branches covered.">        if (allegato.dimensione() &gt; DIMENSIONE_MASSIMA_BYTE) {</span>
+<span class="fc" id="L68">            return Optional.of(MESSAGGIO_ALLEGATO_TROPPO_GRANDE);</span>
         }
-<span class="fc" id="L69">        Optional&lt;TipoAllegato&gt; tipo = tipoAmmesso(allegato);</span>
-<span class="fc bfc" id="L70" title="All 2 branches covered.">        if (tipo.isEmpty()) {</span>
-<span class="fc" id="L71">            return Optional.of(&quot;Si possono allegare solo PDF, immagini PNG o JPEG e file di testo&quot;);</span>
+<span class="fc" id="L70">        Optional&lt;TipoAllegato&gt; tipo = tipoAmmesso(allegato);</span>
+<span class="fc bfc" id="L71" title="All 2 branches covered.">        if (tipo.isEmpty()) {</span>
+<span class="fc" id="L72">            return Optional.of(&quot;Si possono allegare solo PDF, immagini PNG o JPEG e file di testo&quot;);</span>
         }
         // Il controllo più costoso per ultimo, solo su un file già riconosciuto e della dimensione giusta. Il testo
         // è già stato controllato per intero mentre lo si riconosceva.
-<span class="fc bfc" id="L75" title="All 4 branches covered.">        return tipo.get() == TipoAllegato.TESTO || struttura.integro(tipo.get(), allegato.contenutoCondiviso())</span>
-<span class="fc" id="L76">                ? Optional.empty()</span>
-<span class="fc" id="L77">                : Optional.of(&quot;Un allegato è danneggiato o incompleto e non si può aprire&quot;);</span>
+<span class="fc bfc" id="L76" title="All 4 branches covered.">        return tipo.get() == TipoAllegato.TESTO || struttura.integro(tipo.get(), allegato.contenutoCondiviso())</span>
+<span class="fc" id="L77">                ? Optional.empty()</span>
+<span class="fc" id="L78">                : Optional.of(&quot;Un allegato è danneggiato o incompleto e non si può aprire&quot;);</span>
     }
 
     private static boolean nomeValido(String nome) {
-<span class="pc bpc" id="L81" title="2 of 6 branches missed.">        return nome != null &amp;&amp; !nome.isBlank() &amp;&amp; nome.length() &lt;= LUNGHEZZA_MAX_NOME</span>
-<span class="pc bpc" id="L82" title="2 of 4 branches missed.">                &amp;&amp; !nome.equals(&quot;.&quot;) &amp;&amp; !nome.equals(&quot;..&quot;)</span>
-<span class="pc bpc" id="L83" title="1 of 2 branches missed.">                &amp;&amp; !Testo.contieneCaratteriDiControllo(nome, Impaginazione.VIETATA)</span>
-<span class="pc bpc" id="L84" title="2 of 4 branches missed.">                &amp;&amp; nome.indexOf('/') &lt; 0 &amp;&amp; nome.indexOf('\\') &lt; 0;</span>
+<span class="pc bpc" id="L82" title="2 of 6 branches missed.">        return nome != null &amp;&amp; !nome.isBlank() &amp;&amp; nome.length() &lt;= LUNGHEZZA_MAX_NOME</span>
+<span class="pc bpc" id="L83" title="2 of 4 branches missed.">                &amp;&amp; !nome.equals(&quot;.&quot;) &amp;&amp; !nome.equals(&quot;..&quot;)</span>
+<span class="pc bpc" id="L84" title="1 of 2 branches missed.">                &amp;&amp; !Testo.contieneCaratteriDiControllo(nome, Impaginazione.VIETATA)</span>
+<span class="pc bpc" id="L85" title="2 of 4 branches missed.">                &amp;&amp; nome.indexOf('/') &lt; 0 &amp;&amp; nome.indexOf('\\') &lt; 0;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

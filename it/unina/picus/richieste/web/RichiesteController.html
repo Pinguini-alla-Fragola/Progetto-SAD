@@ -66,7 +66,7 @@ loadScripts(document, 'script');</script>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#invia(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.web.CorpoJson,java.lang.String)" tabindex="0">invia(IdentitaAutenticata, CorpoJson, String)</a></li>
+<li><a href="#invia(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.web.InvioRichiestaJson,java.lang.String)" tabindex="0">invia(IdentitaAutenticata, InvioRichiestaJson, String)</a></li>
 <li><a href="#elencoRichiesteOpt(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">elencoRichiesteOpt(IdentitaAutenticata)</a></li>
 <li><a href="#codaBanco(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">codaBanco(IdentitaAutenticata)</a></li>
 <li><a href="#consultaRichieste(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.List)" tabindex="0">consultaRichieste(IdentitaAutenticata, List)</a></li>
@@ -137,8 +137,8 @@ loadScripts(document, 'script');</script>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elencoRichiesteOpt(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">elencoRichiesteOpt</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>org.springframework.http.ResponseEntity<wbr>&lt;<a href="../api/RichiesteApi.RichiestaSintesi.html" title="class in it.unina.picus.richieste.api">RichiesteApi.RichiestaSintesi</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#invia(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.web.CorpoJson,java.lang.String)" class="member-name-link">invia</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
- <a href="CorpoJson.html" title="class in it.unina.picus.richieste.web">CorpoJson</a>&nbsp;corpo,
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#invia(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.web.InvioRichiestaJson,java.lang.String)" class="member-name-link">invia</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="InvioRichiestaJson.html" title="class in it.unina.picus.richieste.web">InvioRichiestaJson</a>&nbsp;corpo,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;riferimento)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 </div>
@@ -175,13 +175,13 @@ loadScripts(document, 'script');</script>
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="invia(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.web.CorpoJson,java.lang.String)">
+<section class="detail" id="invia(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.web.InvioRichiestaJson,java.lang.String)">
 <h3>invia</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@PostMapping(consumes="application/json")
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="../api/RichiesteApi.RichiestaSintesi.html" title="class in it.unina.picus.richieste.api">RichiesteApi.RichiestaSintesi</a>&gt;</span>&nbsp;<span class="element-name">invia</span><wbr><span class="parameters">(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  @RequestBody
- <a href="CorpoJson.html" title="class in it.unina.picus.richieste.web">CorpoJson</a>&nbsp;corpo,
+ <a href="InvioRichiestaJson.html" title="class in it.unina.picus.richieste.web">InvioRichiestaJson</a>&nbsp;corpo,
  @RequestHeader(value="Idempotency-Key",required=false)
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;riferimento)</span></div>
 </div>

@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ValidazioneAnagraficaOpt.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.utenze.interno.applicazione</a> &gt; <span class="el_source">ValidazioneAnagraficaOpt.java</span></div><h1>ValidazioneAnagraficaOpt.java</h1><pre class="source lang-java linenums">package it.unina.picus.utenze.interno.applicazione;
+
+import java.util.Locale;
+import java.util.Objects;
+import java.util.function.UnaryOperator;
+
+import jakarta.mail.internet.AddressException;
+import jakarta.mail.internet.InternetAddress;
+
+import it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.ComandoRegistrazioneOpt;
+import it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.DatiOpt;
+import it.unina.picus.utenze.interno.dominio.CodiceFiscale;
+import it.unina.picus.utenze.interno.dominio.FormatoEmail;
+
+/**
+ * Regole dell'anagrafica di una OPT, comuni alla registrazione manuale e all'importazione da file: campi
+ * obbligatori, lunghezze massime, normalizzazione, email e codice fiscale. I campi si controllano nell'ordine del
+ * modulo e il primo non valido ferma la lettura.
+ */
+final class ValidazioneAnagraficaOpt {
+
+    static final int LUNGHEZZA_MAX_CODICE_STRUTTURA = 30;
+    static final int LUNGHEZZA_MAX_NOME = 200;
+    static final int LUNGHEZZA_MAX_COMUNE_CODICE = 50;
+
+    private static final String EMAIL = &quot;email&quot;;
+    private static final String EMAIL_NON_VALIDA = &quot;Inserisci un indirizzo email valido.&quot;;
+    private static final String CODICE_FISCALE = &quot;codiceFiscale&quot;;
+
+<span class="fc" id="L30">    private static final RegolaTesto CODICE_STRUTTURA = new RegolaTesto(&quot;codiceStruttura&quot;,</span>
+            &quot;Il codice struttura è obbligatorio.&quot;, LUNGHEZZA_MAX_CODICE_STRUTTURA,
+            &quot;Il codice struttura non può superare &quot; + LUNGHEZZA_MAX_CODICE_STRUTTURA + &quot; caratteri.&quot;,
+<span class="fc" id="L33">            testo -&gt; testo.toUpperCase(Locale.ROOT));</span>
+<span class="fc" id="L34">    private static final RegolaTesto NOME = new RegolaTesto(&quot;nome&quot;,</span>
+            &quot;Il nome della OPT è obbligatorio.&quot;, LUNGHEZZA_MAX_NOME,
+            &quot;Il nome della OPT non può superare &quot; + LUNGHEZZA_MAX_NOME + &quot; caratteri.&quot;,
+<span class="fc" id="L37">            UnaryOperator.identity());</span>
+<span class="fc" id="L38">    private static final RegolaTesto COMUNE = new RegolaTesto(&quot;comuneCodice&quot;,</span>
+            &quot;Il comune è obbligatorio.&quot;, LUNGHEZZA_MAX_COMUNE_CODICE,
+            &quot;Il codice del comune non può superare &quot; + LUNGHEZZA_MAX_COMUNE_CODICE + &quot; caratteri.&quot;,
+<span class="fc" id="L41">            testo -&gt; testo.toLowerCase(Locale.ROOT));</span>
+
+    private ValidazioneAnagraficaOpt() {
+    }
+
+    /**
+     * Applica le regole condivise della registrazione manuale e dell'importazione.
+     *
+     * @param comando anagrafica di ingresso
+     * @return anagrafica normalizzata
+     * @throws DatiOptNonValidiException se un campo è invalido
+     */
+    static DatiOpt valida(ComandoRegistrazioneOpt comando) {
+<span class="fc" id="L54">        Objects.requireNonNull(comando, &quot;comando obbligatorio&quot;);</span>
+<span class="fc" id="L55">        String codiceStruttura = CODICE_STRUTTURA.applica(comando.codiceStruttura());</span>
+<span class="fc" id="L56">        String nome = NOME.applica(comando.nome());</span>
+<span class="fc" id="L57">        String comuneCodice = COMUNE.applica(comando.comuneCodice());</span>
+<span class="fc" id="L58">        String codiceFiscale = codiceFiscale(comando.codiceFiscale());</span>
+<span class="fc" id="L59">        String email = email(comando.email());</span>
+<span class="fc" id="L60">        return new DatiOpt(codiceStruttura, nome, comuneCodice, codiceFiscale, email);</span>
+    }
+
+    private static String email(String valore) {
+<span class="fc" id="L64">        String normalizzata = FormatoEmail.chiave(valore);</span>
+<span class="fc bfc" id="L65" title="All 2 branches covered.">        if (!FormatoEmail.haFormatoBase(normalizzata)) {</span>
+<span class="fc" id="L66">            throw new DatiOptNonValidiException(EMAIL, EMAIL_NON_VALIDA);</span>
+        }
+        try {
+<span class="fc" id="L69">            InternetAddress indirizzo = new InternetAddress(normalizzata, true);</span>
+<span class="fc" id="L70">            indirizzo.validate();</span>
+<span class="pc bpc" id="L71" title="1 of 2 branches missed.">            if (!normalizzata.equals(indirizzo.getAddress())) {</span>
+<span class="nc" id="L72">                throw new DatiOptNonValidiException(EMAIL, &quot;Inserisci un singolo indirizzo email valido.&quot;);</span>
+            }
+<span class="fc" id="L74">        } catch (AddressException ex) {</span>
+<span class="fc" id="L75">            throw new DatiOptNonValidiException(EMAIL, EMAIL_NON_VALIDA);</span>
+<span class="fc" id="L76">        }</span>
+<span class="fc" id="L77">        return normalizzata;</span>
+    }
+
+    private static String codiceFiscale(String valore) {
+<span class="fc bfc" id="L81" title="All 4 branches covered.">        if (valore == null || valore.isBlank()) {</span>
+<span class="fc" id="L82">            throw new DatiOptNonValidiException(CODICE_FISCALE, &quot;Il codice fiscale è obbligatorio.&quot;);</span>
+        }
+<span class="fc" id="L84">        String codice = valore.strip().toUpperCase(Locale.ROOT);</span>
+<span class="fc bfc" id="L85" title="All 2 branches covered.">        if (!CodiceFiscale.validoPerOrganizzazione(codice)) {</span>
+<span class="fc" id="L86">            throw new DatiOptNonValidiException(CODICE_FISCALE,</span>
+                    &quot;Il codice fiscale non è valido: servono 16 caratteri o 11 cifre e il controllo finale corretto.&quot;);
+        }
+<span class="fc" id="L89">        return codice;</span>
+    }
+
+    /**
+     * Testo obbligatorio: ripulito dagli spazi esterni, normalizzato e poi controllato nella lunghezza.
+     *
+     * @param campo campo dell'errore
+     * @param obbligatorio messaggio se il testo manca
+     * @param massimo lunghezza massima dopo la normalizzazione
+     * @param troppoLungo messaggio se il testo supera il massimo
+     * @param normalizza trasformazione del testo ripulito
+     */
+<span class="fc" id="L101">    private record RegolaTesto(String campo, String obbligatorio, int massimo, String troppoLungo,</span>
+            UnaryOperator&lt;String&gt; normalizza) {
+
+        String applica(String valore) {
+<span class="fc bfc" id="L105" title="All 4 branches covered.">            if (valore == null || valore.isBlank()) {</span>
+<span class="fc" id="L106">                throw new DatiOptNonValidiException(campo, obbligatorio);</span>
+            }
+<span class="fc" id="L108">            String normalizzato = normalizza.apply(valore.strip());</span>
+<span class="fc bfc" id="L109" title="All 2 branches covered.">            if (normalizzato.length() &gt; massimo) {</span>
+<span class="fc" id="L110">                throw new DatiOptNonValidiException(campo, troppoLungo);</span>
+            }
+<span class="fc" id="L112">            return normalizzato;</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

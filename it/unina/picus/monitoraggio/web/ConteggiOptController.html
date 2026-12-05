@@ -68,7 +68,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#categorieAttive(java.lang.Integer,java.lang.Integer)" tabindex="0">categorieAttive(Integer, Integer)</a></li>
-<li><a href="#registraConteggi(java.util.Map,it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">registraConteggi(Map, IdentitaAutenticata)</a></li>
+<li><a href="#registraConteggi(it.unina.picus.monitoraggio.web.RegistrazioneConteggiJson,it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">registraConteggi(RegistrazioneConteggiJson, IdentitaAutenticata)</a></li>
 <li><a href="#consultaConteggi(java.util.UUID,int,int,java.lang.Integer,java.lang.Integer,it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">consultaConteggi(UUID, int, int, Integer, Integer, IdentitaAutenticata)</a></li>
 <li><a href="#riepilogoConteggi(int,int,java.lang.Integer,java.lang.Integer,it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">riepilogoConteggi(int, int, Integer, Integer, IdentitaAutenticata)</a></li>
 </ol>
@@ -159,7 +159,7 @@ loadScripts(document, 'script');</script>
 <div class="block">Consulta il trimestre iniziale o l'intervallo inclusivo quando sono indicati entrambi i campi finali.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Void.html" title="class or interface in java.lang" class="external-link">Void</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#registraConteggi(java.util.Map,it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">registraConteggi</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;&nbsp;corpo,
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#registraConteggi(it.unina.picus.monitoraggio.web.RegistrazioneConteggiJson,it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">registraConteggi</a><wbr>(<a href="RegistrazioneConteggiJson.html" title="class in it.unina.picus.monitoraggio.web">RegistrazioneConteggiJson</a>&nbsp;corpo,
  <a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="ConteggiOptController.RiepilogoJson.html" title="class in it.unina.picus.monitoraggio.web">ConteggiOptController.RiepilogoJson</a></code></div>
@@ -221,13 +221,13 @@ versione provvisoria <code>v0.1</code>, anche dopo che il Banco ha pubblicato al
 </section>
 </li>
 <li>
-<section class="detail" id="registraConteggi(java.util.Map,it.unina.picus.utenze.api.IdentitaAutenticata)">
+<section class="detail" id="registraConteggi(it.unina.picus.monitoraggio.web.RegistrazioneConteggiJson,it.unina.picus.utenze.api.IdentitaAutenticata)">
 <h3>registraConteggi</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@PostMapping(value="/conteggi-opt",
              consumes="application/json")
 </span><span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Void.html" title="class or interface in java.lang" class="external-link">Void</a>&gt;</span>&nbsp;<span class="element-name">registraConteggi</span><wbr><span class="parameters">(@RequestBody
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;&nbsp;corpo,
+ <a href="RegistrazioneConteggiJson.html" title="class in it.unina.picus.monitoraggio.web">RegistrazioneConteggiJson</a>&nbsp;corpo,
  <a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</span></div>
 </div>
 </section>

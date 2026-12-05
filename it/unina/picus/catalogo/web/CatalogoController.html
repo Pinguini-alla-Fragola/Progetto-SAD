@@ -70,9 +70,9 @@ loadScripts(document, 'script');</script>
 <li><a href="#elencoMisure(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">elencoMisure(IdentitaAutenticata)</a></li>
 <li><a href="#consultaMisure(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.List)" tabindex="0">consultaMisure(IdentitaAutenticata, List)</a></li>
 <li><a href="#consultaMisura(it.unina.picus.utenze.api.IdentitaAutenticata,long)" tabindex="0">consultaMisura(IdentitaAutenticata, long)</a></li>
-<li><a href="#creaMisura(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.catalogo.web.CorpoJsonCatalogo)" tabindex="0">creaMisura(IdentitaAutenticata, CorpoJsonCatalogo)</a></li>
-<li><a href="#aggiornaMisura(it.unina.picus.utenze.api.IdentitaAutenticata,long,it.unina.picus.catalogo.web.CorpoJsonCatalogo)" tabindex="0">aggiornaMisura(IdentitaAutenticata, long, CorpoJsonCatalogo)</a></li>
-<li><a href="#disattivaMisura(it.unina.picus.utenze.api.IdentitaAutenticata,long,it.unina.picus.catalogo.web.CorpoJsonCatalogo)" tabindex="0">disattivaMisura(IdentitaAutenticata, long, CorpoJsonCatalogo)</a></li>
+<li><a href="#creaMisura(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.catalogo.web.MisuraJson.Creazione)" tabindex="0">creaMisura(IdentitaAutenticata, MisuraJson.Creazione)</a></li>
+<li><a href="#aggiornaMisura(it.unina.picus.utenze.api.IdentitaAutenticata,long,it.unina.picus.catalogo.web.MisuraJson.Aggiornamento)" tabindex="0">aggiornaMisura(IdentitaAutenticata, long, MisuraJson.Aggiornamento)</a></li>
+<li><a href="#disattivaMisura(it.unina.picus.utenze.api.IdentitaAutenticata,long,it.unina.picus.shared.ComandoSenzaCampiJson)" tabindex="0">disattivaMisura(IdentitaAutenticata, long, ComandoSenzaCampiJson)</a></li>
 <li><a href="#elencoComuni(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">elencoComuni(IdentitaAutenticata)</a></li>
 </ol>
 </li>
@@ -130,9 +130,9 @@ loadScripts(document, 'script');</script>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../api/CatalogoApi.Misura.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.Misura</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#aggiornaMisura(it.unina.picus.utenze.api.IdentitaAutenticata,long,it.unina.picus.catalogo.web.CorpoJsonCatalogo)" class="member-name-link">aggiornaMisura</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#aggiornaMisura(it.unina.picus.utenze.api.IdentitaAutenticata,long,it.unina.picus.catalogo.web.MisuraJson.Aggiornamento)" class="member-name-link">aggiornaMisura</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  long&nbsp;id,
- <a href="CorpoJsonCatalogo.html" title="class in it.unina.picus.catalogo.web">CorpoJsonCatalogo</a>&nbsp;corpo)</code></div>
+ <a href="MisuraJson.Aggiornamento.html" title="class in it.unina.picus.catalogo.web">MisuraJson.Aggiornamento</a>&nbsp;corpo)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Sostituisce i dati aggiornabili di una misura conservandone l'identificativo.</div>
 </div>
@@ -147,15 +147,15 @@ loadScripts(document, 'script');</script>
 <div class="block">Restituisce in una sola richiesta più misure, anche disattivate, per consultazione storica.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>org.springframework.http.ResponseEntity<wbr>&lt;<a href="../api/CatalogoApi.Misura.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.Misura</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#creaMisura(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.catalogo.web.CorpoJsonCatalogo)" class="member-name-link">creaMisura</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
- <a href="CorpoJsonCatalogo.html" title="class in it.unina.picus.catalogo.web">CorpoJsonCatalogo</a>&nbsp;corpo)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#creaMisura(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.catalogo.web.MisuraJson.Creazione)" class="member-name-link">creaMisura</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="MisuraJson.Creazione.html" title="class in it.unina.picus.catalogo.web">MisuraJson.Creazione</a>&nbsp;corpo)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Crea una nuova misura attiva nel catalogo persistente su comando del Banco.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../api/CatalogoApi.Misura.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.Misura</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#disattivaMisura(it.unina.picus.utenze.api.IdentitaAutenticata,long,it.unina.picus.catalogo.web.CorpoJsonCatalogo)" class="member-name-link">disattivaMisura</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#disattivaMisura(it.unina.picus.utenze.api.IdentitaAutenticata,long,it.unina.picus.shared.ComandoSenzaCampiJson)" class="member-name-link">disattivaMisura</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  long&nbsp;id,
- <a href="CorpoJsonCatalogo.html" title="class in it.unina.picus.catalogo.web">CorpoJsonCatalogo</a>&nbsp;corpo)</code></div>
+ <a href="../../shared/ComandoSenzaCampiJson.html" title="class in it.unina.picus.shared">ComandoSenzaCampiJson</a>&nbsp;corpo)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Disattiva una misura esistente per le nuove selezioni e conserva il riferimento storico.</div>
 </div>
@@ -279,14 +279,14 @@ Gli identificativi sconosciuti sono omessi.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="creaMisura(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.catalogo.web.CorpoJsonCatalogo)">
+<section class="detail" id="creaMisura(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.catalogo.web.MisuraJson.Creazione)">
 <h3>creaMisura</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@PostMapping(value="/misure",
              consumes="application/json")
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="../api/CatalogoApi.Misura.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.Misura</a>&gt;</span>&nbsp;<span class="element-name">creaMisura</span><wbr><span class="parameters">(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  @RequestBody
- <a href="CorpoJsonCatalogo.html" title="class in it.unina.picus.catalogo.web">CorpoJsonCatalogo</a>&nbsp;corpo)</span></div>
+ <a href="MisuraJson.Creazione.html" title="class in it.unina.picus.catalogo.web">MisuraJson.Creazione</a>&nbsp;corpo)</span></div>
 <div class="block">Crea una nuova misura attiva nel catalogo persistente su comando del Banco.
 Il campo facoltativo <code>erogabileADistanza</code> assume il valore <code>false</code> se omesso.</div>
 <dl class="notes">
@@ -300,7 +300,7 @@ Il campo facoltativo <code>erogabileADistanza</code> assume il valore <code>fals
 </section>
 </li>
 <li>
-<section class="detail" id="aggiornaMisura(it.unina.picus.utenze.api.IdentitaAutenticata,long,it.unina.picus.catalogo.web.CorpoJsonCatalogo)">
+<section class="detail" id="aggiornaMisura(it.unina.picus.utenze.api.IdentitaAutenticata,long,it.unina.picus.catalogo.web.MisuraJson.Aggiornamento)">
 <h3>aggiornaMisura</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@PutMapping(value="/misure/{id}",
@@ -309,7 +309,7 @@ Il campo facoltativo <code>erogabileADistanza</code> assume il valore <code>fals
  @PathVariable
  long&nbsp;id,
  @RequestBody
- <a href="CorpoJsonCatalogo.html" title="class in it.unina.picus.catalogo.web">CorpoJsonCatalogo</a>&nbsp;corpo)</span></div>
+ <a href="MisuraJson.Aggiornamento.html" title="class in it.unina.picus.catalogo.web">MisuraJson.Aggiornamento</a>&nbsp;corpo)</span></div>
 <div class="block">Sostituisce i dati aggiornabili di una misura conservandone l'identificativo.
 
 <p>Il corpo dichiara esplicitamente <code>erogabileADistanza</code> e <code>attiva</code>.
@@ -329,7 +329,7 @@ Per la sola disattivazione usare
 </section>
 </li>
 <li>
-<section class="detail" id="disattivaMisura(it.unina.picus.utenze.api.IdentitaAutenticata,long,it.unina.picus.catalogo.web.CorpoJsonCatalogo)">
+<section class="detail" id="disattivaMisura(it.unina.picus.utenze.api.IdentitaAutenticata,long,it.unina.picus.shared.ComandoSenzaCampiJson)">
 <h3>disattivaMisura</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@PostMapping("/misure/{id}/disattivazione")
@@ -337,7 +337,7 @@ Per la sola disattivazione usare
  @PathVariable
  long&nbsp;id,
  @RequestBody(required=false)
- <a href="CorpoJsonCatalogo.html" title="class in it.unina.picus.catalogo.web">CorpoJsonCatalogo</a>&nbsp;corpo)</span></div>
+ <a href="../../shared/ComandoSenzaCampiJson.html" title="class in it.unina.picus.shared">ComandoSenzaCampiJson</a>&nbsp;corpo)</span></div>
 <div class="block">Disattiva una misura esistente per le nuove selezioni e conserva il riferimento storico.
 Se la misura è già disattivata, restituisce il suo stato corrente.</div>
 <dl class="notes">

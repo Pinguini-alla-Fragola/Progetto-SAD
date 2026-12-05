@@ -10,6 +10,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 import it.unina.picus.shared.ErroreApi;
+import it.unina.picus.shared.FormatoJson;
+import it.unina.picus.shared.JsonRigoroso;
 import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService;
 import it.unina.picus.utenze.interno.applicazione.PasswordNonValidaException;
 import it.unina.picus.utenze.interno.applicazione.TokenAttivazioneNonValidoException;
@@ -28,21 +30,23 @@ class AttivazioneController {
 
     static final String MESSAGGIO_TROPPI_TENTATIVI =
             &quot;Hai fatto troppi tentativi con i link di attivazione. Riprova tra qualche minuto.&quot;;
+    static final String MESSAGGIO_TOKEN = &quot;Indica il token del link come testo.&quot;;
+    static final String MESSAGGIO_PASSWORD = &quot;Inserisci la nuova password.&quot;;
 
     private final AttivazioneUtenzaService attivazioneService;
     private final LimitatoreRichieste limitatoreLink;
 
     AttivazioneController(AttivazioneUtenzaService attivazioneService,
-<span class="fc" id="L36">            @Qualifier(ConfigurazioneLimitatori.USO_LINK_ATTIVAZIONE) LimitatoreRichieste limitatoreLink) {</span>
-<span class="fc" id="L37">        this.attivazioneService = attivazioneService;</span>
-<span class="fc" id="L38">        this.limitatoreLink = limitatoreLink;</span>
-<span class="fc" id="L39">    }</span>
+<span class="fc" id="L40">            @Qualifier(ConfigurazioneLimitatori.USO_LINK_ATTIVAZIONE) LimitatoreRichieste limitatoreLink) {</span>
+<span class="fc" id="L41">        this.attivazioneService = attivazioneService;</span>
+<span class="fc" id="L42">        this.limitatoreLink = limitatoreLink;</span>
+<span class="fc" id="L43">    }</span>
 
     /** Il token resta un valore JSON generico fino al controllo del tipo: un numero o un booleano non diventano testo. */
-<span class="fc" id="L42">    record VerificaLink(Object token) {</span>
+<span class="fc" id="L46">    record VerificaLink(Object token) {</span>
         @Override
         public String toString() {
-<span class="nc" id="L45">            return &quot;VerificaLink[...]&quot;;</span>
+<span class="nc" id="L49">            return &quot;VerificaLink[...]&quot;;</span>
         }
     }
 
@@ -52,25 +56,39 @@ class AttivazioneController {
      */
     @PostMapping(&quot;/api/auth/attiva/verifica&quot;)
     ResponseEntity&lt;?&gt; verificaLink(@RequestBody VerificaLink corpo, HttpServletRequest richiestaHttp) {
-<span class="fc bfc" id="L55" title="All 2 branches covered.">        if (limitatoreLink.ammetti(richiestaHttp.getRemoteAddr()).isEmpty()) {</span>
-<span class="fc" id="L56">            return ErroreApi.risposta(HttpStatus.TOO_MANY_REQUESTS, MESSAGGIO_TROPPI_TENTATIVI);</span>
+<span class="fc bfc" id="L59" title="All 2 branches covered.">        if (limitatoreLink.ammetti(richiestaHttp.getRemoteAddr()).isEmpty()) {</span>
+<span class="fc" id="L60">            return ErroreApi.risposta(HttpStatus.TOO_MANY_REQUESTS, MESSAGGIO_TROPPI_TENTATIVI);</span>
         }
-<span class="pc bpc" id="L58" title="1 of 4 branches missed.">        boolean valido = corpo.token() instanceof String token &amp;&amp; !token.isBlank()</span>
-<span class="fc bfc" id="L59" title="All 2 branches covered.">                &amp;&amp; attivazioneService.isTokenValido(token);</span>
-<span class="fc" id="L60">        return ResponseEntity.ok(Map.of(&quot;valido&quot;, valido));</span>
+<span class="pc bpc" id="L62" title="1 of 4 branches missed.">        boolean valido = corpo.token() instanceof String token &amp;&amp; !token.isBlank()</span>
+<span class="fc bfc" id="L63" title="All 2 branches covered.">                &amp;&amp; attivazioneService.isTokenValido(token);</span>
+<span class="fc" id="L64">        return ResponseEntity.ok(Map.of(&quot;valido&quot;, valido));</span>
     }
 
-<span class="fc" id="L63">    record RichiestaAttivazione(String token, String nuovaPassword) {}</span>
+    /**
+     * Corpo della scelta della password con il link. Token e password non compaiono nel testo del record, così non
+     * finiscono nei log.
+     *
+     * @param token token del link
+     * @param nuovaPassword password scelta
+     */
+    @JsonRigoroso(campo = &quot;token&quot;, messaggio = MESSAGGIO_TOKEN)
+<span class="fc" id="L75">    record RichiestaAttivazione(@FormatoJson(MESSAGGIO_TOKEN) String token,</span>
+            @FormatoJson(MESSAGGIO_PASSWORD) String nuovaPassword) {
+        @Override
+        public String toString() {
+<span class="nc" id="L79">            return &quot;RichiestaAttivazione[...]&quot;;</span>
+        }
+    }
 
     @PostMapping(&quot;/api/auth/attiva/conferma&quot;)
     ResponseEntity&lt;?&gt; confermaAttivazione(@RequestBody RichiestaAttivazione body) {
         try {
-<span class="fc" id="L68">            attivazioneService.attivaAccount(body.token(), body.nuovaPassword());</span>
-<span class="fc" id="L69">            return ResponseEntity.ok(Map.of(</span>
+<span class="fc" id="L86">            attivazioneService.attivaAccount(body.token(), body.nuovaPassword());</span>
+<span class="fc" id="L87">            return ResponseEntity.ok(Map.of(</span>
                     &quot;messaggio&quot;, &quot;Account attivato con successo. Ora puoi accedere da Accedi.&quot;
             ));
-<span class="fc" id="L72">        } catch (TokenAttivazioneNonValidoException | PasswordNonValidaException ex) {</span>
-<span class="fc" id="L73">            return ErroreApi.risposta(HttpStatus.BAD_REQUEST, ex.getMessage());</span>
+<span class="fc" id="L90">        } catch (TokenAttivazioneNonValidoException | PasswordNonValidaException ex) {</span>
+<span class="fc" id="L91">            return ErroreApi.risposta(HttpStatus.BAD_REQUEST, ex.getMessage());</span>
         }
     }
 }

@@ -89,13 +89,22 @@ loadScripts(document, 'script');</script>
 </div>
 <section class="class-description" id="class-description">
 <dl class="notes">
+<dt>Record Components:</dt>
+<dd><code><span id="param-codiceVersione">codiceVersione</span></code> - codice della versione</dd>
+<dd><code><span id="param-descrizione">descrizione</span></code> - descrizione della versione</dd>
+<dd><code><span id="param-voci">voci</span></code> - categorie</dd>
+</dl>
+<dl class="notes">
 <dt>Enclosing class:</dt>
 <dd><code><a href="ConfigurazioneMonitoraggioController.html" title="class in it.unina.picus.monitoraggio.web">ConfigurazioneMonitoraggioController</a></code></dd>
 </dl>
 <hr>
 <div class="horizontal-scroll">
-<div class="type-signature"><span class="modifiers">static record </span><span class="element-name type-name-label">ConfigurazioneMonitoraggioController.BozzaJson</span>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codiceVersione, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;descrizione, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="ConfigurazioneMonitoraggioController.VoceBozzaJson.html" title="class in it.unina.picus.monitoraggio.web">ConfigurazioneMonitoraggioController.VoceBozzaJson</a>&gt;&nbsp;voci)
+<div class="type-signature"><span class="annotations"><a href="../../shared/JsonRigoroso.html" title="annotation interface in it.unina.picus.shared">@JsonRigoroso</a>(<a href="../../shared/JsonRigoroso.html#campo()">campo</a>="bozza",
+              <a href="../../shared/JsonRigoroso.html#messaggio()">messaggio</a>="Usa solo i campi codiceVersione, descrizione e voci.")
+</span><span class="modifiers">static record </span><span class="element-name type-name-label">ConfigurazioneMonitoraggioController.BozzaJson</span>(<a href="../../shared/FormatoJson.html" title="annotation interface in it.unina.picus.shared">@FormatoJson</a>("Indica un testo.") <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codiceVersione, <a href="../../shared/FormatoJson.html" title="annotation interface in it.unina.picus.shared">@FormatoJson</a>("Indica un testo.") <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;descrizione, <a href="../../shared/FormatoJson.html" title="annotation interface in it.unina.picus.shared">@FormatoJson</a>("Indica le categorie come elenco.") <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="ConfigurazioneMonitoraggioController.VoceBozzaJson.html" title="class in it.unina.picus.monitoraggio.web">ConfigurazioneMonitoraggioController.VoceBozzaJson</a>&gt;&nbsp;voci)
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html" title="class or interface in java.lang" class="external-link">Record</a></span></div>
+<div class="block">Nuova bozza. Una categoria <code>null</code> arriva al caso d'uso, che la segnala con la riga insieme agli altri errori.</div>
 </div>
 </section>
 <section class="summary">
@@ -131,12 +140,12 @@ loadScripts(document, 'script');</script>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#codiceVersione()" class="member-name-link">codiceVersione</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Returns the value of the <code>codiceVersione</code> record component.</div>
+<div class="block">Returns the value of the <a href="#param-codiceVersione"><code>codiceVersione</code></a> record component.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#descrizione()" class="member-name-link">descrizione</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Returns the value of the <code>descrizione</code> record component.</div>
+<div class="block">Returns the value of the <a href="#param-descrizione"><code>descrizione</code></a> record component.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final boolean</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#equals(java.lang.Object)" class="member-name-link">equals</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&nbsp;o)</code></div>
@@ -156,7 +165,7 @@ loadScripts(document, 'script');</script>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="ConfigurazioneMonitoraggioController.VoceBozzaJson.html" title="class in it.unina.picus.monitoraggio.web">ConfigurazioneMonitoraggioController.VoceBozzaJson</a>&gt;</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#voci()" class="member-name-link">voci</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Returns the value of the <code>voci</code> record component.</div>
+<div class="block">Returns the value of the <a href="#param-voci"><code>voci</code></a> record component.</div>
 </div>
 </div>
 </div>
@@ -185,9 +194,9 @@ loadScripts(document, 'script');</script>
 <div class="block">Creates an instance of a <code>BozzaJson</code> record class.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
-<dd><code>codiceVersione</code> - the value for the <code>codiceVersione</code> record component</dd>
-<dd><code>descrizione</code> - the value for the <code>descrizione</code> record component</dd>
-<dd><code>voci</code> - the value for the <code>voci</code> record component</dd>
+<dd><code>codiceVersione</code> - the value for the <a href="#param-codiceVersione"><code>codiceVersione</code></a> record component</dd>
+<dd><code>descrizione</code> - the value for the <a href="#param-descrizione"><code>descrizione</code></a> record component</dd>
+<dd><code>voci</code> - the value for the <a href="#param-voci"><code>voci</code></a> record component</dd>
 </dl>
 </div>
 </section>
@@ -252,10 +261,10 @@ loadScripts(document, 'script');</script>
 <h3>codiceVersione</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">codiceVersione</span>()</div>
-<div class="block">Returns the value of the <code>codiceVersione</code> record component.</div>
+<div class="block">Returns the value of the <a href="#param-codiceVersione"><code>codiceVersione</code></a> record component.</div>
 <dl class="notes">
 <dt>Returns:</dt>
-<dd>the value of the <code>codiceVersione</code> record component</dd>
+<dd>the value of the <a href="#param-codiceVersione"><code>codiceVersione</code></a> record component</dd>
 </dl>
 </div>
 </section>
@@ -265,10 +274,10 @@ loadScripts(document, 'script');</script>
 <h3>descrizione</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">descrizione</span>()</div>
-<div class="block">Returns the value of the <code>descrizione</code> record component.</div>
+<div class="block">Returns the value of the <a href="#param-descrizione"><code>descrizione</code></a> record component.</div>
 <dl class="notes">
 <dt>Returns:</dt>
-<dd>the value of the <code>descrizione</code> record component</dd>
+<dd>the value of the <a href="#param-descrizione"><code>descrizione</code></a> record component</dd>
 </dl>
 </div>
 </section>
@@ -278,10 +287,10 @@ loadScripts(document, 'script');</script>
 <h3>voci</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="ConfigurazioneMonitoraggioController.VoceBozzaJson.html" title="class in it.unina.picus.monitoraggio.web">ConfigurazioneMonitoraggioController.VoceBozzaJson</a>&gt;</span>&nbsp;<span class="element-name">voci</span>()</div>
-<div class="block">Returns the value of the <code>voci</code> record component.</div>
+<div class="block">Returns the value of the <a href="#param-voci"><code>voci</code></a> record component.</div>
 <dl class="notes">
 <dt>Returns:</dt>
-<dd>the value of the <code>voci</code> record component</dd>
+<dd>the value of the <a href="#param-voci"><code>voci</code></a> record component</dd>
 </dl>
 </div>
 </section>

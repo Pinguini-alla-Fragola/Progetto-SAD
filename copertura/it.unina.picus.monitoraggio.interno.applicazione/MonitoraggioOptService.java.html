@@ -4,8 +4,6 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -23,15 +21,15 @@ import it.unina.picus.monitoraggio.api.MonitoraggioApi.ConteggioOpt;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.VoceMisura;
 import it.unina.picus.monitoraggio.interno.dominio.CategorieOptRendicontabili;
+import it.unina.picus.monitoraggio.interno.dominio.FinestraCorrezioni;
 import it.unina.picus.monitoraggio.interno.dominio.ConfigurazioneTrimestreAssenteException;
-import it.unina.picus.monitoraggio.interno.dominio.ConflittoMonitoraggioException;
 import it.unina.picus.monitoraggio.interno.dominio.PeriodoRendicontazione;
+import it.unina.picus.monitoraggio.interno.dominio.RegolaVociConteggi;
 import it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoConteggi;
 import it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio;
 import it.unina.picus.monitoraggio.interno.dominio.VersioneCategorie;
 import it.unina.picus.monitoraggio.interno.dominio.VersioniProvvisorie;
 import it.unina.picus.monitoraggio.interno.dominio.VoceCategoriaVersione;
-import it.unina.picus.monitoraggio.interno.persistenza.ConfigurazioneMonitoraggioJpa;
 import it.unina.picus.monitoraggio.interno.persistenza.ConfigurazioneMonitoraggioRepository;
 import it.unina.picus.monitoraggio.interno.persistenza.ConteggioOptJpa;
 import it.unina.picus.monitoraggio.interno.persistenza.ConteggioOptRepository;
@@ -56,114 +54,87 @@ public class MonitoraggioOptService implements ConteggiOptApi, ConsultazioneCont
             VersioniProvvisorie provvisorie,
             ConsultazioneCatalogoApi catalogo,
             UtenzeApi utenze,
-<span class="fc" id="L59">            Clock clock) {</span>
-<span class="fc" id="L60">        this.conteggiRepo = conteggiRepo;</span>
-<span class="fc" id="L61">        this.configRepo = configRepo;</span>
-<span class="fc" id="L62">        this.categorieOpt = Objects.requireNonNull(categorieOpt, &quot;categorieOpt&quot;);</span>
-<span class="fc" id="L63">        this.provvisorie = Objects.requireNonNull(provvisorie, &quot;provvisorie&quot;);</span>
-<span class="fc" id="L64">        this.catalogo = catalogo;</span>
-<span class="fc" id="L65">        this.utenze = utenze;</span>
-<span class="fc" id="L66">        this.clock = Objects.requireNonNull(clock, &quot;clock&quot;);</span>
-<span class="fc" id="L67">    }</span>
+<span class="fc" id="L57">            Clock clock) {</span>
+<span class="fc" id="L58">        this.conteggiRepo = conteggiRepo;</span>
+<span class="fc" id="L59">        this.configRepo = configRepo;</span>
+<span class="fc" id="L60">        this.categorieOpt = Objects.requireNonNull(categorieOpt, &quot;categorieOpt&quot;);</span>
+<span class="fc" id="L61">        this.provvisorie = Objects.requireNonNull(provvisorie, &quot;provvisorie&quot;);</span>
+<span class="fc" id="L62">        this.catalogo = catalogo;</span>
+<span class="fc" id="L63">        this.utenze = utenze;</span>
+<span class="fc" id="L64">        this.clock = Objects.requireNonNull(clock, &quot;clock&quot;);</span>
+<span class="fc" id="L65">    }</span>
 
     @Override
     @Transactional(readOnly = true)
     public List&lt;CategoriaVoce&gt; elencoCategorieAttive() {
-<span class="fc" id="L72">        return vociOrdinate(versioneProvvisoria());</span>
+<span class="fc" id="L70">        return vociOrdinate(versioneProvvisoria());</span>
     }
 
     /** {@inheritDoc} */
     @Override
     @Transactional(readOnly = true)
     public List&lt;CategoriaVoce&gt; elencoCategoriePerTrimestre(Trimestre trimestre) {
-<span class="fc" id="L79">        validaTrimestre(trimestre);</span>
-<span class="fc" id="L80">        return categorieOpt.configurazioneOptPer(trimestre).versioneInVigore(this::versioneProvvisoria)</span>
-<span class="fc" id="L81">                .map(MonitoraggioOptService::vociOrdinate)</span>
-<span class="fc" id="L82">                .orElseGet(List::of);</span>
+<span class="fc" id="L77">        validaTrimestre(trimestre);</span>
+<span class="fc" id="L78">        return categorieOpt.configurazioneOptPer(trimestre).versioneInVigore(this::versioneProvvisoria)</span>
+<span class="fc" id="L79">                .map(MonitoraggioOptService::vociOrdinate)</span>
+<span class="fc" id="L80">                .orElseGet(List::of);</span>
     }
 
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public void registraConteggiOpt(IdentitaAutenticata attore, Trimestre trimestre, List&lt;VoceMisura&gt; conteggi) {
-<span class="fc" id="L88">        RegoleAccessoConteggi.verificaRegistrazione(attore);</span>
+<span class="fc" id="L86">        RegoleAccessoConteggi.verificaRegistrazione(attore);</span>
 
-<span class="fc" id="L90">        validaTrimestre(trimestre);</span>
+<span class="fc" id="L88">        validaTrimestre(trimestre);</span>
 
-<span class="pc bpc" id="L92" title="2 of 4 branches missed.">        if (conteggi == null || conteggi.isEmpty()) {</span>
-<span class="nc" id="L93">            throw new DatiConteggiNonValidiException(</span>
+<span class="pc bpc" id="L90" title="2 of 4 branches missed.">        if (conteggi == null || conteggi.isEmpty()) {</span>
+<span class="nc" id="L91">            throw new DatiConteggiNonValidiException(</span>
                     &quot;Inserisci almeno una voce di conteggio.&quot;,
-<span class="nc" id="L95">                    Map.of(&quot;voci&quot;, &quot;Inserisci almeno una voce valida.&quot;));</span>
+<span class="nc" id="L93">                    Map.of(&quot;voci&quot;, &quot;Inserisci almeno una voce valida.&quot;));</span>
         }
 
         // La pubblicazione usa il lock esclusivo sulla stessa riga. I codici restano validi fino al commit.
-<span class="fc" id="L99">        var configurazione = configRepo.bloccaPerRegistrazione()</span>
-<span class="fc" id="L100">                .orElseThrow(ConfigurazioneMonitoraggioRepository::assente);</span>
-<span class="fc" id="L101">        Set&lt;String&gt; categorieAmmesse = codiciAmmessiPer(trimestre);</span>
+<span class="fc" id="L97">        var configurazione = configRepo.bloccaPerRegistrazione()</span>
+<span class="fc" id="L98">                .orElseThrow(ConfigurazioneMonitoraggioRepository::assente);</span>
+<span class="fc" id="L99">        Map&lt;Long, Boolean&gt; misureNote = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L100">        new RegolaVociConteggi(codiciAmmessiPer(trimestre), id -&gt; misuraEsiste(id, misureNote)).verifica(conteggi);</span>
 
-<span class="fc" id="L103">        Map&lt;String, String&gt; errori = new LinkedHashMap&lt;&gt;();</span>
-<span class="fc" id="L104">        Set&lt;String&gt; chiaviNelBatch = new HashSet&lt;&gt;();</span>
-<span class="fc" id="L105">        Map&lt;Long, Boolean&gt; misureCache = new HashMap&lt;&gt;();</span>
-
-<span class="fc bfc" id="L107" title="All 2 branches covered.">        for (int i = 0; i &lt; conteggi.size(); i++) {</span>
-<span class="fc" id="L108">            VoceMisura item = conteggi.get(i);</span>
-<span class="pc bpc" id="L109" title="1 of 2 branches missed.">            if (item == null) {</span>
-<span class="nc" id="L110">                errori.put(&quot;voci[&quot; + i + &quot;]&quot;, &quot;Voce non valida.&quot;);</span>
-<span class="nc" id="L111">                continue;</span>
-            }
-<span class="fc bfc" id="L113" title="All 4 branches covered.">            if (item.misuraId() &lt;= 0 || !misuraEsiste(item.misuraId(), misureCache)) {</span>
-<span class="fc" id="L114">                errori.put(&quot;misuraId&quot;, &quot;La misura selezionata non è valida.&quot;);</span>
-            }
-<span class="pc bpc" id="L116" title="1 of 2 branches missed.">            String codiceVoce = item.voce() == null ? &quot;&quot; : item.voce().trim();</span>
-<span class="fc bfc" id="L117" title="All 4 branches covered.">            if (codiceVoce.isEmpty() || !categorieAmmesse.contains(codiceVoce)) {</span>
-<span class="fc" id="L118">                errori.put(&quot;voci[&quot; + i + &quot;].voce&quot;, &quot;Voce del tracciato non valida o non attiva.&quot;);</span>
-            }
-<span class="fc bfc" id="L120" title="All 2 branches covered.">            if (item.valore() &lt; 0) {</span>
-<span class="fc" id="L121">                errori.put(&quot;voci[&quot; + i + &quot;].valore&quot;, &quot;Il conteggio non può essere negativo (usa 0 per dichiarare zero).&quot;);</span>
-            }
-<span class="fc" id="L123">            String chiaveDuplicato = item.misuraId() + &quot;::&quot; + codiceVoce;</span>
-<span class="fc bfc" id="L124" title="All 2 branches covered.">            if (!chiaviNelBatch.add(chiaveDuplicato)) {</span>
-<span class="fc" id="L125">                errori.put(&quot;voci[&quot; + i + &quot;].voce&quot;, &quot;Voce duplicata per la stessa misura nel medesimo invio.&quot;);</span>
-            }
-        }
-
-<span class="fc bfc" id="L129" title="All 2 branches covered.">        if (!errori.isEmpty()) {</span>
-<span class="fc" id="L130">            throw new DatiConteggiNonValidiException(&quot;Controlla i campi dei conteggi trimestrali.&quot;, errori);</span>
-        }
-
-<span class="fc" id="L133">        Instant adesso = Instant.now(clock);</span>
-<span class="fc" id="L134">        UUID optId = attore.accountId();</span>
-
+<span class="fc" id="L102">        var correzioni = new FinestraCorrezioni(</span>
+<span class="fc" id="L103">                configurazione.isCorrezioniAbilitate(), configurazione.getScadenzaCorrezioni());</span>
+<span class="fc" id="L104">        Instant adesso = Instant.now(clock);</span>
         // Invii equivalenti acquisiscono i lock delle voci nello stesso ordine.
-<span class="fc" id="L137">        var vociOrdinate = conteggi.stream()</span>
-<span class="fc" id="L138">                .sorted(Comparator.comparingLong(VoceMisura::misuraId).thenComparing(voce -&gt; voce.voce().trim()))</span>
-<span class="fc" id="L139">                .toList();</span>
-<span class="fc bfc" id="L140" title="All 2 branches covered.">        for (VoceMisura item : vociOrdinate) {</span>
-<span class="fc" id="L141">            String voce = item.voce().trim();</span>
-<span class="fc" id="L142">            int inseriti = conteggiRepo.inserisciSeAssente(</span>
-<span class="fc" id="L143">                    UUID.randomUUID(), optId, trimestre.anno(), trimestre.numero(),</span>
-<span class="fc" id="L144">                    item.misuraId(), voce, item.valore(), adesso);</span>
+<span class="fc" id="L106">        conteggi.stream()</span>
+<span class="fc" id="L107">                .sorted(Comparator.comparingLong(VoceMisura::misuraId).thenComparing(RegolaVociConteggi::codice))</span>
+<span class="fc" id="L108">                .forEach(voce -&gt; salva(attore.accountId(), trimestre, voce, correzioni, adesso));</span>
+<span class="fc" id="L109">    }</span>
 
-<span class="fc bfc" id="L146" title="All 2 branches covered.">            if (inseriti == 0) {</span>
-<span class="fc" id="L147">                ConteggioOptJpa esistente = conteggiRepo</span>
-<span class="fc" id="L148">                        .findByOptIdAndAnnoAndTrimestreAndMisuraIdAndVoce(</span>
-<span class="fc" id="L149">                                optId, trimestre.anno(), trimestre.numero(), item.misuraId(), voce)</span>
-<span class="pc" id="L150">                        .orElseThrow(() -&gt; new IllegalStateException(&quot;Conflitto concorrente durante la lettura del conteggio.&quot;));</span>
-
-<span class="fc bfc" id="L152" title="All 2 branches covered.">                if (esistente.getValore() == item.valore()) {</span>
-<span class="fc" id="L153">                    continue;</span>
-                }
-<span class="fc" id="L155">                verificaCorrezioneConsentita(configurazione, adesso);</span>
-                // La riga è letta con il lock nella transazione: la modifica si salva al commit.
-<span class="fc" id="L157">                esistente.aggiornaValore(item.valore(), adesso);</span>
-            }
-<span class="fc" id="L159">        }</span>
-<span class="fc" id="L160">    }</span>
+    /**
+     * Inserisce il conteggio o, se la riga esiste già con un altro valore, lo corregge quando il Banco lo ammette.
+     */
+    private void salva(UUID optId, Trimestre trimestre, VoceMisura item, FinestraCorrezioni correzioni,
+            Instant adesso) {
+<span class="fc" id="L116">        String voce = RegolaVociConteggi.codice(item);</span>
+<span class="fc" id="L117">        int inseriti = conteggiRepo.inserisciSeAssente(UUID.randomUUID(), optId, trimestre.anno(), trimestre.numero(),</span>
+<span class="fc" id="L118">                item.misuraId(), voce, item.valore(), adesso);</span>
+<span class="fc bfc" id="L119" title="All 2 branches covered.">        if (inseriti &gt; 0) {</span>
+<span class="fc" id="L120">            return;</span>
+        }
+<span class="fc" id="L122">        ConteggioOptJpa esistente = conteggiRepo</span>
+<span class="fc" id="L123">                .findByOptIdAndAnnoAndTrimestreAndMisuraIdAndVoce(</span>
+<span class="fc" id="L124">                        optId, trimestre.anno(), trimestre.numero(), item.misuraId(), voce)</span>
+<span class="pc" id="L125">                .orElseThrow(() -&gt; new IllegalStateException(&quot;Conflitto concorrente durante la lettura del conteggio.&quot;));</span>
+<span class="fc bfc" id="L126" title="All 2 branches covered.">        if (esistente.getValore() != item.valore()) {</span>
+<span class="fc" id="L127">            correzioni.verifica(adesso);</span>
+            // La riga è letta con il lock nella transazione: la modifica si salva al commit.
+<span class="fc" id="L129">            esistente.aggiornaValore(item.valore(), adesso);</span>
+        }
+<span class="fc" id="L131">    }</span>
 
     /** {@inheritDoc} */
     @Override
     @Transactional(readOnly = true)
     public List&lt;ConteggioOpt&gt; consultaConteggiOpt(IdentitaAutenticata attore, UUID optId, Trimestre da, Trimestre a) {
-<span class="fc" id="L166">        return ConteggiTrimestrali.convertiInConteggi(consultaConteggiEsatti(attore, optId, da, a));</span>
+<span class="fc" id="L137">        return ConteggiTrimestrali.convertiInConteggi(consultaConteggiEsatti(attore, optId, da, a));</span>
     }
 
     /** {@inheritDoc} */
@@ -171,40 +142,40 @@ public class MonitoraggioOptService implements ConteggiOptApi, ConsultazioneCont
     @Transactional(readOnly = true)
     public List&lt;ConteggioEsatto&gt; consultaConteggiEsatti(
             IdentitaAutenticata attore, UUID optId, Trimestre da, Trimestre a) {
-<span class="fc" id="L174">        RegoleAccessoConteggi.verificaConsultazione(attore, optId);</span>
+<span class="fc" id="L145">        RegoleAccessoConteggi.verificaConsultazione(attore, optId);</span>
 
-<span class="fc" id="L176">        PeriodoRendicontazione.verificaIntervallo(da, a);</span>
-<span class="fc" id="L177">        ConteggiTrimestrali.verificaOpt(utenze, optId);</span>
+<span class="fc" id="L147">        PeriodoRendicontazione.verificaIntervallo(da, a);</span>
+<span class="fc" id="L148">        ConteggiTrimestrali.verificaOpt(utenze, optId);</span>
 
         // La #43 conserva una sola riga per OPT, trimestre, misura e voce. Una correzione la aggiorna.
-<span class="fc" id="L180">        var righe = conteggiRepo.cercaNelPeriodo(optId, da.anno(), da.numero(), a.anno(), a.numero()).stream()</span>
-<span class="fc" id="L181">                .map(riga -&gt; new ConteggioOpt(riga.getOptId(),</span>
-<span class="fc" id="L182">                        new VoceMisura(riga.getMisuraId(), riga.getVoce(), riga.getValore())))</span>
-<span class="fc" id="L183">                .toList();</span>
-<span class="fc" id="L184">        return ConteggiTrimestrali.cumula(righe);</span>
+<span class="fc" id="L151">        var righe = conteggiRepo.cercaNelPeriodo(optId, da.anno(), da.numero(), a.anno(), a.numero()).stream()</span>
+<span class="fc" id="L152">                .map(riga -&gt; new ConteggioOpt(riga.getOptId(),</span>
+<span class="fc" id="L153">                        new VoceMisura(riga.getMisuraId(), riga.getVoce(), riga.getValore())))</span>
+<span class="fc" id="L154">                .toList();</span>
+<span class="fc" id="L155">        return ConteggiTrimestrali.cumula(righe);</span>
     }
 
     /** {@inheritDoc} Righe e totali vengono dalla stessa query, nella stessa transazione. */
     @Override
     @Transactional(readOnly = true)
     public RiepilogoEsatto consultaRiepilogoEsatto(IdentitaAutenticata attore, Trimestre da, Trimestre a) {
-<span class="fc" id="L191">        return ConsultazioneConteggiOpt.super.consultaRiepilogoEsatto(attore, da, a);</span>
+<span class="fc" id="L162">        return ConsultazioneConteggiOpt.super.consultaRiepilogoEsatto(attore, da, a);</span>
     }
 
     private static void validaTrimestre(Trimestre trimestre) {
-<span class="pc bpc" id="L195" title="1 of 2 branches missed.">        if (trimestre == null) {</span>
-<span class="nc" id="L196">            throw new DatiConteggiNonValidiException(</span>
+<span class="pc bpc" id="L166" title="1 of 2 branches missed.">        if (trimestre == null) {</span>
+<span class="nc" id="L167">            throw new DatiConteggiNonValidiException(</span>
                     &quot;Trimestre obbligatorio.&quot;,
-<span class="nc" id="L198">                    Map.of(&quot;trimestre&quot;, &quot;Seleziona anno e trimestre.&quot;));</span>
+<span class="nc" id="L169">                    Map.of(&quot;trimestre&quot;, &quot;Seleziona anno e trimestre.&quot;));</span>
         }
-<span class="fc" id="L200">        PeriodoRendicontazione.verifica(trimestre, &quot;anno&quot;, &quot;trimestre&quot;);</span>
-<span class="fc" id="L201">    }</span>
+<span class="fc" id="L171">        PeriodoRendicontazione.verifica(trimestre, &quot;anno&quot;, &quot;trimestre&quot;);</span>
+<span class="fc" id="L172">    }</span>
 
     private static List&lt;CategoriaVoce&gt; vociOrdinate(VersioneCategorie versione) {
-<span class="fc" id="L204">        return versione.voci().stream()</span>
-<span class="fc" id="L205">                .sorted(Comparator.comparingInt(VoceCategoriaVersione::ordine).thenComparing(VoceCategoriaVersione::codice))</span>
-<span class="fc" id="L206">                .map(v -&gt; new CategoriaVoce(v.codice(), v.descrizione()))</span>
-<span class="fc" id="L207">                .toList();</span>
+<span class="fc" id="L175">        return versione.voci().stream()</span>
+<span class="fc" id="L176">                .sorted(Comparator.comparingInt(VoceCategoriaVersione::ordine).thenComparing(VoceCategoriaVersione::codice))</span>
+<span class="fc" id="L177">                .map(v -&gt; new CategoriaVoce(v.codice(), v.descrizione()))</span>
+<span class="fc" id="L178">                .toList();</span>
     }
 
     /**
@@ -213,29 +184,18 @@ public class MonitoraggioOptService implements ConteggiOptApi, ConsultazioneCont
      * pubblicazione un trimestre non configurato rifiuta l'invio.
      */
     private Set&lt;String&gt; codiciAmmessiPer(Trimestre trimestre) {
-<span class="fc" id="L216">        return categorieOpt.configurazioneOptPer(trimestre).versioneInVigore(this::versioneProvvisoria)</span>
-<span class="fc" id="L217">                .orElseThrow(() -&gt; new ConfigurazioneTrimestreAssenteException(</span>
+<span class="fc" id="L187">        return categorieOpt.configurazioneOptPer(trimestre).versioneInVigore(this::versioneProvvisoria)</span>
+<span class="fc" id="L188">                .orElseThrow(() -&gt; new ConfigurazioneTrimestreAssenteException(</span>
                         &quot;Il Banco non ha ancora pubblicato le categorie TM-OPT-01 per il trimestre selezionato.&quot;))
-<span class="fc" id="L219">                .codiciAmmessi();</span>
+<span class="fc" id="L190">                .codiciAmmessi();</span>
     }
 
     private VersioneCategorie versioneProvvisoria() {
-<span class="fc" id="L223">        return provvisorie.versioneProvvisoria(TracciatoMonitoraggio.TM_OPT_01);</span>
+<span class="fc" id="L194">        return provvisorie.versioneProvvisoria(TracciatoMonitoraggio.TM_OPT_01);</span>
     }
 
     private boolean misuraEsiste(long misuraId, Map&lt;Long, Boolean&gt; cache) {
-<span class="fc" id="L227">        return cache.computeIfAbsent(misuraId, id -&gt; catalogo.cercaMisura(id).isPresent());</span>
+<span class="fc" id="L198">        return cache.computeIfAbsent(misuraId, id -&gt; catalogo.cercaMisura(id).isPresent());</span>
     }
-
-    private static void verificaCorrezioneConsentita(ConfigurazioneMonitoraggioJpa config, Instant adesso) {
-<span class="fc bfc" id="L231" title="All 2 branches covered.">        if (!config.isCorrezioniAbilitate()) {</span>
-<span class="fc" id="L232">            throw new ConflittoMonitoraggioException(</span>
-                    &quot;I conteggi per questa voce risultano già registrati e le correzioni sono disattivate dal Banco.&quot;);
-        }
-<span class="fc bfc" id="L235" title="All 4 branches covered.">        if (config.getScadenzaCorrezioni() != null &amp;&amp; adesso.isAfter(config.getScadenzaCorrezioni())) {</span>
-<span class="fc" id="L236">            throw new ConflittoMonitoraggioException(</span>
-                    &quot;Il termine fissato dal Banco per le correzioni dei conteggi è scaduto.&quot;);
-        }
-<span class="fc" id="L239">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

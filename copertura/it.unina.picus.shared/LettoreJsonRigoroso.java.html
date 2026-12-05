@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>LettoreJsonRigoroso.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.shared</a> &gt; <span class="el_source">LettoreJsonRigoroso.java</span></div><h1>LettoreJsonRigoroso.java</h1><pre class="source lang-java linenums">package it.unina.picus.shared;
+
+import java.io.BufferedInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.stereotype.Component;
+import org.springframework.web.server.ResponseStatusException;
+
+import com.fasterxml.jackson.annotation.Nulls;
+
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.exc.InputCoercionException;
+import tools.jackson.core.exc.StreamReadException;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.MapperFeature;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.cfg.CoercionAction;
+import tools.jackson.databind.cfg.CoercionInputShape;
+import tools.jackson.databind.cfg.EnumFeature;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.module.SimpleModule;
+import tools.jackson.databind.type.LogicalType;
+
+/**
+ * Unico modo con cui le API leggono un corpo JSON in un record annotato con {@link JsonRigoroso}. Oltre alle regole
+ * globali (chiavi duplicate, contenuto dopo il JSON) rifiuta campi sconosciuti, numeri con decimali al posto di
+ * interi, testi al posto di numeri, booleani o enumerazioni, numeri o booleani al posto di testi, nomi di costanti
+ * non esatti (anche solo per spazi ai bordi) ed elementi {@code null} nelle liste. Un errore
+ * diventa una {@link DatiJsonNonValidiException} sul campo indicato dal record, senza il messaggio del parser; un
+ * corpo illeggibile, per esempio con una chiave ripetuta, non indica alcun campo.
+ *
+ * &lt;p&gt;I controller ricevono il record con {@code @RequestBody} o {@code @RequestPart}; chi deve controllare
+ * l'accesso prima di leggere il corpo usa {@link #leggiFacoltativo}.&lt;/p&gt;
+ */
+@Component
+public final class LettoreJsonRigoroso {
+
+<span class="fc" id="L42">    private static final MediaType JSON_DERIVATO = new MediaType(&quot;application&quot;, &quot;*+json&quot;);</span>
+
+    private final ObjectMapper rigoroso;
+
+    /**
+     * Parte dal mapper dell'applicazione, con le sue regole globali, e aggiunge i controlli sui tipi.
+     *
+     * @param json mapper JSON dell'applicazione
+     */
+<span class="fc" id="L51">    public LettoreJsonRigoroso(JsonMapper json) {</span>
+<span class="fc" id="L52">        this.rigoroso = json.rebuild()</span>
+<span class="fc" id="L53">                .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)</span>
+<span class="fc" id="L54">                .disable(DeserializationFeature.ACCEPT_FLOAT_AS_INT)</span>
+<span class="fc" id="L55">                .disable(MapperFeature.ALLOW_COERCION_OF_SCALARS)</span>
+<span class="fc" id="L56">                .enable(EnumFeature.FAIL_ON_NUMBERS_FOR_ENUMS)</span>
+<span class="fc" id="L57">                .addModule(new SimpleModule(&quot;picus-enum-nome-esatto&quot;).setDeserializerModifier(new EnumConNomeEsatto()))</span>
+<span class="fc" id="L58">                .changeDefaultNullHandling(regola -&gt; regola.withContentNulls(Nulls.FAIL))</span>
+<span class="fc" id="L59">                .withCoercionConfig(LogicalType.Textual, config -&gt; config</span>
+<span class="fc" id="L60">                        .setCoercion(CoercionInputShape.Integer, CoercionAction.Fail)</span>
+<span class="fc" id="L61">                        .setCoercion(CoercionInputShape.Float, CoercionAction.Fail)</span>
+<span class="fc" id="L62">                        .setCoercion(CoercionInputShape.Boolean, CoercionAction.Fail))</span>
+<span class="fc" id="L63">                .build();</span>
+<span class="fc" id="L64">    }</span>
+
+    /**
+     * Legge un corpo JSON obbligatorio.
+     *
+     * @param corpo contenuto ricevuto
+     * @param tipo record annotato con {@link JsonRigoroso}
+     * @param &lt;T&gt; tipo del record
+     * @return record letto, mai {@code null}
+     * @throws DatiJsonNonValidiException se il corpo non rispetta la forma del record
+     */
+    public &lt;T&gt; T leggi(InputStream corpo, Class&lt;T&gt; tipo) {
+<span class="fc" id="L76">        verificaRegole(tipo);</span>
+        T letto;
+        try {
+<span class="fc" id="L79">            letto = rigoroso.readValue(corpo, tipo);</span>
+<span class="fc" id="L80">        } catch (JacksonException ex) {</span>
+<span class="fc bfc" id="L81" title="All 2 branches covered.">            if (illeggibile(ex)) {</span>
+<span class="fc" id="L82">                throw DatiJsonNonValidiException.illeggibile();</span>
+            }
+<span class="fc" id="L84">            CampoJson campo = CampoJson.del(tipo, ex.getPath());</span>
+<span class="fc" id="L85">            throw new DatiJsonNonValidiException(campo.chiave(), campo.messaggio());</span>
+<span class="fc" id="L86">        }</span>
+<span class="fc bfc" id="L87" title="All 2 branches covered.">        if (letto == null) {</span>
+<span class="fc" id="L88">            throw DatiJsonNonValidiException.illeggibile();</span>
+        }
+<span class="fc" id="L90">        return letto;</span>
+    }
+
+    /**
+     * Legge il corpo facoltativo di un comando dopo i controlli di accesso, che così precedono gli errori di formato.
+     *
+     * @param richiesta richiesta HTTP in corso
+     * @param tipo record annotato con {@link JsonRigoroso}
+     * @param &lt;T&gt; tipo del record
+     * @return record letto, oppure {@code null} se la richiesta non ha corpo
+     * @throws ResponseStatusException 415 se il corpo non è dichiarato JSON
+     * @throws DatiJsonNonValidiException se il corpo non rispetta la forma del record
+     */
+    public &lt;T&gt; T leggiFacoltativo(HttpServletRequest richiesta, Class&lt;T&gt; tipo) {
+        try {
+<span class="fc" id="L105">            var corpo = new BufferedInputStream(richiesta.getInputStream());</span>
+<span class="fc" id="L106">            corpo.mark(1);</span>
+<span class="fc bfc" id="L107" title="All 2 branches covered.">            if (corpo.read() == -1) {</span>
+<span class="fc" id="L108">                return null;</span>
+            }
+<span class="fc" id="L110">            corpo.reset();</span>
+<span class="fc bfc" id="L111" title="All 2 branches covered.">            if (!dichiaratoJson(richiesta.getContentType())) {</span>
+<span class="fc" id="L112">                throw new ResponseStatusException(HttpStatus.UNSUPPORTED_MEDIA_TYPE);</span>
+            }
+<span class="fc" id="L114">            return leggi(corpo, tipo);</span>
+<span class="nc" id="L115">        } catch (IOException ex) {</span>
+<span class="nc" id="L116">            throw DatiJsonNonValidiException.illeggibile();</span>
+        }
+    }
+
+    /**
+     * Indica se il convertitore HTTP deve usare questo lettore per il tipo richiesto dal controller.
+     *
+     * @param tipo tipo del parametro
+     * @return vero per i record annotati con {@link JsonRigoroso}
+     */
+    static boolean gestisce(Class&lt;?&gt; tipo) {
+<span class="fc" id="L127">        return tipo.isAnnotationPresent(JsonRigoroso.class);</span>
+    }
+
+    /**
+     * Errore che non riguarda un campo: JSON malformato o troncato, chiave ripetuta, contenuto dopo il JSON, corpo
+     * vuoto o che non è un oggetto. Un numero fuori dall'intervallo del campo resta invece un errore sul campo.
+     */
+    private static boolean illeggibile(JacksonException ex) {
+<span class="fc bfc" id="L135" title="All 6 branches covered.">        return ex.getPath().isEmpty()</span>
+                || ex instanceof StreamReadException &amp;&amp; !(ex instanceof InputCoercionException);
+    }
+
+    private static boolean dichiaratoJson(String contentType) {
+<span class="pc bpc" id="L140" title="1 of 2 branches missed.">        if (contentType == null) {</span>
+<span class="nc" id="L141">            return false;</span>
+        }
+        try {
+<span class="fc" id="L144">            MediaType tipo = MediaType.parseMediaType(contentType);</span>
+<span class="fc bfc" id="L145" title="All 4 branches covered.">            return MediaType.APPLICATION_JSON.includes(tipo) || JSON_DERIVATO.includes(tipo);</span>
+<span class="nc" id="L146">        } catch (IllegalArgumentException ex) {</span>
+<span class="nc" id="L147">            return false;</span>
+        }
+    }
+
+    private static void verificaRegole(Class&lt;?&gt; tipo) {
+<span class="fc bfc" id="L152" title="All 2 branches covered.">        if (!gestisce(tipo)) {</span>
+<span class="fc" id="L153">            throw new IllegalArgumentException(&quot;Il tipo &quot; + tipo.getName() + &quot; non è annotato con @JsonRigoroso&quot;);</span>
+        }
+<span class="fc" id="L155">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

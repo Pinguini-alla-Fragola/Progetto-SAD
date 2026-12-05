@@ -14,21 +14,19 @@ final class EmailDigitata {
 
     static final String MESSAGGIO_NON_VALIDA = &quot;Inserisci un indirizzo email valido.&quot;;
 
-
     private EmailDigitata() {
     }
 
     /**
-     * @param valore valore JSON del campo, che può essere di qualsiasi tipo: un numero o un booleano non
-     *        diventano testo
-     * @return l'indirizzo pulito e in minuscolo, oppure vuoto se non è un testo nella forma di un indirizzo
+     * @param valore testo del campo, già controllato nel tipo dal lettore rigoroso; può mancare
+     * @return l'indirizzo pulito e in minuscolo, oppure vuoto se manca o non ha la forma di un indirizzo
      */
-    static Optional&lt;String&gt; leggi(Object valore) {
-<span class="fc bfc" id="L27" title="All 2 branches covered.">        if (!(valore instanceof String testo)) {</span>
-<span class="fc" id="L28">            return Optional.empty();</span>
+    static Optional&lt;String&gt; leggi(String valore) {
+<span class="fc bfc" id="L25" title="All 2 branches covered.">        if (valore == null) {</span>
+<span class="fc" id="L26">            return Optional.empty();</span>
         }
-<span class="fc" id="L30">        String email = testo.strip().toLowerCase(Locale.ROOT);</span>
-<span class="fc bfc" id="L31" title="All 2 branches covered.">        return FormatoEmail.haFormatoBase(email) ? Optional.of(email) : Optional.empty();</span>
+<span class="fc" id="L28">        String email = valore.strip().toLowerCase(Locale.ROOT);</span>
+<span class="fc bfc" id="L29" title="All 2 branches covered.">        return FormatoEmail.haFormatoBase(email) ? Optional.of(email) : Optional.empty();</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

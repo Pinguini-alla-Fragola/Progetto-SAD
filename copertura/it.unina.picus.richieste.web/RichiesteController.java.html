@@ -30,9 +30,9 @@ public class RichiesteController {
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity&lt;RichiestaSintesi&gt; invia(
-            IdentitaAutenticata attore, @RequestBody CorpoJson corpo,
+            IdentitaAutenticata attore, @RequestBody InvioRichiestaJson corpo,
             @RequestHeader(value = &quot;Idempotency-Key&quot;, required = false) String riferimento) {
-<span class="fc" id="L35">        var risultato = richieste.invia(attore, InvioRichiestaJson.leggi(corpo.campi()), InvioRichiestaJson.riferimento(riferimento));</span>
+<span class="fc" id="L35">        var risultato = richieste.invia(attore, corpo.dati(), InvioRichiestaJson.riferimento(riferimento));</span>
 <span class="fc" id="L36">        return ResponseEntity.created(URI.create(&quot;/api/richieste/&quot; + risultato.id())).body(risultato);</span>
     }
 

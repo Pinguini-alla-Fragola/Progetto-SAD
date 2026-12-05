@@ -61,7 +61,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.applicazione.ServizioAnnullamentoRichieste,it.unina.picus.richieste.web.ConfigurazioneJsonRichieste)" tabindex="0">AnnullamentoRichiesteController(ServizioAnnullamentoRichieste, ConfigurazioneJsonRichieste)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.applicazione.ServizioAnnullamentoRichieste,it.unina.picus.shared.LettoreJsonRigoroso)" tabindex="0">AnnullamentoRichiesteController(ServizioAnnullamentoRichieste, LettoreJsonRigoroso)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -98,8 +98,8 @@ loadScripts(document, 'script');</script>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.applicazione.ServizioAnnullamentoRichieste,it.unina.picus.richieste.web.ConfigurazioneJsonRichieste)" class="member-name-link">AnnullamentoRichiesteController</a><wbr>(<a href="../interno/applicazione/ServizioAnnullamentoRichieste.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioAnnullamentoRichieste</a>&nbsp;annullamento,
- <a href="ConfigurazioneJsonRichieste.html" title="class in it.unina.picus.richieste.web">ConfigurazioneJsonRichieste</a>&nbsp;json)</code></div>
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.applicazione.ServizioAnnullamentoRichieste,it.unina.picus.shared.LettoreJsonRigoroso)" class="member-name-link">AnnullamentoRichiesteController</a><wbr>(<a href="../interno/applicazione/ServizioAnnullamentoRichieste.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioAnnullamentoRichieste</a>&nbsp;annullamento,
+ <a href="../../shared/LettoreJsonRigoroso.html" title="class in it.unina.picus.shared">LettoreJsonRigoroso</a>&nbsp;json)</code></div>
 <div class="col-last even-row-color">
 <div class="block">Collega l'adattatore al caso d'uso transazionale.</div>
 </div>
@@ -142,16 +142,16 @@ loadScripts(document, 'script');</script>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.richieste.interno.applicazione.ServizioAnnullamentoRichieste,it.unina.picus.richieste.web.ConfigurazioneJsonRichieste)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.richieste.interno.applicazione.ServizioAnnullamentoRichieste,it.unina.picus.shared.LettoreJsonRigoroso)">
 <h3>AnnullamentoRichiesteController</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="element-name">AnnullamentoRichiesteController</span><wbr><span class="parameters">(<a href="../interno/applicazione/ServizioAnnullamentoRichieste.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioAnnullamentoRichieste</a>&nbsp;annullamento,
- <a href="ConfigurazioneJsonRichieste.html" title="class in it.unina.picus.richieste.web">ConfigurazioneJsonRichieste</a>&nbsp;json)</span></div>
+ <a href="../../shared/LettoreJsonRigoroso.html" title="class in it.unina.picus.shared">LettoreJsonRigoroso</a>&nbsp;json)</span></div>
 <div class="block">Collega l'adattatore al caso d'uso transazionale.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>annullamento</code> - servizio che applica le regole della richiesta</dd>
-<dd><code>json</code> - lettore del corpo JSON applicativo</dd>
+<dd><code>json</code> - lettore del corpo JSON, usato dopo il controllo di accesso</dd>
 </dl>
 </div>
 </section>

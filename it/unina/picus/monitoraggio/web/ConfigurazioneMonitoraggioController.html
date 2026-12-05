@@ -68,7 +68,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#leggiCorrezioni(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">leggiCorrezioni(IdentitaAutenticata)</a></li>
-<li><a href="#aggiornaCorrezioni(java.util.Map,it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">aggiornaCorrezioni(Map, IdentitaAutenticata)</a></li>
+<li><a href="#aggiornaCorrezioni(it.unina.picus.monitoraggio.web.ConfigurazioneMonitoraggioController.RegoleCorrezioniJson,it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">aggiornaCorrezioni(ConfigurazioneMonitoraggioController.RegoleCorrezioniJson, IdentitaAutenticata)</a></li>
 <li><a href="#leggiPianoCategorie(java.lang.String,it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">leggiPianoCategorie(String, IdentitaAutenticata)</a></li>
 <li><a href="#elencaVersioni(java.lang.String,it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">elencaVersioni(String, IdentitaAutenticata)</a></li>
 <li><a href="#trovaVersione(java.lang.String,java.util.UUID,it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">trovaVersione(String, UUID, IdentitaAutenticata)</a></li>
@@ -114,7 +114,7 @@ loadScripts(document, 'script');</script>
 <div class="col-first even-row-color"><code>(package private) static final record&nbsp;</code></div>
 <div class="col-second even-row-color"><code><a href="ConfigurazioneMonitoraggioController.AggiornaBozzaJson.html" class="type-name-link" title="class in it.unina.picus.monitoraggio.web">ConfigurazioneMonitoraggioController.AggiornaBozzaJson</a></code></div>
 <div class="col-last even-row-color">
-<div class="block">La revisione resta il valore JSON ricevuto: un <code>Long</code> accetterebbe 1.5 troncandolo a 1.</div>
+<div class="block">Modifica di una bozza, con la revisione da cui parte.</div>
 </div>
 <div class="col-first odd-row-color"><code>(package private) static final record&nbsp;</code></div>
 <div class="col-second odd-row-color"><code><a href="ConfigurazioneMonitoraggioController.AssegnazioneJson.html" class="type-name-link" title="class in it.unina.picus.monitoraggio.web">ConfigurazioneMonitoraggioController.AssegnazioneJson</a></code></div>
@@ -123,7 +123,9 @@ loadScripts(document, 'script');</script>
 </div>
 <div class="col-first even-row-color"><code>(package private) static final record&nbsp;</code></div>
 <div class="col-second even-row-color"><code><a href="ConfigurazioneMonitoraggioController.BozzaJson.html" class="type-name-link" title="class in it.unina.picus.monitoraggio.web">ConfigurazioneMonitoraggioController.BozzaJson</a></code></div>
-<div class="col-last even-row-color">&nbsp;</div>
+<div class="col-last even-row-color">
+<div class="block">Nuova bozza.</div>
+</div>
 <div class="col-first odd-row-color"><code>(package private) static final record&nbsp;</code></div>
 <div class="col-second odd-row-color"><code><a href="ConfigurazioneMonitoraggioController.CorrezioniJson.html" class="type-name-link" title="class in it.unina.picus.monitoraggio.web">ConfigurazioneMonitoraggioController.CorrezioniJson</a></code></div>
 <div class="col-last odd-row-color">
@@ -137,16 +139,23 @@ loadScripts(document, 'script');</script>
 <div class="col-first odd-row-color"><code>(package private) static final record&nbsp;</code></div>
 <div class="col-second odd-row-color"><code><a href="ConfigurazioneMonitoraggioController.PubblicaVersioneJson.html" class="type-name-link" title="class in it.unina.picus.monitoraggio.web">ConfigurazioneMonitoraggioController.PubblicaVersioneJson</a></code></div>
 <div class="col-last odd-row-color">
-<div class="block">La revisione resta il valore JSON ricevuto: un <code>Long</code> accetterebbe 1.5 troncandolo a 1.</div>
+<div class="block">Pubblicazione di una versione per un trimestre, con la revisione da cui parte.</div>
 </div>
 <div class="col-first even-row-color"><code>(package private) static final record&nbsp;</code></div>
-<div class="col-second even-row-color"><code><a href="ConfigurazioneMonitoraggioController.VersioneJson.html" class="type-name-link" title="class in it.unina.picus.monitoraggio.web">ConfigurazioneMonitoraggioController.VersioneJson</a></code></div>
+<div class="col-second even-row-color"><code><a href="ConfigurazioneMonitoraggioController.RegoleCorrezioniJson.html" class="type-name-link" title="class in it.unina.picus.monitoraggio.web">ConfigurazioneMonitoraggioController.RegoleCorrezioniJson</a></code></div>
 <div class="col-last even-row-color">
-<div class="block">Versione delle categorie; il tracciato resta il nome dell'enum, come nel contratto in uso.</div>
+<div class="block">Regole delle correzioni dei conteggi OPT.</div>
 </div>
 <div class="col-first odd-row-color"><code>(package private) static final record&nbsp;</code></div>
-<div class="col-second odd-row-color"><code><a href="ConfigurazioneMonitoraggioController.VoceBozzaJson.html" class="type-name-link" title="class in it.unina.picus.monitoraggio.web">ConfigurazioneMonitoraggioController.VoceBozzaJson</a></code></div>
-<div class="col-last odd-row-color">&nbsp;</div>
+<div class="col-second odd-row-color"><code><a href="ConfigurazioneMonitoraggioController.VersioneJson.html" class="type-name-link" title="class in it.unina.picus.monitoraggio.web">ConfigurazioneMonitoraggioController.VersioneJson</a></code></div>
+<div class="col-last odd-row-color">
+<div class="block">Versione delle categorie; il tracciato resta il nome dell'enum, come nel contratto in uso.</div>
+</div>
+<div class="col-first even-row-color"><code>(package private) static final record&nbsp;</code></div>
+<div class="col-second even-row-color"><code><a href="ConfigurazioneMonitoraggioController.VoceBozzaJson.html" class="type-name-link" title="class in it.unina.picus.monitoraggio.web">ConfigurazioneMonitoraggioController.VoceBozzaJson</a></code></div>
+<div class="col-last even-row-color">
+<div class="block">Categoria di una bozza.</div>
+</div>
 </div>
 </section>
 </li>
@@ -181,7 +190,7 @@ loadScripts(document, 'script');</script>
  <a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="ConfigurazioneMonitoraggioController.CorrezioniJson.html" title="class in it.unina.picus.monitoraggio.web">ConfigurazioneMonitoraggioController.CorrezioniJson</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#aggiornaCorrezioni(java.util.Map,it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">aggiornaCorrezioni</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;&nbsp;corpo,
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#aggiornaCorrezioni(it.unina.picus.monitoraggio.web.ConfigurazioneMonitoraggioController.RegoleCorrezioniJson,it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">aggiornaCorrezioni</a><wbr>(<a href="ConfigurazioneMonitoraggioController.RegoleCorrezioniJson.html" title="class in it.unina.picus.monitoraggio.web">ConfigurazioneMonitoraggioController.RegoleCorrezioniJson</a>&nbsp;corpo,
  <a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="ConfigurazioneMonitoraggioController.VersioneJson.html" title="class in it.unina.picus.monitoraggio.web">ConfigurazioneMonitoraggioController.VersioneJson</a>&gt;</code></div>
@@ -254,13 +263,13 @@ loadScripts(document, 'script');</script>
 </section>
 </li>
 <li>
-<section class="detail" id="aggiornaCorrezioni(java.util.Map,it.unina.picus.utenze.api.IdentitaAutenticata)">
+<section class="detail" id="aggiornaCorrezioni(it.unina.picus.monitoraggio.web.ConfigurazioneMonitoraggioController.RegoleCorrezioniJson,it.unina.picus.utenze.api.IdentitaAutenticata)">
 <h3>aggiornaCorrezioni</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@PutMapping(value="/configurazione-opt",
             consumes="application/json")
 </span><span class="return-type"><a href="ConfigurazioneMonitoraggioController.CorrezioniJson.html" title="class in it.unina.picus.monitoraggio.web">ConfigurazioneMonitoraggioController.CorrezioniJson</a></span>&nbsp;<span class="element-name">aggiornaCorrezioni</span><wbr><span class="parameters">(@RequestBody
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;&nbsp;corpo,
+ <a href="ConfigurazioneMonitoraggioController.RegoleCorrezioniJson.html" title="class in it.unina.picus.monitoraggio.web">ConfigurazioneMonitoraggioController.RegoleCorrezioniJson</a>&nbsp;corpo,
  <a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</span></div>
 </div>
 </section>

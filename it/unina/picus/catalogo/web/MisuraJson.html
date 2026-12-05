@@ -58,12 +58,16 @@ loadScripts(document, 'script');</script>
 <ol class="toc-list" tabindex="-1">
 <li><a href="#" tabindex="0">Description</a></li>
 <li><a href="#nested-class-summary" tabindex="0">Nested Class Summary</a></li>
+<li><a href="#field-summary" tabindex="0">Field Summary</a></li>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
-<li><a href="#method-detail" tabindex="0">Method Details</a>
+<li><a href="#field-detail" tabindex="0">Field Details</a>
 <ol class="toc-list">
-<li><a href="#leggiCreazione(java.util.Map)" tabindex="0">leggiCreazione(Map)</a></li>
-<li><a href="#leggiAggiornamento(java.util.Map)" tabindex="0">leggiAggiornamento(Map)</a></li>
-<li><a href="#verificaCorpoVuoto(it.unina.picus.catalogo.web.CorpoJsonCatalogo)" tabindex="0">verificaCorpoVuoto(CorpoJsonCatalogo)</a></li>
+<li><a href="#CAMPI_AMMESSI" tabindex="0">CAMPI_AMMESSI</a></li>
+<li><a href="#CODICE" tabindex="0">CODICE</a></li>
+<li><a href="#NOME" tabindex="0">NOME</a></li>
+<li><a href="#DESCRIZIONE" tabindex="0">DESCRIZIONE</a></li>
+<li><a href="#EROGABILE_A_DISTANZA" tabindex="0">EROGABILE_A_DISTANZA</a></li>
+<li><a href="#ATTIVA" tabindex="0">ATTIVA</a></li>
 </ol>
 </li>
 </ol>
@@ -81,11 +85,8 @@ loadScripts(document, 'script');</script>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="modifiers">final class </span><span class="element-name type-name-label">MisuraJson</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
-<div class="block">Adattatore di ingresso HTTP che converte il corpo JSON nei DTO di comando del catalogo,
-applicando allow-list esplicite sui campi e controlli di tipo prima del dominio.
-
-<p>Applica il principio GRASP <em>Pure Fabrication</em> e il pattern GoF <em>Adapter</em>,
-prevenendo assegnazioni di massa (<em>mass assignment</em>) e leak dei valori inviati.</p></div>
+<div class="block">Corpi JSON dei comandi sulle misure. I tipi dei campi li controlla il lettore rigoroso condiviso; qui restano
+solo le regole sui campi obbligatori. Campi estranei sono rifiutati: niente assegnazioni di massa.</div>
 </div>
 </section>
 <section class="summary">
@@ -100,10 +101,45 @@ prevenendo assegnazioni di massa (<em>mass assignment</em>) e leak dei valori in
 <div class="table-header col-second">Class</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color"><code>(package private) static final record&nbsp;</code></div>
-<div class="col-second even-row-color"><code><a href="MisuraJson.RichiestaAggiornamento.html" class="type-name-link" title="class in it.unina.picus.catalogo.web">MisuraJson.RichiestaAggiornamento</a></code></div>
+<div class="col-second even-row-color"><code><a href="MisuraJson.Aggiornamento.html" class="type-name-link" title="class in it.unina.picus.catalogo.web">MisuraJson.Aggiornamento</a></code></div>
 <div class="col-last even-row-color">
-<div class="block">Dati e stato estratti da una richiesta di aggiornamento di misura.</div>
+<div class="block">Sostituzione dei dati e dello stato di una misura: i due booleani vanno sempre indicati.</div>
 </div>
+<div class="col-first odd-row-color"><code>(package private) static final record&nbsp;</code></div>
+<div class="col-second odd-row-color"><code><a href="MisuraJson.Creazione.html" class="type-name-link" title="class in it.unina.picus.catalogo.web">MisuraJson.Creazione</a></code></div>
+<div class="col-last odd-row-color">
+<div class="block">Nuova misura; <code>erogabileADistanza</code> assente vale <code>false</code>, mentre un <code>null</code> esplicito è rifiutato.</div>
+</div>
+</div>
+</section>
+</li>
+<!-- =========== FIELD SUMMARY =========== -->
+<li>
+<section class="field-summary" id="field-summary">
+<h2>Field Summary</h2>
+<div class="caption"><span>Fields</span></div>
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Field</div>
+<div class="table-header col-last">Description</div>
+<div class="col-first even-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color"><code><a href="#ATTIVA" class="member-name-link">ATTIVA</a></code></div>
+<div class="col-last even-row-color">&nbsp;</div>
+<div class="col-first odd-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color"><code><a href="#CAMPI_AMMESSI" class="member-name-link">CAMPI_AMMESSI</a></code></div>
+<div class="col-last odd-row-color">&nbsp;</div>
+<div class="col-first even-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color"><code><a href="#CODICE" class="member-name-link">CODICE</a></code></div>
+<div class="col-last even-row-color">&nbsp;</div>
+<div class="col-first odd-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color"><code><a href="#DESCRIZIONE" class="member-name-link">DESCRIZIONE</a></code></div>
+<div class="col-last odd-row-color">&nbsp;</div>
+<div class="col-first even-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color"><code><a href="#EROGABILE_A_DISTANZA" class="member-name-link">EROGABILE_A_DISTANZA</a></code></div>
+<div class="col-last even-row-color">&nbsp;</div>
+<div class="col-first odd-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color"><code><a href="#NOME" class="member-name-link">NOME</a></code></div>
+<div class="col-last odd-row-color">&nbsp;</div>
 </div>
 </section>
 </li>
@@ -111,31 +147,6 @@ prevenendo assegnazioni di massa (<em>mass assignment</em>) e leak dei valori in
 <li>
 <section class="method-summary" id="method-summary">
 <h2>Method Summary</h2>
-<div id="method-summary-table">
-<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="method-summary-table-tab0" role="tab" aria-selected="true" aria-controls="method-summary-table.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table', 3)" class="active-table-tab">All Methods</button><button id="method-summary-table-tab1" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab1', 3)" class="table-tab">Static Methods</button><button id="method-summary-table-tab4" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab4', 3)" class="table-tab">Concrete Methods</button></div>
-<div id="method-summary-table.tabpanel" role="tabpanel" aria-labelledby="method-summary-table-tab0">
-<div class="summary-table three-column-summary">
-<div class="table-header col-first">Modifier and Type</div>
-<div class="table-header col-second">Method</div>
-<div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="MisuraJson.RichiestaAggiornamento.html" title="class in it.unina.picus.catalogo.web">MisuraJson.RichiestaAggiornamento</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#leggiAggiornamento(java.util.Map)" class="member-name-link">leggiAggiornamento</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;&nbsp;corpo)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
-<div class="block">Converte i campi JSON per la sostituzione dei dati e dello stato di una misura.</div>
-</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="../api/CatalogoApi.DatiMisura.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.DatiMisura</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#leggiCreazione(java.util.Map)" class="member-name-link">leggiCreazione</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;&nbsp;corpo)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
-<div class="block">Converte e verifica i tipi dei campi JSON per la creazione di una misura.</div>
-</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#verificaCorpoVuoto(it.unina.picus.catalogo.web.CorpoJsonCatalogo)" class="member-name-link">verificaCorpoVuoto</a><wbr>(<a href="CorpoJsonCatalogo.html" title="class in it.unina.picus.catalogo.web">CorpoJsonCatalogo</a>&nbsp;corpo)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
-<div class="block">Verifica che un comando privo di parametri non riceva proprietà o valori <code>null</code> inattesi.</div>
-</div>
-</div>
-</div>
-</div>
 <div class="inherited-list">
 <h3 id="methods-inherited-from-class-java.lang.Object">Methods inherited from class&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#method-summary" title="class or interface in java.lang" class="external-link">Object</a></h3>
 <code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#clone()" title="class or interface in java.lang" class="external-link">clone</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#equals(java.lang.Object)" title="class or interface in java.lang" class="external-link">equals</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#finalize()" title="class or interface in java.lang" class="external-link">finalize</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#getClass()" title="class or interface in java.lang" class="external-link">getClass</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#hashCode()" title="class or interface in java.lang" class="external-link">hashCode</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#notify()" title="class or interface in java.lang" class="external-link">notify</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#notifyAll()" title="class or interface in java.lang" class="external-link">notifyAll</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#toString()" title="class or interface in java.lang" class="external-link">toString</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#wait()" title="class or interface in java.lang" class="external-link">wait</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#wait(long)" title="class or interface in java.lang" class="external-link">wait</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#wait(long,int)" title="class or interface in java.lang" class="external-link">wait</a></code></div>
@@ -145,57 +156,103 @@ prevenendo assegnazioni di massa (<em>mass assignment</em>) e leak dei valori in
 </section>
 <section class="details">
 <ul class="details-list">
-<!-- ============ METHOD DETAIL ========== -->
+<!-- ============ FIELD DETAIL =========== -->
 <li>
-<section class="method-details" id="method-detail">
-<h2>Method Details</h2>
+<section class="field-details" id="field-detail">
+<h2>Field Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="leggiCreazione(java.util.Map)">
-<h3>leggiCreazione</h3>
+<section class="detail" id="CAMPI_AMMESSI">
+<h3>CAMPI_AMMESSI</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type"><a href="../api/CatalogoApi.DatiMisura.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.DatiMisura</a></span>&nbsp;<span class="element-name">leggiCreazione</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;&nbsp;corpo)</span></div>
-<div class="block">Converte e verifica i tipi dei campi JSON per la creazione di una misura.</div>
+<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">CAMPI_AMMESSI</span></div>
 <dl class="notes">
-<dt>Parameters:</dt>
-<dd><code>corpo</code> - mappa delle proprietà JSON ricevute</dd>
-<dt>Returns:</dt>
-<dd>dati tipizzati pronti per la validazione di dominio</dd>
-<dt>Throws:</dt>
-<dd><code><a href="../interno/dominio/DatiMisuraNonValidiException.html" title="class in it.unina.picus.catalogo.interno.dominio">DatiMisuraNonValidiException</a></code> - se il corpo è assente, contiene campi estranei o tipi errati</dd>
+<dt>See Also:</dt>
+<dd>
+<ul class="tag-list">
+<li><a href="../../../../../constant-values.html#it.unina.picus.catalogo.web.MisuraJson.CAMPI_AMMESSI">Constant Field Values</a></li>
+</ul>
+</dd>
 </dl>
 </div>
 </section>
 </li>
 <li>
-<section class="detail" id="leggiAggiornamento(java.util.Map)">
-<h3>leggiAggiornamento</h3>
+<section class="detail" id="CODICE">
+<h3>CODICE</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type"><a href="MisuraJson.RichiestaAggiornamento.html" title="class in it.unina.picus.catalogo.web">MisuraJson.RichiestaAggiornamento</a></span>&nbsp;<span class="element-name">leggiAggiornamento</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;&nbsp;corpo)</span></div>
-<div class="block">Converte i campi JSON per la sostituzione dei dati e dello stato di una misura.</div>
+<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">CODICE</span></div>
 <dl class="notes">
-<dt>Parameters:</dt>
-<dd><code>corpo</code> - mappa delle proprietà JSON ricevute</dd>
-<dt>Returns:</dt>
-<dd>dati tipizzati e stato di attivazione pronti per il dominio</dd>
-<dt>Throws:</dt>
-<dd><code><a href="../interno/dominio/DatiMisuraNonValidiException.html" title="class in it.unina.picus.catalogo.interno.dominio">DatiMisuraNonValidiException</a></code> - se il corpo è assente, contiene campi estranei o tipi errati,
-                                    oppure omette uno dei due campi booleani</dd>
+<dt>See Also:</dt>
+<dd>
+<ul class="tag-list">
+<li><a href="../../../../../constant-values.html#it.unina.picus.catalogo.web.MisuraJson.CODICE">Constant Field Values</a></li>
+</ul>
+</dd>
 </dl>
 </div>
 </section>
 </li>
 <li>
-<section class="detail" id="verificaCorpoVuoto(it.unina.picus.catalogo.web.CorpoJsonCatalogo)">
-<h3>verificaCorpoVuoto</h3>
+<section class="detail" id="NOME">
+<h3>NOME</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">verificaCorpoVuoto</span><wbr><span class="parameters">(<a href="CorpoJsonCatalogo.html" title="class in it.unina.picus.catalogo.web">CorpoJsonCatalogo</a>&nbsp;corpo)</span></div>
-<div class="block">Verifica che un comando privo di parametri non riceva proprietà o valori <code>null</code> inattesi.</div>
+<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">NOME</span></div>
 <dl class="notes">
-<dt>Parameters:</dt>
-<dd><code>corpo</code> - corpo opzionale letto dal parser HTTP</dd>
-<dt>Throws:</dt>
-<dd><code><a href="../interno/dominio/DatiMisuraNonValidiException.html" title="class in it.unina.picus.catalogo.interno.dominio">DatiMisuraNonValidiException</a></code> - se il corpo non è assente né un oggetto JSON vuoto</dd>
+<dt>See Also:</dt>
+<dd>
+<ul class="tag-list">
+<li><a href="../../../../../constant-values.html#it.unina.picus.catalogo.web.MisuraJson.NOME">Constant Field Values</a></li>
+</ul>
+</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="DESCRIZIONE">
+<h3>DESCRIZIONE</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">DESCRIZIONE</span></div>
+<dl class="notes">
+<dt>See Also:</dt>
+<dd>
+<ul class="tag-list">
+<li><a href="../../../../../constant-values.html#it.unina.picus.catalogo.web.MisuraJson.DESCRIZIONE">Constant Field Values</a></li>
+</ul>
+</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="EROGABILE_A_DISTANZA">
+<h3>EROGABILE_A_DISTANZA</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">EROGABILE_A_DISTANZA</span></div>
+<dl class="notes">
+<dt>See Also:</dt>
+<dd>
+<ul class="tag-list">
+<li><a href="../../../../../constant-values.html#it.unina.picus.catalogo.web.MisuraJson.EROGABILE_A_DISTANZA">Constant Field Values</a></li>
+</ul>
+</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="ATTIVA">
+<h3>ATTIVA</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">ATTIVA</span></div>
+<dl class="notes">
+<dt>See Also:</dt>
+<dd>
+<ul class="tag-list">
+<li><a href="../../../../../constant-values.html#it.unina.picus.catalogo.web.MisuraJson.ATTIVA">Constant Field Values</a></li>
+</ul>
+</dd>
 </dl>
 </div>
 </section>

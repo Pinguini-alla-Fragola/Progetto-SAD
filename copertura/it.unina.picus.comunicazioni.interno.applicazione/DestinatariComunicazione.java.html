@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 
 import it.unina.picus.comunicazioni.interno.dominio.BozzaComunicazione;
 import it.unina.picus.comunicazioni.interno.dominio.CampoComunicazione;
-import it.unina.picus.comunicazioni.interno.dominio.Errori;
+import it.unina.picus.shared.Errori;
 import it.unina.picus.comunicazioni.interno.dominio.PlateaDestinatari;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi;

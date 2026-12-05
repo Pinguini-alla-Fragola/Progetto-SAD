@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>FinestraCorrezioni.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.monitoraggio.interno.dominio</a> &gt; <span class="el_source">FinestraCorrezioni.java</span></div><h1>FinestraCorrezioni.java</h1><pre class="source lang-java linenums">package it.unina.picus.monitoraggio.interno.dominio;
+
+import java.time.Instant;
+
+/**
+ * Finestra in cui il Banco ammette le correzioni dei conteggi già registrati: le correzioni devono essere abilitate
+ * e, se il Banco ha fissato una scadenza, non ancora scadute.
+ *
+ * @param abilitate correzioni abilitate dal Banco
+ * @param scadenza ultimo istante ammesso; {@code null} se non c'è un termine
+ */
+<span class="fc" id="L12">public record FinestraCorrezioni(boolean abilitate, Instant scadenza) {</span>
+
+    /**
+     * @param adesso istante della correzione
+     * @throws ConflittoMonitoraggioException se le correzioni sono disattivate o scadute
+     */
+    public void verifica(Instant adesso) {
+<span class="fc bfc" id="L19" title="All 2 branches covered.">        if (!abilitate) {</span>
+<span class="fc" id="L20">            throw new ConflittoMonitoraggioException(</span>
+                    &quot;I conteggi per questa voce risultano già registrati e le correzioni sono disattivate dal Banco.&quot;);
+        }
+<span class="fc bfc" id="L23" title="All 4 branches covered.">        if (scadenza != null &amp;&amp; adesso.isAfter(scadenza)) {</span>
+<span class="fc" id="L24">            throw new ConflittoMonitoraggioException(</span>
+                    &quot;Il termine fissato dal Banco per le correzioni dei conteggi è scaduto.&quot;);
+        }
+<span class="fc" id="L27">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

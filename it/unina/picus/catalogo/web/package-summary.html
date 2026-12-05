@@ -83,32 +83,34 @@ loadScripts(document, 'script');</script>
 <div class="col-last even-row-color class-summary class-summary-tab2">
 <div class="block">Espone gli endpoint REST del modulo Catalogo per consultazione e gestione delle misure persistenti.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ConfigurazioneJsonCatalogo.html" title="class in it.unina.picus.catalogo.web">ConfigurazioneJsonCatalogo</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab2">
-<div class="block">Configura un parser JSON dedicato agli ingressi del modulo Catalogo con controllo rigoroso
-delle chiavi duplicate, senza alterare i parser degli altri moduli.</div>
-</div>
-<div class="col-first even-row-color class-summary class-summary-tab4"><a href="CorpoJsonCatalogo.html" title="class in it.unina.picus.catalogo.web">CorpoJsonCatalogo</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab4">
-<div class="block">Corpo applicativo delle richieste JSON di Catalogo letto con rilevamento delle chiavi duplicate
-prima del binding nei DTO.</div>
-</div>
 <div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ErroriCatalogo.html" title="class in it.unina.picus.catalogo.web">ErroriCatalogo</a></div>
 <div class="col-last odd-row-color class-summary class-summary-tab2">
 <div class="block">Traduce gli esiti di errore specifici del modulo Catalogo in risposte JSON uniformi,
 senza esporre valori ricevuti dal client o dettagli interni.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="MisuraJson.html" title="class in it.unina.picus.catalogo.web">MisuraJson</a></div>
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="LettoreBooleanoFacoltativo.html" title="class in it.unina.picus.catalogo.web">LettoreBooleanoFacoltativo</a></div>
 <div class="col-last even-row-color class-summary class-summary-tab2">
-<div class="block">Adattatore di ingresso HTTP che converte il corpo JSON nei DTO di comando del catalogo,
-applicando allow-list esplicite sui campi e controlli di tipo prima del dominio.</div>
+<div class="block">Booleano facoltativo: se il campo manca vale <code>null</code> e il comando applica il proprio valore predefinito, ma se
+è indicato deve essere <code>true</code> o <code>false</code>.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="MisuraJson.RichiestaAggiornamento.html" title="class in it.unina.picus.catalogo.web">MisuraJson.RichiestaAggiornamento</a></div>
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="MisuraJson.html" title="class in it.unina.picus.catalogo.web">MisuraJson</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="block">Corpi JSON dei comandi sulle misure.</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="MisuraJson.Aggiornamento.html" title="class in it.unina.picus.catalogo.web">MisuraJson.Aggiornamento</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab4">
+<div class="block">Sostituzione dei dati e dello stato di una misura: i due booleani vanno sempre indicati.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="MisuraJson.Creazione.html" title="class in it.unina.picus.catalogo.web">MisuraJson.Creazione</a></div>
 <div class="col-last odd-row-color class-summary class-summary-tab4">
-<div class="block">Dati e stato estratti da una richiesta di aggiornamento di misura.</div>
+<div class="block">Nuova misura; <code>erogabileADistanza</code> assente vale <code>false</code>, mentre un <code>null</code> esplicito è rifiutato.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="OffertaOptController.html" title="class in it.unina.picus.catalogo.web">OffertaOptController</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="OffertaJson.html" title="class in it.unina.picus.catalogo.web">OffertaJson</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab4">
+<div class="block">Corpo della dichiarazione di offerta di una OPT: il solo booleano <code>tramiteProfessionista</code>, obbligatorio.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="OffertaOptController.html" title="class in it.unina.picus.catalogo.web">OffertaOptController</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
 <div class="block">Adattatore REST per consultare, dichiarare e ritirare le offerte delle OPT.</div>
 </div>
 </div>

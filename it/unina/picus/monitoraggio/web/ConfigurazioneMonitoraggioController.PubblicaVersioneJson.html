@@ -62,7 +62,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(java.lang.Integer,java.lang.Integer,java.lang.Object)" tabindex="0">PubblicaVersioneJson(Integer, Integer, Object)</a></li>
+<li><a href="#%3Cinit%3E(java.lang.Integer,java.lang.Integer,java.lang.Long)" tabindex="0">PubblicaVersioneJson(Integer, Integer, Long)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -89,14 +89,22 @@ loadScripts(document, 'script');</script>
 </div>
 <section class="class-description" id="class-description">
 <dl class="notes">
+<dt>Record Components:</dt>
+<dd><code><span id="param-anno">anno</span></code> - anno del trimestre</dd>
+<dd><code><span id="param-trimestre">trimestre</span></code> - numero del trimestre</dd>
+<dd><code><span id="param-versioneRecord">versioneRecord</span></code> - revisione della versione letta</dd>
+</dl>
+<dl class="notes">
 <dt>Enclosing class:</dt>
 <dd><code><a href="ConfigurazioneMonitoraggioController.html" title="class in it.unina.picus.monitoraggio.web">ConfigurazioneMonitoraggioController</a></code></dd>
 </dl>
 <hr>
 <div class="horizontal-scroll">
-<div class="type-signature"><span class="modifiers">static record </span><span class="element-name type-name-label">ConfigurazioneMonitoraggioController.PubblicaVersioneJson</span>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;anno, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;trimestre, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&nbsp;versioneRecord)
+<div class="type-signature"><span class="annotations"><a href="../../shared/JsonRigoroso.html" title="annotation interface in it.unina.picus.shared">@JsonRigoroso</a>(<a href="../../shared/JsonRigoroso.html#campo()">campo</a>="trimestre",
+              <a href="../../shared/JsonRigoroso.html#messaggio()">messaggio</a>="Usa solo i campi anno, trimestre e versioneRecord.")
+</span><span class="modifiers">static record </span><span class="element-name type-name-label">ConfigurazioneMonitoraggioController.PubblicaVersioneJson</span>(<a href="../../shared/FormatoJson.html" title="annotation interface in it.unina.picus.shared">@FormatoJson</a>("L'anno deve essere un numero intero.") <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;anno, <a href="../../shared/FormatoJson.html" title="annotation interface in it.unina.picus.shared">@FormatoJson</a>("Il trimestre deve essere un numero intero tra 1 e 4.") <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;trimestre, <a href="../../shared/FormatoJson.html" title="annotation interface in it.unina.picus.shared">@FormatoJson</a>("Indica una revisione non negativa.") <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a>&nbsp;versioneRecord)
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html" title="class or interface in java.lang" class="external-link">Record</a></span></div>
-<div class="block">La revisione resta il valore JSON ricevuto: un <code>Long</code> accetterebbe 1.5 troncandolo a 1.</div>
+<div class="block">Pubblicazione di una versione per un trimestre, con la revisione da cui parte.</div>
 </div>
 </section>
 <section class="summary">
@@ -109,9 +117,9 @@ loadScripts(document, 'script');</script>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(java.lang.Integer,java.lang.Integer,java.lang.Object)" class="member-name-link">PubblicaVersioneJson</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;anno,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(java.lang.Integer,java.lang.Integer,java.lang.Long)" class="member-name-link">PubblicaVersioneJson</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;anno,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;trimestre,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&nbsp;versioneRecord)</code></div>
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a>&nbsp;versioneRecord)</code></div>
 <div class="col-last even-row-color">
 <div class="block">Creates an instance of a <code>PubblicaVersioneJson</code> record class.</div>
 </div>
@@ -132,7 +140,7 @@ loadScripts(document, 'script');</script>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#anno()" class="member-name-link">anno</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Returns the value of the <code>anno</code> record component.</div>
+<div class="block">Returns the value of the <a href="#param-anno"><code>anno</code></a> record component.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final boolean</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#equals(java.lang.Object)" class="member-name-link">equals</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&nbsp;o)</code></div>
@@ -152,12 +160,12 @@ loadScripts(document, 'script');</script>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#trimestre()" class="member-name-link">trimestre</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Returns the value of the <code>trimestre</code> record component.</div>
+<div class="block">Returns the value of the <a href="#param-trimestre"><code>trimestre</code></a> record component.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a></code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#versioneRecord()" class="member-name-link">versioneRecord</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Returns the value of the <code>versioneRecord</code> record component.</div>
+<div class="block">Returns the value of the <a href="#param-versioneRecord"><code>versioneRecord</code></a> record component.</div>
 </div>
 </div>
 </div>
@@ -177,18 +185,18 @@ loadScripts(document, 'script');</script>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(java.lang.Integer,java.lang.Integer,java.lang.Object)">
+<section class="detail" id="&lt;init&gt;(java.lang.Integer,java.lang.Integer,java.lang.Long)">
 <h3>PubblicaVersioneJson</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="element-name">PubblicaVersioneJson</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;anno,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;trimestre,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&nbsp;versioneRecord)</span></div>
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a>&nbsp;versioneRecord)</span></div>
 <div class="block">Creates an instance of a <code>PubblicaVersioneJson</code> record class.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
-<dd><code>anno</code> - the value for the <code>anno</code> record component</dd>
-<dd><code>trimestre</code> - the value for the <code>trimestre</code> record component</dd>
-<dd><code>versioneRecord</code> - the value for the <code>versioneRecord</code> record component</dd>
+<dd><code>anno</code> - the value for the <a href="#param-anno"><code>anno</code></a> record component</dd>
+<dd><code>trimestre</code> - the value for the <a href="#param-trimestre"><code>trimestre</code></a> record component</dd>
+<dd><code>versioneRecord</code> - the value for the <a href="#param-versioneRecord"><code>versioneRecord</code></a> record component</dd>
 </dl>
 </div>
 </section>
@@ -253,10 +261,10 @@ loadScripts(document, 'script');</script>
 <h3>anno</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a></span>&nbsp;<span class="element-name">anno</span>()</div>
-<div class="block">Returns the value of the <code>anno</code> record component.</div>
+<div class="block">Returns the value of the <a href="#param-anno"><code>anno</code></a> record component.</div>
 <dl class="notes">
 <dt>Returns:</dt>
-<dd>the value of the <code>anno</code> record component</dd>
+<dd>the value of the <a href="#param-anno"><code>anno</code></a> record component</dd>
 </dl>
 </div>
 </section>
@@ -266,10 +274,10 @@ loadScripts(document, 'script');</script>
 <h3>trimestre</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a></span>&nbsp;<span class="element-name">trimestre</span>()</div>
-<div class="block">Returns the value of the <code>trimestre</code> record component.</div>
+<div class="block">Returns the value of the <a href="#param-trimestre"><code>trimestre</code></a> record component.</div>
 <dl class="notes">
 <dt>Returns:</dt>
-<dd>the value of the <code>trimestre</code> record component</dd>
+<dd>the value of the <a href="#param-trimestre"><code>trimestre</code></a> record component</dd>
 </dl>
 </div>
 </section>
@@ -278,11 +286,11 @@ loadScripts(document, 'script');</script>
 <section class="detail" id="versioneRecord()">
 <h3>versioneRecord</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span>&nbsp;<span class="element-name">versioneRecord</span>()</div>
-<div class="block">Returns the value of the <code>versioneRecord</code> record component.</div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a></span>&nbsp;<span class="element-name">versioneRecord</span>()</div>
+<div class="block">Returns the value of the <a href="#param-versioneRecord"><code>versioneRecord</code></a> record component.</div>
 <dl class="notes">
 <dt>Returns:</dt>
-<dd>the value of the <code>versioneRecord</code> record component</dd>
+<dd>the value of the <a href="#param-versioneRecord"><code>versioneRecord</code></a> record component</dd>
 </dl>
 </div>
 </section>

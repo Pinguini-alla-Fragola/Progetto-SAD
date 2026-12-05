@@ -58,7 +58,7 @@ class ElaborazioneRigaOpt {
             }
 <span class="fc" id="L59">            return aggiorna(numeroRiga, dati, accountId.orElseThrow());</span>
 <span class="nc" id="L60">        } catch (DataIntegrityViolationException ex) {</span>
-<span class="nc" id="L61">            throw RegistrazioneOptService.classificaViolazioneVincolo(ex);</span>
+<span class="nc" id="L61">            throw ConflittiAnagraficaOpt.classifica(ex);</span>
         }
     }
 

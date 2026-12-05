@@ -15,10 +15,10 @@ import org.springframework.web.bind.annotation.RestController;
 import it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita;
 import it.unina.picus.richieste.api.RichiesteApi.DettaglioContatto;
 import it.unina.picus.richieste.interno.applicazione.DisponibilitaService;
+import it.unina.picus.shared.DatiJsonNonValidiException;
+import it.unina.picus.shared.JsonRigoroso;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotNull;
 
 /**
  * Espone via HTTP la consultazione, la risposta e lo storico dei contatti di disponibilità.
@@ -78,8 +78,8 @@ class ContattiDisponibilitaController {
      */
     @PostMapping(&quot;/contatti-disponibilita/{contattoId}/risposta&quot;)
     ContattoDisponibilita rispondiDisponibilita(@PathVariable UUID contattoId,
-            @Valid @RequestBody DatiRisposta dati, IdentitaAutenticata attore) {
-<span class="fc" id="L82">        return disponibilita.rispondiDisponibilita(attore, contattoId, dati.disponibile());</span>
+            @RequestBody DatiRisposta dati, IdentitaAutenticata attore) {
+<span class="fc" id="L82">        return disponibilita.rispondiDisponibilita(attore, contattoId, dati.valore());</span>
     }
 
     /**
@@ -99,7 +99,18 @@ class ContattiDisponibilitaController {
      *
      * @param disponibile valore obbligatorio, {@code true} per confermare o {@code false} per rifiutare
      */
-<span class="fc" id="L102">    record DatiRisposta(@NotNull Boolean disponibile) {</span>
+    @JsonRigoroso(campo = DatiRisposta.CAMPO, messaggio = DatiRisposta.MESSAGGIO)
+<span class="fc" id="L103">    record DatiRisposta(Boolean disponibile) {</span>
+
+        static final String CAMPO = &quot;disponibile&quot;;
+        static final String MESSAGGIO = &quot;Indica true per confermare o false per rifiutare&quot;;
+
+        boolean valore() {
+<span class="pc bpc" id="L109" title="1 of 2 branches missed.">            if (disponibile == null) {</span>
+<span class="nc" id="L110">                throw new DatiJsonNonValidiException(CAMPO, MESSAGGIO);</span>
+            }
+<span class="fc" id="L112">            return disponibile;</span>
+        }
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

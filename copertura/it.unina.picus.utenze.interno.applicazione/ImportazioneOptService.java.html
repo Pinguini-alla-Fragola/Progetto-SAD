@@ -68,7 +68,7 @@ public class ImportazioneOptService {
     private RisultatoRiga elabora(Riga riga) {
 <span class="fc" id="L69">        var motivi = new ArrayList&lt;&gt;(riga.errori());</span>
         try {
-<span class="fc" id="L71">            DatiOpt dati = RegistrazioneOptService.valida(riga.dati());</span>
+<span class="fc" id="L71">            DatiOpt dati = ValidazioneAnagraficaOpt.valida(riga.dati());</span>
 <span class="fc bfc" id="L72" title="All 2 branches covered.">            if (motivi.isEmpty()) {</span>
 <span class="fc" id="L73">                return elaborazione.applica(riga.numero(), dati);</span>
             }

@@ -3,85 +3,80 @@
 import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
 import it.unina.picus.richieste.api.RichiesteApi.DatiInvio;
 import it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario;
+import it.unina.picus.shared.Errori;
+import it.unina.picus.shared.FormatoJson;
+import it.unina.picus.shared.JsonRigoroso;
 
-import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 
-/** Lista esplicita dei campi applicativi controllata prima di costruire il DTO. */
-final class InvioRichiestaJson {
-<span class="fc" id="L14">    private static final Set&lt;String&gt; CAMPI =</span>
-<span class="fc" id="L15">            Set.of(&quot;misuraId&quot;, &quot;tipoDestinatario&quot;, &quot;comuneCodice&quot;, &quot;description&quot;, &quot;personeNucleo&quot;);</span>
-    private static final String PERSONE_NUCLEO = &quot;Indica un numero intero di persone, almeno 1&quot;;
+/**
+ * Corpo dell'invio di una richiesta: solo i campi del modulo, con il tipo controllato dal lettore rigoroso. Gli
+ * errori non riportano mai i valori ricevuti.
+ *
+ * @param misuraId identificativo numerico della misura
+ * @param tipoDestinatario {@code PERSONA} o {@code NUCLEO}
+ * @param comuneCodice codice del comune del catalogo
+ * @param description descrizione facoltativa del bisogno
+ * @param personeNucleo numero facoltativo di persone del nucleo, solo come intero JSON; limiti e legame con il tipo
+ *                      di destinatario sono regole del dominio
+ */
+@JsonRigoroso(campo = &quot;richiesta&quot;, messaggio = &quot;Sono ammessi solo i campi del modulo&quot;)
+<span class="fc" id="L25">record InvioRichiestaJson(</span>
+        @FormatoJson(InvioRichiestaJson.MISURA) Long misuraId,
+        @FormatoJson(InvioRichiestaJson.DESTINATARIO) TipoDestinatario tipoDestinatario,
+        @FormatoJson(InvioRichiestaJson.COMUNE) String comuneCodice,
+        @FormatoJson(InvioRichiestaJson.DESCRIZIONE) String description,
+        @FormatoJson(InvioRichiestaJson.PERSONE_NUCLEO) Integer personeNucleo) {
 
-    private InvioRichiestaJson() {}
+    static final String MISURA = &quot;Seleziona una misura tramite il suo identificativo numerico&quot;;
+    static final String DESTINATARIO = &quot;Seleziona PERSONA o NUCLEO&quot;;
+    static final String COMUNE = &quot;Seleziona un comune del catalogo&quot;;
+    static final String DESCRIZIONE = &quot;Usa testo semplice senza identificativi degli assistiti&quot;;
+    static final String PERSONE_NUCLEO = &quot;Indica un numero intero di persone, almeno 1&quot;;
 
-    static DatiInvio leggi(Map&lt;String, Object&gt; corpo) {
-<span class="fc bfc" id="L21" title="All 4 branches covered.">        if (corpo == null || !CAMPI.containsAll(corpo.keySet())) {</span>
-<span class="fc" id="L22">            throw new DatiRichiestaNonValidiException(Map.of(&quot;richiesta&quot;, &quot;Sono ammessi solo i campi del modulo&quot;));</span>
+    /**
+     * Dati di invio, da validare nel dominio.
+     *
+     * @return dati del modulo
+     * @throws DatiRichiestaNonValidiException se manca uno dei campi obbligatori
+     */
+    DatiInvio dati() {
+<span class="fc" id="L45">        Errori errori = new Errori();</span>
+<span class="fc bfc" id="L46" title="All 2 branches covered.">        if (misuraId == null) {</span>
+<span class="fc" id="L47">            errori.aggiungi(&quot;misuraId&quot;, MISURA);</span>
         }
-<span class="fc" id="L24">        Map&lt;String, String&gt; errori = new LinkedHashMap&lt;&gt;();</span>
-<span class="fc" id="L25">        long misura = 0;</span>
-<span class="fc" id="L26">        Object valoreMisura = corpo.get(&quot;misuraId&quot;);</span>
-<span class="fc bfc" id="L27" title="All 4 branches covered.">        if (valoreMisura instanceof Integer || valoreMisura instanceof Long) {</span>
-<span class="fc" id="L28">            misura = ((Number) valoreMisura).longValue();</span>
-        } else {
-<span class="fc" id="L30">            errori.put(&quot;misuraId&quot;, &quot;Seleziona una misura tramite il suo identificativo numerico&quot;);</span>
+<span class="fc bfc" id="L49" title="All 2 branches covered.">        if (tipoDestinatario == null) {</span>
+<span class="fc" id="L50">            errori.aggiungi(&quot;tipoDestinatario&quot;, DESTINATARIO);</span>
         }
-<span class="fc" id="L32">        TipoDestinatario tipo = null;</span>
-<span class="fc bfc" id="L33" title="All 2 branches covered.">        if (corpo.get(&quot;tipoDestinatario&quot;) instanceof String valoreTipo) {</span>
-            try {
-<span class="fc" id="L35">                tipo = TipoDestinatario.valueOf(valoreTipo);</span>
-<span class="fc" id="L36">            } catch (IllegalArgumentException ex) {</span>
-<span class="fc" id="L37">                errori.put(&quot;tipoDestinatario&quot;, &quot;Seleziona PERSONA o NUCLEO&quot;);</span>
-<span class="fc" id="L38">            }</span>
-        } else {
-<span class="fc" id="L40">            errori.put(&quot;tipoDestinatario&quot;, &quot;Seleziona PERSONA o NUCLEO&quot;);</span>
+<span class="fc bfc" id="L52" title="All 2 branches covered.">        if (comuneCodice == null) {</span>
+<span class="fc" id="L53">            errori.aggiungi(&quot;comuneCodice&quot;, COMUNE);</span>
         }
-<span class="fc" id="L42">        String comune = null;</span>
-<span class="fc bfc" id="L43" title="All 2 branches covered.">        if (corpo.get(&quot;comuneCodice&quot;) instanceof String valoreComune) {</span>
-<span class="fc" id="L44">            comune = valoreComune;</span>
-        } else {
-<span class="fc" id="L46">            errori.put(&quot;comuneCodice&quot;, &quot;Seleziona un comune del catalogo&quot;);</span>
+<span class="fc bfc" id="L55" title="All 2 branches covered.">        if (!errori.vuoto()) {</span>
+<span class="fc" id="L56">            throw new DatiRichiestaNonValidiException(errori.perCampo());</span>
         }
-<span class="fc" id="L48">        Object descrizione = corpo.get(&quot;description&quot;);</span>
-<span class="fc bfc" id="L49" title="All 4 branches covered.">        if (descrizione != null &amp;&amp; !(descrizione instanceof String)) {</span>
-<span class="fc" id="L50">            errori.put(&quot;description&quot;, &quot;Usa testo semplice senza identificativi degli assistiti&quot;);</span>
-        }
-<span class="fc" id="L52">        Integer persone = personeNucleo(corpo.get(&quot;personeNucleo&quot;), errori);</span>
-<span class="fc bfc" id="L53" title="All 2 branches covered.">        if (!errori.isEmpty()) {</span>
-<span class="fc" id="L54">            throw new DatiRichiestaNonValidiException(errori);</span>
-        }
-<span class="fc" id="L56">        return new DatiInvio(misura, tipo, comune, (String) descrizione, persone);</span>
+<span class="fc" id="L58">        return new DatiInvio(misuraId, tipoDestinatario, comuneCodice, description, personeNucleo);</span>
     }
 
     /**
-     * Legge il numero facoltativo di persone del nucleo: solo un intero JSON a 32 bit, mai un decimale o un testo
-     * convertito. I limiti e il legame con il tipo di destinatario sono regole del dominio.
+     * Legge la chiave di idempotenza dell'invio.
+     *
+     * @param header valore dell'intestazione {@code Idempotency-Key}, anche assente
+     * @return riferimento dell'invio, oppure {@code null} se l'intestazione manca
+     * @throws DatiRichiestaNonValidiException se il valore non è un UUID in forma canonica
      */
-    private static Integer personeNucleo(Object valore, Map&lt;String, String&gt; errori) {
-<span class="pc bpc" id="L64" title="1 of 2 branches missed.">        if (valore instanceof Integer persone) {</span>
-<span class="nc" id="L65">            return persone;</span>
-        }
-<span class="pc bpc" id="L67" title="1 of 2 branches missed.">        if (valore != null) {</span>
-<span class="nc" id="L68">            errori.put(&quot;personeNucleo&quot;, PERSONE_NUCLEO);</span>
-        }
-<span class="fc" id="L70">        return null;</span>
-    }
-
     static UUID riferimento(String header) {
-<span class="fc bfc" id="L74" title="All 2 branches covered.">        if (header == null) {</span>
-<span class="fc" id="L75">            return null;</span>
+<span class="fc bfc" id="L69" title="All 2 branches covered.">        if (header == null) {</span>
+<span class="fc" id="L70">            return null;</span>
         }
         try {
-<span class="fc" id="L78">            UUID riferimento = UUID.fromString(header);</span>
-<span class="fc bfc" id="L79" title="All 2 branches covered.">            if (!riferimento.toString().equalsIgnoreCase(header)) {</span>
-<span class="fc" id="L80">                throw new IllegalArgumentException();</span>
+<span class="fc" id="L73">            UUID riferimento = UUID.fromString(header);</span>
+<span class="fc bfc" id="L74" title="All 2 branches covered.">            if (!riferimento.toString().equalsIgnoreCase(header)) {</span>
+<span class="fc" id="L75">                throw new IllegalArgumentException();</span>
             }
-<span class="fc" id="L82">            return riferimento;</span>
-<span class="fc" id="L83">        } catch (IllegalArgumentException ex) {</span>
-<span class="fc" id="L84">            throw new DatiRichiestaNonValidiException(Map.of(&quot;riferimentoInvio&quot;, &quot;Usa un UUID valido in Idempotency-Key&quot;));</span>
+<span class="fc" id="L77">            return riferimento;</span>
+<span class="fc" id="L78">        } catch (IllegalArgumentException ex) {</span>
+<span class="fc" id="L79">            throw new DatiRichiestaNonValidiException(Map.of(&quot;riferimentoInvio&quot;, &quot;Usa un UUID valido in Idempotency-Key&quot;));</span>
         }
     }
 }

@@ -20,6 +20,8 @@ import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.multipart.MultipartFile;
 
 import it.unina.picus.shared.ErroreApi;
+import it.unina.picus.shared.FormatoJson;
+import it.unina.picus.shared.JsonRigoroso;
 import it.unina.picus.utenze.api.LocalizzazioneNonDisponibileException;
 import it.unina.picus.utenze.api.SediOptApi;
 import it.unina.picus.utenze.api.SediOptApi.SedeOpt;
@@ -42,15 +44,15 @@ class SedeOptController {
 
     SedeOptController(SediOptApi sedi,
             @Qualifier(ConfigurazioneLimitatori.FOTO_PROFILO) LimitatoreRichieste limitatoreFoto,
-<span class="fc" id="L45">            @Qualifier(ConfigurazioneLimitatori.SEDE_PROFILO) LimitatoreRichieste limitatoreSede) {</span>
-<span class="fc" id="L46">        this.sedi = sedi;</span>
-<span class="fc" id="L47">        this.limitatoreFoto = limitatoreFoto;</span>
-<span class="fc" id="L48">        this.limitatoreSede = limitatoreSede;</span>
-<span class="fc" id="L49">    }</span>
+<span class="fc" id="L47">            @Qualifier(ConfigurazioneLimitatori.SEDE_PROFILO) LimitatoreRichieste limitatoreSede) {</span>
+<span class="fc" id="L48">        this.sedi = sedi;</span>
+<span class="fc" id="L49">        this.limitatoreFoto = limitatoreFoto;</span>
+<span class="fc" id="L50">        this.limitatoreSede = limitatoreSede;</span>
+<span class="fc" id="L51">    }</span>
 
     @GetMapping(&quot;/sede&quot;)
     SedeOpt sede(IdentitaAutenticata opt) {
-<span class="fc" id="L53">        return sedi.consultaSede(opt);</span>
+<span class="fc" id="L55">        return sedi.consultaSede(opt);</span>
     }
 
     /**
@@ -63,49 +65,53 @@ class SedeOptController {
     @PutMapping(value = &quot;/sede&quot;, consumes = MediaType.APPLICATION_JSON_VALUE)
     SedeOpt aggiornaSede(IdentitaAutenticata opt, @RequestBody CorpoSede corpo) {
         // Ogni salvataggio interroga il servizio esterno di localizzazione: un limite per account ne protegge l'uso.
-<span class="fc bfc" id="L66" title="All 2 branches covered.">        if (limitatoreSede.ammetti(opt.accountId().toString()).isEmpty()) {</span>
-<span class="fc" id="L67">            throw new TroppiSalvataggiException();</span>
+<span class="fc bfc" id="L68" title="All 2 branches covered.">        if (limitatoreSede.ammetti(opt.accountId().toString()).isEmpty()) {</span>
+<span class="fc" id="L69">            throw new TroppiSalvataggiException();</span>
         }
-<span class="pc bpc" id="L69" title="1 of 2 branches missed.">        return sedi.aggiornaSede(opt, corpo == null ? null : corpo.indirizzo());</span>
+<span class="fc" id="L71">        return sedi.aggiornaSede(opt, corpo.indirizzo());</span>
     }
 
     @PutMapping(value = &quot;/foto&quot;, consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     SedeOpt aggiornaFoto(IdentitaAutenticata opt, @RequestPart(FotoProfiloOpt.CAMPO) MultipartFile file) {
         // Ogni caricamento decodifica e ricodifica l'immagine: un limite per account evita molte decodifiche di fila.
-<span class="fc bfc" id="L75" title="All 2 branches covered.">        if (limitatoreFoto.ammetti(opt.accountId().toString()).isEmpty()) {</span>
-<span class="fc" id="L76">            throw new TroppiCaricamentiException();</span>
+<span class="fc bfc" id="L77" title="All 2 branches covered.">        if (limitatoreFoto.ammetti(opt.accountId().toString()).isEmpty()) {</span>
+<span class="fc" id="L78">            throw new TroppiCaricamentiException();</span>
         }
-<span class="pc bpc" id="L78" title="1 of 2 branches missed.">        if (file.getSize() &gt; FotoProfiloOpt.MASSIMO_BYTE) {</span>
-<span class="nc" id="L79">            throw new SedeOptNonValidaException(FotoProfiloOpt.CAMPO, FotoProfiloOpt.MESSAGGIO_TROPPO_GRANDE);</span>
+<span class="pc bpc" id="L80" title="1 of 2 branches missed.">        if (file.getSize() &gt; FotoProfiloOpt.MASSIMO_BYTE) {</span>
+<span class="nc" id="L81">            throw new SedeOptNonValidaException(FotoProfiloOpt.CAMPO, FotoProfiloOpt.MESSAGGIO_TROPPO_GRANDE);</span>
         }
         try {
-<span class="fc" id="L82">            return sedi.aggiornaFoto(opt, file.getBytes());</span>
-<span class="nc" id="L83">        } catch (IOException e) {</span>
-<span class="nc" id="L84">            throw new SedeOptNonValidaException(FotoProfiloOpt.CAMPO, &quot;Impossibile leggere l'immagine caricata&quot;);</span>
+<span class="fc" id="L84">            return sedi.aggiornaFoto(opt, file.getBytes());</span>
+<span class="nc" id="L85">        } catch (IOException e) {</span>
+<span class="nc" id="L86">            throw new SedeOptNonValidaException(FotoProfiloOpt.CAMPO, &quot;Impossibile leggere l'immagine caricata&quot;);</span>
         }
     }
 
     @DeleteMapping(&quot;/foto&quot;)
     SedeOpt rimuoviFoto(IdentitaAutenticata opt) {
-<span class="fc" id="L90">        return sedi.rimuoviFoto(opt);</span>
+<span class="fc" id="L92">        return sedi.rimuoviFoto(opt);</span>
     }
 
     /**
-     * Corpo della richiesta di modifica della sede.
+     * Corpo della richiesta di modifica della sede: un numero o un booleano non diventano un indirizzo.
      *
      * @param indirizzo via e numero civico
      */
-<span class="fc" id="L98">    record CorpoSede(String indirizzo) {}</span>
+    @JsonRigoroso(campo = IndirizzoSede.CAMPO, messaggio = CorpoSede.MESSAGGIO)
+<span class="fc" id="L101">    record CorpoSede(@FormatoJson(CorpoSede.MESSAGGIO) String indirizzo) {</span>
+
+        static final String MESSAGGIO = &quot;Indica soltanto l'indirizzo, come testo&quot;;
+    }
 
     @ExceptionHandler(SedeOptNonValidaException.class)
     ResponseEntity&lt;ErroreApi&gt; nonValida(SedeOptNonValidaException ex) {
-<span class="fc" id="L102">        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, ex.getMessage(), Map.of(ex.campo(), ex.getMessage()));</span>
+<span class="fc" id="L108">        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, ex.getMessage(), Map.of(ex.campo(), ex.getMessage()));</span>
     }
 
     @ExceptionHandler(LocalizzazioneNonDisponibileException.class)
     ResponseEntity&lt;ErroreApi&gt; localizzazioneNonDisponibile() {
-<span class="fc" id="L107">        String messaggio = &quot;Non riusciamo a localizzare l'indirizzo in questo momento: riprova tra qualche minuto&quot;;</span>
-<span class="fc" id="L108">        return ErroreApi.risposta(HttpStatus.SERVICE_UNAVAILABLE, messaggio, Map.of(IndirizzoSede.CAMPO, messaggio));</span>
+<span class="fc" id="L113">        String messaggio = &quot;Non riusciamo a localizzare l'indirizzo in questo momento: riprova tra qualche minuto&quot;;</span>
+<span class="fc" id="L114">        return ErroreApi.risposta(HttpStatus.SERVICE_UNAVAILABLE, messaggio, Map.of(IndirizzoSede.CAMPO, messaggio));</span>
     }
 
     /** Caricamenti della foto oltre il limite per account. */
@@ -113,8 +119,8 @@ class SedeOptController {
         private static final long serialVersionUID = 1L;
 
         TroppiCaricamentiException() {
-<span class="fc" id="L116">            super(MESSAGGIO_TROPPI_CARICAMENTI, null, false, false);</span>
-<span class="fc" id="L117">        }</span>
+<span class="fc" id="L122">            super(MESSAGGIO_TROPPI_CARICAMENTI, null, false, false);</span>
+<span class="fc" id="L123">        }</span>
     }
 
     /** Salvataggi della sede oltre il limite per account. */
@@ -122,32 +128,32 @@ class SedeOptController {
         private static final long serialVersionUID = 1L;
 
         TroppiSalvataggiException() {
-<span class="fc" id="L125">            super(MESSAGGIO_TROPPI_SALVATAGGI, null, false, false);</span>
-<span class="fc" id="L126">        }</span>
+<span class="fc" id="L131">            super(MESSAGGIO_TROPPI_SALVATAGGI, null, false, false);</span>
+<span class="fc" id="L132">        }</span>
     }
 
     @ExceptionHandler(TroppiSalvataggiException.class)
     ResponseEntity&lt;ErroreApi&gt; troppiSalvataggi() {
-<span class="fc" id="L131">        return ErroreApi.risposta(HttpStatus.TOO_MANY_REQUESTS, MESSAGGIO_TROPPI_SALVATAGGI,</span>
-<span class="fc" id="L132">                Map.of(IndirizzoSede.CAMPO, MESSAGGIO_TROPPI_SALVATAGGI));</span>
+<span class="fc" id="L137">        return ErroreApi.risposta(HttpStatus.TOO_MANY_REQUESTS, MESSAGGIO_TROPPI_SALVATAGGI,</span>
+<span class="fc" id="L138">                Map.of(IndirizzoSede.CAMPO, MESSAGGIO_TROPPI_SALVATAGGI));</span>
     }
 
     @ExceptionHandler(TroppiCaricamentiException.class)
     ResponseEntity&lt;ErroreApi&gt; troppiCaricamenti() {
-<span class="fc" id="L137">        return ErroreApi.risposta(HttpStatus.TOO_MANY_REQUESTS, MESSAGGIO_TROPPI_CARICAMENTI,</span>
-<span class="fc" id="L138">                Map.of(FotoProfiloOpt.CAMPO, MESSAGGIO_TROPPI_CARICAMENTI));</span>
+<span class="fc" id="L143">        return ErroreApi.risposta(HttpStatus.TOO_MANY_REQUESTS, MESSAGGIO_TROPPI_CARICAMENTI,</span>
+<span class="fc" id="L144">                Map.of(FotoProfiloOpt.CAMPO, MESSAGGIO_TROPPI_CARICAMENTI));</span>
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     ResponseEntity&lt;ErroreApi&gt; troppoGrande() {
-<span class="nc" id="L143">        String messaggio = FotoProfiloOpt.MESSAGGIO_TROPPO_GRANDE;</span>
-<span class="nc" id="L144">        return ErroreApi.risposta(HttpStatus.CONTENT_TOO_LARGE, messaggio, Map.of(FotoProfiloOpt.CAMPO, messaggio));</span>
+<span class="nc" id="L149">        String messaggio = FotoProfiloOpt.MESSAGGIO_TROPPO_GRANDE;</span>
+<span class="nc" id="L150">        return ErroreApi.risposta(HttpStatus.CONTENT_TOO_LARGE, messaggio, Map.of(FotoProfiloOpt.CAMPO, messaggio));</span>
     }
 
     @ExceptionHandler(MultipartException.class)
     ResponseEntity&lt;ErroreApi&gt; multipartNonValido() {
-<span class="nc" id="L149">        String messaggio = &quot;Impossibile leggere l'immagine caricata&quot;;</span>
-<span class="nc" id="L150">        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, messaggio, Map.of(FotoProfiloOpt.CAMPO, messaggio));</span>
+<span class="nc" id="L155">        String messaggio = &quot;Impossibile leggere l'immagine caricata&quot;;</span>
+<span class="nc" id="L156">        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, messaggio, Map.of(FotoProfiloOpt.CAMPO, messaggio));</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

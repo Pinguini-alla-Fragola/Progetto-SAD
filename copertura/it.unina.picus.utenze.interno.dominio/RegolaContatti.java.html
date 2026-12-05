@@ -2,20 +2,22 @@
 
 import java.util.regex.Pattern;
 
+import it.unina.picus.shared.Errori;
+
 /** Controlla email e telefono. */
-<span class="fc" id="L6">public final class RegolaContatti implements RegolaDatiOperatore {</span>
+<span class="fc" id="L8">public final class RegolaContatti implements RegolaDatiOperatore {</span>
 
     /** Solo cifre e spazi, con un &quot;+&quot; facoltativo all'inizio. */
-<span class="fc" id="L9">    private static final Pattern TELEFONO = Pattern.compile(&quot;^\\+?[0-9][0-9 ]{5,19}$&quot;);</span>
+<span class="fc" id="L11">    private static final Pattern TELEFONO = Pattern.compile(&quot;^\\+?[0-9][0-9 ]{5,19}$&quot;);</span>
 
     @Override
     public void verifica(DatiOperatore dati, Errori errori) {
-<span class="fc bfc" id="L13" title="All 2 branches covered.">        if (!FormatoEmail.haFormatoBase(dati.email())) {</span>
-<span class="fc" id="L14">            errori.aggiungi(CampoOperatore.EMAIL, &quot;Inserisci un'email valida&quot;);</span>
+<span class="fc bfc" id="L15" title="All 2 branches covered.">        if (!FormatoEmail.haFormatoBase(dati.email())) {</span>
+<span class="fc" id="L16">            errori.aggiungi(CampoOperatore.EMAIL, &quot;Inserisci un'email valida&quot;);</span>
         }
-<span class="fc bfc" id="L16" title="All 4 branches covered.">        if (dati.telefono() == null || !TELEFONO.matcher(dati.telefono()).matches()) {</span>
-<span class="fc" id="L17">            errori.aggiungi(CampoOperatore.TELEFONO, &quot;Inserisci un numero di telefono valido&quot;);</span>
+<span class="fc bfc" id="L18" title="All 4 branches covered.">        if (dati.telefono() == null || !TELEFONO.matcher(dati.telefono()).matches()) {</span>
+<span class="fc" id="L19">            errori.aggiungi(CampoOperatore.TELEFONO, &quot;Inserisci un numero di telefono valido&quot;);</span>
         }
-<span class="fc" id="L19">    }</span>
+<span class="fc" id="L21">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

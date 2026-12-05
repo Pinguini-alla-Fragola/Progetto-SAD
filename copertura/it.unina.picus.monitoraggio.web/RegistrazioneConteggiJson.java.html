@@ -1,120 +1,105 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RegistrazioneConteggiJson.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.monitoraggio.web</a> &gt; <span class="el_source">RegistrazioneConteggiJson.java</span></div><h1>RegistrazioneConteggiJson.java</h1><pre class="source lang-java linenums">package it.unina.picus.monitoraggio.web;
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 import it.unina.picus.monitoraggio.api.DatiConteggiNonValidiException;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
-import it.unina.picus.monitoraggio.interno.dominio.PeriodoRendicontazione;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.VoceMisura;
+import it.unina.picus.monitoraggio.interno.dominio.PeriodoRendicontazione;
+import it.unina.picus.shared.Errori;
+import it.unina.picus.shared.FormatoJson;
+import it.unina.picus.shared.JsonRigoroso;
+import tools.jackson.databind.annotation.JsonDeserialize;
 
-/** Lettura esplicita dei campi della registrazione conteggi senza coercizione dei numeri frazionari. */
-final class RegistrazioneConteggiJson {
+/**
+ * Corpo della registrazione dei conteggi trimestrali. I tipi li controlla il lettore rigoroso condiviso, senza
+ * coercizione dei numeri frazionari; qui restano i campi obbligatori e il periodo.
+ *
+ * @param anno anno del trimestre
+ * @param trimestre numero del trimestre, da 1 a 4
+ * @param voci conteggi per misura e voce
+ */
+@JsonRigoroso(campo = &quot;voci&quot;, messaggio = RegistrazioneConteggiJson.STRUTTURA)
+<span class="fc" id="L23">record RegistrazioneConteggiJson(</span>
+        @FormatoJson(RegistrazioneConteggiJson.ANNO) Integer anno,
+        @FormatoJson(RegistrazioneConteggiJson.TRIMESTRE) Integer trimestre,
+        @FormatoJson(RegistrazioneConteggiJson.VOCI) List&lt;VoceJson&gt; voci) {
 
-    static final long MASSIMO_INTERO_SICURO_JS = 9_007_199_254_740_991L;
+    static final String STRUTTURA = &quot;Sono ammessi solo i campi anno, trimestre e voci.&quot;;
+    static final String ANNO = &quot;L'anno deve essere un numero intero.&quot;;
+    static final String TRIMESTRE = &quot;Il trimestre deve essere un numero intero tra 1 e 4.&quot;;
+    static final String VOCI = &quot;Inserisci almeno una voce valida.&quot;;
+    private static final String CONTROLLA = &quot;Controlla i campi dei conteggi trimestrali.&quot;;
 
-<span class="fc" id="L19">    private static final Set&lt;String&gt; CAMPI_RADICE = Set.of(&quot;anno&quot;, &quot;trimestre&quot;, &quot;voci&quot;);</span>
-<span class="fc" id="L20">    private static final Set&lt;String&gt; CAMPI_VOCE = Set.of(&quot;misuraId&quot;, &quot;voce&quot;, &quot;valore&quot;);</span>
+    /**
+     * Richiesta pronta per il servizio.
+     *
+     * @param trimestre periodo dei conteggi
+     * @param voci conteggi letti
+     */
+<span class="fc" id="L40">    record RichiestaLetta(Trimestre trimestre, List&lt;VoceMisura&gt; voci) {}</span>
 
-    private RegistrazioneConteggiJson() {}
+    /**
+     * Conteggio di una voce per una misura.
+     *
+     * @param misuraId identificativo della misura
+     * @param voce codice della voce
+     * @param valore conteggio; come testo solo oltre {@value LettoreConteggio#MASSIMO_INTERO_SICURO_JS}
+     */
+    @JsonRigoroso(messaggio = VoceJson.STRUTTURA)
+<span class="fc" id="L50">    record VoceJson(</span>
+            @FormatoJson(VoceJson.MISURA) Long misuraId,
+            @FormatoJson(VoceJson.VOCE) String voce,
+            @FormatoJson(VoceJson.VALORE) @JsonDeserialize(using = LettoreConteggio.class) Long valore) {
 
-<span class="fc" id="L24">    record RichiestaLetta(Trimestre trimestre, List&lt;VoceMisura&gt; voci) {}</span>
+        static final String STRUTTURA = &quot;Struttura della voce non valida.&quot;;
+        static final String MISURA = &quot;L'identificativo della misura deve essere un numero intero.&quot;;
+        static final String VOCE = &quot;Indica il codice della voce.&quot;;
+        static final String VALORE = &quot;Il conteggio deve essere un numero intero non negativo.&quot;;
 
-    static RichiestaLetta leggi(Map&lt;String, Object&gt; corpo) {
-<span class="pc bpc" id="L27" title="1 of 4 branches missed.">        if (corpo == null || !CAMPI_RADICE.containsAll(corpo.keySet())) {</span>
-<span class="fc" id="L28">            throw new DatiConteggiNonValidiException(</span>
-                    &quot;Struttura della richiesta non valida.&quot;,
-<span class="fc" id="L30">                    Map.of(&quot;voci&quot;, &quot;Sono ammessi solo i campi anno, trimestre e voci.&quot;));</span>
+        private void verifica(String percorso, Errori errori) {
+<span class="fc bfc" id="L61" title="All 2 branches covered.">            if (misuraId == null) {</span>
+<span class="fc" id="L62">                errori.aggiungi(percorso + &quot;.misuraId&quot;, MISURA);</span>
+            }
+<span class="fc bfc" id="L64" title="All 2 branches covered.">            if (voce == null) {</span>
+<span class="fc" id="L65">                errori.aggiungi(percorso + &quot;.voce&quot;, VOCE);</span>
+            }
+<span class="fc bfc" id="L67" title="All 2 branches covered.">            if (valore == null) {</span>
+<span class="fc" id="L68">                errori.aggiungi(percorso + &quot;.valore&quot;, VALORE);</span>
+            }
+<span class="fc" id="L70">        }</span>
+
+        private VoceMisura letta() {
+<span class="fc" id="L73">            return new VoceMisura(misuraId, voce, valore);</span>
         }
+    }
 
-<span class="fc" id="L33">        Map&lt;String, String&gt; errori = new LinkedHashMap&lt;&gt;();</span>
-
-<span class="fc" id="L35">        Integer anno = leggiIntero(corpo.get(&quot;anno&quot;));</span>
-<span class="fc bfc" id="L36" title="All 2 branches covered.">        if (anno == null) {</span>
-<span class="fc" id="L37">            errori.put(&quot;anno&quot;, &quot;L'anno deve essere un numero intero.&quot;);</span>
+    /**
+     * Periodo e voci, dopo aver controllato che ci siano tutti i campi obbligatori.
+     *
+     * @return richiesta per il servizio
+     * @throws DatiConteggiNonValidiException se manca un campo, con tutti i campi da completare
+     */
+    RichiestaLetta richiesta() {
+<span class="fc" id="L84">        Errori errori = new Errori();</span>
+<span class="fc bfc" id="L85" title="All 2 branches covered.">        if (anno == null) {</span>
+<span class="fc" id="L86">            errori.aggiungi(&quot;anno&quot;, ANNO);</span>
         }
-
-<span class="fc" id="L40">        Integer trimestre = leggiIntero(corpo.get(&quot;trimestre&quot;));</span>
-<span class="fc bfc" id="L41" title="All 2 branches covered.">        if (trimestre == null) {</span>
-<span class="fc" id="L42">            errori.put(&quot;trimestre&quot;, &quot;Il trimestre deve essere un numero intero tra 1 e 4.&quot;);</span>
+<span class="fc bfc" id="L88" title="All 2 branches covered.">        if (trimestre == null) {</span>
+<span class="fc" id="L89">            errori.aggiungi(&quot;trimestre&quot;, TRIMESTRE);</span>
         }
-
-<span class="fc" id="L45">        List&lt;VoceMisura&gt; vociLette = new ArrayList&lt;&gt;();</span>
-<span class="fc" id="L46">        Object vociObj = corpo.get(&quot;voci&quot;);</span>
-<span class="fc bfc" id="L47" title="All 4 branches covered.">        if (!(vociObj instanceof List&lt;?&gt; listaVoci) || listaVoci.isEmpty()) {</span>
-<span class="fc" id="L48">            errori.put(&quot;voci&quot;, &quot;Inserisci almeno una voce valida.&quot;);</span>
+<span class="fc bfc" id="L91" title="All 4 branches covered.">        if (voci == null || voci.isEmpty()) {</span>
+<span class="fc" id="L92">            errori.aggiungi(&quot;voci&quot;, VOCI);</span>
         } else {
-<span class="fc bfc" id="L50" title="All 2 branches covered.">            for (int i = 0; i &lt; listaVoci.size(); i++) {</span>
-<span class="fc" id="L51">                Object elem = listaVoci.get(i);</span>
-<span class="fc bfc" id="L52" title="All 4 branches covered.">                if (!(elem instanceof Map&lt;?, ?&gt; mappaVoce) || !CAMPI_VOCE.containsAll(mappaVoce.keySet())) {</span>
-<span class="fc" id="L53">                    errori.put(&quot;voci[&quot; + i + &quot;]&quot;, &quot;Struttura della voce non valida.&quot;);</span>
-<span class="fc" id="L54">                    continue;</span>
-                }
-
-<span class="fc" id="L57">                Long misuraId = leggiLong(mappaVoce.get(&quot;misuraId&quot;));</span>
-<span class="fc bfc" id="L58" title="All 2 branches covered.">                if (misuraId == null) {</span>
-<span class="fc" id="L59">                    errori.put(&quot;voci[&quot; + i + &quot;].misuraId&quot;, &quot;L'identificativo della misura deve essere un numero intero.&quot;);</span>
-                }
-
-<span class="fc" id="L62">                String voce = null;</span>
-<span class="fc bfc" id="L63" title="All 2 branches covered.">                if (mappaVoce.get(&quot;voce&quot;) instanceof String s) {</span>
-<span class="fc" id="L64">                    voce = s;</span>
-                } else {
-<span class="fc" id="L66">                    errori.put(&quot;voci[&quot; + i + &quot;].voce&quot;, &quot;Indica il codice della voce.&quot;);</span>
-                }
-
-<span class="fc" id="L69">                Long valore = leggiConteggio(mappaVoce.get(&quot;valore&quot;));</span>
-<span class="fc bfc" id="L70" title="All 2 branches covered.">                if (valore == null) {</span>
-<span class="fc" id="L71">                    errori.put(&quot;voci[&quot; + i + &quot;].valore&quot;, &quot;Il conteggio deve essere un numero intero non negativo.&quot;);</span>
-                }
-
-<span class="fc bfc" id="L74" title="All 6 branches covered.">                if (misuraId != null &amp;&amp; voce != null &amp;&amp; valore != null) {</span>
-<span class="fc" id="L75">                    vociLette.add(new VoceMisura(misuraId, voce, valore));</span>
-                }
+<span class="fc bfc" id="L94" title="All 2 branches covered.">            for (int i = 0; i &lt; voci.size(); i++) {</span>
+<span class="fc" id="L95">                voci.get(i).verifica(&quot;voci[&quot; + i + &quot;]&quot;, errori);</span>
             }
         }
-
-<span class="fc bfc" id="L80" title="All 2 branches covered.">        if (!errori.isEmpty()) {</span>
-<span class="fc" id="L81">            throw new DatiConteggiNonValidiException(&quot;Controlla i campi dei conteggi trimestrali.&quot;, errori);</span>
+<span class="fc bfc" id="L98" title="All 2 branches covered.">        if (!errori.vuoto()) {</span>
+<span class="fc" id="L99">            throw new DatiConteggiNonValidiException(CONTROLLA, errori.perCampo());</span>
         }
-
-<span class="fc" id="L84">        return new RichiestaLetta(PeriodoRendicontazione.leggi(anno, trimestre), List.copyOf(vociLette));</span>
-    }
-
-    private static Integer leggiIntero(Object valore) {
-<span class="fc bfc" id="L88" title="All 2 branches covered.">        if (valore instanceof Integer i) {</span>
-<span class="fc" id="L89">            return i;</span>
-        }
-<span class="pc bpc" id="L91" title="2 of 6 branches missed.">        if (valore instanceof Long l &amp;&amp; l &gt;= Integer.MIN_VALUE &amp;&amp; l &lt;= Integer.MAX_VALUE) {</span>
-<span class="nc" id="L92">            return l.intValue();</span>
-        }
-<span class="fc" id="L94">        return null;</span>
-    }
-
-    private static Long leggiConteggio(Object valore) {
-        // I client JavaScript possono inviare come testo i conteggi oltre la propria precisione intera.
-<span class="fc bfc" id="L99" title="All 4 branches covered.">        if (valore instanceof String testo &amp;&amp; testo.matches(&quot;[1-9][0-9]{15,18}&quot;)) {</span>
-            try {
-<span class="fc" id="L101">                long numero = Long.parseLong(testo);</span>
-<span class="pc bpc" id="L102" title="1 of 2 branches missed.">                return numero &gt; MASSIMO_INTERO_SICURO_JS ? numero : null;</span>
-<span class="fc" id="L103">            } catch (NumberFormatException ex) {</span>
-<span class="fc" id="L104">                return null;</span>
-            }
-        }
-<span class="fc" id="L107">        return leggiLong(valore);</span>
-    }
-
-    private static Long leggiLong(Object valore) {
-<span class="fc bfc" id="L111" title="All 2 branches covered.">        if (valore instanceof Integer i) {</span>
-<span class="fc" id="L112">            return i.longValue();</span>
-        }
-<span class="fc bfc" id="L114" title="All 2 branches covered.">        if (valore instanceof Long l) {</span>
-<span class="fc" id="L115">            return l;</span>
-        }
-<span class="fc" id="L117">        return null;</span>
+<span class="fc" id="L101">        return new RichiestaLetta(PeriodoRendicontazione.leggi(anno, trimestre),</span>
+<span class="fc" id="L102">                voci.stream().map(VoceJson::letta).toList());</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

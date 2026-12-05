@@ -88,7 +88,7 @@ loadScripts(document, 'script');</script>
 </li>
 <li>
 <div id="class-summary">
-<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="class-summary-tab0" role="tab" aria-selected="true" aria-controls="class-summary.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary', 2)" class="active-table-tab">All Classes and Interfaces</button><button id="class-summary-tab1" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab1', 2)" class="table-tab">Interfaces</button><button id="class-summary-tab2" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab2', 2)" class="table-tab">Classes</button><button id="class-summary-tab3" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab3', 2)" class="table-tab">Enum Classes</button><button id="class-summary-tab4" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab4', 2)" class="table-tab">Record Classes</button><button id="class-summary-tab5" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab5', 2)" class="table-tab">Exception Classes</button></div>
+<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="class-summary-tab0" role="tab" aria-selected="true" aria-controls="class-summary.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary', 2)" class="active-table-tab">All Classes and Interfaces</button><button id="class-summary-tab1" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab1', 2)" class="table-tab">Interfaces</button><button id="class-summary-tab2" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab2', 2)" class="table-tab">Classes</button><button id="class-summary-tab3" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab3', 2)" class="table-tab">Enum Classes</button><button id="class-summary-tab4" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab4', 2)" class="table-tab">Record Classes</button><button id="class-summary-tab5" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab5', 2)" class="table-tab">Exception Classes</button><button id="class-summary-tab6" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab6', 2)" class="table-tab">Annotation Interfaces</button></div>
 <div id="class-summary.tabpanel" role="tabpanel" aria-labelledby="class-summary-tab0">
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Class</div>
@@ -97,88 +97,140 @@ loadScripts(document, 'script');</script>
 <div class="col-last even-row-color class-summary class-summary-tab5">
 <div class="block">Accesso negato dalle regole di un modulo (#28).</div>
 </div>
+<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="CampoJson.html" title="class in it.unina.picus.shared">CampoJson</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab4">
+<div class="block">Campo del modulo a cui attribuire un errore di formato, ricavato dal percorso JSON indicato dal parser e dalle
+annotazioni del record.</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="ComandoSenzaCampiJson.html" title="class in it.unina.picus.shared">ComandoSenzaCampiJson</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab4">
+<div class="block">Corpo facoltativo dei comandi che non prevedono dati, per esempio una disattivazione o una presa in carico:
+si accetta solo l'assenza del corpo o un oggetto JSON vuoto.</div>
+</div>
 <div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ConfigurazioneInvioEmail.html" title="class in it.unina.picus.shared">ConfigurazioneInvioEmail</a></div>
 <div class="col-last odd-row-color class-summary class-summary-tab2">
 <div class="block">Seleziona esattamente un adattatore <a href="InvioEmail.html" title="interface in it.unina.picus.shared"><code>InvioEmail</code></a> in base ai profili effettivi
 dell'Environment e alla presenza di <code>spring.mail.host</code>.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ConfigurazioneRisorseStatiche.html" title="class in it.unina.picus.shared">ConfigurazioneRisorseStatiche</a></div>
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ConfigurazioneJson.html" title="class in it.unina.picus.shared">ConfigurazioneJson</a></div>
 <div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="block">Regole di lettura JSON valide per tutta l'applicazione.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ConfigurazioneRisorseStatiche.html" title="class in it.unina.picus.shared">ConfigurazioneRisorseStatiche</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
 <div class="block">Confini dei comuni, municipi e strade cambiano solo con una nuova versione dell'applicazione: il browser li tiene
 per una settimana invece di riconvalidarli a ogni apertura della mappa (fino a 1 MB per comune).</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ConfigurazioneScheduling.html" title="class in it.unina.picus.shared">ConfigurazioneScheduling</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ConfigurazioneScheduling.html" title="class in it.unina.picus.shared">ConfigurazioneScheduling</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
 <div class="block">Abilita una sola volta, per tutta l'applicazione, i lavori periodici dei moduli (<code>@Scheduled</code>).</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ConfigurazioneTempo.html" title="class in it.unina.picus.shared">ConfigurazioneTempo</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ConfigurazioneTempo.html" title="class in it.unina.picus.shared">ConfigurazioneTempo</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
 <div class="block">Sorgente dell'istante di invio, sostituibile senza dipendere dall'orologio statico.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ControlloAccesso.html" title="class in it.unina.picus.shared">ControlloAccesso</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ControlloAccesso.html" title="class in it.unina.picus.shared">ControlloAccesso</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
 <div class="block">Controllo di accesso comune alle regole dei moduli (#28).</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab1"><a href="ControlloSessione.html" title="interface in it.unina.picus.shared">ControlloSessione</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab1">
+<div class="col-first odd-row-color class-summary class-summary-tab1"><a href="ControlloSessione.html" title="interface in it.unina.picus.shared">ControlloSessione</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab1">
 <div class="block">Filtro che chiude le sessioni non più valide.</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ConvertitoreJsonRigoroso.html" title="class in it.unina.picus.shared">ConvertitoreJsonRigoroso</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="block">Convertitore HTTP dei soli record annotati con <a href="JsonRigoroso.html" title="annotation interface in it.unina.picus.shared"><code>JsonRigoroso</code></a>: li legge con <a href="LettoreJsonRigoroso.html" title="class in it.unina.picus.shared"><code>LettoreJsonRigoroso</code></a>
+sia da <code>@RequestBody</code> sia da <code>@RequestPart</code>.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab5"><a href="DatiJsonNonValidiException.html" title="class in it.unina.picus.shared">DatiJsonNonValidiException</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab5">
+<div class="block">Corpo JSON che non rispetta la forma del record atteso.</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="EnumConNomeEsatto.html" title="class in it.unina.picus.shared">EnumConNomeEsatto</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="block">Nei record letti da <a href="LettoreJsonRigoroso.html" title="class in it.unina.picus.shared"><code>LettoreJsonRigoroso</code></a> un valore enumerato vale solo se il testo è il nome esatto di una
+costante, come con <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Enum.html#valueOf(java.lang.Class,java.lang.String)" title="class or interface in java.lang" class="external-link"><code>Enum.valueOf(Class, String)</code></a>.</div>
 </div>
 <div class="col-first odd-row-color class-summary class-summary-tab4"><a href="ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a></div>
 <div class="col-last odd-row-color class-summary class-summary-tab4">
 <div class="block">Corpo JSON delle risposte di errore di tutte le API PICUS.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ErroriFormatoApi.html" title="class in it.unina.picus.shared">ErroriFormatoApi</a></div>
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="Errori.html" title="class in it.unina.picus.shared">Errori</a></div>
 <div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="block">Raccoglie gli errori trovati su un modulo, uno per campo, così l'utente vede subito tutto
+quello che deve correggere.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ErroriFormatoApi.html" title="class in it.unina.picus.shared">ErroriFormatoApi</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
 <div class="block">Risponde allo stesso modo, per tutte le API, a un corpo JSON illeggibile o a un parametro del tipo sbagliato,
 senza i messaggi del parser.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="GestioneRifiuti.html" title="class in it.unina.picus.shared">GestioneRifiuti</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ErroriLetturaJson.html" title="class in it.unina.picus.shared">ErroriLetturaJson</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="block">Risposta unica a un corpo JSON di forma sbagliata letto da <a href="LettoreJsonRigoroso.html" title="class in it.unina.picus.shared"><code>LettoreJsonRigoroso</code></a>: <code>400</code> con lo stesso
+messaggio di un corpo illeggibile e il campo da correggere.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab6"><a href="FormatoJson.html" title="annotation interface in it.unina.picus.shared">FormatoJson</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab6">
+<div class="block">Messaggio per un valore del tipo sbagliato in un componente di un record <a href="JsonRigoroso.html" title="annotation interface in it.unina.picus.shared"><code>JsonRigoroso</code></a>.</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="GestioneRifiuti.html" title="class in it.unina.picus.shared">GestioneRifiuti</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
 <div class="block">Traduce in <code>403</code> il diniego deciso dalle regole dei moduli (#28).</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab1"><a href="InvioEmail.html" title="interface in it.unina.picus.shared">InvioEmail</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab1">&nbsp;</div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="InvioEmailLogAdapter.html" title="class in it.unina.picus.shared">InvioEmailLogAdapter</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab2">&nbsp;</div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="InvioEmailSmtpAdapter.html" title="class in it.unina.picus.shared">InvioEmailSmtpAdapter</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="col-first odd-row-color class-summary class-summary-tab1"><a href="InvioEmail.html" title="interface in it.unina.picus.shared">InvioEmail</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab1">&nbsp;</div>
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="InvioEmailLogAdapter.html" title="class in it.unina.picus.shared">InvioEmailLogAdapter</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">&nbsp;</div>
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="InvioEmailSmtpAdapter.html" title="class in it.unina.picus.shared">InvioEmailSmtpAdapter</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
 <div class="block">Spedisce via SMTP le email con un link monouso, con i testi di <a href="ModelloEmailLink.html" title="class in it.unina.picus.shared"><code>ModelloEmailLink</code></a>.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="LetturaConLock.html" title="class in it.unina.picus.shared">LetturaConLock</a></div>
+<div class="col-first even-row-color class-summary class-summary-tab6"><a href="JsonRigoroso.html" title="annotation interface in it.unina.picus.shared">JsonRigoroso</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab6">
+<div class="block">Segna un record come corpo JSON da leggere con <a href="LettoreJsonRigoroso.html" title="class in it.unina.picus.shared"><code>LettoreJsonRigoroso</code></a>: campi sconosciuti, numeri con
+decimali, testi al posto di numeri o booleani e valori di tipo sbagliato diventano errori sul campo, mai
+conversioni silenziose.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="LettoreJsonRigoroso.html" title="class in it.unina.picus.shared">LettoreJsonRigoroso</a></div>
 <div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="block">Unico modo con cui le API leggono un corpo JSON in un record annotato con <a href="JsonRigoroso.html" title="annotation interface in it.unina.picus.shared"><code>JsonRigoroso</code></a>.</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="LetturaConLock.html" title="class in it.unina.picus.shared">LetturaConLock</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
 <div class="block">Letture con lock pessimistico che restituiscono lo stato della riga bloccata con una sola query.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="LoginJsonConfigurer.html" title="class in it.unina.picus.shared">LoginJsonConfigurer</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="LoginJsonConfigurer.html" title="class in it.unina.picus.shared">LoginJsonConfigurer</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
 <div class="block">Collega il login JSON alla stessa autenticazione del form.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ModelloEmailLink.html" title="class in it.unina.picus.shared">ModelloEmailLink</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ModelloEmailLink.html" title="class in it.unina.picus.shared">ModelloEmailLink</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
 <div class="block">Testi delle email che portano un link monouso.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab4"><a href="ModelloEmailLink.Contenuto.html" title="class in it.unina.picus.shared">ModelloEmailLink.Contenuto</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab4">
+<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="ModelloEmailLink.Contenuto.html" title="class in it.unina.picus.shared">ModelloEmailLink.Contenuto</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab4">
 <div class="block">Oggetto e corpo dell'email nelle due versioni.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="OraDiRoma.html" title="class in it.unina.picus.shared">OraDiRoma</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="OraDiRoma.html" title="class in it.unina.picus.shared">OraDiRoma</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
 <div class="block">Lettura delle date e ore inserite nell'interfaccia, che indica sempre l'ora di Roma.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="RichiestaApi.html" title="class in it.unina.picus.shared">RichiestaApi</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="RichiestaApi.html" title="class in it.unina.picus.shared">RichiestaApi</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
 <div class="block">Distingue le richieste di API da quelle di pagine HTML, per rispondere senza autenticazione valida
 nel modo giusto: le pagine HTML rimandano al login (302), le API ricevono <code>401</code> senza redirect.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="SecurityConfig.html" title="class in it.unina.picus.shared">SecurityConfig</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="SecurityConfig.html" title="class in it.unina.picus.shared">SecurityConfig</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
 <div class="block">Configurazione tecnica della sicurezza web.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="Testo.html" title="class in it.unina.picus.shared">Testo</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="Testo.html" title="class in it.unina.picus.shared">Testo</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
 <div class="block">Controllo dei caratteri di controllo nei testi inseriti dagli utenti, con una sola politica per tutti i moduli.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab3"><a href="Testo.Impaginazione.html" title="enum class in it.unina.picus.shared">Testo.Impaginazione</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab3">
+<div class="col-first even-row-color class-summary class-summary-tab3"><a href="Testo.Impaginazione.html" title="enum class in it.unina.picus.shared">Testo.Impaginazione</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab3">
 <div class="block">Dice se un campo ammette i caratteri che servono a impaginare il testo: a capo e tabulazioni.</div>
 </div>
 </div>

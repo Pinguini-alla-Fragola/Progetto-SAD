@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CampoJson.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.shared</a> &gt; <span class="el_source">CampoJson.java</span></div><h1>CampoJson.java</h1><pre class="source lang-java linenums">package it.unina.picus.shared;
+
+import java.lang.reflect.ParameterizedType;
+import java.lang.reflect.RecordComponent;
+import java.lang.reflect.Type;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Optional;
+
+import tools.jackson.core.JacksonException.Reference;
+
+/**
+ * Campo del modulo a cui attribuire un errore di formato, ricavato dal percorso JSON indicato dal parser e dalle
+ * annotazioni del record. Il messaggio viene sempre dal record, mai dal parser, che può citare il valore ricevuto.
+ *
+ * @param chiave campo o percorso da correggere
+ * @param messaggio messaggio per l'utente
+ */
+<span class="fc" id="L19">record CampoJson(String chiave, String messaggio) {</span>
+
+    /**
+     * Segue il percorso dal record radice finché corrisponde a componenti dichiarati.
+     *
+     * @param radice record letto come corpo, annotato con {@link JsonRigoroso}
+     * @param percorso proprietà e indici dal corpo al valore non valido; vuoto per un errore sull'intero corpo
+     * @return campo e messaggio da restituire al client
+     */
+    static CampoJson del(Class&lt;?&gt; radice, List&lt;Reference&gt; percorso) {
+<span class="fc" id="L29">        JsonRigoroso regole = radice.getAnnotation(JsonRigoroso.class);</span>
+<span class="fc" id="L30">        Nodo nodo = new Nodo(regole.campo(), &quot;&quot;, regole.messaggio(), radice);</span>
+<span class="fc bfc" id="L31" title="All 2 branches covered.">        for (Reference passo : percorso) {</span>
+<span class="fc" id="L32">            Optional&lt;Nodo&gt; prossimo = nodo.passo(passo);</span>
+<span class="fc bfc" id="L33" title="All 2 branches covered.">            if (prossimo.isEmpty()) {</span>
+                // Campo non previsto: l'errore riguarda l'oggetto che lo contiene.
+<span class="fc" id="L35">                return nodo.oggetto();</span>
+            }
+<span class="fc" id="L37">            nodo = prossimo.get();</span>
+<span class="fc" id="L38">        }</span>
+<span class="fc" id="L39">        return new CampoJson(nodo.chiave(), nodo.messaggio());</span>
+    }
+
+    /**
+     * Punto raggiunto lungo il percorso.
+     *
+     * @param chiave campo dell'errore se il percorso finisce qui
+     * @param prefisso prefisso dei campi annidati, con il punto finale; vuoto per il corpo
+     * @param messaggio messaggio dell'errore se il percorso finisce qui
+     * @param tipo tipo dichiarato del valore
+     */
+<span class="fc" id="L50">    private record Nodo(String chiave, String prefisso, String messaggio, Type tipo) {</span>
+
+        /** Proprietà o indice successivo; vuoto se la proprietà non è un componente del record. */
+        Optional&lt;Nodo&gt; passo(Reference passo) {
+<span class="fc bfc" id="L54" title="All 2 branches covered.">            return passo.getPropertyName() == null</span>
+<span class="fc" id="L55">                    ? Optional.of(elemento(passo.getIndex()))</span>
+<span class="fc" id="L56">                    : componente(passo.getPropertyName());</span>
+        }
+
+        private Optional&lt;Nodo&gt; componente(String nome) {
+<span class="pc bpc" id="L60" title="1 of 4 branches missed.">            if (!(tipo instanceof Class&lt;?&gt; classe) || !classe.isRecord()) {</span>
+<span class="fc" id="L61">                return Optional.of(this);</span>
+            }
+<span class="fc" id="L63">            return Arrays.stream(classe.getRecordComponents())</span>
+<span class="fc" id="L64">                    .filter(componente -&gt; componente.getName().equals(nome))</span>
+<span class="fc" id="L65">                    .findFirst()</span>
+<span class="fc" id="L66">                    .map(componente -&gt; figlio(componente, messaggioDi(classe)));</span>
+        }
+
+        private Nodo figlio(RecordComponent componente, String messaggioOggetto) {
+<span class="fc" id="L70">            FormatoJson formato = componente.getAnnotation(FormatoJson.class);</span>
+<span class="fc bfc" id="L71" title="All 4 branches covered.">            String nome = formato == null || formato.campo().isEmpty() ? componente.getName() : formato.campo();</span>
+<span class="fc" id="L72">            String percorso = prefisso + nome;</span>
+<span class="fc bfc" id="L73" title="All 2 branches covered.">            String messaggioCampo = formato == null ? messaggioOggetto : formato.value();</span>
+<span class="fc" id="L74">            return new Nodo(percorso, percorso + &quot;.&quot;, messaggioCampo, componente.getGenericType());</span>
+        }
+
+        /**
+         * Un elemento di una lista di record ha un percorso proprio; un valore semplice resta sulla lista. Il parser
+         * indica un indice solo dentro un elenco, che nei record letti è sempre una {@code List}.
+         */
+        private Nodo elemento(int indice) {
+<span class="pc bpc" id="L82" title="1 of 2 branches missed.">            if (!(tipo instanceof ParameterizedType lista)) {</span>
+<span class="nc" id="L83">                return this;</span>
+            }
+<span class="fc" id="L85">            Type elemento = lista.getActualTypeArguments()[0];</span>
+<span class="pc bpc" id="L86" title="1 of 4 branches missed.">            if (elemento instanceof Class&lt;?&gt; classe &amp;&amp; classe.isAnnotationPresent(JsonRigoroso.class)) {</span>
+<span class="fc" id="L87">                String percorso = chiave + &quot;[&quot; + indice + &quot;]&quot;;</span>
+<span class="fc" id="L88">                return new Nodo(percorso, percorso + &quot;.&quot;, messaggioDi(classe), classe);</span>
+            }
+<span class="fc" id="L90">            return new Nodo(chiave, prefisso, messaggio, elemento);</span>
+        }
+
+        CampoJson oggetto() {
+<span class="pc bpc" id="L94" title="1 of 2 branches missed.">            String messaggioOggetto = tipo instanceof Class&lt;?&gt; classe ? messaggioDi(classe) : messaggio;</span>
+<span class="fc" id="L95">            return new CampoJson(chiave, messaggioOggetto);</span>
+        }
+
+        private String messaggioDi(Class&lt;?&gt; classe) {
+<span class="fc" id="L99">            JsonRigoroso regole = classe.getAnnotation(JsonRigoroso.class);</span>
+<span class="pc bpc" id="L100" title="1 of 2 branches missed.">            return regole == null ? messaggio : regole.messaggio();</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>
