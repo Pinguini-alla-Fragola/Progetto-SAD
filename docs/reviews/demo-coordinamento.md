@@ -31,9 +31,11 @@ terminale del launcher a fine prova. Il comando arresta i servizi del progetto,
 inclusi Mailpit e il servizio di oscuramento, e conserva i volumi. Lo stesso vale
 per la modalità **Esercizio**.
 
-Per lasciare PICUS in esecuzione e riavere il terminale, usa `--detach`.
-L’avvio da uno script o una pipe usa lo stesso comportamento. In questi
-casi, per arrestare la demo:
+Per avviare la demo in background con la modalità esplicita, usa
+`python scripts/demo_coordinamento.py --demo --detach`. Senza terminale,
+il launcher restituisce sempre il controllo e usa lo stack di esercizio
+se ometti la modalità e le opzioni della demo. Per arrestare la demo in
+background:
 
 ```console
 docker compose -f docker-compose.yml -f docker-compose.demo.yml -f docker-compose.mailpit.yml --profile "*" -p picus-demo-coordinamento down --timeout 45
@@ -114,12 +116,13 @@ finché il valore di `PICUS_DEMO_PASSWORD` resta lo stesso.
 
 ## Password del database e volumi esistenti
 
-Per cambiare la password del database, aggiorna `PICUS_DB_PASSWORD` in `.env`
-e rilancia lo script. Se usi Compose direttamente, esegui di nuovo
-`docker compose up -d` con gli stessi file Compose. Il controllo delle
-credenziali aggiorna PostgreSQL prima di avviare la webapp e conserva i dati.
+Nella demo, aggiorna `PICUS_DB_PASSWORD` in `.env` e rilancia lo script.
+Se usi Compose direttamente, includi `docker-compose.demo.yml` ed esegui
+di nuovo `docker compose up -d`. Il controllo delle credenziali della demo
+aggiorna PostgreSQL prima di avviare la webapp e conserva i dati.
 Usa una password su una sola riga. `docker compose restart` riavvia i
-container con le variabili già caricate.
+container con le variabili già caricate. La
+[rotazione in esercizio](../esercizio-e-privacy.md#password-di-postgresql-in-esercizio) è manuale.
 
 Se Flyway segnala una differenza nel checksum di una migrazione, il volume
 contiene una versione diversa di quel file. Per riusare i dati, fai una

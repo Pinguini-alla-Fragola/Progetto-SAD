@@ -1,11 +1,9 @@
 """Avvia PICUS in locale e, in modalità demo, carica i dati di prova."""
 
 import argparse
-from contextlib import closing
-from dataclasses import replace
+from dataclasses import dataclass, replace
 import csv
 from functools import partial
-from http.client import HTTPConnection, HTTPException
 from io import StringIO
 import json
 import re
@@ -31,32 +29,14 @@ def compose(configurazione, *argomenti, **opzioni):
     return subprocess.run([*comando, *argomenti], cwd=RADICE, env=configurazione.ambiente, check=True, **opzioni)
 
 
-def webapp_pronta():
-    with closing(HTTPConnection("127.0.0.1", doctor.PORTA_PICUS, timeout=2)) as connessione:
-        try:
-            connessione.request("GET", "/actuator/health")
-            risposta = connessione.getresponse()
-            return risposta.status == 200 and json.load(risposta).get("status") == "UP"
-        except (OSError, HTTPException, ValueError):
-            return False
-
-
-def verifica_webapp_avviata(configurazione):
-    stato = compose(
-        configurazione, "ps", "--all", "--format", "{{.State}}", "picus-webapp",
-        capture_output=True, text=True, timeout=10,
-    )
-    if stato.stdout.strip() not in ("exited", "dead"):
-        return
-
+def segnala_errore_webapp(configurazione):
     log = compose(
         configurazione, "logs", "--no-color", "--tail", "200", "picus-webapp",
         capture_output=True, encoding="utf-8", errors="replace", timeout=10,
     )
     if 'password authentication failed for user "picus"' in log.stdout + log.stderr:
         raise RuntimeError(
-            "PostgreSQL rifiuta PICUS_DB_PASSWORD. Usa la password con cui è stato creato il volume "
-            "oppure segui la procedura nella guida docs/reviews/demo-coordinamento.md."
+            "PostgreSQL rifiuta PICUS_DB_PASSWORD. Verifica le credenziali e consulta docs/esercizio-e-privacy.md."
         )
     migrazione = re.search(r"Migration checksum mismatch for migration version ([\d.]+)", log.stdout + log.stderr)
     if migrazione:
@@ -70,9 +50,15 @@ def verifica_webapp_avviata(configurazione):
 def attendi_picus(configurazione):
     scadenza = monotonic() + 120
     while monotonic() < scadenza:
-        if webapp_pronta():
+        esito = compose(
+            configurazione, "ps", "--all", "--format", "{{.State}} {{.Health}}", "picus-webapp",
+            capture_output=True, text=True, timeout=10,
+        )
+        stato = esito.stdout.split()
+        if stato == ["running", "healthy"]:
             return
-        verifica_webapp_avviata(configurazione)
+        if stato and (stato[0] in ("exited", "dead") or stato == ["running", "unhealthy"]):
+            segnala_errore_webapp(configurazione)
         sleep(2)
     raise TimeoutError("PICUS non è pronto. Controlla i log di avvio.")
 
@@ -200,72 +186,104 @@ def arresta_picus(configurazione):
     return 0
 
 
-def main(argv=None):
-    argomenti = sys.argv[1:] if argv is None else argv
+@dataclass(frozen=True)
+class Scelte:
+    configurazione: ConfigurazioneCompose
+    dati_fittizi: bool
+    detach: bool
+
+
+def leggi_scelte(argv):
     parser = argparse.ArgumentParser(description=__doc__)
     doctor.aggiungi_opzioni_compose(parser)
     parser.add_argument(
         "--dati-fittizi", action="store_true", help="Carica una simulazione di utilizzo PICUS in Campania nella demo."
     )
     parser.add_argument("--detach", action="store_true", help="Lascia PICUS in esecuzione e restituisce il terminale.")
-    opzioni = parser.parse_args(argomenti)
-    if opzioni.demo is False and (opzioni.mailpit or opzioni.dati_fittizi):
-        parser.error("--mailpit e --dati-fittizi sono disponibili solo nella demo.")
-    if not argomenti and sys.stdin.isatty():
-        try:
-            configurazione, dati_fittizi = menu()
-        except (EOFError, KeyboardInterrupt):
-            print("\nAvvio annullato.", file=sys.stderr)
-            return 130
-    else:
-        configurazione = ConfigurazioneCompose(opzioni.demo is not False, opzioni.mailpit, opzioni.oscuramento)
-        dati_fittizi = opzioni.dati_fittizi
+    opzioni = parser.parse_args(argv)
+    configurazione = ConfigurazioneCompose.da_opzioni(parser, opzioni, dati_fittizi=opzioni.dati_fittizi)
+    if opzioni.demo is None and not configurazione.demo and sys.stdin.isatty() and sys.stdout.isatty():
+        scelta, dati = menu()
+        return Scelte(replace(scelta, oscuramento=opzioni.oscuramento), dati, opzioni.detach)
+    return Scelte(configurazione, opzioni.dati_fittizi, opzioni.detach)
 
-    print("\n" + terminale.colora("[1/3] Verifica dei requisiti di avvio", terminale.AZZURRO), flush=True)
-    if doctor.controlla(configurazione, solo_avvio=True):
-        return 1
 
-    cartella_fixture = RADICE / "scripts/db"
-    try:
-        sql = (cartella_fixture / "demo-coordinamento.sql").read_bytes() if configurazione.demo else None
-        sql_simulazione = (cartella_fixture / "demo-opt-mappa.sql").read_bytes() if dati_fittizi else None
-        sql_profili = sql_profili_opt(cartella_fixture) if dati_fittizi else None
-    except (OSError, ValueError) as errore:
-        print(f"Impossibile leggere i dati della demo: {errore}", file=sys.stderr)
-        return 1
+def leggi_fixture(scelte):
+    cartella = RADICE / "scripts/db"
+    coordinamento = (cartella / "demo-coordinamento.sql").read_bytes() if scelte.configurazione.demo else None
+    simulazione = (cartella / "demo-opt-mappa.sql").read_bytes() if scelte.dati_fittizi else None
+    profili = sql_profili_opt(cartella) if scelte.dati_fittizi else None
+    return coordinamento, simulazione, profili
 
+
+def stampa_errore_avvio(configurazione, errore):
+    titolo = terminale.colora("Avvio interrotto", terminale.ROSSO, flusso=sys.stderr)
+    print(f"{titolo}: {errore}", file=sys.stderr)
+    dettaglio = getattr(errore, "stderr", None)
+    if isinstance(dettaglio, bytes):
+        dettaglio = dettaglio.decode(errors="replace")
+    if dettaglio:
+        print(dettaglio.rstrip(), file=sys.stderr)
+    servizi = "picus-db-credenziali picus-webapp" if configurazione.demo else "picus-webapp"
+    print(f"Log: {' '.join(configurazione.comando)} logs {servizi}", file=sys.stderr)
+
+
+def avvia(configurazione, fixture):
     try:
         print("\n" + terminale.colora("[2/3] Avvio con Docker Compose", terminale.AZZURRO), flush=True)
         compose(configurazione, "up", "--build", "--detach")
         arresta_opzioni_disattivate(configurazione)
         print("\n" + terminale.colora("[3/3] Preparazione di PICUS", terminale.AZZURRO), flush=True)
-        prepara_picus(configurazione, sql, sql_simulazione, sql_profili)
+        prepara_picus(configurazione, *fixture)
     except KeyboardInterrupt:
         return arresta_picus(configurazione) or 130
     except (OSError, RuntimeError, subprocess.SubprocessError) as errore:
-        titolo = terminale.colora("Avvio interrotto", terminale.ROSSO, flusso=sys.stderr)
-        print(f"{titolo}: {errore}", file=sys.stderr)
-        dettaglio = getattr(errore, "stderr", None)
-        if dettaglio:
-            if isinstance(dettaglio, bytes):
-                dettaglio = dettaglio.decode(errors="replace")
-            print(dettaglio.rstrip(), file=sys.stderr)
-        print(f"Log: {' '.join(configurazione.comando)} logs picus-db-credenziali picus-webapp", file=sys.stderr)
+        stampa_errore_avvio(configurazione, errore)
         return 1
+    return 0
 
+
+def stampa_indirizzi(configurazione):
     nome = terminale.colora("Demo pronta" if configurazione.demo else "PICUS pronto", terminale.VERDE)
     url = terminale.colora(f"http://localhost:{doctor.PORTA_PICUS}", terminale.BLU)
     print(f"{nome} su {url}")
     if configurazione.mailpit:
         url = terminale.colora(f"http://localhost:{doctor.PORTA_MAILPIT}", terminale.BLU)
         print(f"Casella email locale su {url}")
-    if not opzioni.detach and sys.stdin.isatty() and sys.stdout.isatty():
-        try:
-            input("\nPremi Invio per arrestare PICUS. ")
-        except (EOFError, KeyboardInterrupt):
-            pass
-        return arresta_picus(configurazione)
-    return 0
+
+
+def attendi_arresto(configurazione):
+    try:
+        input("\nPremi Invio per arrestare PICUS. ")
+    except (EOFError, KeyboardInterrupt):
+        pass
+    return arresta_picus(configurazione)
+
+
+def main(argv=None):
+    try:
+        scelte = leggi_scelte(argv)
+    except (EOFError, KeyboardInterrupt):
+        print("\nAvvio annullato.", file=sys.stderr)
+        return 130
+
+    configurazione = scelte.configurazione
+    print("\n" + terminale.colora("[1/3] Verifica dei requisiti di avvio", terminale.AZZURRO), flush=True)
+    if doctor.controlla(configurazione, solo_avvio=True):
+        return 1
+    try:
+        fixture = leggi_fixture(scelte)
+    except (OSError, ValueError) as errore:
+        print(f"Impossibile leggere i dati della demo: {errore}", file=sys.stderr)
+        return 1
+
+    esito = avvia(configurazione, fixture)
+    if esito:
+        return esito
+    stampa_indirizzi(configurazione)
+    if scelte.detach or not (sys.stdin.isatty() and sys.stdout.isatty()):
+        return 0
+    return attendi_arresto(configurazione)
 
 
 if __name__ == "__main__":

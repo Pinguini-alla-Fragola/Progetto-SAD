@@ -23,6 +23,15 @@ class ConfigurazioneCompose:
     mailpit: bool = False
     oscuramento: bool | None = None
 
+    @classmethod
+    def da_opzioni(cls, parser, opzioni, *, dati_fittizi=False):
+        richiede_demo = opzioni.mailpit or dati_fittizi
+        if opzioni.demo is False and richiede_demo:
+            opzione = "--dati-fittizi" if dati_fittizi else "--mailpit"
+            parser.error(f"{opzione} richiede la modalità demo.")
+        demo = richiede_demo if opzioni.demo is None else opzioni.demo
+        return cls(demo, opzioni.mailpit, opzioni.oscuramento)
+
     @property
     def comando(self):
         comando = ["docker", "compose", "-f", "docker-compose.yml"]
@@ -72,6 +81,8 @@ def porta_libera(numero):
     with socket.socket() as porta:
         if os.name == "nt":
             porta.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        else:
+            porta.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         try:
             porta.bind(("127.0.0.1", numero))
             return True
@@ -79,54 +90,65 @@ def porta_libera(numero):
             return False
 
 
-def controlla(configurazione, *, solo_avvio=False):
-    esiti = []
-    if not solo_avvio:
-        java_home = os.environ.get("JAVA_HOME")
-        java = Path(java_home) / "bin" / ("java.exe" if os.name == "nt" else "java") if java_home else "java"
-        java_major = versione((java, "-version"), r'\b(?:openjdk|java)\s+(?:version\s+)?"?(\d+)')
-        node_major = versione(("node", "--version"), r"^v(\d+)")
-        esiti += [
-            ("Java 25", java_major == "25",
-             f"Rilevata versione {java_major or 'sconosciuta'}. Imposta JAVA_HOME sul JDK 25."),
-            ("Node.js 24", node_major == "24",
-             f"Rilevata versione {node_major or 'sconosciuta'}. Installa Node.js 24."),
-        ]
+def controlli_strumenti():
+    java_home = os.environ.get("JAVA_HOME")
+    java = "java"
+    if java_home:
+        java = Path(java_home) / "bin" / ("java.exe" if os.name == "nt" else "java")
+    java_major = versione((java, "-version"), r'\b(?:openjdk|java)\s+(?:version\s+)?"?(\d+)')
+    node_major = versione(("node", "--version"), r"^v(\d+)")
+    return [
+        ("Java 25", java_major == "25",
+         f"Rilevata versione {java_major or 'sconosciuta'}. Imposta JAVA_HOME sul JDK 25."),
+        ("Node.js 24", node_major == "24",
+         f"Rilevata versione {node_major or 'sconosciuta'}. Installa Node.js 24."),
+    ]
 
+
+def controlli_compose(configurazione):
     compose = esegui("docker", "compose", "version") is not None
     motore = esegui("docker", "info", "--format", "{{.ServerVersion}}") is not None
-    comando, ambiente = configurazione.comando, configurazione.ambiente
-    configurata = compose and esegui(*comando, "config", "--quiet", env=ambiente) is not None
+    configurata = compose and esegui(*configurazione.comando, "config", "--quiet", env=configurazione.ambiente) is not None
     password = "PICUS_DB_PASSWORD"
     if configurazione.demo:
         password += " e PICUS_DEMO_PASSWORD"
-    esiti += [
+    esiti = [
         ("Docker Compose", compose, "Installa il plugin Docker Compose o Docker Desktop."),
         ("Motore Docker", motore, "Avvia Docker e controlla il contesto attivo con docker context ls."),
         ("Configurazione Compose", configurata, f"Controlla Compose e imposta {password} come in .env.example."),
     ]
+    return esiti, configurata and motore
 
-    porte = [("picus-webapp", 8080, PORTA_PICUS)]
-    if configurazione.mailpit:
-        porte.append(("mailpit", 8025, PORTA_MAILPIT))
-    for servizio, interna, locale in porte:
-        libera = porta_libera(locale)
-        in_uso_dal_progetto = False
-        if not libera and configurata and motore:
-            pubblicata = esegui(*comando, "port", servizio, str(interna), env=ambiente)
-            in_uso_dal_progetto = bool(pubblicata and f"127.0.0.1:{locale}" in pubblicata.splitlines())
-        nome = f"Porta locale {locale}"
-        if in_uso_dal_progetto:
-            nome += f" (già usata da {servizio} in questo progetto)"
-        esiti.append((nome, libera or in_uso_dal_progetto,
-                      f"Libera la porta {locale} arrestando l'applicazione che la usa."))
 
+def esito_porta(configurazione, servizio, interna, locale, compose_pronto):
+    nome = f"Porta locale {locale}"
+    if porta_libera(locale):
+        return nome, True, ""
+    if compose_pronto:
+        pubblicata = esegui(*configurazione.comando, "port", servizio, str(interna), env=configurazione.ambiente)
+        if pubblicata and f"127.0.0.1:{locale}" in pubblicata.splitlines():
+            return f"{nome} (già usata da {servizio} in questo progetto)", True, ""
+    return nome, False, f"Libera la porta {locale} arrestando l'applicazione che la usa."
+
+
+def stampa_esiti(esiti):
     for nome, riuscito, rimedio in esiti:
-        stato = terminale.colora("OK" if riuscito else "ERRORE", terminale.VERDE if riuscito else terminale.ROSSO)
         if riuscito:
+            stato = terminale.colora("OK", terminale.VERDE)
             print(f"{stato}      {nome}", flush=True)
         else:
+            stato = terminale.colora("ERRORE", terminale.ROSSO)
             print(f"{stato}  {nome}. {rimedio}", flush=True)
+
+
+def controlla(configurazione, *, solo_avvio=False):
+    esiti = [] if solo_avvio else controlli_strumenti()
+    esiti_compose, compose_pronto = controlli_compose(configurazione)
+    esiti.extend(esiti_compose)
+    esiti.append(esito_porta(configurazione, "picus-webapp", 8080, PORTA_PICUS, compose_pronto))
+    if configurazione.mailpit:
+        esiti.append(esito_porta(configurazione, "mailpit", 8025, PORTA_MAILPIT, compose_pronto))
+    stampa_esiti(esiti)
     return 0 if all(riuscito for _, riuscito, _ in esiti) else 1
 
 
@@ -135,10 +157,7 @@ def main():
     parser.add_argument("--solo-avvio", action="store_true", help="Controlla solo i requisiti per Docker Compose.")
     aggiungi_opzioni_compose(parser)
     opzioni = parser.parse_args()
-    if opzioni.demo is False and opzioni.mailpit:
-        parser.error("--mailpit è disponibile solo nella demo.")
-    demo = opzioni.mailpit if opzioni.demo is None else opzioni.demo
-    return controlla(ConfigurazioneCompose(demo, opzioni.mailpit, opzioni.oscuramento), solo_avvio=opzioni.solo_avvio)
+    return controlla(ConfigurazioneCompose.da_opzioni(parser, opzioni), solo_avvio=opzioni.solo_avvio)
 
 
 if __name__ == "__main__":

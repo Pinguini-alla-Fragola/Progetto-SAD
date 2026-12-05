@@ -100,6 +100,9 @@ Quando hai finito, premi Invio nel terminale per arrestare lo stack e conservare
 i dati. Per eseguire solo i controlli dello stack di esercizio, usa
 `python scripts/doctor.py --solo-avvio`.
 
+Su un server puoi avviare direttamente lo stack di esercizio con
+`docker compose up -d --build` e arrestarlo con `docker compose --profile "*" down`.
+
 Consulta la [guida alla demo](docs/reviews/demo-coordinamento.md) per gli account,
 le opzioni e l’arresto dei servizi, o la [guida al primo account Banco](docs/esercizio-e-privacy.md#primo-account-banco)
 per configurare lo stack di esercizio.

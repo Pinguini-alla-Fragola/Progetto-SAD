@@ -17,6 +17,22 @@ chiedi un nuovo link da `/attiva` usando lo stesso indirizzo. Un indirizzo
 non valido o già assegnato a un altro ruolo ferma l’avvio. Lo stack demo usa
 gli account di prova.
 
+## Password di PostgreSQL in esercizio
+
+Per cambiare la password sul volume esistente, coordina l’aggiornamento anche
+con gli altri client del database, inclusi i processi di backup. Arresta la
+webapp e apri `psql` sul container del database:
+
+```console
+docker compose stop picus-webapp
+docker compose exec picus-db psql -X -U picus -d picus
+```
+
+Al prompt esegui `\password picus`, digita due volte la nuova password ed esci
+con `\q`. Aggiorna `PICUS_DB_PASSWORD` in `.env` e riavvia con
+`docker compose up -d`. Usa gli apici singoli in `.env` se la password contiene
+`$`, così Compose legge il valore letterale.
+
 ## Localizzazione delle sedi delle OPT
 
 Quando un'OPT salva la sede, PICUS invia via, numero civico, comune e

@@ -1,5 +1,5 @@
-# Demo locale con Mailpit al posto del server di posta: comprende il profilo demo e i suoi account di prova.
-#   docker compose -f docker-compose.yml -f docker-compose.mailpit.yml up --build
+# Mailpit per la demo locale.
+#   docker compose -f docker-compose.yml -f docker-compose.demo.yml -f docker-compose.mailpit.yml up --build
 services:
   picus-webapp:
     depends_on:

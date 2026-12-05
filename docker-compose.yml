@@ -2,11 +2,11 @@
 # Demo locale con account di prova: docker compose -f docker-compose.yml -f docker-compose.demo.yml up --build
 services:
   picus-db:
-    image: &immagine-postgres postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
+    image: postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
     environment:
       POSTGRES_DB: picus
       POSTGRES_USER: picus
-      POSTGRES_PASSWORD: &password-postgres "${PICUS_DB_PASSWORD:?Imposta PICUS_DB_PASSWORD nel file .env}"
+      POSTGRES_PASSWORD: "${PICUS_DB_PASSWORD:?Imposta PICUS_DB_PASSWORD nel file .env}"
     healthcheck:
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "picus", "-d", "picus"]
       interval: 3s
@@ -14,31 +14,17 @@ services:
       retries: 20
     volumes:
       - picus-dati:/var/lib/postgresql/data
-      - picus-db-socket:/var/run/postgresql
-
-  picus-db-credenziali:
-    image: *immagine-postgres
-    user: postgres
-    entrypoint: ["/bin/sh", "/opt/picus/allinea-password.sh"]
-    depends_on:
-      picus-db:
-        condition: service_healthy
-    environment:
-      POSTGRES_PASSWORD: *password-postgres
-    volumes:
-      - picus-db-socket:/var/run/postgresql
-      - ./scripts/db/allinea-password.sh:/opt/picus/allinea-password.sh:ro
 
   picus-webapp:
     build: .
     depends_on:
-      picus-db-credenziali:
-        condition: service_completed_successfully
+      picus-db:
+        condition: service_healthy
     ports:
       - "127.0.0.1:8080:8080"
     environment:
       PICUS_DB_URL: jdbc:postgresql://picus-db:5432/picus
-      PICUS_DB_PASSWORD: *password-postgres
+      PICUS_DB_PASSWORD: "${PICUS_DB_PASSWORD:?Imposta PICUS_DB_PASSWORD nel file .env}"
       # La porta è pubblicata solo su 127.0.0.1, quindi le richieste arrivano dal reverse proxy locale: indirizzo del
       # client e HTTPS si leggono dalle sue intestazioni, altrimenti tutti i client condividono il limite per IP.
       PICUS_FORWARD_HEADERS: "${PICUS_FORWARD_HEADERS:-native}"
@@ -95,4 +81,3 @@ networks:
 
 volumes:
   picus-dati:
-  picus-db-socket:

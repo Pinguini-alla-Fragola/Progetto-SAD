@@ -81,6 +81,8 @@ management:
       probes:
         enabled: false
   health:
+    readinessstate:
+      enabled: true
     # Il server di posta non decide se l'applicazione è sana: un guasto SMTP non deve renderla "unhealthy",
     # e l'healthcheck non deve aprire una connessione SMTP a ogni controllo.
     mail:

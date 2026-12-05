@@ -1,6 +1,7 @@
 """Colori e indicatore di attesa per i comandi locali di PICUS."""
 
 from contextlib import contextmanager
+from functools import cache
 from itertools import cycle
 import os
 import sys
@@ -14,28 +15,30 @@ GIALLO = "1;33"
 ROSSO = "1;31"
 
 
+@cache
+def abilita_vt_windows(descrittore):
+    import ctypes
+    from ctypes import wintypes
+    import msvcrt
+
+    handle = wintypes.HANDLE(msvcrt.get_osfhandle(descrittore))
+    modo = wintypes.DWORD()
+    console = ctypes.windll.kernel32
+    if not console.GetConsoleMode(handle, ctypes.byref(modo)):
+        return False
+    sequenze_vt = 0x0004
+    return bool(modo.value & sequenze_vt or console.SetConsoleMode(handle, modo.value | sequenze_vt))
+
+
 def supporta_ansi(flusso):
     if not flusso.isatty() or os.environ.get("NO_COLOR") or os.environ.get("TERM") == "dumb":
         return False
-
-    if os.name == "nt":
-        # Abilita le sequenze VT anche nella console Windows classica.
-        import ctypes
-        from ctypes import wintypes
-        import msvcrt
-
-        try:
-            handle = wintypes.HANDLE(msvcrt.get_osfhandle(flusso.fileno()))
-        except (OSError, ValueError):
-            return False
-        modo = wintypes.DWORD()
-        console = ctypes.windll.kernel32
-        if not console.GetConsoleMode(handle, ctypes.byref(modo)):
-            return False
-        sequenze_vt = 0x0004
-        return bool(modo.value & sequenze_vt or console.SetConsoleMode(handle, modo.value | sequenze_vt))
-
-    return True
+    if os.name != "nt":
+        return True
+    try:
+        return abilita_vt_windows(flusso.fileno())
+    except (OSError, ValueError):
+        return False
 
 
 def colora(testo, colore, *, flusso=None):

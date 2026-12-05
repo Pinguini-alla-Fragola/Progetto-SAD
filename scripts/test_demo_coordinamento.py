@@ -3,7 +3,9 @@
 from contextlib import redirect_stdout
 from io import StringIO
 import os
+import socket
 import subprocess
+import sys
 import unittest
 from unittest import mock
 
@@ -83,6 +85,21 @@ class Avvio(unittest.TestCase):
         self.assertEqual(configurazione, doctor.ConfigurazioneCompose())
         self.assertFalse(dati_fittizi)
 
+    def test_default_da_script_e_opzioni_demo(self):
+        with mock.patch.object(demo.sys, "stdin", StringIO()):
+            self.assertEqual(demo.leggi_scelte(["--detach"]).configurazione, doctor.ConfigurazioneCompose())
+            self.assertEqual(demo.leggi_scelte(["--mailpit"]).configurazione,
+                             doctor.ConfigurazioneCompose(demo=True, mailpit=True))
+            self.assertTrue(demo.leggi_scelte(["--dati-fittizi"]).configurazione.demo)
+
+    def test_attesa_usa_lo_stato_del_container(self):
+        esiti = [subprocess.CompletedProcess([], 0, stdout=f"running {stato}\n")
+                 for stato in ("starting", "healthy")]
+        with mock.patch.object(demo, "compose", side_effect=esiti) as compose, mock.patch.object(demo, "sleep"):
+            demo.attendi_picus(doctor.ConfigurazioneCompose())
+        self.assertEqual(compose.call_count, 2)
+        self.assertTrue(all(c.args[1] == "ps" for c in compose.call_args_list))
+
     def test_preflight_fallito_impedisce_l_avvio(self):
         with (mock.patch.object(doctor, "controlla", return_value=1) as controlla,
               mock.patch.object(demo, "compose") as compose, redirect_stdout(StringIO())):
@@ -99,8 +116,7 @@ class Avvio(unittest.TestCase):
         )
         for messaggio, diagnosi in errori:
             log = subprocess.CompletedProcess([], 0, stdout="", stderr=messaggio)
-            with (self.subTest(diagnosi=diagnosi), mock.patch.object(demo, "webapp_pronta", return_value=False),
-                  mock.patch.object(demo, "compose", side_effect=[esito, log]),
+            with (self.subTest(diagnosi=diagnosi), mock.patch.object(demo, "compose", side_effect=[esito, log]),
                   mock.patch.object(demo, "sleep") as attendi, self.assertRaisesRegex(RuntimeError, diagnosi)):
                 demo.attendi_picus(configurazione)
             attendi.assert_not_called()
@@ -129,6 +145,20 @@ class Avvio(unittest.TestCase):
         self.assertIn("[####################] 1/1", uscita.getvalue())
 
 class Prerequisiti(unittest.TestCase):
+    @unittest.skipUnless(sys.platform.startswith("linux"), "regressione TIME_WAIT su Linux")
+    def test_la_porta_in_time_wait_si_puo_riusare(self):
+        with socket.socket() as server:
+            server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            server.bind(("127.0.0.1", 0))
+            server.listen()
+            indirizzo = server.getsockname()
+            self.assertFalse(doctor.porta_libera(indirizzo[1]))
+            with socket.create_connection(indirizzo) as client:
+                connessione, _ = server.accept()
+                connessione.close()
+                self.assertEqual(client.recv(1), b"")
+        self.assertTrue(doctor.porta_libera(indirizzo[1]))
+
     def test_solo_avvio_ignora_java_e_node_e_accetta_la_porta_del_progetto(self):
         configurazione = doctor.ConfigurazioneCompose(demo=True, mailpit=True)
         with (mock.patch.object(doctor, "esegui", side_effect=["Compose", "Docker", "", "127.0.0.1:8080\n"]) as esegui,

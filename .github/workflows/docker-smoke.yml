@@ -32,7 +32,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      COMPOSE_FILE: docker-compose.yml:docker-compose.mailpit.yml
+      COMPOSE_FILE: docker-compose.yml:docker-compose.demo.yml:docker-compose.mailpit.yml
       COMPOSE_PROJECT_NAME: picus-smoke
     steps:
       - name: Checkout
@@ -65,7 +65,7 @@ jobs:
           cache-to: type=gha,mode=max
 
       - name: Avvia PICUS
-        run: docker compose --profile mailpit up --no-build --wait --wait-timeout 90
+        run: docker compose up --no-build --wait --wait-timeout 90
 
       - name: Verifica la pagina di accesso
         shell: bash
@@ -78,7 +78,7 @@ jobs:
       - name: Verifica il cambio delle password sullo stesso volume
         shell: bash
         run: |
-          docker compose --profile mailpit exec -T picus-db psql -X -U picus -d picus -v ON_ERROR_STOP=1 \
+          docker compose exec -T picus-db psql -X -U picus -d picus -v ON_ERROR_STOP=1 \
             -c 'create table verifica_rotazione (valore integer); insert into verifica_rotazione values (42);'
 
           export PICUS_DEMO_PASSWORD_PRECEDENTE="$PICUS_DEMO_PASSWORD"
@@ -87,9 +87,9 @@ jobs:
             echo "::add-mask::$value"
             export "$key=$value"
           done
-          docker compose --profile mailpit up --no-build --wait --wait-timeout 90
+          docker compose up --no-build --wait --wait-timeout 90
 
-          risultato="$(docker compose --profile mailpit exec -T picus-db psql -XAt -U picus -d picus \
+          risultato="$(docker compose exec -T picus-db psql -XAt -U picus -d picus \
             -c 'select valore from verifica_rotazione;')"
           test "$risultato" = 42
           python - <<'PY'
@@ -123,8 +123,8 @@ jobs:
 
       - name: Mostra i log di avvio in caso di errore
         if: failure() && env.PICUS_DB_PASSWORD != ''
-        run: docker compose --profile mailpit logs --no-color
+        run: docker compose logs --no-color
 
       - name: Rimuovi il progetto temporaneo
         if: always() && env.PICUS_DB_PASSWORD != ''
-        run: docker compose --profile mailpit down --volumes
+        run: docker compose down --volumes
