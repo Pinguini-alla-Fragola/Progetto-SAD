@@ -3,6 +3,7 @@ package it.unina.picus.stato.pubblicazione;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.CacheControl;
@@ -16,19 +17,22 @@ import it.unina.picus.stato.registro.ProprietaStato;
 
 /**
  * Serve la pagina di stato di PICUS con il link di accesso configurato. La pagina resta una sola, quella di PICUS:
- * qui si sostituisce soltanto l'indirizzo del link «Accedi a PICUS», che sullo stesso host è {@code /login} ma su
+ * qui si sostituisce soltanto l'indirizzo del link (nell'attributo letto da JavaScript e nell'{@code href} che vale senza JavaScript) «Accedi a PICUS», che sullo stesso host è {@code /login} ma su
  * un host autonomo deve puntare all'indirizzo pubblico di PICUS.
  */
 @RestController
 class PaginaStatoController {
-    private static final String PAGINA = "static/stato/index.html";
-    private static final String ACCESSO_ORIGINALE = "data-accesso=\"/login\"";
+    private static final String PAGINA = "pagina-stato/index.html";
+    private static final String DATA_ACCESSO = "data-accesso=\"/login\"";
+    private static final String LINK_ACCESSO = "href=\"/login\" data-link-accesso";
 
     private final String pagina;
 
     PaginaStatoController(ProprietaStato proprieta) {
-        this.pagina = leggi().replace(ACCESSO_ORIGINALE,
-                "data-accesso=\"" + HtmlUtils.htmlEscape(proprieta.urlAccesso()) + "\"");
+        String accesso = HtmlUtils.htmlEscape(proprieta.urlAccesso());
+        this.pagina = leggi()
+                .replace(DATA_ACCESSO, "data-accesso=\"" + accesso + "\"")
+                .replace(LINK_ACCESSO, "href=\"" + accesso + "\" data-link-accesso");
     }
 
     @GetMapping(path = {"/stato", "/stato/", "/stato/index.html"}, produces = MediaType.TEXT_HTML_VALUE)
@@ -39,9 +43,11 @@ class PaginaStatoController {
     private static String leggi() {
         try {
             String contenuto = new ClassPathResource(PAGINA).getContentAsString(StandardCharsets.UTF_8);
-            if (!contenuto.contains(ACCESSO_ORIGINALE)) {
-                throw new IllegalStateException("La pagina di stato non ha più " + ACCESSO_ORIGINALE
-                        + ": aggiornare PaginaStatoController");
+            for (String marcatore : List.of(DATA_ACCESSO, LINK_ACCESSO)) {
+                if (!contenuto.contains(marcatore)) {
+                    throw new IllegalStateException("La pagina di stato non ha più " + marcatore
+                            + ": aggiornare PaginaStatoController");
+                }
             }
             return contenuto;
         } catch (IOException e) {

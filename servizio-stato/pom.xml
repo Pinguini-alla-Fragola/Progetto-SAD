@@ -59,7 +59,19 @@
                     <include>stato/**</include>
                     <include>fonts/**</include>
                 </includes>
+                <excludes>
+                    <exclude>stato/index.html</exclude>
+                </excludes>
                 <targetPath>static</targetPath>
+            </resource>
+            <!-- La pagina HTML non va tra le risorse statiche: la serve solo PaginaStatoController, con il link di
+                 accesso configurato, così non esiste una copia con l'indirizzo originale. -->
+            <resource>
+                <directory>${project.basedir}/../src/main/resources/static/stato</directory>
+                <includes>
+                    <include>index.html</include>
+                </includes>
+                <targetPath>pagina-stato</targetPath>
             </resource>
         </resources>
         <plugins>
