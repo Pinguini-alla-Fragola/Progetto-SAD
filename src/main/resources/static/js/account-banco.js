@@ -155,6 +155,16 @@ export function collegaElencoAccountBanco(
         sincronizzaAccount(id);
     };
 
+    // Una nuova azione toglie le conferme riuscite delle altre righe: restano solo errori e operazioni in corso.
+    const avviaAzione = (id, testo) => {
+        for (const [altro, esito] of esitiAccount) {
+            if (altro === id || esito.tipo !== 'ok') continue;
+            esitiAccount.delete(altro);
+            sincronizzaAccount(altro);
+        }
+        impostaEsito(id, 'attesa', testo);
+    };
+
     const aggiornaLista = () => {
         for (const riga of righeUtenti) {
             sincronizzaRiga(riga);
@@ -196,7 +206,7 @@ export function collegaElencoAccountBanco(
         const id = riga.dataset.id;
         if (occupato(id)) return;
         reinviiInCorso.add(id);
-        impostaEsito(id, 'attesa', 'Invio del nuovo link di attivazione in corso…');
+        avviaAzione(id, 'Invio del nuovo link di attivazione in corso…');
         try {
             const risorsa = riga.dataset.ruolo === 'OPERATORE' ? 'operatori' : 'opt';
             const risultato = await api(`/api/${risorsa}/${encodeURIComponent(id)}/reinvia-invito`, { method: 'POST' });
@@ -224,7 +234,7 @@ export function collegaElencoAccountBanco(
         if (occupato(id)) return;
 
         revocheInCorso.add(id);
-        impostaEsito(id, 'attesa', 'Revoca dell’accesso in corso…');
+        avviaAzione(id, 'Revoca dell’accesso in corso…');
         try {
             const risultato = await api(`/api/${operatore ? 'operatori' : 'opt'}/${encodeURIComponent(id)}/revoca`, { method: 'POST' });
             revocheInCorso.delete(id);
@@ -235,7 +245,7 @@ export function collegaElencoAccountBanco(
             await Promise.resolve(aggiornaOfferte?.()).catch(() => {});
         } catch (causa) {
             revocheInCorso.delete(id);
-            impostaEsito(id, 'errore', causa?.message || 'Impossibile completare la revoca. Riprova.');
+            impostaEsito(id, 'errore', causa?.messaggioServer || causa?.message || 'Impossibile completare la revoca. Riprova.');
         }
     };
 
