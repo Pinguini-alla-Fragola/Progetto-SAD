@@ -44,6 +44,7 @@ services:
       # oscuramento, le richieste con una descrizione sono rifiutate con 503 e la OPT può riprovare.
       PICUS_OSCURAMENTO_URL: http://picus-oscuramento:5005
       PICUS_OSCURAMENTO_TIMEOUT:
+      PICUS_OSCURAMENTO_CHIAVE_IMPRONTE:
     networks:
       - default
       - oscuramento

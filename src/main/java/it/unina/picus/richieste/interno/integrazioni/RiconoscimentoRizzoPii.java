@@ -106,7 +106,7 @@ final class RiconoscimentoRizzoPii implements RiconoscimentoDatiPersonali {
         if (risposta.statusCode() != 200) {
             throw nonDisponibile("risposta HTTP " + risposta.statusCode());
         }
-        List<FrammentoDescrizione> frammenti = leggi(risposta.body()).frammenti()
+        List<FrammentoDescrizione> frammenti = leggi(risposta.body()).flatMap(RispostaAnalisi::frammenti)
                 .orElseThrow(() -> nonDisponibile("risposta senza segmenti validi"));
         if (!DescrizioneOscurata.conservaIlTesto(descrizione, frammenti)) {
             throw nonDisponibile("risposta incoerente con il testo inviato");
@@ -161,12 +161,13 @@ final class RiconoscimentoRizzoPii implements RiconoscimentoDatiPersonali {
         return "nessuna risposta entro " + timeout.toMillis() + " ms";
     }
 
-    private RispostaAnalisi leggi(String corpo) {
+    /** Il JSON {@code null} è una risposta valida per Jackson ma senza segmenti: resta vuota. */
+    private Optional<RispostaAnalisi> leggi(String corpo) {
         if (corpo == null) {
             throw nonDisponibile("risposta senza lunghezza o oltre " + MASSIMA_RISPOSTA + " byte");
         }
         try {
-            return json.readValue(corpo, RispostaAnalisi.class);
+            return Optional.ofNullable(json.readValue(corpo, RispostaAnalisi.class));
         } catch (JacksonException e) {
             throw nonDisponibile("risposta non leggibile");
         }

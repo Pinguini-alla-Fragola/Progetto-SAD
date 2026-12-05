@@ -9,6 +9,7 @@ import it.unina.picus.richieste.api.RichiesteApi.DatiInvio;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
+import it.unina.picus.richieste.interno.dominio.ImprontaDescrizione;
 import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta;
 import it.unina.picus.richieste.interno.dominio.RichiestaDiMisura;
 import it.unina.picus.richieste.interno.dominio.RichiestaRepository;
@@ -27,6 +28,7 @@ import java.util.Map;
 import java.util.Optional;
 import it.unina.picus.richieste.api.ConflittoRichiestaException;
 import it.unina.picus.richieste.api.RisorsaRichiesteNonTrovataException;
+import it.unina.picus.richieste.api.RichiestaNonRegistrataException;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -83,7 +85,7 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public RichiestaSintesi invia(IdentitaAutenticata attore, DatiInvio dati, UUID riferimentoInvio) {
         RegoleAccessoRichiesta.verificaOpt(attore);
-        return registra(attore, ValidazioneInvio.normalizza(dati), riferimentoInvio);
+        return registra(attore, ValidazioneInvio.normalizza(dati), null, riferimentoInvio);
     }
 
     /**
@@ -91,27 +93,42 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
      * può essere quella oscurata da {@link InvioConOscuramento}, che con i segnaposto può superare la lunghezza
      * ammessa per il testo scritto dalla OPT: per questo non viene validata di nuovo.
      *
+     * <p>Con l'impronta, un ritento con lo stesso riferimento è lo stesso invio solo se la descrizione originale è la
+     * stessa, anche quando i testi oscurati coincidono. Il riferimento resta preso in modo condiviso fino al termine
+     * della transazione: i ritenti concorrenti procedono come senza oscuramento, mentre un rifiuto certo
+     * ({@link #rifiutaInvio}) aspetta la fine della registrazione.</p>
+     *
      * @param attore identità verificata della OPT richiedente
      * @param validati dati normalizzati da {@link ValidazioneInvio#normalizza}
+     * @param impronta impronta della descrizione prima dell'oscuramento, oppure {@code null} se la descrizione
+     *                 salvata è quella scritta dalla OPT o manca il riferimento
      * @param riferimentoInvio chiave opzionale di idempotenza
      * @return sintesi della richiesta registrata o recuperata
      * @throws it.unina.picus.shared.AccessoNegatoException se l'attore non è una OPT autorizzata
      * @throws DatiRichiestaNonValidiException se la misura non è attiva o il comune non è in catalogo
      * @throws ConflittoRichiestaException se la chiave di idempotenza è già associata a dati diversi
+     * @throws RichiestaNonRegistrataException se il riferimento è stato chiuso da un rifiuto certo
      */
     @Transactional(isolation = Isolation.READ_COMMITTED)
-    public RichiestaSintesi registra(IdentitaAutenticata attore, DatiInvio validati, UUID riferimentoInvio) {
+    public RichiestaSintesi registra(IdentitaAutenticata attore, DatiInvio validati, ImprontaDescrizione impronta,
+            UUID riferimentoInvio) {
         RegoleAccessoRichiesta.verificaOpt(attore);
+        if (riferimentoInvio != null) {
+            repository.bloccaRiferimentoPerRegistrazione(attore.accountId(), riferimentoInvio);
+            if (repository.invioRifiutato(attore.accountId(), riferimentoInvio)) {
+                throw new RichiestaNonRegistrataException();
+            }
+        }
         var comuneCatalogo = catalogo.cercaComune(validati.comuneCodice());
         DatiInvio normalizzati = comuneCatalogo.map(comune -> validati.conComune(comune.codice())).orElse(validati);
         var precedente = repository.cercaPerInvio(attore.accountId(), riferimentoInvio);
         if (precedente.isPresent()) {
-            return confermaInvio(precedente.get(), normalizzati);
+            return confermaInvio(precedente.get(), normalizzati, impronta);
         }
 
         Map<String, String> errori = new LinkedHashMap<>();
         if (catalogo.cercaMisura(normalizzati.misuraId()).filter(Misura::attiva).isEmpty()) {
-            var ritento = recuperaRitentoConcorrente(attore.accountId(), riferimentoInvio, normalizzati);
+            var ritento = recuperaRitentoConcorrente(attore.accountId(), riferimentoInvio, normalizzati, impronta);
             if (ritento.isPresent()) {
                 return ritento.get();
             }
@@ -125,41 +142,66 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
         }
 
         if (!selezioneMisure.bloccaMisuraAttiva(normalizzati.misuraId())) {
-            return recuperaRitentoConcorrente(attore.accountId(), riferimentoInvio, normalizzati)
+            return recuperaRitentoConcorrente(attore.accountId(), riferimentoInvio, normalizzati, impronta)
                     .orElseThrow(() -> new DatiRichiestaNonValidiException(
                             Map.of("misuraId", ValidazioneInvio.ERRORE_MISURA)));
         }
 
         var nuova = RichiestaDiMisura.inviata(attore.accountId(), normalizzati, clock.instant(), riferimentoInvio);
-        return confermaInvio(repository.registra(nuova), normalizzati);
+        var registrata = impronta == null ? repository.registra(nuova) : repository.registra(nuova, impronta);
+        return confermaInvio(registrata, normalizzati, impronta);
     }
 
     /**
-     * Indica se la OPT ha già registrato una richiesta con questo riferimento di invio.
+     * Rende certo il rifiuto di un invio che non può essere registrato: sotto il blocco esclusivo del riferimento,
+     * se nessuna richiesta della OPT lo usa, lo chiude, così nessun tentativo con lo stesso riferimento, nemmeno uno
+     * già in corso, può registrare la richiesta dopo il rifiuto. Un tentativo che sta registrando viene atteso.
      *
      * @param attore identità verificata della OPT richiedente
      * @param riferimentoInvio chiave di idempotenza, oppure {@code null}
-     * @return {@code true} solo se il riferimento appartiene a una richiesta registrata della OPT
+     * @return {@code true} se il rifiuto è certo; {@code false} se il riferimento appartiene già a una richiesta
      */
-    boolean invioRegistrato(IdentitaAutenticata attore, UUID riferimentoInvio) {
-        return repository.cercaPerInvio(attore.accountId(), riferimentoInvio).isPresent();
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    boolean rifiutaInvio(IdentitaAutenticata attore, UUID riferimentoInvio) {
+        if (riferimentoInvio == null) {
+            return true;
+        }
+        repository.bloccaRiferimentoPerRifiuto(attore.accountId(), riferimentoInvio);
+        if (repository.cercaPerInvio(attore.accountId(), riferimentoInvio).isPresent()) {
+            return false;
+        }
+        repository.registraRifiutoInvio(attore.accountId(), riferimentoInvio, clock.instant());
+        return true;
     }
 
     private Optional<RichiestaSintesi> recuperaRitentoConcorrente(
-            UUID accountId, UUID riferimentoInvio, DatiInvio normalizzati) {
+            UUID accountId, UUID riferimentoInvio, DatiInvio normalizzati, ImprontaDescrizione impronta) {
         if (riferimentoInvio == null) {
             return Optional.empty();
         }
         // Un invio concorrente può avere concluso prima della disattivazione o del lock.
         return repository.cercaPerInvio(accountId, riferimentoInvio)
-                .map(concorrente -> confermaInvio(concorrente, normalizzati));
+                .map(concorrente -> confermaInvio(concorrente, normalizzati, impronta));
     }
 
-    private RichiestaSintesi confermaInvio(RichiestaDiMisura richiesta, DatiInvio dati) {
-        if (!richiesta.stessoInvio(dati)) {
+    private RichiestaSintesi confermaInvio(RichiestaDiMisura richiesta, DatiInvio dati, ImprontaDescrizione impronta) {
+        if (!stessoInvio(richiesta, dati, impronta)) {
             throw new ConflittoRichiestaException("Il riferimento di invio è già associato a dati diversi");
         }
         return proiezioni.sintesi(richiesta);
+    }
+
+    /**
+     * Dopo l'oscuramento la descrizione si confronta con l'impronta dell'originale, non con il testo salvato. Una
+     * richiesta registrata senza impronta, cioè prima della V50 o senza oscuramento, si confronta ancora con il testo.
+     */
+    private boolean stessoInvio(RichiestaDiMisura richiesta, DatiInvio dati, ImprontaDescrizione impronta) {
+        if (impronta == null) {
+            return richiesta.stessoInvio(dati);
+        }
+        return repository.cercaImprontaDescrizione(richiesta.id())
+                .map(registrata -> richiesta.stessiDatiOltreLaDescrizione(dati) && registrata.equals(impronta))
+                .orElseGet(() -> richiesta.stessoInvio(dati));
     }
 
     @Override

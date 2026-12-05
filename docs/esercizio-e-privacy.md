@@ -64,11 +64,22 @@ Mailpit, sostituisce `COMPOSE_PROFILES`: aggiungere anche
 Se il servizio non risponde entro `PICUS_OSCURAMENTO_TIMEOUT` (predefinito 5
 secondi), è spento o risponde in modo non valido, PICUS non crea la
 richiesta e risponde `503` con codice `RICHIESTA_NON_REGISTRATA` e un
-messaggio che invita a riprovare, senza citare il controllo. Se la stessa
-chiave di idempotenza appartiene già a una richiesta registrata in un
+messaggio che invita a riprovare, senza citare il controllo. Il rifiuto
+chiude la chiave di idempotenza: nessun tentativo con la stessa chiave,
+nemmeno uno già in corso, può più creare la richiesta, quindi si riprova con
+una chiave nuova. Se la chiave appartiene già a una richiesta registrata in un
 tentativo precedente, il codice resta `SERVICE_UNAVAILABLE`. Il log di
 `picus-webapp` riporta solo il motivo, mai la descrizione. Le richieste senza
 descrizione non interrogano il servizio.
+
+Due descrizioni diverse possono dare lo stesso testo oscurato. Per riconoscere
+il ritento dello stesso invio PICUS salva, accanto alla richiesta, un'impronta
+della descrizione originale: un HMAC-SHA256 di OPT, chiave di idempotenza e
+testo, con la chiave `PICUS_OSCURAMENTO_CHIAVE_IMPRONTE` (almeno 32 caratteri,
+per esempio da `openssl rand -base64 32`). La chiave sta nel `.env`, non nel
+database: dalle impronte salvate non si risale al testo. Senza chiave PICUS ne
+genera una casuale a ogni avvio e lo segnala nel log; il ritento di un invio
+fatto prima del riavvio risulta allora in conflitto (`409`).
 
 Fuori da Docker Compose, senza `PICUS_OSCURAMENTO_URL`, restano solo i
 controlli sui formati e l'avvio lo segnala nel log. È una configurazione per

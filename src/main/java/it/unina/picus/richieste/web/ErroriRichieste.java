@@ -21,8 +21,9 @@ import it.unina.picus.shared.ErroreApi;
 @RestControllerAdvice(basePackages = "it.unina.picus.richieste.web")
 class ErroriRichieste {
     /**
-     * Rifiuto certo prima della scrittura: è l'unico {@code 503} con questo codice, così il client lo distingue da un
-     * {@code 503} di un proxy o di un tentativo già registrato e può considerare la richiesta non creata.
+     * Rifiuto certo: la richiesta non esiste e il riferimento di invio non ne creerà una. È l'unico {@code 503} con
+     * questo codice, così il client lo distingue da un {@code 503} di un proxy o di un tentativo già registrato e può
+     * considerare la richiesta non creata.
      */
     static final String RICHIESTA_NON_REGISTRATA = "RICHIESTA_NON_REGISTRATA";
     private static final String INVIO_NON_DISPONIBILE =

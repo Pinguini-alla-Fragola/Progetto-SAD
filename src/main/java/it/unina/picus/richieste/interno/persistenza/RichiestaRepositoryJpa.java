@@ -1,6 +1,7 @@
 package it.unina.picus.richieste.interno.persistenza;
 
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
+import it.unina.picus.richieste.interno.dominio.ImprontaDescrizione;
 import it.unina.picus.richieste.interno.dominio.OrigineTransizione;
 import it.unina.picus.richieste.interno.dominio.RichiestaDiMisura;
 import it.unina.picus.richieste.interno.dominio.RichiestaRepository;
@@ -9,8 +10,11 @@ import it.unina.picus.richieste.interno.dominio.StatoPratica;
 import it.unina.picus.shared.LetturaConLock;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
+import org.hibernate.query.TypedParameterValue;
+import org.hibernate.type.StandardBasicTypes;
 import org.springframework.stereotype.Repository;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Collection;
 import java.util.Set;
@@ -55,12 +59,21 @@ public class RichiestaRepositoryJpa implements RichiestaRepository {
     }
     @Override
     public RichiestaDiMisura registra(RichiestaDiMisura richiesta) {
+        return inserisci(richiesta, null);
+    }
+
+    @Override
+    public RichiestaDiMisura registra(RichiestaDiMisura richiesta, ImprontaDescrizione impronta) {
+        return inserisci(richiesta, impronta.valore());
+    }
+
+    private RichiestaDiMisura inserisci(RichiestaDiMisura richiesta, byte[] impronta) {
         int inserite = entityManager.createNativeQuery("""
                 insert into richieste
                     (id, titolare_id, misura_id, tipo_destinatario, comune_codice,
-                     description, inviata_il, stato, riferimento_invio, persone_nucleo)
+                     description, inviata_il, stato, riferimento_invio, persone_nucleo, impronta_descrizione)
                 values (:id, :titolare, :misura, :tipo, :comune, :descrizione, :inviata, :stato, :riferimento,
-                        :persone)
+                        :persone, :impronta)
                 on conflict (titolare_id, riferimento_invio) do nothing
                 """)
                 .setParameter("id", richiesta.id())
@@ -73,6 +86,7 @@ public class RichiestaRepositoryJpa implements RichiestaRepository {
                 .setParameter("stato", richiesta.stato().name())
                 .setParameter("riferimento", richiesta.riferimentoInvio())
                 .setParameter("persone", richiesta.personeNucleo())
+                .setParameter("impronta", new TypedParameterValue<>(StandardBasicTypes.BINARY, impronta))
                 .executeUpdate();
         if (inserite == 1) {
             registraTransizione(richiesta.id(), null, richiesta.stato(), OrigineTransizione.invio(richiesta));
@@ -81,6 +95,59 @@ public class RichiestaRepositoryJpa implements RichiestaRepository {
         // READ COMMITTED: dopo il conflitto il secondo comando vede l'invio già committato.
         return cercaPerInvio(richiesta.titolareId(), richiesta.riferimentoInvio())
                 .orElseThrow(() -> new IllegalStateException("Impossibile registrare l'invio"));
+    }
+
+    @Override
+    public Optional<ImprontaDescrizione> cercaImprontaDescrizione(UUID richiestaId) {
+        return entityManager.createNativeQuery("""
+                select impronta_descrizione from richieste where id = :id and impronta_descrizione is not null
+                """, byte[].class)
+                .setParameter("id", richiestaId)
+                .getResultStream().findFirst().map(valore -> new ImprontaDescrizione((byte[]) valore));
+    }
+
+    @Override
+    public void bloccaRiferimentoPerRegistrazione(UUID titolareId, UUID riferimentoInvio) {
+        // Condiviso: i ritenti concorrenti dello stesso invio restano ordinati dai lock del catalogo, come prima.
+        bloccaRiferimento("select 1 from pg_advisory_xact_lock_shared(:chiave)", titolareId, riferimentoInvio);
+    }
+
+    @Override
+    public void bloccaRiferimentoPerRifiuto(UUID titolareId, UUID riferimentoInvio) {
+        bloccaRiferimento("select 1 from pg_advisory_xact_lock(:chiave)", titolareId, riferimentoInvio);
+    }
+
+    private void bloccaRiferimento(String istruzione, UUID titolareId, UUID riferimentoInvio) {
+        // Chiave del lock derivata da OPT e riferimento: una collisione fa solo attendere un altro invio.
+        long chiave = UUID.nameUUIDFromBytes(("richieste.invio:" + titolareId + ":" + riferimentoInvio)
+                .getBytes(StandardCharsets.UTF_8)).getMostSignificantBits();
+        entityManager.createNativeQuery(istruzione, Integer.class)
+                .setParameter("chiave", chiave)
+                .getSingleResult();
+    }
+
+    @Override
+    public void registraRifiutoInvio(UUID titolareId, UUID riferimentoInvio, Instant istante) {
+        entityManager.createNativeQuery("""
+                insert into richieste_invii_rifiutati (titolare_id, riferimento_invio, rifiutato_il)
+                values (:titolare, :riferimento, :istante)
+                on conflict (titolare_id, riferimento_invio) do nothing
+                """)
+                .setParameter("titolare", titolareId)
+                .setParameter("riferimento", riferimentoInvio)
+                .setParameter("istante", istante)
+                .executeUpdate();
+    }
+
+    @Override
+    public boolean invioRifiutato(UUID titolareId, UUID riferimentoInvio) {
+        return !entityManager.createNativeQuery("""
+                select 1 from richieste_invii_rifiutati
+                where titolare_id = :titolare and riferimento_invio = :riferimento
+                """, Integer.class)
+                .setParameter("titolare", titolareId)
+                .setParameter("riferimento", riferimentoInvio)
+                .getResultList().isEmpty();
     }
 
     @Override

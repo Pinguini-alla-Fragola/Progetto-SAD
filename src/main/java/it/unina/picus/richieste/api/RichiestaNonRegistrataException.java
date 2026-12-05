@@ -1,12 +1,13 @@
 package it.unina.picus.richieste.api;
 
 /**
- * L'invio è stato rifiutato prima di qualsiasi scrittura e la OPT non ha richieste registrate con lo stesso
- * riferimento di invio: il client può considerare la richiesta non creata. Nasce quando la descrizione non può essere
- * oscurata (vedi {@link OscuramentoNonDisponibileException}).
+ * L'invio è stato rifiutato e nessuna richiesta della OPT ha lo stesso riferimento di invio: il client può
+ * considerare la richiesta non creata. Nasce quando la descrizione non può essere oscurata (vedi
+ * {@link OscuramentoNonDisponibileException}).
  *
- * <p>Un tentativo concorrente con lo stesso riferimento, ancora in corso, non è visibile: il client non ripete
- * l'invio finché il tentativo precedente non ha risposto.</p>
+ * <p>Il rifiuto chiude il riferimento: anche un tentativo con lo stesso riferimento ancora in corso non potrà più
+ * registrare la richiesta, e lo stesso riferimento riceve di nuovo questo rifiuto. Per riprovare serve un riferimento
+ * nuovo.</p>
  */
 public class RichiestaNonRegistrataException extends RuntimeException {
     private static final long serialVersionUID = 1L;

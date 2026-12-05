@@ -25,35 +25,40 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
  *
  * <p>Il riconoscimento avviene fuori dalla transazione di registrazione, così l'attesa del servizio non tiene
  * occupata una connessione al database. Se non è disponibile la richiesta non viene creata. La descrizione originale
- * resta in memoria solo durante l'invio: non viene salvata, registrata nei log né riportata negli errori.</p>
+ * resta in memoria solo durante l'invio: non viene salvata, registrata nei log né riportata negli errori; se ne salva
+ * solo l'{@link ImpronteDescrizioni impronta}, che riconosce i ritenti.</p>
  */
 @Service
 @Primary
 class InvioConOscuramento implements InvioRichiesteApi {
     private final ServizioInvioRichieste servizio;
     private final RiconoscimentoDatiPersonali riconoscimento;
+    private final ImpronteDescrizioni impronte;
 
     /**
      * Crea il decoratore.
      *
      * @param servizio invio e consultazione delle richieste
      * @param riconoscimento riconoscimento dei dati personali nella descrizione
+     * @param impronte impronte delle descrizioni originali, per riconoscere i ritenti
      */
-    InvioConOscuramento(ServizioInvioRichieste servizio, RiconoscimentoDatiPersonali riconoscimento) {
+    InvioConOscuramento(ServizioInvioRichieste servizio, RiconoscimentoDatiPersonali riconoscimento,
+            ImpronteDescrizioni impronte) {
         this.servizio = servizio;
         this.riconoscimento = riconoscimento;
+        this.impronte = impronte;
     }
 
     /**
      * {@inheritDoc}
      *
      * <p>Accesso e forma dei dati sono controllati prima del riconoscimento: un invio non ammesso non arriva mai al
-     * servizio. La descrizione salvata è quella oscurata.</p>
+     * servizio. La descrizione salvata è quella oscurata; un ritento si confronta con l'impronta dell'originale.</p>
      *
-     * @throws RichiestaNonRegistrataException se la descrizione non può essere oscurata e nessuna richiesta della OPT
-     *                                         ha lo stesso riferimento di invio
+     * @throws RichiestaNonRegistrataException se la descrizione non può essere oscurata e il riferimento di invio non
+     *                                         appartiene a una richiesta, che ora non potrà più registrare
      * @throws OscuramentoNonDisponibileException se la descrizione non può essere oscurata ma il riferimento è già
-     *                                            associato a una richiesta registrata in un tentativo precedente
+     *                                            associato a una richiesta registrata
      */
     @Override
     public RichiestaSintesi invia(IdentitaAutenticata attore, DatiInvio dati, UUID riferimentoInvio) {
@@ -63,18 +68,10 @@ class InvioConOscuramento implements InvioRichiesteApi {
         try {
             oscurati = conDescrizioneOscurata(validati);
         } catch (OscuramentoNonDisponibileException e) {
-            throw rifiuto(attore, riferimentoInvio, e);
+            throw servizio.rifiutaInvio(attore, riferimentoInvio) ? new RichiestaNonRegistrataException() : e;
         }
-        return servizio.registra(attore, oscurati, riferimentoInvio);
-    }
-
-    /**
-     * Il rifiuto è certo solo se il riferimento non appartiene già a una richiesta registrata: un ritento dopo una
-     * risposta persa resta un errore generico, così il client conserva il riferimento e ritrova la richiesta.
-     */
-    private RuntimeException rifiuto(IdentitaAutenticata attore, UUID riferimentoInvio,
-            OscuramentoNonDisponibileException e) {
-        return servizio.invioRegistrato(attore, riferimentoInvio) ? e : new RichiestaNonRegistrataException();
+        var impronta = impronte.di(attore.accountId(), riferimentoInvio, validati.description());
+        return servizio.registra(attore, oscurati, impronta, riferimentoInvio);
     }
 
     private DatiInvio conDescrizioneOscurata(DatiInvio dati) {
