@@ -5,6 +5,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Primary;
 import org.springframework.context.annotation.Profile;
 import org.springframework.mail.javamail.JavaMailSender;
 
@@ -19,7 +20,9 @@ import it.unina.picus.comunicazioni.interno.dominio.PostaAvvisi;
 @Profile("!skeleton")
 class ConfigurazionePostaAvvisi {
 
+    // Le condizioni attivano un solo adattatore; @Primary rende esplicita la preferenza per l'SMTP quando è configurato.
     @Bean
+    @Primary
     @Profile("!dev & !test")
     @ConditionalOnExpression("!'${spring.mail.host:}'.trim().isEmpty()")
     PostaAvvisi postaAvvisiSmtp(JavaMailSender mailSender,
