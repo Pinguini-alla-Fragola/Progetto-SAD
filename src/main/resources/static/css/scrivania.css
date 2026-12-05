@@ -521,6 +521,18 @@ textarea.testo-messaggio { max-height: 24rem; }
 
 .btn-passkey { margin-top: .625rem; flex-wrap: wrap; }
 .btn-passkey .badge-anteprima { margin: 0; }
+.auth-passkey-esito { margin: .5rem 0 0; font-size: .875rem; }
+.auth-passkey-esito:empty { display: none; }
+.passkey-gestione { display: grid; gap: 1rem; min-width: 0; }
+.passkey-elenco { margin: 0; padding: 0; list-style: none; }
+.passkey-elenco:not(:empty) { border-top: 1px solid var(--color-line); }
+.passkey-riga { display: flex; align-items: center; justify-content: space-between; gap: .5rem 1rem; padding-block: .75rem; border-bottom: 1px solid var(--color-line); }
+.passkey-testo { display: grid; gap: .125rem; min-width: 0; overflow-wrap: anywhere; }
+.passkey-testo .picus-meta { margin: 0; font-size: .875rem; }
+.passkey-aggiungi { display: flex; align-items: flex-end; flex-wrap: wrap; gap: .75rem; }
+.passkey-aggiungi .campo { flex: 1 1 14rem; margin: 0; }
+.passkey-gestione .picus-esito { margin: 0; }
+.passkey-gestione .picus-esito:empty { display: none; }
 .auth-help { padding-bottom: .5rem; border-bottom: 1px solid var(--color-line); }
 
 /* Piè di pagina basso e sempre dentro lo schermo quando il contenuto ci sta */

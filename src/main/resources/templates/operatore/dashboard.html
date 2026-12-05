@@ -14,6 +14,7 @@
     <link rel="stylesheet" th:href="@{/css/anteprime-ui.css}" href="/css/anteprime-ui.css">
     <link rel="stylesheet" href="/css/scrivania.css">
     <script src="/js/scelte.js" type="module"></script>
+    <script th:if="${passkeyAttive}" src="/js/passkey-account.js" type="module"></script>
 </head>
 <body data-area="operatore" th:attr="data-utente=${utente.id},data-skeleton=${skeleton ? 'true' : null}">
 <a th:replace="~{fragments/layout :: skip}" href="#contenuto">Vai al contenuto</a>
@@ -102,7 +103,7 @@
         <span class="profilo-segno"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#profile"></use></svg></span>
         <div class="profilo-copertina-testi"><h2 th:text="${utente.nomeVisualizzato}">Operatore</h2><p>Operatore</p></div>
     </div>
-    <section th:replace="~{fragments/anteprime :: sicurezzaAccount}"></section>
+    <th:block th:replace="~{fragments/passkey :: passkeyAccount}"></th:block>
 </section>
     </div>
 </main>
