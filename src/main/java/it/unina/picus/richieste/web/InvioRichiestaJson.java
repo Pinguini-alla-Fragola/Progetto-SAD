@@ -11,7 +11,9 @@ import java.util.UUID;
 
 /** Lista esplicita dei campi applicativi controllata prima di costruire il DTO. */
 final class InvioRichiestaJson {
-    private static final Set<String> CAMPI = Set.of("misuraId", "tipoDestinatario", "comuneCodice", "description");
+    private static final Set<String> CAMPI =
+            Set.of("misuraId", "tipoDestinatario", "comuneCodice", "description", "personeNucleo");
+    private static final String PERSONE_NUCLEO = "Indica un numero intero di persone, almeno 1";
 
     private InvioRichiestaJson() {}
 
@@ -47,10 +49,25 @@ final class InvioRichiestaJson {
         if (descrizione != null && !(descrizione instanceof String)) {
             errori.put("description", "Usa testo semplice senza identificativi degli assistiti");
         }
+        Integer persone = personeNucleo(corpo.get("personeNucleo"), errori);
         if (!errori.isEmpty()) {
             throw new DatiRichiestaNonValidiException(errori);
         }
-        return new DatiInvio(misura, tipo, comune, (String) descrizione);
+        return new DatiInvio(misura, tipo, comune, (String) descrizione, persone);
+    }
+
+    /**
+     * Legge il numero facoltativo di persone del nucleo: solo un intero JSON a 32 bit, mai un decimale o un testo
+     * convertito. I limiti e il legame con il tipo di destinatario sono regole del dominio.
+     */
+    private static Integer personeNucleo(Object valore, Map<String, String> errori) {
+        if (valore instanceof Integer persone) {
+            return persone;
+        }
+        if (valore != null) {
+            errori.put("personeNucleo", PERSONE_NUCLEO);
+        }
+        return null;
     }
 
     static UUID riferimento(String header) {

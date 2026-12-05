@@ -32,7 +32,7 @@ class ValidazioneInvioTest {
     void normalizza() {
         var dati = ValidazioneInvio.normalizza(new DatiInvio(1, TipoDestinatario.NUCLEO, "  napoli ", "   ", 3));
 
-        assertThat(dati).isEqualTo(new DatiInvio(1, TipoDestinatario.NUCLEO, "napoli", null));
+        assertThat(dati).isEqualTo(new DatiInvio(1, TipoDestinatario.NUCLEO, "napoli", null, 3));
     }
 
     @Test
