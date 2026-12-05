@@ -336,6 +336,64 @@ class InvioConOscuramentoPostgresTest {
         assertThat(righe()).isEqualTo(1);
     }
 
+    @Test
+    @DisplayName("Oscuramento riattivato mentre un invio in chiaro aspetta di inserire il testo: lo salva oscurato")
+    void riattivazioneDuranteUnInvioInChiaro(CapturedOutput log) throws Exception {
+        privacy("BANCO", banco, "{\"oscuramentoAttivo\":false,\"versioneRecord\":0}").andExpect(status().isOk());
+        String riferimento = UUID.randomUUID().toString();
+        CompletableFuture<MvcResult> invio = null;
+        try (Connection misuraBloccata = dataSource.getConnection()) {
+            // L'invio ha letto l'oscuramento disattivato e si ferma sul lock della misura, prima di inserire il testo.
+            misuraBloccata.setAutoCommit(false);
+            int pid = bloccaMisura(misuraBloccata);
+            invio = inBackground(() -> invia(DESCRIZIONE, riferimento).andReturn());
+            attendi("select count(*) from pg_stat_activity where ? = any(pg_blocking_pids(pid))", pid);
+
+            privacy("BANCO", banco, "{\"oscuramentoAttivo\":true,\"versioneRecord\":1}").andExpect(status().isOk());
+            assertThat(invio).as("l'invio è ancora fermo prima dell'inserimento").isNotDone();
+            misuraBloccata.rollback();
+        } finally {
+            if (invio != null) {
+                invio.exceptionally(errore -> null).get(15, TimeUnit.SECONDS);
+            }
+        }
+
+        var risposta = invio.get().getResponse();
+        assertThat(risposta.getStatus()).isEqualTo(201);
+        assertThat(jdbc.queryForObject("select description from richieste", String.class))
+                .isEqualTo("La misura serve a [Persona 1] per il trasporto, tel. [Telefono 1]");
+        assertThat(RICEVUTO.get()).contains(DESCRIZIONE);
+        assertThat(occorrenze("Mario")).isZero();
+        assertThat(log.getAll()).contains("Oscuramento riattivato durante un invio").doesNotContain("Mario", "1234567");
+
+        String ritento = invia(DESCRIZIONE, riferimento).andExpect(status().is2xxSuccessful())
+                .andReturn().getResponse().getContentAsString();
+        assertThat((String) JsonPath.read(ritento, "$.id"))
+                .isEqualTo(JsonPath.read(risposta.getContentAsString(), "$.id"));
+        assertThat(righe()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Richiesta senza impronta, di prima della V50: stesso ID al ritento identico, 409 se il testo cambia")
+    void ritentoDiUnaRichiestaSenzaImpronta() throws Exception {
+        privacy("BANCO", banco, "{\"oscuramentoAttivo\":false,\"versioneRecord\":0}").andExpect(status().isOk());
+        String riferimento = UUID.randomUUID().toString();
+        String primo = invia(DESCRIZIONE, riferimento).andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        // Prima della V50 la descrizione si salvava come scritta, senza impronta.
+        jdbc.update("update richieste set impronta_descrizione = null");
+        privacy("BANCO", banco, "{\"oscuramentoAttivo\":true,\"versioneRecord\":1}").andExpect(status().isOk());
+
+        String ritento = invia("  " + DESCRIZIONE + "  ", riferimento).andExpect(status().is2xxSuccessful())
+                .andReturn().getResponse().getContentAsString();
+        assertThat((String) JsonPath.read(ritento, "$.id")).isEqualTo(JsonPath.read(primo, "$.id"));
+        assertThat(RICEVUTO.get()).as("il ritento passa comunque dall'oscuramento").contains(DESCRIZIONE);
+
+        invia(DESCRIZIONE.replace("Mario Rossi", "Anna Bianchi"), riferimento).andExpect(status().isConflict());
+        assertThat(righe()).isEqualTo(1);
+        assertThat(jdbc.queryForObject("select description from richieste", String.class)).isEqualTo(DESCRIZIONE);
+    }
+
     private int bloccaMisura(Connection connessione) throws Exception {
         try (var blocco = connessione.prepareStatement("select id from catalogo_misure where id = ? for update");
                 var processo = connessione.prepareStatement("select pg_backend_pid()")) {
