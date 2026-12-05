@@ -150,6 +150,9 @@ class DatiDellaCartaTest {
             ", 12-30 987.|, [Scadenza carta 1] [Codice di sicurezza 1].",
             " 12/30/987| [Scadenza carta 1]/[Codice di sicurezza 1]",
             " 12/2030 - 1234| [Scadenza carta 1] - [Codice di sicurezza 1]",
+            " 12/30/9876| [Scadenza carta 1]/[Codice di sicurezza 1]",
+            " 12-30-9876| [Scadenza carta 1]-[Codice di sicurezza 1]",
+            " 12/10/9876| [Scadenza carta 1]/[Codice di sicurezza 1]",
         })
         void separatoriDopoIlNumero(String dopo, String attesa) {
             assertThat(DescrizioneOscurata.componi(List.of(carta(), testo(dopo))))
@@ -157,7 +160,10 @@ class DatiDellaCartaTest {
         }
 
         @ParameterizedTest(name = "{0}")
-        @ValueSource(strings = {" 12/10/2026 per l'appuntamento", " 12-10-26", " 05/12/2026-987", " 12.10.2026"})
+        @ValueSource(strings = {
+            " 12/10/2026 per l'appuntamento", " 12-10-26", " 05/12/2026-987", " 12.10.2026", " 15/12/2030",
+            " 01/01/1999",
+        })
         void dataCompletaDopoIlNumero(String dopo) {
             assertThat(DescrizioneOscurata.componi(List.of(carta(), testo(dopo))))
                     .isEqualTo("[Carta di pagamento 1]" + dopo);
@@ -187,6 +193,7 @@ class DatiDellaCartaTest {
             "Carta d'identità con scadenza 12/2030",
             "Carta di credito: scadenza 15/12/2026",
             "Carta di credito: scadenza 10/12/2026",
+            "Carta di credito: scadenza 15/12/2030",
             "Carta di credito: scadenza 13/30",
             "Carta di credito: appuntamento 12/30",
             "Il maestro ha scadenza 12/30",
