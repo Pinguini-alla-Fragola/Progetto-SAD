@@ -112,6 +112,7 @@ jobs:
         run: >-
           node --test --experimental-test-coverage
           --test-coverage-include='src/main/resources/static/js/**'
+          --test-coverage-include='src/main/resources/static/stato/**'
           --test-coverage-exclude='src/main/resources/static/js/vendor/**'
           --test-reporter=dot --test-reporter-destination=stdout
           --test-reporter=lcov --test-reporter-destination=target/lcov.info
