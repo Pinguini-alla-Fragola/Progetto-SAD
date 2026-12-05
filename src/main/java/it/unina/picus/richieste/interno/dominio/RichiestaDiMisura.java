@@ -1,6 +1,7 @@
 package it.unina.picus.richieste.interno.dominio;
 
 import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
+import it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.DatiInvio;
 import it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
@@ -141,6 +142,22 @@ public record RichiestaDiMisura(
         return new RichiestaDiMisura(id, titolareId, misuraId, tipoDestinatario, comuneCodice, description,
                 inviataIl, StatoRichiesta.ANNULLATA, erogatoreId, accordo, riferimentoInvio, erogatoreAmbito,
                 motivoRegistrato, stato);
+    }
+
+    /**
+     * Impone che la pratica attenda l'accordo con l'erogatore assegnato, cioè che il Banco possa confermarlo.
+     *
+     * @throws ConflittoRichiestaException se la pratica non è In programmazione con erogatore assegnato
+     */
+    public void verificaAccordoDaRegistrare() {
+        if (erogatoreId == null || !statoPratica().azioniAmmesse().contains(AzioneRichiesta.CONFERMA)) {
+            throw new ConflittoRichiestaException("Serve una richiesta In programmazione con erogatore assegnato");
+        }
+    }
+
+    /** {@return se l'accordo si tiene a distanza: solo con il Centro PICUS assegnato a distanza (#49)} */
+    public boolean accordoADistanza() {
+        return erogatoreAmbito == AmbitoErogazione.CENTRO_PICUS_A_DISTANZA;
     }
 
     /** Confronta tutti i dati dell'invio, senza confondere richieste distinte con contenuto uguale. */

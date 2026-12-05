@@ -137,7 +137,8 @@ class SecurityConfig {
                                 "/api/richieste/*/contatti", "/api/contatti-disponibilita/*/assegnazione",
                                 "/api/richieste/*/conferma", "/api/richieste/*/rifiuta").hasRole("BANCO")
                         .requestMatchers(HttpMethod.GET, "/api/richieste/coda", "/api/richieste/*/candidati",
-                                "/api/richieste/*/contatti", "/api/richieste/*/contatti/*").hasRole("BANCO")
+                                "/api/richieste/*/contatti", "/api/richieste/*/contatti/*",
+                                "/api/richieste/*/fasce-accordo").hasRole("BANCO")
                         // Monitoraggio conteggi trimestrali OPT (#43)
                         .requestMatchers(HttpMethod.POST, "/api/monitoraggio/conteggi-opt").hasRole("OPT")
                         .requestMatchers(HttpMethod.GET, "/api/monitoraggio/conteggi-opt").hasAnyRole("OPT", "BANCO")
