@@ -48,9 +48,13 @@ export function ultimaRichiesta() {
  */
 export class ElencoComunicazioni {
 
-    /** Con «genere» l’elenco delle inviate contiene solo le comunicazioni o solo i promemoria. */
-    constructor(contenitore, { banco, genere = '' }) {
+    /**
+     * Con «genere» l’elenco delle inviate contiene solo le comunicazioni o solo i promemoria; con «avvisiEmail» il
+     * Banco vede anche gli avvisi email di ogni destinatario.
+     */
+    constructor(contenitore, { banco, genere = '', avvisiEmail = false }) {
         this.genere = genere;
+        this.avvisiEmail = avvisiEmail;
         this.contenitore = contenitore;
         this.banco = banco;
         this.pagina = 0;
@@ -158,7 +162,7 @@ export class ElencoComunicazioni {
         this.pagina = pagina;
         this.voci.replaceChildren(...communicationCards(elementi, {
             banco: this.banco, formatDate: formatoData, onConfirm: () => this.carica(),
-            conRiscontri: this.banco, conConferma: !this.banco
+            conRiscontri: this.banco, conConferma: !this.banco, conAvvisiEmail: this.banco && this.avvisiEmail
         }));
         const filtrato = Boolean(this.ricerca.value.trim()) || this.filtri.some(({ scelta }) => scelta.value);
         const primo = pagina * dimensione + 1;

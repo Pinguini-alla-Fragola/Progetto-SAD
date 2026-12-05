@@ -379,6 +379,16 @@ textarea.testo-messaggio { max-height: 24rem; }
 .receipt-panel .receipt-row { display: grid; gap: .25rem; padding: .625rem .75rem; border: 1px solid var(--color-line); border-radius: var(--radius-sm); background: var(--color-white); }
 .receipt-panel .receipt-row strong { font-size: .9375rem; overflow-wrap: anywhere; }
 .receipt-panel .receipt-row:has(.receipt-state[data-confermata="false"]) { border-color: var(--color-warning-bg); background: #fffcf6; }
+.receipt-email { font-size: .8125rem; }
+.receipt-email[data-tono="errore"] { color: var(--color-danger); font-weight: 600; }
+.message-email > p { margin: .5rem 0 0; }
+.message-email .btn { margin-top: .75rem; }
+.message-email .picus-esito:empty { display: none; }
+.avvisi-riepilogo { display: flex; flex-wrap: wrap; gap: .375rem; font-size: .875rem; }
+.avvisi-conteggio { padding: .125rem .625rem; border-radius: 999px; background: var(--color-mist); color: var(--color-slate-700); font-size: .8125rem; font-weight: 650; white-space: nowrap; }
+.avvisi-conteggio[data-tono="ok"] { background: var(--color-success-bg); color: var(--color-success); }
+.avvisi-conteggio[data-tono="attesa"] { background: var(--color-warning-bg); color: var(--color-warning); }
+.avvisi-conteggio[data-tono="errore"] { background: var(--color-danger-bg); color: var(--color-danger); }
 @media (max-width: 660px) {
     .message-details-receipts > .receipt-panel { padding: .875rem; }
     .message-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
