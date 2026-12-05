@@ -40,16 +40,38 @@ quando diventerà un servizio a parte, vuol dire aggiungere o cambiare una voce.
 i componenti risultano `SCONOSCIUTO` e il riepilogo `RILEVAZIONE_SCADUTA`: il servizio non dichiara mai uno stato
 che non ha verificato.
 
-Con Docker Compose si avvia con il profilo `stato`, aggiungendo `COMPOSE_PROFILES=stato` al file `.env`
-(porta `127.0.0.1:8090`, da pubblicare con il reverse proxy su un indirizzo proprio). Dalla radice del repository:
+### Avvio
+
+Il servizio ha un file Compose proprio, `docker-compose.stato.yml`, che non richiede il database né le altre
+variabili di PICUS. Dalla radice del repository:
 
 ```bash
-bash ./mvnw -f servizio-stato/pom.xml verify
-docker compose --profile stato up --build picus-stato
+# Su un host che ospita solo la pagina di stato
+docker compose -f docker-compose.stato.yml up -d --build
+
+# Sullo stesso host di PICUS: si aggiunge al file principale e raggiunge picus-webapp sulla rete di Compose
+docker compose -f docker-compose.yml -f docker-compose.stato.yml up -d --build
 ```
 
-Per collegare la pagina di accesso di PICUS a questo servizio si imposta `urlStatoServizi` all'indirizzo pubblico
-del servizio.
+Il file principale resta com'è: non servono profili e `COMPOSE_PROFILES`, per esempio `oscuramento`, non cambia.
+Il servizio ascolta su `127.0.0.1:8090`, e il reverse proxy lo pubblica su un indirizzo proprio. Compose passa al
+servizio le variabili che trova nell'ambiente o nel file `.env`:
+
+| Variabile | Significato | Predefinito |
+| --- | --- | --- |
+| `STATO_URL_ACCESSO` | dove porta il link «Accedi a PICUS» della pagina | `/login` |
+| `STATO_VALIDITA` | oltre questo tempo i dati sono considerati scaduti | `PT5M` |
+| `STATO_PICUS_URL`, `STATO_RENDICONTAZIONE_URL`, `STATO_RIZZOPII_URL` | indirizzi interni di health dei servizi | health di PICUS e RizzoPII sulla rete Compose |
+
+### Collegamenti tra PICUS e la pagina
+
+- **Dalla pagina a PICUS.** Con la pagina sullo stesso host di PICUS (il reverse proxy instrada `/login` a PICUS)
+  basta il predefinito `/login`. Con la pagina su un host autonomo si imposta `STATO_URL_ACCESSO` all'indirizzo
+  pubblico completo, per esempio `https://picus.example.org/login`: il servizio lo scrive nel link della pagina al
+  momento di servirla, senza una seconda copia dei file.
+- **Da PICUS alla pagina.** La pagina di accesso mostra «Stato servizi». Si imposta `PICUS_STATO_URL`
+  (`picus.stato-servizi.url`) all'indirizzo pubblico del servizio, per esempio `https://stato.example.org/stato/`; se è
+  vuoto il link porta a `/stato/index.html` dello stesso host. Accetta solo indirizzi http o https.
 
 ## Dati pubblici (`stato.json`)
 
