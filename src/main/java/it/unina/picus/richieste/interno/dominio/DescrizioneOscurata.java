@@ -1,5 +1,6 @@
 package it.unina.picus.richieste.interno.dominio;
 
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
@@ -12,7 +13,7 @@ import it.unina.picus.richieste.interno.dominio.FrammentoDescrizione.Testo;
 /**
  * Descrizione da salvare al posto di quella scritta dalla OPT (#257): i dati personali diventano segnaposto numerati
  * per categoria nell'ordine in cui compaiono, lo stesso valore riceve sempre lo stesso numero e il testo intorno resta
- * invariato. Il testo lasciato in chiaro dal riconoscimento passa anche dai controlli di
+ * invariato. Il testo lasciato in chiaro dal riconoscimento passa anche dai controlli di {@link DatiDellaCarta} e di
  * {@link FormatiIdentificativi}.
  */
 public final class DescrizioneOscurata {
@@ -29,7 +30,7 @@ public final class DescrizioneOscurata {
     public static String componi(List<? extends FrammentoDescrizione> frammenti) {
         var segnaposti = new Segnaposti();
         var descrizione = new StringBuilder();
-        frammenti.stream()
+        DatiDellaCarta.scomponi(conTestiUniti(frammenti)).stream()
                 .flatMap(DescrizioneOscurata::conControlliSuiFormati)
                 .forEach(frammento -> descrizione.append(switch (frammento) {
                     case Testo testo -> testo.valore();
@@ -55,6 +56,19 @@ public final class DescrizioneOscurata {
             }
         }
         return copertura.completa();
+    }
+
+    /** Unisce le parti di testo consecutive, così un controllo vede il nome di un dato e il valore che lo segue. */
+    private static List<FrammentoDescrizione> conTestiUniti(List<? extends FrammentoDescrizione> frammenti) {
+        List<FrammentoDescrizione> uniti = new ArrayList<>(frammenti.size());
+        for (FrammentoDescrizione frammento : frammenti) {
+            if (frammento instanceof Testo testo && !uniti.isEmpty() && uniti.getLast() instanceof Testo prima) {
+                uniti.set(uniti.size() - 1, new Testo(prima.valore() + testo.valore()));
+            } else {
+                uniti.add(frammento);
+            }
+        }
+        return uniti;
     }
 
     private static Stream<FrammentoDescrizione> conControlliSuiFormati(FrammentoDescrizione frammento) {

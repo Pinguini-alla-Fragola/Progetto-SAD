@@ -56,15 +56,22 @@ descrizione. PICUS chiede lo stato a `GET /health` del servizio, che risponde
 `200` solo a modello caricato, e attende al più 2 secondi.
 
 Sono sostituiti nomi e cognomi, vie, email, numeri di telefono, codici
-fiscali, partite IVA, numeri di documento, IBAN, carte di pagamento e targhe.
-Restano leggibili date, orari, età, importi, comuni, CAP, numeri civici e
-organizzazioni, perché descrivono il bisogno senza identificare una persona.
+fiscali, partite IVA, numeri di documento, IBAN, carte di pagamento con
+scadenza e codice di sicurezza, e targhe. Restano leggibili date, orari, età,
+importi, comuni, CAP, numeri civici e organizzazioni, perché descrivono il
+bisogno senza identificare una persona.
 
 Il riconoscimento usa il modello [RizzoPII](https://github.com/Rizzo-AI-Academy/rizzo-pii)
 (`rizzoaiacademy/rizzo-pii-0.3B`, revisione `v1.5.0`) nel container
 `picus-oscuramento`. PICUS affianca al modello i propri controlli sui formati
 di codice fiscale, IBAN italiano, email e numero di telefono, che valgono
-anche per i valori che il modello non riconosce. Il container:
+anche per i valori che il modello non riconosce. Il modello non ha un tipo per
+scadenza e codice di sicurezza delle carte, che PICUS riconosce dal contesto:
+3 o 4 cifre dopo CVV, CVC o «codice di sicurezza» diventano
+«[Codice di sicurezza 1]»; mese e anno, come 12/30, dopo «scadenza», «valida
+fino al» o «exp» in una descrizione che parla di una carta, o subito dopo il
+numero della carta, diventano «[Scadenza carta 1]». Le date complete restano
+leggibili. Il container:
 
 - si costruisce dal sorgente pubblicato, al commit fissato in
   `docker-compose.yml`; la build scarica il modello una sola volta;
