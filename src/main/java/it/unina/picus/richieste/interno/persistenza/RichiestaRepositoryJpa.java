@@ -64,8 +64,9 @@ public class RichiestaRepositoryJpa implements RichiestaRepository {
         int inserite = entityManager.createNativeQuery("""
                 insert into richieste
                     (id, titolare_id, misura_id, tipo_destinatario, comune_codice,
-                     description, inviata_il, stato, riferimento_invio)
-                values (:id, :titolare, :misura, :tipo, :comune, :descrizione, :inviata, :stato, :riferimento)
+                     description, inviata_il, stato, riferimento_invio, persone_nucleo)
+                values (:id, :titolare, :misura, :tipo, :comune, :descrizione, :inviata, :stato, :riferimento,
+                        :persone)
                 on conflict (titolare_id, riferimento_invio) do nothing
                 """)
                 .setParameter("id", richiesta.id())
@@ -77,6 +78,7 @@ public class RichiestaRepositoryJpa implements RichiestaRepository {
                 .setParameter("inviata", richiesta.inviataIl())
                 .setParameter("stato", richiesta.stato().name())
                 .setParameter("riferimento", richiesta.riferimentoInvio())
+                .setParameter("persone", richiesta.personeNucleo())
                 .executeUpdate();
         if (inserite == 1) {
             registraTransizione(richiesta.id(), null, richiesta.stato(), OrigineTransizione.invio(richiesta));

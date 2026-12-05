@@ -1,11 +1,11 @@
 package it.unina.picus.catalogo.web;
 
 import it.unina.picus.catalogo.api.CatalogoApi.Comune;
-import it.unina.picus.catalogo.api.CatalogoApi.DatiMisura;
 import it.unina.picus.catalogo.api.CatalogoApi.Misura;
 import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
 import it.unina.picus.catalogo.interno.applicazione.ServizioGestioneCatalogo;
 import it.unina.picus.catalogo.interno.dominio.MisuraNonTrovataException;
+import it.unina.picus.shared.ComandoSenzaCampiJson;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -113,9 +113,8 @@ public class CatalogoController {
      * @return risposta {@code 201 Created} con intestazione {@code Location} e misura creata
      */
     @PostMapping(value = "/misure", consumes = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<Misura> creaMisura(IdentitaAutenticata attore, @RequestBody CorpoJsonCatalogo corpo) {
-        DatiMisura dati = MisuraJson.leggiCreazione(corpo.campi());
-        Misura creata = gestione.creaMisura(attore, dati);
+    public ResponseEntity<Misura> creaMisura(IdentitaAutenticata attore, @RequestBody MisuraJson.Creazione corpo) {
+        Misura creata = gestione.creaMisura(attore, corpo.dati());
         return ResponseEntity.created(URI.create("/api/catalogo/misure/" + creata.id())).body(creata);
     }
 
@@ -135,9 +134,8 @@ public class CatalogoController {
      */
     @PutMapping(value = "/misure/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
     public Misura aggiornaMisura(
-            IdentitaAutenticata attore, @PathVariable long id, @RequestBody CorpoJsonCatalogo corpo) {
-        var aggiornamento = MisuraJson.leggiAggiornamento(corpo.campi());
-        return gestione.aggiornaMisura(attore, id, aggiornamento.dati(), aggiornamento.attiva());
+            IdentitaAutenticata attore, @PathVariable long id, @RequestBody MisuraJson.Aggiornamento corpo) {
+        return gestione.aggiornaMisura(attore, id, corpo.dati(), corpo.attiva());
     }
 
     /**
@@ -153,8 +151,7 @@ public class CatalogoController {
     public Misura disattivaMisura(
             IdentitaAutenticata attore,
             @PathVariable long id,
-            @RequestBody(required = false) CorpoJsonCatalogo corpo) {
-        MisuraJson.verificaCorpoVuoto(corpo);
+            @RequestBody(required = false) ComandoSenzaCampiJson corpo) {
         return gestione.disattivaMisura(attore, id);
     }
 

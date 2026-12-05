@@ -3,53 +3,68 @@ package it.unina.picus.richieste.web;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import java.util.HashMap;
+import java.io.ByteArrayInputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.UUID;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
 import it.unina.picus.richieste.api.RichiesteApi.DatiInvio;
 import it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario;
+import it.unina.picus.shared.DatiJsonNonValidiException;
+import it.unina.picus.shared.LettoreJsonRigoroso;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Lettura del corpo di invio (#48, criteri 1, 3 e 4 della #99): solo i campi del modulo, tipi
- * controllati e messaggi d'errore che non riportano mai i valori ricevuti.
+ * controllati dal lettore rigoroso condiviso e messaggi d'errore che non riportano mai i valori ricevuti.
  */
 @DisplayName("Lettura del corpo JSON di invio")
 class InvioRichiestaJsonTest {
 
+    private static final LettoreJsonRigoroso LETTORE = new LettoreJsonRigoroso(JsonMapper.builder().build());
+
     @Test
     @DisplayName("Un corpo con i soli campi ammessi produce i dati di invio")
     void corpoValido() {
-        var dati = InvioRichiestaJson.leggi(corpo(Map.of("misuraId", 3, "tipoDestinatario", "NUCLEO",
-                "comuneCodice", "napoli", "description", "Bisogno generico")));
+        var dati = leggi("{\"misuraId\":3,\"tipoDestinatario\":\"NUCLEO\",\"comuneCodice\":\"napoli\","
+                + "\"description\":\"Bisogno generico\"}").dati();
 
         assertThat(dati).isEqualTo(new DatiInvio(3L, TipoDestinatario.NUCLEO, "napoli", "Bisogno generico"));
     }
 
     @Test
-    @DisplayName("La description è facoltativa e un identificativo Long è accettato")
+    @DisplayName("La description è facoltativa")
     void descriptionFacoltativa() {
-        var dati = InvioRichiestaJson.leggi(corpo(Map.of("misuraId", 7L, "tipoDestinatario", "PERSONA",
-                "comuneCodice", "portici")));
+        var dati = leggi("{\"misuraId\":7,\"tipoDestinatario\":\"PERSONA\",\"comuneCodice\":\"portici\"}").dati();
 
         assertThat(dati).isEqualTo(new DatiInvio(7L, TipoDestinatario.PERSONA, "portici", null));
+    }
+
+    @Test
+    @DisplayName("Il numero di persone del nucleo, se indicato, passa ai dati di invio")
+    void personeNucleo() {
+        var dati = leggi("{\"misuraId\":3,\"tipoDestinatario\":\"NUCLEO\",\"comuneCodice\":\"napoli\","
+                + "\"personeNucleo\":4}").dati();
+
+        assertThat(dati).isEqualTo(new DatiInvio(3L, TipoDestinatario.NUCLEO, "napoli", null, 4));
     }
 
     @ParameterizedTest(name = "campo {0}")
     @ValueSource(strings = {"codiceFiscale", "nomeAssistito", "titolareId", "stato", "id", "erogatoreId"})
     @DisplayName("Un campo non previsto respinge l'intero corpo senza riportarne il valore")
     void campoExtra(String campo) {
-        var valori = corpo(Map.of("misuraId", 1, "tipoDestinatario", "PERSONA", "comuneCodice", "napoli"));
-        valori.put(campo, "VALORE-SINTETICO-RISERVATO");
+        String corpo = "{\"misuraId\":1,\"tipoDestinatario\":\"PERSONA\",\"comuneCodice\":\"napoli\",\""
+                + campo + "\":\"VALORE-SINTETICO-RISERVATO\"}";
 
-        assertThatThrownBy(() -> InvioRichiestaJson.leggi(valori))
-                .isInstanceOfSatisfying(DatiRichiestaNonValidiException.class, ex -> {
+        assertThatThrownBy(() -> leggi(corpo))
+                .isInstanceOfSatisfying(DatiJsonNonValidiException.class, ex -> {
                     assertThat(ex.campi()).containsOnlyKeys("richiesta");
                     assertThat(ex.campi().toString()).doesNotContain("VALORE-SINTETICO-RISERVATO");
                     assertThat(ex.getMessage()).doesNotContain("VALORE-SINTETICO-RISERVATO");
@@ -57,38 +72,39 @@ class InvioRichiestaJsonTest {
     }
 
     @Test
-    @DisplayName("Un corpo assente è respinto")
-    void corpoAssente() {
-        assertThatThrownBy(() -> InvioRichiestaJson.leggi(null)).isInstanceOf(DatiRichiestaNonValidiException.class);
+    @DisplayName("Un corpo null è respinto come illeggibile, senza campi")
+    void corpoNull() {
+        assertThatThrownBy(() -> leggi("null"))
+                .isInstanceOfSatisfying(DatiJsonNonValidiException.class,
+                        ex -> assertThat(ex.campi()).isEmpty());
     }
 
-    @Test
-    @DisplayName("Tipi errati producono un errore per ciascun campo, senza valori")
-    void tipiErrati() {
-        var valori = corpo(Map.of("misuraId", "1", "tipoDestinatario", "FAMIGLIA", "comuneCodice", 42,
-                "description", 99));
-
-        assertThatThrownBy(() -> InvioRichiestaJson.leggi(valori))
-                .isInstanceOfSatisfying(DatiRichiestaNonValidiException.class, ex -> {
-                    assertThat(ex.campi()).containsOnlyKeys("misuraId", "tipoDestinatario", "comuneCodice", "description");
+    @ParameterizedTest(name = "{0}")
+    @CsvSource(delimiter = '|', value = {
+            "{\"misuraId\":\"1\"}|misuraId",
+            "{\"misuraId\":1.5}|misuraId",
+            "{\"tipoDestinatario\":\"FAMIGLIA\"}|tipoDestinatario",
+            "{\"tipoDestinatario\":\" PERSONA \"}|tipoDestinatario",
+            "{\"tipoDestinatario\":\"NUCLEO \"}|tipoDestinatario",
+            "{\"personeNucleo\":\"2\"}|personeNucleo",
+            "{\"personeNucleo\":2.5}|personeNucleo",
+            "{\"personeNucleo\":true}|personeNucleo",
+            "{\"personeNucleo\":2147483648}|personeNucleo",
+            "{\"comuneCodice\":42}|comuneCodice",
+            "{\"description\":99}|description"})
+    @DisplayName("Un tipo errato è segnalato sul campo, senza il valore")
+    void tipoErrato(String corpo, String campo) {
+        assertThatThrownBy(() -> leggi(corpo))
+                .isInstanceOfSatisfying(DatiJsonNonValidiException.class, ex -> {
+                    assertThat(ex.campi()).containsOnlyKeys(campo);
                     assertThat(ex.campi().values()).noneMatch(m -> m.contains("FAMIGLIA") || m.contains("42"));
                 });
     }
 
     @Test
-    @DisplayName("Un identificativo di misura decimale non è accettato")
-    void misuraDecimale() {
-        var valori = corpo(Map.of("misuraId", 1.5, "tipoDestinatario", "PERSONA", "comuneCodice", "napoli"));
-
-        assertThatThrownBy(() -> InvioRichiestaJson.leggi(valori))
-                .isInstanceOfSatisfying(DatiRichiestaNonValidiException.class,
-                        ex -> assertThat(ex.campi()).containsOnlyKeys("misuraId"));
-    }
-
-    @Test
     @DisplayName("Un corpo vuoto segnala tutti i campi obbligatori mancanti")
     void campiObbligatoriMancanti() {
-        assertThatThrownBy(() -> InvioRichiestaJson.leggi(Map.of()))
+        assertThatThrownBy(() -> leggi("{}").dati())
                 .isInstanceOfSatisfying(DatiRichiestaNonValidiException.class, ex -> assertThat(ex.campi())
                         .containsOnlyKeys("misuraId", "tipoDestinatario", "comuneCodice"));
     }
@@ -112,7 +128,7 @@ class InvioRichiestaJsonTest {
                         ex -> assertThat(ex.campi()).containsOnlyKeys("riferimentoInvio"));
     }
 
-    private static Map<String, Object> corpo(Map<String, Object> valori) {
-        return new HashMap<>(valori);
+    private static InvioRichiestaJson leggi(String corpo) {
+        return LETTORE.leggi(new ByteArrayInputStream(corpo.getBytes(StandardCharsets.UTF_8)), InvioRichiestaJson.class);
     }
 }

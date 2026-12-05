@@ -270,7 +270,7 @@ class OperatoriControllerTest {
                 Map<String, Object> modulo = modulo("fuori@picus.test", CF_A, INTERNO, m01);
                 modulo.put("tipologia", valore);
 
-                assertThat(campiErrati(operatori.crea(banco, modulo)))
+                assertThat(campiDiFormatoErrato(operatori.crea(banco, modulo)))
                         .as("tipologia %s", valore)
                         .containsExactly(Map.entry("tipo", "Il campo deve contenere un testo"));
             }
@@ -359,7 +359,7 @@ class OperatoriControllerTest {
                 Map<String, Object> modulo = modulo("campi@picus.test", CF_A, INTERNO);
                 modulo.put("misure", Arrays.asList(misura));
 
-                assertThat(campiErrati(operatori.crea(banco, modulo)))
+                assertThat(campiDiFormatoErrato(operatori.crea(banco, modulo)))
                         .as("misura %s", misura)
                         .containsExactly(
                                 Map.entry("misure", "Seleziona le misure tramite il loro identificativo numerico"));
@@ -409,15 +409,14 @@ class OperatoriControllerTest {
         }
 
         @Test
-        @DisplayName("Testo atteso ma valore di altro tipo: 400 sul campo, il booleano non diventa il testo \"true\"")
+        @DisplayName("Testo atteso ma valore di altro tipo: 400 sul primo campo errato, il booleano non diventa il testo \"true\"")
         void tipoJsonErrato() throws Exception {
             Map<String, Object> modulo = modulo("campi@picus.test", CF_A, INTERNO, m01);
             modulo.put("nome", true);
             modulo.put("cognome", 42);
 
-            assertThat(campiErrati(operatori.crea(banco, modulo))).containsOnly(
-                    Map.entry("nome", "Il campo deve contenere un testo"),
-                    Map.entry("cognome", "Il campo deve contenere un testo"));
+            assertThat(campiDiFormatoErrato(operatori.crea(banco, modulo))).containsExactly(
+                    Map.entry("nome", "Il campo deve contenere un testo"));
             nessunEffetto();
         }
 
@@ -587,6 +586,16 @@ class OperatoriControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.codice").value("BAD_REQUEST"))
                 .andExpect(jsonPath("$.messaggio").value("Controlla i campi del modulo"))
+                .andReturn().getResponse().getContentAsString();
+        return JsonPath.read(corpo, "$.campi");
+    }
+
+    /** Valore del tipo sbagliato: 400 di formato, come per ogni API, sul primo campo da correggere. */
+    private static Map<String, String> campiDiFormatoErrato(ResultActions risposta) throws Exception {
+        String corpo = risposta
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.codice").value("BAD_REQUEST"))
+                .andExpect(jsonPath("$.messaggio").value("Formato dei dati non valido"))
                 .andReturn().getResponse().getContentAsString();
         return JsonPath.read(corpo, "$.campi");
     }

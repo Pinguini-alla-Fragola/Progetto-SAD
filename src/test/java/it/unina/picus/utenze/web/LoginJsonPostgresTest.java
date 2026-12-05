@@ -171,7 +171,6 @@ class LoginJsonPostgresTest extends IntegrazionePostgresBase {
     // bug noti, da riattivare quando saranno corretti
 
     @Test
-    @Disabled("Bug #121: il parser conserva l'ultima proprietà duplicata e il login viene accettato")
     @DisplayName("Un corpo con la proprietà password duplicata è respinto")
     void passwordDuplicataRespinta() throws Exception {
         String email = nuovoAccount("OPT", "ATTIVO", PASSWORD);

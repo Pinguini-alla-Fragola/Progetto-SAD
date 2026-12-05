@@ -2,6 +2,8 @@ package it.unina.picus.utenze.interno.dominio;
 
 import java.util.Optional;
 
+import it.unina.picus.shared.Errori;
+
 /** Controlla la tipologia dell'Operatore e se può appartenere al Centro PICUS. */
 public final class RegolaInquadramento implements RegolaDatiOperatore {
 

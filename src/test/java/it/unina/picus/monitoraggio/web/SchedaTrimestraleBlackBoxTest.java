@@ -79,6 +79,7 @@ class SchedaTrimestraleBlackBoxTest extends BlackBoxPostgresTest {
     private static final String SCHEDA = SCHEDE + "/{id}";
 
     private static final String CAMPI_ERRATI = "Controlla i campi della scheda";
+    private static final String FORMATO_ERRATO = "Formato dei dati non valido";
     private static final String PARAMETRI_ERRATI = "Controlla i parametri";
 
     /** Campi attesi del tracciato TM-OP-01 v0.1: nome, tipo e obbligatorietà. */
@@ -252,11 +253,11 @@ class SchedaTrimestraleBlackBoxTest extends BlackBoxPostgresTest {
                 campoErrato("ore negative", "ore", "-0.5"),
                 campoErrato("ore con 14 cifre intere", "ore", "10000000000000"),
                 campoErrato("ore con 7 decimali", "ore", "1.2345678"),
-                campoErrato("ore come stringa", "ore", "\"8137\""),
+                tipoErrato("ore come stringa", "ore", "\"8137\""),
                 campoErrato("costoOrarioLordo negativo", "costoOrarioLordo", "-0.000001"),
                 campoErrato("costoOrarioLordo con 14 cifre intere", "costoOrarioLordo", "10000000000000"),
                 campoErrato("costoOrarioLordo con 7 decimali", "costoOrarioLordo", "0.0000001"),
-                campoErrato("costoOrarioLordo come stringa", "costoOrarioLordo", "\"8137\""),
+                tipoErrato("costoOrarioLordo come stringa", "costoOrarioLordo", "\"8137\""),
                 // testi e data
                 campoErrato("nome di 256 caratteri", "nome", "\"" + "x".repeat(256) + "\""),
                 campoErrato("areaLivello di 256 code point fuori dal piano base", "areaLivello",
@@ -264,23 +265,24 @@ class SchedaTrimestraleBlackBoxTest extends BlackBoxPostgresTest {
                 corpoErrato("qualifica con NUL", json(con("qualifica", "\"prima\\u0000dopo\"")), "dopo", "qualifica"),
                 corpoErrato("cognome con surrogato isolato", json(con("cognome", "\"prima\\uD800dopo\"")), "dopo",
                         "cognome"),
-                campoErrato("nome come numero", "nome", "8137"),
-                campoErrato("dataNascita in altro formato", "dataNascita", "\"31/12/1980\""),
-                campoErrato("dataNascita inesistente", "dataNascita", "\"1980-02-30\""),
+                tipoErrato("nome come numero", "nome", "8137"),
+                tipoErrato("dataNascita in altro formato", "dataNascita", "\"31/12/1980\""),
+                tipoErrato("dataNascita inesistente", "dataNascita", "\"1980-02-30\""),
                 // conteggi
                 conteggiErrati("codice di 65 caratteri", "{\"" + categoria65 + "\":1}", categoria65),
                 conteggiErrati("codice che inizia con underscore", "{\"_minori\":1}", "_minori"),
                 conteggiErrati("codice vuoto", "{\"\":1}", null),
                 conteggiErrati("conteggio -1", "{\"minori\":-1}", "-1"),
-                conteggiErrati("conteggio 1.5", "{\"minori\":1.5}", "1.5"),
-                conteggiErrati("conteggio come stringa", "{\"minori\":\"8137\"}", "8137"),
+                conteggiDiTipoErrato("conteggio 1.5", "{\"minori\":1.5}", "1.5"),
+                conteggiDiTipoErrato("conteggio come stringa", "{\"minori\":\"8137\"}", "8137"),
                 conteggiErrati("conteggio null", "{\"minori\":null}", "minori"),
-                conteggiErrati("conteggi come lista", "[8137]", "8137"),
+                conteggiDiTipoErrato("conteggi come lista", "[8137]", "8137"),
                 // struttura del JSON
-                corpoErrato("proprietà sconosciuta", json(con("proprietaIgnota", "\"valore-ignoto\"")),
+                formatoErrato("proprietà sconosciuta", json(con("proprietaIgnota", "\"valore-ignoto\"")),
                         "valore-ignoto", "dati"),
-                corpoErrato("JSON malformato", "{non-json", "non-json", "dati"),
-                corpoErrato("corpo vuoto", "", null, "dati"),
+                formatoErrato("JSON malformato", "{non-json", "non-json"),
+                formatoErrato("corpo vuoto", "", null),
+                formatoErrato("corpo null", "null", null),
                 // periodo
                 periodoErrato("anno assente", null, "4", "anno"),
                 periodoErrato("anno 0", "0", "4", "anno"),
@@ -564,6 +566,19 @@ class SchedaTrimestraleBlackBoxTest extends BlackBoxPostgresTest {
 
     private static Rifiuto corpoErrato(String nome, String corpo, String valoreErrato, String... campi) {
         return new Rifiuto(nome, PERIODO, corpo, CAMPI_ERRATI, Set.of(campi), valoreErrato);
+    }
+
+    /** Corpo illeggibile o valore del tipo sbagliato: il messaggio comune a tutte le API e al più un campo. */
+    private static Rifiuto formatoErrato(String nome, String corpo, String valoreErrato, String... campi) {
+        return new Rifiuto(nome, PERIODO, corpo, FORMATO_ERRATO, Set.of(campi), valoreErrato);
+    }
+
+    private static Rifiuto tipoErrato(String nome, String campo, String valore) {
+        return formatoErrato(nome, json(con(campo, valore)), valore.replace("\"", ""), campo);
+    }
+
+    private static Rifiuto conteggiDiTipoErrato(String nome, String conteggi, String valoreErrato) {
+        return formatoErrato(nome, json(con("conteggi", conteggi)), valoreErrato, "conteggi");
     }
 
     private static Rifiuto campoErrato(String nome, String campo, String valore) {

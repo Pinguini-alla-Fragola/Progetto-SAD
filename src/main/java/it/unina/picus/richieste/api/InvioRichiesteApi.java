@@ -25,10 +25,8 @@ public interface InvioRichiesteApi {
      * e stato iniziale {@link RichiesteApi.StatoRichiesta#CREATA}. Un ritento dello stesso invio della stessa OPT
      * con uguale riferimento e dati restituisce la richiesta già registrata.
      *
-     * <p>Il supporto di {@code personeNucleo} è previsto da BE-06 (#256). L'implementazione
-     * attuale ignora il conteggio. BE-06 lo renderà facoltativo per un nucleo e lo includerà
-     * nel confronto dei ritenti. Un valore inferiore a 1 o un valore fornito per una persona
-     * saranno respinti con {@link IllegalArgumentException}.</p>
+     * <p>Il numero di persone del nucleo ({@code personeNucleo}, #256) è facoltativo e ammesso solo per un nucleo,
+     * come intero non inferiore a 1; fa parte dei dati confrontati per riconoscere un ritento.</p>
      *
      * @param attore identità verificata della OPT richiedente
      * @param dati misura, destinatario, comune ed eventuale descrizione
@@ -36,8 +34,8 @@ public interface InvioRichiesteApi {
      *                        se il chiamante non richiede il riconoscimento dei ritenti
      * @return richiesta presente negli elenchi della OPT e del Banco
      * @throws SecurityException se l'attore non è una OPT autorizzata
-     * @throws IllegalArgumentException se i dati sono incompleti, la misura non è richiedibile
-     *                                  o il comune è sconosciuto
+     * @throws IllegalArgumentException se i dati sono incompleti, la misura non è richiedibile, il comune è
+     *                                  sconosciuto o il numero di persone non è ammesso
      * @throws IllegalStateException se il riferimento di invio della OPT è già associato a dati diversi
      */
     RichiestaSintesi invia(IdentitaAutenticata attore, DatiInvio dati, UUID riferimentoInvio);
@@ -119,8 +117,7 @@ public interface InvioRichiesteApi {
      * Consulta la pratica con i soli dati visibili al Banco, alla OPT titolare o all'erogatore
      * assegnato. Una consultazione conserva lo stato corrente.
      *
-     * <p>L'implementazione attuale restituisce {@code null} come conteggio del nucleo.
-     * BE-06 (#256) renderà il conteggio, quando registrato, visibile al Banco e alla OPT titolare.</p>
+     * <p>Il numero di persone del nucleo, quando registrato, è visibile al Banco e alla OPT titolare.</p>
      *
      * @param attore identità verificata del richiedente
      * @param richiestaId identificativo della pratica

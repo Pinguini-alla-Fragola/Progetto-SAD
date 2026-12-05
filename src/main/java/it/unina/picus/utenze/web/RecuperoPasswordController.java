@@ -12,7 +12,10 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.RequestContextUtils;
 
+import it.unina.picus.shared.DatiJsonNonValidiException;
 import it.unina.picus.shared.ErroreApi;
+import it.unina.picus.shared.FormatoJson;
+import it.unina.picus.shared.JsonRigoroso;
 import it.unina.picus.utenze.interno.applicazione.LinkRecuperoNonValidoException;
 import it.unina.picus.utenze.interno.applicazione.PasswordNonValidaException;
 import it.unina.picus.utenze.interno.applicazione.RecuperoPasswordService;
@@ -44,13 +47,19 @@ class RecuperoPasswordController {
             "Hai fatto troppe richieste per questo indirizzo. Riprova tra qualche minuto.";
     static final String MESSAGGIO_SERVIZIO_OCCUPATO =
             "Il servizio è momentaneamente occupato. Riprova tra qualche minuto.";
-    static final String MESSAGGIO_FORMATO_NON_VALIDO = "Formato dei dati non valido.";
+    static final String MESSAGGIO_INSERISCI_PASSWORD = "Inserisci la nuova password.";
     static final String MESSAGGIO_TROPPI_TENTATIVI =
             "Hai fatto troppi tentativi con i link di recupero. Riprova tra qualche minuto.";
+    static final String MESSAGGIO_TOKEN = "Indica il token del link come testo.";
     static final String MESSAGGIO_PASSWORD_CAMBIATA = "Password cambiata. Ora puoi accedere con la nuova password.";
 
-    /** L'email resta un valore JSON generico fino al controllo del tipo: un numero o un booleano non diventano testo. */
-    record RichiestaRecupero(Object email) {}
+    /**
+     * Corpo della richiesta del link: un numero o un booleano al posto dell'email non diventano testo.
+     *
+     * @param email indirizzo scritto dall'utente
+     */
+    @JsonRigoroso(campo = "email", messaggio = EmailDigitata.MESSAGGIO_NON_VALIDA)
+    record RichiestaRecupero(@FormatoJson(EmailDigitata.MESSAGGIO_NON_VALIDA) String email) {}
 
     private final RecuperoPasswordService recupero;
     private final RichiestaRecuperoPassword richiesta;
@@ -91,10 +100,15 @@ class RecuperoPasswordController {
     }
 
     /**
-     * Corpo della scelta della nuova password. Token e password restano valori JSON generici fino al controllo del
-     * tipo, e la password non compare mai nel testo del record, così non finisce nei log.
+     * Corpo della scelta della nuova password. Token e password non compaiono mai nel testo del record, così non
+     * finiscono nei log.
+     *
+     * @param token token del link
+     * @param nuovaPassword password scelta
      */
-    record RichiestaCambioPassword(Object token, Object nuovaPassword) {
+    @JsonRigoroso(campo = "token", messaggio = MESSAGGIO_TOKEN)
+    record RichiestaCambioPassword(@FormatoJson(MESSAGGIO_TOKEN) String token,
+            @FormatoJson(MESSAGGIO_INSERISCI_PASSWORD) String nuovaPassword) {
         @Override
         public String toString() {
             return "RichiestaCambioPassword[...]";
@@ -112,13 +126,14 @@ class RecuperoPasswordController {
         if (limitatoreLink.ammetti(richiestaHttp.getRemoteAddr()).isEmpty()) {
             return ErroreApi.risposta(HttpStatus.TOO_MANY_REQUESTS, MESSAGGIO_TROPPI_TENTATIVI);
         }
-        if (!(corpo.token() instanceof String token)) {
-            return ErroreApi.risposta(HttpStatus.BAD_REQUEST, MESSAGGIO_FORMATO_NON_VALIDO);
+        if (corpo.token() == null) {
+            // Senza token la richiesta ha la forma sbagliata, come con un token che non è un testo.
+            throw new DatiJsonNonValidiException("token", MESSAGGIO_TOKEN);
         }
-        if (!(corpo.nuovaPassword() instanceof String nuovaPassword)) {
-            return passwordDaCorreggere("Inserisci la nuova password.");
+        if (corpo.nuovaPassword() == null) {
+            return passwordDaCorreggere(MESSAGGIO_INSERISCI_PASSWORD);
         }
-        recupero.cambiaPassword(token, nuovaPassword);
+        recupero.cambiaPassword(corpo.token(), corpo.nuovaPassword());
         RequestContextUtils.getOutputFlashMap(richiestaHttp).put("passwordAggiornata", MESSAGGIO_PASSWORD_CAMBIATA);
         RequestContextUtils.saveOutputFlashMap("/login", richiestaHttp, rispostaHttp);
         return ResponseEntity.ok(Map.of("messaggio", MESSAGGIO_PASSWORD_CAMBIATA));

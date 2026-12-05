@@ -97,10 +97,7 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
         RegoleAccessoRichiesta.verificaOpt(attore);
         DatiInvio validati = ValidazioneInvio.normalizza(dati);
         var comuneCatalogo = catalogo.cercaComune(validati.comuneCodice());
-        DatiInvio normalizzati = comuneCatalogo
-                .map(comune -> new DatiInvio(validati.misuraId(), validati.tipoDestinatario(),
-                        comune.codice(), validati.description()))
-                .orElse(validati);
+        DatiInvio normalizzati = comuneCatalogo.map(comune -> validati.conComune(comune.codice())).orElse(validati);
         var precedente = repository.cercaPerInvio(attore.accountId(), riferimentoInvio);
         if (precedente.isPresent()) {
             return confermaInvio(precedente.get(), normalizzati);
