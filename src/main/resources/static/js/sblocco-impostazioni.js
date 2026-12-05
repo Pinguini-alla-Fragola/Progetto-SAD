@@ -5,12 +5,13 @@
  * ricevono {@link EVENTI.IMPOSTAZIONI_SBLOCCATE} e leggono i dati. Il server le richiude dopo un periodo senza attività
  * e la pagina se ne accorge da sola: allo scadere indicato dal server, al primo 403 con il codice delle impostazioni
  * bloccate, al ritorno alla sezione o alla scheda del browser. Alla scadenza confermata dal server la vista si richiude
- * anche senza rete; con la sessione terminata (401) propone di accedere di nuovo. Scrivere o cliccare nelle impostazioni
+ * anche senza rete o con una lettura che non risponde; con la sessione terminata (401) propone di accedere di nuovo.
+ * Risposte e 403 di richieste partite prima di un blocco o di un nuovo sblocco non toccano la vista. Scrivere o cliccare nelle impostazioni
  * conta come attività anche senza salvare. Il pannello nasconde le impostazioni senza toglierle, così quello che non era salvato resta lì
  * dopo il nuovo sblocco.
  * Senza protezione configurata il pannello non c'è e questo modulo non fa nulla.
  */
-import { api, ErroreHttp } from './area-client.js';
+import { api, ErroreHttp, ultimaRichiesta } from './area-client.js';
 import { EVENTI, ascolta, pubblica } from './eventi-area.js';
 import { messaggioErrore, mostraEsito } from './esiti-form.js';
 
@@ -22,6 +23,8 @@ const MARGINE_SCADENZA_MS = 1_000;
 const ATTESA_MINIMA_MS = 5_000;
 /** Senza risposta dal server il controllo si ripete, ma mai oltre la scadenza confermata. */
 const RIPROVA_SCADENZA_MS = 30_000;
+/** Una lettura dello stato senza risposta entro questo margine oltre la scadenza confermata vale come non riuscita. */
+const LIMITE_LETTURA_MS = 5_000;
 /** Lettura propria dello stato: una già in corso potrebbe essere partita prima dell'ultimo sblocco o blocco. */
 const LETTURA_FRESCA = Object.freeze({ headers: { 'Cache-Control': 'no-cache' } });
 const MESSAGGI = Object.freeze({
@@ -92,6 +95,8 @@ export function collegaSbloccoImpostazioni(documento = globalThis.document) {
     let giro = 0;
     // Quando scade lo sblocco, sull'orologio della pagina, secondo l'ultima risposta del server.
     let scadenzaConfermata = 0;
+    // Ultima richiesta partita prima dello sblocco attuale: un suo 403 riguarda uno sblocco che non c'è più.
+    let ultimaPrimaDelloSblocco = 0;
     // Messaggio del 403 che ha richiuso le impostazioni e controllo su cui si stava lavorando, da riprendere.
     let messaggioRichiuse = '';
     let daRiprendere = null;
@@ -124,6 +129,7 @@ export function collegaSbloccoImpostazioni(documento = globalThis.document) {
 
     const mostraSbloccate = stato => {
         giro++;
+        ultimaPrimaDelloSblocco = ultimaRichiesta();
         form.reset();
         segnaCampo(false);
         mostraEsito(esito, '');
@@ -200,10 +206,17 @@ export function collegaSbloccoImpostazioni(documento = globalThis.document) {
      * @returns {Promise<{stato?: object, sessioneTerminata?: ErroreHttp} | null>} null se il server non risponde
      */
     const leggiStato = async () => {
+        const lettura = api(URL_SBLOCCO, LETTURA_FRESCA)
+            .then(stato => ({ stato }), causa => (sessioneTerminata(causa) ? { sessioneTerminata: causa } : null));
+        // Una lettura che non finisce non tiene aperta la vista oltre la scadenza confermata.
+        let timerLimite;
+        const limite = new Promise(risolvi => {
+            timerLimite = setTimeout(() => risolvi(null), Math.max(scadenzaConfermata - Date.now(), 0) + LIMITE_LETTURA_MS);
+        });
         try {
-            return { stato: await api(URL_SBLOCCO, LETTURA_FRESCA) };
-        } catch (causa) {
-            return sessioneTerminata(causa) ? { sessioneTerminata: causa } : null;
+            return await Promise.race([lettura, limite]);
+        } finally {
+            clearTimeout(timerLimite);
         }
     };
 
@@ -294,7 +307,7 @@ export function collegaSbloccoImpostazioni(documento = globalThis.document) {
     });
 
     ascolta(EVENTI.IMPOSTAZIONI_BLOCCATE, dettaglio => {
-        if (contenuto.hidden) return;
+        if (contenuto.hidden || Number(dettaglio?.richiesta) <= ultimaPrimaDelloSblocco) return;
         messaggioRichiuse = dettaglio?.messaggio ?? '';
         richiudi();
     }, { documento });
