@@ -128,7 +128,8 @@ class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/opt", "/api/opt/*/revoca", "/api/opt/*/reinvia-invito", "/api/operatori/*/revoca",
                                 "/api/operatori/*/reinvia-invito").hasRole("BANCO")
                         .requestMatchers(HttpMethod.POST, "/api/richieste").hasRole("OPT")
-                        .requestMatchers(HttpMethod.GET, "/api/richieste/mie").hasRole("OPT")
+                        .requestMatchers(HttpMethod.GET, "/api/richieste/mie", "/api/richieste/modulo").hasRole("OPT")
+                        .requestMatchers("/api/richieste/privacy").hasRole("BANCO")
                         .requestMatchers(HttpMethod.POST, "/api/opt/importazioni").hasRole("BANCO")
                         .requestMatchers(HttpMethod.GET, "/api/contatti-disponibilita", "/api/contatti-disponibilita/*")
                                 .hasAnyRole("OPT", "OPERATORE")

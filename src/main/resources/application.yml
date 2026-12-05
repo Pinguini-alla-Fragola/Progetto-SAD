@@ -102,6 +102,17 @@ picus:
       intervallo-consegna-inviti: PT1S
   app:
     base-url: "${PICUS_APP_BASE_URL:http://localhost:8080}"
+  oscuramento:
+    # Servizio RizzoPII che sostituisce i dati personali nelle descrizioni delle richieste (container picus-oscuramento,
+    # vedi docs/esercizio-e-privacy.md). Docker Compose lo imposta sempre; vuoto il servizio risulta non disponibile.
+    url: "${PICUS_OSCURAMENTO_URL:}"
+    # Solo per sviluppo e test, senza indirizzo: true lascia i soli controlli sui formati degli identificativi.
+    solo-formati: "${PICUS_OSCURAMENTO_SOLO_FORMATI:false}"
+    # Attesa massima della risposta: oltre, l'invio è rifiutato e la OPT può riprovare.
+    timeout: "${PICUS_OSCURAMENTO_TIMEOUT:PT5S}"
+    # Chiave delle impronte che riconoscono il ritento di un invio senza salvarne la descrizione originale: almeno 32
+    # caratteri, fuori dal database. Vuota: chiave casuale fino al riavvio, con un avviso nel log.
+    chiave-impronte: "${PICUS_OSCURAMENTO_CHIAVE_IMPRONTE:}"
   localizzazione:
     # Politica d'uso di Nominatim: in esercizio nome e contatto dell'installazione, per esempio "PICUS (ops@ente.it)".
     user-agent: "${PICUS_LOCALIZZAZIONE_USER_AGENT:PICUS/1.0}"

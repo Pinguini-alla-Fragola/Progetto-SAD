@@ -97,6 +97,12 @@ esercizio: non crea account di prova.
 docker compose up --build
 ```
 
+Con `COMPOSE_PROFILES=oscuramento`, già presente in `.env.example`, lo stack
+avvia anche `picus-oscuramento`, che sostituisce i dati personali nelle
+descrizioni delle richieste prima del salvataggio. La prima build scarica il
+modello e richiede qualche minuto. Dettagli in
+[Esercizio e trattamento dei dati](docs/esercizio-e-privacy.md#oscuramento-dei-dati-personali-nelle-descrizioni).
+
 Le altre variabili di `.env.example` sono facoltative; il commento accanto a
 ciascuna spiega quando serve.
 

@@ -39,6 +39,10 @@ il profilo Mailpit e apri la casella locale su <http://localhost:8025>.
 python scripts/demo_coordinamento.py --mailpit
 ```
 
+Il profilo Mailpit sostituisce quello di `.env`, quindi il servizio di
+oscuramento non parte: invia le richieste di prova senza descrizione, perché
+quelle con una descrizione sono rifiutate.
+
 Al termine arresta anche Mailpit.
 
 ```console
