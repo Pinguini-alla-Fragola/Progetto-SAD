@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head><title>Sblocco delle impostazioni</title></head>
+<body>
+<!--/* Conferma d'identità prima delle impostazioni del Banco. Senza password delle impostazioni configurata la
+       protezione è spenta e il pannello non compare. Lo stato iniziale arriva dal server, così le impostazioni
+       bloccate non si vedono nemmeno per un istante. */-->
+<section th:fragment="sblocco(stato)" class="sblocco-impostazioni" aria-labelledby="sblocco-titolo"
+         data-sblocco-impostazioni
+         th:attr="data-protezione=${stato.protezioneAttiva}, data-minuti=${stato.minutiInattivita}"
+         th:hidden="${stato.sbloccate}">
+    <span class="sblocco-segno" aria-hidden="true"><svg class="icon"><use href="/img/icons.svg#lock"></use></svg></span>
+    <h2 id="sblocco-titolo" tabindex="-1">Impostazioni protette</h2>
+    <p class="sblocco-intro" data-sblocco-intro>Conferma che sei tu per vedere e cambiare categorie, rettifiche, privacy dei dati e accesso all’account.
+        Restano aperte mentre le usi e si richiudono dopo <span th:text="${stato.minutiInattivita}">15</span> minuti senza attività.</p>
+    <div class="sblocco-modi" data-sblocco-modi>
+        <form class="sblocco-password" novalidate data-sblocco-form>
+            <label class="campo" for="sblocco-password">Password delle impostazioni</label>
+            <div class="sblocco-riga">
+                <input class="form-control" id="sblocco-password" name="password" type="password" autocomplete="off"
+                       spellcheck="false" maxlength="128" required aria-describedby="sblocco-password-aiuto">
+                <button class="btn btn-primary" type="submit">Sblocca</button>
+            </div>
+            <p class="campo-aiuto" id="sblocco-password-aiuto">Non è la password con cui accedi: chiedila a chi
+                amministra PICUS per il tuo Banco.</p>
+        </form>
+        <p class="picus-esito" id="sblocco-esito" role="status" tabindex="-1" data-sblocco-esito></p>
+    </div>
+</section>
+
+<!--/* Stato delle impostazioni sbloccate, in testa alle schede: ricorda quando si richiudono e permette di farlo subito. */-->
+<div th:fragment="sbloccate(stato)" class="sblocco-attivo" role="group" aria-label="Sblocco delle impostazioni"
+     data-sblocco-attivo th:hidden="${stato == null or !stato.protezioneAttiva or !stato.sbloccate}">
+    <svg class="icon" aria-hidden="true"><use href="/img/icons.svg#lock-open"></use></svg>
+    <p><strong>Impostazioni sbloccate</strong>
+        <span>Si richiudono dopo <span th:text="${stato != null ? stato.minutiInattivita : 15}">15</span> minuti senza attività.</span></p>
+    <span class="sr-only" role="status" data-sblocco-annuncio></span>
+    <button class="btn btn-ghost btn-sm" type="button" data-sblocco-blocca>
+        <svg class="icon" aria-hidden="true"><use href="/img/icons.svg#lock"></use></svg>Blocca ora</button>
+</div>
+</body>
+</html>

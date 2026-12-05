@@ -391,6 +391,9 @@
             </div>
         </section>
         <section class="area-panel" id="impostazioni" tabindex="-1" aria-label="Impostazioni" hidden>
+            <th:block th:if="${sbloccoImpostazioni != null and sbloccoImpostazioni.protezioneAttiva}">
+                <section th:replace="~{fragments/sblocco-impostazioni :: sblocco(${sbloccoImpostazioni})}"></section>
+            </th:block>
             <div th:replace="~{fragments/anteprime :: impostazioniBanco}"></div>
         </section>
     </div>

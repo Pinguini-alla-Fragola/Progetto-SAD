@@ -1,3 +1,8 @@
+import { EVENTI, pubblica } from './eventi-area.js';
+
+/** Codice del 403 con cui il server segnala le impostazioni del Banco bloccate. */
+export const CODICE_IMPOSTAZIONI_BLOCCATE = 'IMPOSTAZIONI_BLOCCATE';
+
 export class ErroreHttp extends Error {
     constructor(stato, dati) {
         const messaggi = {
@@ -8,7 +13,9 @@ export class ErroreHttp extends Error {
             429: 'Troppi tentativi. Attendi un minuto prima di riprovare.'
         };
         const messaggioServer = dati?.messaggio || dati?.detail || null;
-        super(messaggi[stato] || messaggioServer || 'Operazione non riuscita. Riprova tra poco.');
+        // Le impostazioni bloccate non sono un permesso mancante: il testo del server dice come sbloccarle.
+        const proprio = dati?.codice === CODICE_IMPOSTAZIONI_BLOCCATE ? messaggioServer : messaggi[stato];
+        super(proprio || messaggioServer || 'Operazione non riuscita. Riprova tra poco.');
         this.stato = stato;
         this.campi = dati?.campi || {};
         this.codice = dati?.codice ?? null;
@@ -76,7 +83,9 @@ async function eseguiRichiesta(url, { method = 'GET', body, bodyJson = false, bo
     if (res.status === 204) return null;
     const dati = await (decodificaJson ? res.text().then(decodificaJson) : res.json()).catch(() => null);
     if (!res.ok) {
-        throw new ErroreHttp(res.status, dati);
+        const errore = new ErroreHttp(res.status, dati);
+        if (errore.codice === CODICE_IMPOSTAZIONI_BLOCCATE) pubblica(EVENTI.IMPOSTAZIONI_BLOCCATE, { url, messaggio: errore.message });
+        throw errore;
     }
     if (dati === null || res.redirected) throw new ErroreHttp(res.redirected ? 401 : 502);
     return dati;
