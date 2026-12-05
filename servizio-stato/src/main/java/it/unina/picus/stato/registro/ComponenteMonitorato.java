@@ -1,0 +1,31 @@
+package it.unina.picus.stato.registro;
+
+import java.net.URI;
+import java.util.Set;
+import java.util.regex.Pattern;
+
+/**
+ * Un servizio di cui si pubblica lo stato. Aggiungerne uno, come Rendicontazione quando diventerà un servizio
+ * a parte, vuol dire aggiungere una voce alla configurazione: il codice non cambia.
+ *
+ * @param id         identificativo stabile usato nei dati pubblici, nelle lettere minuscole, cifre e trattini
+ * @param nome       nome mostrato nella pagina
+ * @param urlHealth  indirizzo interno da interrogare per sapere se il servizio funziona; non è mai pubblicato
+ * @param essenziale se il suo guasto rende inutilizzabile PICUS (interruzione) o ne limita solo una parte
+ */
+public record ComponenteMonitorato(String id, String nome, URI urlHealth, boolean essenziale) {
+    private static final Pattern FORMATO_ID = Pattern.compile("[a-z0-9]+(-[a-z0-9]+)*");
+    private static final Set<String> SCHEMI = Set.of("http", "https");
+
+    public ComponenteMonitorato {
+        if (id == null || !FORMATO_ID.matcher(id).matches()) {
+            throw new IllegalArgumentException("L'id del componente deve avere solo minuscole, cifre e trattini: " + id);
+        }
+        if (nome == null || nome.isBlank()) {
+            throw new IllegalArgumentException("Il componente " + id + " non ha un nome");
+        }
+        if (urlHealth == null || urlHealth.getHost() == null || !SCHEMI.contains(urlHealth.getScheme())) {
+            throw new IllegalArgumentException("Il componente " + id + " deve avere un indirizzo http o https");
+        }
+    }
+}
