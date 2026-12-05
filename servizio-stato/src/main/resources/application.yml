@@ -1,0 +1,49 @@
+spring:
+  application:
+    name: servizio-stato
+  web:
+    resources:
+      cache:
+        cachecontrol:
+          no-cache: true
+        use-last-modified: true
+
+server:
+  port: 8090
+  # Nessun dettaglio dell'errore nelle risposte pubbliche.
+  error:
+    include-message: never
+    include-stacktrace: never
+    include-binding-errors: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        # Solo lo stato di salute, per l'healthcheck di Docker.
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+stato:
+  # Oltre questo tempo dall'ultima rilevazione la pagina tratta i dati come scaduti.
+  validita: "${STATO_VALIDITA:PT5M}"
+  # Dove porta il link «Accedi a PICUS»: /login se PICUS sta sullo stesso host, altrimenti il suo indirizzo pubblico
+  # completo (per esempio https://picus.example.org/login).
+  url-accesso: "${STATO_URL_ACCESSO:/login}"
+  # I servizi monitorati, nell'ordine della pagina. Rendicontazione punta ancora a PICUS, di cui è un modulo:
+  # quando diventerà un servizio a parte basta cambiare il suo indirizzo.
+  componenti:
+    - id: picus
+      nome: PICUS
+      url-health: "${STATO_PICUS_URL:http://picus-webapp:8080/actuator/health}"
+      essenziale: true
+    - id: rendicontazione
+      nome: Rendicontazione
+      url-health: "${STATO_RENDICONTAZIONE_URL:http://picus-webapp:8080/actuator/health}"
+      essenziale: false
+    - id: rizzopii
+      nome: RizzoPII
+      url-health: "${STATO_RIZZOPII_URL:http://picus-oscuramento:5005/}"
+      essenziale: false

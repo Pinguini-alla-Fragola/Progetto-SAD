@@ -1,0 +1,27 @@
+# Servizio di stato (#298), da solo: non richiede database né altre variabili di PICUS, quindi si avvia anche su un
+# host che non ospita l'applicazione:
+#   docker compose -f docker-compose.stato.yml up -d --build
+# Sullo stesso host di PICUS si aggiunge al file principale, così raggiunge picus-webapp sulla rete di Compose:
+#   docker compose -f docker-compose.yml -f docker-compose.stato.yml up -d --build
+# La pagina sta su http://127.0.0.1:8090/stato/ ; il reverse proxy la pubblica su un indirizzo proprio.
+services:
+  picus-stato:
+    build:
+      context: .
+      dockerfile: servizio-stato/Dockerfile
+    ports:
+      - "127.0.0.1:8090:8090"
+    environment:
+      # Senza valore: Compose passa quello del file .env, se c'è; altrimenti vale il predefinito di application.yml.
+      STATO_URL_ACCESSO:
+      STATO_VALIDITA:
+      STATO_PICUS_URL:
+      STATO_RENDICONTAZIONE_URL:
+      STATO_RIZZOPII_URL:
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped

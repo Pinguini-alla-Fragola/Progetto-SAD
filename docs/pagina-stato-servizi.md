@@ -21,6 +21,58 @@ Perché resti consultabile con PICUS fermo, si copiano i file della cartella
 La pagina rilegge i dati ogni minuto mentre è visibile. Se il file non
 risponde, lo dice e, se li aveva, lascia visibili gli ultimi dati ricevuti.
 
+## Servizio di stato
+
+`servizio-stato/` è un'applicazione Spring Boot separata da PICUS, con processo, immagine e configurazione propri
+(#298). Serve la pagina di questa cartella, presa dalla stessa sorgente di PICUS senza copie, e i dati pubblici:
+
+| Percorso | Contenuto |
+| --- | --- |
+| `/stato/index.html` | la pagina, con `stato.css`, `stato.js` e il carattere in `/fonts/` |
+| `/stato/stato.json` | i dati pubblici, in sola lettura, leggibili anche da altri host (CORS) |
+| `/actuator/health` | solo lo stato di salute del servizio, per l'healthcheck di Docker |
+
+Ogni altra richiesta e ogni scrittura sono negate. Il servizio non usa sessioni né cookie.
+
+I servizi monitorati stanno in `stato.componenti` di `servizio-stato/src/main/resources/application.yml`: ogni voce
+ha `id`, `nome`, `url-health` (interno, mai pubblicato) ed `essenziale`. Aggiungere un servizio, come Rendicontazione
+quando diventerà un servizio a parte, vuol dire aggiungere o cambiare una voce. Finché non c'è la rilevazione tutti
+i componenti risultano `SCONOSCIUTO` e il riepilogo `RILEVAZIONE_SCADUTA`: il servizio non dichiara mai uno stato
+che non ha verificato.
+
+### Avvio
+
+Il servizio ha un file Compose proprio, `docker-compose.stato.yml`, che non richiede il database né le altre
+variabili di PICUS. Dalla radice del repository:
+
+```bash
+# Su un host che ospita solo la pagina di stato
+docker compose -f docker-compose.stato.yml up -d --build
+
+# Sullo stesso host di PICUS: si aggiunge al file principale e raggiunge picus-webapp sulla rete di Compose
+docker compose -f docker-compose.yml -f docker-compose.stato.yml up -d --build
+```
+
+Il file principale resta com'è: non servono profili e `COMPOSE_PROFILES`, per esempio `oscuramento`, non cambia.
+Il servizio ascolta su `127.0.0.1:8090`, e il reverse proxy lo pubblica su un indirizzo proprio. Compose passa al
+servizio le variabili che trova nell'ambiente o nel file `.env`:
+
+| Variabile | Significato | Predefinito |
+| --- | --- | --- |
+| `STATO_URL_ACCESSO` | dove porta il link «Accedi a PICUS» della pagina | `/login` |
+| `STATO_VALIDITA` | oltre questo tempo i dati sono considerati scaduti | `PT5M` |
+| `STATO_PICUS_URL`, `STATO_RENDICONTAZIONE_URL`, `STATO_RIZZOPII_URL` | indirizzi interni di health dei servizi | health di PICUS e RizzoPII sulla rete Compose |
+
+### Collegamenti tra PICUS e la pagina
+
+- **Dalla pagina a PICUS.** Con la pagina sullo stesso host di PICUS (il reverse proxy instrada `/login` a PICUS)
+  basta il predefinito `/login`. Con la pagina su un host autonomo si imposta `STATO_URL_ACCESSO` all'indirizzo
+  pubblico completo, per esempio `https://picus.example.org/login`: il servizio lo scrive nel link della pagina al
+  momento di servirla, senza una seconda copia dei file.
+- **Da PICUS alla pagina.** La pagina di accesso mostra «Stato servizi». Si imposta `PICUS_STATO_URL`
+  (`picus.stato-servizi.url`) all'indirizzo pubblico del servizio, per esempio `https://stato.example.org/stato/`; se è
+  vuoto il link porta a `/stato/index.html` dello stesso host. Accetta solo indirizzi http o https.
+
 ## Dati pubblici (`stato.json`)
 
 Solo informazioni sintetiche: niente log, dettagli interni o dati delle
