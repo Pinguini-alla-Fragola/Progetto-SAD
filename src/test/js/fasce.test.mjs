@@ -8,7 +8,8 @@ import { NodoFinto } from './supporto/dom-finto.mjs';
 import { dataLunga, descriviPeriodo, descriviRicorrenza, disegnaOccorrenze, giornoAgenda, giornoBreve, occorrenzeDi, testoOccorrenza }
     from '../../main/resources/static/js/fasce.js';
 import { collegaFasceAccordo } from '../../main/resources/static/js/fasce-accordo.js';
-import { dataOraDaConfermare, preparaAccordo } from '../../main/resources/static/js/accordo.js';
+import { preparaAccordo } from '../../main/resources/static/js/accordo.js';
+import { descriviOraDiRoma, istanteDaOraDiRoma } from '../../main/resources/static/js/fuso-roma.js';
 import { controllaFascia } from '../../main/resources/static/js/fasce-opt.js';
 
 function conGlobali(t, globali) {
@@ -173,7 +174,7 @@ test('scegliere una fascia imposta modalità, data e ora; una data scritta a man
     assert.equal(pagina.istanteFascia.value, '', 'l’orario scritto a mano non porta l’istante della fascia');
 });
 
-test('la fascia scelta conserva il suo istante con qualunque fuso del dispositivo', async t => {
+test('fascia e orario scritto a mano valgono in ora di Roma con qualunque fuso del dispositivo, anche nella conferma', async t => {
     const precedente = process.env.TZ;
     t.after(() => {
         if (precedente === undefined) delete process.env.TZ;
@@ -189,8 +190,28 @@ test('la fascia scelta conserva il suo istante con qualunque fuso del dispositiv
         assert.equal(pagina.dataOra.value, '2027-01-15T10:00', fuso);
         const corpo = preparaAccordo({ modalita: pagina.modalita.value, dataOra: pagina.dataOra.value, istanteFascia: pagina.istanteFascia.value });
         assert.equal(corpo.dataOra, '2027-01-15T09:00:00.000Z', fuso);
-        assert.match(dataOraDaConfermare({ dataOra: pagina.dataOra.value }), /15 gennaio 2027.*10:00/, fuso);
+        assert.match(descriviOraDiRoma(pagina.dataOra.value), /15 gennaio 2027.*10:00/, fuso);
+
+        pagina.dataOra.value = '2027-01-15T10:30';
+        await pagina.dataOra.dispatch('input');
+        const scritto = preparaAccordo({ modalita: pagina.modalita.value, dataOra: pagina.dataOra.value, istanteFascia: pagina.istanteFascia.value });
+        assert.equal(scritto.dataOra, '2027-01-15T10:30', fuso);
+        assert.equal(istanteDaOraDiRoma(scritto.dataOra).toISOString(), '2027-01-15T09:30:00.000Z', fuso);
+        assert.match(descriviOraDiRoma(pagina.dataOra.value), /15 gennaio 2027.*10:30/, fuso);
     }
+});
+
+test('la fascia nell’ora ripetuta al ritorno dell’ora solare parte con il suo istante esatto', async t => {
+    const pagina = paginaAccordo(t, [occorrenza('2026-10-25T02:30:00+01:00', '2026-10-25T03:30:00+01:00')]);
+    await collegaFasceAccordo(pagina.pannello, pagina.form, 'r');
+    const [scelta] = pagina.agenda.querySelectorAll('input');
+    scelta.checked = true;
+    await scelta.dispatch('change');
+    assert.equal(pagina.dataOra.value, '2026-10-25T02:30');
+    const corpo = preparaAccordo({ modalita: pagina.modalita.value, dataOra: pagina.dataOra.value, istanteFascia: pagina.istanteFascia.value });
+    // Scritta a mano, la stessa ora varrebbe la prima occorrenza, ancora in ora legale.
+    assert.equal(corpo.dataOra, '2026-10-25T01:30:00.000Z');
+    assert.equal(istanteDaOraDiRoma(pagina.dataOra.value).toISOString(), '2026-10-25T00:30:00.000Z');
 });
 
 test('senza fasce o con un errore il Banco inserisce data e ora a mano', async t => {
