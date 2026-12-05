@@ -23,7 +23,8 @@
             <noscript><p class="alert alert-info">Per inviare la richiesta abilita JavaScript nel browser.</p></noscript>
             <p id="avvio-invio" class="form-text" role="status">Caricamento del modulo. Se il pulsante resta disabilitato, ricarica la pagina.</p>
             <form id="richiestaForm" method="post" th:action="@{/richieste/nuova}"
-                  th:attr="data-utente=${utenteId},data-csrf-header=${_csrf.headerName},data-csrf-parametro=${_csrf.parameterName}">
+                  th:attr="data-utente=${utenteId},data-csrf-header=${_csrf.headerName},data-csrf-parametro=${_csrf.parameterName}"
+                  data-verifica-descrizione="/api/richieste/modulo">
                 <fieldset id="campi-invio" class="campi-inattivi" disabled>
                 <legend class="sr-only">Dati della richiesta</legend>
                 <div class="form-group request-create-measure">
@@ -72,7 +73,8 @@
                 <div class="form-group request-create-description">
                     <label class="form-label" for="description">Descrizione del bisogno <span class="field-optional">Facoltativa</span></label>
                     <p id="privacy-invio" class="request-privacy">Non inserire dati personali degli assistiti.</p>
-                    <textarea id="description" name="description" class="form-control" rows="4" maxlength="1000" aria-describedby="privacy-invio errore-description" placeholder="Esigenze logistiche o linguistiche…"></textarea>
+                    <textarea id="description" name="description" class="form-control" rows="4" maxlength="1000" aria-describedby="privacy-invio descrizione-sospesa errore-description" placeholder="Esigenze logistiche o linguistiche…"></textarea>
+                    <p id="descrizione-sospesa" class="form-text" role="status"></p>
                     <p id="errore-description" class="form-text picus-errore"></p>
                 </div>
 

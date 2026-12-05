@@ -6,6 +6,8 @@ const RIFERIMENTO_ALTERATO = 'Il riferimento di un invio precedente non è leggi
 
 const ERRORE_NUCLEO = 'Indica un numero intero di persone, almeno 1';
 const MASSIMO_INTERO = 2_147_483_647;
+const DESCRIZIONE_SOSPESA = 'Descrizione non compilabile al momento per un disservizio. '
+    + 'Puoi inviare la richiesta senza descrizione.';
 /** Codice del 503 che certifica il rifiuto prima della scrittura (#313): solo con questo la richiesta non esiste. */
 const RICHIESTA_NON_REGISTRATA = 'RICHIESTA_NON_REGISTRATA';
 
@@ -33,6 +35,8 @@ export function avviaNuovaRichiesta(form = document.getElementById('richiestaFor
     const precedenti = document.getElementById('invii-precedenti');
     const campoNucleo = document.getElementById('campo-persone-nucleo');
     const personeNucleo = form.elements.namedItem('personeNucleo');
+    const descrizione = form.elements.description;
+    const avvisoDescrizione = document.getElementById('descrizione-sospesa');
     // Il conteggio vale solo per un nucleo: per una persona il campo sparisce e, disattivato, non blocca la validazione.
     const mostraNucleo = () => {
         const nucleo = form.elements.tipoDestinatario.value === 'NUCLEO';
@@ -109,6 +113,23 @@ export function avviaNuovaRichiesta(form = document.getElementById('richiestaFor
 
     const verificaRichiesta = () => daVerificare || sessionStorage.getItem(chiaveVerifica) !== null;
 
+    /**
+     * Con l'oscuramento attivo e il servizio che lo esegue fermo il server non accetta descrizioni: il campo si chiude
+     * con un avviso e la richiesta si invia senza. Se la verifica non risponde il campo resta aperto, perché il server
+     * rifiuta comunque una descrizione che non può oscurare.
+     */
+    async function verificaDescrizione() {
+        const url = form.dataset.verificaDescrizione;
+        if (!url) return;
+        try {
+            const { descrizioneCompilabile } = await api(url);
+            descrizione.disabled = descrizioneCompilabile === false;
+            avvisoDescrizione.textContent = descrizione.disabled ? DESCRIZIONE_SOSPESA : '';
+        } catch (causa) {
+            registraErrore('Verifica della descrizione non riuscita', causa);
+        }
+    }
+
     function salvaRiferimenti(riferimenti) {
         if (riferimenti.length) sessionStorage.setItem(chiaveMemoria, JSON.stringify(riferimenti));
         else sessionStorage.removeItem(chiaveMemoria);
@@ -119,7 +140,8 @@ export function avviaNuovaRichiesta(form = document.getElementById('richiestaFor
             misuraId: Number(form.elements.misuraId.value),
             tipoDestinatario: form.elements.tipoDestinatario.value,
             comuneCodice: form.elements.comuneCodice.value,
-            description: form.elements.description.value.trim() || null
+            // Con il campo chiuso per un disservizio la richiesta parte senza descrizione.
+            description: descrizione.disabled ? null : descrizione.value.trim() || null
         };
         // La chiave si omette per una persona o se il campo è vuoto: il server rifiuta un conteggio fuori dal nucleo.
         const persone = personeNucleo?.value ?? '';
@@ -214,7 +236,10 @@ export function avviaNuovaRichiesta(form = document.getElementById('richiestaFor
             if (sessioneDaRicaricare) {
                 errore.textContent = 'La sessione potrebbe essere cambiata. Ricarica la pagina o accedi di nuovo prima di inviare.';
             }
-            const nonRegistrata = causa.stato === 400 || (causa.stato === 503 && causa.codice === RICHIESTA_NON_REGISTRATA);
+            const descrizioneRifiutata = causa.stato === 503 && causa.codice === RICHIESTA_NON_REGISTRATA;
+            const nonRegistrata = causa.stato === 400 || descrizioneRifiutata;
+            // Il servizio di oscuramento può essersi fermato dopo l'apertura del modulo: si controlla di nuovo il campo.
+            if (descrizioneRifiutata) void verificaDescrizione();
             if (nonRegistrata || (!invio.incerto && [401, 403, 429].includes(causa.stato))) {
                 salvaRiferimenti(invio.altri);
                 precedenti.hidden = invio.altri.length === 0;
@@ -264,4 +289,5 @@ export function avviaNuovaRichiesta(form = document.getElementById('richiestaFor
     } catch (causa) {
         errore.textContent = causa.message;
     }
+    void verificaDescrizione();
 }
