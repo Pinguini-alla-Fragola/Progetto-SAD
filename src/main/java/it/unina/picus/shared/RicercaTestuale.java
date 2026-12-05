@@ -14,9 +14,10 @@ import java.util.regex.Pattern;
  * caratteri speciali di {@code like} scritti dall'utente restano letterali.
  *
  * <p>Campo e parola passano dalla stessa trasformazione: minuscolo, scomposizione Unicode (NFD), rimozione dei segni
- * diacritici e sigma finale greca resa come sigma ordinaria. Così un nome salvato con la lettera accentata unica
- * ({@code ó}) e lo stesso nome salvato come lettera seguita dall'accento combinante si trovano entrambi, e
- * {@code ΝΙΚΟΣ} si trova cercando {@code ΝΙΚΟΣ} o {@code Νίκος}. Nel database la trasformazione è la funzione HQL
+ * diacritici (gli stessi del filtro delle pagine, elencati in {@link SegniDiacritici}) e sigma finale greca resa come
+ * sigma ordinaria. Così un nome salvato con la lettera accentata unica ({@code ó}) e lo stesso nome salvato come
+ * lettera seguita dall'accento combinante si trovano entrambi, {@code ΝΙΚΟΣ} si trova cercando {@code ΝΙΚΟΣ} o
+ * {@code Νίκος} e {@code مُحَمَّد} cercando {@code محمد}. Nel database la trasformazione è la funzione HQL
  * {@code senza_accenti}, registrata da {@link FunzioniRicercaTestuale}, e si applica sia al campo sia al modello: il
  * confronto non dipende da come Java e PostgreSQL portano in minuscolo le stesse lettere.
  */
@@ -29,10 +30,11 @@ public final class RicercaTestuale {
     static final String FUNZIONE = "senza_accenti";
 
     /**
-     * Segni diacritici combinanti tolti dopo la scomposizione, nella sintassi comune alle espressioni regolari di Java e
-     * di PostgreSQL: i blocchi Unicode dei segni diacritici combinanti, estesi, supplementari, per simboli e dimezzati.
+     * Segni tolti dopo la scomposizione, nella sintassi comune alle espressioni regolari di Java e di PostgreSQL: gli
+     * stessi che i filtri delle pagine tolgono con {@code \p{Diacritic}}, comprese le vocali brevi dell'arabo e
+     * i punti dell'ebraico.
      */
-    static final String SEGNI_DIACRITICI = "[\\u0300-\\u036f\\u1ab0-\\u1aff\\u1dc0-\\u1dff\\u20d0-\\u20ff\\ufe20-\\ufe2f]";
+    static final String SEGNI_DIACRITICI = SegniDiacritici.CLASSE;
 
     /** Sigma finale greca: Java la produce in minuscolo a fine parola, PostgreSQL non sempre. Vale come sigma. */
     static final char SIGMA_FINALE = '\u03c2';
