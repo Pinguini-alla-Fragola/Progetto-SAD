@@ -15,10 +15,9 @@ python scripts/demo_coordinamento.py
 Scegli **Demo di coordinamento** nel menu. Puoi aggiungere Mailpit per provare
 le email e caricare i dati della simulazione Campania. Il launcher
 stampa i controlli di avvio e si ferma se uno fallisce. Nel terminale mostra
-il progresso di Docker e una barra con le fasi completate durante la
-preparazione di PICUS. Imposta la variabile
-d’ambiente `NO_COLOR=1` per usare l’output statico. L’output reindirizzato
-a un file o a una pipe usa automaticamente il formato statico.
+il progresso di Docker e aggiorna la barra di preparazione sulla stessa
+riga. Per vedere le fasi come messaggi statici, imposta la variabile
+d’ambiente `NO_COLOR=1` o reindirizza l’output a un file o a una pipe.
 
 Lo script avvia il progetto Compose `picus-demo-coordinamento` con un volume
 proprio e gli account di prova. Dopo l’avvio carica la

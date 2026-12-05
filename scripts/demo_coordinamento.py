@@ -167,10 +167,12 @@ def prepara_picus(configurazione, sql, sql_simulazione, sql_profili):
         ])
 
     totale = len(fasi)
+    dinamica = terminale.supporta_ansi(sys.stdout)
     for completate, (nome, avvia) in enumerate(fasi):
-        with terminale.attivita(f"{terminale.barra(completate, totale)}  {nome}"):
+        stato = f"{terminale.barra(completate, totale)}  {nome}" if dinamica else nome
+        with terminale.attivita(stato):
             avvia()
-        print(f"{terminale.barra(completate + 1, totale)}  {nome}", flush=True)
+    terminale.completa_barra(totale)
 
 
 def arresta_picus(configurazione):

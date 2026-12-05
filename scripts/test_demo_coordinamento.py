@@ -3,6 +3,7 @@
 from contextlib import redirect_stdout
 from io import StringIO
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -141,8 +142,9 @@ class Avvio(unittest.TestCase):
             self.assertEqual(demo.main(["--esercizio"]), 0)
         chiedi.assert_called_once()
         chiudi.assert_called_once_with(doctor.ConfigurazioneCompose())
-        self.assertIn("[--------------------] 0/1", uscita.getvalue())
-        self.assertIn("[####################] 1/1", uscita.getvalue())
+        self.assertIn("Avvio della webapp...\n", uscita.getvalue())
+        self.assertEqual(uscita.getvalue().count(" 1/1"), 1)
+        self.assertNotIn(" 0/1", uscita.getvalue())
 
 class Prerequisiti(unittest.TestCase):
     @unittest.skipUnless(sys.platform.startswith("linux"), "regressione TIME_WAIT su Linux")
@@ -179,6 +181,19 @@ class Prerequisiti(unittest.TestCase):
 
 
 class AspettoTerminale(unittest.TestCase):
+    def test_tutte_le_fasi_aggiornano_la_stessa_riga_anche_in_un_terminale_stretto(self):
+        for colonne in (36, 80):
+            with (self.subTest(colonne=colonne), mock.patch.object(terminale, "supporta_ansi", return_value=True),
+                  mock.patch.object(terminale, "get_terminal_size", return_value=os.terminal_size((colonne, 24))),
+                  mock.patch.object(demo, "attendi_picus"), mock.patch.object(demo, "compose"),
+                  redirect_stdout(StringIO()) as uscita):
+                demo.prepara_picus(doctor.ConfigurazioneCompose(demo=True), b"base", b"simulazione", b"profili")
+            testo = re.sub(r"\x1b\[[0-9;]*[Km]", "", uscita.getvalue())
+            self.assertEqual(testo.count("\n"), 1)
+            for fase in range(5):
+                self.assertIn(f" {fase}/4", testo)
+            self.assertTrue(all(len(riga.rstrip("\n")) < colonne for riga in testo.split("\r")))
+
     def test_no_color_rende_statica_anche_l_attesa_in_un_terminale(self):
         class TerminaleSimulato(StringIO):
             def isatty(self):

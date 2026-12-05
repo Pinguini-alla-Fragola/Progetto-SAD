@@ -4,6 +4,7 @@ from contextlib import contextmanager
 from functools import cache
 from itertools import cycle
 import os
+from shutil import get_terminal_size
 import sys
 from threading import Event, Thread
 
@@ -48,10 +49,24 @@ def colora(testo, colore, *, flusso=None):
 
 
 def barra(completate, totale):
-    larghezza = 20
+    larghezza = min(20, max(4, get_terminal_size().columns // 3))
     piene = completate * larghezza // totale
-    riempimento = colora("#" * piene, VERDE)
-    return f"[{riempimento}{'-' * (larghezza - piene)}] {completate}/{totale}"
+    return f"[{'#' * piene}{'-' * (larghezza - piene)}] {completate}/{totale}"
+
+
+def _disegna_riga(flusso, testo, colore):
+    # Lascia libera l'ultima colonna per evitare il ritorno a capo automatico.
+    testo = testo[:max(0, get_terminal_size().columns - 1)]
+    print(f"\r\x1b[2K\x1b[{colore}m{testo}\x1b[0m", end="", file=flusso, flush=True)
+
+
+def completa_barra(totale):
+    testo = f"{barra(totale, totale)}  Preparazione completata"
+    if supporta_ansi(sys.stdout):
+        _disegna_riga(sys.stdout, testo, VERDE)
+        print(flush=True)
+    else:
+        print(testo, flush=True)
 
 
 @contextmanager
@@ -66,7 +81,7 @@ def attivita(testo):
 
     def anima():
         for simbolo in cycle("|/-\\"):
-            print(f"\r\x1b[{AZZURRO}m[{simbolo}]\x1b[0m {testo}...", end="", file=flusso, flush=True)
+            _disegna_riga(flusso, f"[{simbolo}] {testo}...", AZZURRO)
             if fine.wait(0.12):
                 return
 
