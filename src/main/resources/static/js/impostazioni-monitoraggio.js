@@ -1,4 +1,4 @@
-import { api } from './area-client.js';
+import { api, CODICE_IMPOSTAZIONI_BLOCCATE } from './area-client.js';
 import { formattaDataOra } from './formato-data.js';
 import { daIsoAOraDiRoma } from './fuso-roma.js';
 import { collegaCategorie } from './impostazioni-categorie.js';
@@ -87,6 +87,8 @@ function collegaRettifiche() {
             stato.textContent = '';
             esito.textContent = errore.message;
             riprova.hidden = false;
+            // Con le impostazioni richiuse la lettura riparte da sola al prossimo sblocco.
+            if (errore?.codice === CODICE_IMPOSTAZIONI_BLOCCATE) caricamentoTentato = false;
         } finally {
             inCorso = false;
         }
@@ -179,14 +181,18 @@ export async function initImpostazioniMonitoraggioBanco() {
     const categorie = byId('impostazioni-categorie');
     const rettifiche = byId('impostazioni-rettifiche');
     if (!impostazioni || !categorie || !rettifiche) return;
+    // Con la protezione attiva le impostazioni si leggono solo dopo lo sblocco.
+    const contenuto = categorie.closest('[data-impostazioni-contenuto]');
 
     const caricaCategorie = collegaCategorie();
     const caricaRettifiche = collegaRettifiche();
     const caricaPannelloVisibile = () => {
-        if (impostazioni.hidden) return;
+        if (impostazioni.hidden || contenuto?.hidden) return;
         if (!categorie.hidden) return caricaCategorie();
         if (!rettifiche.hidden) return caricaRettifiche();
     };
-    for (const evento of [EVENTI.SEZIONE_MOSTRATA, EVENTI.SCHEDA_MOSTRATA]) ascolta(evento, caricaPannelloVisibile);
+    for (const evento of [EVENTI.SEZIONE_MOSTRATA, EVENTI.SCHEDA_MOSTRATA, EVENTI.IMPOSTAZIONI_SBLOCCATE]) {
+        ascolta(evento, caricaPannelloVisibile);
+    }
     await caricaPannelloVisibile();
 }
