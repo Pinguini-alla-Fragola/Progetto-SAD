@@ -18,18 +18,22 @@ import java.util.UUID;
  * @param tipoDestinatario {@code PERSONA} o {@code NUCLEO}
  * @param comuneCodice codice del comune del catalogo
  * @param description descrizione facoltativa del bisogno
+ * @param personeNucleo numero facoltativo di persone del nucleo, solo come intero JSON; limiti e legame con il tipo
+ *                      di destinatario sono regole del dominio
  */
 @JsonRigoroso(campo = "richiesta", messaggio = "Sono ammessi solo i campi del modulo")
 record InvioRichiestaJson(
         @FormatoJson(InvioRichiestaJson.MISURA) Long misuraId,
         @FormatoJson(InvioRichiestaJson.DESTINATARIO) TipoDestinatario tipoDestinatario,
         @FormatoJson(InvioRichiestaJson.COMUNE) String comuneCodice,
-        @FormatoJson(InvioRichiestaJson.DESCRIZIONE) String description) {
+        @FormatoJson(InvioRichiestaJson.DESCRIZIONE) String description,
+        @FormatoJson(InvioRichiestaJson.PERSONE_NUCLEO) Integer personeNucleo) {
 
     static final String MISURA = "Seleziona una misura tramite il suo identificativo numerico";
     static final String DESTINATARIO = "Seleziona PERSONA o NUCLEO";
     static final String COMUNE = "Seleziona un comune del catalogo";
     static final String DESCRIZIONE = "Usa testo semplice senza identificativi degli assistiti";
+    static final String PERSONE_NUCLEO = "Indica un numero intero di persone, almeno 1";
 
     /**
      * Dati di invio, da validare nel dominio.
@@ -51,7 +55,7 @@ record InvioRichiestaJson(
         if (!errori.vuoto()) {
             throw new DatiRichiestaNonValidiException(errori.perCampo());
         }
-        return new DatiInvio(misuraId, tipoDestinatario, comuneCodice, description);
+        return new DatiInvio(misuraId, tipoDestinatario, comuneCodice, description, personeNucleo);
     }
 
     /**
