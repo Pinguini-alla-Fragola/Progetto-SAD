@@ -9,6 +9,8 @@ import socket
 import subprocess
 import sys
 
+import terminale
+
 
 RADICE = Path(__file__).resolve().parents[1]
 PORTA_PICUS = 8080
@@ -120,7 +122,11 @@ def controlla(configurazione, *, solo_avvio=False):
                       f"Libera la porta {locale} arrestando l'applicazione che la usa."))
 
     for nome, riuscito, rimedio in esiti:
-        print(f"OK      {nome}" if riuscito else f"ERRORE  {nome}. {rimedio}", flush=True)
+        stato = terminale.colora("OK" if riuscito else "ERRORE", terminale.VERDE if riuscito else terminale.ROSSO)
+        if riuscito:
+            print(f"{stato}      {nome}", flush=True)
+        else:
+            print(f"{stato}  {nome}. {rimedio}", flush=True)
     return 0 if all(riuscito for _, riuscito, _ in esiti) else 1
 
 

@@ -2,12 +2,14 @@
 
 from contextlib import redirect_stdout
 from io import StringIO
+import os
 import subprocess
 import unittest
 from unittest import mock
 
 import demo_coordinamento as demo
 import doctor
+import terminale
 
 
 def file_compose(comando):
@@ -44,6 +46,13 @@ class FileCompose(unittest.TestCase):
         self.assertEqual(file_compose(comando), ["docker-compose.yml"])
         self.assertNotIn("-p", comando)
         self.assertEqual(self.run.call_args.kwargs["env"]["COMPOSE_PROFILES"], "")
+
+    def test_compose_usa_il_progresso_adatto_al_terminale(self):
+        for interattivo, ansi, progresso in [(True, "always", "tty"), (False, "never", "plain")]:
+            with self.subTest(interattivo=interattivo):
+                with mock.patch.object(terminale, "supporta_ansi", return_value=interattivo):
+                    comando = self.comando()
+                self.assertEqual(comando[-5:], ["--ansi", ansi, "--progress", progresso, "up"])
 
     def test_disattivare_mailpit_e_oscuramento_ferma_le_istanze_precedenti(self):
         demo.arresta_opzioni_disattivate(doctor.ConfigurazioneCompose(demo=True, oscuramento=False))
@@ -97,6 +106,27 @@ class Prerequisiti(unittest.TestCase):
               mock.patch.object(doctor, "porta_libera", return_value=False), redirect_stdout(StringIO()) as uscita):
             self.assertEqual(doctor.controlla(doctor.ConfigurazioneCompose(), solo_avvio=True), 1)
         self.assertIn("ERRORE  Porta locale 8080", uscita.getvalue())
+
+
+class AspettoTerminale(unittest.TestCase):
+    def test_no_color_rende_statica_anche_l_attesa_in_un_terminale(self):
+        class TerminaleSimulato(StringIO):
+            def isatty(self):
+                return True
+
+        with mock.patch.dict(os.environ, {"NO_COLOR": "1"}), redirect_stdout(TerminaleSimulato()) as uscita:
+            self.assertEqual(terminale.colora("OK", terminale.VERDE), "OK")
+            with terminale.attivita("Attendo PICUS"):
+                pass
+        self.assertEqual(uscita.getvalue(), "Attendo PICUS...\n")
+
+    def test_l_animazione_ripulisce_la_riga_anche_in_caso_di_errore(self):
+        with mock.patch.object(terminale, "supporta_ansi", return_value=True), redirect_stdout(StringIO()) as uscita:
+            self.assertEqual(terminale.colora("OK", terminale.VERDE), "\x1b[1;32mOK\x1b[0m")
+            with self.assertRaises(TimeoutError), terminale.attivita("Attendo PICUS"):
+                raise TimeoutError
+        self.assertIn("Attendo PICUS...", uscita.getvalue())
+        self.assertTrue(uscita.getvalue().endswith("\r\x1b[2K"))
 
 
 if __name__ == "__main__":

@@ -13,6 +13,7 @@ from time import monotonic, sleep
 
 
 import doctor
+import terminale
 from doctor import ConfigurazioneCompose, RADICE
 
 
@@ -21,9 +22,11 @@ FOTO_OPT = ("verdure.jpg", "lettura.jpg", "pianta.jpg", "maglia.jpg", "biciclett
 
 
 def compose(configurazione, *argomenti, **opzioni):
-    return subprocess.run(
-        [*configurazione.comando, *argomenti], cwd=RADICE, env=configurazione.ambiente, check=True, **opzioni,
-    )
+    comando = configurazione.comando
+    if argomenti[0] == "up":
+        interattivo = terminale.supporta_ansi(sys.stdout) and terminale.supporta_ansi(sys.stderr)
+        comando += ["--ansi", "always", "--progress", "tty"] if interattivo else ["--ansi", "never", "--progress", "plain"]
+    return subprocess.run([*comando, *argomenti], cwd=RADICE, env=configurazione.ambiente, check=True, **opzioni)
 
 
 def login_disponibile():
@@ -45,7 +48,7 @@ def attendi_picus(configurazione):
             esito = compose(
                 configurazione, *PSQL, "-At", "-c",
                 "select exists (select 1 from utenze_account where email = 'banco@picus.test' and ruolo = 'BANCO')",
-                stdout=subprocess.PIPE, text=True, timeout=10,
+                capture_output=True, text=True, timeout=10,
             )
             if esito.stdout.strip() == "t":
                 return
@@ -106,20 +109,22 @@ def scegli(domanda, predefinito, risposte):
         risposta = input(f"{domanda} ").strip().lower() or predefinito
         if risposta in risposte:
             return risposta
-        print(f"Valori ammessi: {', '.join(risposte)}.")
+        print(terminale.colora(f"Valori ammessi: {', '.join(risposte)}.", terminale.GIALLO))
 
 
 def scegli_si_no(domanda, *, predefinito=False):
     default = "s" if predefinito else "n"
-    return scegli(f"{domanda} {'[S/n]' if predefinito else '[s/N]'}", default, ("s", "n")) == "s"
+    indicatori = terminale.colora("[S/n]" if predefinito else "[s/N]", terminale.AZZURRO)
+    return scegli(f"{domanda} {indicatori}", default, ("s", "n")) == "s"
 
 
 def menu():
-    print("PICUS | Avvio locale")
+    print(terminale.colora("PICUS | Avvio locale", terminale.AZZURRO))
     print("-------------------")
-    print("  [1] Demo di coordinamento (account e dati di prova)")
-    print("  [2] Esercizio (database e posta configurati in .env)")
-    demo = scegli("Scegli una modalità [1/2, Invio = 1]", "1", ("1", "2")) == "1"
+    print(f"  {terminale.colora('[1]', terminale.AZZURRO)} Demo di coordinamento (account e dati di prova)")
+    print(f"  {terminale.colora('[2]', terminale.AZZURRO)} Esercizio (database e posta configurati in .env)")
+    indicatori = terminale.colora("[1/2, Invio = 1]", terminale.AZZURRO)
+    demo = scegli(f"Scegli una modalità {indicatori}", "1", ("1", "2")) == "1"
     oscuramento = scegli_si_no("Avvia il servizio di oscuramento (RizzoPII)?", predefinito=True)
     mailpit = demo and scegli_si_no("Avvia Mailpit per le email di prova?")
     dati_fittizi = demo and scegli_si_no("Carica anche la simulazione Campania?")
@@ -154,7 +159,7 @@ def main(argv=None):
         configurazione = ConfigurazioneCompose(opzioni.demo is not False, opzioni.mailpit, opzioni.oscuramento)
         dati_fittizi = opzioni.dati_fittizi
 
-    print("\nVerifica dei requisiti di avvio", flush=True)
+    print("\n" + terminale.colora("[1/3] Verifica dei requisiti di avvio", terminale.AZZURRO), flush=True)
     if doctor.controlla(configurazione, solo_avvio=True):
         return 1
 
@@ -168,11 +173,12 @@ def main(argv=None):
         return 1
 
     try:
-        print("\nAvvio di PICUS con Docker Compose...", flush=True)
+        print("\n" + terminale.colora("[2/3] Avvio con Docker Compose", terminale.AZZURRO), flush=True)
         compose(configurazione, "up", "--build", "--detach")
         arresta_opzioni_disattivate(configurazione)
-        print("Attendo che PICUS sia pronto...", flush=True)
-        attendi_picus(configurazione)
+        print("\n" + terminale.colora("[3/3] Preparazione di PICUS", terminale.AZZURRO), flush=True)
+        with terminale.attivita("Attendo che PICUS sia pronto"):
+            attendi_picus(configurazione)
         if sql is not None:
             compose(configurazione, *PSQL, input=sql, timeout=30)
         if sql_simulazione is not None:
@@ -180,14 +186,22 @@ def main(argv=None):
             compose(configurazione, *PSQL, input=sql_simulazione, timeout=120)
             compose(configurazione, *PSQL, input=sql_profili, timeout=30)
     except (OSError, subprocess.SubprocessError) as errore:
-        print(f"Avvio interrotto: {errore}", file=sys.stderr)
+        titolo = terminale.colora("Avvio interrotto", terminale.ROSSO, flusso=sys.stderr)
+        print(f"{titolo}: {errore}", file=sys.stderr)
+        dettaglio = getattr(errore, "stderr", None)
+        if dettaglio:
+            if isinstance(dettaglio, bytes):
+                dettaglio = dettaglio.decode(errors="replace")
+            print(dettaglio.rstrip(), file=sys.stderr)
         print(f"Log: {' '.join(configurazione.comando)} logs picus-webapp", file=sys.stderr)
         return 1
 
-    nome = "Demo pronta" if configurazione.demo else "PICUS pronto"
-    print(f"{nome} su http://localhost:{doctor.PORTA_PICUS}")
+    nome = terminale.colora("Demo pronta" if configurazione.demo else "PICUS pronto", terminale.VERDE)
+    url = terminale.colora(f"http://localhost:{doctor.PORTA_PICUS}", terminale.BLU)
+    print(f"{nome} su {url}")
     if configurazione.mailpit:
-        print(f"Casella email locale su http://localhost:{doctor.PORTA_MAILPIT}")
+        url = terminale.colora(f"http://localhost:{doctor.PORTA_MAILPIT}", terminale.BLU)
+        print(f"Casella email locale su {url}")
     return 0
 
 

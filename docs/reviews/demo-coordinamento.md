@@ -15,7 +15,10 @@ python scripts/demo_coordinamento.py
 Scegli **Demo di coordinamento** nel menu. L’opzione RizzoPII avvia il
 servizio di oscuramento (la prima build scarica il modello). Puoi aggiungere
 Mailpit per provare le email e i dati della simulazione Campania. Il launcher
-stampa i controlli di avvio e si ferma se uno fallisce.
+stampa i controlli di avvio e si ferma se uno fallisce. Nel terminale mostra
+anche indicatori colorati e il progresso di Docker. Imposta la variabile
+d’ambiente `NO_COLOR=1` per usare l’output statico. L’output reindirizzato
+a un file o a una pipe usa automaticamente il formato statico.
 
 Lo script avvia il progetto Compose `picus-demo-coordinamento` con un volume
 proprio e gli account di prova. Dopo l’avvio carica la
