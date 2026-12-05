@@ -161,6 +161,7 @@ class SecurityConfig {
                                 "/api/comunicazioni/destinatari",
                                 "/api/comunicazioni/*/riscontri").hasRole("BANCO")
                         .requestMatchers(HttpMethod.GET, "/api/comunicazioni/ricevute").hasAnyRole("OPT", "OPERATORE")
+                        .requestMatchers("/api/comunicazioni/*/avvisi-email/**").hasRole("BANCO")
                         // ogni ruolo vede solo la propria area
                         .requestMatchers("/banco/**").hasRole("BANCO")
                         .requestMatchers("/opt/**").hasRole("OPT")
