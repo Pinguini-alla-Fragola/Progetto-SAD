@@ -534,6 +534,9 @@ textarea.testo-messaggio { max-height: 24rem; }
 .passkey-gestione .picus-esito { margin: 0; }
 .passkey-gestione .picus-esito:empty { display: none; }
 .auth-help { padding-bottom: .5rem; border-bottom: 1px solid var(--color-line); }
+.auth-stato { margin-top: .75rem; font-size: .875rem; }
+.auth-stato a { display: inline-flex; align-items: center; gap: .375rem; min-height: 2.75rem; font-weight: 600; }
+.auth-stato .icon { width: 1rem; height: 1rem; }
 
 /* Piè di pagina basso e sempre dentro lo schermo quando il contenuto ci sta */
 .picus-footer .footer-inner, body[data-area] .footer-inner { justify-content: flex-end; min-height: 0; height: calc(var(--piede) - 1px); padding-block: 0; }

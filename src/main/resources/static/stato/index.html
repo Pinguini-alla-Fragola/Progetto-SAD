@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="it">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Stato dei servizi · PICUS</title>
+    <meta name="description" content="Stato dei servizi PICUS: funzionamento, incidenti e manutenzioni.">
+    <link rel="stylesheet" href="stato.css">
+    <script src="stato.js" type="module"></script>
+</head>
+<!-- Pagina autonoma: file e dati stanno in questa cartella, così si può pubblicare anche fuori dall'applicazione.
+     data-sorgente indica il file dei dati pubblici, data-accesso la pagina di accesso a PICUS. -->
+<body data-sorgente="stato.json" data-accesso="/login">
+<a class="salta" href="#contenuto">Vai al contenuto</a>
+<header class="testata">
+    <div class="contenitore testata-interna">
+        <p class="marchio">PICUS</p>
+        <a class="testata-link" href="/login" data-link-accesso>Accedi a PICUS</a>
+    </div>
+</header>
+<main id="contenuto" class="contenitore" tabindex="-1">
+    <h1>Stato dei servizi</h1>
+
+    <section class="riepilogo" aria-labelledby="titolo-riepilogo" aria-busy="true" data-riepilogo data-stato="attesa">
+        <h2 id="titolo-riepilogo" class="sr-only">Riepilogo</h2>
+        <p class="riepilogo-stato"><span class="segno" aria-hidden="true"></span><strong data-riepilogo-testo>Caricamento dello stato…</strong></p>
+        <p class="riepilogo-orario" data-riepilogo-orario></p>
+    </section>
+    <p class="avviso" role="status" data-avviso hidden></p>
+    <noscript><p class="avviso">Per vedere lo stato dei servizi attiva JavaScript nel browser.</p></noscript>
+
+    <section class="sezione" aria-labelledby="titolo-servizi">
+        <h2 id="titolo-servizi">Servizi</h2>
+        <ul class="servizi" data-servizi></ul>
+    </section>
+
+    <section class="sezione" aria-labelledby="titolo-incidenti">
+        <h2 id="titolo-incidenti">Incidenti in corso</h2>
+        <div data-incidenti></div>
+    </section>
+
+    <section class="sezione" aria-labelledby="titolo-manutenzioni">
+        <h2 id="titolo-manutenzioni">Manutenzioni</h2>
+        <div data-manutenzioni></div>
+    </section>
+
+    <section class="sezione" aria-labelledby="titolo-storico">
+        <h2 id="titolo-storico">Storico</h2>
+        <div data-storico></div>
+    </section>
+</main>
+<footer class="piede">
+    <p class="contenitore">Pagina pubblica: riporta solo lo stato sintetico dei servizi, senza dati delle pratiche.</p>
+</footer>
+</body>
+</html>
