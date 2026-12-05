@@ -385,6 +385,12 @@ body[data-area] .picus-footer { background: var(--color-white); }
 #account .account-row .picus-actions { gap: .5rem; flex-wrap: nowrap; justify-content: flex-end; }
 #account .account-row .picus-actions .btn { flex: none; white-space: nowrap; }
 #account > .list-columns > :last-child { text-align: right; }
+/* Esito di reinvio e revoca sotto la riga dell'account: resta accanto al comando che lo ha prodotto. */
+.account-esito { grid-column: 1 / -1; justify-self: end; max-width: 100%; margin: 0; padding: .375rem .625rem; border-radius: var(--radius-sm); font-size: .875rem; line-height: 1.5; overflow-wrap: anywhere; }
+.account-esito:empty { display: none; }
+.account-esito[data-esito="attesa"] { background: var(--color-slate-100); color: var(--color-slate-700); }
+.account-esito[data-esito="ok"] { background: var(--color-success-bg); color: var(--color-success); }
+.account-esito[data-esito="errore"] { background: var(--color-danger-bg); color: var(--color-danger); }
 .account-identity .picus-meta { margin-top: .125rem; font-size: .8125rem; }
 .account-detail .panel-heading { margin-bottom: 1.25rem; }
 .account-detail .picus-card-title, .offer-availability .picus-card-title { overflow-wrap: anywhere; }
@@ -459,6 +465,7 @@ body[data-area] .picus-footer { background: var(--color-white); }
     .account-identity { grid-column: 1 / -1; }
     .account-row .picus-actions { align-self: end; }
     #account .account-row .picus-actions { grid-column: 1 / -1; flex-wrap: wrap; justify-content: flex-start; }
+    .account-esito { justify-self: start; }
 }
 
 @media (max-width: 660px) {

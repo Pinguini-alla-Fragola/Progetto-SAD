@@ -42,7 +42,7 @@ export function avviaDashboard() {
 
     const utenti = area === 'banco' ? byId('account') : null;
     const aggiornaAccountBanco = utenti
-        ? collegaElencoAccountBanco(utenti, { esitoEl: byId('area-esito') })
+        ? collegaElencoAccountBanco(utenti)
         : async () => {};
 
     for (const form of document.querySelectorAll('[data-form-anteprima]')) {

@@ -120,6 +120,7 @@
                                     th:attr="data-revoca-opt=${opt ? account.id : null},data-revoca-operatore=${opt ? null : account.id}"
                                     th:if="${account.stato.name() != 'REVOCATO'}">Revoca</button>
                         </div>
+                        <p class="account-esito" role="status" data-esito-account></p>
                     </article>
                 </div>
                     <dialog class="picus-dialog account-detail scheda-laterale" id="account-dettaglio" aria-labelledby="account-dettaglio-nome">
