@@ -220,7 +220,8 @@ dopo 15 minuti senza richieste alle impostazioni
 (`picus.utenze.impostazioni-banco.inattivita`) o con «Blocca ora». Le API
 delle impostazioni rispondono allora 403 con il codice
 `IMPOSTAZIONI_BLOCCATE`. La pagina torna alla conferma da sola allo scadere,
-anche senza interazioni, e conserva le modifiche non salvate. Scrivere nelle
+anche senza interazioni e senza rete, e conserva le modifiche non salvate; con
+la sessione terminata propone di accedere di nuovo. Scrivere nelle
 impostazioni conta come attività anche senza salvare. Il modulo di sblocco
 resta disattivato finché lo script della pagina non è pronto, così la password
 non parte mai senza JavaScript.
