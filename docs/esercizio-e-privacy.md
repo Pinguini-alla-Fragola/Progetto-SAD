@@ -3,6 +3,20 @@
 Indicazioni per chi installa PICUS in un ambiente condiviso. Completano
 l'[aggiornamento del database](aggiornamento-database.md).
 
+## Primo account Banco
+
+In `.env` configura la posta e `PICUS_APP_BASE_URL` con l’indirizzo pubblico
+di PICUS. Imposta `PICUS_BANCO_INIZIALE_EMAIL` con l’indirizzo del Banco e
+scegli **Esercizio** nel menu del [launcher](../README.md#avvio-locale).
+Se il database è privo di account Banco, PICUS crea un account in attesa di
+attivazione e invia un link valido 72 ore. Apri quel link, scegli la password,
+accedi e rimuovi `PICUS_BANCO_INIZIALE_EMAIL` da `.env`.
+
+Se l’invio fallisce, correggi le impostazioni della posta, riavvia PICUS e
+chiedi un nuovo link da `/attiva` usando lo stesso indirizzo. Un indirizzo
+non valido o già assegnato a un altro ruolo ferma l’avvio. Lo stack demo usa
+gli account di prova.
+
 ## Localizzazione delle sedi delle OPT
 
 Quando un'OPT salva la sede, PICUS invia via, numero civico, comune e

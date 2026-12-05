@@ -5,49 +5,57 @@ dell’accordo con dati sintetici.
 
 ## Avviare l’ambiente di demo
 
-Avvia Docker, imposta in `.env` le due password `PICUS_DB_PASSWORD` e
-`PICUS_DEMO_PASSWORD` come indicato in
-[Demo con account di prova](../../README.md#demo-con-account-di-prova) e
-verifica che la porta 8080 sia libera prima del primo avvio. Dalla radice
-del repository, esegui:
+Avvia Docker, copia [`.env.example`](../../.env.example) in `.env` e imposta
+`PICUS_DB_PASSWORD` e `PICUS_DEMO_PASSWORD`. Dalla radice del repository lancia:
 
 ```console
 python scripts/demo_coordinamento.py
 ```
 
-Se Python 3 si avvia con `python3`, usa quel comando al posto di `python`.
-Lo script avvia il progetto Compose `picus-demo-coordinamento` con un volume
-proprio e aggiunge `docker-compose.demo.yml`, che attiva il profilo `demo` e i
-suoi account di prova. Attende PICUS e carica la [fixture SQL](../../scripts/db/demo-coordinamento.sql).
-La fixture abilita la OPT B per `M01` e l’operatore del Centro PICUS per
-`M01` e `M04`, che diventa disponibile anche a distanza.
+Scegli **Demo di coordinamento** nel menu. L’opzione RizzoPII avvia il
+servizio di oscuramento (la prima build scarica il modello). Puoi aggiungere
+Mailpit per provare le email e i dati della simulazione Campania. Il launcher
+stampa i controlli di avvio e si ferma se uno fallisce. Nel terminale mostra
+anche indicatori colorati e il progresso di Docker. Imposta la variabile
+d’ambiente `NO_COLOR=1` per usare l’output statico. L’output reindirizzato
+a un file o a una pipe usa automaticamente il formato statico.
 
-Quando compare **Demo pronta**, apri <http://localhost:8080>.
-Puoi ripetere il comando sullo stesso volume. A fine demo, arresta
-i servizi conservando i dati:
+Lo script avvia il progetto Compose `picus-demo-coordinamento` con un volume
+proprio e gli account di prova. Dopo l’avvio carica la
+[fixture SQL](../../scripts/db/demo-coordinamento.sql), che abilita la OPT B
+per `M01` e l’operatore del Centro PICUS per `M01` e `M04`. Quest’ultimo
+diventa disponibile anche a distanza.
+
+Quando compare **Demo pronta**, apri <http://localhost:8080>. Per arrestare la
+demo e gli eventuali servizi opzionali conservando i dati, esegui:
 
 ```console
-docker compose -p picus-demo-coordinamento down
+docker compose -f docker-compose.yml -f docker-compose.demo.yml -f docker-compose.mailpit.yml --profile "*" -p picus-demo-coordinamento down
 ```
+
+Puoi ripetere l’avvio sullo stesso volume. Se scegli **Esercizio**, lo script
+usa invece il progetto Compose di base. Per arrestarlo conservando i dati
+usa `docker compose -f docker-compose.yml --profile "*" down`.
 
 ### Provare le email con Mailpit
 
-Per provare i link di attivazione e recupero password, avvia la demo con
-il profilo Mailpit e apri la casella locale su <http://localhost:8025>.
+Scegli Mailpit nel menu e apri <http://localhost:8025>. Le email di
+attivazione e recupero password della demo arrivano nella casella locale.
+
+Per avviare la demo senza menu, passa le opzioni da terminale. Per esempio,
+questo comando attiva sia Mailpit sia RizzoPII:
 
 ```console
-python scripts/demo_coordinamento.py --mailpit
+python scripts/demo_coordinamento.py --mailpit --oscuramento
 ```
 
-Il profilo Mailpit sostituisce quello di `.env`, quindi il servizio di
-oscuramento non parte: invia le richieste di prova senza descrizione, perché
-quelle con una descrizione sono rifiutate.
+Per eseguire soltanto i controlli per questa configurazione usa
+`python scripts/doctor.py --solo-avvio --mailpit --oscuramento`. L’elenco
+delle opzioni è disponibile con `--help`. Se il comando Python sul tuo
+sistema è `python3`, usalo al posto di `python`.
 
-Al termine arresta anche Mailpit.
-
-```console
-docker compose -f docker-compose.yml -f docker-compose.demo.yml -f docker-compose.mailpit.yml --profile mailpit -p picus-demo-coordinamento down
-```
+Con l’oscuramento attivo nel Banco, le richieste con una descrizione richiedono
+che il servizio RizzoPII sia in esecuzione e abbia finito di caricare il modello.
 
 ### Simulare un anno di utilizzo
 
@@ -66,7 +74,7 @@ Il flag `--dati-fittizi` carica la [simulazione Campania](../../scripts/db/demo-
   conteggiate in altri periodi o su altre misure.
 
 ```console
-python scripts/demo_coordinamento.py --mailpit --dati-fittizi
+python scripts/demo_coordinamento.py --mailpit --oscuramento --dati-fittizi
 ```
 
 Usa la password `PICUS_DEMO_PASSWORD` per questi percorsi:
