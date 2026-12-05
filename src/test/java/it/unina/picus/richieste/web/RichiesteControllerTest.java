@@ -229,10 +229,11 @@ class RichiesteControllerTest {
                     .andExpect(status().isOk())
                     .andReturn().getResponse().getContentAsString();
 
-            List<String> id = JsonPath.read(corpo, "$[*].id");
-            List<String> stati = JsonPath.read(corpo, "$[*].stato");
-            List<Object> date = JsonPath.read(corpo, "$[*].inviataIl");
+            List<String> id = JsonPath.read(corpo, "$.elementi[*].id");
+            List<String> stati = JsonPath.read(corpo, "$.elementi[*].stato");
+            List<Object> date = JsonPath.read(corpo, "$.elementi[*].inviataIl");
             assertThat(id).containsExactly(Stream.of(attese).map(UUID::toString).toArray(String[]::new));
+            assertThat((Integer) JsonPath.read(corpo, "$.totale")).isEqualTo(attese.length);
             assertThat(stati).containsOnly("CREATA");
             for (int i = 0; i < attese.length; i++) {
                 assertThat(istante(date.get(i))).isEqualTo(inviataIlSalvata(attese[i]));
@@ -253,12 +254,17 @@ class RichiesteControllerTest {
 
             mvc.perform(get("/api/richieste/coda").with(come(banco, BANCO)))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$[*].id", contains(prima.toString(), PARI_MINORE.toString(),
+                    .andExpect(jsonPath("$.elementi[*].id", contains(prima.toString(), PARI_MINORE.toString(),
                             PARI_MAGGIORE.toString(), terza.toString())));
+            mvc.perform(get("/api/richieste/mie").param("ordine", "meno-recenti").with(come(titolare, OPT)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.elementi[*].id", contains(rifiutata.toString(), PARI_MINORE.toString(),
+                            PARI_MAGGIORE.toString(), terza.toString())));
+            // Senza ordine la OPT vede prima le richieste più recenti, come nella sua area.
             mvc.perform(get("/api/richieste/mie").with(come(titolare, OPT)))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$[*].id", contains(rifiutata.toString(), PARI_MINORE.toString(),
-                            PARI_MAGGIORE.toString(), terza.toString())));
+                    .andExpect(jsonPath("$.elementi[*].id", contains(terza.toString(), PARI_MAGGIORE.toString(),
+                            PARI_MINORE.toString(), rifiutata.toString())));
         }
 
         @Test
@@ -487,7 +493,8 @@ class RichiesteControllerTest {
 
             assertThat(riga(id).get("titolare_id")).isEqualTo(titolare);
             mvc.perform(get("/api/richieste/mie").with(come(estranea, OPT)))
-                    .andExpect(jsonPath("$", hasSize(0)));
+                    .andExpect(jsonPath("$.elementi", hasSize(0)))
+                    .andExpect(jsonPath("$.totale").value(0));
         }
     }
 

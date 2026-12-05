@@ -1,19 +1,19 @@
 package it.unina.picus.richieste.interno.applicazione;
 
-import it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione;
-import it.unina.picus.catalogo.api.CatalogoApi.ErogatoreCompatibile;
 import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
 import it.unina.picus.catalogo.api.RicercaErogatoriApi;
 import it.unina.picus.comunicazioni.api.AvvisiOperativiApi;
 import it.unina.picus.richieste.api.ConflittoRichiestaException;
 import it.unina.picus.richieste.api.CoordinamentoRichiesteApi;
 import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
+import it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto;
 import it.unina.picus.richieste.api.RisorsaRichiesteNonTrovataException;
 import it.unina.picus.richieste.api.RichiesteApi.AccordoADistanza;
 import it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.Candidato;
 import it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita;
 import it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo;
+import it.unina.picus.richieste.api.RichiesteApi.ErogatoreCandidato;
 import it.unina.picus.richieste.api.RichiesteApi.EsitoContatto;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
@@ -101,7 +101,7 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
     @Override
     @Transactional
     public ContattoDisponibilita interpellaErogatore(IdentitaAutenticata attore, UUID richiestaId,
-            UUID erogatoreId, AmbitoErogazione ambito) {
+            UUID erogatoreId, AmbitoContatto ambito) {
         RegoleAccessoRichiesta.richiediRuolo(AzioneRichiesta.INTERPELLA, attore);
         if (erogatoreId == null || ambito == null) {
             throw new DatiRichiestaNonValidiException(Map.of("contatto", "Erogatore e ambito obbligatori"));
@@ -115,7 +115,7 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
         if (opzioni.stream().noneMatch(o -> o.accountId().equals(erogatoreId) && o.ambito() == ambito)) {
             throw new DatiRichiestaNonValidiException(Map.of("contatto", "Erogatore non compatibile con la richiesta"));
         }
-        if (ambito == AmbitoErogazione.CENTRO_PICUS_A_DISTANZA) {
+        if (ambito == AmbitoContatto.CENTRO_PICUS_A_DISTANZA) {
             verificaEsaurimentoLocale(storico, opzioni);
         }
         String nomeMisura = proiezioni.sintesi(richiesta).nomeMisura();
@@ -147,7 +147,7 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
             throw new ConflittoRichiestaException("La OPT titolare non può erogare la propria richiesta");
         }
         if (!catalogo.bloccaCompatibilita(richiesta.misuraId(), richiesta.comuneCodice(),
-                contatto.erogatoreId(), contatto.ambito())) {
+                contatto.erogatoreId(), TraduzioneCatalogo.ambito(contatto.ambito()))) {
             throw new ConflittoRichiestaException("L'erogatore non è più abilitato per questa opzione");
         }
         var assegnata = richiesta.assegna(contatto.erogatoreId(), contatto.ambito());
@@ -245,11 +245,12 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
      * Erogatori compatibili con misura e comune della pratica, esclusi la OPT che l'ha inviata e gli
      * erogatori a cui il Banco ha ritirato un contatto della stessa pratica.
      */
-    private List<ErogatoreCompatibile> compatibili(RichiestaDiMisura richiesta, List<ContattoDisponibilita> storico) {
+    private List<ErogatoreCandidato> compatibili(RichiestaDiMisura richiesta, List<ContattoDisponibilita> storico) {
         var ritirati = ritirati(storico);
         return catalogo.cercaErogatoriCompatibili(richiesta.misuraId(), richiesta.comuneCodice()).stream()
                 .filter(opzione -> !opzione.accountId().equals(richiesta.titolareId()))
                 .filter(opzione -> !ritirati.contains(opzione.accountId()))
+                .map(TraduzioneCatalogo::erogatore)
                 .toList();
     }
 
@@ -264,14 +265,14 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
         }
     }
 
-    private void verificaEsaurimentoLocale(List<ContattoDisponibilita> storico, List<ErogatoreCompatibile> opzioni) {
-        var locali = opzioni.stream().filter(o -> o.ambito() != AmbitoErogazione.CENTRO_PICUS_A_DISTANZA).toList();
+    private void verificaEsaurimentoLocale(List<ContattoDisponibilita> storico, List<ErogatoreCandidato> opzioni) {
+        var locali = opzioni.stream().filter(o -> o.ambito() != AmbitoContatto.CENTRO_PICUS_A_DISTANZA).toList();
         if (haOpzioniNonDeclinate(storico, locali)) {
             throw new ConflittoRichiestaException("Valutare prima la disponibilità degli erogatori locali");
         }
     }
 
-    private boolean haOpzioniNonDeclinate(List<ContattoDisponibilita> storico, List<ErogatoreCompatibile> opzioni) {
+    private boolean haOpzioniNonDeclinate(List<ContattoDisponibilita> storico, List<ErogatoreCandidato> opzioni) {
         if (opzioni.isEmpty()) {
             return false;
         }
@@ -298,5 +299,5 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
         return richieste.cercaPerAggiornamento(richiestaId).orElseThrow(RisorsaRichiesteNonTrovataException::new);
     }
 
-    private record Opzione(UUID accountId, AmbitoErogazione ambito) {}
+    private record Opzione(UUID accountId, AmbitoContatto ambito) {}
 }

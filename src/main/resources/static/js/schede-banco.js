@@ -1,6 +1,5 @@
 import { api } from './area-client.js';
-import { renderList, listRow } from './list-view.js';
-import { leggiRubricaAccount } from './rubrica-banco.js';
+import { ElencoPaginato } from './elenco-paginato.js';
 import { recordScheda, tabellaConteggi } from './scheda-dettaglio.js';
 import { el } from './dom.js';
 
@@ -52,13 +51,30 @@ export function initSchedeBanco() {
         pulisciCampiErrati();
     };
 
-    const renderRisultato = (anno, trimestre, riepilogo, richiestaCorrente, operatori) => {
-        const schede = Array.isArray(riepilogo?.schede) ? riepilogo.schede : [];
+    const rigaScheda = (sintesi, anno, trimestre, richiestaCorrente, operatori) => {
+        const op = operatori.get(sintesi.operatoreId);
+        const nomeOperatore = op?.nome || `Operatore (${sintesi.operatoreId})`;
+        const metaParti = [`${sintesi.trimestre?.anno ?? anno} · ${sintesi.trimestre?.numero ?? trimestre}º trimestre`];
+        if (op?.riferimento) metaParti.push(TIPOLOGIE[op.riferimento] || op.riferimento);
+        if (op?.stato === 'REVOCATO') metaParti.push('Account revocato');
+        if (!op || op.omonimo) metaParti.push(`ID account ${sintesi.operatoreId}`);
+        return recordScheda({
+            sintesi,
+            titolo: nomeOperatore,
+            meta: metaParti.join(' · '),
+            etichetta: `scheda di ${nomeOperatore}`,
+            cache: dettagliCache,
+            attuale: () => richiestaCorrente === progressivo
+        });
+    };
+
+    const renderRisultato = (anno, trimestre, riepilogo, richiestaCorrente) => {
+        const numeroSchede = Number(riepilogo?.numeroSchede) || 0;
         const conteggi = riepilogo?.conteggi && typeof riepilogo.conteggi === 'object' ? riepilogo.conteggi : {};
 
         const intestazionePeriodo = () => el(
             'p',
-            `${trimestre}º trimestre ${anno}, ${schede.length} ${schede.length === 1 ? 'scheda ricevuta' : 'schede ricevute'}`,
+            `${trimestre}º trimestre ${anno}, ${numeroSchede} ${numeroSchede === 1 ? 'scheda ricevuta' : 'schede ricevute'}`,
             'monitoraggio-periodo'
         );
 
@@ -67,38 +83,29 @@ export function initSchedeBanco() {
 
         lista.replaceChildren(intestazionePeriodo(), boxLista);
 
-        const righe = schede.map(sintesi => {
-            const op = operatori.get(sintesi.operatoreId);
-            const nomeOperatore = op?.nome || `Operatore (${sintesi.operatoreId})`;
-            const metaParti = [`${sintesi.trimestre?.anno ?? anno} · ${sintesi.trimestre?.numero ?? trimestre}º trimestre`];
-            if (op?.riferimento) metaParti.push(TIPOLOGIE[op.riferimento] || op.riferimento);
-            if (op?.stato === 'REVOCATO') metaParti.push('Account revocato');
-            if (!op || op.omonimo) metaParti.push(`ID account ${sintesi.operatoreId}`);
-
-            const articolo = recordScheda({
-                sintesi,
-                titolo: nomeOperatore,
-                meta: metaParti.join(' · '),
-                etichetta: `scheda di ${nomeOperatore}`,
-                cache: dettagliCache,
-                attuale: () => richiestaCorrente === progressivo
-            });
-
-            return listRow(articolo, {
-                text: [nomeOperatore, ...metaParti, sintesi.id].join(' '),
-                data: sintesi
-            });
+        // Le schede si chiedono al server una pagina alla volta: la ricerca per nome vale su tutto il trimestre.
+        // Ogni pagina porta i nominativi dei soli operatori che contiene, con omonimi e stato.
+        const periodo = { anno: String(anno), trimestre: String(trimestre) };
+        const elenco = new ElencoPaginato(boxLista, {
+            leggi: async parametri => {
+                for (const [chiave, valore] of Object.entries(periodo)) parametri.set(chiave, valore);
+                const pagina = await api('/api/monitoraggio/schede-operatore/ricevute?' + parametri);
+                const elementi = Array.isArray(pagina?.elementi) ? pagina.elementi : [];
+                const operatori = new Map(Object.entries(
+                    pagina?.operatori && typeof pagina.operatori === 'object' ? pagina.operatori : {}));
+                return { ...pagina, righe: elementi.map(sintesi => rigaScheda(sintesi, anno, trimestre, richiestaCorrente, operatori)) };
+            },
+            cercaEtichetta: 'Cerca operatore nell’elenco',
+            segnaposto: 'Nome operatore o identificativo',
+            nomi: ['scheda', 'schede'],
+            vuoto: 'Nessuna scheda ricevuta per il trimestre selezionato.'
         });
-
-        renderList(boxLista, righe, {
-            searchLabel: 'Cerca operatore nell’elenco',
-            placeholder: 'Nome operatore o identificativo',
-            empty: 'Nessuna scheda ricevuta per il trimestre selezionato.'
-        });
+        if (numeroSchede > 0) void elenco.carica();
+        else elenco.mostra({ righe: [], pagina: 0, dimensione: 1, totale: 0 });
 
         const vociTotali = Object.entries(conteggi).sort(([a], [b]) => a.localeCompare(b, 'it'));
         totali.replaceChildren(intestazionePeriodo());
-        if (schede.length === 0) {
+        if (numeroSchede === 0) {
             totali.append(el('p', 'Nessuna scheda ricevuta per il trimestre selezionato.', 'picus-empty'));
         } else if (vociTotali.length === 0) {
             totali.append(el(
@@ -134,12 +141,8 @@ export function initSchedeBanco() {
             });
             const dati = await api('/api/monitoraggio/schede-operatore/ricevute/riepilogo?' + params);
             if (richiesta !== progressivo) return;
-            const vociRubrica = dati.schede?.length
-                ? await api('/api/utenze/rubrica?ruolo=OPERATORE').catch(() => null)
-                : [];
-            if (richiesta !== progressivo) return;
             mostraEsito('');
-            renderRisultato(periodo.anno, periodo.trimestre, dati, richiesta, leggiRubricaAccount('OPERATORE', vociRubrica));
+            renderRisultato(periodo.anno, periodo.trimestre, dati, richiesta);
         } catch (err) {
             if (richiesta !== progressivo) return;
             mostraEsito(err.message || 'Impossibile consultare il riepilogo.', {

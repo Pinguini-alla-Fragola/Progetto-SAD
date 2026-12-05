@@ -9,7 +9,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
-import it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione;
+import it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto;
 import it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario;
@@ -54,6 +54,6 @@ class AzioniConsentiteTest {
         boolean assegnata = stato == StatoRichiesta.IN_PROGRAMMAZIONE || stato == StatoRichiesta.CONFERMATA;
         return new RichiestaDiMisura(UUID.randomUUID(), TITOLARE, 1L, TipoDestinatario.PERSONA, "napoli",
                 "Descrizione sintetica", Instant.parse("2026-11-01T09:00:00Z"), stato,
-                assegnata ? EROGATORE : null, null, null, assegnata ? AmbitoErogazione.STESSO_COMUNE : null);
+                assegnata ? EROGATORE : null, null, null, assegnata ? AmbitoContatto.STESSO_COMUNE : null);
     }
 }

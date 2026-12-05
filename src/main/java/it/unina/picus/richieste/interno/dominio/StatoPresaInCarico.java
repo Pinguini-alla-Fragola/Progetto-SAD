@@ -1,6 +1,6 @@
 package it.unina.picus.richieste.interno.dominio;
 
-import it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione;
+import it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto;
 import it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 
@@ -29,7 +29,7 @@ record StatoPresaInCarico() implements StatoPratica {
     }
 
     @Override
-    public RichiestaDiMisura assegna(RichiestaDiMisura pratica, UUID accountId, AmbitoErogazione ambito) {
+    public RichiestaDiMisura assegna(RichiestaDiMisura pratica, UUID accountId, AmbitoContatto ambito) {
         Objects.requireNonNull(accountId, "Assegnatario obbligatorio");
         Objects.requireNonNull(ambito, "Ambito obbligatorio");
         return pratica.transita(StatoRichiesta.IN_PROGRAMMAZIONE, accountId, ambito, pratica.accordo());

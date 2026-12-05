@@ -1,7 +1,6 @@
 package it.unina.picus.utenze.web;
 
 import java.io.Serial;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
@@ -16,10 +15,15 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import it.unina.picus.shared.ErroreApi;
+import it.unina.picus.shared.Pagina;
+import it.unina.picus.shared.Paginazione;
+import it.unina.picus.shared.ParametriElenco;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
-import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze;
+import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
 import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.AccountAmministrativo;
+import it.unina.picus.utenze.interno.applicazione.ElencoAccountBanco;
+import it.unina.picus.utenze.interno.applicazione.ElencoAccountBanco.RicercaAccount;
 import it.unina.picus.utenze.interno.dominio.RegoleAccessoUtenze;
 
 /**
@@ -32,31 +36,41 @@ class RubricaBancoController {
 
     private static final String MESSAGGIO_RUOLO = "Indica un ruolo valido (OPT o OPERATORE)";
 
-    private final AmministrazioneUtenze utenze;
+    private final ElencoAccountBanco elenco;
 
-    RubricaBancoController(AmministrazioneUtenze utenze) {
-        this.utenze = utenze;
+    RubricaBancoController(ElencoAccountBanco elenco) {
+        this.elenco = elenco;
     }
 
     /**
-     * Restituisce gli account del ruolo richiesto ({@code OPT} o
-     * {@code OPERATORE}) in qualsiasi stato, inclusi gli account revocati o in attesa.
+     * Restituisce una pagina degli account del ruolo richiesto ({@code OPT} o {@code OPERATORE}) in qualsiasi stato,
+     * inclusi gli account revocati o in attesa, ordinati per nome. Chi usa la rubrica per risolvere i nomi ne legge
+     * tutte le pagine; ricerca e filtro per stato valgono su tutto l'elenco.
      *
      * @param attore identità verificata del Banco di coordinamento
      * @param ruolo ruolo da consultare ({@code OPT} o {@code OPERATORE})
-     * @return voci di rubrica prive di recapiti email
+     * @param testo parole cercate in nome, codice struttura, tipologia, email, comune, ruolo e stato; facoltativo
+     * @param stato stato degli account; facoltativo
+     * @param pagina numero della pagina, da zero; facoltativo
+     * @param dimensione voci per pagina, da 1 a 100; facoltativo
+     * @return pagina di voci di rubrica prive di recapiti email
      */
     @GetMapping
-    public List<VoceRubricaJson> elenca(IdentitaAutenticata attore, @RequestParam String ruolo) {
+    public Pagina<VoceRubricaJson> elenca(IdentitaAutenticata attore, @RequestParam String ruolo,
+            @RequestParam(required = false) String testo, @RequestParam(required = false) String stato,
+            @RequestParam(required = false) String pagina, @RequestParam(required = false) String dimensione) {
         RegoleAccessoUtenze.verificaBanco(attore);
         RuoloUtente target = switch (ruolo.strip().toUpperCase(Locale.ROOT)) {
             case "OPT" -> RuoloUtente.OPT;
             case "OPERATORE" -> RuoloUtente.OPERATORE;
             default -> throw new RuoloRubricaNonValidoException();
         };
-        return utenze.elencoAccountPerRuolo(target).stream()
-                .map(VoceRubricaJson::da)
-                .toList();
+        ParametriElenco parametri = new ParametriElenco();
+        String cercato = parametri.testo(testo);
+        StatoUtenza filtroStato = parametri.scelta("stato", stato, ParametriAccount.STATI);
+        Paginazione paginazione = parametri.paginazione(pagina, dimensione);
+        parametri.verifica();
+        return elenco.cerca(new RicercaAccount(cercato, target, filtroStato, paginazione)).map(VoceRubricaJson::da);
     }
 
     @ExceptionHandler(RuoloRubricaNonValidoException.class)

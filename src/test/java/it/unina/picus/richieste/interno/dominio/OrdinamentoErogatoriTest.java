@@ -10,8 +10,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
-import it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione;
-import it.unina.picus.catalogo.api.CatalogoApi.ErogatoreCompatibile;
+import it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto;
+import it.unina.picus.richieste.api.RichiesteApi.ErogatoreCandidato;
 import it.unina.picus.richieste.api.RichiesteApi.Candidato;
 import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
 
@@ -26,9 +26,9 @@ class OrdinamentoErogatoriTest {
     @Test
     @DisplayName("La prossimità prevale su tipo e carico: stesso comune, limitrofo, Centro PICUS a distanza")
     void prossimitaPrevaleSuTipoECarico() {
-        var remoto = opzione("Centro PICUS", TipoErogatore.INTERNO_BANCO, AmbitoErogazione.CENTRO_PICUS_A_DISTANZA);
-        var limitrofo = opzione("Operatore limitrofo", TipoErogatore.INTERNO_BANCO, AmbitoErogazione.COMUNE_LIMITROFO);
-        var locale = opzione("OPT locale", TipoErogatore.OPT, AmbitoErogazione.STESSO_COMUNE);
+        var remoto = opzione("Centro PICUS", TipoErogatore.INTERNO_BANCO, AmbitoContatto.CENTRO_PICUS_A_DISTANZA);
+        var limitrofo = opzione("Operatore limitrofo", TipoErogatore.INTERNO_BANCO, AmbitoContatto.COMUNE_LIMITROFO);
+        var locale = opzione("OPT locale", TipoErogatore.OPT, AmbitoContatto.STESSO_COMUNE);
 
         var ordinati = OrdinamentoErogatori.ordina(List.of(remoto, limitrofo, locale), Map.of(locale.accountId(), 9));
 
@@ -38,9 +38,9 @@ class OrdinamentoErogatoriTest {
     @Test
     @DisplayName("A pari prossimità gli operatori del Banco precedono le OPT anche con più carico; tra loro decide il carico")
     void operatoriDelBancoPrimaDelleOpt() {
-        var opt = opzione("OPT", TipoErogatore.OPT, AmbitoErogazione.STESSO_COMUNE);
-        var esterno = opzione("Esterno", TipoErogatore.ESTERNO_PAGATO_BANCO, AmbitoErogazione.STESSO_COMUNE);
-        var interno = opzione("Interno", TipoErogatore.INTERNO_BANCO, AmbitoErogazione.STESSO_COMUNE);
+        var opt = opzione("OPT", TipoErogatore.OPT, AmbitoContatto.STESSO_COMUNE);
+        var esterno = opzione("Esterno", TipoErogatore.ESTERNO_PAGATO_BANCO, AmbitoContatto.STESSO_COMUNE);
+        var interno = opzione("Interno", TipoErogatore.INTERNO_BANCO, AmbitoContatto.STESSO_COMUNE);
 
         // L'esterno ha meno carico dell'interno e la OPT meno di entrambi: una precedenza fissa
         // dell'interno sull'esterno, o del carico sul ruolo, produrrebbe un ordine diverso.
@@ -54,9 +54,9 @@ class OrdinamentoErogatoriTest {
     @Test
     @DisplayName("A pari prossimità e tipo viene prima il minor carico, riportato nel candidato")
     void minorCaricoPrima() {
-        var pesante = opzione("A", TipoErogatore.OPT, AmbitoErogazione.COMUNE_LIMITROFO);
-        var libero = opzione("B", TipoErogatore.OPT, AmbitoErogazione.COMUNE_LIMITROFO);
-        var medio = opzione("C", TipoErogatore.OPT, AmbitoErogazione.COMUNE_LIMITROFO);
+        var pesante = opzione("A", TipoErogatore.OPT, AmbitoContatto.COMUNE_LIMITROFO);
+        var libero = opzione("B", TipoErogatore.OPT, AmbitoContatto.COMUNE_LIMITROFO);
+        var medio = opzione("C", TipoErogatore.OPT, AmbitoContatto.COMUNE_LIMITROFO);
 
         var ordinati = OrdinamentoErogatori.ordina(List.of(pesante, libero, medio),
                 Map.of(pesante.accountId(), 4, libero.accountId(), 0, medio.accountId(), 2));
@@ -68,8 +68,8 @@ class OrdinamentoErogatoriTest {
     @Test
     @DisplayName("Un erogatore senza appuntamenti confermati ha carico zero")
     void caricoAssenteValeZero() {
-        var occupato = opzione("A", TipoErogatore.OPT, AmbitoErogazione.STESSO_COMUNE);
-        var senzaCarico = opzione("Z", TipoErogatore.OPT, AmbitoErogazione.STESSO_COMUNE);
+        var occupato = opzione("A", TipoErogatore.OPT, AmbitoContatto.STESSO_COMUNE);
+        var senzaCarico = opzione("Z", TipoErogatore.OPT, AmbitoContatto.STESSO_COMUNE);
 
         var ordinati = OrdinamentoErogatori.ordina(List.of(occupato, senzaCarico), Map.of(occupato.accountId(), 1));
 
@@ -83,12 +83,12 @@ class OrdinamentoErogatoriTest {
     void paritaRisolteInModoStabile() {
         // "Beta" precede "alfa" in un confronto che distingue le maiuscole: l'ordine atteso vale
         // solo se il nome è confrontato senza distinzione. Gli UUID fissi arrivano in ordine inverso.
-        var beta = opzione("Beta", TipoErogatore.OPT, AmbitoErogazione.STESSO_COMUNE);
-        var alfa = opzione("alfa", TipoErogatore.OPT, AmbitoErogazione.STESSO_COMUNE);
+        var beta = opzione("Beta", TipoErogatore.OPT, AmbitoContatto.STESSO_COMUNE);
+        var alfa = opzione("alfa", TipoErogatore.OPT, AmbitoContatto.STESSO_COMUNE);
         var omonimoMinore = opzione(UUID.fromString("00000000-0000-0000-0000-000000000001"), "Omonimo",
-                TipoErogatore.OPT, AmbitoErogazione.STESSO_COMUNE);
+                TipoErogatore.OPT, AmbitoContatto.STESSO_COMUNE);
         var omonimoMaggiore = opzione(UUID.fromString("00000000-0000-0000-0000-000000000002"), "Omonimo",
-                TipoErogatore.OPT, AmbitoErogazione.STESSO_COMUNE);
+                TipoErogatore.OPT, AmbitoContatto.STESSO_COMUNE);
 
         var ordinati = OrdinamentoErogatori.ordina(List.of(omonimoMaggiore, beta, omonimoMinore, alfa), Map.of());
 
@@ -100,17 +100,17 @@ class OrdinamentoErogatoriTest {
     @DisplayName("Lo stesso account compare una volta per ciascuna opzione compatibile")
     void stessoAccountInPiuOpzioni() {
         UUID centro = UUID.randomUUID();
-        var locale = new ErogatoreCompatibile(centro, "Centro", TipoErogatore.INTERNO_BANCO, "napoli",
-                AmbitoErogazione.STESSO_COMUNE);
-        var remoto = new ErogatoreCompatibile(centro, "Centro", TipoErogatore.INTERNO_BANCO, "napoli",
-                AmbitoErogazione.CENTRO_PICUS_A_DISTANZA);
-        var opt = opzione("OPT", TipoErogatore.OPT, AmbitoErogazione.COMUNE_LIMITROFO);
+        var locale = new ErogatoreCandidato(centro, "Centro", TipoErogatore.INTERNO_BANCO, "napoli",
+                AmbitoContatto.STESSO_COMUNE);
+        var remoto = new ErogatoreCandidato(centro, "Centro", TipoErogatore.INTERNO_BANCO, "napoli",
+                AmbitoContatto.CENTRO_PICUS_A_DISTANZA);
+        var opt = opzione("OPT", TipoErogatore.OPT, AmbitoContatto.COMUNE_LIMITROFO);
 
         var ordinati = OrdinamentoErogatori.ordina(List.of(remoto, opt, locale), Map.of(centro, 2));
 
         assertThat(ordinati).extracting(c -> c.erogatore().ambito()).containsExactly(
-                AmbitoErogazione.STESSO_COMUNE, AmbitoErogazione.COMUNE_LIMITROFO,
-                AmbitoErogazione.CENTRO_PICUS_A_DISTANZA);
+                AmbitoContatto.STESSO_COMUNE, AmbitoContatto.COMUNE_LIMITROFO,
+                AmbitoContatto.CENTRO_PICUS_A_DISTANZA);
         assertThat(ordinati.getFirst().caricoAppuntamenti()).isEqualTo(2);
         assertThat(ordinati.getLast().caricoAppuntamenti()).isEqualTo(2);
     }
@@ -121,12 +121,12 @@ class OrdinamentoErogatoriTest {
         assertThat(OrdinamentoErogatori.ordina(List.of(), Map.of(UUID.randomUUID(), 3))).isEmpty();
     }
 
-    private static ErogatoreCompatibile opzione(String nome, TipoErogatore tipo, AmbitoErogazione ambito) {
+    private static ErogatoreCandidato opzione(String nome, TipoErogatore tipo, AmbitoContatto ambito) {
         return opzione(UUID.randomUUID(), nome, tipo, ambito);
     }
 
-    private static ErogatoreCompatibile opzione(UUID account, String nome, TipoErogatore tipo, AmbitoErogazione ambito) {
-        return new ErogatoreCompatibile(account, nome, tipo, "napoli", ambito);
+    private static ErogatoreCandidato opzione(UUID account, String nome, TipoErogatore tipo, AmbitoContatto ambito) {
+        return new ErogatoreCandidato(account, nome, tipo, "napoli", ambito);
     }
 
     private static List<String> nomi(List<Candidato> candidati) {

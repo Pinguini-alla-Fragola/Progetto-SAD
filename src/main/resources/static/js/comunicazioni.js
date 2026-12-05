@@ -2,6 +2,7 @@ import { api } from './area-client.js';
 import { messaggioErrore, mostraErroriForm, pulisciErroriForm } from './esiti-form.js';
 import { ElencoComunicazioni, ultimaRichiesta } from './elenco-comunicazioni.js';
 import { ultimoTrimestreConcluso } from './periodo-monitoraggio.js';
+import { ElencoIncompleto, leggiTutteLePagine } from './elenco-paginato.js';
 
 const MASSIMO_ALLEGATI = 5;
 const DIMENSIONE_MASSIMA = 5 * 1024 * 1024;
@@ -25,6 +26,11 @@ const PROMEMORIA = {
 };
 const FORMATO_SCADENZA = new Intl.DateTimeFormat('it-IT', { dateStyle: 'long', timeZone: 'UTC' });
 
+/** Una lettura a pagine rimasta incompleta ha un messaggio proprio; il resto passa dal messaggio condiviso. */
+function descriviErrore(causa) {
+    return causa instanceof ElencoIncompleto ? causa.message : messaggioErrore(causa);
+}
+
 function mostraProblema(contenitore, testo) {
     const paragrafo = document.createElement('p');
     paragrafo.className = 'picus-esito picus-errore';
@@ -43,10 +49,10 @@ function problemaAllegati(files) {
 
 /** Operatori attivi che non hanno ancora inviato la scheda del trimestre scelto. */
 async function operatoriSenzaScheda(form) {
-    const periodo = new URLSearchParams({ anno: form.elements.anno.value, trimestre: form.elements.trimestre.value });
+    const periodo = { anno: form.elements.anno.value, trimestre: form.elements.trimestre.value };
     const [operatori, schede] = await Promise.all([
         api('/api/comunicazioni/destinatari?tipo=GRUPPO_OPERATORI'),
-        api('/api/monitoraggio/schede-operatore/ricevute?' + periodo)
+        leggiTutteLePagine('/api/monitoraggio/schede-operatore/ricevute', periodo)
     ]);
     const inviate = new Set(schede.map(scheda => scheda.operatoreId));
     return operatori.filter(operatore => !inviate.has(operatore.id));
@@ -93,7 +99,7 @@ function creaScelteGruppo(form) {
                     ? 'Tutti gli operatori attivi hanno inviato la scheda.' : 'Non ci sono account attivi da scegliere.');
             }
         } catch (causa) {
-            if (attuale()) mostraProblema(scelte, messaggioErrore(causa));
+            if (attuale()) mostraProblema(scelte, descriviErrore(causa));
         } finally {
             if (attuale()) gruppo.removeAttribute('aria-busy');
         }
@@ -209,7 +215,7 @@ async function inviaComunicazione(form, { esito, campi, modello, aggiornaGruppo,
             : 'Comunicazione inviata a ' + dati.destinatari + ' destinatari.';
         elenco.vaiA(0);
     } catch (causa) {
-        esito.textContent = messaggioErrore(causa);
+        esito.textContent = descriviErrore(causa);
         mostraErroriForm(form, causa.campi);
     } finally {
         campi.disabled = false;

@@ -330,7 +330,7 @@ function preparaPagina() {
 /* ---------------------------------------------------------------- server simulato */
 
 /** Simula le rotte usate dalla pagina e registra tutte le chiamate. */
-function simulaServer(t) {
+function simulaServer(t, { schedeRicevute = { elementi: [{ operatoreId: ACCOUNT[0].id }], pagina: 0, dimensione: 100, totale: 1 } } = {}) {
     const chiamate = [];
     t.mock.method(globalThis, 'fetch', async (url, opzioni = {}) => {
         const metodo = opzioni.method ?? 'GET';
@@ -338,7 +338,7 @@ function simulaServer(t) {
         if (metodo === 'GET' && url === '/api/auth/csrf') return Response.json(CSRF);
         if (metodo === 'GET' && url.startsWith('/api/comunicazioni/destinatari?tipo=')) return Response.json(ACCOUNT);
         if (metodo === 'GET' && url.startsWith('/api/monitoraggio/schede-operatore/ricevute?')) {
-            return Response.json([{ operatoreId: ACCOUNT[0].id }]);
+            return Response.json(schedeRicevute);
         }
         if (metodo === 'GET' && /^\/api\/comunicazioni\/(inviate|ricevute)\?/.test(url)) return Response.json(PAGINA_VUOTA);
         if (metodo === 'POST' && url === '/api/comunicazioni') {
@@ -390,9 +390,9 @@ async function verificaInvio(chiamate, post, attesi) {
     assert.deepEqual(JSON.parse(await post.body.get('dati').text()), attesi);
 }
 
-async function moduloPronto(t) {
+async function moduloPronto(t, server) {
     const { form, promemoria } = preparaPagina();
-    const chiamate = simulaServer(t);
+    const chiamate = simulaServer(t, server);
     await avvia();
     await finche(() => [form, promemoria].every(modulo => !modulo.querySelector('fieldset.campi-form').disabled),
         'moduli attivati');
@@ -507,6 +507,20 @@ test('il promemoria dei conteggi usa un proprio testo e si rivolge solo alle OPT
     });
 });
 
+test('«Chi non ha inviato la scheda» mostra un errore se le schede ricevute sono lette solo in parte', async t => {
+    const { promemoria } = await moduloPronto(t, {
+        schedeRicevute: { elementi: [{ operatoreId: ACCOUNT[0].id }], pagina: 0, dimensione: 100, totale: 2 }
+    });
+    impostaPeriodo(promemoria);
+    const tipo = promemoria.elements.destinatariTipo;
+    tipo.value = 'SENZA_SCHEDA';
+    tipo.dispatchEvent({ type: 'change' });
+    const scelte = promemoria.querySelector('[data-destinatari] .picus-choices');
+    await finche(() => /elenco completo/.test(scelte.textContent), 'errore di lettura');
+    assert.equal(promemoria.querySelectorAll('input[name="gruppo"]').length, 0,
+        'nessun gruppo calcolato da dati incompleti');
+});
+
 test('«Chi non ha inviato la scheda» seleziona solo gli operatori mancanti e invia un normale gruppo', async t => {
     const { promemoria, chiamate } = await moduloPronto(t);
     impostaPeriodo(promemoria);
@@ -515,7 +529,8 @@ test('«Chi non ha inviato la scheda» seleziona solo gli operatori mancanti e i
     tipo.dispatchEvent({ type: 'change' });
     await finche(() => promemoria.querySelectorAll('input[name="gruppo"]').length === 1, 'solo chi manca');
     assert.equal(promemoria.querySelector('input[name="gruppo"]').checked, true);
-    assert.ok(chiamate.some(({ url }) => url === '/api/monitoraggio/schede-operatore/ricevute?anno=2026&trimestre=3'));
+    assert.ok(chiamate.some(({ url }) =>
+        url === '/api/monitoraggio/schede-operatore/ricevute?anno=2026&trimestre=3&pagina=0&dimensione=100'));
     const post = await invia(promemoria, chiamate);
     await verificaInvio(chiamate, post, {
         titolo: TITOLO_PROMEMORIA, contenuto: TESTO_PROMEMORIA, genere: 'PROMEMORIA',

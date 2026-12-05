@@ -9,13 +9,20 @@ import it.unina.picus.monitoraggio.interno.dominio.ConfigurazioneTrimestre;
 import it.unina.picus.monitoraggio.interno.dominio.ConfigurazioneTrimestreAssenteException;
 import it.unina.picus.monitoraggio.interno.dominio.DatiSchedaNonValidiException;
 import it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoScheda;
+import it.unina.picus.monitoraggio.interno.dominio.RicercaSchede;
+import it.unina.picus.monitoraggio.interno.dominio.RicercaSchede.ParolaScheda;
 import it.unina.picus.monitoraggio.interno.dominio.StatoVersioneCategorie;
 import it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio;
 import it.unina.picus.monitoraggio.interno.dominio.TracciatoSchedaOperatore;
 import it.unina.picus.monitoraggio.interno.dominio.VersioneCategorie;
 import it.unina.picus.monitoraggio.interno.dominio.VersioniProvvisorie;
 import it.unina.picus.monitoraggio.interno.dominio.VoceCategoriaVersione;
+import it.unina.picus.shared.Pagina;
+import it.unina.picus.shared.Paginazione;
+import it.unina.picus.shared.RicercaTestuale;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.NomiAccountApi;
+import it.unina.picus.utenze.api.RuoloUtente;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -43,6 +50,7 @@ public class ServizioSchedeOperatore implements MonitoraggioApi {
     private final VersioniProvvisorie provvisorie;
     private final ServizioRiepilogoSchede riepilogo;
     private final ConteggiOptApi conteggiOpt;
+    private final NomiAccountApi nomiAccount;
     private final Clock orologio;
 
     /**
@@ -53,6 +61,7 @@ public class ServizioSchedeOperatore implements MonitoraggioApi {
      * @param categorie fonte delle configurazioni per trimestre di TM-OP-01
      * @param provvisorie fonte delle voci del regime transitorio {@code v0.1}
      * @param conteggiOpt servizio dei conteggi trimestrali delle OPT
+     * @param nomiAccount ricerca degli operatori per nome tra le schede ricevute
      * @param orologio sorgente dell'istante di invio
      */
     public ServizioSchedeOperatore(
@@ -61,12 +70,14 @@ public class ServizioSchedeOperatore implements MonitoraggioApi {
             CategorieSchedeRendicontabili categorie,
             VersioniProvvisorie provvisorie,
             ConteggiOptApi conteggiOpt,
+            NomiAccountApi nomiAccount,
             Clock orologio) {
         this.archivio = archivio;
         this.categorie = categorie;
         this.provvisorie = provvisorie;
         this.riepilogo = new ServizioRiepilogoSchede(archivioRendicontabile, categorie);
         this.conteggiOpt = conteggiOpt;
+        this.nomiAccount = nomiAccount;
         this.orologio = orologio;
     }
 
@@ -168,20 +179,62 @@ public class ServizioSchedeOperatore implements MonitoraggioApi {
     }
 
     /**
-     * Elenca per il Banco i riferimenti da cui consultare le schede di un singolo trimestre.
+     * Legge per il Banco una pagina dei riferimenti da cui consultare le schede di un singolo trimestre, in ordine
+     * di invio.
      *
      * @param attore identità verificata del Banco
      * @param trimestre periodo da consultare
-     * @return riferimenti alle schede ricevute, eventualmente nessuno
+     * @param testo parole cercate nel nome o nell'identificativo dell'operatore e nell'identificativo o nel periodo
+     *        della scheda; vuoto per non filtrare
+     * @param pagina pagina da leggere
+     * @return pagina delle schede ricevute, eventualmente vuota
      * @throws SecurityException se l'attore non è il Banco
      * @throws DatiSchedaNonValidiException se il periodo è assente
      */
-    public List<SchedaSintesi> elencoSchedeRicevute(IdentitaAutenticata attore, Trimestre trimestre) {
+    public Pagina<SchedaSintesi> elencoSchedeRicevute(IdentitaAutenticata attore, Trimestre trimestre, String testo,
+            Paginazione pagina) {
         RegoleAccessoScheda.verificaRiepilogo(attore);
         if (trimestre == null) {
             throw new DatiSchedaNonValidiException(Map.of("trimestre", "Il periodo è obbligatorio"));
         }
-        return archivio.perTrimestre(trimestre);
+        RicercaSchede ricerca = new RicercaSchede(null, RicercaTestuale.termini(testo).stream()
+                .map(parola -> new ParolaScheda(parola, nomiAccount.cercaPerNome(parola, RuoloUtente.OPERATORE)))
+                .toList());
+        List<SchedaSintesi> schede = archivio.perTrimestre(trimestre, ricerca, pagina);
+        return Pagina.letta(schede, pagina, () -> archivio.contaPerTrimestre(trimestre, ricerca));
+    }
+
+    /**
+     * Legge una pagina delle schede personali dell'operatore autenticato, dalla più recente.
+     *
+     * @param attore identità verificata dell'operatore
+     * @param anno anno delle schede cercate; {@code null} per tutti
+     * @param testo parole cercate nell'identificativo o nel periodo della scheda; vuoto per non filtrare
+     * @param pagina pagina da leggere
+     * @return pagina delle schede proprie, eventualmente vuota
+     * @throws SecurityException se l'attore non è un operatore
+     */
+    public Pagina<SchedaSintesi> paginaSchedeOperatore(IdentitaAutenticata attore, Integer anno, String testo,
+            Paginazione pagina) {
+        RegoleAccessoScheda.verificaOperatore(attore);
+        UUID operatore = attore.accountId();
+        RicercaSchede ricerca = new RicercaSchede(anno, RicercaTestuale.termini(testo).stream()
+                .map(parola -> new ParolaScheda(parola, null))
+                .toList());
+        List<SchedaSintesi> schede = archivio.perOperatore(operatore, ricerca, pagina);
+        return Pagina.letta(schede, pagina, () -> archivio.contaPerOperatore(operatore, ricerca));
+    }
+
+    /**
+     * Anni in cui l'operatore autenticato ha inviato almeno una scheda.
+     *
+     * @param attore identità verificata dell'operatore
+     * @return anni dal più recente
+     * @throws SecurityException se l'attore non è un operatore
+     */
+    public List<Integer> anniSchedeOperatore(IdentitaAutenticata attore) {
+        RegoleAccessoScheda.verificaOperatore(attore);
+        return archivio.anniPerOperatore(attore.accountId());
     }
 
     /** Metadati della configurazione delle categorie esposti al modulo di compilazione. */

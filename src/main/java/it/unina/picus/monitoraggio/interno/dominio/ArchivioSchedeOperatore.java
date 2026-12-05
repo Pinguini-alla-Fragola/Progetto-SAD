@@ -4,6 +4,8 @@ import it.unina.picus.monitoraggio.api.MonitoraggioApi.SchedaOperatore;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.SchedaSintesi;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
 
+import it.unina.picus.shared.Paginazione;
+
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -39,10 +41,48 @@ public interface ArchivioSchedeOperatore {
     List<SchedaSintesi> perOperatore(UUID operatoreId);
 
     /**
-     * Proietta i riferimenti alle schede inviate nel periodo.
+     * Proietta una pagina delle schede dell'operatore, dalla più recente.
+     *
+     * @param operatoreId account titolare
+     * @param ricerca anno e testo cercati
+     * @param pagina pagina da leggere
+     * @return riferimenti della pagina
+     */
+    List<SchedaSintesi> perOperatore(UUID operatoreId, RicercaSchede ricerca, Paginazione pagina);
+
+    /**
+     * Conta le schede dell'operatore che rispettano la ricerca.
+     *
+     * @param operatoreId account titolare
+     * @param ricerca anno e testo cercati
+     * @return numero di schede
+     */
+    long contaPerOperatore(UUID operatoreId, RicercaSchede ricerca);
+
+    /**
+     * Anni in cui l'operatore ha inviato almeno una scheda, per il filtro dell'elenco.
+     *
+     * @param operatoreId account titolare
+     * @return anni dal più recente
+     */
+    List<Integer> anniPerOperatore(UUID operatoreId);
+
+    /**
+     * Proietta una pagina delle schede inviate nel periodo, in ordine di invio.
      *
      * @param trimestre anno e trimestre da consultare
-     * @return riferimenti in ordine di invio
+     * @param ricerca parole cercate e operatori corrispondenti
+     * @param pagina pagina da leggere
+     * @return riferimenti della pagina
      */
-    List<SchedaSintesi> perTrimestre(Trimestre trimestre);
+    List<SchedaSintesi> perTrimestre(Trimestre trimestre, RicercaSchede ricerca, Paginazione pagina);
+
+    /**
+     * Conta le schede inviate nel periodo che rispettano la ricerca.
+     *
+     * @param trimestre anno e trimestre da consultare
+     * @param ricerca parole cercate e operatori corrispondenti
+     * @return numero di schede
+     */
+    long contaPerTrimestre(Trimestre trimestre, RicercaSchede ricerca);
 }

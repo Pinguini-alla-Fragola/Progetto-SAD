@@ -948,7 +948,7 @@ class AnnullamentoRichiestaIntegrazioneTest {
     private List<UUID> codaBanco() throws Exception {
         MvcResult esito = mvc.perform(get(CODA).with(user(banco.toString()).roles("BANCO")))
                 .andExpect(status().isOk()).andReturn();
-        List<String> id = JsonPath.read(testo(esito), "$[*].id");
+        List<String> id = JsonPath.read(testo(esito), "$.elementi[*].id");
         return id.stream().map(UUID::fromString).toList();
     }
 

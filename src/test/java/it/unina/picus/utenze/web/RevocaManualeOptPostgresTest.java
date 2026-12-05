@@ -302,10 +302,11 @@ class RevocaManualeOptPostgresTest extends IntegrazionePostgresBase {
                 .andExpect(jsonPath("$.richiesta.id").value(richiestaId.toString()))
                 .andExpect(jsonPath("$.titolareId").value(opt.id().toString()))
                 .andExpect(jsonPath("$.description").value("Richiesta prima della revoca"));
-        String coda = mvc.perform(get("/api/richieste/coda").session(sessioneBanco))
+        // La coda si legge a pagine: la richiesta appena inviata è la prima tra le più recenti.
+        String coda = mvc.perform(get("/api/richieste/coda").param("ordine", "recenti").session(sessioneBanco))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
-        List<String> idInCoda = JsonPath.read(coda, "$[*].id");
+        List<String> idInCoda = JsonPath.read(coda, "$.elementi[*].id");
         assertTrue(idInCoda.contains(richiestaId.toString()), "richiesta della OPT revocata assente dalla coda");
     }
 
@@ -336,7 +337,8 @@ class RevocaManualeOptPostgresTest extends IntegrazionePostgresBase {
         Opt opt = optAttiva();
         revocaDalBanco(opt.id()).andExpect(status().isOk());
 
-        String html = mvc.perform(get("/banco/dashboard/account").session(sessioneBanco))
+        // L'elenco mostra una pagina alla volta: la OPT si cerca per email su tutti gli account.
+        String html = mvc.perform(get("/banco/dashboard/account").param("testo", opt.email()).session(sessioneBanco))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
 

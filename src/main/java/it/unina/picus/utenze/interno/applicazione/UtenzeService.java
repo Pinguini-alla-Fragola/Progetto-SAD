@@ -1,5 +1,6 @@
 package it.unina.picus.utenze.interno.applicazione;
 
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -17,6 +18,7 @@ import it.unina.picus.utenze.api.UtenzeApi;
 import it.unina.picus.utenze.interno.persistenza.AccountJpa;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository.NomeAccount;
+import it.unina.picus.utenze.interno.persistenza.ElencoAccountJpa;
 import it.unina.picus.utenze.interno.persistenza.OperatoreMisuraJpa;
 import it.unina.picus.utenze.interno.persistenza.ProfiloOperatoreJpa;
 import it.unina.picus.utenze.interno.persistenza.ProfiloOperatoreRepository;
@@ -37,13 +39,15 @@ class UtenzeService implements UtenzeApi, NomiAccountApi {
     private final ProfiloOptRepository profiliOpt;
     private final ProfiloOperatoreRepository profiliOperatore;
     private final EntityManager em;
+    private final ElencoAccountJpa elenco;
 
     UtenzeService(AccountRepository accounts, ProfiloOptRepository profiliOpt,
-                  ProfiloOperatoreRepository profiliOperatore, EntityManager em) {
+                  ProfiloOperatoreRepository profiliOperatore, EntityManager em, ElencoAccountJpa elenco) {
         this.accounts = accounts;
         this.profiliOpt = profiliOpt;
         this.profiliOperatore = profiliOperatore;
         this.em = em;
+        this.elenco = elenco;
     }
 
     /** {@inheritDoc} */
@@ -54,6 +58,17 @@ class UtenzeService implements UtenzeApi, NomiAccountApi {
         }
         return accounts.findNomiByIdIn(accountIds).stream()
                 .collect(Collectors.toUnmodifiableMap(NomeAccount::getId, NomeAccount::getNome));
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public Map<UUID, Nominativo> nominativi(Set<UUID> accountIds) {
+        return accountIds.isEmpty() ? Map.of() : elenco.nominativi(accountIds);
+    }
+
+    @Override
+    public Set<UUID> cercaPerNome(String parola, RuoloUtente ruolo) {
+        return new LinkedHashSet<>(elenco.idPerNome(parola, ruolo));
     }
 
     @Override
