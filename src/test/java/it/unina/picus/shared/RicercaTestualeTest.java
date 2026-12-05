@@ -57,11 +57,22 @@ class RicercaTestualeTest {
     }
 
     @Test
+    @DisplayName("Toglie gli stessi segni del filtro delle pagine, comprese le vocali brevi arabe e i punti ebraici")
+    void segniNonLatini() {
+        assertThat(RicercaTestuale.termini("مُحَمَّد علي")).containsExactly("محمد", "علي");
+        assertThat(RicercaTestuale.modello("مُحَمَّد_%")).isEqualTo("%محمد!_!%%");
+        assertThat(RicercaTestuale.contieneParola("محمد حسن", "مُحَمَّد")).isTrue();
+        assertThat(RicercaTestuale.contieneParola("مُحَمَّد علي", "محمد")).isTrue();
+        assertThat(RicercaTestuale.termini("שָׁלוֹם")).containsExactly("שלום");
+        assertThat(RicercaTestuale.termini("ガ")).containsExactly("カ");
+    }
+
+    @Test
     @DisplayName("La condizione applica la stessa funzione al campo e al modello")
     void condizione() {
         assertThat(RicercaTestuale.contiene("a.nome", "modello0"))
                 .isEqualTo("senza_accenti(a.nome) like senza_accenti(:modello0) escape '!'");
-        assertThat("x\u0301\u1dc0\u20d7\ufe20".replaceAll(RicercaTestuale.SEGNI_DIACRITICI, ""))
+        assertThat("x\u0301\u064e\u05b4\ufe20\ud83a\udd44".replaceAll(RicercaTestuale.SEGNI_DIACRITICI, ""))
                 .isEqualTo("x");
     }
 

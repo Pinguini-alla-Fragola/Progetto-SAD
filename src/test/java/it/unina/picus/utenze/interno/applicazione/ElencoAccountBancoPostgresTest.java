@@ -164,6 +164,21 @@ class ElencoAccountBancoPostgresTest {
     }
 
     @Test
+    @DisplayName("Un nome arabo si trova con o senza vocali brevi, come nel filtro delle pagine")
+    void nomiArabi() {
+        UUID vocalizzato = dati.operatore("مُحَمَّد علي", "INTERNO_BANCO", "napoli", false);
+        UUID semplice = dati.operatore("محمد حسن", "INTERNO_BANCO", "portici", false);
+
+        assertThat(id(cerca("محمد"))).containsExactlyInAnyOrder(vocalizzato, semplice);
+        assertThat(id(cerca("مُحَمَّد"))).containsExactlyInAnyOrder(vocalizzato, semplice);
+        assertThat(id(cerca("محمد علي"))).containsExactly(vocalizzato);
+        assertThat(id(cerca("مُحَمَّد portici"))).containsExactly(semplice);
+        assertThat(nomiAccount.cercaPerNome("محمد", RuoloUtente.OPERATORE))
+                .containsExactlyInAnyOrder(vocalizzato, semplice);
+        assertThat(cerca("محمد_").elementi()).isEmpty();
+    }
+
+    @Test
     @DisplayName("I nominativi indicano riferimento, stato e omonimi dello stesso ruolo, anche revocati")
     void nominativi() {
         UUID omonimo = dati.operatore("LUCA verdi", "INTERNO_BANCO", "napoli", false);
