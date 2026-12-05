@@ -66,6 +66,8 @@ class InvioComunicazioniTest extends ComunicazioniBlackBoxTest {
 
     private static final String DASHBOARD_BANCO = "/banco/dashboard";
     private static final String MODULO_COMUNICAZIONI = "/js/comunicazioni.js";
+    /** Modulo d'ingresso della dashboard: avvia le comunicazioni insieme alle altre sezioni. */
+    private static final String INGRESSO_DASHBOARD = "/js/area.js";
 
     // Lettura del markup renderizzato, senza i commenti HTML: tag di apertura, attributi e form delle comunicazioni.
     private static final Pattern COMMENTO = Pattern.compile("<!--.*?-->", Pattern.DOTALL);
@@ -209,7 +211,7 @@ class InvioComunicazioniTest extends ComunicazioniBlackBoxTest {
     }
 
     @Test
-    @DisplayName("CA-06 · la dashboard del Banco renderizzata carica comunicazioni.js e contiene il modulo del promemoria")
+    @DisplayName("CA-06 · la dashboard del Banco renderizzata avvia comunicazioni.js e contiene il modulo del promemoria")
     void dashboardConModuloEPulsante() throws Exception {
         Account banco = scenario.banco();
 
@@ -221,9 +223,16 @@ class InvioComunicazioniTest extends ComunicazioniBlackBoxTest {
         String markup = COMMENTO.matcher(pagina.getContentAsString(StandardCharsets.UTF_8)).replaceAll("");
 
         List<Map<String, String>> script = tag(markup, "script").stream()
-                .filter(attributi -> MODULO_COMUNICAZIONI.equals(attributi.get("src"))).toList();
-        assertEquals(1, script.size(), "un solo script della dashboard carica " + MODULO_COMUNICAZIONI);
+                .filter(attributi -> INGRESSO_DASHBOARD.equals(attributi.get("src"))).toList();
+        assertEquals(1, script.size(), "un solo script della dashboard carica " + INGRESSO_DASHBOARD);
         assertEquals("module", script.get(0).get("type"), "lo script è un modulo JavaScript");
+        // comunicazioni.js arriva dagli import del modulo d'ingresso, precaricato insieme agli altri.
+        List<Map<String, String>> precaricati = tag(markup, "link").stream()
+                .filter(attributi -> "modulepreload".equals(attributi.get("rel"))
+                        && MODULO_COMUNICAZIONI.equals(attributi.get("href"))).toList();
+        assertEquals(1, precaricati.size(), "la dashboard precarica " + MODULO_COMUNICAZIONI + " una volta");
+        assertTrue(tag(markup, "script").stream().noneMatch(attributi -> MODULO_COMUNICAZIONI.equals(attributi.get("src"))),
+                "comunicazioni.js non ha più uno script proprio: lo avvia il modulo d'ingresso");
 
         List<MatchResult> form = FORM.matcher(markup).results()
                 .filter(trovato -> "comunicazione".equals(attributi(trovato.group(1)).get("id"))).toList();

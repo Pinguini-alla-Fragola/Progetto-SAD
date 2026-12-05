@@ -1,19 +1,26 @@
-import { api, ErroreHttp } from './area-client.js';
+import { api } from './area-client.js';
+import { messaggioErrore } from './esiti-form.js';
 import { leggiTokenDelLink } from './link-monouso.js';
 
-const MESSAGGIO_RETE = 'Connessione non disponibile. Riprova.';
 const MESSAGGIO_TROPPE_RICHIESTE = 'Hai fatto troppe richieste per questo indirizzo. Riprova tra qualche minuto.';
 const LINK_NON_VALIDO = 410;
 
 /** Il server dà già un messaggio leggibile; il limite di richieste ha il suo testo, perché non dura un minuto. */
-function messaggioErrore(causa) {
+function descriviErrore(causa) {
     if (causa?.stato === 429) return MESSAGGIO_TROPPE_RICHIESTE;
-    return causa instanceof ErroreHttp ? causa.message : MESSAGGIO_RETE;
+    return messaggioErrore(causa);
+}
+
+/** Richiesta del link e, con il link ricevuto, scelta della nuova password. */
+export async function avviaRecupero() {
+    const richiesta = document.getElementById('richiesta-recupero');
+    collegaRichiesta(richiesta);
+    await collegaCambio(document.getElementById('cambio-password'), richiesta);
 }
 
 /** Richiesta del link: la risposta è la stessa per ogni indirizzo, quindi non dice se l'account esiste. */
-const richiesta = document.getElementById('richiesta-recupero');
-if (richiesta) {
+function collegaRichiesta(richiesta) {
+    if (!richiesta) return;
     richiesta.addEventListener('submit', async (event) => {
         event.preventDefault();
         const button = richiesta.querySelector('button[type="submit"]');
@@ -25,17 +32,17 @@ if (richiesta) {
             esito.textContent = risultato.messaggio || 'Richiesta inviata.';
             richiesta.reset();
         } catch (causa) {
-            esito.textContent = messaggioErrore(causa);
+            esito.textContent = descriviErrore(causa);
         } finally {
             button.disabled = false;
         }
     });
 }
 
-const cambio = document.getElementById('cambio-password');
-// Il token del link resta in memoria: non passa dal server con la pagina e non viene scritto nel documento.
-let tokenLink = null;
-if (cambio) {
+async function collegaCambio(cambio, richiesta) {
+    if (!cambio) return;
+    // Il token del link resta in memoria: non passa dal server con la pagina e non viene scritto nel documento.
+    let tokenLink = null;
     const campi = cambio.querySelector('fieldset');
     const button = cambio.querySelector('button[type="submit"]');
     const esito = document.getElementById('esito');
@@ -112,7 +119,7 @@ if (cambio) {
                 password.setAttribute('aria-invalid', 'true');
                 password.focus();
             } else {
-                esito.textContent = messaggioErrore(causa);
+                esito.textContent = descriviErrore(causa);
             }
         } finally {
             inCorso = false;
@@ -169,7 +176,7 @@ if (cambio) {
             }
         } catch (causa) {
             if (causa?.stato === 429) mostraAvviso('troppi-tentativi');
-            else esito.textContent = messaggioErrore(causa);
+            else esito.textContent = descriviErrore(causa);
             riprova.hidden = false;
         }
     }

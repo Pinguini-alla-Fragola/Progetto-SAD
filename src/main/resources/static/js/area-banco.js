@@ -1,14 +1,30 @@
 import { api } from './area-client.js';
 import { formattaDataOra } from './formato-data.js';
 import { el } from './dom.js';
+import { EVENTI, ascolta } from './eventi-area.js';
+import { EVENTO_ESITO } from './esiti-form.js';
 
 const byId = id => document.getElementById(id);
 
-for (const link of document.querySelectorAll('a[data-vai]')) {
-    link.addEventListener('click', evento => {
-        evento.preventDefault();
-        document.querySelector(`.area-nav a[href="${link.hash}"]`)?.click();
-    });
+/**
+ * Panoramica, elenco delle organizzazioni nelle offerte e periodi condivisi del monitoraggio del Banco. La consultazione
+ * automatica del monitoraggio si collega a parte, con {@link collegaRendicontazioneBanco}, legata ai suoi due moduli.
+ */
+export function avviaAreaBanco() {
+    collegaRimandiAlleSezioni();
+    collegaPanoramica();
+    collegaElencoOfferte();
+    collegaPeriodiCondivisi();
+}
+
+/** I collegamenti della panoramica aprono la sezione come la voce del menu. */
+function collegaRimandiAlleSezioni() {
+    for (const link of document.querySelectorAll('a[data-vai]')) {
+        link.addEventListener('click', evento => {
+            evento.preventDefault();
+            document.querySelector(`.area-nav a[href="${link.hash}"]`)?.click();
+        });
+    }
 }
 
 /* ---------------------------------------------------------------- panoramica */
@@ -104,15 +120,18 @@ async function aggiornaPanoramica() {
     }
 }
 
-if (byId('panoramica')) {
+function collegaPanoramica() {
+    if (!byId('panoramica')) return;
     document.querySelector('.area-nav a[href="#panoramica"]').addEventListener('click', aggiornaPanoramica);
     void aggiornaPanoramica();
 }
 
 /* ---------------------------------------------------------------- offerte: elenco a sinistra, offerta a destra */
 
-const consulta = byId('consulta-offerta');
-if (consulta) {
+/** L'elenco a sinistra segue le organizzazioni della consultazione; gli errori dell'esito si vedono accanto all'offerta. */
+function collegaElencoOfferte() {
+    const consulta = byId('consulta-offerta');
+    if (!consulta) return;
     const select = consulta.elements.optId;
     const elenco = byId('offerte-opt-elenco');
     const cerca = byId('offerte-opt-cerca');
@@ -152,38 +171,42 @@ if (consulta) {
         vuota.hidden = Boolean(select.value);
         byId('offerta-scelta-nome').querySelector('.vista-conteggio').textContent = '';
     });
-    new MutationObserver(costruisci).observe(select, { childList: true });
+    ascolta(EVENTI.OPT_OFFERTE_ELENCATE, costruisci);
     // L’esito resta disponibile ai lettori di schermo; gli errori si vedono accanto all’offerta.
-    new MutationObserver(() => {
+    esito.addEventListener(EVENTO_ESITO, () => {
         errore.hidden = !esito.classList.contains('picus-errore');
         errore.textContent = errore.hidden ? '' : esito.textContent;
-    }).observe(esito, { childList: true, characterData: true, subtree: true, attributes: true });
+    });
     costruisci();
 }
 
 /* ---------------------------------------------------------------- monitoraggio: il periodo proposto si consulta subito */
 
-const monitoraggio = document.querySelector('.area-nav a[href="#rendicontazione"]');
-if (monitoraggio) {
-    let consultato = false;
-    const avvia = () => {
-        if (consultato || location.hash !== '#rendicontazione') return;
-        consultato = true;
-        for (const id of ['riepilogo-schede', 'riepilogo-opt']) byId(id)?.requestSubmit();
-    };
-    monitoraggio.addEventListener('click', () => setTimeout(avvia));
-    window.addEventListener('hashchange', avvia);
-    window.addEventListener('load', () => setTimeout(avvia, 400));
+/**
+ * La prima volta che il monitoraggio si vede, schede e conteggi del periodo proposto si consultano da soli. Ogni modulo
+ * si invia appena il suo avvio è riuscito, cioè quando ha il gestore di invio: le altre sezioni non lo fanno aspettare,
+ * e un modulo che non è partito non si invia (il guasto è già nella console, con il nome della sezione).
+ *
+ * @param {Map<string, Promise<*>>} moduli id del modulo di consultazione e avvio della sua sezione
+ */
+export function collegaRendicontazioneBanco(moduli) {
+    const unaVolta = new AbortController();
+    ascolta(EVENTI.SEZIONE_MOSTRATA, ({ pannello }) => {
+        if (pannello?.id !== 'rendicontazione') return;
+        unaVolta.abort();
+        for (const [id, avvio] of moduli) avvio.then(() => byId(id)?.requestSubmit(), () => {});
+    }, { signal: unaVolta.signal });
 }
 
-/* Elenco e totali condividono periodo ed esito: il blocco segue la vista aperta, comunque la si raggiunga. */
-for (const blocco of document.querySelectorAll('[data-periodo-condiviso]')) {
-    const viste = blocco.dataset.periodoCondiviso.split(' ').map(byId);
-    const segui = () => {
-        const aperta = viste.find(vista => !vista.hidden);
-        if (aperta && !aperta.contains(blocco)) aperta.querySelector('.vista-testata').after(blocco);
-    };
-    const osservatore = new MutationObserver(segui);
-    for (const vista of viste) osservatore.observe(vista, { attributes: true, attributeFilter: ['hidden'] });
-    segui();
+/* Elenco e totali condividono periodo ed esito: il blocco segue la scheda aperta, comunque la si raggiunga. */
+function collegaPeriodiCondivisi() {
+    for (const blocco of document.querySelectorAll('[data-periodo-condiviso]')) {
+        const viste = blocco.dataset.periodoCondiviso.split(' ').map(byId);
+        const segui = () => {
+            const aperta = viste.find(vista => !vista.hidden);
+            if (aperta && !aperta.contains(blocco)) aperta.querySelector('.vista-testata').after(blocco);
+        };
+        ascolta(EVENTI.SCHEDA_MOSTRATA, ({ pannello }) => { if (viste.includes(pannello)) segui(); });
+        segui();
+    }
 }

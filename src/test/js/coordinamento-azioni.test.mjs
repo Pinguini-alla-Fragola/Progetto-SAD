@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NodoFinto } from './supporto/dom-finto.mjs';
-import { avviaCoordinamento } from '../../main/resources/static/js/richieste-area.js';
+import { avviaCoordinamento } from '../../main/resources/static/js/coordinamento-richiesta.js';
 
 function preparaPagina(t, { azioni, stato, risposte = () => [] }) {
     const nodi = new Map([
