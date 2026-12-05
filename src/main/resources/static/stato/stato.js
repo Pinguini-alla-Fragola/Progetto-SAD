@@ -5,8 +5,10 @@
  * dell'applicazione, così la pagina resta consultabile anche quando PICUS non risponde.
  */
 const AGGIORNAMENTO_MS = 60_000;
+const AGGIORNAMENTO = 'La pagina si aggiorna ogni minuto.';
 const FUSO_PREDEFINITO = 'Europe/Rome';
-const FORMATO_DATA = { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZoneName: 'short' };
+const GIORNO = { day: 'numeric', month: 'short', year: 'numeric' };
+const ORA = { hour: '2-digit', minute: '2-digit' };
 
 const RIEPILOGO = {
     OPERATIVO: ['Tutti i servizi funzionano', 'ok'],
@@ -23,9 +25,13 @@ const SERVIZIO = {
     IN_MANUTENZIONE: ['In manutenzione', 'manutenzione'],
     SCONOSCIUTO: ['Stato non rilevato', 'ignoto']
 };
-const IMPATTO = { MINORE: 'Impatto minore', RILEVANTE: 'Impatto rilevante', CRITICO: 'Impatto critico' };
+const IMPATTO = {
+    MINORE: ['Impatto minore', 'attenzione'],
+    RILEVANTE: ['Impatto rilevante', 'attenzione'],
+    CRITICO: ['Impatto critico', 'guasto']
+};
 const MANUTENZIONE = {
-    PROGRAMMATA: ['Programmata', 'ignoto'],
+    PROGRAMMATA: ['Programmata', 'programmata'],
     IN_CORSO: ['In corso', 'manutenzione'],
     CONCLUSA: ['Conclusa', 'ok']
 };
@@ -42,17 +48,40 @@ const el = (tag, testo, classe) => {
     return nodo;
 };
 
-/** Data e ora leggibili con il nome del fuso, perché chi legge può trovarsi altrove. */
-export function dataOra(valore, fuso = FUSO_PREDEFINITO) {
-    const data = new Date(valore);
-    if (!valore || Number.isNaN(data.getTime())) return '';
+/**
+ * Formato in italiano nel fuso indicato. Gli orari italiani non portano il fuso, che la pagina dichiara una volta;
+ * gli altri sì, perché chi legge può trovarsi altrove. Un fuso sconosciuto ricade su quello italiano.
+ */
+function formato(opzioni, fuso) {
+    const conNome = fuso === FUSO_PREDEFINITO ? {} : { timeZoneName: 'short' };
     try {
-        return new Intl.DateTimeFormat('it-IT', { ...FORMATO_DATA, timeZone: fuso }).format(data);
+        return new Intl.DateTimeFormat('it-IT', { ...opzioni, ...conNome, timeZone: fuso });
     } catch (causa) {
-        // Un fuso sconosciuto non deve nascondere l'orario: si usa quello italiano, sempre valido.
         if (fuso === FUSO_PREDEFINITO) throw causa;
-        return dataOra(valore, FUSO_PREDEFINITO);
+        return formato(opzioni, FUSO_PREDEFINITO);
     }
+}
+
+const istante = valore => {
+    const data = new Date(valore);
+    return valore && !Number.isNaN(data.getTime()) ? data : null;
+};
+
+/** "5 dic 2026, 09:00" nell'ora italiana; negli altri fusi segue il nome del fuso. */
+export function dataOra(valore, fuso = FUSO_PREDEFINITO) {
+    const data = istante(valore);
+    return data ? formato({ ...GIORNO, ...ORA }, fuso).format(data) : '';
+}
+
+/** Finestra di una manutenzione: "6 dic 2026, 22:00–23:30" nello stesso giorno, le due date intere altrimenti. */
+export function finestra(inizio, fine, fuso = FUSO_PREDEFINITO) {
+    const [da, a] = [istante(inizio), istante(fine)];
+    if (!da || !a) return [dataOra(inizio, fuso), dataOra(fine, fuso)].filter(Boolean).join(' – ');
+    const zona = formato(GIORNO, fuso).resolvedOptions().timeZone;
+    const senzaNome = opzioni => new Intl.DateTimeFormat('it-IT', { ...opzioni, timeZone: zona });
+    const giorno = senzaNome(GIORNO);
+    if (giorno.format(da) !== giorno.format(a)) return `${dataOra(inizio, zona)} – ${dataOra(fine, zona)}`;
+    return `${giorno.format(da)}, ${senzaNome(ORA).format(da)}–${formato(ORA, zona).format(a)}`;
 }
 
 function tempo(valore, fuso) {
@@ -61,13 +90,25 @@ function tempo(valore, fuso) {
     return nodo;
 }
 
+const SVG = 'http://www.w3.org/2000/svg';
+
+/** Segno grafico dello stato, dai simboli della pagina: la forma cambia insieme al tono. */
+function segno(tono) {
+    const svg = document.createElementNS(SVG, 'svg');
+    svg.setAttribute('class', 'segno');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+    const uso = document.createElementNS(SVG, 'use');
+    uso.setAttribute('href', `#segno-${tono}`);
+    svg.append(uso);
+    return svg;
+}
+
 /** Etichetta di stato: segno e testo insieme, il colore è solo un rinforzo. */
 function etichetta([testo, tono]) {
     const nodo = el('span', null, 'etichetta');
     nodo.dataset.tono = tono;
-    const segno = el('span', null, 'segno');
-    segno.setAttribute('aria-hidden', 'true');
-    nodo.append(segno, el('span', testo));
+    nodo.append(segno(tono), el('span', testo));
     return nodo;
 }
 
@@ -113,7 +154,7 @@ function schedaIncidente(incidente, dati) {
     const scheda = el('article', null, 'scheda');
     const testata = el('header', null, 'scheda-testata');
     const risolto = Boolean(incidente.risoltoIl);
-    testata.append(el('h3', incidente.titolo), etichetta(risolto ? ['Risolto', 'ok'] : [IMPATTO[incidente.impatto] ?? 'In corso', 'guasto']));
+    testata.append(el('h3', incidente.titolo), etichetta(risolto ? ['Risolto', 'ok'] : IMPATTO[incidente.impatto] ?? ['In corso', 'guasto']));
     scheda.append(testata, fatti([
         ['Servizi', nomiServizi(dati, incidente.componenti)],
         ['Inizio', tempo(incidente.iniziatoIl)],
@@ -127,11 +168,10 @@ function schedaManutenzione(manutenzione, dati) {
     const scheda = el('article', null, 'scheda');
     const testata = el('header', null, 'scheda-testata');
     testata.append(el('h3', manutenzione.titolo), etichetta(statoDi(MANUTENZIONE, manutenzione.stato)));
-    const finestra = el('span');
-    finestra.append(tempo(manutenzione.inizio, fuso), ' – ', tempo(manutenzione.fine, fuso));
+    const quando = el('time', finestra(manutenzione.inizio, manutenzione.fine, fuso));
+    quando.dateTime = manutenzione.inizio ?? '';
     scheda.append(testata, fatti([
-        ['Finestra', finestra],
-        ['Fuso orario', fuso],
+        ['Finestra', quando],
         ['Servizi', nomiServizi(dati, manutenzione.componenti)],
         ['Motivo', manutenzione.motivo]
     ]), cronologia(manutenzione.aggiornamenti, fuso));
@@ -148,16 +188,18 @@ const piuRecenti = chiave => (a, b) => (Date.parse(b[chiave]) || 0) - (Date.pars
 export function disegna(pagina, dati, adesso = Date.now()) {
     const scaduta = rilevazioneScaduta(dati, adesso);
     const [testo, tono] = scaduta ? RIEPILOGO.RILEVAZIONE_SCADUTA : statoDi(RIEPILOGO, dati.riepilogo);
-    pagina.riepilogo.dataset.stato = tono;
-    pagina.riepilogoTesto.textContent = testo;
-    pagina.riepilogoOrario.replaceChildren(...(dati.ultimaRilevazione ? ['Ultima rilevazione: ', tempo(dati.ultimaRilevazione)] : []));
+    mostraRiepilogo(pagina, testo, tono);
+    pagina.riepilogoOrario.replaceChildren(...(dati.ultimaRilevazione ? ['Ultima rilevazione: ', tempo(dati.ultimaRilevazione), ` (ora italiana). ${AGGIORNAMENTO}`] : [AGGIORNAMENTO]));
     mostraAvviso(pagina, scaduta ? MESSAGGI.scaduti : '');
 
     pagina.servizi.replaceChildren(...(dati.componenti ?? []).map(componente => {
         const voce = el('li', null, 'servizio');
         const nome = el('div', null, 'servizio-nome');
         nome.append(el('strong', componente.nome));
-        if (componente.rilevatoIl) nome.append(el('span', `Rilevato: ${dataOra(componente.rilevatoIl)}`, 'meta'));
+        // La rilevazione del singolo servizio si mostra solo se non coincide con quella dell'intera pagina.
+        if (componente.rilevatoIl && Date.parse(componente.rilevatoIl) !== Date.parse(dati.ultimaRilevazione)) {
+            nome.append(el('span', `Rilevato: ${dataOra(componente.rilevatoIl)}`, 'meta'));
+        }
         voce.append(nome, etichetta(scaduta ? SERVIZIO.SCONOSCIUTO : statoDi(SERVIZIO, componente.stato)));
         return voce;
     }));
@@ -175,6 +217,12 @@ export function disegna(pagina, dati, adesso = Date.now()) {
     riempi(pagina.storico, storico.map(voce => voce.scheda), 'Nessun incidente o manutenzione conclusi di recente.');
 }
 
+function mostraRiepilogo(pagina, testo, tono) {
+    pagina.riepilogo.dataset.stato = tono;
+    pagina.riepilogoSegno?.setAttribute('href', `#segno-${tono}`);
+    pagina.riepilogoTesto.textContent = testo;
+}
+
 function mostraAvviso(pagina, testo) {
     pagina.avviso.textContent = testo;
     pagina.avviso.hidden = !testo;
@@ -185,15 +233,15 @@ function nonDisponibili(pagina, giaMostrati) {
         mostraAvviso(pagina, MESSAGGI.ultimiDati);
         return;
     }
-    pagina.riepilogo.dataset.stato = 'ignoto';
-    pagina.riepilogoTesto.textContent = 'Stato non disponibile';
+    mostraRiepilogo(pagina, 'Stato non disponibile', 'ignoto');
     mostraAvviso(pagina, MESSAGGI.nonDisponibili);
 }
 
 export function avviaPagina(documento = document) {
     const parte = nome => documento.querySelector(`[data-${nome}]`);
     const pagina = {
-        riepilogo: parte('riepilogo'), riepilogoTesto: parte('riepilogo-testo'), riepilogoOrario: parte('riepilogo-orario'),
+        riepilogo: parte('riepilogo'), riepilogoSegno: parte('riepilogo-segno'), riepilogoTesto: parte('riepilogo-testo'),
+        riepilogoOrario: parte('riepilogo-orario'),
         avviso: parte('avviso'), servizi: parte('servizi'), incidenti: parte('incidenti'),
         manutenzioni: parte('manutenzioni'), storico: parte('storico')
     };
