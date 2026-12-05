@@ -50,6 +50,8 @@ class InvioConOscuramentoTest {
     private ServizioInvioRichieste servizio;
     @Mock
     private RiconoscimentoDatiPersonali riconoscimento;
+    @Mock
+    private ServizioPrivacyDescrizioni privacy;
 
     private final IdentitaAutenticata opt = new IdentitaAutenticata(UUID.randomUUID(), RuoloUtente.OPT);
     private final ImpronteDescrizioni impronte = new ImpronteDescrizioni("chiave di prova lunga almeno 32 byte");
@@ -57,7 +59,7 @@ class InvioConOscuramentoTest {
 
     @BeforeEach
     void crea() {
-        invio = new InvioConOscuramento(servizio, riconoscimento, impronte);
+        invio = new InvioConOscuramento(servizio, riconoscimento, impronte, privacy);
     }
 
     private static DatiInvio dati(String descrizione) {
@@ -67,6 +69,7 @@ class InvioConOscuramentoTest {
     @Test
     @DisplayName("Registra i dati normalizzati con la descrizione oscurata")
     void registraLaDescrizioneOscurata() {
+        when(privacy.oscuramentoAttivo()).thenReturn(true);
         when(riconoscimento.scomponi(DESCRIZIONE)).thenReturn(List.of(new Testo("La misura serve a "),
                 new DatoPersonale(CategoriaDatoPersonale.PERSONA, "p1"), new Testo(" per il trasporto")));
         var sintesi = new RichiestaSintesi(UUID.randomUUID(), Instant.EPOCH, 1, "M01", StatoRichiesta.CREATA);
@@ -85,6 +88,7 @@ class InvioConOscuramentoTest {
     @DisplayName("Una descrizione lunga 1000 caratteri può superare il limite dopo l'oscuramento")
     void segnapostoOltreIlLimite() {
         String descrizione = "x".repeat(995) + "Al Bo";
+        when(privacy.oscuramentoAttivo()).thenReturn(true);
         when(riconoscimento.scomponi(descrizione)).thenReturn(List.of(new Testo(descrizione.substring(0, 995)),
                 new DatoPersonale(CategoriaDatoPersonale.PERSONA, "p1")));
 
@@ -107,6 +111,7 @@ class InvioConOscuramentoTest {
     @Test
     @DisplayName("Riconoscimento non disponibile: nessuna registrazione e rifiuto certo")
     void nonDisponibile() {
+        when(privacy.oscuramentoAttivo()).thenReturn(true);
         when(riconoscimento.scomponi(DESCRIZIONE)).thenThrow(new OscuramentoNonDisponibileException());
         when(servizio.rifiutaInvio(opt, RIFERIMENTO)).thenReturn(true);
 
@@ -120,6 +125,7 @@ class InvioConOscuramentoTest {
     @Test
     @DisplayName("Riconoscimento non disponibile su un riferimento già registrato: errore generico")
     void nonDisponibileDopoUnInvioRegistrato() {
+        when(privacy.oscuramentoAttivo()).thenReturn(true);
         when(riconoscimento.scomponi(DESCRIZIONE)).thenThrow(new OscuramentoNonDisponibileException());
         when(servizio.rifiutaInvio(opt, RIFERIMENTO)).thenReturn(false);
 
@@ -137,7 +143,20 @@ class InvioConOscuramentoTest {
                 .isInstanceOf(AccessoNegatoException.class);
         assertThatThrownBy(() -> invio.invia(opt, dati("a".repeat(1001)), null))
                 .isInstanceOf(DatiRichiestaNonValidiException.class);
-        verifyNoInteractions(riconoscimento, servizio);
+        verifyNoInteractions(riconoscimento, servizio, privacy);
+    }
+
+    @Test
+    @DisplayName("Con l'oscuramento disattivato dal Banco registra la descrizione scritta, con la sua impronta")
+    void oscuramentoDisattivato() {
+        when(privacy.oscuramentoAttivo()).thenReturn(false);
+
+        invio.invia(opt, dati("  " + DESCRIZIONE + "  "), RIFERIMENTO);
+
+        verifyNoInteractions(riconoscimento);
+        verify(servizio).registra(opt, new DatiInvio(1, TipoDestinatario.PERSONA, "napoli", DESCRIZIONE),
+                impronte.di(opt.accountId(), RIFERIMENTO, DESCRIZIONE), RIFERIMENTO);
+        verifyNoMoreInteractions(servizio);
     }
 
     @Test

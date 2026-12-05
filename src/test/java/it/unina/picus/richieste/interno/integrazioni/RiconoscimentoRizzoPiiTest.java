@@ -32,7 +32,10 @@ import it.unina.picus.richieste.interno.dominio.FrammentoDescrizione.Testo;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-/** #257: client di RizzoPII contro un servizio HTTP locale che risponde come {@code POST /analyze}. */
+/**
+ * #257: client di RizzoPII contro un servizio HTTP locale che risponde come {@code POST /analyze} e
+ * {@code GET /health}.
+ */
 @Tag("unit")
 @ExtendWith(OutputCaptureExtension.class)
 @DisplayName("Riconoscimento dei dati personali con RizzoPII")
@@ -48,6 +51,7 @@ class RiconoscimentoRizzoPiiTest {
     private final JsonMapper json = JsonMapper.builder().build();
     private final AtomicReference<String> ricevuto = new AtomicReference<>();
     private final AtomicReference<Risposta> risposta = new AtomicReference<>(new Risposta(200, RISPOSTA));
+    private final AtomicReference<Risposta> salute = new AtomicReference<>(new Risposta(200, "{\"status\":\"ok\"}"));
     private HttpServer server;
 
     /** Risposta del servizio di prova; senza lunghezza il corpo è inviato a blocchi. */
@@ -61,6 +65,7 @@ class RiconoscimentoRizzoPiiTest {
     void avvia() throws IOException {
         server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
         server.createContext("/analyze", this::rispondi);
+        server.createContext("/health", scambio -> invia(scambio, salute.get()));
         server.start();
     }
 
@@ -71,7 +76,10 @@ class RiconoscimentoRizzoPiiTest {
 
     private void rispondi(HttpExchange scambio) throws IOException {
         ricevuto.set(new String(scambio.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
-        Risposta attesa = risposta.get();
+        invia(scambio, risposta.get());
+    }
+
+    private static void invia(HttpExchange scambio, Risposta attesa) throws IOException {
         try {
             Thread.sleep(attesa.attesaMillis());
         } catch (InterruptedException e) {
@@ -197,5 +205,47 @@ class RiconoscimentoRizzoPiiTest {
 
         assertThatThrownBy(() -> client().scomponi(DESCRIZIONE)).isInstanceOf(OscuramentoNonDisponibileException.class);
         assertThat(log.getAll()).contains("risposta incoerente con il testo inviato").doesNotContain("inventato");
+    }
+
+    @Test
+    @DisplayName("Il servizio è disponibile quando /health risponde 200, cioè a modello caricato")
+    void disponibile(CapturedOutput log) {
+        assertThat(client().disponibile()).isTrue();
+        assertThat(ricevuto.get()).isNull();
+        assertThat(log.getAll()).doesNotContain("Servizio di oscuramento");
+    }
+
+    @Test
+    @DisplayName("Modello in caricamento, servizio lento o spento: non disponibile, con il motivo nel log")
+    void nonDisponibile(CapturedOutput log) {
+        salute.set(new Risposta(503, "{\"status\":\"loading\"}"));
+        assertThat(client().disponibile()).isFalse();
+        assertThat(log.getAll()).contains("non disponibile: risposta HTTP 503");
+
+        salute.set(new Risposta(200, "{}", 1_500, false));
+        assertThat(client(Duration.ofMillis(300)).disponibile()).isFalse();
+        assertThat(log.getAll()).contains("non disponibile: nessuna risposta entro 300 ms");
+
+        var spento = client();
+        server.stop(0);
+        assertThat(spento.disponibile()).isFalse();
+        assertThat(log.getAll()).contains("non disponibile: servizio non raggiungibile");
+    }
+
+    @Test
+    @DisplayName("Senza indirizzo il servizio non è disponibile e nessuna descrizione passa, salvo i soli formati")
+    void senzaIndirizzo(CapturedOutput log) {
+        var configurazione = new ConfigurazioneOscuramento();
+        var nonConfigurato = configurazione.riconoscimentoDatiPersonali(" ", Duration.ofSeconds(2), false);
+
+        assertThat(nonConfigurato.disponibile()).isFalse();
+        assertThatThrownBy(() -> nonConfigurato.scomponi(DESCRIZIONE))
+                .isInstanceOf(OscuramentoNonDisponibileException.class);
+        assertThat(log.getAll()).contains("le descrizioni delle richieste non sono compilabili");
+
+        var soloFormati = configurazione.riconoscimentoDatiPersonali("", Duration.ofSeconds(2), true);
+        assertThat(soloFormati.disponibile()).isTrue();
+        assertThat(soloFormati.scomponi(DESCRIZIONE)).containsExactly(new Testo(DESCRIZIONE));
+        assertThat(log.getAll()).contains("PICUS_OSCURAMENTO_SOLO_FORMATI attivo").doesNotContain("Mario");
     }
 }

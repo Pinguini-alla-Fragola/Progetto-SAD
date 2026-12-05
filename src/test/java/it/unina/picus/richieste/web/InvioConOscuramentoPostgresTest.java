@@ -5,6 +5,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -26,6 +27,7 @@ import java.util.stream.Stream;
 import javax.sql.DataSource;
 
 import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -63,6 +65,7 @@ class InvioConOscuramentoPostgresTest {
             {"t":" per il trasporto, tel. 333 1234567"}],"mapping":{}}""";
     private static final AtomicReference<String> CORPO = new AtomicReference<>(RISPOSTA);
     private static final AtomicInteger STATO = new AtomicInteger(200);
+    private static final AtomicInteger STATO_SALUTE = new AtomicInteger(200);
     private static final AtomicReference<String> RICEVUTO = new AtomicReference<>();
     private static final HttpServer SERVIZIO = avviaServizio();
 
@@ -75,11 +78,16 @@ class InvioConOscuramentoPostgresTest {
 
     private long m01;
     private UUID titolare;
+    private UUID banco;
 
     private static HttpServer avviaServizio() {
         try {
             HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
             server.createContext("/analyze", InvioConOscuramentoPostgresTest::rispondi);
+            server.createContext("/health", scambio -> {
+                scambio.sendResponseHeaders(STATO_SALUTE.get(), -1);
+                scambio.close();
+            });
             server.start();
             return server;
         } catch (IOException e) {
@@ -112,11 +120,35 @@ class InvioConOscuramentoPostgresTest {
     void prepara() {
         CORPO.set(RISPOSTA);
         STATO.set(200);
+        STATO_SALUTE.set(200);
         RICEVUTO.set(null);
+        oscuramentoIniziale();
         var dati = new DatiSintetici(jdbc);
         dati.svuota();
         m01 = dati.misura("M01");
         titolare = dati.opt("OPT titolare", "napoli");
+        banco = dati.banco("Banco");
+    }
+
+    /** L'impostazione è un'unica riga condivisa con gli altri test: torna sempre a quella della migrazione. */
+    @AfterEach
+    void oscuramentoIniziale() {
+        jdbc.update("""
+                update richieste_impostazioni_privacy
+                set oscuramento_attivo = true, versione_record = 0, aggiornata_il = null, aggiornata_da = null
+                """);
+    }
+
+    private ResultActions privacy(String ruolo, UUID account, String corpo) throws Exception {
+        var utente = user(account.toString()).roles(ruolo);
+        return mvc.perform(corpo == null
+                ? get("/api/richieste/privacy").with(utente)
+                : put("/api/richieste/privacy").contentType(MediaType.APPLICATION_JSON).content(corpo)
+                        .with(utente).with(csrf()));
+    }
+
+    private ResultActions modulo() throws Exception {
+        return mvc.perform(get("/api/richieste/modulo").with(user(titolare.toString()).roles("OPT")));
     }
 
     private ResultActions invia(String descrizione, String riferimento) throws Exception {
@@ -348,6 +380,87 @@ class InvioConOscuramentoPostgresTest {
                 .andExpect(status().isCreated());
 
         assertThat(RICEVUTO.get()).isNull();
+        assertThat(righe()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Il Banco legge e cambia l'impostazione della privacy solo dalla revisione letta")
+    void impostazioneDelBanco() throws Exception {
+        privacy("BANCO", banco, null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.oscuramentoAttivo").value(true))
+                .andExpect(jsonPath("$.servizioDisponibile").value(true))
+                .andExpect(jsonPath("$.versioneRecord").value(0))
+                .andExpect(jsonPath("$.aggiornataIl").doesNotExist());
+
+        privacy("BANCO", banco, "{\"oscuramentoAttivo\":false,\"versioneRecord\":0}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.oscuramentoAttivo").value(false))
+                .andExpect(jsonPath("$.versioneRecord").value(1))
+                .andExpect(jsonPath("$.aggiornataIl").isString());
+        assertThat(jdbc.queryForObject("select aggiornata_da from richieste_impostazioni_privacy", UUID.class))
+                .isEqualTo(banco);
+
+        privacy("BANCO", banco, "{\"oscuramentoAttivo\":true,\"versioneRecord\":0}")
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.codice").value("CONFLICT"));
+        assertThat(jdbc.queryForObject("select oscuramento_attivo from richieste_impostazioni_privacy",
+                Boolean.class)).isFalse();
+    }
+
+    @Test
+    @DisplayName("Impostazione riservata al Banco, stato del modulo riservato alla OPT, corpi non validi rifiutati")
+    void accessiECorpi() throws Exception {
+        privacy("OPT", titolare, null).andExpect(status().isForbidden());
+        privacy("OPT", titolare, "{\"oscuramentoAttivo\":false,\"versioneRecord\":0}")
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/richieste/modulo").with(user(banco.toString()).roles("BANCO")))
+                .andExpect(status().isForbidden());
+
+        privacy("BANCO", banco, "{\"versioneRecord\":0}").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.campi.oscuramentoAttivo").isString());
+        privacy("BANCO", banco, "{\"oscuramentoAttivo\":\"no\",\"versioneRecord\":0}")
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.campi.oscuramentoAttivo").isString());
+        privacy("BANCO", banco, "{\"oscuramentoAttivo\":false}").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.campi.versioneRecord").isString());
+        privacy("BANCO", banco, "{\"oscuramentoAttivo\":false,\"versioneRecord\":-1}")
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.campi.versioneRecord").isString());
+        privacy("BANCO", banco, "{\"oscuramentoAttivo\":false,\"versioneRecord\":0,\"altro\":1}")
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.campi.privacy").isString());
+        assertThat(jdbc.queryForObject("select versione_record from richieste_impostazioni_privacy", Long.class))
+                .isZero();
+    }
+
+    @Test
+    @DisplayName("Con l'oscuramento attivo e il servizio giù la descrizione non è compilabile; spento, sì")
+    void moduloPerLaOpt() throws Exception {
+        modulo().andExpect(status().isOk()).andExpect(jsonPath("$.descrizioneCompilabile").value(true));
+
+        STATO_SALUTE.set(503);
+        modulo().andExpect(jsonPath("$.descrizioneCompilabile").value(false));
+        privacy("BANCO", banco, null).andExpect(jsonPath("$.servizioDisponibile").value(false));
+
+        privacy("BANCO", banco, "{\"oscuramentoAttivo\":false,\"versioneRecord\":0}").andExpect(status().isOk());
+        modulo().andExpect(jsonPath("$.descrizioneCompilabile").value(true));
+    }
+
+    @Test
+    @DisplayName("Con l'oscuramento disattivato la descrizione si salva come scritta, senza interrogare il servizio")
+    void oscuramentoDisattivato() throws Exception {
+        STATO.set(503);
+        STATO_SALUTE.set(503);
+        privacy("BANCO", banco, "{\"oscuramentoAttivo\":false,\"versioneRecord\":0}").andExpect(status().isOk());
+        String riferimento = UUID.randomUUID().toString();
+
+        String primo = invia(DESCRIZIONE, riferimento).andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(RICEVUTO.get()).isNull();
+        assertThat(jdbc.queryForObject("select description from richieste", String.class)).isEqualTo(DESCRIZIONE);
+
+        // Il ritento resta riconosciuto anche dopo che il Banco riattiva l'oscuramento.
+        STATO.set(200);
+        privacy("BANCO", banco, "{\"oscuramentoAttivo\":true,\"versioneRecord\":1}").andExpect(status().isOk());
+        String ritento = invia(DESCRIZIONE, riferimento).andExpect(status().is2xxSuccessful())
+                .andReturn().getResponse().getContentAsString();
+        assertThat((String) JsonPath.read(ritento, "$.id")).isEqualTo(JsonPath.read(primo, "$.id"));
         assertThat(righe()).isEqualTo(1);
     }
 }
