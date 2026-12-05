@@ -1,20 +1,25 @@
 import { api } from './area-client.js';
 import { confermaOperazione } from './conferma.js';
 
-/** Il controllo dei componenti evita di normalizzare silenziosamente date inesistenti. */
+/** Una fascia scelta e non modificata porta il proprio istante, che non dipende dal fuso del dispositivo. */
 export function preparaAccordo(dati) {
-    const data = new Date(dati.dataOra);
-    const parti = (dati.dataOra || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/);
+    const corpo = { modalita: dati.modalita, dataOra: dati.istanteFascia || istanteScritto(dati.dataOra) };
+    const campi = dati.modalita === 'A_DISTANZA' ? ['link'] : ['luogo', 'nomeReferente', 'cognomeReferente', 'telefonoReferente'];
+    for (const campo of campi) corpo[campo] = (dati[campo] || '').trim();
+    return corpo;
+}
+
+/** Data scritta a mano: il controllo dei componenti evita di normalizzare silenziosamente date inesistenti. */
+function istanteScritto(dataOra) {
+    const data = new Date(dataOra);
+    const parti = (dataOra || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/);
     const locali = [data.getFullYear(), data.getMonth() + 1, data.getDate(), data.getHours(), data.getMinutes()];
     if (!parti || locali.some((v, i) => v !== Number(parti[i + 1]))) {
         throw Object.assign(new Error('Controlla data e ora dell’appuntamento.'), {
             campi: { dataOra: 'Inserisci una data e un orario esistenti nel fuso indicato.' }
         });
     }
-    const corpo = { modalita: dati.modalita, dataOra: data.toISOString() };
-    const campi = dati.modalita === 'A_DISTANZA' ? ['link'] : ['luogo', 'nomeReferente', 'cognomeReferente', 'telefonoReferente'];
-    for (const campo of campi) corpo[campo] = (dati[campo] || '').trim();
-    return corpo;
+    return data.toISOString();
 }
 
 export function motivoBloccoRifiuto(contatti, candidati) {

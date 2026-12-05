@@ -23,7 +23,7 @@ export async function collegaFasceAccordo(pannello, form, richiestaId) {
     if (!pannello || !form) return;
     const stato = pannello.querySelector('[data-fasce-accordo-stato]');
     const agenda = pannello.querySelector('[data-fasce-accordo-agenda]');
-    const { modalita, dataOra } = form.elements;
+    const { modalita, dataOra, istanteFascia } = form.elements;
     let scelta = null;
 
     const deseleziona = () => {
@@ -36,6 +36,8 @@ export async function collegaFasceAccordo(pannello, form, richiestaId) {
         modalita.dispatchEvent(new Event('change', { bubbles: true }));
         scelta = valoreDataOra(occorrenza);
         dataOra.value = scelta;
+        // Il campo mostra l'ora di Roma; l'istante esatto parte da qui, così non conta il fuso del dispositivo.
+        istanteFascia.value = new Date(occorrenza.inizio).toISOString();
         dataOra.dispatchEvent(new Event('input', { bubbles: true }));
         stato.textContent = `Impostato ${giornoAgenda(occorrenza.data)} alle ${occorrenza.oraInizio}. Completa i dettagli qui sotto.`;
     };
@@ -44,6 +46,7 @@ export async function collegaFasceAccordo(pannello, form, richiestaId) {
     dataOra.addEventListener('input', () => {
         if (scelta && dataOra.value !== scelta) {
             scelta = null;
+            istanteFascia.value = '';
             deseleziona();
         }
     });
