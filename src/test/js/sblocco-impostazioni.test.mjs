@@ -465,6 +465,69 @@ test('un segnale di attività partito prima di un nuovo sblocco non sposta il co
     assert.match(pagina.esito.textContent, RICHIUSE);
 });
 
+test('due letture dello stesso sblocco arrivate in ordine inverso: vale la più recente', async t => {
+    const server = serverSblocco();
+    const pagina = paginaSblocco(t, server);
+    pagina.collega();
+    await pagina.sblocca();
+    const inViaggio = [];
+    server.risposte[`GET ${URL_SBLOCCO}`] = () => {
+        const lenta = rispostaInSospeso();
+        inViaggio.push(lenta);
+        return lenta.risposta;
+    };
+    await pagina.evento('visibilitychange');
+    await pagina.evento('visibilitychange');
+    assert.equal(inViaggio.length, 2, 'due letture separate dello stesso sblocco');
+    const [vecchia, recente] = inViaggio;
+
+    // Arriva prima la lettura più recente, poi quella partita prima con pochi secondi residui.
+    recente.consegna(Response.json({ protezioneAttiva: true, sbloccate: true, secondiRimanenti: 900, minutiInattivita: 15 }));
+    await attendi();
+    await attendi();
+    vecchia.consegna(Response.json({ protezioneAttiva: true, sbloccate: true, secondiRimanenti: 5, minutiInattivita: 15 }));
+    await attendi();
+    await attendi();
+    server.risposte[`GET ${URL_SBLOCCO}`] = senzaRete;
+
+    await pagina.avanza(60_000);
+    assert.equal(pagina.sbloccoAperto(), true, 'la risposta vecchia non accorcia la scadenza');
+    await pagina.avanza(838_000);
+    assert.equal(pagina.sbloccoAperto(), true);
+    await pagina.avanza(3_000);
+    assert.equal(pagina.contenuto.hidden, true, 'senza rete si richiude alla scadenza della lettura più recente');
+    assert.match(pagina.esito.textContent, RICHIUSE);
+});
+
+test('una lettura partita prima di un segnale di attività non accorcia la scadenza rinnovata', async t => {
+    const server = serverSblocco();
+    const pagina = paginaSblocco(t, server);
+    pagina.collega();
+    await pagina.sblocca();
+    const lenta = rispostaInSospeso();
+    server.risposte[`GET ${URL_SBLOCCO}`] = () => lenta.risposta;
+    await pagina.avanza(61_000);
+    await pagina.evento('visibilitychange');
+    await pagina.contenuto.dispatch('input');
+    await attendi();
+    await attendi();
+    assert.equal(pagina.chiamate.filter(({ url }) => url === `${URL_SBLOCCO}/attivita`).length, 1);
+
+    // Il rinnovo ha già risposto con 15 minuti; la lettura partita prima arriva dopo con pochi secondi.
+    lenta.consegna(Response.json({ protezioneAttiva: true, sbloccate: true, secondiRimanenti: 5, minutiInattivita: 15 }));
+    await attendi();
+    await attendi();
+    server.risposte[`GET ${URL_SBLOCCO}`] = senzaRete;
+
+    await pagina.avanza(60_000);
+    assert.equal(pagina.sbloccoAperto(), true, 'vale la scadenza del rinnovo');
+    await pagina.avanza(838_000);
+    assert.equal(pagina.sbloccoAperto(), true);
+    await pagina.avanza(3_000);
+    assert.equal(pagina.contenuto.hidden, true);
+    assert.match(pagina.esito.textContent, RICHIUSE);
+});
+
 test('se la vista si richiude mentre «Blocca ora» aspetta il server resta il messaggio della chiusura', async t => {
     const server = serverSblocco();
     const pagina = paginaSblocco(t, server);
@@ -514,6 +577,35 @@ test('se il blocco non è confermato le impostazioni restano aperte con l’erro
     await pagina.blocca.dispatch('click');
     assert.equal(pagina.contenuto.hidden, true);
     assert.equal(pagina.erroreBlocco.textContent, '');
+});
+
+test('se «Blocca ora» non riesce, la sua lettura dello stato aggiorna la scadenza anche con un controllo in viaggio', async t => {
+    const server = serverSblocco();
+    const pagina = paginaSblocco(t, server);
+    pagina.collega();
+    await pagina.sblocca();
+    const lenta = rispostaInSospeso();
+    let prima = true;
+    server.risposte[`GET ${URL_SBLOCCO}`] = () => {
+        if (!prima) return null;
+        prima = false;
+        return lenta.risposta;
+    };
+    await pagina.evento('visibilitychange');
+    server.risposte[`DELETE ${URL_SBLOCCO}`] = () => Response.json({ messaggio: 'Errore' }, { status: 500 });
+    server.stato.secondi = 120;
+    await pagina.blocca.dispatch('click');
+    await attendi();
+    assert.match(pagina.erroreBlocco.textContent, /^Le impostazioni non si sono richiuse/);
+
+    // Il controllo partito prima risponde dopo la lettura di «Blocca ora»: non decide più nulla.
+    lenta.consegna(Response.json({ protezioneAttiva: true, sbloccate: true, secondiRimanenti: 900, minutiInattivita: 15 }));
+    await attendi();
+    await attendi();
+    server.stato.sbloccate = false;
+    await pagina.avanza(122_000);
+    assert.equal(pagina.contenuto.hidden, true, 'il controllo segue la scadenza letta da «Blocca ora»');
+    assert.match(pagina.esito.textContent, RICHIUSE);
 });
 
 test('se il DELETE fallisce ma il server risulta già bloccato il blocco vale come confermato', async t => {
