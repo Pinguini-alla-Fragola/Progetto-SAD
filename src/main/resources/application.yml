@@ -99,6 +99,12 @@ picus:
       email: "${PICUS_BANCO_INIZIALE_EMAIL:}"
   app:
     base-url: "${PICUS_APP_BASE_URL:http://localhost:8080}"
+  oscuramento:
+    # Servizio RizzoPII che sostituisce i dati personali nelle descrizioni delle richieste (container picus-oscuramento,
+    # vedi docs/esercizio-e-privacy.md). Docker Compose lo imposta sempre; vuoto restano solo i controlli sui formati.
+    url: "${PICUS_OSCURAMENTO_URL:}"
+    # Attesa massima della risposta: oltre, l'invio è rifiutato e la OPT può riprovare.
+    timeout: "${PICUS_OSCURAMENTO_TIMEOUT:PT5S}"
   localizzazione:
     # Politica d'uso di Nominatim: in esercizio nome e contatto dell'installazione, per esempio "PICUS (ops@ente.it)".
     user-agent: "${PICUS_LOCALIZZAZIONE_USER_AGENT:PICUS/1.0}"

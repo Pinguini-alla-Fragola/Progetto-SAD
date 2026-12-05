@@ -17,7 +17,8 @@ import java.util.UUID;
 public interface InvioRichiesteApi {
     /**
      * Registra una richiesta della OPT autenticata. Il modulo attribuisce ID, data, titolare
-     * e stato iniziale {@link RichiesteApi.StatoRichiesta#CREATA}. Un ritento dello stesso invio della stessa OPT
+     * e stato iniziale {@link RichiesteApi.StatoRichiesta#CREATA}. Nella descrizione salvata i dati personali
+     * sono sostituiti da segnaposto numerati per categoria, per esempio {@code [Persona 1]} (#257). Un ritento dello stesso invio della stessa OPT
      * con uguale riferimento e dati restituisce la richiesta già registrata.
      *
      * <p>Il supporto di {@code personeNucleo} è previsto da BE-06 (#256). L'implementazione
@@ -34,6 +35,8 @@ public interface InvioRichiesteApi {
      * @throws IllegalArgumentException se i dati sono incompleti, la misura non è richiedibile
      *                                  o il comune è sconosciuto
      * @throws IllegalStateException se il riferimento di invio della OPT è già associato a dati diversi
+     * @throws OscuramentoNonDisponibileException se i dati personali della descrizione non possono essere sostituiti
+     *                                            con segnaposto: la richiesta non viene creata
      */
     RichiestaSintesi invia(IdentitaAutenticata attore, DatiInvio dati, UUID riferimentoInvio);
 

@@ -33,7 +33,8 @@ import java.util.stream.Collectors;
 /**
  * Casi d'uso della #48, senza comandi di transizione appartenenti al coordinamento: invio idempotente,
  * elenchi e consultazioni. La forma dei dati è controllata da {@link ValidazioneInvio}, la composizione
- * delle risposte da {@link ProiezioniRichiesta}.
+ * delle risposte da {@link ProiezioniRichiesta}. Il contratto {@link InvioRichiesteApi} è servito da
+ * {@link InvioConOscuramento}, che oscura i dati personali della descrizione prima di {@link #registra}.
  */
 @Service
 @Transactional(readOnly = true)
@@ -82,7 +83,25 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public RichiestaSintesi invia(IdentitaAutenticata attore, DatiInvio dati, UUID riferimentoInvio) {
         RegoleAccessoRichiesta.verificaOpt(attore);
-        DatiInvio validati = ValidazioneInvio.normalizza(dati);
+        return registra(attore, ValidazioneInvio.normalizza(dati), riferimentoInvio);
+    }
+
+    /**
+     * Registra un invio i cui dati hanno già superato {@link ValidazioneInvio}, come {@link #invia}. La descrizione
+     * può essere quella oscurata da {@link InvioConOscuramento}, che con i segnaposto può superare la lunghezza
+     * ammessa per il testo scritto dalla OPT: per questo non viene validata di nuovo.
+     *
+     * @param attore identità verificata della OPT richiedente
+     * @param validati dati normalizzati da {@link ValidazioneInvio#normalizza}
+     * @param riferimentoInvio chiave opzionale di idempotenza
+     * @return sintesi della richiesta registrata o recuperata
+     * @throws it.unina.picus.shared.AccessoNegatoException se l'attore non è una OPT autorizzata
+     * @throws DatiRichiestaNonValidiException se la misura non è attiva o il comune non è in catalogo
+     * @throws ConflittoRichiestaException se la chiave di idempotenza è già associata a dati diversi
+     */
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public RichiestaSintesi registra(IdentitaAutenticata attore, DatiInvio validati, UUID riferimentoInvio) {
+        RegoleAccessoRichiesta.verificaOpt(attore);
         var comuneCatalogo = catalogo.cercaComune(validati.comuneCodice());
         DatiInvio normalizzati = comuneCatalogo
                 .map(comune -> new DatiInvio(validati.misuraId(), validati.tipoDestinatario(),

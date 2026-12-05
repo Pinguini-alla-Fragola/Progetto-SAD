@@ -1,6 +1,7 @@
 package it.unina.picus.richieste.web;
 
 import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
+import it.unina.picus.richieste.api.OscuramentoNonDisponibileException;
 import it.unina.picus.richieste.api.RisorsaRichiesteNonTrovataException;
 import it.unina.picus.richieste.api.ConflittoRichiestaException;
 import org.springframework.http.HttpStatus;
@@ -36,6 +37,13 @@ public class ErroriRichieste {
     @ExceptionHandler(ConflittoRichiestaException.class)
     public ResponseEntity<Errore> conflitto() {
         return risposta(HttpStatus.CONFLICT, "Il comando è in conflitto con i dati già registrati", Map.of());
+    }
+
+    /** La richiesta non è stata creata: il messaggio invita a riprovare senza citare il controllo della descrizione. */
+    @ExceptionHandler(OscuramentoNonDisponibileException.class)
+    public ResponseEntity<Errore> invioNonDisponibile() {
+        return risposta(HttpStatus.SERVICE_UNAVAILABLE,
+                "Non riusciamo a inviare la richiesta in questo momento: riprova tra qualche minuto", Map.of());
     }
 
     private static ResponseEntity<Errore> risposta(HttpStatus stato, String messaggio, Map<String, String> campi) {
