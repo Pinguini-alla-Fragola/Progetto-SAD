@@ -349,6 +349,72 @@ test('un segnale di attività con la sessione terminata chiude e propone di acce
     assert.match(pagina.esito.textContent, /Accedi di nuovo$/);
 });
 
+test('una lettura dello stato che non risponde non tiene aperta la vista oltre la scadenza', async t => {
+    const server = serverSblocco({ secondi: 120 });
+    const pagina = paginaSblocco(t, server);
+    pagina.collega();
+    await pagina.sblocca();
+    server.risposte[`GET ${URL_SBLOCCO}`] = () => rispostaInSospeso().risposta;
+
+    await pagina.avanza(121_000);
+    assert.equal(pagina.sbloccoAperto(), true, 'la lettura ha qualche secondo per rispondere');
+    await pagina.avanza(4_000);
+    assert.equal(pagina.sbloccoAperto(), true);
+    await pagina.avanza(1_000);
+    assert.equal(pagina.contenuto.hidden, true);
+    assert.match(pagina.esito.textContent, RICHIUSE);
+});
+
+test('una lettura partita prima della scadenza e mai finita chiude poco dopo la scadenza', async t => {
+    const server = serverSblocco({ secondi: 120 });
+    const pagina = paginaSblocco(t, server);
+    pagina.collega();
+    await pagina.sblocca();
+    server.risposte[`GET ${URL_SBLOCCO}`] = () => rispostaInSospeso().risposta;
+
+    await pagina.avanza(10_000);
+    await pagina.evento('visibilitychange');
+    await pagina.avanza(114_000);
+    assert.equal(pagina.sbloccoAperto(), true);
+    await pagina.avanza(1_000);
+    assert.equal(pagina.contenuto.hidden, true);
+    assert.match(pagina.esito.textContent, RICHIUSE);
+});
+
+test('il 403 tardivo di una richiesta partita prima del nuovo sblocco non richiude la vista', async t => {
+    const server = serverSblocco();
+    const pagina = paginaSblocco(t, server);
+    pagina.collega();
+    await pagina.sblocca();
+    const lenta = rispostaInSospeso();
+    const bloccate = () => Response.json({ codice: 'IMPOSTAZIONI_BLOCCATE',
+        messaggio: 'Le impostazioni sono bloccate. Sbloccale con la password delle impostazioni.' }, { status: 403 });
+    server.risposte[`POST ${URL_SBLOCCO}/attivita`] = () => lenta.risposta.then(bloccate);
+    await pagina.avanza(61_000);
+    await pagina.contenuto.dispatch('input');
+    await pagina.blocca.dispatch('click');
+    await attendi();
+    await pagina.sblocca();
+    assert.equal(pagina.sbloccoAperto(), true);
+
+    const eventi = [];
+    ascolta(EVENTI.IMPOSTAZIONI_BLOCCATE, dettaglio => eventi.push(dettaglio), { documento: globalThis.document });
+    lenta.consegna();
+    for (let giro = 0; giro < 4; giro++) await attendi();
+    assert.equal(eventi.length, 1, 'il 403 arriva davvero');
+    assert.equal(pagina.sbloccoAperto(), true);
+    assert.equal(pagina.esito.textContent, '');
+
+    // Un 403 di una richiesta partita dopo lo sblocco richiude ancora.
+    delete server.risposte[`POST ${URL_SBLOCCO}/attivita`];
+    server.stato.sbloccate = false;
+    await pagina.avanza(61_000);
+    await pagina.contenuto.dispatch('input');
+    for (let giro = 0; giro < 4; giro++) await attendi();
+    assert.equal(pagina.contenuto.hidden, true);
+    assert.match(pagina.esito.textContent, RICHIUSE);
+});
+
 test('una lettura dello stato partita prima di un nuovo sblocco non richiude la vista riaperta', async t => {
     const server = serverSblocco();
     const pagina = paginaSblocco(t, server);
