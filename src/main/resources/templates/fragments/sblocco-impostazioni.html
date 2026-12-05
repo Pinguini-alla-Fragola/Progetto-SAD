@@ -8,7 +8,7 @@
        senza JavaScript il modulo non si può inviare, e se mai partisse andrebbe in POST, mai con la password nell'URL. */-->
 <section th:fragment="sblocco(stato)" class="sblocco-impostazioni" aria-labelledby="sblocco-titolo"
          data-sblocco-impostazioni
-         th:attr="data-protezione=${stato.protezioneAttiva}, data-minuti=${stato.minutiInattivita}"
+         th:attr="data-protezione=${stato.protezioneAttiva}, data-minuti=${stato.minutiInattivita}, data-secondi=${stato.secondiRimanenti}"
          th:hidden="${stato.sbloccate}">
     <span class="sblocco-segno" aria-hidden="true"><svg class="icon"><use href="/img/icons.svg#lock"></use></svg></span>
     <h2 id="sblocco-titolo" tabindex="-1">Impostazioni protette</h2>

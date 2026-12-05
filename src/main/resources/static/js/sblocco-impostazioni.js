@@ -4,8 +4,9 @@
  * Le impostazioni bloccate restano nascoste dietro il pannello di sblocco; dopo lo sblocco i moduli delle impostazioni
  * ricevono {@link EVENTI.IMPOSTAZIONI_SBLOCCATE} e leggono i dati. Il server le richiude dopo un periodo senza attività
  * e la pagina se ne accorge da sola: allo scadere indicato dal server, al primo 403 con il codice delle impostazioni
- * bloccate, al ritorno alla sezione o alla scheda del browser. Scrivere o cliccare nelle impostazioni conta come attività
- * anche senza salvare. Il pannello nasconde le impostazioni senza toglierle, così quello che non era salvato resta lì
+ * bloccate, al ritorno alla sezione o alla scheda del browser. Alla scadenza confermata dal server la vista si richiude
+ * anche senza rete; con la sessione terminata (401) propone di accedere di nuovo. Scrivere o cliccare nelle impostazioni
+ * conta come attività anche senza salvare. Il pannello nasconde le impostazioni senza toglierle, così quello che non era salvato resta lì
  * dopo il nuovo sblocco.
  * Senza protezione configurata il pannello non c'è e questo modulo non fa nulla.
  */
@@ -19,8 +20,10 @@ const INTERVALLO_ATTIVITA_MS = 60_000;
 /** Il controllo della scadenza parte poco dopo l'istante indicato dal server, mai prima di qualche secondo. */
 const MARGINE_SCADENZA_MS = 1_000;
 const ATTESA_MINIMA_MS = 5_000;
-/** Senza risposta dal server il controllo si ripete: le impostazioni non restano visibili per un errore di rete. */
+/** Senza risposta dal server il controllo si ripete, ma mai oltre la scadenza confermata. */
 const RIPROVA_SCADENZA_MS = 30_000;
+/** Lettura propria dello stato: una già in corso potrebbe essere partita prima dell'ultimo sblocco o blocco. */
+const LETTURA_FRESCA = Object.freeze({ headers: { 'Cache-Control': 'no-cache' } });
 const MESSAGGI = Object.freeze({
     vuota: 'Scrivi la password delle impostazioni.',
     verifica: 'Verifica in corso…',
@@ -33,6 +36,8 @@ const MESSAGGI = Object.freeze({
 
 // Sessione terminata e troppi tentativi hanno già un testo chiaro per stato; per il resto vale quello del server.
 const STATI_CON_TESTO_PROPRIO = new Set([401, 429]);
+
+const sessioneTerminata = causa => causa instanceof ErroreHttp && causa.stato === 401;
 
 /** Messaggio di un errore dello sblocco: quello del server sulla password, altrimenti quello generale. */
 export function messaggioSblocco(causa) {
@@ -48,9 +53,12 @@ export function messaggioSblocco(causa) {
  * @returns {number} millisecondi
  */
 export function attesaScadenza(stato) {
+    return Math.max(millisecondiRimanenti(stato) + MARGINE_SCADENZA_MS, ATTESA_MINIMA_MS);
+}
+
+function millisecondiRimanenti(stato) {
     const secondi = Number(stato?.secondiRimanenti);
-    const rimanenti = Number.isFinite(secondi) && secondi > 0 ? secondi * 1000 : 0;
-    return Math.max(rimanenti + MARGINE_SCADENZA_MS, ATTESA_MINIMA_MS);
+    return Number.isFinite(secondi) && secondi > 0 ? secondi * 1000 : 0;
 }
 
 /**
@@ -80,6 +88,10 @@ export function collegaSbloccoImpostazioni(documento = globalThis.document) {
     let occupato = false;
     let ultimaAttivita = 0;
     let timerScadenza = null;
+    // Ogni sblocco e ogni blocco apre un giro nuovo: le risposte chieste in un giro passato non toccano la vista.
+    let giro = 0;
+    // Quando scade lo sblocco, sull'orologio della pagina, secondo l'ultima risposta del server.
+    let scadenzaConfermata = 0;
     // Messaggio del 403 che ha richiuso le impostazioni e controllo su cui si stava lavorando, da riprendere.
     let messaggioRichiuse = '';
     let daRiprendere = null;
@@ -106,10 +118,12 @@ export function collegaSbloccoImpostazioni(documento = globalThis.document) {
     const programmaControlloScadenza = stato => {
         fermaControlloScadenza();
         if (!stato?.protezioneAttiva || !stato.sbloccate || contenuto.hidden) return;
+        scadenzaConfermata = Date.now() + millisecondiRimanenti(stato);
         timerScadenza = setTimeout(controllaScadenza, attesaScadenza(stato));
     };
 
     const mostraSbloccate = stato => {
+        giro++;
         form.reset();
         segnaCampo(false);
         mostraEsito(esito, '');
@@ -144,6 +158,7 @@ export function collegaSbloccoImpostazioni(documento = globalThis.document) {
 
     const mostraBloccate = (messaggio = '', opzioni = {}) => {
         const eranoAperte = !contenuto.hidden;
+        giro++;
         fermaControlloScadenza();
         contenuto.hidden = true;
         if (attivo) attivo.hidden = true;
@@ -162,12 +177,33 @@ export function collegaSbloccoImpostazioni(documento = globalThis.document) {
         mostraBloccate(MESSAGGI.richiuse(minuti));
     };
 
-    /** Rilegge lo stato senza rinnovare lo sblocco; restituisce null se il server non risponde. */
+    /** Sessione terminata: le impostazioni non si possono più usare, resta solo da accedere di nuovo. */
+    const chiudiSessioneTerminata = causa => {
+        daRiprendere = null;
+        mostraBloccate(causa.message, { errore: true, mostraLogin: true });
+    };
+
+    /** Senza risposta si riprova; passata la scadenza confermata dal server la vista si richiude comunque. */
+    const riprovaOChiudi = () => {
+        const mancano = scadenzaConfermata - Date.now();
+        if (mancano <= 0) {
+            richiudi();
+            return;
+        }
+        fermaControlloScadenza();
+        timerScadenza = setTimeout(controllaScadenza, Math.min(RIPROVA_SCADENZA_MS, mancano + MARGINE_SCADENZA_MS));
+    };
+
+    /**
+     * Rilegge lo stato senza rinnovare lo sblocco.
+     *
+     * @returns {Promise<{stato?: object, sessioneTerminata?: ErroreHttp} | null>} null se il server non risponde
+     */
     const leggiStato = async () => {
         try {
-            return await api(URL_SBLOCCO);
-        } catch {
-            return null;
+            return { stato: await api(URL_SBLOCCO, LETTURA_FRESCA) };
+        } catch (causa) {
+            return sessioneTerminata(causa) ? { sessioneTerminata: causa } : null;
         }
     };
 
@@ -175,13 +211,16 @@ export function collegaSbloccoImpostazioni(documento = globalThis.document) {
     async function controllaScadenza() {
         fermaControlloScadenza();
         if (contenuto.hidden) return;
-        const stato = await leggiStato();
-        if (contenuto.hidden) return;
-        if (stato === null) {
-            fermaControlloScadenza();
-            timerScadenza = setTimeout(controllaScadenza, RIPROVA_SCADENZA_MS);
-        } else if (stato.sbloccate) {
-            programmaControlloScadenza(stato);
+        const giroLettura = giro;
+        const lettura = await leggiStato();
+        // Dopo un blocco o un nuovo sblocco la risposta riguarda uno sblocco che non c'è più.
+        if (giroLettura !== giro) return;
+        if (lettura === null) {
+            riprovaOChiudi();
+        } else if (lettura.sessioneTerminata) {
+            chiudiSessioneTerminata(lettura.sessioneTerminata);
+        } else if (lettura.stato.sbloccate) {
+            programmaControlloScadenza(lettura.stato);
         } else {
             richiudi();
         }
@@ -227,6 +266,7 @@ export function collegaSbloccoImpostazioni(documento = globalThis.document) {
 
     // Le impostazioni si nascondono solo se il server conferma il blocco: altrimenti si dice che non è riuscito.
     blocca?.addEventListener('click', async () => {
+        const giroBlocco = giro;
         blocca.disabled = true;
         mostraEsito(erroreBlocco, '');
         let confermato = false;
@@ -235,25 +275,20 @@ export function collegaSbloccoImpostazioni(documento = globalThis.document) {
             await api(URL_SBLOCCO, { method: 'DELETE' });
             confermato = true;
         } catch (causa) {
-            if (causa?.stato === 401) {
-                // Senza sessione le impostazioni non si possono più usare: resta solo da accedere di nuovo.
-                sessioneScaduta = causa;
-                confermato = true;
-            } else {
-                const stato = await leggiStato();
-                confermato = stato !== null && !stato.sbloccate;
-            }
+            const lettura = sessioneTerminata(causa) ? { sessioneTerminata: causa } : await leggiStato();
+            sessioneScaduta = lettura?.sessioneTerminata ?? null;
+            confermato = sessioneScaduta !== null || (lettura !== null && !lettura.stato.sbloccate);
         } finally {
             blocca.disabled = false;
         }
+        // Se intanto la vista si è già richiusa, resta il messaggio di quella chiusura.
+        if (giroBlocco !== giro) return;
         if (!confermato) {
             mostraEsito(erroreBlocco, MESSAGGI.bloccoNonRiuscito, { errore: true });
-            return;
-        }
-        daRiprendere = null;
-        if (sessioneScaduta) {
-            mostraBloccate(sessioneScaduta.message, { errore: true, mostraLogin: true });
+        } else if (sessioneScaduta) {
+            chiudiSessioneTerminata(sessioneScaduta);
         } else {
+            daRiprendere = null;
             mostraBloccate(MESSAGGI.bloccate);
         }
     });
@@ -268,8 +303,14 @@ export function collegaSbloccoImpostazioni(documento = globalThis.document) {
     const segnalaAttivita = () => {
         if (contenuto.hidden || Date.now() - ultimaAttivita < INTERVALLO_ATTIVITA_MS) return;
         ultimaAttivita = Date.now();
-        // Un 403 riporta il pannello tramite IMPOSTAZIONI_BLOCCATE; gli altri errori non cambiano nulla.
-        api(`${URL_SBLOCCO}/attivita`, { method: 'POST' }).then(programmaControlloScadenza, () => {});
+        const giroAttivita = giro;
+        // Un 403 riporta il pannello tramite IMPOSTAZIONI_BLOCCATE, un 401 propone l'accesso; gli altri errori non
+        // cambiano nulla. La risposta conta solo se nel frattempo non c'è stato un blocco o un nuovo sblocco.
+        api(`${URL_SBLOCCO}/attivita`, { method: 'POST' }).then(stato => {
+            if (giroAttivita === giro) programmaControlloScadenza(stato);
+        }, causa => {
+            if (giroAttivita === giro && sessioneTerminata(causa)) chiudiSessioneTerminata(causa);
+        });
     };
     for (const evento of ['input', 'keydown', 'pointerdown']) {
         contenuto.addEventListener(evento, segnalaAttivita, { passive: true });
@@ -289,6 +330,8 @@ export function collegaSbloccoImpostazioni(documento = globalThis.document) {
     conferma.disabled = false;
     if (!contenuto.hidden) {
         ultimaAttivita = Date.now();
+        // La pagina arriva già sbloccata con la scadenza del server: vale anche se la prima lettura non risponde.
+        scadenzaConfermata = Date.now() + millisecondiRimanenti({ secondiRimanenti: pannello.dataset.secondi });
         pubblica(EVENTI.IMPOSTAZIONI_SBLOCCATE, null, documento);
         void controllaScadenza();
     }
