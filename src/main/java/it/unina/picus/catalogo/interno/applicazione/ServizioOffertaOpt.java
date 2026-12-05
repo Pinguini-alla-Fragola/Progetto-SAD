@@ -2,14 +2,14 @@ package it.unina.picus.catalogo.interno.applicazione;
 
 import it.unina.picus.catalogo.api.CatalogoApi.OffertaOpt;
 import it.unina.picus.catalogo.api.GestioneOffertaOptApi;
+import it.unina.picus.catalogo.interno.dominio.FasceOfferta;
 import it.unina.picus.catalogo.interno.dominio.MisuraDiCatalogo;
 import it.unina.picus.catalogo.interno.dominio.MisuraRepository;
 import it.unina.picus.catalogo.interno.dominio.OffertaTerritoriale;
-import it.unina.picus.shared.AccessoNegatoException;
+import it.unina.picus.catalogo.interno.dominio.RegoleAccessoCatalogo;
 import it.unina.picus.utenze.api.UtenzeApi;
 import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
 import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
-import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,6 +22,7 @@ import java.util.UUID;
 @Transactional(readOnly = true)
 public class ServizioOffertaOpt implements GestioneOffertaOptApi {
     private final OffertaTerritoriale offerta;
+    private final FasceOfferta fasce;
     private final MisuraRepository misure;
     private final UtenzeApi utenze;
 
@@ -29,11 +30,14 @@ public class ServizioOffertaOpt implements GestioneOffertaOptApi {
      * Collega l'offerta ai dati di catalogo e alle identità organizzative.
      *
      * @param offerta porta di persistenza delle dichiarazioni
+     * @param fasce porta di persistenza delle fasce, rimosse con il ritiro dell'offerta
      * @param misure porta di persistenza delle misure, usata per il lock condiviso
      * @param utenze contratto di consultazione e verifica delle utenze
      */
-    public ServizioOffertaOpt(OffertaTerritoriale offerta, MisuraRepository misure, UtenzeApi utenze) {
+    public ServizioOffertaOpt(OffertaTerritoriale offerta, FasceOfferta fasce, MisuraRepository misure,
+            UtenzeApi utenze) {
         this.offerta = offerta;
+        this.fasce = fasce;
         this.misure = misure;
         this.utenze = utenze;
     }
@@ -41,11 +45,7 @@ public class ServizioOffertaOpt implements GestioneOffertaOptApi {
     /** {@inheritDoc} */
     @Override
     public List<OffertaOpt> elencoOffertaOpt(IdentitaAutenticata attore, UUID optId) {
-        if (attore == null || attore.accountId() == null
-                || (attore.ruolo() != RuoloUtente.BANCO
-                        && !(attore.ruolo() == RuoloUtente.OPT && attore.accountId().equals(optId)))) {
-            throw new AccessoNegatoException("Consultazione dell'offerta non consentita");
-        }
+        RegoleAccessoCatalogo.verificaLetturaOfferta(attore, optId);
         utenze.cercaAccount(optId).filter(account -> account.ruolo() == RuoloUtente.OPT)
                 .orElseThrow(() -> new NoSuchElementException("OPT non trovata"));
         return offerta.elencoOffertaOpt(optId);
@@ -60,37 +60,27 @@ public class ServizioOffertaOpt implements GestioneOffertaOptApi {
     @Override
     @Transactional
     public void registraOffertaOpt(IdentitaAutenticata attore, long misuraId, boolean tramiteProfessionista) {
-        UUID optId = verificaOpt(attore);
+        UUID optId = RegoleAccessoCatalogo.verificaOpt(attore);
         misure.bloccaInLettura(misuraId).filter(MisuraDiCatalogo::attiva)
                 .orElseThrow(MisuraNonOffribileException::new);
-        bloccaProfiloOpt(optId, misuraId);
+        BloccoProfiloOpt.blocca(utenze, optId, misuraId);
         offerta.registraOffertaOpt(optId, misuraId, tramiteProfessionista);
     }
 
     /**
      * {@inheritDoc}
      *
-     * <p>La dichiarazione può essere ritirata anche se la misura è stata disattivata.
+     * <p>La dichiarazione può essere ritirata anche se la misura è stata disattivata. Il ritiro rimuove le fasce
+     * dell'offerta: una nuova dichiarazione parte senza calendario.
      */
     @Override
     @Transactional
     public void ritiraOffertaOpt(IdentitaAutenticata attore, long misuraId) {
-        UUID optId = verificaOpt(attore);
-        bloccaProfiloOpt(optId, misuraId);
+        UUID optId = RegoleAccessoCatalogo.verificaOpt(attore);
+        BloccoProfiloOpt.blocca(utenze, optId, misuraId);
         if (!offerta.ritiraOffertaOpt(optId, misuraId)) {
             throw new NoSuchElementException("Offerta corrente non trovata");
         }
-    }
-
-    private static UUID verificaOpt(IdentitaAutenticata attore) {
-        if (attore == null || attore.ruolo() != RuoloUtente.OPT || attore.accountId() == null) {
-            throw new AccessoNegatoException("Comando riservato alle OPT");
-        }
-        return attore.accountId();
-    }
-
-    private void bloccaProfiloOpt(UUID optId, long misuraId) {
-        utenze.bloccaProfiloPerMisura(optId, misuraId).filter(profilo -> profilo.tipo() == TipoErogatore.OPT)
-                .orElseThrow(() -> new AccessoNegatoException("Profilo OPT non abilitato"));
+        fasce.rimuoviPerOfferta(optId, misuraId);
     }
 }
