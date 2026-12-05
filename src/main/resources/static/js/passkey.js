@@ -17,13 +17,13 @@ export const passkeySupportate = () => typeof globalThis.PublicKeyCredential ===
     && typeof globalThis.navigator?.credentials?.get === 'function';
 
 export function daBase64Url(testo) {
-    const base64 = testo.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(testo.length / 4) * 4, '=');
+    const base64 = testo.replaceAll('-', '+').replaceAll('_', '/').padEnd(Math.ceil(testo.length / 4) * 4, '=');
     return Uint8Array.from(atob(base64), carattere => carattere.charCodeAt(0)).buffer;
 }
 
 export function aBase64Url(buffer) {
     const testo = String.fromCharCode(...new Uint8Array(buffer));
-    return btoa(testo).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    return btoa(testo).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
 }
 
 const conIdBinario = credenziali => (credenziali ?? []).map(credenziale => ({ ...credenziale, id: daBase64Url(credenziale.id) }));
