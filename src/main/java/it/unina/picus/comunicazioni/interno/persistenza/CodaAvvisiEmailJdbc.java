@@ -83,7 +83,7 @@ class CodaAvvisiEmailJdbc implements CodaAvvisiEmail {
     public int chiudiEsauriti(Instant ora, int massimoTentativi) {
         return jdbc.sql("""
                 update comunicazioni_avvisi_email
-                   set stato = 'NON_RIUSCITO', disponibile_dal = null, aggiornato_il = :ora
+                   set stato = 'NON_RIUSCITO', disponibile_dal = null, prenotazione_id = null, aggiornato_il = :ora
                  where stato = 'IN_CODA' and disponibile_dal <= :ora and tentativi >= :massimo
                 """)
                 .param("ora", istante(ora), Types.TIMESTAMP_WITH_TIMEZONE)
@@ -96,7 +96,7 @@ class CodaAvvisiEmailJdbc implements CodaAvvisiEmail {
     public boolean registraEsito(AvvisoPrenotato avviso, EsitoAvvisoEmail esito, Instant ora) {
         return jdbc.sql("""
                 update comunicazioni_avvisi_email
-                   set stato = :stato, disponibile_dal = :prossimo, aggiornato_il = :ora
+                   set stato = :stato, disponibile_dal = :prossimo, prenotazione_id = null, aggiornato_il = :ora
                  where comunicazione_id = :comunicazione and destinatario_id = :destinatario
                    and prenotazione_id = :prenotazione and stato = 'IN_CODA'
                 """)
@@ -133,7 +133,8 @@ class CodaAvvisiEmailJdbc implements CodaAvvisiEmail {
     public int rimettiInCoda(UUID comunicazioneId, Instant ora) {
         return jdbc.sql("""
                 update comunicazioni_avvisi_email
-                   set stato = 'IN_CODA', tentativi = 0, disponibile_dal = :ora, aggiornato_il = :ora
+                   set stato = 'IN_CODA', tentativi = 0, disponibile_dal = :ora, prenotazione_id = null,
+                       aggiornato_il = :ora
                  where comunicazione_id = :comunicazione and stato = 'NON_RIUSCITO'
                 """)
                 .param("ora", istante(ora), Types.TIMESTAMP_WITH_TIMEZONE)

@@ -8,7 +8,8 @@ create table comunicazioni_avvisi_email (
     tentativi integer not null default 0,
     -- solo per un avviso in coda: da quando spedirlo o riprovarlo
     disponibile_dal timestamp with time zone,
-    -- ultima riserva per un tentativo: l'esito si registra solo con questa, anche dopo un nuovo giro chiesto dal Banco
+    -- riserva in corso per un tentativo: l'esito si registra solo con questa. Si azzera con l'esito, con la chiusura
+    -- dei tentativi esauriti e con il nuovo giro chiesto dal Banco, così un esito tardivo non trova mai una riserva.
     prenotazione_id uuid,
     aggiornato_il timestamp with time zone not null,
     primary key (comunicazione_id, destinatario_id),
@@ -17,7 +18,8 @@ create table comunicazioni_avvisi_email (
     constraint ck_comunicazioni_avvisi_email_stato
         check (stato in ('IN_CODA', 'INVIATO', 'SIMULATO', 'NON_RIUSCITO', 'DESTINATARIO_NON_ATTIVO')),
     constraint ck_comunicazioni_avvisi_email_tentativi check (tentativi >= 0),
-    constraint ck_comunicazioni_avvisi_email_coda check ((stato = 'IN_CODA') = (disponibile_dal is not null))
+    constraint ck_comunicazioni_avvisi_email_coda check ((stato = 'IN_CODA') = (disponibile_dal is not null)),
+    constraint ck_comunicazioni_avvisi_email_prenotazione check (stato = 'IN_CODA' or prenotazione_id is null)
 );
 
 -- Il lavoro di spedizione cerca soltanto gli avvisi in coda, nell'ordine in cui sono dovuti.
