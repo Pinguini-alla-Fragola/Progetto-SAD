@@ -13,15 +13,18 @@ import it.unina.picus.richieste.interno.dominio.FrammentoDescrizione.Testo;
  * tipo per questi due dati, e una scadenza come «12/30» al più la legge come data, che resta in chiaro. Sono numeri
  * brevi, uguali a tanti altri, quindi si sostituiscono solo nel loro contesto:
  * <ul>
- * <li>il codice di sicurezza, di 3 o 4 cifre, dopo il suo nome: CVV, CVC, CVV2, CVC2, «codice di sicurezza»;</li>
+ * <li>il codice di sicurezza, di 3 o 4 cifre, dopo il suo nome: CVV, CVC, CVV2, CVC2, «codice di sicurezza», anche
+ * con la lunghezza indicata prima del valore, come in «CVV (3 cifre): 987»;</li>
  * <li>la scadenza, mese e anno come «12/30» o «12/2030», dopo parole come «scadenza», «valida fino al» o «exp»,
  * solo se la descrizione parla di una carta;</li>
- * <li>la scadenza scritta subito dopo il numero della carta, anche seguita dal codice di sicurezza.</li>
+ * <li>la scadenza scritta subito dopo il numero della carta, anche seguita dal codice di sicurezza, come in
+ * «12/30 987» o «12/30-987».</li>
  * </ul>
  * Il nome del dato resta leggibile («cvc [Codice di sicurezza 1]»); le date complete e gli importi restano in chiaro.
  *
- * <p>Tra il nome e il valore sono ammessi al più {@value #MASSIMO_TRA_NOME_E_VALORE} caratteri senza cifre: le
- * espressioni non hanno quantificatori illimitati e il tempo resta lineare nella lunghezza del testo.</p>
+ * <p>Tra il nome e il valore, e tra la lunghezza e il valore, sono ammessi al più
+ * {@value #MASSIMO_TRA_NOME_E_VALORE} caratteri senza cifre: le espressioni non hanno quantificatori illimitati e il
+ * tempo resta lineare nella lunghezza del testo.</p>
  */
 final class DatiDellaCarta {
 
@@ -36,19 +39,31 @@ final class DatiDellaCarta {
     private static final String NOME_SCADENZA = "(?:scadenza|scadr[àa]|scade|scad\\.?"
             + "|valid[ao]\\s+(?:fino|sino)|valid\\s+(?:thru|through|until)|good\\s+thru"
             + "|expiry|expiration|expires|exp\\.?)";
+    /** Lunghezza del codice scritta prima del valore: «(3 cifre)», «(3 o 4 cifre sul retro)», «di 3 cifre». */
+    private static final String LUNGHEZZA = "(?:\\(\\s?[34](?:\\s?[o/\\-]\\s?[34])?(?:\\s[\\p{L}\\s]{0,20})?\\)"
+            + "|(?<!\\p{L})(?:a|di|da)\\s[34](?:\\s?[o/\\-]\\s?[34])?\\s(?:cifre|numeri|caratteri|digits))";
     private static final String CODICE = "(?<codice>\\d{3,4})(?!\\p{N})(?![/.,:\\-]\\p{N})";
-    /** Mese da 1 a 12 e anno di due o quattro cifre, non seguito da altre parti di una data. */
-    private static final String SCADENZA = "(?<scadenza>(?<!\\p{N})(?:0?[1-9]|1[0-2])\\s?[/\\-]\\s?(?:20)?\\d{2})"
-            + "(?!\\p{N})(?!\\s?[/.\\-]\\s?\\p{N})";
+    /**
+     * Mese da 1 a 12 e anno di due o quattro cifre. Non è una scadenza se continua come una data completa: con lo
+     * stesso separatore e un anno di due o quattro cifre («12/10/2026»), o con un punto e altre cifre.
+     */
+    private static final String SCADENZA = "(?<scadenza>(?<!\\p{N})(?:0?[1-9]|1[0-2])\\s?(?<separatore>[/\\-])\\s?"
+            + "(?:20)?\\d{2})(?!\\p{N})(?!\\s?\\k<separatore>\\s?\\d{2}(?:\\d{2})?(?!\\p{N}))(?!\\s?\\.\\s?\\p{N})";
 
-    private static final Pattern SOLO_CODICE = Pattern.compile(
-            INIZIO_PAROLA + NOME_CODICE + FINE_NOME + TRA_NOME_E_VALORE + CODICE, OPZIONI);
-    private static final Pattern CODICE_O_SCADENZA = Pattern.compile(
-            INIZIO_PAROLA + NOME_CODICE + FINE_NOME + TRA_NOME_E_VALORE + CODICE
-                    + "|" + INIZIO_PAROLA + NOME_SCADENZA + FINE_NOME + TRA_NOME_E_VALORE + SCADENZA, OPZIONI);
-    /** Scadenza, ed eventualmente codice, all'inizio del testo che segue il numero della carta. */
+    /** Nome del codice, lunghezza facoltativa e valore: prima e dopo la lunghezza vale lo stesso limite. */
+    private static final String CODICE_CON_NOME = INIZIO_PAROLA + NOME_CODICE + FINE_NOME + TRA_NOME_E_VALORE
+            + "(?:" + LUNGHEZZA + TRA_NOME_E_VALORE + ")?" + CODICE;
+
+    private static final Pattern SOLO_CODICE = Pattern.compile(CODICE_CON_NOME, OPZIONI);
+    private static final Pattern CODICE_O_SCADENZA = Pattern.compile(CODICE_CON_NOME
+            + "|" + INIZIO_PAROLA + NOME_SCADENZA + FINE_NOME + TRA_NOME_E_VALORE + SCADENZA, OPZIONI);
+    /**
+     * Scadenza, ed eventualmente codice, all'inizio del testo che segue il numero della carta. Qui tre o quattro cifre
+     * dopo la scadenza sono il codice, anche dopo un trattino o una barra, a meno che la scadenza continui come una
+     * data completa.
+     */
     private static final Pattern DOPO_IL_NUMERO = Pattern.compile(
-            "[\\s,;:\\-]{0,3}" + SCADENZA + "(?:[\\s,;:\\-]{1,3}" + CODICE + ")?", OPZIONI);
+            "[\\s,;:\\-]{0,3}" + SCADENZA + "(?:[\\s,;:/\\-]{1,3}" + CODICE + ")?", OPZIONI);
     /** Parole che dicono che la descrizione parla di una carta di pagamento. */
     private static final Pattern CARTA = Pattern.compile(INIZIO_PAROLA + "(?:" + NOME_CODICE
             + "|carta\\s+(?:di\\s+)?(?:credito|debito|pagamento)|(?:carta\\s+)?prepagata|bancomat|postepay"
