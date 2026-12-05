@@ -21,6 +21,26 @@ form.addEventListener('change', event => {
 });
 form.addEventListener('reset', () => queueMicrotask(mostraNucleo));
 mostraNucleo();
+const ERRORE_NUCLEO = 'Indica un numero intero di persone, almeno 1';
+const MASSIMO_INTERO = 2_147_483_647;
+// Stessa regola e stesso testo del server: un valore non intero o minore di 1 non parte.
+const conteggioNonValido = () => {
+    if (!personeNucleo || personeNucleo.disabled) return false;
+    if (personeNucleo.validity?.badInput) return true;
+    if (personeNucleo.value === '') return false;
+    const numero = Number(personeNucleo.value);
+    return !Number.isInteger(numero) || numero < 1 || numero > MASSIMO_INTERO;
+};
+const segnalaNucleo = () => {
+    document.getElementById('errore-personeNucleo').textContent = ERRORE_NUCLEO;
+    personeNucleo.setAttribute('aria-invalid', 'true');
+};
+personeNucleo?.addEventListener('input', () => {
+    personeNucleo.removeAttribute('aria-invalid');
+    document.getElementById('errore-personeNucleo').textContent = '';
+});
+// La validazione del browser ferma l'invio prima del gestore: il testo accanto al campo resta quello del server.
+personeNucleo?.addEventListener('invalid', () => { if (conteggioNonValido()) segnalaNucleo(); });
 const chiaveMemoria = 'picus:invio-pendente:' + form.dataset.utente;
 // Il token renderizzato appartiene alla sessione che ha aperto il modulo.
 const csrf = {
@@ -92,6 +112,11 @@ nuovo.addEventListener('click', () => {
 form.addEventListener('submit', async event => {
     event.preventDefault();
     if (occupato || sessioneDaRicaricare) return;
+    if (conteggioNonValido()) {
+        segnalaNucleo();
+        personeNucleo.focus();
+        return;
+    }
     occupato = true;
     button.disabled = true;
     nuovo.disabled = true;
@@ -144,11 +169,15 @@ form.addEventListener('submit', async event => {
             invio.incerto = true;
             incerto.hidden = false;
         }
+        // Un errore che non appartiene a un campo del modulo (per esempio un dato non ammesso) va nel messaggio generale.
+        const senzaCampo = [];
         for (const [nome, testo] of Object.entries(causa.campi || {})) {
             const messaggio = document.getElementById('errore-' + nome);
             if (messaggio) messaggio.textContent = testo;
+            else senzaCampo.push(testo);
             form.querySelector('[name="' + CSS.escape(nome) + '"]')?.setAttribute('aria-invalid', 'true');
         }
+        if (senzaCampo.length) errore.textContent = [errore.textContent, ...senzaCampo].join(' ');
         form.querySelector('[aria-invalid]')?.focus();
         button.textContent = invio ? 'Riprova lo stesso invio' : 'Invia richiesta';
     } finally {
