@@ -161,6 +161,7 @@ I limitatori tengono lo stato in memoria, adatto a una sola istanza.
 | Richiesta del link di recupero | email digitata | 3 ogni 5 minuti | - |
 | Verifica del link di recupero e scelta della nuova password | indirizzo IP | 30 ogni 5 minuti | `picus.utenze.recupero.link.max-richieste` |
 | Richiesta di un nuovo link di attivazione | email digitata | 3 ogni 5 minuti | `picus.utenze.attivazione.reinvio.max-richieste` |
+| Sblocco delle impostazioni del Banco con la password delle impostazioni | account | 5 tentativi falliti in 5 minuti, poi 1 al minuto | - |
 | Verifica del link di attivazione | indirizzo IP | 30 ogni 5 minuti | `picus.utenze.attivazione.link.max-richieste` |
 | Caricamento della foto dell'OPT | account | 10 ogni 5 minuti | `picus.utenze.foto.max-richieste` |
 | Salvataggio della sede dell'OPT | account | 10 ogni 5 minuti | `picus.utenze.sede.max-richieste` |
@@ -202,3 +203,19 @@ e un client non può dichiarare un indirizzo diverso dal proprio.
 Ogni cambio di password incrementa la versione delle credenziali
 dell'account (migrazione V34). Una sessione aperta prima del cambio viene
 chiusa alla richiesta successiva, come dopo una revoca.
+
+## Impostazioni del Banco protette
+
+Con `PICUS_IMPOSTAZIONI_PASSWORD` impostata, le impostazioni del Banco
+(categorie, rettifiche e privacy dei dati) si aprono solo dopo una conferma
+con la password delle impostazioni. La password non
+sta nel codice né nel database: all'avvio se ne tiene solo l'impronta BCrypt.
+Deve avere da 12 a 72 caratteri, altrimenti l'avvio si ferma. Senza la
+variabile la protezione è spenta e il log lo segnala.
+
+Lo sblocco vale per la sessione e per l'account che l'ha fatto. Si richiude
+dopo 15 minuti senza richieste alle impostazioni
+(`picus.utenze.impostazioni-banco.inattivita`) o con «Blocca ora». Le API
+delle impostazioni rispondono allora 403 con il codice
+`IMPOSTAZIONI_BLOCCATE` e la pagina torna alla conferma. Scrivere nelle
+impostazioni conta come attività anche senza salvare.

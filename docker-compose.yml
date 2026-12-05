@@ -40,6 +40,7 @@ services:
       PICUS_LOCALIZZAZIONE_USER_AGENT:
       PICUS_LOCALIZZAZIONE_URL:
       PICUS_BANCO_INIZIALE_EMAIL:
+      PICUS_IMPOSTAZIONI_PASSWORD:
       # Oscuramento dei dati personali nelle descrizioni delle richieste, attivabile dal Banco in «Privacy dei dati».
       # Se è attivo e il servizio manca (profilo oscuramento spento o modello in caricamento) la descrizione non è
       # compilabile e un invio con descrizione riceve 503; PICUS si avvia comunque.
