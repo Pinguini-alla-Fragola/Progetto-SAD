@@ -5,15 +5,16 @@ import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
 import it.unina.picus.monitoraggio.interno.dominio.ArchivioVersioniCategorie;
 import it.unina.picus.monitoraggio.interno.dominio.BozzaCategorie;
 import it.unina.picus.monitoraggio.interno.dominio.BozzaCategorie.VoceRichiesta;
+import it.unina.picus.monitoraggio.interno.dominio.ConflittoMonitoraggioException;
 import it.unina.picus.monitoraggio.interno.dominio.PeriodoRendicontazione;
 import it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoMonitoraggio;
+import it.unina.picus.monitoraggio.interno.dominio.RisorsaMonitoraggioNonTrovataException;
 import it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio;
 import it.unina.picus.monitoraggio.interno.dominio.VersioneCategorie;
 import it.unina.picus.monitoraggio.interno.dominio.VoceCategoriaVersione;
 import it.unina.picus.monitoraggio.interno.persistenza.ConfigurazioneMonitoraggioJpa;
 import it.unina.picus.monitoraggio.interno.persistenza.ConfigurazioneMonitoraggioRepository;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
-import org.springframework.context.annotation.Profile;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,7 +23,6 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
-import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -31,7 +31,6 @@ import java.util.UUID;
  * gestione bozze/pubblicazione categorie per tracciato e abilitazione/scadenza correzioni OPT.
  */
 @Service
-@Profile("!skeleton")
 public class ConfigurazioneOptService {
 
     /** Regole delle rettifiche con la revisione da rimandare al salvataggio. */
@@ -70,8 +69,8 @@ public class ConfigurazioneOptService {
      * Aggiorna le regole delle rettifiche soltanto se la revisione attesa è quella salvata.
      *
      * @param versioneAttesa revisione letta dal client
-     * @throws IllegalStateException se nel frattempo le regole sono cambiate o se la revisione manca, come accade a una
-     *         pagina aperta prima che diventasse obbligatoria
+     * @throws ConflittoMonitoraggioException se nel frattempo le regole sono cambiate o se la revisione manca, come
+     *         accade a una pagina aperta prima che diventasse obbligatoria
      * @throws DatiConteggiNonValidiException se la revisione è negativa
      */
     @Transactional
@@ -90,7 +89,7 @@ public class ConfigurazioneOptService {
         ConfigurazioneMonitoraggioJpa config = configRepo.bloccaInScrittura()
                 .orElseThrow(ConfigurazioneMonitoraggioRepository::assente);
         if (config.getVersioneRecord() != versioneAttesa) {
-            throw new IllegalStateException("Le regole sono cambiate. Ricaricale prima di salvarle.");
+            throw new ConflittoMonitoraggioException("Le regole sono cambiate. Ricaricale prima di salvarle.");
         }
         config.aggiornaCorrezioni(correzioniAbilitate, scadenzaCorrezioni);
         configRepo.flush();
@@ -116,7 +115,7 @@ public class ConfigurazioneOptService {
             UUID versioneId) {
         RegoleAccessoMonitoraggio.verificaGestioneConfigurazione(attore);
         return archivioVersioni.trovaVersione(tracciato, versioneId)
-                .orElseThrow(() -> new NoSuchElementException("Versione categorie non trovata per il tracciato."));
+                .orElseThrow(() -> new RisorsaMonitoraggioNonTrovataException("Versione categorie non trovata per il tracciato."));
     }
 
     @Transactional
@@ -185,7 +184,7 @@ public class ConfigurazioneOptService {
      */
     private static void verificaRevisionePresente(Long versioneAttesa) {
         if (versioneAttesa == null) {
-            throw new IllegalStateException(
+            throw new ConflittoMonitoraggioException(
                     "La pagina è stata aperta prima di un aggiornamento. Ricaricala e ripeti l'operazione.");
         }
     }

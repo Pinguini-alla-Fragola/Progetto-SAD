@@ -1,5 +1,6 @@
 // Subito dopo il menu: lo apre o lo chiude e segna la sezione attiva, così testata e barra laterale compaiono già
-// al loro posto mentre il resto della pagina arriva.
+// al loro posto mentre il resto della pagina arriva. Chiave della preferenza e larghezza dello schermo stretto sono
+// copie di CHIAVE_MENU e SCHERMO_STRETTO in navigazione.js: uno script classico non può importarle.
 (() => {
     const menu = document.getElementById('workspace-sidebar');
     const voci = [...menu.querySelectorAll('a')];

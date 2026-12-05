@@ -22,7 +22,7 @@ class RichiestaApiTest {
             "application/json, text/plain, */*",
             "text/html;q=0.5, application/json"})
     void acceptCheSceglieJson(String accept) {
-        assertTrue(RichiestaApi.e(richiesta("/opt", accept)));
+        assertTrue(RichiestaApi.chiedeJson(richiesta("/opt", accept)));
     }
 
     @ParameterizedTest(name = "Accept [{0}]: pagina HTML")
@@ -35,23 +35,23 @@ class RichiestaApiTest {
             "non-valido//",
             ""})
     void acceptCheNonSceglieJson(String accept) {
-        assertFalse(RichiestaApi.e(richiesta("/opt", accept)));
+        assertFalse(RichiestaApi.chiedeJson(richiesta("/opt", accept)));
     }
 
     @Test
     @DisplayName("Senza Accept è una pagina HTML")
     void senzaAccept() {
-        assertFalse(RichiestaApi.e(richiesta("/opt", null)));
+        assertFalse(RichiestaApi.chiedeJson(richiesta("/opt", null)));
     }
 
     @Test
     @DisplayName("Il percorso /api/ e le chiamate XHR sono API qualunque sia Accept")
     void percorsoApiEXhr() {
-        assertTrue(RichiestaApi.e(richiesta("/api/richieste", "text/html")));
+        assertTrue(RichiestaApi.chiedeJson(richiesta("/api/richieste", "text/html")));
 
         MockHttpServletRequest xhr = richiesta("/opt", "text/html");
         xhr.addHeader("X-Requested-With", "XMLHttpRequest");
-        assertTrue(RichiestaApi.e(xhr));
+        assertTrue(RichiestaApi.chiedeJson(xhr));
     }
 
     @Test
@@ -59,11 +59,11 @@ class RichiestaApiTest {
     void contestoDellApplicazione() {
         MockHttpServletRequest r = richiesta("/picus/api/richieste", null);
         r.setContextPath("/picus");
-        assertTrue(RichiestaApi.e(r));
+        assertTrue(RichiestaApi.chiedeJson(r));
 
         MockHttpServletRequest pagina = richiesta("/picus/opt", null);
         pagina.setContextPath("/picus");
-        assertFalse(RichiestaApi.e(pagina));
+        assertFalse(RichiestaApi.chiedeJson(pagina));
     }
 
     private static MockHttpServletRequest richiesta(String percorso, String accept) {

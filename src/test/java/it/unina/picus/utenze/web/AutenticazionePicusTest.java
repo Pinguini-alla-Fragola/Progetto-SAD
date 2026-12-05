@@ -16,7 +16,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -32,13 +31,14 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 
-import it.unina.picus.utenze.api.UtenzeApi;
-import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.RuoloUtente;
+import it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze;
 
 /* Verifica di {@link AutenticazionePicus} senza Spring e senza database (#25, #104): il provider deve
 consultare il limitatore prima delle credenziali, azzerarlo dopo un accesso riuscito e costruire
 un'identità di sessione senza credenziali. Oggetti reali ({@link LimitatoreAccessi} con orologio
-fisso) e un fake di {@link UtenzeApi} scritto a mano.*/
+fisso) e un fake di {@link AutenticazioneUtenze} scritto a mano.*/
 
 @DisplayName("Provider di autenticazione PICUS")
 class AutenticazionePicusTest {
@@ -62,7 +62,7 @@ class AutenticazionePicusTest {
     @ParameterizedTest(name = "{0}: identità di sessione con ruolo e senza credenziali")
     @EnumSource(RuoloUtente.class)
     void accessoRiuscitoCostruisceLIdentitaDiSessione(RuoloUtente ruolo) {
-        UtenzeApi.IdentitaAutenticata attesa = utenze.aggiungi(EMAIL, ruolo);
+        IdentitaAutenticata attesa = utenze.aggiungi(EMAIL, ruolo);
         UsernamePasswordAuthenticationToken richiesta = UsernamePasswordAuthenticationToken.unauthenticated(EMAIL, PASSWORD);
         richiesta.setDetails("dettagli-della-richiesta");
 
@@ -211,31 +211,15 @@ class AutenticazionePicusTest {
     }
 
     /*
-    Fake manuale del modulo Utenze: una sola password valida, account attivi indicizzati per email
-    normalizzata come fa UtenzeService. Conta le chiamate a verificaCredenziali.
+    Fake manuale dell'autenticazione del modulo Utenze: una sola password valida, account attivi indicizzati per
+    email normalizzata come fa ServizioAutenticazioneUtenze. Conta le chiamate a verificaAccesso.
      */
-    private static final class UtenzeFinte implements UtenzeApi {
+    private static final class UtenzeFinte implements AutenticazioneUtenze {
 
         private final String passwordValida;
         private final Map<String, IdentitaAutenticata> attivi = new HashMap<>();
         int chiamate;
         String ultimaPassword;
-
-
-        @Override
-        public void revocaUtenzaOpt(UUID accountId) {
-            throw new UnsupportedOperationException("non usato dal provider");
-        }
-
-        @Override
-        public void revocaUtenzaOperatore(UUID accountId) {
-            throw new UnsupportedOperationException("non usato dal provider");
-        }
-
-        @Override
-        public List<AccountAmministrativo> elencoAccountPerRuolo(RuoloUtente ruolo) {
-            throw new UnsupportedOperationException("non usato dal provider");
-        }
 
         UtenzeFinte(String passwordValida) {
             this.passwordValida = passwordValida;
@@ -248,6 +232,7 @@ class AutenticazionePicusTest {
             consultate.add(email);
             return email != null && attivi.containsKey(normalizza(email));
         }
+
         IdentitaAutenticata aggiungi(String email, RuoloUtente ruolo) {
             IdentitaAutenticata identita = new IdentitaAutenticata(UUID.randomUUID(), ruolo);
             attivi.put(normalizza(email), identita);
@@ -255,13 +240,13 @@ class AutenticazionePicusTest {
         }
 
         @Override
-        public Optional<IdentitaAutenticata> verificaCredenziali(String email, String password) {
+        public Optional<AccessoVerificato> verificaAccesso(String email, String password) {
             chiamate++;
             ultimaPassword = password;
             if (email == null || !passwordValida.equals(password)) {
                 return Optional.empty();
             }
-            return Optional.ofNullable(attivi.get(normalizza(email)));
+            return Optional.ofNullable(attivi.get(normalizza(email))).map(identita -> new AccessoVerificato(identita, 0));
         }
 
         private static String normalizza(String email) {
@@ -269,42 +254,12 @@ class AutenticazionePicusTest {
         }
 
         @Override
-        public Optional<IdentitaAutenticata> verificaAccountSessione(UUID accountId) {
+        public Optional<IdentitaAutenticata> verificaAccountSessione(UUID accountId, long versioneCredenziali) {
             throw new UnsupportedOperationException("non usato dal provider");
         }
 
         @Override
-        public Optional<AccountSintetico> cercaAccount(UUID accountId) {
-            throw new UnsupportedOperationException("non usato dal provider");
-        }
-
-        @Override
-        public List<AccountSintetico> elencoAccountAttivi(RuoloUtente ruolo) {
-            throw new UnsupportedOperationException("non usato dal provider");
-        }
-
-        @Override
-        public Optional<ProfiloErogatore> cercaProfiloErogatoreAttivo(UUID accountId) {
-            throw new UnsupportedOperationException("non usato dal provider");
-        }
-
-        @Override
-        public List<ProfiloErogatore> elencoOptAttive(Set<UUID> accountIds) {
-            throw new UnsupportedOperationException("non usato dal provider");
-        }
-
-        @Override
-        public Optional<ProfiloErogatore> bloccaProfiloPerMisura(UUID accountId, long misuraId) {
-            throw new UnsupportedOperationException("non usato dal provider");
-        }
-
-        @Override
-        public List<ProfiloErogatore> elencoOperatoriAttiviPerMisura(long misuraId) {
-            throw new UnsupportedOperationException("non usato dal provider");
-        }
-
-        @Override
-        public boolean bloccaAccountAttivo(UUID accountId) {
+        public Optional<IdentitaAutenticata> verificaAccountAttivo(UUID accountId) {
             throw new UnsupportedOperationException("non usato dal provider");
         }
     }

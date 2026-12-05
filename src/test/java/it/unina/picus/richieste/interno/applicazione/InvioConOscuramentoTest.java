@@ -34,8 +34,8 @@ import it.unina.picus.richieste.interno.dominio.CategoriaDatoPersonale;
 import it.unina.picus.richieste.interno.dominio.FrammentoDescrizione.DatoPersonale;
 import it.unina.picus.richieste.interno.dominio.FrammentoDescrizione.Testo;
 import it.unina.picus.shared.AccessoNegatoException;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
-import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.RuoloUtente;
 
 /** #257: l'invio oscura la descrizione prima della registrazione e non registra nulla se non può farlo. */
 @Tag("unit")

@@ -32,7 +32,8 @@ public final class RichiesteApi {
      * @param tipoDestinatario distingue una persona da un nucleo
      * @param comuneCodice codice del comune della richiesta
      * @param description testo semplice senza identificativi degli assistiti, oppure {@code null}
-     * @param personeNucleo conteggio facoltativo riservato a BE-06, attualmente ignorato
+     * @param personeNucleo numero facoltativo di persone del nucleo a cui serve la misura, intero non inferiore
+     *                      a 1; {@code null} se non indicato, e sempre per una persona
      */
     public record DatiInvio(long misuraId, TipoDestinatario tipoDestinatario, String comuneCodice,
                      String description, Integer personeNucleo) {
@@ -46,6 +47,26 @@ public final class RichiesteApi {
          */
         public DatiInvio(long misuraId, TipoDestinatario tipoDestinatario, String comuneCodice, String description) {
             this(misuraId, tipoDestinatario, comuneCodice, description, null);
+        }
+
+        /**
+         * Stessi dati con un altro codice del comune, per esempio nella forma del catalogo.
+         *
+         * @param codice codice del comune
+         * @return dati di invio con il solo comune sostituito
+         */
+        public DatiInvio conComune(String codice) {
+            return new DatiInvio(misuraId, tipoDestinatario, codice, description, personeNucleo);
+        }
+
+        /**
+         * Stessi dati con un'altra descrizione, per esempio quella con i dati personali oscurati (#257).
+         *
+         * @param testo descrizione da registrare
+         * @return dati di invio con la sola descrizione sostituita
+         */
+        public DatiInvio conDescrizione(String testo) {
+            return new DatiInvio(misuraId, tipoDestinatario, comuneCodice, testo, personeNucleo);
         }
     }
 
@@ -75,7 +96,8 @@ public final class RichiesteApi {
      * @param motivoAnnullamento motivo indicato all'annullamento, visibile a titolare e Banco, altrimenti {@code null}
      * @param statoPrimaAnnullamento stato da cui la pratica è stata annullata, oppure {@code null} se non è annullata
      *                               o se l'annullamento è precedente alla registrazione di questo dato
-     * @param personeNucleo conteggio riservato a BE-06, attualmente {@code null} nei dettagli restituiti dal servizio
+     * @param personeNucleo numero di persone del nucleo a cui serve la misura, visibile a titolare e Banco, oppure
+     *                      {@code null} se non indicato, per una persona o quando la consultazione è dell'erogatore
      * @param esitoIl istante in cui la pratica è stata confermata, rifiutata o annullata, letto dallo storico
      *                dei cambi di stato; {@code null} se la pratica è aperta o l'esito precede lo storico
      */

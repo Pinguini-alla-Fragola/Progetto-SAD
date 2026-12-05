@@ -13,7 +13,7 @@ import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta;
 import it.unina.picus.richieste.interno.dominio.RichiestaDiMisura;
 import it.unina.picus.richieste.interno.dominio.RichiestaRepository;
 import it.unina.picus.richieste.interno.dominio.ValidazioneInvio;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.annotation.Isolation;
@@ -103,10 +103,7 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
     public RichiestaSintesi registra(IdentitaAutenticata attore, DatiInvio validati, UUID riferimentoInvio) {
         RegoleAccessoRichiesta.verificaOpt(attore);
         var comuneCatalogo = catalogo.cercaComune(validati.comuneCodice());
-        DatiInvio normalizzati = comuneCatalogo
-                .map(comune -> new DatiInvio(validati.misuraId(), validati.tipoDestinatario(),
-                        comune.codice(), validati.description()))
-                .orElse(validati);
+        DatiInvio normalizzati = comuneCatalogo.map(comune -> validati.conComune(comune.codice())).orElse(validati);
         var precedente = repository.cercaPerInvio(attore.accountId(), riferimentoInvio);
         if (precedente.isPresent()) {
             return confermaInvio(precedente.get(), normalizzati);

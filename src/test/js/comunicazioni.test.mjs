@@ -255,9 +255,19 @@ function crea(tag, { attributi = {}, ...proprieta } = {}, ...figli) {
 const SENZA_CHIUSURA = new Set(['input', 'br', 'hr', 'img']);
 const PROPRIETA_BOOLEANE = ['hidden', 'disabled', 'checked'];
 
+/** Testo senza commenti HTML; ripete la rimozione perché togliere un commento può formarne un altro. */
+function senzaCommentiHtml(testo) {
+    let precedente;
+    do {
+        precedente = testo;
+        testo = testo.replace(/<!--[\s\S]*?-->/g, '');
+    } while (testo !== precedente);
+    return testo;
+}
+
 /** Markup di un form della dashboard del Banco, esclusi i commenti HTML. */
 function markupForm(id) {
-    const pagina = readFileSync(DASHBOARD, 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+    const pagina = senzaCommentiHtml(readFileSync(DASHBOARD, 'utf8'));
     const form = pagina.match(new RegExp(`<form\\s(?:[^>]*\\s)?id="${id}"[^>]*>[\\s\\S]*?<\\/form>`, 'g')) ?? [];
     assert.equal(form.length, 1, 'la dashboard deve avere un solo form #' + id);
     return form[0];
@@ -346,11 +356,10 @@ function simulaServer(t) {
     return chiamate;
 }
 
-let istanza = 0;
-
-/** Importa un'istanza nuova del modulo, che si avvia sul DOM finto appena preparato. */
+/** Avvia il modulo sul DOM finto appena preparato, come fa la dashboard. */
 async function avvia() {
-    await import(MODULO.href + '?caso=' + (++istanza));
+    const { avviaComunicazioni } = await import(MODULO.href);
+    avviaComunicazioni();
 }
 
 /** Attende i passi asincroni del modulo (fetch simulate, aggiornamento del gruppo, invio). */

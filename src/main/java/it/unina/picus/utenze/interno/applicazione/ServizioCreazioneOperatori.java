@@ -3,13 +3,12 @@ package it.unina.picus.utenze.interno.applicazione;
 import java.util.Map;
 import java.util.UUID;
 
-import org.springframework.context.annotation.Profile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
-import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService.DatiInvioAttivazione;
 import it.unina.picus.utenze.interno.dominio.DatiOperatore;
 import it.unina.picus.utenze.interno.dominio.Errori;
@@ -22,7 +21,6 @@ import it.unina.picus.utenze.interno.dominio.ValidatoreDatiOperatore;
 
 /** Coordina i passi della creazione: permesso, pulizia dei dati, controlli, registrazione e link di attivazione. */
 @Service
-@Profile("!skeleton")
 @Transactional
 class ServizioCreazioneOperatori implements CreazioneOperatori {
 

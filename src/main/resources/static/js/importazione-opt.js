@@ -2,8 +2,10 @@ import { api, ErroreHttp } from './area-client.js';
 import { renderList, listRow } from './list-view.js';
 import { el } from './dom.js';
 import { mostraEsito, pulisciErroriForm } from './esiti-form.js';
+import { registraErrore, ripiega } from './registro-errori.js';
 
 const DIMENSIONE_MASSIMA_CSV = 1024 * 1024;
+const ACCOUNT_NON_AGGIORNATI = 'Elenco Account non aggiornato dopo l’importazione';
 
 const ETICHETTE_ESITO = {
     CREATA: 'Creata',
@@ -97,12 +99,6 @@ export function initImportazioneOpt({ onMutazioneConfermata } = {}) {
     const esitoEl = form.querySelector('.picus-esito');
     const prontoEl = form.querySelector('#csv-file-pronto');
 
-    const skeleton = typeof document !== 'undefined' && document.body?.dataset?.skeleton === 'true';
-    if (skeleton) {
-        if (fieldset) fieldset.disabled = true;
-        mostraEsito(esitoEl, 'Importazione CSV non disponibile nel profilo skeleton.');
-        return;
-    }
     if (fieldset) fieldset.disabled = false;
 
     let invioInCorso = false;
@@ -173,7 +169,7 @@ export function initImportazioneOpt({ onMutazioneConfermata } = {}) {
                         'Risposta non confermata dal server durante l’importazione: l’esito è incerto. Verifica l’elenco Account prima di ripetere il caricamento.',
                         { errore: true }
                     );
-                    await Promise.resolve(onMutazioneConfermata?.()).catch(() => {});
+                    await Promise.resolve(onMutazioneConfermata?.()).catch(ripiega(ACCOUNT_NON_AGGIORNATI));
                 }
             } else {
                 mostraEsito(
@@ -181,7 +177,7 @@ export function initImportazioneOpt({ onMutazioneConfermata } = {}) {
                     'Connessione interrotta durante l’importazione: l’esito è incerto. Verifica l’elenco Account prima di ripetere il caricamento.',
                     { errore: true }
                 );
-                await Promise.resolve(onMutazioneConfermata?.()).catch(() => {});
+                await Promise.resolve(onMutazioneConfermata?.()).catch(ripiega(ACCOUNT_NON_AGGIORNATI));
             }
             return;
         } finally {
@@ -200,7 +196,8 @@ export function initImportazioneOpt({ onMutazioneConfermata } = {}) {
         if (haMutazioni) {
             try {
                 await onMutazioneConfermata?.();
-            } catch {
+            } catch (causa) {
+                registraErrore(ACCOUNT_NON_AGGIORNATI, causa);
                 mostraEsito(
                     esitoEl,
                     `${riepilogoConteggi(righe)} Elenco Account non aggiornato automaticamente: ricarica la pagina se necessario.`

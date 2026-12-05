@@ -24,8 +24,8 @@ import it.unina.picus.richieste.interno.dominio.OrigineTransizione;
 import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta;
 import it.unina.picus.richieste.interno.dominio.RichiestaDiMisura;
 import it.unina.picus.richieste.interno.dominio.RichiestaRepository;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.UtenzeApi;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
@@ -180,7 +180,7 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
             DettagliAccordo accordo) {
         RegoleAccessoRichiesta.richiediRuolo(AzioneRichiesta.CONFERMA, attore);
         var richiesta = blocca(richiestaId);
-        var confermata = richiesta.conferma(accordo);
+        var confermata = richiesta.conferma(accordo, clock.instant());
         if (confermata.accordo() instanceof AccordoADistanza
                 && !catalogo.bloccaAbilitazioneADistanza(confermata.misuraId())) {
             throw new ConflittoRichiestaException("L'abilitazione della misura impedisce la conferma a distanza");

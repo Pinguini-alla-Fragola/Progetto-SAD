@@ -1,7 +1,15 @@
+import { istanteDaOraDiRoma } from './fuso-roma.js';
+import { registraErrore } from './registro-errori.js';
 import { api } from './area-client.js';
 
 const ESITI = { IN_ATTESA: 'In attesa di risposta', DISPONIBILE: 'Disponibile', NON_DISPONIBILE: 'Non disponibile' };
-const pagina = document.getElementById('contenuto');
+
+/** Pagina della pratica: data dell'appuntamento confermato, biglietto dell'accordo e ultimi erogatori contattati. */
+export function avviaPratica(pagina = document.getElementById('contenuto')) {
+    mostraDateConfermate();
+    collegaBiglietto(document.getElementById('form-accordo'));
+    mostraStorico(document.getElementById('storico-recente'), pagina);
+}
 
 function parti(data, fuso) {
     const scrivi = opzioni => new Intl.DateTimeFormat('it-IT', { ...opzioni, timeZone: fuso }).format(data);
@@ -17,15 +25,17 @@ function mostraData(blocco, data, fuso) {
 }
 
 /* Appuntamento già confermato: la data in evidenza usa l’ora di Roma, come il resto delle pagine. */
-for (const blocco of document.querySelectorAll('.biglietto-data[data-istante]')) {
-    const data = new Date(blocco.dataset.istante);
-    if (Number.isNaN(data.getTime())) blocco.hidden = true;
-    else mostraData(blocco, data, 'Europe/Rome');
+function mostraDateConfermate() {
+    for (const blocco of document.querySelectorAll('.biglietto-data[data-istante]')) {
+        const data = new Date(blocco.dataset.istante);
+        if (Number.isNaN(data.getTime())) blocco.hidden = true;
+        else mostraData(blocco, data, 'Europe/Rome');
+    }
 }
 
 /* Accordo: il biglietto si compila mentre si scrive. */
-const form = document.getElementById('form-accordo');
-if (form) {
+function collegaBiglietto(form) {
+    if (!form) return;
     const voce = nome => form.querySelector(`[data-biglietto="${nome}"]`);
     const blocco = voce('data');
     const iniziale = [...blocco.children].map(nodo => nodo.textContent);
@@ -36,10 +46,9 @@ if (form) {
     const aggiorna = () => {
         const { modalita, dataOra, luogo, nomeReferente, cognomeReferente, telefonoReferente, link } = form.elements;
         const remoto = modalita.value === 'A_DISTANZA';
-        const data = new Date(dataOra.value);
-        const valida = Boolean(dataOra.value) && !Number.isNaN(data.getTime());
-        blocco.classList.toggle('segnaposto', !valida);
-        if (valida) mostraData(blocco, data);
+        const data = istanteDaOraDiRoma(dataOra.value);
+        blocco.classList.toggle('segnaposto', !data);
+        if (data) mostraData(blocco, data, 'Europe/Rome');
         else [...blocco.children].forEach((nodo, i) => { nodo.textContent = iniziale[i]; });
         voce('luogo-nome').textContent = remoto ? 'Link' : 'Luogo';
         scrivi(voce('luogo'), (remoto ? link : luogo).value.trim());
@@ -53,8 +62,8 @@ if (form) {
 }
 
 /* Storico: gli erogatori contattati con il loro nome, dal più recente. */
-const storico = document.getElementById('storico-recente');
-if (storico && pagina.dataset.stato !== 'CREATA') {
+function mostraStorico(storico, pagina) {
+    if (!storico || pagina.dataset.stato === 'CREATA') return;
     const id = encodeURIComponent(pagina.dataset.richiestaId);
     Promise.all([
         api(`/api/richieste/${id}/contatti`),
@@ -79,8 +88,9 @@ if (storico && pagina.dataset.stato !== 'CREATA') {
             storico.querySelector('ol').append(vuoto);
         }
         storico.hidden = false;
-    }).catch(() => {
+    }).catch(causa => {
         // Lo storico completo resta raggiungibile dal link.
+        registraErrore('Storico dei contatti non disponibile', causa);
         storico.hidden = false;
     });
 }

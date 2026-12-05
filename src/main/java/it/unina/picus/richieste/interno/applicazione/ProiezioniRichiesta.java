@@ -15,7 +15,7 @@ import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
 import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta;
 import it.unina.picus.richieste.interno.dominio.RichiestaDiMisura;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
 
 /**
  * Compone sintesi e dettagli delle pratiche: risolve i nomi delle misure in blocco e nasconde all'attore
@@ -77,7 +77,8 @@ final class ProiezioniRichiesta {
                 richiesta.tipoDestinatario(), richiesta.comuneCodice(),
                 riservati ? richiesta.description() : null,
                 richiesta.erogatoreId(), richiesta.accordo(),
-                riservati ? richiesta.motivoAnnullamento() : null, richiesta.statoPrimaAnnullamento(), null,
+                riservati ? richiesta.motivoAnnullamento() : null, richiesta.statoPrimaAnnullamento(),
+                riservati ? richiesta.personeNucleo() : null,
                 richiesta.statoPratica().esito() ? ingresso : null);
     }
 

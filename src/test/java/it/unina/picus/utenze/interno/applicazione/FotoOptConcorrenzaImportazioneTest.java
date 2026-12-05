@@ -23,9 +23,9 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.SediOptApi;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
-import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
 
 /** La foto salvata durante un cambio di comune del CSV non deve riportare il profilo alla sede precedente. */
 @IntegrazionePostgresql

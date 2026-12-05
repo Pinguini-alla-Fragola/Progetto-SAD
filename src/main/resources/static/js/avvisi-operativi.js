@@ -1,5 +1,8 @@
 import { api } from './area-client.js';
 import { caricaComuni } from './catalogo-condiviso.js';
+import { el } from './dom.js';
+import { formattaDataOra } from './formato-data.js';
+import { registraErrore } from './registro-errori.js';
 
 function condividi(leggi) {
     let inCorso;
@@ -17,7 +20,8 @@ function creaCaricamentoComuni(leggi, leggiElenco = () => leggi('/api/catalogo/c
             const comuni = await leggiElenco();
             nomi = new Map(comuni.filter(comune => comune.nome).map(comune => [comune.codice, comune.nome]));
             return nomi;
-        } catch {
+        } catch (causa) {
+            registraErrore('Nomi dei comuni non disponibili', causa);
             return new Map();
         }
     });
@@ -57,7 +61,8 @@ async function leggiInBlocco(leggi, percorso, ids, chiave) {
         try {
             const elementi = await leggi(percorso + '?ids=' + blocco.map(encodeURIComponent).join(','));
             for (const elemento of elementi) trovati.set(chiave(elemento), elemento);
-        } catch {
+        } catch (causa) {
+            registraErrore('Lettura in blocco non riuscita: ' + percorso, causa);
             for (const id of blocco) falliti.add(id);
         }
     }
@@ -184,4 +189,31 @@ export function mostraContatoreDisponibilita(badge, stato, totale) {
     badge.hidden = !totale;
     if (badge.textContent !== numero) badge.textContent = numero;
     if (stato.textContent !== testo) stato.textContent = testo;
+}
+
+let letturaDashboard;
+
+/** Lettura condivisa dalle sezioni della dashboard: disponibilità e annullamenti leggono /api/avvisi una volta sola. */
+export function letturaAvvisiDashboard() {
+    letturaDashboard ??= creaLetturaAvvisi();
+    return letturaDashboard;
+}
+
+export function oraAvviso(avviso) {
+    const orario = el('time', formattaDataOra(avviso.registratoIl), 'picus-meta');
+    orario.dateTime = avviso.registratoIl;
+    return orario;
+}
+
+/** Nel menu «Richieste» riassume ciò che aspetta: disponibilità senza risposta e avvisi nuovi. */
+export function aggiornaBadgeRichieste() {
+    const voce = document.querySelector('.area-nav a[href="#richieste"]');
+    if (!voce) return;
+    const totale = ['contatore-disponibilita', 'contatore-avvisi']
+        .reduce((somma, id) => somma + (Number(document.getElementById(id)?.textContent) || 0), 0);
+    voce.querySelector('.contatore-notifiche')?.remove();
+    if (!totale) return;
+    const badge = el('span', String(totale), 'contatore-notifiche');
+    badge.setAttribute('aria-label', totale === 1 ? '1 novità' : totale + ' novità');
+    voce.append(badge);
 }

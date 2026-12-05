@@ -31,7 +31,7 @@ class GestioneRifiuti {
     /** Accesso non consentito dal ruolo o dalla relazione con la risorsa. */
     @ExceptionHandler(AccessoNegatoException.class)
     Object accessoNegato(HttpServletRequest richiesta) {
-        if (RichiestaApi.e(richiesta)) {
+        if (RichiestaApi.chiedeJson(richiesta)) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
         }
         return new ModelAndView("error", Map.of(

@@ -4,6 +4,8 @@ import java.util.Map;
 
 import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
 import it.unina.picus.richieste.api.RichiesteApi;
+import it.unina.picus.shared.Testo;
+import it.unina.picus.shared.Testo.Impaginazione;
 
 /**
  * Regole sul motivo dell'annullamento di una richiesta (#28, criteri 10, 11, 12 e 15).
@@ -36,9 +38,8 @@ public final class RegoleAnnullamento {
         if (eVuoto(motivo)) {
             return null;
         }
-        if (motivo.codePoints().anyMatch(c ->
-                (c >= Character.MIN_SURROGATE && c <= Character.MAX_SURROGATE)
-                        || (Character.isISOControl(c) && c != '\t' && c != '\n' && c != '\r'))) {
+        if (Testo.contieneCaratteriDiControllo(motivo, Impaginazione.AMMESSA)
+                || motivo.codePoints().anyMatch(c -> c >= Character.MIN_SURROGATE && c <= Character.MAX_SURROGATE)) {
             throw new DatiRichiestaNonValidiException(Map.of("motivo", "Usa testo semplice per il motivo"));
         }
         return motivo;

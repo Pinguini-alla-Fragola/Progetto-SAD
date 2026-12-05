@@ -7,7 +7,7 @@
  */
 let progressivo = 0;
 
-export function collegaScelte(select) {
+function collegaScelte(select) {
     if (select.dataset.scelteAttive) return;
     select.dataset.scelteAttive = 'true';
     const nome = 'scelta-' + ++progressivo;
@@ -73,4 +73,7 @@ export function collegaScelte(select) {
     costruisci();
 }
 
-for (const select of document.querySelectorAll('select[data-scelte]')) collegaScelte(select);
+/** Arricchisce ogni select[data-scelte] dentro la radice. */
+export function collegaTutteLeScelte(radice = document) {
+    for (const select of radice.querySelectorAll('select[data-scelte]')) collegaScelte(select);
+}

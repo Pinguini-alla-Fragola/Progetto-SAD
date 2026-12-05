@@ -16,7 +16,7 @@ import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
 import it.unina.picus.richieste.interno.dominio.DescrizioneOscurata;
 import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta;
 import it.unina.picus.richieste.interno.dominio.ValidazioneInvio;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
 
 /**
  * Invio con la descrizione oscurata (#257): decora {@link ServizioInvioRichieste} e, prima di registrare la
@@ -81,9 +81,7 @@ class InvioConOscuramento implements InvioRichiesteApi {
         if (dati.description() == null) {
             return dati;
         }
-        String oscurata = DescrizioneOscurata.componi(riconoscimento.scomponi(dati.description()));
-        return new DatiInvio(dati.misuraId(), dati.tipoDestinatario(), dati.comuneCodice(), oscurata,
-                dati.personeNucleo());
+        return dati.conDescrizione(DescrizioneOscurata.componi(riconoscimento.scomponi(dati.description())));
     }
 
     @Override

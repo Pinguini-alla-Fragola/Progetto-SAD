@@ -7,19 +7,20 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 @Component
 @Profile("demo")
-public class UtenzeDemo implements ApplicationRunner {
+class UtenzeDemo implements ApplicationRunner {
     private final JdbcTemplate jdbc;
     private final String password;
-    private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
+    private final PasswordEncoder encoder;
 
-    public UtenzeDemo(JdbcTemplate jdbc, @Value("${PICUS_DEMO_PASSWORD}") String password) {
+    UtenzeDemo(JdbcTemplate jdbc, PasswordEncoder encoder, @Value("${PICUS_DEMO_PASSWORD}") String password) {
         this.jdbc = jdbc;
+        this.encoder = encoder;
         this.password = password;
     }
 
@@ -54,7 +55,7 @@ public class UtenzeDemo implements ApplicationRunner {
         jdbc.update("""
                 insert into utenze_account (id, email, password_hash, nome, ruolo, stato)
                 values (?, ?, ?, ?, ?, 'ATTIVO')
-                on conflict (email) do nothing
+                on conflict ((lower(email))) do nothing
                 """, UUID.randomUUID(), email, encoder.encode(password), nome, ruolo);
     }
 }

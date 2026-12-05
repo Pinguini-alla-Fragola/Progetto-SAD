@@ -44,9 +44,12 @@ import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario;
 import it.unina.picus.utenze.api.UtenzeApi;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
-import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
+import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze;
+import it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze;
+import it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze.AccessoVerificato;
 
 /**
  * Fixture dei test #28. Crea account sintetici e porta le pratiche negli stati richiesti con le capacità
@@ -75,7 +78,7 @@ public final class ScenarioAccessi {
     public static final Trimestre TRIMESTRE = new Trimestre(2026, 3);
     /** Accordo in presenza con referente sintetico. */
     public static final DettagliAccordo ACCORDO = new AccordoInPresenza(
-            Instant.parse("2026-12-01T09:30:00Z"), "Sede sintetica, Napoli", "Nome", "Referente", "0810000000");
+            Instant.parse("2030-06-15T07:30:00Z"), "Sede sintetica, Napoli", "Nome", "Referente", "0810000000");
 
     /**
      * Account di prova con l'identità restituita dal server.
@@ -235,6 +238,24 @@ public final class ScenarioAccessi {
     }
 
     /**
+     * Accesso e sessione, interni al modulo Utenze.
+     *
+     * @return servizio di autenticazione del contesto
+     */
+    public AutenticazioneUtenze autenticazione() {
+        return contesto.getBean(AutenticazioneUtenze.class);
+    }
+
+    /**
+     * Amministrazione degli account, interna al modulo Utenze.
+     *
+     * @return servizio di amministrazione del contesto
+     */
+    public AmministrazioneUtenze amministrazione() {
+        return contesto.getBean(AmministrazioneUtenze.class);
+    }
+
+    /**
      * Consultazione, risposta e storico dei contatti attraverso gli endpoint HTTP reali.
      *
      * @return adattatore HTTP dei contatti
@@ -342,7 +363,8 @@ public final class ScenarioAccessi {
                 + "values (?, ?, ?, ?, ?, 'ATTIVO')", id, email, encoder.encode(PASSWORD), nome, ruolo.name());
 
         // L'identità è sempre quella verificata dal server, mai costruita dal test.
-        Optional<IdentitaAutenticata> identita = utenze().verificaCredenziali(email, PASSWORD);
+        Optional<IdentitaAutenticata> identita = autenticazione().verificaAccesso(email, PASSWORD)
+                .map(AccessoVerificato::identita);
         assertNotNull(identita.orElse(null), "le credenziali di un account attivo devono essere accettate");
         assertEquals(ruolo, identita.get().ruolo(), "il ruolo deve essere quello persistito");
         Account creato = new Account(identita.get(), email, nome);

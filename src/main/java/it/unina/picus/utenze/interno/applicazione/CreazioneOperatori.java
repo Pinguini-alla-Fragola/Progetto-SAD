@@ -1,6 +1,6 @@
 package it.unina.picus.utenze.interno.applicazione;
 
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
 
 /** Caso d'uso: il Banco crea l'account personale di un Operatore. */
 public interface CreazioneOperatori {

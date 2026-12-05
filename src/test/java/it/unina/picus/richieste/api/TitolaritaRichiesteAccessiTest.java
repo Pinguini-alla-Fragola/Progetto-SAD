@@ -20,8 +20,8 @@ import it.unina.picus.shared.ScenarioAccessi.Account;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
-import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
 
 /**
@@ -129,7 +129,7 @@ class TitolaritaRichiesteAccessiTest extends AccessiBlackBoxTest {
             case OPERATORE -> scenario.operatore(TipoErogatore.INTERNO_BANCO);
         };
 
-        IdentitaAutenticata sessione = scenario.utenze().verificaAccountSessione(account.id()).orElseThrow();
+        IdentitaAutenticata sessione = scenario.autenticazione().verificaAccountAttivo(account.id()).orElseThrow();
 
         assertEquals(new IdentitaAutenticata(account.id(), ruolo), sessione);
     }

@@ -44,9 +44,11 @@ import it.unina.picus.shared.InvioEmail;
 import it.unina.picus.shared.PostgresqlDiProva;
 import it.unina.picus.shared.ScenarioAccessi;
 import it.unina.picus.shared.ScenarioAccessi.Account;
+import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi;
-import it.unina.picus.utenze.api.UtenzeApi.AccountAmministrativo;
-import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
+import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze;
+import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.AccountAmministrativo;
+import it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze;
 
 import jakarta.servlet.Filter;
 
@@ -124,7 +126,9 @@ abstract class ImportazioneOptBlackBox {
     @Autowired
     JdbcTemplate jdbc;
     @Autowired
-    UtenzeApi utenze;
+    AmministrazioneUtenze utenze;
+    @Autowired
+    AutenticazioneUtenze autenticazione;
     @MockitoBean
     InvioEmail posta;
 
