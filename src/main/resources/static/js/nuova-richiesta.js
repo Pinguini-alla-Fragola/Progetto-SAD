@@ -79,6 +79,8 @@ export function avviaNuovaRichiesta(form = document.getElementById('richiestaFor
     let sessioneDaRicaricare = false;
     // Riferimento alterato visto da questa pagina, anche se la scheda non ha potuto annotarlo.
     let daVerificare = false;
+    // Vale l'ultima verifica della descrizione: le risposte arrivate tardi da verifiche superate si scartano.
+    let verificheDescrizione = 0;
 
     /**
      * I riferimenti validi salvati nella scheda. Se il valore è stato alterato (non è JSON o non ha la forma attesa)
@@ -121,8 +123,12 @@ export function avviaNuovaRichiesta(form = document.getElementById('richiestaFor
     async function verificaDescrizione() {
         const url = form.dataset.verificaDescrizione;
         if (!url) return;
+        const verifica = ++verificheDescrizione;
         try {
-            const { descrizioneCompilabile } = await api(url);
+            // Con un'intestazione api() non condivide la lettura: dopo un rifiuto serve una risposta nuova, non quella
+            // della verifica ancora in corso partita prima dell'invio.
+            const { descrizioneCompilabile } = await api(url, { headers: { 'Cache-Control': 'no-cache' } });
+            if (verifica !== verificheDescrizione) return;
             descrizione.disabled = descrizioneCompilabile === false;
             avvisoDescrizione.textContent = descrizione.disabled ? DESCRIZIONE_SOSPESA : '';
         } catch (causa) {
