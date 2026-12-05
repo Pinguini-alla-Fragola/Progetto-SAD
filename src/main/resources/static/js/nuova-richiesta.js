@@ -127,11 +127,14 @@ form.addEventListener('submit', async event => {
         errore.textContent = causa.stato ? causa.message : 'Connessione interrotta. Riprova per verificare l’invio senza creare duplicati.';
         // Il backend restituisce un precedente invio prima dei controlli di catalogo:
         // un 400 con gli stessi dati certifica quindi che non è stato registrato.
+        // Un 503 con il messaggio del server dice lo stesso: il controllo della descrizione non ha risposto e la
+        // richiesta non è stata creata, quindi il modulo resta compilato e modificabile per riprovare.
         sessioneDaRicaricare = [401, 403].includes(causa.stato);
         if (sessioneDaRicaricare) {
             errore.textContent = 'La sessione potrebbe essere cambiata. Ricarica la pagina o accedi di nuovo prima di inviare.';
         }
-        if (causa.stato === 400 || (!invio.incerto && [401, 403, 429].includes(causa.stato))) {
+        const nonRegistrata = causa.stato === 400 || (causa.stato === 503 && causa.messaggioServer);
+        if (nonRegistrata || (!invio.incerto && [401, 403, 429].includes(causa.stato))) {
             salvaRiferimenti(invio.altri);
             precedenti.hidden = invio.altri.length === 0;
             invio = undefined;
