@@ -1,6 +1,7 @@
 import { istanteDaOraDiRoma } from './fuso-roma.js';
 import { registraErrore } from './registro-errori.js';
 import { api } from './area-client.js';
+import { leggiRubrica } from './rubrica-banco.js';
 
 const ESITI = { IN_ATTESA: 'In attesa di risposta', DISPONIBILE: 'Disponibile', NON_DISPONIBILE: 'Non disponibile' };
 
@@ -67,7 +68,7 @@ function mostraStorico(storico, pagina) {
     const id = encodeURIComponent(pagina.dataset.richiestaId);
     Promise.all([
         api(`/api/richieste/${id}/contatti`),
-        ...['OPT', 'OPERATORE'].map(ruolo => api('/api/utenze/rubrica?ruolo=' + ruolo).catch(() => []))
+        ...['OPT', 'OPERATORE'].map(ruolo => leggiRubrica(ruolo).catch(() => []))
     ]).then(([contatti, ...rubriche]) => {
         const nomi = new Map(rubriche.flat().map(account => [account.id, account.nomeVisualizzato ?? account.nome]));
         storico.querySelector('ol').replaceChildren(...[...contatti].reverse().slice(0, 4).map(contatto => {

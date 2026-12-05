@@ -3,6 +3,8 @@ package it.unina.picus.catalogo.interno.persistenza;
 import it.unina.picus.catalogo.api.CatalogoApi.Comune;
 import it.unina.picus.catalogo.api.CatalogoApi.Misura;
 import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
+import it.unina.picus.shared.QueryHql;
+import it.unina.picus.shared.RicercaTestuale;
 import jakarta.persistence.EntityManager;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -10,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -65,6 +68,24 @@ public class ConsultazioneCatalogoJpa implements ConsultazioneCatalogoApi {
                     .map(ComuneJpa::aDto);
         }
         return Optional.empty();
+    }
+
+    @Override
+    public Set<Long> cercaMisurePerNome(String parola) {
+        return new LinkedHashSet<>(entityManager.createQuery(
+                QueryHql.componi("select m.id from MisuraJpa m where ",
+                        RicercaTestuale.contiene("m.nome", "modello")), Long.class)
+                .setParameter("modello", RicercaTestuale.modello(parola))
+                .getResultList());
+    }
+
+    @Override
+    public Set<String> cercaComuniPerNome(String parola) {
+        return new LinkedHashSet<>(entityManager.createQuery(
+                QueryHql.componi("select c.codice from ComuneJpa c where ",
+                        RicercaTestuale.contiene("c.nome", "modello")), String.class)
+                .setParameter("modello", RicercaTestuale.modello(parola))
+                .getResultList());
     }
 
     @Override

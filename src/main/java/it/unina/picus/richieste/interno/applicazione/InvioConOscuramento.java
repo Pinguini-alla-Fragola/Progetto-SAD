@@ -18,6 +18,7 @@ import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
 import it.unina.picus.richieste.interno.dominio.DescrizioneOscurata;
 import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta;
 import it.unina.picus.richieste.interno.dominio.ValidazioneInvio;
+import it.unina.picus.shared.Pagina;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 
 /**
@@ -103,18 +104,18 @@ class InvioConOscuramento implements InvioRichiesteApi {
     }
 
     @Override
-    public List<RichiestaSintesi> elencoRichiesteOpt(IdentitaAutenticata attore) {
-        return servizio.elencoRichiesteOpt(attore);
+    public Pagina<RichiestaSintesi> elencoRichiesteOpt(IdentitaAutenticata attore, RicercaRichieste ricerca) {
+        return servizio.elencoRichiesteOpt(attore, ricerca);
     }
 
     @Override
-    public List<RichiestaSintesi> codaBanco(IdentitaAutenticata attore) {
-        return servizio.codaBanco(attore);
+    public Pagina<RichiestaSintesi> codaBanco(IdentitaAutenticata attore, RicercaRichieste ricerca) {
+        return servizio.codaBanco(attore, ricerca);
     }
 
     @Override
-    public List<VoceCodaBanco> codaBancoConRiferimenti(IdentitaAutenticata attore) {
-        return servizio.codaBancoConRiferimenti(attore);
+    public CodaBanco codaBancoConRiferimenti(IdentitaAutenticata attore, RicercaRichieste ricerca) {
+        return servizio.codaBancoConRiferimenti(attore, ricerca);
     }
 
     @Override

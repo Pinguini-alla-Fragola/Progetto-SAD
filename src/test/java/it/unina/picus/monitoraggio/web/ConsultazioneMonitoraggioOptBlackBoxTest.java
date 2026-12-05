@@ -563,11 +563,16 @@ class ConsultazioneMonitoraggioOptBlackBoxTest extends BlackBoxPostgresTest {
         assertEquals(mappa(chiave(a, m1, PERSONE), n(11), chiave(b, m1, PERSONE), n(22)),
             letti(consulta(banco, p, null, null)), "i conteggi dichiarati prima della revoca restano");
 
+        // La rubrica è a pagine e il database è condiviso dalla suite: ogni OPT si cerca per email.
         Map<String, Map<String, Object>> rubrica = new LinkedHashMap<>();
-        for (Object voce : comeLista(corpo(leggi(banco, get(RUBRICA_OPT).queryParam("ruolo", "OPT"))))) {
-            Map<String, Object> account = comeMappa(voce);
-            assertEquals(Set.of("id", "nome", "riferimento", "stato"), account.keySet(), "nessun recapito email");
-            rubrica.put((String) account.get("id"), account);
+        for (Account opt : List.of(a, b)) {
+            Map<String, Object> pagina = comeMappa(corpo(leggi(banco, get(RUBRICA_OPT).queryParam("ruolo", "OPT")
+                .queryParam("testo", opt.email()))));
+            for (Object voce : comeLista(pagina.get("elementi"))) {
+                Map<String, Object> account = comeMappa(voce);
+                assertEquals(Set.of("id", "nome", "riferimento", "stato"), account.keySet(), "nessun recapito email");
+                rubrica.put((String) account.get("id"), account);
+            }
         }
         assertEquals("REVOCATO", rubrica.get(a.id().toString()).get("stato"), "OPT revocata ancora riconoscibile");
         assertEquals("ATTIVO", rubrica.get(b.id().toString()).get("stato"));

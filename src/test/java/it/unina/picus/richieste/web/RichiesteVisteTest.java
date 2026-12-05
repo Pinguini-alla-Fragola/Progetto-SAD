@@ -140,9 +140,9 @@ class RichiesteVisteTest {
         mvc.perform(get("/banco/richieste/coda").accept(MediaType.APPLICATION_JSON)
                 .with(user(estraneo.toString()).roles("BANCO")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].richiesta.id").value(richiesta.toString()))
-                .andExpect(jsonPath("$[0].optRichiedente").value("OPT di prova"))
-                .andExpect(jsonPath("$[0].comune").value("Napoli"));
+                .andExpect(jsonPath("$.elementi[0].richiesta.id").value(richiesta.toString()))
+                .andExpect(jsonPath("$.elementi[0].optRichiedente").value("OPT di prova"))
+                .andExpect(jsonPath("$.elementi[0].comune").value("Napoli"));
         mvc.perform(get("/banco/richieste/coda").accept(MediaType.APPLICATION_JSON)
                 .with(user(titolare.toString()).roles("OPT"))).andExpect(status().isForbidden());
         mvc.perform(get("/banco/richieste/coda").accept(MediaType.APPLICATION_JSON))

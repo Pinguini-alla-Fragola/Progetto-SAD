@@ -175,12 +175,13 @@ class OffertaOptVisteTest {
             dati.offerta(optA, m01);
             disattiva(m02);
 
-            String rubrica = risposta("/api/utenze/rubrica?ruolo=OPT", banco, "BANCO");
-            assertThat(JsonPath.<List<String>>read(rubrica, "$[?(@.id == '%s')].nome".formatted(optA)))
+            String rubrica = risposta("/api/utenze/rubrica?ruolo=OPT&dimensione=100", banco, "BANCO");
+            assertThat(JsonPath.<List<String>>read(rubrica, "$.elementi[?(@.id == '%s')].nome".formatted(optA)))
                     .containsExactly("OPT Alfa");
-            assertThat(JsonPath.<List<String>>read(rubrica, "$[?(@.id == '%s')].nome".formatted(optB)))
+            assertThat(JsonPath.<List<String>>read(rubrica, "$.elementi[?(@.id == '%s')].nome".formatted(optB)))
                     .containsExactly("OPT Beta");
-            assertThat(JsonPath.<List<Object>>read(rubrica, "$[?(@.id == '%s')]".formatted(operatore))).isEmpty();
+            assertThat(JsonPath.<List<Object>>read(rubrica, "$.elementi[?(@.id == '%s')]".formatted(operatore)))
+                    .isEmpty();
 
             String catalogo = risposta("/api/catalogo/misure/tutte", banco, "BANCO");
             assertThat(JsonPath.<List<Boolean>>read(catalogo, "$[?(@.id == %d)].attiva".formatted(m01)))

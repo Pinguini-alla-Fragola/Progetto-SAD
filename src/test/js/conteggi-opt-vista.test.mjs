@@ -32,6 +32,13 @@ const GIRI_MASSIMI = 500;
 
 const prova = (nome, corpo) => test(nome, { timeout: LIMITE_MS }, corpo);
 
+/** Rubrica degli account OPT come la restituisce il server: una pagina con tutte le voci del caso. */
+const rubricaOpt = (...voci) => indirizzo => {
+    assert.equal(indirizzo.searchParams.get('ruolo'), 'OPT');
+    return Response.json({ elementi: voci, pagina: Number(indirizzo.searchParams.get('pagina')),
+        dimensione: Number(indirizzo.searchParams.get('dimensione')), totale: voci.length });
+};
+
 // ------------------------------------------------------------------ DOM minimo
 
 const camel = testo => testo.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
@@ -341,7 +348,7 @@ async function monta(t, area, { api = {}, periodo = { anno: '2025', trimestre: '
         '/api/catalogo/misure': () => Response.json([{ id: 1, dati: { nome: 'Pacchi alimentari' }, attiva: true }]),
         '/api/catalogo/misure/tutte': () => Response.json([{ id: 1, dati: { nome: 'Pacchi alimentari' }, attiva: true }]),
         '/api/catalogo/misure?ids': () => Response.json([]),
-        '/api/utenze/rubrica?ruolo=OPT': () => Response.json([]),
+        '/api/utenze/rubrica': rubricaOpt(),
         '/api/auth/csrf': () => Response.json({ headerName: 'X-CSRF-TOKEN', token: 'prova' }),
         '/api/monitoraggio/conteggi-opt': () => Response.json([]),
         // Il Banco legge righe e totali con una sola richiesta. Se il caso non la simula, le righe sono quelle
@@ -493,8 +500,8 @@ const richiesteA = (chiamate, prefisso) => chiamate.filter(c => c.url.startsWith
 prova('#176 · il Banco vede periodo, organizzazione, misura, voce e conteggio dichiarato', async t => {
     const ui = await monta(t, 'banco', {
         api: {
-            '/api/utenze/rubrica?ruolo=OPT': () => Response.json([
-                { id: 'opt-a', nome: 'Mensa San Gennaro', riferimento: 'T-01', stato: 'ATTIVO' }]),
+            '/api/utenze/rubrica': rubricaOpt(
+                { id: 'opt-a', nome: 'Mensa San Gennaro', riferimento: 'T-01', stato: 'ATTIVO' }),
             '/api/monitoraggio/conteggi-opt': conteggi(['opt-a', 1, 'MINORI', 4])
         }
     });
@@ -588,11 +595,11 @@ prova('#176 · periodo senza conteggi: messaggio di elenco vuoto, totali vuoti e
 prova('#176 · omonimi e account revocati sono distinguibili; una OPT sconosciuta mostra il suo identificativo', async t => {
     const ui = await monta(t, 'banco', {
         api: {
-            '/api/utenze/rubrica?ruolo=OPT': () => Response.json([
+            '/api/utenze/rubrica': rubricaOpt(
                 { id: 'opt-1', nome: 'Caritas', riferimento: 'T-01', stato: 'ATTIVO' },
                 { id: 'opt-2', nome: 'CARITAS', riferimento: 'T-02', stato: 'ATTIVO' },
                 { id: 'opt-3', nome: 'Banco Amico', riferimento: 'T-03', stato: 'REVOCATO' },
-                { id: 'opt-4', nome: 'Mensa Sola', riferimento: 'T-04', stato: 'ATTIVO' }]),
+                { id: 'opt-4', nome: 'Mensa Sola', riferimento: 'T-04', stato: 'ATTIVO' }),
             '/api/monitoraggio/conteggi-opt': conteggi(['opt-1', 1, 'MINORI', 1], ['opt-2', 1, 'MINORI', 2],
                 ['opt-3', 1, 'MINORI', 3], ['opt-4', 1, 'MINORI', 4], ['opt-9', 1, 'MINORI', 9])
         }
@@ -609,7 +616,7 @@ prova('#176 · omonimi e account revocati sono distinguibili; una OPT sconosciut
 });
 
 for (const [caso, rubrica] of [
-    ['vuota', () => Response.json([])],
+    ['vuota', rubricaOpt()],
     ['non disponibile', () => Response.json({}, { status: 503 })]
 ]) {
     prova(`#176 · con la rubrica ${caso} i nomi arrivano dalle righe #account della dashboard`, async t => {
@@ -618,7 +625,7 @@ for (const [caso, rubrica] of [
                 { id: 'opt-a', ruolo: 'OPT', nome: 'Parrocchia Sant’Anna', riferimento: 'T-10', stato: 'ATTIVO' },
                 { id: 'op-1', ruolo: 'OPERATORE', nome: 'Operatore non OPT', riferimento: 'INTERNO', stato: 'ATTIVO' }],
             api: {
-                '/api/utenze/rubrica?ruolo=OPT': rubrica,
+                '/api/utenze/rubrica': rubrica,
                 '/api/monitoraggio/conteggi-opt': conteggi(['opt-a', 1, 'MINORI', 6], ['op-1', 1, 'MINORI', 1])
             }
         });

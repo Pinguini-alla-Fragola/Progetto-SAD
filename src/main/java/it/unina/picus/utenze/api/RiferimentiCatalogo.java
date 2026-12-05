@@ -4,6 +4,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Porta con cui il modulo Utenze verifica e mostra i riferimenti al Catalogo, fornita dal modulo Catalogo.
@@ -57,6 +58,15 @@ public interface RiferimentiCatalogo {
      * @return nome di ciascun comune trovato
      */
     Map<String, String> nomiComuni(Collection<String> codici);
+
+    /**
+     * Comuni il cui nome contiene la parola indicata, senza distinguere maiuscole e accenti, per cercare gli account
+     * per comune.
+     *
+     * @param parola una parola del testo cercato, non vuota
+     * @return codici canonici dei comuni trovati, eventualmente nessuno
+     */
+    Set<String> cercaComuniPerNome(String parola);
 
     /**
      * Nome del comune affiancato dalla provincia o città metropolitana, per distinguere le omonimie.

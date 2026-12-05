@@ -1,8 +1,8 @@
 package it.unina.picus.richieste.interno.dominio;
 
-import it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione;
 import it.unina.picus.richieste.api.ConflittoRichiestaException;
 import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
+import it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto;
 import it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
@@ -68,7 +68,7 @@ public sealed interface StatoPratica permits StatoCreata, StatoPresaInCarico, St
      * @return pratica In programmazione
      * @throws ConflittoRichiestaException se la pratica non è Presa in carico
      */
-    default RichiestaDiMisura assegna(RichiestaDiMisura pratica, UUID accountId, AmbitoErogazione ambito) {
+    default RichiestaDiMisura assegna(RichiestaDiMisura pratica, UUID accountId, AmbitoContatto ambito) {
         throw new ConflittoRichiestaException("La richiesta non è Presa in carico");
     }
 

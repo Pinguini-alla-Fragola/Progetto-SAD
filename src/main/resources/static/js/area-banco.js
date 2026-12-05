@@ -51,9 +51,10 @@ function apriCoda(stato) {
 }
 
 async function mostraRichieste() {
-    const coda = await api('/banco/richieste/coda');
+    // Una sola pagina, le richieste in attesa da più tempo, con i conteggi per stato di tutta la coda.
+    const { elementi: prime, perStato = {} } = await api('/banco/richieste/coda?ordine=meno-recenti&dimensione=' + MASSIMO_VOCI);
     byId('pan-stati').replaceChildren(...TAPPE.map(([stato, nome, azione]) => {
-        const numero = coda.filter(({ richiesta }) => richiesta.stato === stato).length;
+        const numero = Number(perStato[stato] ?? 0);
         const voce = el('button', null, 'pan-stato');
         voce.type = 'button';
         voce.dataset.stato = stato;
@@ -62,7 +63,6 @@ async function mostraRichieste() {
         voce.addEventListener('click', () => apriCoda(stato));
         return voce;
     }));
-    const prime = [...coda].sort((a, b) => Date.parse(a.richiesta.inviataIl) - Date.parse(b.richiesta.inviataIl)).slice(0, MASSIMO_VOCI);
     const nomi = new Map(TAPPE);
     byId('pan-lista').replaceChildren(...prime.map(({ richiesta, optRichiedente, comune }) => {
         const voce = el('li');
@@ -79,15 +79,18 @@ async function mostraRichieste() {
     if (!prime.length) byId('pan-lista').append(el('li', 'Nessuna richiesta in corso.', 'pan-vuoto'));
 }
 
+/** I conteggi di tutti gli account arrivano con la pagina dell'elenco Account, non dalle sole righe mostrate. */
 function mostraAccount() {
-    const righe = [...document.querySelectorAll('#account .account-row')];
-    byId('pan-utenze').replaceChildren(...[['ATTIVO', 'Attivi'], ['IN_ATTESA_DI_ATTIVAZIONE', 'In attesa di attivazione'], ['REVOCATO', 'Revocati']]
-        .map(([stato, nome]) => {
+    const conteggi = byId('account')?.dataset ?? {};
+    byId('pan-utenze').replaceChildren(...[['attivo', 'ATTIVO', 'Attivi'], ['inAttesaDiAttivazione', 'IN_ATTESA_DI_ATTIVAZIONE', 'In attesa di attivazione'],
+        ['revocato', 'REVOCATO', 'Revocati']]
+        .map(([chiave, stato, nome]) => {
             const voce = el('div');
             voce.dataset.stato = stato;
             const etichetta = el('dt');
             etichetta.append(el('span', nome, 'status-label'));
-            voce.append(etichetta, el('dd', String(righe.filter(riga => riga.dataset.stato === stato).length)));
+            const numero = conteggi['account' + chiave[0].toUpperCase() + chiave.slice(1)];
+            voce.append(etichetta, el('dd', String(Number(numero) || 0)));
             return voce;
         }));
 }

@@ -26,6 +26,8 @@ import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.richieste.interno.applicazione.ServizioAnnullamentoRichieste;
 import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
+import it.unina.picus.richieste.api.InvioRichiesteApi.RicercaRichieste;
+import it.unina.picus.shared.Paginazione;
 
 /**
  * #28 — CA-10 … CA-15: chi può annullare, in quali stati, con quale regola sul motivo, chi viene
@@ -49,6 +51,10 @@ import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
  */
 @DisplayName("#28 CA-10…CA-15 · Annullamento per ruolo, stato e assegnazione")
 class AnnullamentoAccessiTest extends AccessiBlackBoxTest {
+
+    /** Le richieste più recenti, in una pagina ampia: quella appena creata è sempre tra queste. */
+    private static final RicercaRichieste PIU_RECENTI =
+            new RicercaRichieste("", null, true, new Paginazione(0, Paginazione.DIMENSIONE_MASSIMA));
 
     private static final String MOTIVO = "Evento eccezionale di prova";
 
@@ -333,7 +339,7 @@ class AnnullamentoAccessiTest extends AccessiBlackBoxTest {
         assertEquals(avvisiAssegnatoDopoIlPrimo, avvisiDiAnnullamento(assegnato, id),
                 "il reinvio non deve generare un nuovo avviso per l'erogatore assegnato");
         var banco = scenario.banco().identita();
-        assertFalse(scenario.invio().codaBanco(banco).stream().map(RichiestaSintesi::id).anyMatch(id::equals),
+        assertFalse(scenario.invio().codaBanco(banco, PIU_RECENTI).elementi().stream().map(RichiestaSintesi::id).anyMatch(id::equals),
                 "la richiesta non torna in coda");
         var coordinamento = scenario.coordinamento();
         assertThrows(IllegalStateException.class, () -> coordinamento.cercaErogatoriOrdinati(banco, id),

@@ -53,9 +53,11 @@ class CodaBancoQueryTest {
         mvc.perform(get("/banco/richieste/coda").accept(MediaType.APPLICATION_JSON)
                         .with(user(banco.toString()).roles("BANCO")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(attese))
-                .andExpect(jsonPath("$[0].optRichiedente").value("OPT 0"))
-                .andExpect(jsonPath("$[0].comune").value("Napoli"));
+                .andExpect(jsonPath("$.elementi.length()").value(attese))
+                .andExpect(jsonPath("$.totale").value(attese))
+                .andExpect(jsonPath("$.perStato.IN_PROGRAMMAZIONE").value(attese))
+                .andExpect(jsonPath("$.elementi[0].optRichiedente").value("OPT 0"))
+                .andExpect(jsonPath("$.elementi[0].comune").value("Napoli"));
     }
 
     private int progressivo;

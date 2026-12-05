@@ -118,11 +118,14 @@ function setupBancoAccount(t, fetchHandler, { righe = [{}], ...opzioni } = {}) {
         return [campo, nodo];
     }));
 
+    const titolo = new FakeNode('h2');
+    titolo.id = 'account-titolo';
+
     const snapshots = new Map();
     const doc = {
         activeElement: null,
         addEventListener() {},
-        getElementById: id => [accountBox, dettaglio].find(nodo => nodo.id === id) ?? null,
+        getElementById: id => [accountBox, dettaglio, titolo].find(nodo => nodo.id === id) ?? null,
         createElement: tag => new FakeNode(tag),
         importNode: n => n
     };
@@ -164,7 +167,7 @@ function setupBancoAccount(t, fetchHandler, { righe = [{}], ...opzioni } = {}) {
             conferma: opzioni.conferma ?? (() => true),
             aggiornaOfferte: async () => {}
         });
-        return { accountBox, dettaglio, profilo, esitoEl, aggiorna, registraSnapshot, rigaCorrente };
+        return { accountBox, dettaglio, profilo, esitoEl, titolo, aggiorna, registraSnapshot, rigaCorrente };
     });
 }
 
@@ -203,7 +206,7 @@ test('reinvio fallito: errore del server sotto la riga, pulsante di nuovo attivo
             tentativi++;
             return Response.json({ messaggio: 'Invio email di attivazione non riuscito. Verifica la configurazione SMTP e riprova.' }, { status: 502 });
         }
-        if (url === '/banco/dashboard/account') return new Response(ui.registraSnapshot('snap', [{ id: 'opt-1' }]));
+        if (url.startsWith('/banco/dashboard/account?')) return new Response(ui.registraSnapshot('snap', [{ id: 'opt-1' }]));
         throw new Error('URL imprevisto: ' + url);
     });
     await ui.accountBox.dispatch('click', { target: ui.rigaCorrente().querySelector('button[data-reinvia-invito]') });
@@ -222,8 +225,14 @@ test('revoca: la conferma descrive l’account, l’annullamento non invia nulla
     const richieste = [];
     const conferme = [];
     let risposta = false;
+    let letture = 0;
     const ui = await setupBancoAccount(t, async (url, init) => {
         if (url === '/api/auth/csrf') return csrf();
+        // Dopo la revoca la pagina mostrata si rilegge dal server, che la riporta già revocata.
+        if (url.startsWith('/banco/dashboard/account?')) {
+            letture++;
+            return new Response(ui.registraSnapshot('revocato', [{ id: 'op-1', nome: 'Mario Bianchi', ruolo: 'OPERATORE', stato: 'REVOCATO' }]));
+        }
         richieste.push([url, init?.method]);
         if (url === '/api/operatori/op-1/revoca') return Response.json({ messaggio: 'Accesso revocato' });
         throw new Error('URL imprevisto: ' + url);
@@ -244,6 +253,57 @@ test('revoca: la conferma descrive l’account, l’annullamento non invia nulla
     assert.equal(finale.dataset.stato, 'REVOCATO');
     assert.equal(esitoDi(finale).dataset.esito, 'ok');
     assert.equal(document.activeElement, finale.querySelector('button[data-dettaglio-account]'), 'il focus non va perso');
+
+    await new Promise(resolve => setImmediate(resolve));
+    const riletta = ui.rigaCorrente('op-1');
+    assert.equal(letture, 1, 'la pagina mostrata si rilegge una volta');
+    assert.equal(esitoDi(riletta).dataset.esito, 'ok', 'la riga riletta conserva l’esito');
+    assert.equal(document.activeElement, riletta.querySelector('button[data-dettaglio-account]'), 'il focus passa alla riga riletta');
+});
+
+// La rilettura dopo la revoca arriva quando vuole il server: intanto l'utente può aver spostato il focus.
+async function revocaConLetturaLenta(t, righe) {
+    const lettura = Promise.withResolvers();
+    const ui = await setupBancoAccount(t, async url => {
+        if (url === '/api/auth/csrf') return csrf();
+        if (url === '/api/opt/opt-1/revoca') return Response.json({ messaggio: 'Accesso revocato' });
+        if (url.startsWith('/banco/dashboard/account?')) return lettura.promise;
+        throw new Error('URL imprevisto: ' + url);
+    }, { righe });
+    await ui.accountBox.dispatch('click', { target: ui.rigaCorrente().querySelector('button[data-revoca-opt]') });
+    assert.equal(document.activeElement, ui.rigaCorrente().querySelector('button[data-dettaglio-account]'));
+    const arriva = async snapshot => {
+        lettura.resolve(new Response(ui.registraSnapshot('riletta', snapshot)));
+        await new Promise(resolve => setImmediate(resolve));
+    };
+    return { ui, arriva };
+}
+
+test('revoca: il focus spostato fuori dall’elenco durante una rilettura lenta resta dove l’ha messo l’utente', async t => {
+    const { ui, arriva } = await revocaConLetturaLenta(t, [{ stato: 'ATTIVO' }]);
+    const altrove = new FakeNode('button');
+    altrove.focus();
+
+    await arriva([{ stato: 'REVOCATO' }]);
+    assert.equal(ui.rigaCorrente().dataset.stato, 'REVOCATO', 'la pagina riletta è mostrata');
+    assert.equal(document.activeElement, altrove, 'il focus resta sul controllo scelto dall’utente');
+});
+
+test('revoca: il focus spostato su un’altra riga durante una rilettura lenta passa a quella riga ricaricata', async t => {
+    const { ui, arriva } = await revocaConLetturaLenta(t, [{ stato: 'ATTIVO' }, { id: 'opt-2', nome: 'OPT Beta' }]);
+    ui.rigaCorrente('opt-2').querySelector('button[data-reinvia-invito]').focus();
+
+    await arriva([{ stato: 'REVOCATO' }, { id: 'opt-2', nome: 'OPT Beta' }]);
+    assert.equal(document.activeElement, ui.rigaCorrente('opt-2').querySelector('button[data-dettaglio-account]'));
+});
+
+test('revoca: se un filtro esclude la riga dalla pagina riletta, il focus passa a un controllo stabile dell’elenco', async t => {
+    const { ui, arriva } = await revocaConLetturaLenta(t, [{ stato: 'ATTIVO' }, { id: 'opt-2', nome: 'OPT Beta', stato: 'ATTIVO' }]);
+
+    // Con il filtro sugli account attivi la riga revocata non torna nella pagina.
+    await arriva([{ id: 'opt-2', nome: 'OPT Beta', stato: 'ATTIVO' }]);
+    assert.equal(ui.rigaCorrente('opt-1'), undefined);
+    assert.equal(document.activeElement, ui.titolo);
 });
 
 test('revoca fallita: errore accanto all’azione, riga ancora attiva e revoca di nuovo possibile', async t => {
