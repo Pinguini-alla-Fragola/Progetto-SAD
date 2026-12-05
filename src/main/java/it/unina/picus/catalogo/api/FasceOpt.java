@@ -78,7 +78,7 @@ public final class FasceOpt {
      * @param ricorrenza cadenza della fascia
      * @param modalita modalità di erogazione
      * @param inizio inizio dell'occorrenza con lo scostamento di Roma di quel giorno
-     * @param fine fine dell'occorrenza con lo scostamento di Roma di quel giorno
+     * @param fine fine dell'occorrenza con lo scostamento di Roma di quel giorno, sempre successiva all'inizio
      */
     public record Occorrenza(long fasciaId, long misuraId, Ricorrenza ricorrenza, Modalita modalita,
             OffsetDateTime inizio, OffsetDateTime fine) {}

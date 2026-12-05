@@ -6,17 +6,21 @@ import it.unina.picus.catalogo.api.FasceOpt.Occorrenza;
 import it.unina.picus.catalogo.api.FasceOpt.Periodo;
 
 import java.time.LocalDate;
-import java.time.LocalTime;
+import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.YearMonth;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
+import java.time.zone.ZoneOffsetTransition;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 
 /**
- * Calcola le occorrenze delle fasce in un periodo. Gli orari delle fasce sono locali di Roma: nei giorni del
- * cambio d'ora un orario che non esiste slitta in avanti e uno ripetuto usa il primo scostamento.
+ * Calcola le occorrenze delle fasce in un periodo. Gli orari delle fasce sono locali di Roma. Nel passaggio
+ * all'ora legale un orario dell'ora saltata vale come la fine del salto, e la fascia che resta senza durata quel
+ * giorno non ha occorrenza; nel ritorno all'ora solare un orario ripetuto usa il primo passaggio. Così la fine di
+ * ogni occorrenza è sempre successiva all'inizio.
  */
 public final class CalendarioFasce {
 
@@ -41,7 +45,7 @@ public final class CalendarioFasce {
         return periodo.giorni()
                 .flatMap(giorno -> fasce.stream()
                         .filter(fascia -> ricorreIl(fascia.dati(), giorno))
-                        .map(fascia -> occorrenza(fascia, giorno)))
+                        .flatMap(fascia -> occorrenza(fascia, giorno).stream()))
                 .sorted(ORDINE)
                 .toList();
     }
@@ -74,13 +78,26 @@ public final class CalendarioFasce {
         return trascorsi % mesi == 0 && primo.plusMonths(trascorsi).equals(giorno);
     }
 
-    private static Occorrenza occorrenza(Fascia fascia, LocalDate giorno) {
+    private static Optional<Occorrenza> occorrenza(Fascia fascia, LocalDate giorno) {
         DatiFascia dati = fascia.dati();
-        return new Occorrenza(fascia.id(), fascia.misuraId(), dati.ricorrenza(), dati.modalita(),
-                aRoma(giorno, dati.oraInizio()), aRoma(giorno, dati.oraFine()));
+        OffsetDateTime inizio = aRoma(giorno.atTime(dati.oraInizio()));
+        OffsetDateTime fine = aRoma(giorno.atTime(dati.oraFine()));
+        if (!fine.isAfter(inizio)) {
+            return Optional.empty();
+        }
+        return Optional.of(new Occorrenza(fascia.id(), fascia.misuraId(), dati.ricorrenza(), dati.modalita(),
+                inizio, fine));
     }
 
-    private static OffsetDateTime aRoma(LocalDate giorno, LocalTime orario) {
-        return giorno.atTime(orario).atZone(FUSO).toOffsetDateTime();
+    /**
+     * Porta un orario locale sulla linea del tempo. Un orario dell'ora saltata non sposta l'occorrenza oltre gli
+     * orari dichiarati: vale come l'istante in cui riprende l'ora legale.
+     */
+    private static OffsetDateTime aRoma(LocalDateTime orario) {
+        ZoneOffsetTransition cambio = FUSO.getRules().getTransition(orario);
+        if (cambio != null && cambio.isGap()) {
+            return cambio.getDateTimeAfter().atOffset(cambio.getOffsetAfter());
+        }
+        return orario.atZone(FUSO).toOffsetDateTime();
     }
 }
