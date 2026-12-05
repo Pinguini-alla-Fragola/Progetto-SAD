@@ -11,6 +11,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Repository;
 
 import it.unina.picus.shared.Paginazione;
+import it.unina.picus.shared.QueryHql;
 import it.unina.picus.shared.RicercaTestuale;
 import it.unina.picus.utenze.api.NomiAccountApi.Nominativo;
 import it.unina.picus.utenze.api.RuoloUtente;
@@ -51,8 +52,10 @@ public class ElencoAccountJpa {
      */
     public List<RigaAccount> cerca(FiltroAccount filtro, Paginazione pagina) {
         Condizioni condizioni = new Condizioni(filtro);
-        TypedQuery<RigaAccount> query = entita.createQuery(RIGHE + PROFILI + " where " + condizioni.clausola()
-                + " order by case when a.ruolo = :primoRuolo then 0 else 1 end, lower(a.nome), a.id", RigaAccount.class)
+        TypedQuery<RigaAccount> query = entita.createQuery(QueryHql.componi(RIGHE, PROFILI, " where ",
+                        condizioni.clausola(),
+                        " order by case when a.ruolo = :primoRuolo then 0 else 1 end, lower(a.nome), a.id"),
+                RigaAccount.class)
                 .setParameter("primoRuolo", RuoloUtente.OPT);
         return condizioni.parametri(query)
                 .setFirstResult(pagina.primo())
@@ -69,7 +72,8 @@ public class ElencoAccountJpa {
     public long conta(FiltroAccount filtro) {
         Condizioni condizioni = new Condizioni(filtro);
         return condizioni.parametri(entita.createQuery(
-                "select count(a)" + PROFILI + " where " + condizioni.clausola(), Long.class)).getSingleResult();
+                QueryHql.componi("select count(a)", PROFILI, " where ", condizioni.clausola()), Long.class))
+                .getSingleResult();
     }
 
     /**
@@ -122,8 +126,8 @@ public class ElencoAccountJpa {
      * @return identificativi trovati
      */
     public List<UUID> idPerNome(String parola, RuoloUtente ruolo) {
-        return entita.createQuery("select a.id from AccountJpa a where a.ruolo = :ruolo and "
-                        + RicercaTestuale.contiene("a.nome", "modello"), UUID.class)
+        return entita.createQuery(QueryHql.componi("select a.id from AccountJpa a where a.ruolo = :ruolo and ",
+                        RicercaTestuale.contiene("a.nome", "modello")), UUID.class)
                 .setParameter("ruolo", ruolo)
                 .setParameter("modello", RicercaTestuale.modello(parola))
                 .getResultList();

@@ -9,6 +9,7 @@ import it.unina.picus.richieste.interno.dominio.StatiPratica;
 import it.unina.picus.richieste.interno.dominio.StatoPratica;
 import it.unina.picus.shared.LetturaConLock;
 import it.unina.picus.shared.Paginazione;
+import it.unina.picus.shared.QueryHql;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import jakarta.persistence.TypedQuery;
@@ -223,8 +224,8 @@ public class RichiestaRepositoryJpa implements RichiestaRepository {
     /** Una pagina in ordine di invio, con l'identificativo come spareggio: l'ordine è lo stesso a ogni lettura. */
     private List<RichiestaDiMisura> leggi(Condizioni condizioni, FiltroRichieste filtro, Paginazione pagina) {
         String verso = filtro.piuRecentiPrima() ? " desc" : "";
-        return condizioni.parametri(entityManager.createQuery("select r from RichiestaJpa r where " + condizioni.clausola()
-                        + " order by r.inviataIl" + verso + ", r.id" + verso, RichiestaJpa.class))
+        return condizioni.parametri(entityManager.createQuery(QueryHql.componi("select r from RichiestaJpa r where ",
+                        condizioni.clausola(), " order by r.inviataIl", verso, ", r.id", verso), RichiestaJpa.class))
                 .setFirstResult(pagina.primo())
                 .setMaxResults(pagina.dimensione())
                 .getResultList().stream().map(RichiestaJpa::aDominio).toList();
@@ -232,7 +233,8 @@ public class RichiestaRepositoryJpa implements RichiestaRepository {
 
     private long conta(Condizioni condizioni) {
         return condizioni.parametri(entityManager.createQuery(
-                "select count(r) from RichiestaJpa r where " + condizioni.clausola(), Long.class)).getSingleResult();
+                QueryHql.componi("select count(r) from RichiestaJpa r where ", condizioni.clausola()), Long.class))
+                .getSingleResult();
     }
 
     /**

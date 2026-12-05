@@ -9,6 +9,7 @@ import it.unina.picus.monitoraggio.interno.dominio.RicercaSchede;
 import it.unina.picus.monitoraggio.interno.dominio.RicercaSchede.ParolaScheda;
 import it.unina.picus.monitoraggio.interno.dominio.SchedaGiaInviataException;
 import it.unina.picus.shared.Paginazione;
+import it.unina.picus.shared.QueryHql;
 import it.unina.picus.shared.RicercaTestuale;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
@@ -117,7 +118,8 @@ public class ArchivioSchedeJpa implements ArchivioSchedeOperatore, ArchivioSched
 
     private List<SchedaSintesi> leggi(Condizioni condizioni, String ordine, Paginazione pagina) {
         return condizioni.parametri(entita.createQuery(
-                        PROIEZIONE_SINTESI + " where " + condizioni.clausola() + ordine, RigaSintesi.class))
+                        QueryHql.componi(PROIEZIONE_SINTESI, " where ", condizioni.clausola(), ordine),
+                        RigaSintesi.class))
                 .setFirstResult(pagina.primo())
                 .setMaxResults(pagina.dimensione())
                 .getResultList().stream().map(RigaSintesi::aSintesi).toList();
@@ -125,7 +127,8 @@ public class ArchivioSchedeJpa implements ArchivioSchedeOperatore, ArchivioSched
 
     private long conta(Condizioni condizioni) {
         return condizioni.parametri(entita.createQuery(
-                "select count(s) from SchedaOperatoreJpa s where " + condizioni.clausola(), Long.class))
+                QueryHql.componi("select count(s) from SchedaOperatoreJpa s where ", condizioni.clausola()),
+                Long.class))
                 .getSingleResult();
     }
 
