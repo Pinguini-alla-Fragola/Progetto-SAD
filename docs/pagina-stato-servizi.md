@@ -21,6 +21,36 @@ Perché resti consultabile con PICUS fermo, si copiano i file della cartella
 La pagina rilegge i dati ogni minuto mentre è visibile. Se il file non
 risponde, lo dice e, se li aveva, lascia visibili gli ultimi dati ricevuti.
 
+## Servizio di stato
+
+`servizio-stato/` è un'applicazione Spring Boot separata da PICUS, con processo, immagine e configurazione propri
+(#298). Serve la pagina di questa cartella, presa dalla stessa sorgente di PICUS senza copie, e i dati pubblici:
+
+| Percorso | Contenuto |
+| --- | --- |
+| `/stato/index.html` | la pagina, con `stato.css`, `stato.js` e il carattere in `/fonts/` |
+| `/stato/stato.json` | i dati pubblici, in sola lettura, leggibili anche da altri host (CORS) |
+| `/actuator/health` | solo lo stato di salute del servizio, per l'healthcheck di Docker |
+
+Ogni altra richiesta e ogni scrittura sono negate. Il servizio non usa sessioni né cookie.
+
+I servizi monitorati stanno in `stato.componenti` di `servizio-stato/src/main/resources/application.yml`: ogni voce
+ha `id`, `nome`, `url-health` (interno, mai pubblicato) ed `essenziale`. Aggiungere un servizio, come Rendicontazione
+quando diventerà un servizio a parte, vuol dire aggiungere o cambiare una voce. Finché non c'è la rilevazione tutti
+i componenti risultano `SCONOSCIUTO` e il riepilogo `RILEVAZIONE_SCADUTA`: il servizio non dichiara mai uno stato
+che non ha verificato.
+
+Con Docker Compose si avvia con il profilo `stato`, aggiungendo `COMPOSE_PROFILES=stato` al file `.env`
+(porta `127.0.0.1:8090`, da pubblicare con il reverse proxy su un indirizzo proprio). Dalla radice del repository:
+
+```bash
+bash ./mvnw -f servizio-stato/pom.xml verify
+docker compose --profile stato up --build picus-stato
+```
+
+Per collegare la pagina di accesso di PICUS a questo servizio si imposta `urlStatoServizi` all'indirizzo pubblico
+del servizio.
+
 ## Dati pubblici (`stato.json`)
 
 Solo informazioni sintetiche: niente log, dettagli interni o dati delle
