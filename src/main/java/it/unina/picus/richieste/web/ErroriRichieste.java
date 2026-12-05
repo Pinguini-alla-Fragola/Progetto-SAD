@@ -2,6 +2,7 @@ package it.unina.picus.richieste.web;
 
 import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
 import it.unina.picus.richieste.api.OscuramentoNonDisponibileException;
+import it.unina.picus.richieste.api.RichiestaNonRegistrataException;
 import it.unina.picus.richieste.api.RisorsaRichiesteNonTrovataException;
 import it.unina.picus.richieste.api.ConflittoRichiestaException;
 import org.springframework.http.HttpStatus;
@@ -39,11 +40,25 @@ public class ErroriRichieste {
         return risposta(HttpStatus.CONFLICT, "Il comando è in conflitto con i dati già registrati", Map.of());
     }
 
+    /**
+     * Rifiuto certo prima della scrittura: è l'unico {@code 503} con questo codice, così il client lo distingue da un
+     * {@code 503} di un proxy o di un tentativo già registrato e può considerare la richiesta non creata.
+     */
+    static final String RICHIESTA_NON_REGISTRATA = "RICHIESTA_NON_REGISTRATA";
+    private static final String INVIO_NON_DISPONIBILE =
+            "Non riusciamo a inviare la richiesta in questo momento: riprova tra qualche minuto";
+
     /** La richiesta non è stata creata: il messaggio invita a riprovare senza citare il controllo della descrizione. */
+    @ExceptionHandler(RichiestaNonRegistrataException.class)
+    public ResponseEntity<Errore> richiestaNonRegistrata() {
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(new Errore(RICHIESTA_NON_REGISTRATA, INVIO_NON_DISPONIBILE, Map.of()));
+    }
+
+    /** Il riferimento di invio è già associato a una richiesta registrata: si riprova più tardi con lo stesso. */
     @ExceptionHandler(OscuramentoNonDisponibileException.class)
     public ResponseEntity<Errore> invioNonDisponibile() {
-        return risposta(HttpStatus.SERVICE_UNAVAILABLE,
-                "Non riusciamo a inviare la richiesta in questo momento: riprova tra qualche minuto", Map.of());
+        return risposta(HttpStatus.SERVICE_UNAVAILABLE, INVIO_NON_DISPONIBILE, Map.of());
     }
 
     private static ResponseEntity<Errore> risposta(HttpStatus stato, String messaggio, Map<String, String> campi) {

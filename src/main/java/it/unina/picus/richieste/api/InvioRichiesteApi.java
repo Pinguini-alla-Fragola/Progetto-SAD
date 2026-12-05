@@ -35,8 +35,11 @@ public interface InvioRichiesteApi {
      * @throws IllegalArgumentException se i dati sono incompleti, la misura non è richiedibile
      *                                  o il comune è sconosciuto
      * @throws IllegalStateException se il riferimento di invio della OPT è già associato a dati diversi
-     * @throws OscuramentoNonDisponibileException se i dati personali della descrizione non possono essere sostituiti
-     *                                            con segnaposto: la richiesta non viene creata
+     * @throws RichiestaNonRegistrataException se i dati personali della descrizione non possono essere sostituiti con
+     *                                         segnaposto: la richiesta non viene creata e nessuna richiesta della OPT
+     *                                         ha lo stesso riferimento di invio
+     * @throws OscuramentoNonDisponibileException se la descrizione non può essere oscurata ma il riferimento di invio
+     *                                            appartiene a una richiesta già registrata: va ripetuto più tardi
      */
     RichiestaSintesi invia(IdentitaAutenticata attore, DatiInvio dati, UUID riferimentoInvio);
 

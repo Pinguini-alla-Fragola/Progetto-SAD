@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 
 import it.unina.picus.richieste.api.InvioRichiesteApi;
 import it.unina.picus.richieste.api.OscuramentoNonDisponibileException;
+import it.unina.picus.richieste.api.RichiestaNonRegistrataException;
 import it.unina.picus.richieste.api.RichiesteApi.DatiInvio;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
@@ -49,13 +50,31 @@ class InvioConOscuramento implements InvioRichiesteApi {
      * <p>Accesso e forma dei dati sono controllati prima del riconoscimento: un invio non ammesso non arriva mai al
      * servizio. La descrizione salvata è quella oscurata.</p>
      *
-     * @throws OscuramentoNonDisponibileException se la descrizione non può essere oscurata
+     * @throws RichiestaNonRegistrataException se la descrizione non può essere oscurata e nessuna richiesta della OPT
+     *                                         ha lo stesso riferimento di invio
+     * @throws OscuramentoNonDisponibileException se la descrizione non può essere oscurata ma il riferimento è già
+     *                                            associato a una richiesta registrata in un tentativo precedente
      */
     @Override
     public RichiestaSintesi invia(IdentitaAutenticata attore, DatiInvio dati, UUID riferimentoInvio) {
         RegoleAccessoRichiesta.verificaOpt(attore);
         DatiInvio validati = ValidazioneInvio.normalizza(dati);
-        return servizio.registra(attore, conDescrizioneOscurata(validati), riferimentoInvio);
+        DatiInvio oscurati;
+        try {
+            oscurati = conDescrizioneOscurata(validati);
+        } catch (OscuramentoNonDisponibileException e) {
+            throw rifiuto(attore, riferimentoInvio, e);
+        }
+        return servizio.registra(attore, oscurati, riferimentoInvio);
+    }
+
+    /**
+     * Il rifiuto è certo solo se il riferimento non appartiene già a una richiesta registrata: un ritento dopo una
+     * risposta persa resta un errore generico, così il client conserva il riferimento e ritrova la richiesta.
+     */
+    private RuntimeException rifiuto(IdentitaAutenticata attore, UUID riferimentoInvio,
+            OscuramentoNonDisponibileException e) {
+        return servizio.invioRegistrato(attore, riferimentoInvio) ? e : new RichiestaNonRegistrataException();
     }
 
     private DatiInvio conDescrizioneOscurata(DatiInvio dati) {

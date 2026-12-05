@@ -137,6 +137,17 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
         return confermaInvio(repository.registra(nuova), normalizzati);
     }
 
+    /**
+     * Indica se la OPT ha già registrato una richiesta con questo riferimento di invio.
+     *
+     * @param attore identità verificata della OPT richiedente
+     * @param riferimentoInvio chiave di idempotenza, oppure {@code null}
+     * @return {@code true} solo se il riferimento appartiene a una richiesta registrata della OPT
+     */
+    boolean invioRegistrato(IdentitaAutenticata attore, UUID riferimentoInvio) {
+        return repository.cercaPerInvio(attore.accountId(), riferimentoInvio).isPresent();
+    }
+
     private Optional<RichiestaSintesi> recuperaRitentoConcorrente(
             UUID accountId, UUID riferimentoInvio, DatiInvio normalizzati) {
         if (riferimentoInvio == null) {

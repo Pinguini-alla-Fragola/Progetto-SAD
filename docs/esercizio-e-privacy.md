@@ -63,9 +63,12 @@ Mailpit, sostituisce `COMPOSE_PROFILES`: aggiungere anche
 
 Se il servizio non risponde entro `PICUS_OSCURAMENTO_TIMEOUT` (predefinito 5
 secondi), è spento o risponde in modo non valido, PICUS non crea la
-richiesta e risponde `503` con un messaggio che invita a riprovare, senza
-citare il controllo. Il log di `picus-webapp` riporta solo il motivo, mai la
-descrizione. Le richieste senza descrizione non interrogano il servizio.
+richiesta e risponde `503` con codice `RICHIESTA_NON_REGISTRATA` e un
+messaggio che invita a riprovare, senza citare il controllo. Se la stessa
+chiave di idempotenza appartiene già a una richiesta registrata in un
+tentativo precedente, il codice resta `SERVICE_UNAVAILABLE`. Il log di
+`picus-webapp` riporta solo il motivo, mai la descrizione. Le richieste senza
+descrizione non interrogano il servizio.
 
 Fuori da Docker Compose, senza `PICUS_OSCURAMENTO_URL`, restano solo i
 controlli sui formati e l'avvio lo segnala nel log. È una configurazione per
