@@ -220,7 +220,7 @@ export function raggruppaOptVicine(sedi, scala, raggio) {
         }
         const voci = gruppo.sedi.flatMap(sede => sede.voci);
         risultato.unshift({
-            id: 'gruppo:' + gruppo.sedi.map(sede => sede.id).sort().join(','),
+            id: 'gruppo:' + gruppo.sedi.map(sede => sede.id).sort((a, b) => a.localeCompare(b)).join(','),
             tipo: 'gruppo',
             punto: [gruppo.x / scala, gruppo.y / scala],
             titolo: `${gruppo.sedi.length} OPT in questa zona`,

@@ -32,6 +32,7 @@ La rinuncia dell’erogatore già assegnato porta ad Annullata. Il rifiuto final
 | Presa in carico, conferma accordo e rifiuto finale | Banco di coordinamento | L’account Operatore interno non equivale al ruolo Banco |
 | Annullamento | Account della matrice di annullamento | Qualsiasi stato. Motivo facoltativo in Creata, obbligatorio negli altri stati. |
 | Scheda personale | Interno o esterno pagato dal Banco titolare della scheda e Banco autorizzato | Invio del solo titolare. Accesso negato all’account OPT e agli altri operatori. |
+| Fasce di disponibilità dell’offerta | OPT titolare e Banco autorizzato | Pubblicazione, modifica e rimozione della sola OPT titolare, per misure attive con offerta corrente. Il Banco consulta le fasce di ogni OPT e quelle dell’erogatore assegnato per l’accordo. |
 | Conteggi OPT | OPT titolare e Banco autorizzato | Viste aggregate del monitoraggio al Banco; estensione ad altre OPT non definita |
 | Comunicazione e riscontro | Destinatario e Banco autorizzato | Ogni destinatario conferma soltanto per sé |
 
@@ -52,7 +53,9 @@ Il motivo è facoltativo da Creata e obbligatorio negli altri stati. PICUS avvis
 
 ## Offerta e disponibilità
 
-Nel percorso base l’offerta dichiara le misure e la disponibilità concreta si verifica sulla singola richiesta. Il calendario facoltativo per misura è un’estensione (#73). Il dato temporale minimo richiesto nella seconda tornata resta da decidere in Q-03.
+Nel percorso base l’offerta dichiara le misure e la disponibilità concreta si verifica sulla singola richiesta. Il calendario per misura resta facoltativo (#73). Il dato temporale minimo richiesto nella seconda tornata resta da decidere in Q-03.
+
+Per ogni misura offerta la OPT può pubblicare fino a 20 fasce di disponibilità indicative (#264): orario di inizio e fine nell’ora di Roma, periodo di validità e cadenza giornaliera, settimanale nei giorni scelti, mensile o trimestrale. Le cadenze mensile e trimestrale ripetono il giorno del primo giorno di validità, o l’ultimo giorno dei mesi più corti. Nel passaggio all’ora legale gli orari dell’ora saltata valgono come le 03:00 e la fascia che resta senza durata quel giorno non compare; nel ritorno all’ora solare un orario ripetuto vale al primo passaggio. Le OPT pubblicano soltanto fasce in presenza: la modalità a distanza resta riservata al Centro PICUS finché il team non estende la regola. Per registrare l’accordo di una pratica In programmazione il Banco consulta le occorrenze future dell’erogatore assegnato, filtrate sulla modalità ammessa. L’accordo confermato conserva i propri dati: modificare o rimuovere la fascia non lo altera. Il ritiro dell’offerta rimuove le sue fasce.
 
 Il ritiro dell’offerta o la disattivazione di una misura non cancellano riferimenti già usati. Continuazione delle pratiche in corso e registrazione di attività pregresse da precisare in Q-20.
 

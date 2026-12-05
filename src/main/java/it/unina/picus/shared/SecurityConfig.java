@@ -137,7 +137,8 @@ class SecurityConfig {
                                 "/api/richieste/*/contatti", "/api/contatti-disponibilita/*/assegnazione",
                                 "/api/richieste/*/conferma", "/api/richieste/*/rifiuta").hasRole("BANCO")
                         .requestMatchers(HttpMethod.GET, "/api/richieste/coda", "/api/richieste/*/candidati",
-                                "/api/richieste/*/contatti", "/api/richieste/*/contatti/*").hasRole("BANCO")
+                                "/api/richieste/*/contatti", "/api/richieste/*/contatti/*",
+                                "/api/richieste/*/fasce-accordo").hasRole("BANCO")
                         // Monitoraggio conteggi trimestrali OPT (#43)
                         .requestMatchers(HttpMethod.POST, "/api/monitoraggio/conteggi-opt").hasRole("OPT")
                         .requestMatchers(HttpMethod.GET, "/api/monitoraggio/conteggi-opt").hasAnyRole("OPT", "BANCO")
@@ -151,6 +152,10 @@ class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/catalogo/offerte-opt/*").hasAnyRole("OPT", "BANCO")
                         .requestMatchers(HttpMethod.HEAD, "/api/catalogo/offerte-opt/*").hasAnyRole("OPT", "BANCO")
                         .requestMatchers("/api/catalogo/offerte-opt/misure/*").hasRole("OPT")
+                        .requestMatchers(HttpMethod.GET, "/api/catalogo/offerte-opt/*/fasce",
+                                "/api/catalogo/offerte-opt/*/occorrenze").hasAnyRole("OPT", "BANCO")
+                        .requestMatchers("/api/catalogo/offerte-opt/misure/*/fasce",
+                                "/api/catalogo/offerte-opt/misure/*/fasce/*").hasRole("OPT")
                         .requestMatchers(HttpMethod.GET, "/api/catalogo/misure/tutte").hasRole("BANCO")
                         .requestMatchers(HttpMethod.POST, "/api/catalogo/misure",
                                 "/api/catalogo/misure/*/disattivazione").hasRole("BANCO")
@@ -161,6 +166,7 @@ class SecurityConfig {
                                 "/api/comunicazioni/destinatari",
                                 "/api/comunicazioni/*/riscontri").hasRole("BANCO")
                         .requestMatchers(HttpMethod.GET, "/api/comunicazioni/ricevute").hasAnyRole("OPT", "OPERATORE")
+                        .requestMatchers("/api/comunicazioni/*/avvisi-email/**").hasRole("BANCO")
                         // ogni ruolo vede solo la propria area
                         .requestMatchers("/banco/**").hasRole("BANCO")
                         .requestMatchers("/opt/**").hasRole("OPT")
