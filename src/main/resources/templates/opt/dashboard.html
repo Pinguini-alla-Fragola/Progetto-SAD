@@ -15,7 +15,7 @@
     <link rel="stylesheet" href="/css/scrivania.css">
     <script src="/js/scelte.js" type="module"></script>
 </head>
-<body data-area="opt" th:attr="data-utente=${utente.id},data-skeleton=${skeleton ? 'true' : null}">
+<body data-area="opt" th:attr="data-utente=${utente.id}">
 <a th:replace="~{fragments/layout :: skip}" href="#contenuto">Vai al contenuto</a>
 <header class="picus-navbar workspace-navbar">
     <div class="nav-inner">

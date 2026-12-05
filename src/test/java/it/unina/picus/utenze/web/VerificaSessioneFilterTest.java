@@ -30,9 +30,9 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 
-import it.unina.picus.utenze.api.UtenzeApi;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
-import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.RuoloUtente;
+import it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze;
 
 /**
  * Gli asset statici sono pubblici: servirli non richiede di rileggere l'account della sessione. Pagine e API
@@ -45,7 +45,7 @@ class VerificaSessioneFilterTest {
     private static final Duration DURATA_MASSIMA = Duration.ofHours(8);
     private static final Instant T0 = Instant.parse("2026-12-04T08:00:00Z");
 
-    private final UtenzeApi utenze = mock(UtenzeApi.class);
+    private final AutenticazioneUtenze utenze = mock(AutenticazioneUtenze.class);
     private final VerificaSessioneFilter filtro = new VerificaSessioneFilter(utenze, Clock.systemUTC(), DURATA_MASSIMA);
     private final UUID accountId = UUID.randomUUID();
 

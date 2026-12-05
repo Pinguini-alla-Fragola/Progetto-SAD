@@ -7,7 +7,6 @@ import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -16,11 +15,11 @@ import it.unina.picus.shared.ControlloAccesso;
 import it.unina.picus.utenze.api.RiferimentiCatalogo;
 import it.unina.picus.utenze.api.SediOptApi;
 import it.unina.picus.utenze.api.SedeOptNonValidaException;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
-import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
-import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.interno.dominio.FotoProfiloOpt;
 import it.unina.picus.utenze.interno.dominio.IndirizzoSede;
+import it.unina.picus.utenze.interno.persistenza.AccountJpa;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
 import it.unina.picus.utenze.interno.persistenza.FotoOptJpa;
 import it.unina.picus.utenze.interno.persistenza.FotoOptRepository;
@@ -32,7 +31,6 @@ import it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository;
  * risposta lenta del servizio non tiene aperta una connessione al database.
  */
 @Service
-@Profile("!skeleton")
 class SediOptService implements SediOptApi {
 
     private static final String SOLO_OPT = "Sede e foto sono gestite dall'OPT stessa";
@@ -149,8 +147,8 @@ class SediOptService implements SediOptApi {
     private ProfiloOptJpa profiloAttivo(IdentitaAutenticata opt) {
         ControlloAccesso.richiedi(opt != null && opt.ruolo() == RuoloUtente.OPT, SOLO_OPT);
         boolean attiva = accounts.findById(opt.accountId())
-                .filter(a -> RuoloUtente.OPT.name().equals(a.getRuolo()))
-                .filter(a -> StatoUtenza.ATTIVO.name().equals(a.getStato()))
+                .filter(a -> a.haRuolo(RuoloUtente.OPT))
+                .filter(AccountJpa::isAttivo)
                 .isPresent();
         ControlloAccesso.richiedi(attiva, SOLO_OPT);
         return profili.findById(opt.accountId())

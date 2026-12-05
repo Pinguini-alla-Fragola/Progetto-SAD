@@ -4,12 +4,11 @@ import java.util.Optional;
 
 import org.hibernate.exception.ConstraintViolationException;
 import org.hibernate.exception.ConstraintViolationException.ConstraintKind;
-import org.springframework.context.annotation.Profile;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
-import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
+import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
 import it.unina.picus.utenze.interno.dominio.CampoOperatore;
 import it.unina.picus.utenze.interno.dominio.DatiOperatore;
@@ -19,7 +18,6 @@ import it.unina.picus.utenze.interno.dominio.RegistroOperatori;
 
 /** Salva gli Operatori nel database. */
 @Repository
-@Profile("!skeleton")
 @Transactional
 class RegistroOperatoriJpa implements RegistroOperatori {
 
@@ -43,7 +41,7 @@ class RegistroOperatoriJpa implements RegistroOperatori {
     @Transactional(readOnly = true)
     public DisponibilitaEmail disponibilitaEmail(String email) {
         return accounts.findByEmailIgnoreCase(email)
-                .map(account -> StatoUtenza.REVOCATO.name().equals(account.getStato())
+                .map(account -> account.isRevocato()
                         ? DisponibilitaEmail.ACCOUNT_REVOCATO : DisponibilitaEmail.GIA_IN_USO)
                 .orElse(DisponibilitaEmail.LIBERA);
     }
@@ -58,8 +56,8 @@ class RegistroOperatoriJpa implements RegistroOperatori {
     public OperatoreRegistrato registra(DatiOperatore dati, String hashPassword) {
         try {
             AccountJpa account = accounts.saveAndFlush(new AccountJpa(dati.email(), hashPassword,
-                    dati.nomeVisualizzato(), RuoloUtente.OPERATORE.name(),
-                    StatoUtenza.IN_ATTESA_DI_ATTIVAZIONE.name()));
+                    dati.nomeVisualizzato(), RuoloUtente.OPERATORE,
+                    StatoUtenza.IN_ATTESA_DI_ATTIVAZIONE));
             profili.saveAndFlush(new ProfiloOperatoreJpa(account.getId(), dati.tipologia(), dati.comuneCodice(),
                     dati.centroPicus(), dati.telefono(), dati.codiceFiscale()));
             misure.saveAllAndFlush(dati.misure().stream()

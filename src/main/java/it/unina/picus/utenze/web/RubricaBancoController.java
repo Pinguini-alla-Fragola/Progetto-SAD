@@ -6,7 +6,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
-import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -16,10 +15,11 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import it.unina.picus.utenze.api.UtenzeApi;
-import it.unina.picus.utenze.api.UtenzeApi.AccountAmministrativo;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
-import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
+import it.unina.picus.shared.ErroreApi;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.RuoloUtente;
+import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze;
+import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.AccountAmministrativo;
 import it.unina.picus.utenze.interno.dominio.RegoleAccessoUtenze;
 
 /**
@@ -27,15 +27,14 @@ import it.unina.picus.utenze.interno.dominio.RegoleAccessoUtenze;
  * omettendo recapiti email e altri dati personali superflui per le consultazioni.
  */
 @RestController
-@Profile("!skeleton")
 @RequestMapping(value = "/api/utenze/rubrica", produces = MediaType.APPLICATION_JSON_VALUE)
 class RubricaBancoController {
 
     private static final String MESSAGGIO_RUOLO = "Indica un ruolo valido (OPT o OPERATORE)";
 
-    private final UtenzeApi utenze;
+    private final AmministrazioneUtenze utenze;
 
-    RubricaBancoController(UtenzeApi utenze) {
+    RubricaBancoController(AmministrazioneUtenze utenze) {
         this.utenze = utenze;
     }
 
@@ -61,12 +60,8 @@ class RubricaBancoController {
     }
 
     @ExceptionHandler(RuoloRubricaNonValidoException.class)
-    ResponseEntity<Map<String, Object>> ruoloNonValido() {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(Map.of(
-                        "codice", HttpStatus.BAD_REQUEST.name(),
-                        "messaggio", MESSAGGIO_RUOLO,
-                        "campi", Map.of("ruolo", MESSAGGIO_RUOLO)));
+    ResponseEntity<ErroreApi> ruoloNonValido() {
+        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, MESSAGGIO_RUOLO, Map.of("ruolo", MESSAGGIO_RUOLO));
     }
 
     private static final class RuoloRubricaNonValidoException extends RuntimeException {

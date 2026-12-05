@@ -1,8 +1,7 @@
 package it.unina.picus.comunicazioni.web;
 
 import it.unina.picus.comunicazioni.interno.applicazione.ServizioConfermaRicezione;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
-import org.springframework.context.annotation.Profile;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -12,7 +11,6 @@ import java.util.UUID;
 
 /** Espone il comando di conferma di ricezione per il destinatario in sessione. */
 @RestController
-@Profile("!skeleton")
 public class ConfermaRicezioneController {
 
     private final ServizioConfermaRicezione servizio;

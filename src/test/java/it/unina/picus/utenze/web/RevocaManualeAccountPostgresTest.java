@@ -46,7 +46,9 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import com.jayway.jsonpath.JsonPath;
 
 import it.unina.picus.shared.InvioEmail;
-import it.unina.picus.utenze.api.UtenzeApi.AccountAmministrativo;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.RuoloUtente;
+import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.AccountAmministrativo;
 import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService;
 import it.unina.picus.utenze.interno.applicazione.RecuperoPasswordService;
 import it.unina.picus.utenze.interno.applicazione.RecuperoPasswordService.DatiInvioRecupero;
@@ -112,6 +114,9 @@ class RevocaManualeAccountPostgresTest extends IntegrazionePostgresBase {
             {"nome":"Nome sintetico","cognome":"Cognome sintetico","qualifica":"Educatore",
              "ore":12.5,"costoOrarioLordo":20,"conteggi":{"minori":3,"famiglie":0}}
             """;
+
+    /** Il Banco che registra e revoca: i servizi controllano solo il ruolo dell'attore. */
+    private static final IdentitaAutenticata BANCO = new IdentitaAutenticata(UUID.randomUUID(), RuoloUtente.BANCO);
 
     @Autowired
     private MockMvc mvc;
@@ -518,7 +523,7 @@ class RevocaManualeAccountPostgresTest extends IntegrazionePostgresBase {
     private Account optAttiva() {
         String suffisso = UUID.randomUUID().toString().replace("-", "").substring(0, 10).toUpperCase(Locale.ROOT);
         String email = "opt-rev30-" + UUID.randomUUID() + "@picus.test";
-        EsitoRegistrazioneOpt esito = registrazioneOpt.registraOpt(new ComandoRegistrazioneOpt(
+        EsitoRegistrazioneOpt esito = registrazioneOpt.registraOpt(BANCO, new ComandoRegistrazioneOpt(
             "OPT30-" + suffisso, "OPT Revoca " + suffisso, "napoli", codiceFiscaleDiProva(), email));
         attivazione.attivaAccount(esito.datiInvio().tokenInChiaro(), PASSWORD);
         assertEquals("ATTIVO", statoAccount(esito.accountId()));

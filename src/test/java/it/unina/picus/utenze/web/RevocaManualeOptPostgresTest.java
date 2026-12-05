@@ -34,7 +34,9 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 import com.jayway.jsonpath.JsonPath;
 
-import it.unina.picus.utenze.api.UtenzeApi.AccountAmministrativo;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.RuoloUtente;
+import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.AccountAmministrativo;
 import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService;
 import it.unina.picus.utenze.interno.applicazione.RecuperoPasswordService;
 import it.unina.picus.utenze.interno.applicazione.RecuperoPasswordService.DatiInvioRecupero;
@@ -70,6 +72,9 @@ class RevocaManualeOptPostgresTest extends IntegrazionePostgresBase {
     /** Una richiesta che una OPT con profilo può davvero salvare (201): misura e comune del catalogo iniziale. */
     private static final String RICHIESTA_VALIDA =
             "{\"misuraId\":1,\"tipoDestinatario\":\"PERSONA\",\"comuneCodice\":\"napoli\",\"description\":\"Richiesta prima della revoca\"}";
+
+    /** Il Banco che registra e revoca: i servizi controllano solo il ruolo dell'attore. */
+    private static final IdentitaAutenticata BANCO = new IdentitaAutenticata(UUID.randomUUID(), RuoloUtente.BANCO);
 
     @Autowired
     private MockMvc mvc;
@@ -423,8 +428,8 @@ class RevocaManualeOptPostgresTest extends IntegrazionePostgresBase {
     private Opt optInAttesa() {
         String suffisso = UUID.randomUUID().toString().replace("-", "").substring(0, 10).toUpperCase();
         String email = "rev26-" + UUID.randomUUID() + "@picus.test";
-        EsitoRegistrazioneOpt esito = registrazione.registraOpt(new ComandoRegistrazioneOpt(
-                "OPT26-" + suffisso, "OPT Revoca " + suffisso, "napoli", "12345678906", email));
+        EsitoRegistrazioneOpt esito = registrazione.registraOpt(BANCO, new ComandoRegistrazioneOpt(
+                "OPT26-" + suffisso, "OPT Revoca " + suffisso, "napoli", "12345678697", email));
         return new Opt(esito.accountId(), email, esito.datiInvio().tokenInChiaro());
     }
 

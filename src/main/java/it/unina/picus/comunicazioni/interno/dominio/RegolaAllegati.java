@@ -3,15 +3,24 @@ package it.unina.picus.comunicazioni.interno.dominio;
 import java.util.Objects;
 import java.util.Optional;
 
+import it.unina.picus.shared.Testo;
+import it.unina.picus.shared.Testo.Impaginazione;
+
 /**
  * Controlla gli allegati: al massimo {@value #MASSIMO_ALLEGATI} file, ciascuno non vuoto e non più grande di
- * 5 MB, con un nome valido e di un tipo ammesso, riconosciuto dal contenuto e coerente con l'estensione, e integro:
- * un file troncato o rovinato non si può aprire e viene rifiutato.
+ * {@value #DIMENSIONE_MASSIMA_MB} MB, con un nome valido e di un tipo ammesso, riconosciuto dal contenuto e
+ * coerente con l'estensione, e integro: un file troncato o rovinato non si può aprire e viene rifiutato.
  */
 public final class RegolaAllegati implements RegolaComunicazione {
 
     public static final int MASSIMO_ALLEGATI = 5;
-    public static final int DIMENSIONE_MASSIMA_BYTE = 5 * 1024 * 1024;
+    public static final int DIMENSIONE_MASSIMA_MB = 5;
+    /** Deve coincidere con {@code spring.servlet.multipart.max-file-size}, che ferma i file prima delle regole. */
+    public static final int DIMENSIONE_MASSIMA_BYTE = DIMENSIONE_MASSIMA_MB * 1024 * 1024;
+    public static final String MESSAGGIO_TROPPI_ALLEGATI =
+            "Si possono allegare al massimo " + MASSIMO_ALLEGATI + " file";
+    public static final String MESSAGGIO_ALLEGATO_TROPPO_GRANDE =
+            "Ogni allegato può pesare al massimo " + DIMENSIONE_MASSIMA_MB + " MB";
     static final int LUNGHEZZA_MAX_NOME = 200;
 
     private final VerificaStrutturaAllegato struttura;
@@ -28,8 +37,7 @@ public final class RegolaAllegati implements RegolaComunicazione {
     @Override
     public void verifica(BozzaComunicazione bozza, Errori errori) {
         if (bozza.allegati().size() > MASSIMO_ALLEGATI) {
-            errori.aggiungi(CampoComunicazione.ALLEGATI,
-                    "Si possono allegare al massimo " + MASSIMO_ALLEGATI + " file");
+            errori.aggiungi(CampoComunicazione.ALLEGATI, MESSAGGIO_TROPPI_ALLEGATI);
             return;
         }
         bozza.allegati().stream().map(this::problema).flatMap(Optional::stream).findFirst()
@@ -56,7 +64,7 @@ public final class RegolaAllegati implements RegolaComunicazione {
             return Optional.of("Un allegato è vuoto");
         }
         if (allegato.dimensione() > DIMENSIONE_MASSIMA_BYTE) {
-            return Optional.of("Ogni allegato può pesare al massimo 5 MB");
+            return Optional.of(MESSAGGIO_ALLEGATO_TROPPO_GRANDE);
         }
         Optional<TipoAllegato> tipo = tipoAmmesso(allegato);
         if (tipo.isEmpty()) {
@@ -72,7 +80,7 @@ public final class RegolaAllegati implements RegolaComunicazione {
     private static boolean nomeValido(String nome) {
         return nome != null && !nome.isBlank() && nome.length() <= LUNGHEZZA_MAX_NOME
                 && !nome.equals(".") && !nome.equals("..")
-                && nome.chars().noneMatch(carattere -> Character.isISOControl(carattere)
-                        || carattere == '/' || carattere == '\\');
+                && !Testo.contieneCaratteriDiControllo(nome, Impaginazione.VIETATA)
+                && nome.indexOf('/') < 0 && nome.indexOf('\\') < 0;
     }
 }

@@ -1,6 +1,8 @@
 package it.unina.picus.catalogo.interno.dominio;
 
 import it.unina.picus.catalogo.api.CatalogoApi.DatiMisura;
+import it.unina.picus.shared.Testo;
+import it.unina.picus.shared.Testo.Impaginazione;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -26,20 +28,21 @@ public final class RegoleValidazioneMisura {
     private static final SpecificaCampo SPEC_CODICE = new SpecificaCampo(
             "codice",
             MAX_LUNGHEZZA_CODICE,
-            false,
-            "Indica un codice misura in testo semplice, fino a 10 caratteri");
+            Impaginazione.VIETATA,
+            "Indica un codice misura in testo semplice, fino a " + MAX_LUNGHEZZA_CODICE + " caratteri");
 
     private static final SpecificaCampo SPEC_NOME = new SpecificaCampo(
             "nome",
             MAX_LUNGHEZZA_NOME,
-            false,
-            "Indica il nome della misura in testo semplice, fino a 255 caratteri");
+            Impaginazione.VIETATA,
+            "Indica il nome della misura in testo semplice, fino a " + MAX_LUNGHEZZA_NOME + " caratteri");
 
     private static final SpecificaCampo SPEC_DESCRIZIONE = new SpecificaCampo(
             "descrizione",
             MAX_LUNGHEZZA_DESCRIZIONE,
-            true,
-            "Indica la descrizione della misura in testo semplice, fino a 255 caratteri");
+            Impaginazione.AMMESSA,
+            "Indica la descrizione della misura in testo semplice, fino a " + MAX_LUNGHEZZA_DESCRIZIONE
+                    + " caratteri");
 
     private RegoleValidazioneMisura() {
     }
@@ -67,24 +70,17 @@ public final class RegoleValidazioneMisura {
         String pulito = valore == null ? "" : valore.strip();
         if (pulito.isEmpty()
                 || pulito.length() > specifica.lunghezzaMassima()
-                || pulito.codePoints().anyMatch(c -> controlloNonAmmesso(c, specifica.consentiFormattazione()))) {
+                || Testo.contieneCaratteriDiControllo(pulito, specifica.impaginazione())) {
             errori.put(specifica.nomeCampo(), specifica.messaggioErrore());
         }
         return pulito;
-    }
-
-    private static boolean controlloNonAmmesso(int codePoint, boolean consentiFormattazione) {
-        if (!Character.isISOControl(codePoint)) {
-            return false;
-        }
-        return !consentiFormattazione || (codePoint != '\n' && codePoint != '\r' && codePoint != '\t');
     }
 
     /** Specifica parametrica di validazione per un singolo campo testuale della misura. */
     private record SpecificaCampo(
             String nomeCampo,
             int lunghezzaMassima,
-            boolean consentiFormattazione,
+            Impaginazione impaginazione,
             String messaggioErrore) {
     }
 }

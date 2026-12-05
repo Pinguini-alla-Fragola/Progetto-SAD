@@ -14,6 +14,8 @@ import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
+import tools.jackson.databind.json.JsonMapper;
+
 /**
  * Limite per indirizzo IP sulle richieste senza sessione che costano al server (login, recupero e attivazione):
  * oltre la soglia la richiesta riceve {@code 429} prima di arrivare all'autenticazione o ai servizi.
@@ -23,8 +25,9 @@ class LimitatoreIngressiFilterTest {
 
     private static final Clock OROLOGIO = Clock.fixed(Instant.parse("2026-12-02T10:00:00Z"), ZoneOffset.UTC);
 
+    private final JsonMapper json = JsonMapper.builder().build();
     private final LimitatoreIngressiFilter filtro = new LimitatoreIngressiFilter(
-            new ConfigurazioneLimitatori().limitatoreIngressiPerIp(OROLOGIO, 2));
+            new ConfigurazioneLimitatori().limitatoreIngressiPerIp(OROLOGIO, 2), json);
 
     @ParameterizedTest(name = "POST {0}")
     @CsvSource({
@@ -36,7 +39,7 @@ class LimitatoreIngressiFilterTest {
             "/api/auth/attiva/conferma",
             "/api/auth/attiva/reinvio"
     })
-    @DisplayName("Oltre la soglia l'API risponde 429 con Retry-After e non prosegue")
+    @DisplayName("Oltre la soglia l'API risponde 429 con Retry-After, nel formato comune degli errori, e non prosegue")
     void apiOltreLaSoglia(String percorso) throws Exception {
         for (int i = 0; i < 2; i++) {
             var catena = new MockFilterChain();
@@ -52,7 +55,11 @@ class LimitatoreIngressiFilterTest {
         assertThat(risposta.getStatus()).isEqualTo(429);
         assertThat(risposta.getHeader("Retry-After")).isEqualTo("300");
         assertThat(risposta.getContentType()).startsWith("application/json");
-        assertThat(risposta.getContentAsString()).contains(LimitatoreIngressiFilter.MESSAGGIO_TROPPE_RICHIESTE);
+        var corpo = json.readTree(risposta.getContentAsByteArray());
+        assertThat(corpo.propertyNames()).containsExactlyInAnyOrder("codice", "messaggio", "campi");
+        assertThat(corpo.get("codice").asString()).isEqualTo("TOO_MANY_REQUESTS");
+        assertThat(corpo.get("messaggio").asString()).isEqualTo(LimitatoreIngressiFilter.MESSAGGIO_TROPPE_RICHIESTE);
+        assertThat(corpo.get("campi").isEmpty()).isTrue();
     }
 
     @Test

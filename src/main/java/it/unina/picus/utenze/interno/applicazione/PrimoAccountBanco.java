@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
+import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService.DatiInvioAttivazione;
 import it.unina.picus.utenze.interno.dominio.FormatoEmail;
 import it.unina.picus.utenze.interno.persistenza.AccountJpa;
@@ -40,7 +40,7 @@ import it.unina.picus.utenze.interno.persistenza.AccountRepository;
  * Banco esistenti.</p>
  */
 @Component
-@Profile("!skeleton & !demo")
+@Profile("!demo")
 class PrimoAccountBanco implements ApplicationRunner {
 
     static final String NOME = "Banco di coordinamento";
@@ -84,7 +84,7 @@ class PrimoAccountBanco implements ApplicationRunner {
      * @throws IllegalStateException se l'indirizzo non è valido o appartiene a un account di un altro ruolo
      */
     boolean inizializza(String email) {
-        String indirizzo = UtenzeService.normalizzaEmail(email);
+        String indirizzo = FormatoEmail.chiave(email);
         if (indirizzo == null || !FormatoEmail.haFormatoBase(indirizzo)) {
             throw new IllegalStateException(VARIABILE + " non contiene un indirizzo email valido.");
         }
@@ -108,7 +108,7 @@ class PrimoAccountBanco implements ApplicationRunner {
     private Optional<DatiInvioAttivazione> creaSeManca(String email) {
         // rilasciato da PostgreSQL alla fine della transazione, con il commit o con il rollback
         jdbc.query("select pg_advisory_xact_lock(?)", risultato -> null, BLOCCO_PRIMO_BANCO);
-        if (!accounts.findByRuolo(RuoloUtente.BANCO.name()).isEmpty()) {
+        if (!accounts.findByRuolo(RuoloUtente.BANCO).isEmpty()) {
             return Optional.empty();
         }
         if (accounts.existsByEmailIgnoreCase(email)) {
