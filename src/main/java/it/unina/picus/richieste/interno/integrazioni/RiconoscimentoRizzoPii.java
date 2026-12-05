@@ -18,6 +18,7 @@ import java.util.concurrent.TimeoutException;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.util.StringUtils;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -87,7 +88,7 @@ final class RiconoscimentoRizzoPii implements RiconoscimentoDatiPersonali {
     RiconoscimentoRizzoPii(HttpClient http, JsonMapper json, URI servizio, Duration timeout) {
         this.http = http;
         this.json = json;
-        this.analisi = URI.create(servizio.toString().replaceAll("/+$", "") + "/analyze");
+        this.analisi = URI.create(StringUtils.trimTrailingCharacter(servizio.toString(), '/') + "/analyze");
         this.timeout = timeout;
     }
 
