@@ -22,8 +22,15 @@ public record ComponenteMonitorato(String id, String nome, URI urlHealth, boolea
         if (nome == null || nome.isBlank()) {
             throw new IllegalArgumentException("Il componente " + id + " non ha un nome");
         }
-        if (urlHealth == null || !Indirizzi.web(urlHealth)) {
-            throw new IllegalArgumentException("Il componente " + id + " deve avere un indirizzo http o https");
+        if (urlHealth == null || !(Indirizzi.web(urlHealth) || indirizzoSmtp(urlHealth))) {
+            throw new IllegalArgumentException("Indirizzo della sonda non valido per " + id);
         }
+    }
+
+    /** Destinazione SMTP interna nella forma smtp://host:porta, senza credenziali. */
+    private static boolean indirizzoSmtp(URI uri) {
+        return "smtp".equalsIgnoreCase(uri.getScheme()) && uri.getHost() != null
+                && uri.getPort() > 0 && uri.getPort() <= 65535 && uri.getUserInfo() == null
+                && uri.getPath().isEmpty() && uri.getQuery() == null && uri.getFragment() == null;
     }
 }

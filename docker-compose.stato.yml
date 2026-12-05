@@ -19,6 +19,10 @@ services:
       STATO_PICUS_URL: ${STATO_PICUS_URL:-http://picus-webapp:8080/actuator/health}
       STATO_RENDICONTAZIONE_URL: ${STATO_RENDICONTAZIONE_URL:-http://picus-webapp:8080/actuator/health}
       STATO_OSCURATORE_URL: ${STATO_OSCURATORE_URL:-http://picus-oscuramento:5005/}
+      STATO_POSTA_URL: ${STATO_POSTA_URL:-smtp://picus-smtp:25}
+      STATO_ARCHIVIO: /var/lib/picus-stato/giorni.json
+    volumes:
+      - storico-stato:/var/lib/picus-stato
     read_only: true
     tmpfs:
       - /tmp
@@ -26,3 +30,6 @@ services:
     security_opt:
       - no-new-privileges:true
     restart: unless-stopped
+
+volumes:
+  storico-stato:

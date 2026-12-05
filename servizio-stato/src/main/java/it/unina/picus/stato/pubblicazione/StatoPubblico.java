@@ -1,7 +1,9 @@
 package it.unina.picus.stato.pubblicazione;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Dati pubblici della pagina di stato, nel formato descritto in {@code docs/pagina-stato-servizi.md}.
@@ -32,8 +34,13 @@ public record StatoPubblico(
         OPERATIVO, DEGRADATO, NON_DISPONIBILE, IN_MANUTENZIONE, SCONOSCIUTO
     }
 
-    /** Stato di un servizio all'ultima rilevazione. */
-    public record StatoComponente(String id, String nome, StatoServizio stato, Instant rilevatoIl) {
+    /** Stato attuale e peggior stato osservato per giorno civile italiano, per un massimo di 90 giorni. */
+    public record StatoComponente(String id, String nome, StatoServizio stato, Instant rilevatoIl,
+                                  Map<LocalDate, StatoServizio> giorni) {
+        /** Componente per cui non è stato pubblicato uno storico. */
+        public StatoComponente(String id, String nome, StatoServizio stato, Instant rilevatoIl) {
+            this(id, nome, stato, rilevatoIl, Map.of());
+        }
     }
 
     /** Incidente pubblicato; sarà popolato con la gestione degli incidenti. */

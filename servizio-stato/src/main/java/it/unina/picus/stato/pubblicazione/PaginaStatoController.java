@@ -2,6 +2,7 @@ package it.unina.picus.stato.pubblicazione;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 
@@ -35,7 +36,13 @@ class PaginaStatoController {
                 .replace(LINK_ACCESSO, "href=\"" + accesso + "\" data-link-accesso");
     }
 
-    @GetMapping(path = {"/stato", "/stato/", "/stato/index.html"}, produces = MediaType.TEXT_HTML_VALUE)
+    /** La barra finale conserva la base relativa di script, stile e dati anche dietro un prefisso del proxy. */
+    @GetMapping("/stato")
+    ResponseEntity<Void> percorsoCartella() {
+        return ResponseEntity.status(308).location(URI.create("stato/")).build();
+    }
+
+    @GetMapping(path = {"/stato/", "/stato/index.html"}, produces = MediaType.TEXT_HTML_VALUE)
     ResponseEntity<String> pagina() {
         return ResponseEntity.ok().cacheControl(CacheControl.noCache()).body(pagina);
     }

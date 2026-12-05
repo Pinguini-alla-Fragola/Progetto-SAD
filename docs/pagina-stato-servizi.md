@@ -15,8 +15,7 @@ Perché resti consultabile con PICUS fermo, si copiano i file della cartella
   stessa cartella se non cambiato;
 - `data-accesso` indica la pagina di accesso a PICUS per il collegamento
   nella testata;
-- il carattere dei titoli si legge da `../fonts/`: se manca, la pagina usa
-  il carattere di sistema.
+- i caratteri di sistema e i colori PICUS seguono il tema chiaro o scuro del dispositivo.
 
 La pagina rilegge i dati ogni minuto mentre è visibile. Se il file non
 risponde, lo dice e, se li aveva, lascia visibili gli ultimi dati ricevuti.
@@ -29,7 +28,7 @@ statica: la pagina esce solo dal controller che inserisce il link di accesso con
 
 | Percorso | Contenuto |
 | --- | --- |
-| `/stato/index.html` | la pagina, con `stato.css`, `stato.js` e il carattere in `/fonts/` |
+| `/stato/index.html` | la pagina, con `stato.css` e `stato.js` |
 | `/stato/stato.json` | i dati pubblici, in sola lettura, leggibili anche da altri host (CORS) |
 | `/actuator/health` | solo lo stato di salute del servizio, per l'healthcheck di Docker |
 
@@ -38,10 +37,22 @@ risponde 404. Ogni altra richiesta e ogni scrittura sono negate. Il servizio non
 utenti: nel log non compare nessuna password.
 
 I servizi monitorati stanno in `stato.componenti` di `servizio-stato/src/main/resources/application.yml`: ogni voce
-ha `id`, `nome`, `url-health` (interno, mai pubblicato) ed `essenziale`. Aggiungere un servizio, come Rendicontazione
-quando diventerà un servizio a parte, vuol dire aggiungere o cambiare una voce. Finché non c'è la rilevazione tutti
-i componenti risultano `SCONOSCIUTO` e il riepilogo `RILEVAZIONE_SCADUTA`: il servizio non dichiara mai uno stato
-che non ha verificato.
+ha `id`, `nome`, `url-health` (interno, mai pubblicato) ed `essenziale`. Il monitor interroga gli endpoint dalla sua rete e aggiorna la fotografia pubblica alla fine di ciascun ciclo.
+Attende un minuto prima del ciclo successivo. I servizi che condividono un endpoint usano lo stesso campione.
+
+- Per HTTP, una risposta 2xx indica disponibilità. Il codice 429 e le risposte positive che impiegano almeno
+  due secondi indicano degradazione. Gli altri codici e gli errori di connessione indicano indisponibilità.
+- Per Postfix, il monitor attende il saluto SMTP 220. Il controllo misura la disponibilità in ingresso del server.
+  Non richiede credenziali, non invia email e non misura la consegna nella casella del destinatario.
+- Il timeout di connessione e di risposta è di quattro secondi. Il guasto di un componente essenziale produce
+  un’interruzione, quello di un servizio accessorio un guasto parziale. Un rallentamento produce degradazione.
+  Prima della prima rilevazione i servizi sono sconosciuti.
+
+La pagina mostra il riepilogo globale, un filtro sui servizi e sugli eventi e 90 giorni di disponibilità.
+Per ogni giorno civile in `Europe/Rome` il monitor conserva il peggior **campione osservato**.
+Le date prive di campioni sono tratteggiate. Si consulta una data con il puntatore, il tocco o i tasti
+freccia dopo aver portato il focus sulla barra del servizio. Gli eventi conclusi sono raggruppati per giorno.
+
 
 ### Avvio
 
@@ -66,6 +77,12 @@ si usa il predefinito.
 | `STATO_URL_ACCESSO` | dove porta il link «Accedi a PICUS» della pagina | `/login` |
 | `STATO_VALIDITA` | oltre questo tempo i dati sono considerati scaduti | `PT5M` |
 | `STATO_PICUS_URL`, `STATO_RENDICONTAZIONE_URL`, `STATO_OSCURATORE_URL` | indirizzi interni di health dei servizi | health di PICUS e dell'oscuratore (RizzoPII) sulla rete Compose |
+| `STATO_POSTA_URL` | destinazione SMTP vista dal monitor, nella forma `smtp://host:porta` | `smtp://picus-smtp:25` (Postfix sulla rete Compose del VPS) |
+| `STATO_ARCHIVIO` | percorso scrivibile dello storico giornaliero | `/var/lib/picus-stato/giorni.json` nel volume Compose `storico-stato`, `~/.picus/stato/giorni.json` con il JAR |
+
+Su un host di monitoraggio separato, configurare le destinazioni raggiungibili dalla sua rete. Il nome
+`picus-smtp` si risolve nella rete Compose del VPS. Il volume dello storico deve essere associato a una sola
+istanza scrivente e conservato durante le ricreazioni del contenitore.
 
 ### Collegamenti tra PICUS e la pagina
 
@@ -90,7 +107,7 @@ chi produce il file.
   "ultimaRilevazione": "2026-12-05T08:00:00Z",
   "validoFinoA": "2026-12-05T08:10:00Z",
   "componenti": [
-    { "id": "picus", "nome": "PICUS", "stato": "OPERATIVO", "rilevatoIl": "2026-12-05T08:00:00Z" }
+    { "id": "picus", "nome": "PICUS", "stato": "OPERATIVO", "rilevatoIl": "2026-12-05T08:00:00Z", "giorni": { "2026-12-05": "OPERATIVO" } }
   ],
   "incidenti": [
     {
@@ -113,6 +130,7 @@ chi produce il file.
 | --- | --- |
 | `riepilogo` | `OPERATIVO`, `DEGRADATO`, `GUASTO_PARZIALE`, `INTERRUZIONE`, `MANUTENZIONE`, `RILEVAZIONE_SCADUTA` |
 | `componenti[].stato` | `OPERATIVO`, `DEGRADATO`, `NON_DISPONIBILE`, `IN_MANUTENZIONE`, `SCONOSCIUTO` |
+| `componenti[].giorni` | mappa facoltativa da data italiana `YYYY-MM-DD` a stato osservato. Per i produttori precedenti la pagina usa il singolo campione datato disponibile. |
 | `incidenti[].impatto` | `MINORE`, `RILEVANTE`, `CRITICO`; un incidente con `risoltoIl` passa nello storico |
 | `manutenzioni[].stato` | `PROGRAMMATA`, `IN_CORSO`, `CONCLUSA`; le concluse passano nello storico |
 

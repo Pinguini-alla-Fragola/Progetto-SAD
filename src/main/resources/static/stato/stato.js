@@ -191,37 +191,177 @@ function riempi(contenitore, schede, vuoto) {
 
 const piuRecenti = chiave => (a, b) => (Date.parse(b[chiave]) || 0) - (Date.parse(a[chiave]) || 0);
 
-/** Disegna la pagina dai dati pubblici. */
-export function disegna(pagina, dati, adesso = Date.now()) {
-    const scaduta = rilevazioneScaduta(dati, adesso);
-    const [testo, tono] = scaduta ? RIEPILOGO.RILEVAZIONE_SCADUTA : statoDi(RIEPILOGO, dati.riepilogo);
-    mostraRiepilogo(pagina, testo, tono);
-    pagina.riepilogoOrario.replaceChildren(...(dati.ultimaRilevazione ? ['Ultima rilevazione: ', tempo(dati.ultimaRilevazione), ` (ora italiana). ${AGGIORNAMENTO}`] : [AGGIORNAMENTO]));
-    mostraAvviso(pagina, scaduta ? MESSAGGI.scaduti : '');
+const NUMERO_GIORNI = 90;
+const giornoItaliano = new Intl.DateTimeFormat('sv-SE', {
+    timeZone: FUSO_PREDEFINITO, year: 'numeric', month: '2-digit', day: '2-digit'
+});
+const etichettaData = new Intl.DateTimeFormat('it-IT', { ...GIORNO, timeZone: 'UTC' });
 
-    pagina.servizi.replaceChildren(...(dati.componenti ?? []).map(componente => {
-        const voce = el('li', null, 'servizio');
-        const nome = el('div', null, 'servizio-nome');
-        nome.append(el('strong', componente.nome));
-        // La rilevazione del singolo servizio si mostra solo se non coincide con quella dell'intera pagina.
-        if (componente.rilevatoIl && Date.parse(componente.rilevatoIl) !== Date.parse(dati.ultimaRilevazione)) {
-            nome.append(el('span', `Rilevato: ${dataOra(componente.rilevatoIl)}`, 'meta'));
-        }
-        voce.append(nome, etichetta(scaduta ? SERVIZIO.SCONOSCIUTO : statoDi(SERVIZIO, componente.stato)));
-        return voce;
+/** Le chiavi sono giorni civili italiani. L'aritmetica sui giorni UTC evita salti ai cambi dell'ora. */
+function calendario(adesso) {
+    const oggi = Date.parse(giornoItaliano.format(adesso) + 'T00:00:00Z');
+    return Array.from({ length: NUMERO_GIORNI }, (_, i) => {
+        const data = new Date(oggi - (NUMERO_GIORNI - 1 - i) * 86_400_000);
+        return { chiave: data.toISOString().slice(0, 10), testo: etichettaData.format(data) };
+    });
+}
+
+/** Un solo controllo nativo per riga rende tutti i giorni esplorabili con touch, mouse e tastiera. */
+function andamento(componente, date) {
+    const grafico = el('div', null, 'andamento');
+    const barre = el('div', null, 'giorni');
+    barre.setAttribute('aria-hidden', 'true');
+    const rilevazione = istante(componente.rilevatoIl);
+    const giornoCampione = rilevazione && giornoItaliano.format(rilevazione);
+    const descrizioni = date.map(giorno => {
+        const stato = componente.giorni?.[giorno.chiave] ?? (giorno.chiave === giornoCampione ? componente.stato : null);
+        const [testo, tono] = stato ? statoDi(SERVIZIO, stato) : ['Nessun dato', 'ignoto'];
+        const barra = el('span', null, 'giorno');
+        barra.dataset.tono = tono;
+        barre.append(barra);
+        return giorno.testo + ' · ' + testo;
+    });
+    const cursore = el('input');
+    cursore.type = 'range';
+    cursore.min = 0;
+    cursore.max = date.length - 1;
+    cursore.value = cursore.max;
+    cursore.dataset.servizio = componente.id;
+    cursore.setAttribute('aria-label', 'Disponibilità giornaliera · ' + componente.nome);
+    const scala = el('div', null, 'scala');
+    const dettaglio = el('span', null, 'dettaglio');
+    scala.append(el('span', '90 giorni'), dettaglio, el('span', 'Oggi'));
+
+    let evidenziata;
+    function mostra(indice) {
+        evidenziata?.classList.remove('selezionato');
+        evidenziata = barre.children[indice];
+        evidenziata?.classList.add('selezionato');
+        dettaglio.textContent = descrizioni[indice] ?? '';
+    }
+    function seleziona() {
+        cursore.setAttribute('aria-valuetext', descrizioni[cursore.value]);
+        mostra(Number(cursore.value));
+    }
+    cursore.setAttribute('aria-valuetext', descrizioni[cursore.value]);
+    cursore.addEventListener('focus', seleziona);
+    cursore.addEventListener('input', seleziona);
+    cursore.addEventListener('blur', () => mostra(-1));
+    cursore.addEventListener('pointermove', evento => {
+        if (evento.pointerType !== 'mouse') return;
+        const area = grafico.getBoundingClientRect();
+        const indice = Math.floor((evento.clientX - area.left) * date.length / area.width);
+        mostra(Math.min(date.length - 1, Math.max(0, indice)));
+    });
+    cursore.addEventListener('pointerleave', () => mostra(document.activeElement === cursore ? Number(cursore.value) : -1));
+    grafico.append(barre, cursore);
+    return [grafico, scala];
+}
+
+function rigaServizio(componente, dati, scaduta, date) {
+    const voce = el('li', null, 'servizio');
+    const testata = el('div', null, 'servizio-testata');
+    const nome = el('div', null, 'servizio-nome');
+    nome.append(el('strong', componente.nome));
+    if (componente.rilevatoIl && dataOra(componente.rilevatoIl) !== dataOra(dati.ultimaRilevazione)) {
+        nome.append(el('span', `Rilevato: ${dataOra(componente.rilevatoIl)}`, 'meta'));
+    }
+    testata.append(nome, etichetta(scaduta ? SERVIZIO.SCONOSCIUTO : statoDi(SERVIZIO, componente.stato)));
+    voce.append(testata, ...andamento(componente, date));
+    return voce;
+}
+
+/** Conserva i pulsanti durante gli aggiornamenti periodici, compreso quello che ha il focus. */
+function aggiornaFiltri(pagina, componenti) {
+    if (!pagina.filtri) return;
+    if (!componenti.some(c => c.id === pagina.filtro)) pagina.filtro = '';
+    const opzioni = [['', 'Tutti i servizi'], ...componenti.map(c => [c.id, c.nome])];
+    const chiave = JSON.stringify(opzioni);
+    if (pagina.chiaveFiltri !== chiave) {
+        pagina.chiaveFiltri = chiave;
+        pagina.filtri.replaceChildren(...opzioni.map(([id, testo]) => {
+            const pulsante = el('button', testo);
+            pulsante.type = 'button';
+            pulsante.dataset.id = id;
+            pulsante.addEventListener('click', () => {
+                pagina.filtro = id;
+                pagina.aggiornaVista();
+            });
+            return pulsante;
+        }));
+    }
+    for (const pulsante of pagina.filtri.children) {
+        pulsante.setAttribute('aria-pressed', String(pulsante.dataset.id === pagina.filtro));
+    }
+}
+
+/** Divide un evento concluso per giorno di aggiornamento, includendo il giorno di chiusura anche senza una nota. */
+function giorniEvento(evento, fine, scheda, dati) {
+    const gruppi = new Map();
+    function giorno(quando) {
+        const data = istante(quando);
+        const chiave = data ? giornoItaliano.format(data) : '';
+        if (!gruppi.has(chiave)) gruppi.set(chiave, { quando, chiave, aggiornamenti: [] });
+        const gruppo = gruppi.get(chiave);
+        if (Date.parse(quando) > Date.parse(gruppo.quando)) gruppo.quando = quando;
+        return gruppo;
+    }
+    giorno(fine);
+    for (const aggiornamento of evento.aggiornamenti ?? []) {
+        giorno(aggiornamento.pubblicatoIl).aggiornamenti.push(aggiornamento);
+    }
+    return [...gruppi.values()].map(({ quando, chiave, aggiornamenti }) => ({
+        quando, chiave, scheda: scheda({ ...evento, aggiornamenti }, dati)
     }));
+}
 
-    const incidenti = dati.incidenti ?? [];
-    const manutenzioni = dati.manutenzioni ?? [];
+function mostraEventi(pagina, dati) {
+    const pertinente = evento => !pagina.filtro || !evento.componenti?.length || evento.componenti.includes(pagina.filtro);
+    const incidenti = (dati.incidenti ?? []).filter(pertinente);
+    const manutenzioni = (dati.manutenzioni ?? []).filter(pertinente);
     riempi(pagina.incidenti, incidenti.filter(i => !i.risoltoIl).sort(piuRecenti('iniziatoIl')).map(i => schedaIncidente(i, dati)),
         'Nessun incidente in corso.');
     riempi(pagina.manutenzioni, manutenzioni.filter(m => m.stato !== 'CONCLUSA').sort((a, b) => Date.parse(a.inizio) - Date.parse(b.inizio))
         .map(m => schedaManutenzione(m, dati)), 'Nessuna manutenzione programmata.');
-    const storico = [
-        ...incidenti.filter(i => i.risoltoIl).map(i => ({ quando: i.risoltoIl, scheda: schedaIncidente(i, dati) })),
-        ...manutenzioni.filter(m => m.stato === 'CONCLUSA').map(m => ({ quando: m.fine, scheda: schedaManutenzione(m, dati) }))
+    const eventi = [
+        ...incidenti.filter(i => i.risoltoIl).flatMap(i => giorniEvento(i, i.risoltoIl, schedaIncidente, dati)),
+        ...manutenzioni.filter(m => m.stato === 'CONCLUSA').flatMap(m => giorniEvento(m, m.fine, schedaManutenzione, dati))
     ].sort(piuRecenti('quando'));
-    riempi(pagina.storico, storico.map(voce => voce.scheda), 'Nessun incidente o manutenzione conclusi di recente.');
+    const gruppi = new Map();
+    for (const { quando, chiave, scheda } of eventi) {
+        if (!gruppi.has(chiave)) {
+            const gruppo = el('div');
+            gruppo.append(el('p', chiave ? formato(GIORNO, FUSO_PREDEFINITO).format(Date.parse(quando)) : 'Data non disponibile', 'data-storico'));
+            gruppi.set(chiave, gruppo);
+        }
+        gruppi.get(chiave).append(scheda);
+    }
+    riempi(pagina.storico, [...gruppi.values()], 'Nessun incidente o manutenzione conclusi di recente.');
+}
+
+/** Disegna la pagina dai dati pubblici. Il filtro riguarda servizi ed eventi, il riepilogo è sempre globale. */
+export function disegna(pagina, dati, adesso = Date.now()) {
+    const scaduta = rilevazioneScaduta(dati, adesso);
+    const componenti = dati.componenti ?? [];
+    aggiornaFiltri(pagina, componenti);
+    const [testo, tono] = scaduta ? RIEPILOGO.RILEVAZIONE_SCADUTA : statoDi(RIEPILOGO, dati.riepilogo);
+    mostraRiepilogo(pagina, pagina.filtro ? `Stato complessivo · ${testo}` : testo, tono);
+    pagina.riepilogoOrario.replaceChildren(...(dati.ultimaRilevazione ? ['Ultima rilevazione: ', tempo(dati.ultimaRilevazione), ` (ora italiana). ${AGGIORNAMENTO}`] : [AGGIORNAMENTO]));
+    mostraAvviso(pagina, scaduta ? MESSAGGI.scaduti : '');
+
+    const attivo = document.activeElement;
+    const date = calendario(adesso);
+    pagina.servizi.replaceChildren(...componenti.filter(c => !pagina.filtro || c.id === pagina.filtro)
+        .map(c => rigaServizio(c, dati, scaduta, date)));
+    if (attivo?.dataset.servizio) {
+        const cursore = [...pagina.servizi.querySelectorAll('input')].find(input => input.dataset.servizio === attivo.dataset.servizio);
+        if (cursore) {
+            cursore.value = attivo.value;
+            cursore.focus({ preventScroll: true });
+        }
+    }
+    mostraEventi(pagina, dati);
+    for (const sezione of pagina.sezioni ?? []) sezione.hidden = false;
 }
 
 function mostraRiepilogo(pagina, testo, tono) {
@@ -249,24 +389,35 @@ export function avviaPagina(documento = document) {
     const pagina = {
         riepilogo: parte('riepilogo'), riepilogoSegno: parte('riepilogo-segno'), riepilogoTesto: parte('riepilogo-testo'),
         riepilogoOrario: parte('riepilogo-orario'),
+        filtri: parte('filtri'), sezioni: documento.querySelectorAll?.('[data-con-dati]'),
         avviso: parte('avviso'), servizi: parte('servizi'), incidenti: parte('incidenti'),
         manutenzioni: parte('manutenzioni'), storico: parte('storico')
     };
     const { sorgente = 'stato.json', accesso } = documento.body.dataset;
     if (accesso) parte('link-accesso').href = accesso;
-    let mostrati = false;
+    let ultimiDati;
+    let inCaricamento = false;
+    let letturaFallita = false;
+    pagina.aggiornaVista = () => {
+        if (ultimiDati) disegna(pagina, ultimiDati);
+        if (letturaFallita) nonDisponibili(pagina, Boolean(ultimiDati));
+    };
 
     async function carica() {
+        if (inCaricamento) return;
+        inCaricamento = true;
         try {
             const risposta = await fetch(sorgente, { cache: 'no-store', headers: { Accept: 'application/json' } });
             if (!risposta.ok) throw new Error(String(risposta.status));
             const dati = await risposta.json();
-            if (!dati || typeof dati !== 'object') throw new Error('formato');
-            disegna(pagina, dati);
-            mostrati = true;
+            if (!dati || typeof dati.riepilogo !== 'string' || !Array.isArray(dati.componenti)) throw new Error('formato');
+            ultimiDati = dati;
+            letturaFallita = false;
         } catch {
-            nonDisponibili(pagina, mostrati);
+            letturaFallita = true;
         } finally {
+            inCaricamento = false;
+            pagina.aggiornaVista();
             pagina.riepilogo.setAttribute('aria-busy', 'false');
         }
     }

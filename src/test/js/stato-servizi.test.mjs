@@ -82,7 +82,7 @@ test('riepilogo, servizi, incidenti in corso, manutenzioni future e storico sepa
     assert.equal(p.riepilogoTesto.textContent, 'Alcuni servizi non sono disponibili');
     assert.equal(p.riepilogoOrario.textContent, 'Ultima rilevazione: 5 dic 2026, 09:00 (ora italiana). La pagina si aggiorna ogni minuto.');
     assert.equal(p.avviso.hidden, true);
-    assert.deepEqual(p.servizi.children.map(s => s.textContent),
+    assert.deepEqual(p.servizi.children.map(s => s.querySelector('.servizio-testata').textContent),
         ['PICUSOperativo', 'RendicontazioneNon disponibile', 'RizzoPIIRilevato: 5 dic 2026, 08:40Rallentato']);
 
     const [incidente] = p.incidenti.children;
@@ -105,7 +105,7 @@ test('con la rilevazione scaduta nessun servizio risulta operativo e la pagina l
     disegna(p, DATI, Date.parse('2026-12-05T09:00:00Z'));
     assert.equal(p.riepilogoTesto.textContent, 'Stato non aggiornato');
     assert.equal(p.avviso.hidden, false);
-    assert.ok(p.servizi.children.every(s => s.textContent.endsWith('Stato non rilevato')));
+    assert.ok(p.servizi.children.every(s => s.querySelector('.etichetta').textContent === 'Stato non rilevato'));
 });
 
 test('senza incidenti né manutenzioni le sezioni lo dicono', t => {
