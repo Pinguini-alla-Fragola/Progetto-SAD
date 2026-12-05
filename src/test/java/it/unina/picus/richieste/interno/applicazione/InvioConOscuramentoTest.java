@@ -52,11 +52,12 @@ class InvioConOscuramentoTest {
     private RiconoscimentoDatiPersonali riconoscimento;
 
     private final IdentitaAutenticata opt = new IdentitaAutenticata(UUID.randomUUID(), RuoloUtente.OPT);
+    private final ImpronteDescrizioni impronte = new ImpronteDescrizioni("chiave di prova lunga almeno 32 byte");
     private InvioConOscuramento invio;
 
     @BeforeEach
     void crea() {
-        invio = new InvioConOscuramento(servizio, riconoscimento);
+        invio = new InvioConOscuramento(servizio, riconoscimento, impronte);
     }
 
     private static DatiInvio dati(String descrizione) {
@@ -69,12 +70,13 @@ class InvioConOscuramentoTest {
         when(riconoscimento.scomponi(DESCRIZIONE)).thenReturn(List.of(new Testo("La misura serve a "),
                 new DatoPersonale(CategoriaDatoPersonale.PERSONA, "p1"), new Testo(" per il trasporto")));
         var sintesi = new RichiestaSintesi(UUID.randomUUID(), Instant.EPOCH, 1, "M01", StatoRichiesta.CREATA);
-        when(servizio.registra(eq(opt), any(), eq(RIFERIMENTO))).thenReturn(sintesi);
+        when(servizio.registra(eq(opt), any(), any(), eq(RIFERIMENTO))).thenReturn(sintesi);
 
         assertThat(invio.invia(opt, dati("  " + DESCRIZIONE + "  "), RIFERIMENTO)).isEqualTo(sintesi);
 
         var registrati = ArgumentCaptor.forClass(DatiInvio.class);
-        verify(servizio).registra(eq(opt), registrati.capture(), eq(RIFERIMENTO));
+        verify(servizio).registra(eq(opt), registrati.capture(),
+                eq(impronte.di(opt.accountId(), RIFERIMENTO, DESCRIZIONE)), eq(RIFERIMENTO));
         assertThat(registrati.getValue()).isEqualTo(
                 new DatiInvio(1, TipoDestinatario.PERSONA, "napoli", "La misura serve a [Persona 1] per il trasporto"));
     }
@@ -89,7 +91,7 @@ class InvioConOscuramentoTest {
         invio.invia(opt, dati(descrizione), null);
 
         var registrati = ArgumentCaptor.forClass(DatiInvio.class);
-        verify(servizio).registra(eq(opt), registrati.capture(), eq(null));
+        verify(servizio).registra(eq(opt), registrati.capture(), eq(null), eq(null));
         assertThat(registrati.getValue().description()).hasSizeGreaterThan(1000).endsWith("[Persona 1]");
     }
 
@@ -99,18 +101,19 @@ class InvioConOscuramentoTest {
         invio.invia(opt, dati("   "), null);
 
         verifyNoInteractions(riconoscimento);
-        verify(servizio).registra(opt, new DatiInvio(1, TipoDestinatario.PERSONA, "napoli", null), null);
+        verify(servizio).registra(opt, new DatiInvio(1, TipoDestinatario.PERSONA, "napoli", null), null, null);
     }
 
     @Test
     @DisplayName("Riconoscimento non disponibile: nessuna registrazione e rifiuto certo")
     void nonDisponibile() {
         when(riconoscimento.scomponi(DESCRIZIONE)).thenThrow(new OscuramentoNonDisponibileException());
+        when(servizio.rifiutaInvio(opt, RIFERIMENTO)).thenReturn(true);
 
         assertThatThrownBy(() -> invio.invia(opt, dati(DESCRIZIONE), RIFERIMENTO))
                 .isInstanceOf(RichiestaNonRegistrataException.class)
                 .hasMessageNotContaining("Mario");
-        verify(servizio).invioRegistrato(opt, RIFERIMENTO);
+        verify(servizio).rifiutaInvio(opt, RIFERIMENTO);
         verifyNoMoreInteractions(servizio);
     }
 
@@ -118,11 +121,11 @@ class InvioConOscuramentoTest {
     @DisplayName("Riconoscimento non disponibile su un riferimento già registrato: errore generico")
     void nonDisponibileDopoUnInvioRegistrato() {
         when(riconoscimento.scomponi(DESCRIZIONE)).thenThrow(new OscuramentoNonDisponibileException());
-        when(servizio.invioRegistrato(opt, RIFERIMENTO)).thenReturn(true);
+        when(servizio.rifiutaInvio(opt, RIFERIMENTO)).thenReturn(false);
 
         assertThatThrownBy(() -> invio.invia(opt, dati(DESCRIZIONE), RIFERIMENTO))
                 .isExactlyInstanceOf(OscuramentoNonDisponibileException.class);
-        verify(servizio, never()).registra(any(), any(), any());
+        verify(servizio, never()).registra(any(), any(), any(), any());
     }
 
     @Test
@@ -135,5 +138,31 @@ class InvioConOscuramentoTest {
         assertThatThrownBy(() -> invio.invia(opt, dati("a".repeat(1001)), null))
                 .isInstanceOf(DatiRichiestaNonValidiException.class);
         verifyNoInteractions(riconoscimento, servizio);
+    }
+
+    @Test
+    @DisplayName("L'impronta distingue descrizione, riferimento, OPT e chiave, e manca senza riferimento o descrizione")
+    void impronte() {
+        UUID altraOpt = UUID.randomUUID();
+        var impronta = impronte.di(opt.accountId(), RIFERIMENTO, DESCRIZIONE);
+
+        assertThat(impronte.di(opt.accountId(), RIFERIMENTO, DESCRIZIONE)).isEqualTo(impronta);
+        assertThat(impronte.di(opt.accountId(), RIFERIMENTO, "La misura serve a Anna Bianchi per il trasporto"))
+                .isNotEqualTo(impronta);
+        assertThat(impronte.di(opt.accountId(), UUID.randomUUID(), DESCRIZIONE)).isNotEqualTo(impronta);
+        assertThat(impronte.di(altraOpt, RIFERIMENTO, DESCRIZIONE)).isNotEqualTo(impronta);
+        assertThat(new ImpronteDescrizioni("un'altra chiave lunga almeno 32 byte").di(
+                opt.accountId(), RIFERIMENTO, DESCRIZIONE)).isNotEqualTo(impronta);
+        assertThat(impronte.di(opt.accountId(), null, DESCRIZIONE)).isNull();
+        assertThat(impronte.di(opt.accountId(), RIFERIMENTO, null)).isNull();
+        assertThat(impronta.toString()).doesNotContain("Mario");
+    }
+
+    @Test
+    @DisplayName("Una chiave troppo corta ferma l'avvio; senza chiave ogni avvio ne usa una casuale")
+    void chiave() {
+        assertThatThrownBy(() -> new ImpronteDescrizioni("corta")).isInstanceOf(IllegalStateException.class);
+        assertThat(new ImpronteDescrizioni(" ").di(opt.accountId(), RIFERIMENTO, DESCRIZIONE))
+                .isNotEqualTo(new ImpronteDescrizioni("").di(opt.accountId(), RIFERIMENTO, DESCRIZIONE));
     }
 }

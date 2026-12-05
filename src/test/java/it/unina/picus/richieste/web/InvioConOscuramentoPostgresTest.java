@@ -13,9 +13,17 @@ import java.io.UncheckedIOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.sql.Connection;
+import java.util.Objects;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.stream.Stream;
+
+import javax.sql.DataSource;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -30,6 +38,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 
 import com.jayway.jsonpath.JsonPath;
@@ -61,6 +70,8 @@ class InvioConOscuramentoPostgresTest {
     private MockMvc mvc;
     @Autowired
     private JdbcTemplate jdbc;
+    @Autowired
+    private DataSource dataSource;
 
     private long m01;
     private UUID titolare;
@@ -202,6 +213,130 @@ class InvioConOscuramentoPostgresTest {
                 .andExpect(jsonPath("$.codice").value("RICHIESTA_NON_REGISTRATA"));
 
         assertThat(righe()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Corpo JSON null dal servizio: 503 previsto e nessuna richiesta")
+    void rispostaNull() throws Exception {
+        CORPO.set("null");
+
+        invia(DESCRIZIONE, UUID.randomUUID().toString()).andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.codice").value("RICHIESTA_NON_REGISTRATA"));
+
+        assertThat(righe()).isZero();
+    }
+
+    @Test
+    @DisplayName("Due descrizioni diverse con lo stesso testo oscurato e lo stesso riferimento sono in conflitto")
+    void stessoTestoOscuratoDaDescrizioniDiverse() throws Exception {
+        String riferimento = UUID.randomUUID().toString();
+        String primo = invia(DESCRIZIONE, riferimento).andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+
+        invia(DESCRIZIONE.replace("Mario Rossi", "Anna Bianchi"), riferimento).andExpect(status().isConflict());
+        String ritento = invia(DESCRIZIONE, riferimento).andExpect(status().is2xxSuccessful())
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat((String) JsonPath.read(ritento, "$.id")).isEqualTo(JsonPath.read(primo, "$.id"));
+        assertThat(righe()).isEqualTo(1);
+        assertThat(jdbc.queryForObject("select octet_length(impronta_descrizione) from richieste", Integer.class))
+                .isEqualTo(32);
+    }
+
+    @Test
+    @DisplayName("Il ritento della stessa descrizione resta lo stesso invio anche se l'oscuramento cambia")
+    void stessaDescrizioneOscurataInModoDiverso() throws Exception {
+        String riferimento = UUID.randomUUID().toString();
+        invia(DESCRIZIONE, riferimento).andExpect(status().isCreated());
+        CORPO.set("{\"segments\":[{\"t\":\"" + DESCRIZIONE + "\"}]}");
+
+        invia(DESCRIZIONE, riferimento).andExpect(status().is2xxSuccessful());
+
+        assertThat(righe()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Il rifiuto certo attende l'invio in corso con lo stesso riferimento e non lo dichiara non registrato")
+    void rifiutoDuranteUnaRegistrazioneInCorso() throws Exception {
+        String riferimento = UUID.randomUUID().toString();
+        CompletableFuture<MvcResult> primo = null;
+        CompletableFuture<MvcResult> secondo = null;
+        try (Connection misuraBloccata = dataSource.getConnection()) {
+            // Il primo invio entra nella registrazione e si ferma sul lock della misura, prima del commit.
+            misuraBloccata.setAutoCommit(false);
+            int pid = bloccaMisura(misuraBloccata);
+            primo = inBackground(() -> invia(DESCRIZIONE, riferimento).andReturn());
+            attendi("select count(*) from pg_stat_activity where ? = any(pg_blocking_pids(pid))", pid);
+
+            STATO.set(503);
+            secondo = inBackground(() -> invia(DESCRIZIONE, riferimento).andReturn());
+            attendi("select count(*) from pg_stat_activity where wait_event_type = 'Lock' and wait_event = 'advisory'");
+            assertThat(secondo).as("il rifiuto aspetta la fine del primo invio").isNotDone();
+            misuraBloccata.rollback();
+        } finally {
+            // Anche se un controllo fallisce, i due invii finiscono prima del test successivo.
+            CompletableFuture.allOf(Stream.of(primo, secondo).filter(Objects::nonNull)
+                    .toArray(CompletableFuture[]::new)).exceptionally(errore -> null).get(15, TimeUnit.SECONDS);
+        }
+
+        assertThat(primo.get().getResponse().getStatus()).isEqualTo(201);
+        var rifiuto = secondo.get().getResponse();
+        assertThat(rifiuto.getStatus()).isEqualTo(503);
+        assertThat((String) JsonPath.read(rifiuto.getContentAsString(), "$.codice")).isEqualTo("SERVICE_UNAVAILABLE");
+        assertThat(righe()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Dopo il rifiuto certo un invio con lo stesso riferimento non registra più la richiesta")
+    void riferimentoChiusoDalRifiuto() throws Exception {
+        String riferimento = UUID.randomUUID().toString();
+        STATO.set(503);
+        invia(DESCRIZIONE, riferimento).andExpect(jsonPath("$.codice").value("RICHIESTA_NON_REGISTRATA"));
+
+        // Il primo tentativo, con l'oscuramento più lento, arriva alla registrazione dopo il rifiuto del secondo.
+        STATO.set(200);
+        CORPO.set(RISPOSTA);
+        invia(DESCRIZIONE, riferimento).andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.codice").value("RICHIESTA_NON_REGISTRATA"));
+        assertThat(righe()).isZero();
+
+        invia(DESCRIZIONE, UUID.randomUUID().toString()).andExpect(status().isCreated());
+        assertThat(righe()).isEqualTo(1);
+    }
+
+    private int bloccaMisura(Connection connessione) throws Exception {
+        try (var blocco = connessione.prepareStatement("select id from catalogo_misure where id = ? for update");
+                var processo = connessione.prepareStatement("select pg_backend_pid()")) {
+            blocco.setLong(1, m01);
+            blocco.executeQuery().close();
+            try (var risultato = processo.executeQuery()) {
+                risultato.next();
+                return risultato.getInt(1);
+            }
+        }
+    }
+
+    private interface InvioInBackground {
+        MvcResult esegui() throws Exception;
+    }
+
+    private static CompletableFuture<MvcResult> inBackground(InvioInBackground invio) {
+        return CompletableFuture.supplyAsync(() -> {
+            try {
+                return invio.esegui();
+            } catch (Exception e) {
+                throw new CompletionException(e);
+            }
+        });
+    }
+
+    /** Attende che la query conti almeno un processo del database in attesa di un lock. */
+    private void attendi(String conteggio, Object... argomenti) throws InterruptedException {
+        long limite = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        while (jdbc.queryForObject(conteggio, Integer.class, argomenti) < 1) {
+            assertThat(System.nanoTime()).as("processo in attesa: %s", conteggio).isLessThan(limite);
+            Thread.sleep(20);
+        }
     }
 
     @Test

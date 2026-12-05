@@ -172,10 +172,11 @@ class RiconoscimentoRizzoPiiTest {
     }
 
     @Test
-    @DisplayName("Errore del servizio, corpo illeggibile, senza segmenti o senza lunghezza: invio rifiutato")
+    @DisplayName("Errore del servizio, corpo illeggibile o null, senza segmenti o senza lunghezza: invio rifiutato")
     void risposteNonValide(CapturedOutput log) {
         for (Risposta nonValida : List.of(new Risposta(503, "{\"error\":\"loading\"}"),
                 new Risposta(200, "Mario Rossi non è JSON"),
+                new Risposta(200, "null"),
                 new Risposta(200, "{\"segments\":[]}"),
                 new Risposta(200, "{\"segments\":[{\"label\":\"FULLNAME\"}]}"),
                 new Risposta(200, "{\"segments\":[null]}"),
