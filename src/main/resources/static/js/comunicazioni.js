@@ -231,10 +231,10 @@ function avviaModulo(form, elenco, modello) {
     };
     form.addEventListener('submit', evento => {
         evento.preventDefault();
-        inviaComunicazione(form, parti);
+        void inviaComunicazione(form, parti);
     });
     form.elements.destinatariTipo.addEventListener('change', parti.aggiornaGruppo);
-    parti.aggiornaGruppo();
+    void parti.aggiornaGruppo();
     campi.disabled = false;
     parti.esito.textContent = '';
 }

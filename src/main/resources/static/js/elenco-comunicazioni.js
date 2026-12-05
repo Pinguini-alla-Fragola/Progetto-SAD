@@ -156,7 +156,7 @@ export class ElencoComunicazioni {
         const pagineTotali = Math.max(1, Math.ceil(totale / dimensione));
         // Se la pagina chiesta non esiste più (per esempio dopo un filtro), si torna all'ultima disponibile.
         if (!elementi.length && totale > 0 && pagina >= pagineTotali) {
-            this.vaiA(pagineTotali - 1);
+            void this.vaiA(pagineTotali - 1);
             return;
         }
         this.pagina = pagina;
