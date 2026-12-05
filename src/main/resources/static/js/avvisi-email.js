@@ -9,9 +9,9 @@ import { el } from './dom.js';
 const STATI = {
     IN_CODA: () => ({ testo: 'In invio', tono: 'attesa' }),
     INVIATO: () => ({ testo: 'Inviato', tono: 'ok' }),
-    SIMULATO: () => ({ testo: 'Non inviato: posta non configurata', tono: 'neutro' }),
+    SIMULATO: () => ({ testo: 'Non inviato (posta non configurata)', tono: 'neutro' }),
     NON_RIUSCITO: () => ({ testo: 'Non inviato', tono: 'errore' }),
-    DESTINATARIO_NON_ATTIVO: () => ({ testo: 'Non inviato: account non più attivo', tono: 'neutro' })
+    DESTINATARIO_NON_ATTIVO: () => ({ testo: 'Non inviato (account non più attivo)', tono: 'neutro' })
 };
 
 /** Conteggi del riepilogo, nell'ordine in cui si leggono: prima ciò che richiede un'azione. */
@@ -19,7 +19,7 @@ const CONTEGGI = [
     ['NON_RIUSCITO', 'errore', 'non inviato', 'non inviati'],
     ['IN_CODA', 'attesa', 'in invio', 'in invio'],
     ['INVIATO', 'ok', 'inviato', 'inviati'],
-    ['SIMULATO', 'neutro', 'non inviato: posta non configurata', 'non inviati: posta non configurata'],
+    ['SIMULATO', 'neutro', 'non inviato (posta non configurata)', 'non inviati (posta non configurata)'],
     ['DESTINATARIO_NON_ATTIVO', 'neutro', 'account non attivo', 'account non attivi']
 ];
 
