@@ -74,85 +74,128 @@ loadScripts(document, 'script');</script>
 <ul class="summary-list">
 <li>
 <div id="class-summary">
-<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="class-summary-tab0" role="tab" aria-selected="true" aria-controls="class-summary.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary', 2)" class="active-table-tab">All Classes and Interfaces</button><button id="class-summary-tab1" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab1', 2)" class="table-tab">Interfaces</button><button id="class-summary-tab2" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab2', 2)" class="table-tab">Classes</button><button id="class-summary-tab4" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab4', 2)" class="table-tab">Record Classes</button></div>
+<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="class-summary-tab0" role="tab" aria-selected="true" aria-controls="class-summary.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary', 2)" class="active-table-tab">All Classes and Interfaces</button><button id="class-summary-tab1" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab1', 2)" class="table-tab">Interfaces</button><button id="class-summary-tab2" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab2', 2)" class="table-tab">Classes</button><button id="class-summary-tab3" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab3', 2)" class="table-tab">Enum Classes</button><button id="class-summary-tab4" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab4', 2)" class="table-tab">Record Classes</button></div>
 <div id="class-summary.tabpanel" role="tabpanel" aria-labelledby="class-summary-tab0">
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Class</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color class-summary class-summary-tab1"><a href="ContattiRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">ContattiRepository</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab1">
+<div class="col-first even-row-color class-summary class-summary-tab3"><a href="CategoriaDatoPersonale.html" title="enum class in it.unina.picus.richieste.interno.dominio">CategoriaDatoPersonale</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab3">
+<div class="block">Categorie di dati identificativi sostituite nella descrizione di una richiesta (#257), con il nome mostrato nel
+segnaposto.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab1"><a href="ContattiRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">ContattiRepository</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab1">
 <div class="block">Porta di persistenza dei contatti di disponibilità.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="ContattiRepository.Riferimento.html" title="class in it.unina.picus.richieste.interno.dominio">ContattiRepository.Riferimento</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab4">
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="ContattiRepository.Riferimento.html" title="class in it.unina.picus.richieste.interno.dominio">ContattiRepository.Riferimento</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab4">
 <div class="block">Identificativi immutabili utili per autorizzare il destinatario e bloccare la pratica.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="OrdinamentoErogatori.html" title="class in it.unina.picus.richieste.interno.dominio">OrdinamentoErogatori</a></div>
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="DescrizioneOscurata.html" title="class in it.unina.picus.richieste.interno.dominio">DescrizioneOscurata</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="block">Descrizione da salvare al posto di quella scritta dalla OPT (#257): i dati personali diventano segnaposto numerati
+per categoria nell'ordine in cui compaiono, lo stesso valore riceve sempre lo stesso numero e il testo intorno resta
+invariato.</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="FormatiIdentificativi.html" title="class in it.unina.picus.richieste.interno.dominio">FormatiIdentificativi</a></div>
 <div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="block">Controlli sui formati degli identificativi, applicati al testo che il riconoscimento lascia in chiaro: un valore con
+la forma di un'email, di un IBAN italiano, di un codice fiscale o di un numero di telefono italiano si sostituisce
+anche se il modello non lo ha riconosciuto.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab1"><a href="FrammentoDescrizione.html" title="interface in it.unina.picus.richieste.interno.dominio">FrammentoDescrizione</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab1">
+<div class="block">Parte di una descrizione scomposta dal riconoscimento dei dati personali: testo da conservare così com'è, oppure un
+dato personale da sostituire con un segnaposto.</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="FrammentoDescrizione.DatoPersonale.html" title="class in it.unina.picus.richieste.interno.dominio">FrammentoDescrizione.DatoPersonale</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab4">
+<div class="block">Dato personale da sostituire.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="FrammentoDescrizione.Testo.html" title="class in it.unina.picus.richieste.interno.dominio">FrammentoDescrizione.Testo</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab4">
+<div class="block">Testo senza dati personali, conservato invariato.</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="ImpostazioniPrivacy.html" title="class in it.unina.picus.richieste.interno.dominio">ImpostazioniPrivacy</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab4">
+<div class="block">Impostazione del Banco sulla privacy delle descrizioni delle richieste (#257).</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab1"><a href="ImpostazioniPrivacyRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">ImpostazioniPrivacyRepository</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab1">
+<div class="block">Porta di persistenza dell'impostazione del Banco sulla privacy delle descrizioni (#257).</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ImprontaDescrizione.html" title="class in it.unina.picus.richieste.interno.dominio">ImprontaDescrizione</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="block">Impronta della descrizione scritta dalla OPT, calcolata prima dell'oscuramento (#257): riconosce il ritento dello
+stesso invio anche quando due descrizioni diverse danno lo stesso testo oscurato, senza conservare l'originale.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="OrdinamentoErogatori.html" title="class in it.unina.picus.richieste.interno.dominio">OrdinamentoErogatori</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
 <div class="block">Politica d'ordinamento isolata dai comandi e dalla persistenza.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="OrigineTransizione.html" title="class in it.unina.picus.richieste.interno.dominio">OrigineTransizione</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab4">
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="OrigineTransizione.html" title="class in it.unina.picus.richieste.interno.dominio">OrigineTransizione</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab4">
 <div class="block">Chi ha cambiato lo stato di una pratica e quando, come lo registra lo storico delle transizioni.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="RegoleAccessoRichiesta.html" title="class in it.unina.picus.richieste.interno.dominio">RegoleAccessoRichiesta</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="RegoleAccessoRichiesta.html" title="class in it.unina.picus.richieste.interno.dominio">RegoleAccessoRichiesta</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
 <div class="block">Regole di accesso alle richieste (#28), usate da tutti i servizi del modulo.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="RegoleAccessoRichiesta.Soggetti.html" title="class in it.unina.picus.richieste.interno.dominio">RegoleAccessoRichiesta.Soggetti</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab4">
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="RegoleAccessoRichiesta.Soggetti.html" title="class in it.unina.picus.richieste.interno.dominio">RegoleAccessoRichiesta.Soggetti</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab4">
 <div class="block">Soggetti legati a una richiesta.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="RegoleAnnullamento.html" title="class in it.unina.picus.richieste.interno.dominio">RegoleAnnullamento</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="RegoleAnnullamento.html" title="class in it.unina.picus.richieste.interno.dominio">RegoleAnnullamento</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
 <div class="block">Regole sul motivo dell'annullamento di una richiesta (#28, criteri 10, 11, 12 e 15).</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab4">
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab4">
 <div class="block">Rappresenta lo stato persistito della pratica.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab1"><a href="RichiestaRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">RichiestaRepository</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab1">
+<div class="col-first odd-row-color class-summary class-summary-tab1"><a href="RichiestaRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">RichiestaRepository</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab1">
 <div class="block">Porta di persistenza del modulo Richieste.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="StatiPratica.html" title="class in it.unina.picus.richieste.interno.dominio">StatiPratica</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="StatiPratica.html" title="class in it.unina.picus.richieste.interno.dominio">StatiPratica</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
 <div class="block">Associa a ogni valore persistito il suo stato concreto.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab4"><a href="StatoAnnullata.html" title="class in it.unina.picus.richieste.interno.dominio">StatoAnnullata</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab4">
+<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="StatoAnnullata.html" title="class in it.unina.picus.richieste.interno.dominio">StatoAnnullata</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab4">
 <div class="block">Stato terminale: ogni comando è in conflitto, tranne la ripetizione dell'annullamento.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="StatoConfermata.html" title="class in it.unina.picus.richieste.interno.dominio">StatoConfermata</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab4">
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="StatoConfermata.html" title="class in it.unina.picus.richieste.interno.dominio">StatoConfermata</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab4">
 <div class="block">Accordo confermato dal Banco: resta ammesso solo l'annullamento.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab4"><a href="StatoCreata.html" title="class in it.unina.picus.richieste.interno.dominio">StatoCreata</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab4">
+<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="StatoCreata.html" title="class in it.unina.picus.richieste.interno.dominio">StatoCreata</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab4">
 <div class="block">Pratica ricevuta e in attesa della presa in carico del Banco.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="StatoInProgrammazione.html" title="class in it.unina.picus.richieste.interno.dominio">StatoInProgrammazione</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab4">
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="StatoInProgrammazione.html" title="class in it.unina.picus.richieste.interno.dominio">StatoInProgrammazione</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab4">
 <div class="block">Erogatore assegnato e accordo in via di definizione.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab1"><a href="StatoPratica.html" title="interface in it.unina.picus.richieste.interno.dominio">StatoPratica</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab1">
+<div class="col-first odd-row-color class-summary class-summary-tab1"><a href="StatoPratica.html" title="interface in it.unina.picus.richieste.interno.dominio">StatoPratica</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab1">
 <div class="block">Comportamento della pratica nello stato persistito (pattern <em>State</em>).</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="StatoPresaInCarico.html" title="class in it.unina.picus.richieste.interno.dominio">StatoPresaInCarico</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab4">
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="StatoPresaInCarico.html" title="class in it.unina.picus.richieste.interno.dominio">StatoPresaInCarico</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab4">
 <div class="block">Pratica in lavorazione: il Banco cerca, interpella e assegna un erogatore.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab4"><a href="StatoRifiutata.html" title="class in it.unina.picus.richieste.interno.dominio">StatoRifiutata</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab4">
+<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="StatoRifiutata.html" title="class in it.unina.picus.richieste.interno.dominio">StatoRifiutata</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab4">
 <div class="block">Ricerca chiusa dal Banco per assenza di soluzioni praticabili.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ValidazioneAccordo.html" title="class in it.unina.picus.richieste.interno.dominio">ValidazioneAccordo</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ValidazioneAccordo.html" title="class in it.unina.picus.richieste.interno.dominio">ValidazioneAccordo</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
 <div class="block">Verifica i campi della variante di accordo e produce i valori ammessi in persistenza.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ValidazioneInvio.html" title="class in it.unina.picus.richieste.interno.dominio">ValidazioneInvio</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ValidazioneInvio.html" title="class in it.unina.picus.richieste.interno.dominio">ValidazioneInvio</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
 <div class="block">Regole di forma dei dati di invio (#48): campi obbligatori, lunghezze e caratteri ammessi, più il numero
 facoltativo di persone di un nucleo (#256).</div>
 </div>

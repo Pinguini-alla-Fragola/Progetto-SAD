@@ -57,8 +57,14 @@ loadScripts(document, 'script');</script>
 <div class="toc-header">Contents&nbsp;<input type="text" class="filter-input" disabled placeholder="Filter contents (type .)" aria-label="Filter table of contents" autocomplete="off" spellcheck="false"><input type="reset" class="reset-filter" disabled tabindex="-1" value="Reset"></div>
 <ol class="toc-list" tabindex="-1">
 <li><a href="#" tabindex="0">Description</a></li>
+<li><a href="#field-summary" tabindex="0">Field Summary</a></li>
 <li><a href="#constructor-summary" tabindex="0">Constructor Summary</a></li>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
+<li><a href="#field-detail" tabindex="0">Field Details</a>
+<ol class="toc-list">
+<li><a href="#RICHIESTA_NON_REGISTRATA" tabindex="0">RICHIESTA_NON_REGISTRATA</a></li>
+</ol>
+</li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
 <li><a href="#%3Cinit%3E()" tabindex="0">ErroriRichieste()</a></li>
@@ -69,6 +75,8 @@ loadScripts(document, 'script');</script>
 <li><a href="#validazione(it.unina.picus.richieste.api.DatiRichiestaNonValidiException)" tabindex="0">validazione(DatiRichiestaNonValidiException)</a></li>
 <li><a href="#nonTrovata()" tabindex="0">nonTrovata()</a></li>
 <li><a href="#conflitto()" tabindex="0">conflitto()</a></li>
+<li><a href="#richiestaNonRegistrata()" tabindex="0">richiestaNonRegistrata()</a></li>
+<li><a href="#invioNonDisponibile()" tabindex="0">invioNonDisponibile()</a></li>
 </ol>
 </li>
 </ol>
@@ -93,6 +101,23 @@ del parser. Il formato illeggibile è gestito per tutte le API da <code>shared</
 </section>
 <section class="summary">
 <ul class="summary-list">
+<!-- =========== FIELD SUMMARY =========== -->
+<li>
+<section class="field-summary" id="field-summary">
+<h2>Field Summary</h2>
+<div class="caption"><span>Fields</span></div>
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Field</div>
+<div class="table-header col-last">Description</div>
+<div class="col-first even-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color"><code><a href="#RICHIESTA_NON_REGISTRATA" class="member-name-link">RICHIESTA_NON_REGISTRATA</a></code></div>
+<div class="col-last even-row-color">
+<div class="block">Rifiuto certo: la richiesta non esiste e il riferimento di invio non ne creerà una.</div>
+</div>
+</div>
+</section>
+</li>
 <!-- ======== CONSTRUCTOR SUMMARY ======== -->
 <li>
 <section class="constructor-summary" id="constructor-summary">
@@ -121,8 +146,18 @@ del parser. Il formato illeggibile è gestito per tutte le API da <code>shared</
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#conflitto()" class="member-name-link">conflitto</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#nonTrovata()" class="member-name-link">nonTrovata</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#invioNonDisponibile()" class="member-name-link">invioNonDisponibile</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Il riferimento di invio è già associato a una richiesta registrata: si riprova più tardi con lo stesso.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#nonTrovata()" class="member-name-link">nonTrovata</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#richiestaNonRegistrata()" class="member-name-link">richiestaNonRegistrata</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">La richiesta non è stata creata: il messaggio invita a riprovare senza citare il controllo della descrizione.</div>
+</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#validazione(it.unina.picus.richieste.api.DatiRichiestaNonValidiException)" class="member-name-link">validazione</a><wbr>(<a href="../api/DatiRichiestaNonValidiException.html" title="class in it.unina.picus.richieste.api">DatiRichiestaNonValidiException</a>&nbsp;ex)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
@@ -138,6 +173,33 @@ del parser. Il formato illeggibile è gestito per tutte le API da <code>shared</
 </section>
 <section class="details">
 <ul class="details-list">
+<!-- ============ FIELD DETAIL =========== -->
+<li>
+<section class="field-details" id="field-detail">
+<h2>Field Details</h2>
+<ul class="member-list">
+<li>
+<section class="detail" id="RICHIESTA_NON_REGISTRATA">
+<h3>RICHIESTA_NON_REGISTRATA</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">RICHIESTA_NON_REGISTRATA</span></div>
+<div class="block">Rifiuto certo: la richiesta non esiste e il riferimento di invio non ne creerà una. È l'unico <code>503</code> con
+questo codice, così il client lo distingue da un <code>503</code> di un proxy o di un tentativo già registrato e può
+considerare la richiesta non creata.</div>
+<dl class="notes">
+<dt>See Also:</dt>
+<dd>
+<ul class="tag-list">
+<li><a href="../../../../../constant-values.html#it.unina.picus.richieste.web.ErroriRichieste.RICHIESTA_NON_REGISTRATA">Constant Field Values</a></li>
+</ul>
+</dd>
+</dl>
+</div>
+</section>
+</li>
+</ul>
+</section>
+</li>
 <!-- ========= CONSTRUCTOR DETAIL ======== -->
 <li>
 <section class="constructor-details" id="constructor-detail">
@@ -183,6 +245,26 @@ del parser. Il formato illeggibile è gestito per tutte le API da <code>shared</
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@ExceptionHandler(<a href="../api/ConflittoRichiestaException.html" title="class in it.unina.picus.richieste.api">ConflittoRichiestaException</a>.class)
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</span>&nbsp;<span class="element-name">conflitto</span>()</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="richiestaNonRegistrata()">
+<h3>richiestaNonRegistrata</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@ExceptionHandler(<a href="../api/RichiestaNonRegistrataException.html" title="class in it.unina.picus.richieste.api">RichiestaNonRegistrataException</a>.class)
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</span>&nbsp;<span class="element-name">richiestaNonRegistrata</span>()</div>
+<div class="block">La richiesta non è stata creata: il messaggio invita a riprovare senza citare il controllo della descrizione.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="invioNonDisponibile()">
+<h3>invioNonDisponibile</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@ExceptionHandler(<a href="../api/OscuramentoNonDisponibileException.html" title="class in it.unina.picus.richieste.api">OscuramentoNonDisponibileException</a>.class)
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</span>&nbsp;<span class="element-name">invioNonDisponibile</span>()</div>
+<div class="block">Il riferimento di invio è già associato a una richiesta registrata: si riprova più tardi con lo stesso.</div>
 </div>
 </section>
 </li>

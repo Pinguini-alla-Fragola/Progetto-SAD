@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ServizioPrivacyDescrizioni.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.richieste.interno.applicazione</a> &gt; <span class="el_source">ServizioPrivacyDescrizioni.java</span></div><h1>ServizioPrivacyDescrizioni.java</h1><pre class="source lang-java linenums">package it.unina.picus.richieste.interno.applicazione;
+
+import java.time.Clock;
+import java.time.Instant;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import it.unina.picus.richieste.api.ConflittoRichiestaException;
+import it.unina.picus.richieste.interno.dominio.ImpostazioniPrivacy;
+import it.unina.picus.richieste.interno.dominio.ImpostazioniPrivacyRepository;
+import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+
+/**
+ * Privacy delle descrizioni delle richieste (#257): il Banco attiva o disattiva l'oscuramento dei dati personali, e la
+ * OPT sa prima di compilare il modulo se può scrivere una descrizione.
+ *
+ * &lt;p&gt;Con l'oscuramento attivo una descrizione si accetta solo se il servizio che la oscura risponde; spento, le
+ * descrizioni nuove si salvano come le ha scritte la OPT. Le richieste già registrate non cambiano, mentre una
+ * descrizione in chiaro non ancora inserita quando l'oscuramento torna attivo viene oscurata
+ * ({@link ServizioInvioRichieste#registra}).&lt;/p&gt;
+ */
+@Service
+public class ServizioPrivacyDescrizioni {
+<span class="fc" id="L28">    private static final Logger LOG = LoggerFactory.getLogger(ServizioPrivacyDescrizioni.class);</span>
+
+    private final ImpostazioniPrivacyRepository impostazioni;
+    private final RiconoscimentoDatiPersonali riconoscimento;
+    private final Clock clock;
+
+    ServizioPrivacyDescrizioni(ImpostazioniPrivacyRepository impostazioni, RiconoscimentoDatiPersonali riconoscimento,
+<span class="fc" id="L35">            Clock clock) {</span>
+<span class="fc" id="L36">        this.impostazioni = impostazioni;</span>
+<span class="fc" id="L37">        this.riconoscimento = riconoscimento;</span>
+<span class="fc" id="L38">        this.clock = clock;</span>
+<span class="fc" id="L39">    }</span>
+
+    /**
+     * Stato della privacy delle descrizioni per il Banco.
+     *
+     * @param impostazioni impostazione corrente
+     * @param servizioDisponibile {@code true} se il servizio di oscuramento risponde adesso
+     */
+<span class="fc" id="L47">    public record StatoPrivacy(ImpostazioniPrivacy impostazioni, boolean servizioDisponibile) {</span>
+    }
+
+    /**
+     * Legge l'impostazione e la disponibilità del servizio. Il controllo del servizio avviene fuori da ogni
+     * transazione, per non tenere una connessione al database durante l'attesa.
+     *
+     * @param attore identità verificata
+     * @return stato corrente
+     * @throws it.unina.picus.shared.AccessoNegatoException se l'attore non è del Banco
+     */
+    public StatoPrivacy leggi(IdentitaAutenticata attore) {
+<span class="fc" id="L59">        RegoleAccessoRichiesta.verificaBanco(attore);</span>
+<span class="fc" id="L60">        return new StatoPrivacy(impostazioni.leggi(), riconoscimento.disponibile());</span>
+    }
+
+    /**
+     * Attiva o disattiva l'oscuramento delle descrizioni nuove, partendo dalla revisione letta.
+     *
+     * @param attore identità verificata
+     * @param oscuramentoAttivo nuovo valore
+     * @param versioneRecord revisione letta dal Banco
+     * @throws it.unina.picus.shared.AccessoNegatoException se l'attore non è del Banco
+     * @throws ConflittoRichiestaException se un altro utente ha cambiato l'impostazione dopo la lettura
+     */
+    @Transactional
+    public void aggiorna(IdentitaAutenticata attore, boolean oscuramentoAttivo, long versioneRecord) {
+<span class="fc" id="L74">        RegoleAccessoRichiesta.verificaBanco(attore);</span>
+<span class="fc" id="L75">        Instant istante = clock.instant();</span>
+<span class="fc bfc" id="L76" title="All 2 branches covered.">        if (!impostazioni.aggiorna(oscuramentoAttivo, versioneRecord, attore.accountId(), istante)) {</span>
+<span class="fc" id="L77">            throw new ConflittoRichiestaException(&quot;Impostazione della privacy modificata da un altro utente&quot;);</span>
+        }
+<span class="fc bfc" id="L79" title="All 2 branches covered.">        LOG.info(&quot;Oscuramento delle descrizioni {} dall'account {}&quot;, oscuramentoAttivo ? &quot;attivato&quot; : &quot;disattivato&quot;,</span>
+<span class="fc" id="L80">                attore.accountId());</span>
+<span class="fc" id="L81">    }</span>
+
+    /**
+     * Dice alla OPT se può scrivere una descrizione: sì se l'oscuramento è spento o se il servizio risponde.
+     *
+     * @param attore identità verificata
+     * @return {@code false} se l'oscuramento è attivo ma il servizio non è disponibile
+     * @throws it.unina.picus.shared.AccessoNegatoException se l'attore non è una OPT
+     */
+    public boolean descrizioneCompilabile(IdentitaAutenticata attore) {
+<span class="fc" id="L91">        RegoleAccessoRichiesta.verificaOpt(attore);</span>
+<span class="fc bfc" id="L92" title="All 4 branches covered.">        return !oscuramentoAttivo() || riconoscimento.disponibile();</span>
+    }
+
+    /** {@return {@code true} se le descrizioni nuove vanno oscurate} */
+    boolean oscuramentoAttivo() {
+<span class="fc" id="L97">        return impostazioni.leggi().oscuramentoAttivo();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

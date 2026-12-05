@@ -167,10 +167,20 @@ import java.util.UUID;
 
     /** Confronta tutti i dati dell'invio, senza confondere richieste distinte con contenuto uguale. */
     public boolean stessoInvio(DatiInvio dati) {
-<span class="fc bfc" id="L170" title="All 4 branches covered.">        return misuraId == dati.misuraId() &amp;&amp; tipoDestinatario == dati.tipoDestinatario()</span>
-<span class="fc bfc" id="L171" title="All 2 branches covered.">                &amp;&amp; Objects.equals(comuneCodice, dati.comuneCodice())</span>
-<span class="fc bfc" id="L172" title="All 2 branches covered.">                &amp;&amp; Objects.equals(description, dati.description())</span>
-<span class="pc bpc" id="L173" title="1 of 2 branches missed.">                &amp;&amp; Objects.equals(personeNucleo, dati.personeNucleo());</span>
+<span class="fc bfc" id="L170" title="All 4 branches covered.">        return stessiDatiOltreLaDescrizione(dati) &amp;&amp; Objects.equals(description, dati.description());</span>
+    }
+
+    /**
+     * Confronta i dati dell'invio tranne la descrizione. Per un invio oscurato la descrizione si confronta con
+     * l'{@link ImprontaDescrizione} dell'originale: due testi diversi possono dare lo stesso testo oscurato.
+     *
+     * @param dati dati di un nuovo tentativo con lo stesso riferimento
+     * @return se misura, destinatario, comune e numero di persone coincidono
+     */
+    public boolean stessiDatiOltreLaDescrizione(DatiInvio dati) {
+<span class="fc bfc" id="L181" title="All 4 branches covered.">        return misuraId == dati.misuraId() &amp;&amp; tipoDestinatario == dati.tipoDestinatario()</span>
+<span class="fc bfc" id="L182" title="All 2 branches covered.">                &amp;&amp; Objects.equals(comuneCodice, dati.comuneCodice())</span>
+<span class="pc bpc" id="L183" title="1 of 2 branches missed.">                &amp;&amp; Objects.equals(personeNucleo, dati.personeNucleo());</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

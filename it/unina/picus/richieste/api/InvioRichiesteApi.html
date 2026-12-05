@@ -79,7 +79,7 @@ loadScripts(document, 'script');</script>
 <section class="class-description" id="class-description">
 <dl class="notes">
 <dt>All Known Implementing Classes:</dt>
-<dd><code><a href="../interno/applicazione/ServizioInvioRichieste.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioInvioRichieste</a></code></dd>
+<dd><code><a href="../interno/applicazione/InvioConOscuramento.html" title="class in it.unina.picus.richieste.interno.applicazione">InvioConOscuramento</a>, <a href="../interno/applicazione/ServizioInvioRichieste.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioInvioRichieste</a></code></dd>
 </dl>
 <hr>
 <div class="horizontal-scroll">
@@ -177,8 +177,10 @@ assegnato.</div>
  <a href="RichiesteApi.DatiInvio.html" title="class in it.unina.picus.richieste.api">RichiesteApi.DatiInvio</a>&nbsp;dati,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;riferimentoInvio)</span></div>
 <div class="block">Registra una richiesta della OPT autenticata. Il modulo attribuisce ID, data, titolare
-e stato iniziale <a href="RichiesteApi.StatoRichiesta.html#CREATA"><code>RichiesteApi.StatoRichiesta.CREATA</code></a>. Un ritento dello stesso invio della stessa OPT
-con uguale riferimento e dati restituisce la richiesta già registrata.
+e stato iniziale <a href="RichiesteApi.StatoRichiesta.html#CREATA"><code>RichiesteApi.StatoRichiesta.CREATA</code></a>. Nella descrizione salvata i dati personali
+sono sostituiti da segnaposto numerati per categoria, per esempio <code>[Persona 1]</code> (#257). Un ritento
+dello stesso invio della stessa OPT con uguale riferimento e dati restituisce la richiesta già registrata; la
+descrizione si confronta prima della sostituzione, quindi due testi diversi restano dati diversi.
 
 <p>Il numero di persone del nucleo (<code>personeNucleo</code>, #256) è facoltativo e ammesso solo per un nucleo,
 come intero non inferiore a 1; fa parte dei dati confrontati per riconoscere un ritento.</p></div>
@@ -195,6 +197,12 @@ come intero non inferiore a 1; fa parte dei dati confrontati per riconoscere un 
 <dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/IllegalArgumentException.html" title="class or interface in java.lang" class="external-link">IllegalArgumentException</a></code> - se i dati sono incompleti, la misura non è richiedibile, il comune è
                                  sconosciuto o il numero di persone non è ammesso</dd>
 <dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/IllegalStateException.html" title="class or interface in java.lang" class="external-link">IllegalStateException</a></code> - se il riferimento di invio della OPT è già associato a dati diversi</dd>
+<dd><code><a href="RichiestaNonRegistrataException.html" title="class in it.unina.picus.richieste.api">RichiestaNonRegistrataException</a></code> - se i dati personali della descrizione non possono essere sostituiti con
+                                        segnaposto e nessuna richiesta della OPT ha lo stesso riferimento di
+                                        invio, oppure se il riferimento è già stato chiuso da questo rifiuto:
+                                        la richiesta non viene creata e il riferimento non ne creerà una</dd>
+<dd><code><a href="OscuramentoNonDisponibileException.html" title="class in it.unina.picus.richieste.api">OscuramentoNonDisponibileException</a></code> - se la descrizione non può essere oscurata ma il riferimento di invio
+                                           appartiene a una richiesta già registrata: va ripetuto più tardi</dd>
 </dl>
 </div>
 </section>

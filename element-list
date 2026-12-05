@@ -20,6 +20,7 @@ it.unina.picus.monitoraggio.web
 it.unina.picus.richieste.api
 it.unina.picus.richieste.interno.applicazione
 it.unina.picus.richieste.interno.dominio
+it.unina.picus.richieste.interno.integrazioni
 it.unina.picus.richieste.interno.persistenza
 it.unina.picus.richieste.web
 it.unina.picus.shared

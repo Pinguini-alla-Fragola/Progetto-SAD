@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ImpronteDescrizioni.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.richieste.interno.applicazione</a> &gt; <span class="el_source">ImpronteDescrizioni.java</span></div><h1>ImpronteDescrizioni.java</h1><pre class="source lang-java linenums">package it.unina.picus.richieste.interno.applicazione;
+
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
+import java.security.SecureRandom;
+import java.util.UUID;
+
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
+import it.unina.picus.richieste.interno.dominio.ImprontaDescrizione;
+
+/**
+ * Calcola l'{@link ImprontaDescrizione} della descrizione originale di un invio (#257). È un HMAC-SHA256 di OPT,
+ * riferimento di invio e descrizione, con la chiave {@code picus.oscuramento.chiave-impronte}: la chiave non sta nel
+ * database, quindi dalle impronte salvate non si risale alla descrizione, e due invii con lo stesso testo hanno
+ * impronte diverse.
+ *
+ * &lt;p&gt;Senza chiave configurata se ne genera una casuale all'avvio e il log lo segnala: le impronte valgono fino al
+ * riavvio, dopo il quale il ritento di un invio precedente risulta in conflitto.&lt;/p&gt;
+ */
+@Component
+class ImpronteDescrizioni {
+<span class="fc" id="L30">    private static final Logger LOG = LoggerFactory.getLogger(ImpronteDescrizioni.class);</span>
+    private static final String ALGORITMO = &quot;HmacSHA256&quot;;
+    private static final int CHIAVE_MINIMA = 32;
+<span class="fc" id="L33">    private static final SecureRandom CASUALE = new SecureRandom();</span>
+
+    private final SecretKeySpec chiave;
+
+    /**
+     * Prepara il calcolo con la chiave configurata.
+     *
+     * @param chiave almeno 32 byte in UTF-8, oppure vuota per una chiave casuale valida fino al riavvio
+     * @throws IllegalStateException se la chiave è più corta di 32 byte
+     */
+<span class="fc" id="L43">    ImpronteDescrizioni(@Value(&quot;${picus.oscuramento.chiave-impronte}&quot;) String chiave) {</span>
+<span class="fc" id="L44">        this.chiave = new SecretKeySpec(materiale(chiave), ALGORITMO);</span>
+        // Un algoritmo o una chiave non utilizzabili fermano l'avvio, non il primo invio.
+<span class="fc" id="L46">        mac();</span>
+<span class="fc" id="L47">    }</span>
+
+    private static byte[] materiale(String chiave) {
+<span class="fc bfc" id="L50" title="All 2 branches covered.">        if (chiave.isBlank()) {</span>
+<span class="fc" id="L51">            LOG.warn(&quot;PICUS_OSCURAMENTO_CHIAVE_IMPRONTE non impostata: le impronte delle descrizioni usano una chiave &quot;</span>
+                    + &quot;casuale e un ritento dopo il riavvio risulta in conflitto. In esercizio impostare la chiave.&quot;);
+<span class="fc" id="L53">            byte[] casuale = new byte[CHIAVE_MINIMA];</span>
+<span class="fc" id="L54">            CASUALE.nextBytes(casuale);</span>
+<span class="fc" id="L55">            return casuale;</span>
+        }
+<span class="fc" id="L57">        byte[] materiale = chiave.getBytes(StandardCharsets.UTF_8);</span>
+<span class="fc bfc" id="L58" title="All 2 branches covered.">        if (materiale.length &lt; CHIAVE_MINIMA) {</span>
+<span class="fc" id="L59">            throw new IllegalStateException(</span>
+                    &quot;PICUS_OSCURAMENTO_CHIAVE_IMPRONTE deve essere lunga almeno &quot; + CHIAVE_MINIMA + &quot; byte&quot;);
+        }
+<span class="fc" id="L62">        return materiale;</span>
+    }
+
+    /**
+     * Calcola l'impronta della descrizione di un invio, solo se un ritento può riusarne il riferimento.
+     *
+     * @param titolareId account della OPT
+     * @param riferimentoInvio riferimento di invio, oppure {@code null}
+     * @param descrizione descrizione normalizzata prima dell'oscuramento, oppure {@code null}
+     * @return impronta, oppure {@code null} senza riferimento o senza descrizione
+     */
+    ImprontaDescrizione di(UUID titolareId, UUID riferimentoInvio, String descrizione) {
+<span class="fc bfc" id="L74" title="All 4 branches covered.">        if (riferimentoInvio == null || descrizione == null) {</span>
+<span class="fc" id="L75">            return null;</span>
+        }
+<span class="fc" id="L77">        Mac mac = mac();</span>
+        // OPT e riferimento hanno lunghezza fissa: la descrizione che segue non può spostarne i confini.
+<span class="fc" id="L79">        mac.update(ByteBuffer.allocate(4 * Long.BYTES)</span>
+<span class="fc" id="L80">                .putLong(titolareId.getMostSignificantBits()).putLong(titolareId.getLeastSignificantBits())</span>
+<span class="fc" id="L81">                .putLong(riferimentoInvio.getMostSignificantBits()).putLong(riferimentoInvio.getLeastSignificantBits())</span>
+<span class="fc" id="L82">                .array());</span>
+<span class="fc" id="L83">        return new ImprontaDescrizione(mac.doFinal(descrizione.getBytes(StandardCharsets.UTF_8)));</span>
+    }
+
+    private Mac mac() {
+        try {
+<span class="fc" id="L88">            Mac mac = Mac.getInstance(ALGORITMO);</span>
+<span class="fc" id="L89">            mac.init(chiave);</span>
+<span class="fc" id="L90">            return mac;</span>
+<span class="nc" id="L91">        } catch (GeneralSecurityException e) {</span>
+<span class="nc" id="L92">            throw new IllegalStateException(&quot;HMAC-SHA256 non disponibile&quot;, e);</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

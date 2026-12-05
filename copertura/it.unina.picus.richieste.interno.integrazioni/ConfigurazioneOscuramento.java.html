@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ConfigurazioneOscuramento.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.richieste.interno.integrazioni</a> &gt; <span class="el_source">ConfigurazioneOscuramento.java</span></div><h1>ConfigurazioneOscuramento.java</h1><pre class="source lang-java linenums">package it.unina.picus.richieste.interno.integrazioni;
+
+import java.net.URI;
+import java.time.Duration;
+import java.util.List;
+import java.util.Set;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+import it.unina.picus.richieste.api.OscuramentoNonDisponibileException;
+import it.unina.picus.richieste.interno.applicazione.RiconoscimentoDatiPersonali;
+import it.unina.picus.richieste.interno.dominio.FrammentoDescrizione;
+
+/**
+ * Sceglie il riconoscimento dei dati personali dalla configurazione {@code picus.oscuramento}.
+ *
+ * &lt;p&gt;Con l'indirizzo del servizio, impostato sempre da Docker Compose, la descrizione passa da RizzoPII. Senza,
+ * il servizio risulta non disponibile: con l'oscuramento attivo la descrizione non è compilabile, e PICUS si avvia
+ * comunque. Solo nello sviluppo e nei test {@code picus.oscuramento.solo-formati} lascia i soli controlli sui
+ * formati degli identificativi. Entrambi i casi sono segnalati nel log all'avvio.&lt;/p&gt;
+ */
+@Configuration(proxyBeanMethods = false)
+<span class="fc" id="L27">class ConfigurazioneOscuramento {</span>
+<span class="fc" id="L28">    private static final Logger LOG = LoggerFactory.getLogger(ConfigurazioneOscuramento.class);</span>
+<span class="fc" id="L29">    private static final Set&lt;String&gt; SCHEMI = Set.of(&quot;http&quot;, &quot;https&quot;);</span>
+
+    @Bean
+    RiconoscimentoDatiPersonali riconoscimentoDatiPersonali(
+            @Value(&quot;${picus.oscuramento.url}&quot;) String indirizzo,
+            @Value(&quot;${picus.oscuramento.timeout}&quot;) Duration timeout,
+            @Value(&quot;${picus.oscuramento.solo-formati}&quot;) boolean soloFormati) {
+<span class="fc bfc" id="L36" title="All 2 branches covered.">        if (indirizzo.isBlank()) {</span>
+<span class="fc bfc" id="L37" title="All 2 branches covered.">            return soloFormati ? soloControlliSuiFormati() : nonConfigurato();</span>
+        }
+<span class="pc bpc" id="L39" title="2 of 4 branches missed.">        if (timeout.isNegative() || timeout.isZero()) {</span>
+<span class="nc" id="L40">            throw new IllegalStateException(&quot;PICUS_OSCURAMENTO_TIMEOUT deve essere positivo&quot;);</span>
+        }
+<span class="fc" id="L42">        return new RiconoscimentoRizzoPii(servizio(indirizzo), timeout);</span>
+    }
+
+    private static RiconoscimentoDatiPersonali soloControlliSuiFormati() {
+<span class="fc" id="L46">        LOG.warn(&quot;PICUS_OSCURAMENTO_URL non impostato e PICUS_OSCURAMENTO_SOLO_FORMATI attivo: le descrizioni passano &quot;</span>
+                + &quot;solo dai controlli sui formati degli identificativi, senza il modello. Solo per sviluppo e test.&quot;);
+<span class="fc" id="L48">        return descrizione -&gt; List.of(new FrammentoDescrizione.Testo(descrizione));</span>
+    }
+
+    private static RiconoscimentoDatiPersonali nonConfigurato() {
+<span class="fc" id="L52">        LOG.warn(&quot;PICUS_OSCURAMENTO_URL non impostato: con l'oscuramento attivo le descrizioni delle richieste non &quot;</span>
+                + &quot;sono compilabili. Avviare picus-oscuramento o disattivare l'oscuramento in «Privacy dei dati».&quot;);
+<span class="fc" id="L54">        return new RiconoscimentoNonConfigurato();</span>
+    }
+
+    private static URI servizio(String indirizzo) {
+        URI servizio;
+        try {
+<span class="fc" id="L60">            servizio = URI.create(indirizzo.strip());</span>
+<span class="nc" id="L61">        } catch (IllegalArgumentException e) {</span>
+<span class="nc" id="L62">            throw new IllegalStateException(&quot;PICUS_OSCURAMENTO_URL non è un indirizzo valido&quot;, e);</span>
+<span class="fc" id="L63">        }</span>
+<span class="pc bpc" id="L64" title="3 of 6 branches missed.">        if (servizio.getHost() == null || servizio.getScheme() == null || !SCHEMI.contains(servizio.getScheme())) {</span>
+<span class="nc" id="L65">            throw new IllegalStateException(&quot;PICUS_OSCURAMENTO_URL deve essere un indirizzo http o https&quot;);</span>
+        }
+<span class="fc" id="L67">        return servizio;</span>
+    }
+
+    /** Servizio senza indirizzo: sempre non disponibile, così con l'oscuramento attivo nulla si salva in chiaro. */
+    private static final class RiconoscimentoNonConfigurato implements RiconoscimentoDatiPersonali {
+
+        @Override
+        public List&lt;FrammentoDescrizione&gt; scomponi(String descrizione) {
+<span class="fc" id="L75">            throw new OscuramentoNonDisponibileException();</span>
+        }
+
+        @Override
+        public boolean disponibile() {
+<span class="fc" id="L80">            return false;</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -74,7 +74,7 @@ loadScripts(document, 'script');</script>
 <ul class="summary-list">
 <li>
 <div id="class-summary">
-<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="class-summary-tab0" role="tab" aria-selected="true" aria-controls="class-summary.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary', 2)" class="active-table-tab">All Classes and Interfaces</button><button id="class-summary-tab2" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab2', 2)" class="table-tab">Classes</button><button id="class-summary-tab5" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab5', 2)" class="table-tab">Exception Classes</button></div>
+<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="class-summary-tab0" role="tab" aria-selected="true" aria-controls="class-summary.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary', 2)" class="active-table-tab">All Classes and Interfaces</button><button id="class-summary-tab1" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab1', 2)" class="table-tab">Interfaces</button><button id="class-summary-tab2" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab2', 2)" class="table-tab">Classes</button><button id="class-summary-tab4" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab4', 2)" class="table-tab">Record Classes</button><button id="class-summary-tab5" role="tab" aria-selected="false" aria-controls="class-summary.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('class-summary', 'class-summary-tab5', 2)" class="table-tab">Exception Classes</button></div>
 <div id="class-summary.tabpanel" role="tabpanel" aria-labelledby="class-summary-tab0">
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Class</div>
@@ -97,48 +97,79 @@ all'attore.</div>
 <div class="col-last odd-row-color class-summary class-summary-tab2">
 <div class="block">Regole comuni alle consultazioni in blocco di pratiche e contatti.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="DestinatariDisponibilita.html" title="class in it.unina.picus.richieste.interno.applicazione">DestinatariDisponibilita</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="DescrizioneScritta.html" title="class in it.unina.picus.richieste.interno.applicazione">DescrizioneScritta</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab4">
+<div class="block">Descrizione di un invio come l'ha scritta la OPT, accanto ai dati da registrare che possono contenerla oscurata.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="DestinatariDisponibilita.html" title="class in it.unina.picus.richieste.interno.applicazione">DestinatariDisponibilita</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
 <div class="block">Fornisce a Comunicazioni i soli riferimenti necessari alla consegna.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="DisponibilitaService.html" title="class in it.unina.picus.richieste.interno.applicazione">DisponibilitaService</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="DisponibilitaService.html" title="class in it.unina.picus.richieste.interno.applicazione">DisponibilitaService</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
 <div class="block">Coordina la consultazione e la risposta per un contatto di disponibilità già aperto.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ImpronteDescrizioni.html" title="class in it.unina.picus.richieste.interno.applicazione">ImpronteDescrizioni</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="block">Calcola l'<a href="../dominio/ImprontaDescrizione.html" title="class in it.unina.picus.richieste.interno.dominio"><code>ImprontaDescrizione</code></a> della descrizione originale di un invio (#257).</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="InvioConOscuramento.html" title="class in it.unina.picus.richieste.interno.applicazione">InvioConOscuramento</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="block">Invio con la descrizione oscurata (#257): decora <a href="ServizioInvioRichieste.html" title="class in it.unina.picus.richieste.interno.applicazione"><code>ServizioInvioRichieste</code></a> e, prima di registrare la
+richiesta, sostituisce i dati personali della descrizione con segnaposto come <code>[Persona 1]</code>.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab5"><a href="OscuramentoRiattivatoException.html" title="class in it.unina.picus.richieste.interno.applicazione">OscuramentoRiattivatoException</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab5">
+<div class="block">Il Banco ha riattivato l'oscuramento mentre un invio stava per salvare la descrizione in chiaro: la transazione si
+annulla e <a href="InvioConOscuramento.html" title="class in it.unina.picus.richieste.interno.applicazione"><code>InvioConOscuramento</code></a> oscura la descrizione prima di registrarla di nuovo.</div>
 </div>
 <div class="col-first even-row-color class-summary class-summary-tab2"><a href="ProiezioniRichiesta.html" title="class in it.unina.picus.richieste.interno.applicazione">ProiezioniRichiesta</a></div>
 <div class="col-last even-row-color class-summary class-summary-tab2">
 <div class="block">Compone sintesi e dettagli delle pratiche: risolve i nomi delle misure in blocco e nasconde all'attore
 i dati riservati al titolare e al Banco.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab5"><a href="RispostaDopoIlRitiroException.html" title="class in it.unina.picus.richieste.interno.applicazione">RispostaDopoIlRitiroException</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab5">
+<div class="col-first odd-row-color class-summary class-summary-tab1"><a href="RiconoscimentoDatiPersonali.html" title="interface in it.unina.picus.richieste.interno.applicazione">RiconoscimentoDatiPersonali</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab1">
+<div class="block">Riconoscimento dei dati personali in una descrizione, prima del salvataggio (#257).</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab5"><a href="RispostaDopoIlRitiroException.html" title="class in it.unina.picus.richieste.interno.applicazione">RispostaDopoIlRitiroException</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab5">
 <div class="block">Risposta arrivata dopo il ritiro del contatto (#66).</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ServizioAnnullamentoRevocaErogatore.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioAnnullamentoRevocaErogatore</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ServizioAnnullamentoRevocaErogatore.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioAnnullamentoRevocaErogatore</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
 <div class="block">Implementazione pubblica della porta di annullamento automatico delle pratiche
 al momento della revoca dell'account dell'erogatore assegnato (#67).</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ServizioAnnullamentoRichieste.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioAnnullamentoRichieste</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ServizioAnnullamentoRichieste.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioAnnullamentoRichieste</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
 <div class="block">Service Layer per registrare l'annullamento e consegnare gli avvisi nella stessa transazione.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ServizioCoordinamentoRichieste.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioCoordinamentoRichieste</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ServizioCoordinamentoRichieste.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioCoordinamentoRichieste</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
 <div class="block">Service Layer: i comandi condividono il lock della pratica con le risposte degli erogatori.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ServizioFasceAccordo.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioFasceAccordo</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ServizioFasceAccordo.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioFasceAccordo</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
 <div class="block">Espone al Banco le fasce pertinenti per l'accordo: quelle dell'erogatore assegnato per la misura della richiesta,
 future e con la modalità che l'assegnazione ammette.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ServizioInvioRichieste.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioInvioRichieste</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ServizioInvioRichieste.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioInvioRichieste</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
 <div class="block">Casi d'uso della #48, senza comandi di transizione appartenenti al coordinamento: invio idempotente,
 elenchi e consultazioni.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ServizioRitiroContatti.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioRitiroContatti</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ServizioPrivacyDescrizioni.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioPrivacyDescrizioni</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="block">Privacy delle descrizioni delle richieste (#257): il Banco attiva o disattiva l'oscuramento dei dati personali, e la
+OPT sa prima di compilare il modulo se può scrivere una descrizione.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="ServizioPrivacyDescrizioni.StatoPrivacy.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioPrivacyDescrizioni.StatoPrivacy</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab4">
+<div class="block">Stato della privacy delle descrizioni per il Banco.</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ServizioRitiroContatti.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioRitiroContatti</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
 <div class="block">Service Layer del ritiro dei contatti (Q-19): il Banco chiude un contatto in attesa e l'annullamento
 chiude quelli rimasti aperti.</div>
 </div>

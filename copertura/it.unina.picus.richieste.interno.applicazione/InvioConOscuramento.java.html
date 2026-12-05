@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>InvioConOscuramento.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.richieste.interno.applicazione</a> &gt; <span class="el_source">InvioConOscuramento.java</span></div><h1>InvioConOscuramento.java</h1><pre class="source lang-java linenums">package it.unina.picus.richieste.interno.applicazione;
+
+import java.util.Collection;
+import java.util.List;
+import java.util.UUID;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.context.annotation.Primary;
+import org.springframework.stereotype.Service;
+
+import it.unina.picus.richieste.api.InvioRichiesteApi;
+import it.unina.picus.richieste.api.OscuramentoNonDisponibileException;
+import it.unina.picus.richieste.api.RichiestaNonRegistrataException;
+import it.unina.picus.richieste.api.RichiesteApi.DatiInvio;
+import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
+import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
+import it.unina.picus.richieste.interno.dominio.DescrizioneOscurata;
+import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta;
+import it.unina.picus.richieste.interno.dominio.ValidazioneInvio;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+
+/**
+ * Invio con la descrizione oscurata (#257): decora {@link ServizioInvioRichieste} e, prima di registrare la
+ * richiesta, sostituisce i dati personali della descrizione con segnaposto come {@code [Persona 1]}. Le
+ * consultazioni passano invariate.
+ *
+ * &lt;p&gt;Il riconoscimento avviene fuori dalla transazione di registrazione, così l'attesa del servizio non tiene
+ * occupata una connessione al database. Se non è disponibile la richiesta non viene creata. La descrizione originale
+ * resta in memoria solo durante l'invio: non viene salvata, registrata nei log né riportata negli errori; se ne salva
+ * solo l'{@link ImpronteDescrizioni impronta}, che riconosce i ritenti.&lt;/p&gt;
+ *
+ * &lt;p&gt;Se il Banco ha disattivato l'oscuramento ({@link ServizioPrivacyDescrizioni}), la descrizione si salva come
+ * scritta dalla OPT, con la stessa impronta: un ritento resta riconosciuto anche se l'impostazione cambia tra due
+ * tentativi. Se il Banco riattiva l'oscuramento prima che la descrizione in chiaro sia inserita, la registrazione si
+ * annulla e la descrizione si oscura, sempre fuori dalla transazione, prima di registrarla di nuovo.&lt;/p&gt;
+ */
+@Service
+@Primary
+class InvioConOscuramento implements InvioRichiesteApi {
+<span class="fc" id="L41">    private static final Logger LOG = LoggerFactory.getLogger(InvioConOscuramento.class);</span>
+
+    private final ServizioInvioRichieste servizio;
+    private final RiconoscimentoDatiPersonali riconoscimento;
+    private final ImpronteDescrizioni impronte;
+    private final ServizioPrivacyDescrizioni privacy;
+
+    /**
+     * Crea il decoratore.
+     *
+     * @param servizio invio e consultazione delle richieste
+     * @param riconoscimento riconoscimento dei dati personali nella descrizione
+     * @param impronte impronte delle descrizioni originali, per riconoscere i ritenti
+     * @param privacy impostazione del Banco che attiva o disattiva l'oscuramento
+     */
+    InvioConOscuramento(ServizioInvioRichieste servizio, RiconoscimentoDatiPersonali riconoscimento,
+<span class="fc" id="L57">            ImpronteDescrizioni impronte, ServizioPrivacyDescrizioni privacy) {</span>
+<span class="fc" id="L58">        this.servizio = servizio;</span>
+<span class="fc" id="L59">        this.riconoscimento = riconoscimento;</span>
+<span class="fc" id="L60">        this.impronte = impronte;</span>
+<span class="fc" id="L61">        this.privacy = privacy;</span>
+<span class="fc" id="L62">    }</span>
+
+    /**
+     * {@inheritDoc}
+     *
+     * &lt;p&gt;Accesso e forma dei dati sono controllati prima del riconoscimento: un invio non ammesso non arriva mai al
+     * servizio. La descrizione salvata è quella oscurata, o quella scritta se l'oscuramento è ancora disattivato al
+     * momento dell'inserimento; un ritento si confronta con l'impronta dell'originale.&lt;/p&gt;
+     *
+     * @throws RichiestaNonRegistrataException se la descrizione non può essere oscurata e il riferimento di invio non
+     *                                         appartiene a una richiesta, che ora non potrà più registrare
+     * @throws OscuramentoNonDisponibileException se la descrizione non può essere oscurata ma il riferimento è già
+     *                                            associato a una richiesta registrata
+     */
+    @Override
+    public RichiestaSintesi invia(IdentitaAutenticata attore, DatiInvio dati, UUID riferimentoInvio) {
+<span class="fc" id="L78">        RegoleAccessoRichiesta.verificaOpt(attore);</span>
+<span class="fc" id="L79">        DatiInvio validati = ValidazioneInvio.normalizza(dati);</span>
+<span class="fc" id="L80">        String testo = validati.description();</span>
+<span class="fc" id="L81">        var impronta = impronte.di(attore.accountId(), riferimentoInvio, testo);</span>
+<span class="fc bfc" id="L82" title="All 4 branches covered.">        if (testo != null &amp;&amp; !privacy.oscuramentoAttivo()) {</span>
+            try {
+<span class="fc" id="L84">                return servizio.registra(attore, validati, new DescrizioneScritta(testo, impronta, true),</span>
+                        riferimentoInvio);
+<span class="fc" id="L86">            } catch (OscuramentoRiattivatoException e) {</span>
+<span class="fc" id="L87">                LOG.info(&quot;Oscuramento riattivato durante un invio: la descrizione viene oscurata prima di registrarla&quot;);</span>
+            }
+        }
+<span class="fc" id="L90">        return servizio.registra(attore, oscurati(attore, validati, riferimentoInvio),</span>
+                new DescrizioneScritta(testo, impronta, false), riferimentoInvio);
+    }
+
+    private DatiInvio oscurati(IdentitaAutenticata attore, DatiInvio dati, UUID riferimentoInvio) {
+<span class="fc bfc" id="L95" title="All 2 branches covered.">        if (dati.description() == null) {</span>
+<span class="fc" id="L96">            return dati;</span>
+        }
+        try {
+<span class="fc" id="L99">            return dati.conDescrizione(DescrizioneOscurata.componi(riconoscimento.scomponi(dati.description())));</span>
+<span class="fc" id="L100">        } catch (OscuramentoNonDisponibileException e) {</span>
+<span class="fc bfc" id="L101" title="All 2 branches covered.">            throw servizio.rifiutaInvio(attore, riferimentoInvio) ? new RichiestaNonRegistrataException() : e;</span>
+        }
+    }
+
+    @Override
+    public List&lt;RichiestaSintesi&gt; elencoRichiesteOpt(IdentitaAutenticata attore) {
+<span class="fc" id="L107">        return servizio.elencoRichiesteOpt(attore);</span>
+    }
+
+    @Override
+    public List&lt;RichiestaSintesi&gt; codaBanco(IdentitaAutenticata attore) {
+<span class="fc" id="L112">        return servizio.codaBanco(attore);</span>
+    }
+
+    @Override
+    public List&lt;VoceCodaBanco&gt; codaBancoConRiferimenti(IdentitaAutenticata attore) {
+<span class="fc" id="L117">        return servizio.codaBancoConRiferimenti(attore);</span>
+    }
+
+    @Override
+    public RichiestaDettaglio consultaRichiesta(IdentitaAutenticata attore, UUID richiestaId) {
+<span class="fc" id="L122">        return servizio.consultaRichiesta(attore, richiestaId);</span>
+    }
+
+    @Override
+    public List&lt;RichiestaDettaglio&gt; consultaRichieste(IdentitaAutenticata attore, Collection&lt;UUID&gt; richiestaIds) {
+<span class="fc" id="L127">        return servizio.consultaRichieste(attore, richiestaIds);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>
