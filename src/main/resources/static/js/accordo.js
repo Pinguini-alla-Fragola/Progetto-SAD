@@ -9,6 +9,11 @@ export function preparaAccordo(dati) {
     return corpo;
 }
 
+/** Data e ora per la conferma come appaiono nel campo, anche quando lo ha riempito una fascia in ora di Roma. */
+export function dataOraDaConfermare(dati) {
+    return new Date(dati.dataOra).toLocaleString('it-IT', { dateStyle: 'long', timeStyle: 'short' });
+}
+
 /** Data scritta a mano: il controllo dei componenti evita di normalizzare silenziosamente date inesistenti. */
 function istanteScritto(dataOra) {
     const data = new Date(dataOra);
@@ -109,11 +114,12 @@ export function avviaEsitoRichiesta(pagina) {
         for (const errore of form.querySelectorAll('.field-error')) errore.textContent = '';
         esito.textContent = '';
         esito.classList.remove('picus-errore');
+        const dati = Object.fromEntries(new FormData(form));
         let corpo;
-        try { corpo = preparaAccordo(Object.fromEntries(new FormData(form))); }
+        try { corpo = preparaAccordo(dati); }
         catch (causa) { mostraErrore(causa); return; }
         blocca(true);
-        const quando = new Date(corpo.dataOra).toLocaleString('it-IT', { dateStyle: 'long', timeStyle: 'short' });
+        const quando = dataOraDaConfermare(dati);
         const confermata = await confermaOperazione({
             titolo: 'Confermare l’accordo?', richiesta: quando + ' · ' + (corpo.modalita === 'A_DISTANZA' ? 'A distanza' : 'In presenza'),
             testo: 'I dettagli saranno visibili alla OPT richiedente e all’erogatore assegnato. Dopo la conferma l’accordo non potrà essere modificato.',
