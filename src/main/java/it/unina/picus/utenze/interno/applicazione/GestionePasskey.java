@@ -12,6 +12,9 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
  */
 public interface GestionePasskey {
 
+    /** Lunghezza massima del nome di una passkey, in caratteri. */
+    int LUNGHEZZA_MAX_ETICHETTA = 60;
+
     /**
      * Elenca le passkey dell'account.
      *
@@ -43,14 +46,17 @@ public interface GestionePasskey {
     PasskeyRegistrata concludiRegistrazione(IdentitaAutenticata identita, SfidaPasskey sfida, String risposta);
 
     /**
-     * Rimuove una passkey dell'account dopo aver verificato la password.
+     * Rimuove una passkey dell'account dopo aver verificato la password. Le sessioni aperte restano valide solo
+     * se il chiamante le riallinea alla versione restituita: chi toglie una passkey lo fa spesso perché un
+     * dispositivo è andato perso.
      *
      * @param identita identità ricavata dal server
      * @param passkeyId passkey da rimuovere
      * @param password password dell'account
+     * @return nuova versione delle credenziali dell'account, da salvare nella sessione corrente
      * @throws PasskeyException se la password non è corretta o la passkey non è dell'account
      */
-    void rimuovi(IdentitaAutenticata identita, UUID passkeyId, String password);
+    long rimuovi(IdentitaAutenticata identita, UUID passkeyId, String password);
 
     /**
      * Passkey mostrata all'utente: nessun dato della credenziale.

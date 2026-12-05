@@ -4,8 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -21,10 +24,14 @@ import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import com.yubico.webauthn.RelyingParty;
+import com.yubico.webauthn.StartRegistrationOptions;
+import com.yubico.webauthn.data.ByteArray;
+import com.yubico.webauthn.data.PublicKeyCredentialCreationOptions;
 
 import it.unina.picus.shared.AccessoNegatoException;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
@@ -33,6 +40,8 @@ import it.unina.picus.utenze.interno.applicazione.PasskeyException.Motivo;
 import it.unina.picus.utenze.interno.persistenza.AccountJpa;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
 import it.unina.picus.utenze.interno.persistenza.PasskeyRepository;
+import it.unina.picus.utenze.interno.persistenza.UserHandlePasskeyJpa;
+import it.unina.picus.utenze.interno.persistenza.UserHandlePasskeyRepository;
 
 @Tag("unit")
 class ServizioPasskeyTest {
@@ -44,8 +53,9 @@ class ServizioPasskeyTest {
     private final RelyingParty rp = mock(RelyingParty.class);
     private final AccountRepository accounts = mock(AccountRepository.class);
     private final PasskeyRepository passkey = mock(PasskeyRepository.class);
+    private final UserHandlePasskeyRepository handles = mock(UserHandlePasskeyRepository.class);
     private final PasswordEncoder encoder = mock(PasswordEncoder.class);
-    private final ServizioPasskey servizio = new ServizioPasskey(rp, accounts, passkey, encoder,
+    private final ServizioPasskey servizio = new ServizioPasskey(rp, accounts, passkey, handles, encoder,
             Clock.fixed(ORA, ZoneOffset.UTC), Duration.ofMinutes(5), 2);
     private final IdentitaAutenticata identita = new IdentitaAutenticata(ACCOUNT, RuoloUtente.OPT);
 
@@ -81,6 +91,32 @@ class ServizioPasskeyTest {
     }
 
     @Test
+    void ilNomeSiMisuraInCaratteriENonInUnitaUtf16() {
+        preparaOpzioniDiRegistrazione();
+        String trentunoEmoji = "\uD83D\uDE00".repeat(31);
+
+        SfidaPasskey sfida = servizio.avviaRegistrazione(identita, "giusta", trentunoEmoji);
+
+        assertThat(sfida.etichetta()).isEqualTo(trentunoEmoji);
+        assertMotivo(() -> servizio.avviaRegistrazione(identita, "giusta", "\uD83D\uDE00".repeat(61)),
+                Motivo.ETICHETTA_NON_VALIDA);
+    }
+
+    @Test
+    void ogniRegistrazioneDiUnAccountUsaLoStessoUserHandle() {
+        String handle = preparaOpzioniDiRegistrazione();
+
+        servizio.avviaRegistrazione(identita, "giusta", null);
+        servizio.avviaRegistrazione(identita, "giusta", "Telefono");
+
+        ArgumentCaptor<StartRegistrationOptions> opzioni = ArgumentCaptor.forClass(StartRegistrationOptions.class);
+        verify(rp, times(2)).startRegistration(opzioni.capture());
+        assertThat(opzioni.getAllValues()).extracting(o -> o.getUser().getId().getBase64Url())
+                .containsOnly(handle);
+        verify(handles, times(2)).creaSeAssente(eq(ACCOUNT), anyString());
+    }
+
+    @Test
     void unAccountRevocatoNonGestisceLePasskey() {
         AccountJpa revocato = accountAttivo();
         revocato.revoca();
@@ -108,6 +144,7 @@ class ServizioPasskeyTest {
     void laRimozioneConPasswordErrataNonCancellaNulla() {
         assertMotivo(() -> servizio.rimuovi(identita, UUID.randomUUID(), "sbagliata"), Motivo.CONFERMA_IDENTITA);
         verify(passkey, never()).rimuoviDellAccount(any(), any());
+        verify(accounts, never()).incrementaVersioneCredenziali(any());
     }
 
     @Test
@@ -116,15 +153,30 @@ class ServizioPasskeyTest {
         when(passkey.rimuoviDellAccount(altrui, ACCOUNT)).thenReturn(0);
 
         assertMotivo(() -> servizio.rimuovi(identita, altrui, "giusta"), Motivo.NON_TROVATA);
+        verify(accounts, never()).incrementaVersioneCredenziali(any());
     }
 
     @Test
-    void laRimozioneDiUnaPropriaPasskeyRiesce() {
+    void laRimozioneDiUnaPropriaPasskeyRiescEChiudeLeAltreSessioni() {
+        UUID propria = UUID.randomUUID();
+        when(passkey.rimuoviDellAccount(propria, ACCOUNT)).thenReturn(1);
+        AccountJpa dopo = accountAttivo();
+        ReflectionTestUtils.setField(dopo, "versioneCredenziali", 8L);
+        when(accounts.findById(ACCOUNT)).thenReturn(Optional.of(accountAttivo()), Optional.of(dopo));
+
+        long versione = servizio.rimuovi(identita, propria, "giusta");
+
+        assertThat(versione).isEqualTo(8L);
+        verify(passkey).rimuoviDellAccount(propria, ACCOUNT);
+        verify(accounts).incrementaVersioneCredenziali(ACCOUNT);
+    }
+
+    @Test
+    void laRimozioneRiesceAnchePerUnaSolaChiamataSenzaErrori() {
         UUID propria = UUID.randomUUID();
         when(passkey.rimuoviDellAccount(propria, ACCOUNT)).thenReturn(1);
 
         assertThatCode(() -> servizio.rimuovi(identita, propria, "giusta")).doesNotThrowAnyException();
-        verify(passkey).rimuoviDellAccount(propria, ACCOUNT);
     }
 
     @Test
@@ -146,6 +198,15 @@ class ServizioPasskeyTest {
         assertMotivo(() -> servizio.concludiAccesso(sfida, null), Motivo.ACCESSO_NON_RIUSCITO);
         assertMotivo(() -> servizio.concludiAccesso(sfida, "x".repeat(ServizioPasskey.LUNGHEZZA_MAX_RISPOSTA + 1)),
                 Motivo.ACCESSO_NON_RIUSCITO);
+    }
+
+    /** Prepara le opzioni della libreria e lo user handle dell'account; restituisce l'handle in base64url. */
+    private String preparaOpzioniDiRegistrazione() {
+        String handle = new ByteArray(new byte[32]).getBase64Url();
+        when(handles.findById(ACCOUNT)).thenReturn(Optional.of(new UserHandlePasskeyJpa(ACCOUNT, handle)));
+        when(rp.startRegistration(any(StartRegistrationOptions.class)))
+                .thenReturn(mock(PublicKeyCredentialCreationOptions.class));
+        return handle;
     }
 
     private static AccountJpa accountAttivo() {

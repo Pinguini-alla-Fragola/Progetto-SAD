@@ -48,6 +48,8 @@ import it.unina.picus.utenze.interno.persistenza.AccountRepository;
 import it.unina.picus.utenze.interno.persistenza.CredenzialiWebAuthn;
 import it.unina.picus.utenze.interno.persistenza.PasskeyJpa;
 import it.unina.picus.utenze.interno.persistenza.PasskeyRepository;
+import it.unina.picus.utenze.interno.persistenza.UserHandlePasskeyJpa;
+import it.unina.picus.utenze.interno.persistenza.UserHandlePasskeyRepository;
 
 /**
  * Registrazione, accesso e rimozione delle passkey. Verifica con la libreria WebAuthn e salva solo la parte
@@ -60,7 +62,6 @@ import it.unina.picus.utenze.interno.persistenza.PasskeyRepository;
 @Service
 class ServizioPasskey implements GestionePasskey, AccessoPasskey {
 
-    static final int LUNGHEZZA_MAX_ETICHETTA = 60;
     static final int LUNGHEZZA_MAX_RISPOSTA = 16 * 1024;
     static final String ETICHETTA_PREDEFINITA = "Passkey";
     private static final int LUNGHEZZA_USER_HANDLE = 32;
@@ -70,18 +71,20 @@ class ServizioPasskey implements GestionePasskey, AccessoPasskey {
     private final RelyingParty rp;
     private final AccountRepository accounts;
     private final PasskeyRepository passkey;
+    private final UserHandlePasskeyRepository handles;
     private final PasswordEncoder encoder;
     private final Clock clock;
     private final Duration durataSfida;
     private final int massimoPerAccount;
 
     ServizioPasskey(RelyingParty rp, AccountRepository accounts, PasskeyRepository passkey,
-            PasswordEncoder encoder, Clock clock,
+            UserHandlePasskeyRepository handles, PasswordEncoder encoder, Clock clock,
             @Value("${picus.utenze.passkey.durata-sfida:PT5M}") Duration durataSfida,
             @Value("${picus.utenze.passkey.massimo-per-account:10}") int massimoPerAccount) {
         this.rp = rp;
         this.accounts = accounts;
         this.passkey = passkey;
+        this.handles = handles;
         this.encoder = encoder;
         this.clock = clock;
         this.durataSfida = durataSfida;
@@ -99,31 +102,33 @@ class ServizioPasskey implements GestionePasskey, AccessoPasskey {
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public SfidaPasskey avviaRegistrazione(IdentitaAutenticata identita, String password, String etichetta) {
         AccountJpa account = accountAttivo(identita);
         confermaIdentita(account, password);
         String nome = etichetta(etichetta);
-        if (passkey.countByAccountId(account.getId()) >= massimoPerAccount) {
+        UUID accountId = account.getId();
+        if (passkey.countByAccountId(accountId) >= massimoPerAccount) {
             throw new PasskeyException(Motivo.LIMITE_RAGGIUNTO);
         }
-        ByteArray userHandle = passkey.findFirstByAccountId(account.getId())
-                .map(p -> CredenzialiWebAuthn.byteArray(p.getUserHandle()))
-                .orElseGet(ServizioPasskey::nuovoUserHandle);
+        String email = account.getEmail();
+        String nomeAccount = account.getNome();
+        ByteArray userHandle = userHandle(accountId);
 
         PublicKeyCredentialCreationOptions opzioni = rp.startRegistration(StartRegistrationOptions.builder()
                 .user(UserIdentity.builder()
-                        .name(account.getEmail())
-                        .displayName(account.getNome())
+                        .name(email)
+                        .displayName(nomeAccount)
                         .id(userHandle)
                         .build())
                 .authenticatorSelection(AuthenticatorSelectionCriteria.builder()
                         .residentKey(ResidentKeyRequirement.REQUIRED)
                         .userVerification(UserVerificationRequirement.REQUIRED)
                         .build())
+                .timeout(durataSfida.toMillis())
                 .build());
         try {
-            return new SfidaPasskey(opzioni.toCredentialsCreateJson(), opzioni.toJson(), account.getId(), nome,
+            return new SfidaPasskey(opzioni.toCredentialsCreateJson(), opzioni.toJson(), accountId, nome,
                     scadenza());
         } catch (JsonProcessingException e) {
             throw new IllegalStateException("Opzioni di registrazione WebAuthn non serializzabili", e);
@@ -157,13 +162,19 @@ class ServizioPasskey implements GestionePasskey, AccessoPasskey {
             esito = rp.finishRegistration(FinishRegistrationOptions.builder()
                     .request(richiesta).response(credenziale).build());
             contatore = credenziale.getResponse().getAttestation().getAuthenticatorData().getSignatureCounter();
-        } catch (IOException | RegistrationFailedException | RuntimeException e) {
+        } catch (IOException | RegistrationFailedException e) {
             LOG.info("Registrazione della passkey non riuscita (causa={})", e.getClass().getSimpleName());
+            throw new PasskeyException(Motivo.REGISTRAZIONE_NON_RIUSCITA);
+        }
+        // Lo user handle delle opzioni deve essere quello dell'account: lo conserva il dispositivo con la passkey.
+        String handleAccount = handles.findById(accountId).map(UserHandlePasskeyJpa::getUserHandle).orElse(null);
+        if (handleAccount == null || !handleAccount.equals(richiesta.getUser().getId().getBase64Url())) {
+            LOG.info("Registrazione della passkey non riuscita (causa=user-handle)");
             throw new PasskeyException(Motivo.REGISTRAZIONE_NON_RIUSCITA);
         }
 
         PasskeyJpa nuova = new PasskeyJpa(accountId, esito.getKeyId().getId().getBase64Url(),
-                esito.getPublicKeyCose().getBase64Url(), richiesta.getUser().getId().getBase64Url(), contatore,
+                esito.getPublicKeyCose().getBase64Url(), contatore,
                 sfida.etichetta() == null ? ETICHETTA_PREDEFINITA : sfida.etichetta(), Instant.now(clock));
         try {
             return vista(passkey.saveAndFlush(nuova));
@@ -175,13 +186,17 @@ class ServizioPasskey implements GestionePasskey, AccessoPasskey {
 
     @Override
     @Transactional
-    public void rimuovi(IdentitaAutenticata identita, UUID passkeyId, String password) {
+    public long rimuovi(IdentitaAutenticata identita, UUID passkeyId, String password) {
         AccountJpa account = accountAttivo(identita);
         confermaIdentita(account, password);
-        accounts.findByIdForUpdate(account.getId());
-        if (passkeyId == null || passkey.rimuoviDellAccount(passkeyId, account.getId()) == 0) {
+        UUID accountId = account.getId();
+        accounts.findByIdForUpdate(accountId);
+        if (passkeyId == null || passkey.rimuoviDellAccount(passkeyId, accountId) == 0) {
             throw new PasskeyException(Motivo.NON_TROVATA);
         }
+        // Chiude le sessioni aperte con le credenziali di prima, comprese quelle aperte con la passkey tolta.
+        accounts.incrementaVersioneCredenziali(accountId);
+        return accounts.findById(accountId).map(AccountJpa::getVersioneCredenziali).orElseThrow();
     }
 
     // ---------- accesso, senza sessione ----------
@@ -190,6 +205,7 @@ class ServizioPasskey implements GestionePasskey, AccessoPasskey {
     public SfidaPasskey avviaAccesso() {
         AssertionRequest richiesta = rp.startAssertion(StartAssertionOptions.builder()
                 .userVerification(UserVerificationRequirement.REQUIRED)
+                .timeout(durataSfida.toMillis())
                 .build());
         try {
             return new SfidaPasskey(richiesta.toCredentialsGetJson(), richiesta.toJson(), null, null, scadenza());
@@ -210,19 +226,24 @@ class ServizioPasskey implements GestionePasskey, AccessoPasskey {
             var credenziale = PublicKeyCredential.parseAssertionResponseJson(risposta);
             esito = rp.finishAssertion(FinishAssertionOptions.builder()
                     .request(richiesta).response(credenziale).build());
-        } catch (IOException | AssertionFailedException | RuntimeException e) {
+        } catch (IOException | AssertionFailedException e) {
             LOG.info("Accesso con passkey non riuscito (causa={})", e.getClass().getSimpleName());
             throw nonRiuscito();
         }
         if (!esito.isSuccess() || !esito.isSignatureCounterValid()) {
             throw nonRiuscito();
         }
-        PasskeyJpa usata = passkey.findByCredentialId(esito.getCredential().getCredentialId().getBase64Url())
-                .orElseThrow(ServizioPasskey::nonRiuscito);
+        String credentialId = esito.getCredential().getCredentialId().getBase64Url();
+        PasskeyJpa usata = passkey.findByCredentialId(credentialId).orElseThrow(ServizioPasskey::nonRiuscito);
         // Solo dopo la verifica: un account non attivo, revocato compreso, ha lo stesso esito di una passkey non valida.
         AccountJpa account = accounts.findById(usata.getAccountId()).filter(AccountJpa::isAttivo)
                 .orElseThrow(ServizioPasskey::nonRiuscito);
-        usata.registraUso(esito.getSignatureCount(), Instant.now(clock));
+        // La libreria ha controllato il contatore letto all'inizio: l'aggiornamento è condizionato, così un
+        // accesso concorrente con la stessa passkey non può far arretrare il valore (e il secondo viene respinto).
+        if (passkey.registraUso(credentialId, esito.getSignatureCount(), Instant.now(clock)) != 1) {
+            LOG.info("Accesso con passkey non riuscito (causa=contatore)");
+            throw nonRiuscito();
+        }
         return new AccessoVerificato(new IdentitaAutenticata(account.getId(), account.getRuolo()),
                 account.getVersioneCredenziali());
     }
@@ -248,6 +269,14 @@ class ServizioPasskey implements GestionePasskey, AccessoPasskey {
         }
     }
 
+    /** Lo user handle è uno per account: assegnato in modo atomico la prima volta, poi sempre riletto. */
+    private ByteArray userHandle(UUID accountId) {
+        handles.creaSeAssente(accountId, nuovoUserHandle().getBase64Url());
+        return handles.findById(accountId)
+                .map(h -> CredenzialiWebAuthn.byteArray(h.getUserHandle()))
+                .orElseThrow(() -> new IllegalStateException("User handle WebAuthn non disponibile"));
+    }
+
     private boolean sfidaValida(SfidaPasskey sfida, UUID accountAtteso) {
         return sfida != null && Objects.equals(sfida.accountId(), accountAtteso)
                 && sfida.scadenza().isAfter(Instant.now(clock));
@@ -262,7 +291,8 @@ class ServizioPasskey implements GestionePasskey, AccessoPasskey {
             return ETICHETTA_PREDEFINITA;
         }
         String nome = valore.strip();
-        if (nome.length() > LUNGHEZZA_MAX_ETICHETTA
+        // La colonna conta caratteri, non unità UTF-16: un emoji vale 1.
+        if (nome.codePointCount(0, nome.length()) > LUNGHEZZA_MAX_ETICHETTA
                 || Testo.contieneCaratteriDiControllo(nome, Impaginazione.VIETATA)) {
             throw new PasskeyException(Motivo.ETICHETTA_NON_VALIDA);
         }
@@ -283,5 +313,3 @@ class ServizioPasskey implements GestionePasskey, AccessoPasskey {
         return new PasskeyRegistrata(p.getId(), p.getEtichetta(), p.getCreataIl(), p.getUltimoUsoIl());
     }
 }
-
-
