@@ -12,12 +12,13 @@ services:
     ports:
       - "127.0.0.1:8090:8090"
     environment:
-      # Senza valore: Compose passa quello del file .env, se c'è; altrimenti vale il predefinito di application.yml.
+      # Valori del file .env, se ci sono. Accesso e validità vuoti valgono quanto assenti (il servizio usa /login e
+      # 5 minuti); per gli indirizzi dei servizi `:-` applica il predefinito anche se la variabile è vuota.
       STATO_URL_ACCESSO:
       STATO_VALIDITA:
-      STATO_PICUS_URL:
-      STATO_RENDICONTAZIONE_URL:
-      STATO_OSCURATORE_URL:
+      STATO_PICUS_URL: ${STATO_PICUS_URL:-http://picus-webapp:8080/actuator/health}
+      STATO_RENDICONTAZIONE_URL: ${STATO_RENDICONTAZIONE_URL:-http://picus-webapp:8080/actuator/health}
+      STATO_OSCURATORE_URL: ${STATO_OSCURATORE_URL:-http://picus-oscuramento:5005/}
     read_only: true
     tmpfs:
       - /tmp

@@ -1,7 +1,6 @@
 package it.unina.picus.stato.registro;
 
 import java.net.URI;
-import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
@@ -15,7 +14,6 @@ import java.util.regex.Pattern;
  */
 public record ComponenteMonitorato(String id, String nome, URI urlHealth, boolean essenziale) {
     private static final Pattern FORMATO_ID = Pattern.compile("[a-z0-9]+(-[a-z0-9]+)*");
-    private static final Set<String> SCHEMI = Set.of("http", "https");
 
     public ComponenteMonitorato {
         if (id == null || !FORMATO_ID.matcher(id).matches()) {
@@ -24,7 +22,7 @@ public record ComponenteMonitorato(String id, String nome, URI urlHealth, boolea
         if (nome == null || nome.isBlank()) {
             throw new IllegalArgumentException("Il componente " + id + " non ha un nome");
         }
-        if (urlHealth == null || urlHealth.getHost() == null || !SCHEMI.contains(urlHealth.getScheme())) {
+        if (urlHealth == null || !Indirizzi.web(urlHealth)) {
             throw new IllegalArgumentException("Il componente " + id + " deve avere un indirizzo http o https");
         }
     }

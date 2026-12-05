@@ -1,6 +1,5 @@
 package it.unina.picus.stato.registro;
 
-import java.net.URI;
 import java.time.Duration;
 import java.util.HashSet;
 import java.util.List;
@@ -18,8 +17,13 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  */
 @ConfigurationProperties("stato")
 public record ProprietaStato(List<ComponenteMonitorato> componenti, Duration validita, String urlAccesso) {
+    private static final Duration VALIDITA_PREDEFINITA = Duration.ofMinutes(5);
+    private static final String ACCESSO_PREDEFINITO = "/login";
 
     public ProprietaStato {
+        // Una variabile d'ambiente presente ma vuota (come nel .env) vale quanto una variabile assente.
+        validita = validita == null ? VALIDITA_PREDEFINITA : validita;
+        urlAccesso = urlAccesso == null || urlAccesso.isBlank() ? ACCESSO_PREDEFINITO : urlAccesso.strip();
         if (componenti == null || componenti.isEmpty()) {
             throw new IllegalArgumentException("Serve almeno un componente in stato.componenti");
         }
@@ -29,27 +33,12 @@ public record ProprietaStato(List<ComponenteMonitorato> componenti, Duration val
                 throw new IllegalArgumentException("Componente duplicato in stato.componenti: " + componente.id());
             }
         }
-        if (validita == null || validita.isNegative() || validita.isZero()) {
+        if (validita.isNegative() || validita.isZero()) {
             throw new IllegalArgumentException("stato.validita deve essere una durata positiva");
         }
-        if (!indirizzoAmmesso(urlAccesso)) {
+        if (!Indirizzi.percorsoOWeb(urlAccesso)) {
             throw new IllegalArgumentException("stato.url-accesso deve essere un percorso (/login) o un indirizzo http o https");
         }
         componenti = List.copyOf(componenti);
-    }
-
-    private static boolean indirizzoAmmesso(String indirizzo) {
-        if (indirizzo == null || indirizzo.isBlank()) {
-            return false;
-        }
-        if (indirizzo.startsWith("/")) {
-            return !indirizzo.startsWith("//");
-        }
-        try {
-            URI uri = URI.create(indirizzo);
-            return uri.getHost() != null && ("http".equals(uri.getScheme()) || "https".equals(uri.getScheme()));
-        } catch (IllegalArgumentException e) {
-            return false;
-        }
     }
 }
