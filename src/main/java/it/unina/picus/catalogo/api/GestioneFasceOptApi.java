@@ -2,7 +2,7 @@ package it.unina.picus.catalogo.api;
 
 import it.unina.picus.catalogo.api.FasceOpt.DatiFascia;
 import it.unina.picus.catalogo.api.FasceOpt.Fascia;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
 
 import java.util.NoSuchElementException;
 

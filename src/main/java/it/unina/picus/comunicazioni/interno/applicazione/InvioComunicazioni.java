@@ -2,7 +2,7 @@ package it.unina.picus.comunicazioni.interno.applicazione;
 
 import java.util.List;
 
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
 
 /** Caso d'uso: il Banco invia una comunicazione a tutte le OPT, a tutti gli operatori o a un gruppo. */
 public interface InvioComunicazioni {

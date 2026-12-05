@@ -6,7 +6,7 @@ import it.unina.picus.catalogo.interno.dominio.ConflittoFasceException;
 import it.unina.picus.catalogo.interno.dominio.DatiFasciaNonValidiException;
 import it.unina.picus.catalogo.interno.dominio.FasciaNonTrovataException;
 import it.unina.picus.catalogo.interno.dominio.OffertaNonTrovataException;
-import it.unina.picus.catalogo.web.ErroriCatalogo.ErroreCatalogo;
+import it.unina.picus.shared.ErroreApi;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
@@ -26,38 +26,34 @@ import java.util.Map;
 class ErroriFasce {
 
     @ExceptionHandler(DatiFasciaNonValidiException.class)
-    ResponseEntity<ErroreCatalogo> datiNonValidi(DatiFasciaNonValidiException ex) {
-        return risposta(HttpStatus.BAD_REQUEST, ex.getMessage(), ex.campi());
+    ResponseEntity<ErroreApi> datiNonValidi(DatiFasciaNonValidiException ex) {
+        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, ex.getMessage(), ex.campi());
     }
 
     @ExceptionHandler(PeriodoNonValidoException.class)
-    ResponseEntity<ErroreCatalogo> periodoNonValido(PeriodoNonValidoException ex) {
-        return risposta(HttpStatus.BAD_REQUEST, ex.getMessage(), ex.campi());
+    ResponseEntity<ErroreApi> periodoNonValido(PeriodoNonValidoException ex) {
+        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, ex.getMessage(), ex.campi());
     }
 
     @ExceptionHandler(MissingServletRequestParameterException.class)
-    ResponseEntity<ErroreCatalogo> parametroMancante(MissingServletRequestParameterException ex) {
-        return risposta(HttpStatus.BAD_REQUEST, "Formato dei dati non valido",
+    ResponseEntity<ErroreApi> parametroMancante(MissingServletRequestParameterException ex) {
+        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, "Formato dei dati non valido",
                 Map.of(ex.getParameterName(), "Indica questo parametro"));
     }
 
     @ExceptionHandler(MisuraNonOffribileException.class)
-    ResponseEntity<ErroreCatalogo> misuraNonOffribile(MisuraNonOffribileException ex) {
-        return risposta(HttpStatus.BAD_REQUEST, "Misura non selezionabile", Map.of("misuraId", ex.getMessage()));
+    ResponseEntity<ErroreApi> misuraNonOffribile(MisuraNonOffribileException ex) {
+        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, "Misura non selezionabile",
+                Map.of("misuraId", ex.getMessage()));
     }
 
     @ExceptionHandler({FasciaNonTrovataException.class, OffertaNonTrovataException.class})
-    ResponseEntity<ErroreCatalogo> nonTrovata(RuntimeException ex) {
-        return risposta(HttpStatus.NOT_FOUND, ex.getMessage(), Map.of());
+    ResponseEntity<ErroreApi> nonTrovata(RuntimeException ex) {
+        return ErroreApi.risposta(HttpStatus.NOT_FOUND, ex.getMessage());
     }
 
     @ExceptionHandler(ConflittoFasceException.class)
-    ResponseEntity<ErroreCatalogo> conflitto(ConflittoFasceException ex) {
-        return risposta(HttpStatus.CONFLICT, ex.getMessage(), Map.of());
-    }
-
-    private static ResponseEntity<ErroreCatalogo> risposta(HttpStatus stato, String messaggio,
-            Map<String, String> campi) {
-        return ResponseEntity.status(stato).body(new ErroreCatalogo(stato.name(), messaggio, campi));
+    ResponseEntity<ErroreApi> conflitto(ConflittoFasceException ex) {
+        return ErroreApi.risposta(HttpStatus.CONFLICT, ex.getMessage());
     }
 }

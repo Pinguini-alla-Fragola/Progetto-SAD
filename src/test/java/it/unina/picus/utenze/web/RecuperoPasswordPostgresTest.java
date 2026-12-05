@@ -68,7 +68,9 @@ import org.springframework.test.web.servlet.MvcResult;
 import com.jayway.jsonpath.JsonPath;
 
 import it.unina.picus.shared.InvioEmail;
-import it.unina.picus.utenze.api.UtenzeApi;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.RuoloUtente;
+import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze;
 import it.unina.picus.utenze.interno.applicazione.RichiestaRecuperoPassword;
 
 /*
@@ -113,6 +115,9 @@ class RecuperoPasswordPostgresTest extends IntegrazionePostgresBase {
 
     private static final String INVITO_NUOVA_RICHIESTA = "Richiedine uno nuovo";
 
+    /** Il Banco che registra e revoca: i servizi controllano solo il ruolo dell'attore. */
+    private static final IdentitaAutenticata BANCO = new IdentitaAutenticata(UUID.randomUUID(), RuoloUtente.BANCO);
+
     @Autowired
     private MockMvc mvc;
     @Autowired
@@ -128,7 +133,7 @@ class RecuperoPasswordPostgresTest extends IntegrazionePostgresBase {
     @Autowired
     private RichiestaRecuperoPassword richiestaRecupero;
     @Autowired
-    private UtenzeApi utenze;
+    private AmministrazioneUtenze amministrazione;
 
     private record Account(UUID id, String email, String nome) { }
 
@@ -428,7 +433,7 @@ class RecuperoPasswordPostgresTest extends IntegrazionePostgresBase {
         String hashPrima = hashDi(account);
         String token = richiediLinkValido(account);
 
-        utenze.revocaUtenzaOpt(account.id());
+        amministrazione.revocaUtenzaOpt(BANCO, account.id());
 
         assertEquals(410, conferma(token, PASSWORD_NUOVA).getResponse().getStatus());
         assertFalse(linkValido(token));

@@ -3,8 +3,8 @@ package it.unina.picus.richieste.web;
 import it.unina.picus.catalogo.api.FasceOpt.Occorrenza;
 import it.unina.picus.catalogo.api.PeriodoNonValidoException;
 import it.unina.picus.richieste.api.FasceAccordoApi;
-import it.unina.picus.richieste.web.ErroriRichieste.Errore;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
+import it.unina.picus.shared.ErroreApi;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -54,7 +54,7 @@ public class FasceAccordoController {
 
     /** Traduce un periodo non valido nell'errore sui parametri, con i messaggi controllati del catalogo. */
     @ExceptionHandler(PeriodoNonValidoException.class)
-    ResponseEntity<Errore> periodoNonValido(PeriodoNonValidoException ex) {
-        return ResponseEntity.badRequest().body(new Errore(HttpStatus.BAD_REQUEST.name(), ex.getMessage(), ex.campi()));
+    ResponseEntity<ErroreApi> periodoNonValido(PeriodoNonValidoException ex) {
+        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, ex.getMessage(), ex.campi());
     }
 }

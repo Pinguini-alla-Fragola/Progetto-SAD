@@ -2,7 +2,7 @@ package it.unina.picus.richieste.api;
 
 import it.unina.picus.catalogo.api.FasceOpt.Occorrenza;
 import it.unina.picus.catalogo.api.PeriodoNonValidoException;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
 
 import java.time.LocalDate;
 import java.util.List;

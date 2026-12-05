@@ -1,8 +1,8 @@
 package it.unina.picus.catalogo.interno.dominio;
 
 import it.unina.picus.shared.ControlloAccesso;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
-import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.RuoloUtente;
 
 import java.util.UUID;
 import java.util.function.Predicate;

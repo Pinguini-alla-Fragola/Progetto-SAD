@@ -53,8 +53,8 @@ import it.unina.picus.monitoraggio.interno.persistenza.ConteggioOptJpa;
 import it.unina.picus.monitoraggio.interno.persistenza.ConteggioOptRepository;
 import it.unina.picus.utenze.api.UtenzeApi;
 import it.unina.picus.utenze.api.UtenzeApi.AccountSintetico;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
-import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.RuoloUtente;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("Task #174 · Salvataggio e isolamento dei conteggi OPT")

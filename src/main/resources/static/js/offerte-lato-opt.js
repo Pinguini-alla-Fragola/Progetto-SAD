@@ -28,13 +28,6 @@ export function initOfferteLatoOpt() {
     const submitBtn = form.querySelector('button[type="submit"]');
     const esitoForm = form.querySelector('.picus-esito');
 
-    if (document.body?.dataset?.skeleton === 'true') {
-        if (fieldset) fieldset.disabled = true;
-        mostraEsito(esitoLista, 'Gestione dell’offerta non disponibile nel profilo skeleton.');
-        mostraEsito(esitoForm, 'Gestione dell’offerta non disponibile nel profilo skeleton.');
-        return;
-    }
-
     let misureAttive = [];
     const mappaMisure = new Map();
     const mappaOfferte = new Map();

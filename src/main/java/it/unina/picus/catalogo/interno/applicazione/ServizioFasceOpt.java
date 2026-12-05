@@ -15,8 +15,8 @@ import it.unina.picus.catalogo.interno.dominio.OffertaNonTrovataException;
 import it.unina.picus.catalogo.interno.dominio.OffertaTerritoriale;
 import it.unina.picus.catalogo.interno.dominio.RegoleAccessoCatalogo;
 import it.unina.picus.catalogo.interno.dominio.RegoleFasce;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.UtenzeApi;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 

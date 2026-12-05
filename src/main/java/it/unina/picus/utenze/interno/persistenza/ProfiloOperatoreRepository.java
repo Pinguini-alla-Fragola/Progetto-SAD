@@ -16,7 +16,7 @@ public interface ProfiloOperatoreRepository extends JpaRepository<ProfiloOperato
                    p.comuneCodice as comuneCodice, p.centroPicus as centroPicus
             from ProfiloOperatoreJpa p, OperatoreMisuraJpa m, AccountJpa a
             where p.accountId = m.id.accountId and p.accountId = a.id and m.id.misuraId = :misura
-              and a.stato = 'ATTIVO' and a.ruolo = 'OPERATORE'
+              and a.stato = ATTIVO and a.ruolo = OPERATORE
             """)
     List<ProfiloCompatibile> perMisura(@Param("misura") long misuraId);
 
@@ -25,7 +25,7 @@ public interface ProfiloOperatoreRepository extends JpaRepository<ProfiloOperato
                    p.comuneCodice as comuneCodice, p.centroPicus as centroPicus
             from ProfiloOperatoreJpa p, OperatoreMisuraJpa m, AccountJpa a
             where p.accountId = m.id.accountId and p.accountId = a.id and m.id.misuraId = :misura
-              and a.stato = 'ATTIVO' and a.ruolo = 'OPERATORE'
+              and a.stato = ATTIVO and a.ruolo = OPERATORE
               and (p.comuneCodice in :comuni or (:centri = true and p.centroPicus = true))
             """)
     List<ProfiloCompatibile> perMisuraNeiComuni(@Param("misura") long misuraId,

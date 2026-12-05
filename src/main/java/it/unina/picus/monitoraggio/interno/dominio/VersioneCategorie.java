@@ -7,6 +7,8 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import it.unina.picus.monitoraggio.api.DatiMonitoraggioNonValidiException;
+
 /**
  * Versione delle categorie di un tracciato di monitoraggio (#41, #181).
  * Le versioni in {@link StatoVersioneCategorie#BOZZA} sono modificabili dal Banco;
@@ -37,13 +39,13 @@ public record VersioneCategorie(
         Objects.requireNonNull(id, "id");
         Objects.requireNonNull(tracciato, "tracciato");
         if (!CodiceMonitoraggio.valido(codiceVersione)) {
-            throw new IllegalArgumentException("Codice versione non valido");
+            throw new DatiMonitoraggioNonValidiException("Codice versione non valido");
         }
         Objects.requireNonNull(stato, "stato");
         Objects.requireNonNull(descrizione, "descrizione");
         descrizione = descrizione.trim();
         if (descrizione.isEmpty() || descrizione.length() > LimitiCategorie.MAX_DESCRIZIONE) {
-            throw new IllegalArgumentException("Descrizione della versione non valida");
+            throw new DatiMonitoraggioNonValidiException("Descrizione della versione non valida");
         }
         Objects.requireNonNull(creataIl, "creataIl");
         if (stato == StatoVersioneCategorie.BOZZA && pubblicataIl != null) {

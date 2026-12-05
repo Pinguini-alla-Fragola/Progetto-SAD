@@ -5,7 +5,7 @@ import it.unina.picus.catalogo.api.FasceOpt.DatiFascia;
 import it.unina.picus.catalogo.api.FasceOpt.Occorrenza;
 import it.unina.picus.catalogo.api.GestioneFasceOptApi;
 import it.unina.picus.catalogo.interno.dominio.DatiFasciaNonValidiException;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
