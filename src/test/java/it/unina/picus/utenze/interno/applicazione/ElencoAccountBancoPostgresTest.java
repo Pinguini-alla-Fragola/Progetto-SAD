@@ -147,6 +147,23 @@ class ElencoAccountBancoPostgresTest {
     }
 
     @Test
+    @DisplayName("Un nome greco si trova nella stessa grafia in cui è salvato, anche con la sigma finale")
+    void nomiNonLatini() {
+        UUID maiuscolo = dati.operatore("ΝΙΚΟΣ ΠΑΠΑΔΟΠΟΥΛΟΣ", "INTERNO_BANCO", "napoli", false);
+        UUID minuscolo = dati.operatore("Νίκος Γεωργίου", "INTERNO_BANCO", "portici", false);
+
+        assertThat(id(cerca("ΝΙΚΟΣ"))).containsExactlyInAnyOrder(maiuscolo, minuscolo);
+        assertThat(id(cerca("ΝΙΚΟΣ ΠΑΠΑΔΟΠΟΥΛΟΣ"))).containsExactly(maiuscolo);
+        assertThat(id(cerca("Νίκος Γεωργίου"))).containsExactly(minuscolo);
+        assertThat(id(cerca("νικος"))).containsExactlyInAnyOrder(maiuscolo, minuscolo);
+        assertThat(id(cerca("νικοσ portici"))).containsExactly(minuscolo);
+        assertThat(nomiAccount.cercaPerNome("ΝΙΚΟΣ", RuoloUtente.OPERATORE)).containsExactlyInAnyOrder(maiuscolo, minuscolo);
+        assertThat(cerca("ν_κος").elementi()).isEmpty();
+        assertThat(cerca("νικ% napoli").elementi()).isEmpty();
+        assertThat(cerca("ν!κος").elementi()).isEmpty();
+    }
+
+    @Test
     @DisplayName("I nominativi indicano riferimento, stato e omonimi dello stesso ruolo, anche revocati")
     void nominativi() {
         UUID omonimo = dati.operatore("LUCA verdi", "INTERNO_BANCO", "napoli", false);

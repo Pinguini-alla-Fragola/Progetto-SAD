@@ -3,6 +3,7 @@ package it.unina.picus.shared;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.text.Normalizer;
+import java.util.Locale;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -45,10 +46,21 @@ class RicercaTestualeTest {
     }
 
     @Test
-    @DisplayName("La condizione applica al campo la funzione che usa la stessa regola della parola")
+    @DisplayName("La sigma finale greca vale come sigma ordinaria, come dopo il minuscolo di PostgreSQL")
+    void sigmaFinale() {
+        assertThat("ΝΙΚΟΣ".toLowerCase(Locale.ROOT)).isEqualTo("νικος");
+        assertThat(RicercaTestuale.termini("ΝΙΚΟΣ Νίκος νικοσ")).containsExactly("νικοσ");
+        assertThat(RicercaTestuale.modello("ΝΙΚΟΣ")).isEqualTo("%νικοσ%");
+        assertThat(RicercaTestuale.modello("ν_κος%")).isEqualTo("%ν!_κοσ!%%");
+        assertThat(RicercaTestuale.contieneParola("Νίκος Παπαδόπουλος", "ΝΙΚΟΣ")).isTrue();
+        assertThat(RicercaTestuale.contieneParola("ΝΙΚΟΣ", "νικος")).isTrue();
+    }
+
+    @Test
+    @DisplayName("La condizione applica la stessa funzione al campo e al modello")
     void condizione() {
         assertThat(RicercaTestuale.contiene("a.nome", "modello0"))
-                .isEqualTo("senza_accenti(a.nome) like :modello0 escape '!'");
+                .isEqualTo("senza_accenti(a.nome) like senza_accenti(:modello0) escape '!'");
         assertThat("x\u0301\u1dc0\u20d7\ufe20".replaceAll(RicercaTestuale.SEGNI_DIACRITICI, ""))
                 .isEqualTo("x");
     }
