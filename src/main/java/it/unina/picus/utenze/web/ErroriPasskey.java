@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import it.unina.picus.shared.ErroreApi;
+import it.unina.picus.utenze.interno.applicazione.GestionePasskey;
 import it.unina.picus.utenze.interno.applicazione.PasskeyException;
 
 /**
@@ -24,7 +25,8 @@ class ErroriPasskey {
     static final String REGISTRAZIONE_NON_RIUSCITA = "La passkey non è stata registrata. Riprova.";
     static final String SFIDA_NON_VALIDA = "La verifica è scaduta oppure non è valida. Ricomincia da capo.";
     static final String ETICHETTA_NON_VALIDA =
-            "Il nome della passkey può avere al massimo 60 caratteri e non può contenere caratteri di controllo.";
+            "Il nome della passkey può avere al massimo " + GestionePasskey.LUNGHEZZA_MAX_ETICHETTA
+                    + " caratteri e non può contenere caratteri di controllo.";
     static final String LIMITE_RAGGIUNTO =
             "Hai già registrato il numero massimo di passkey. Rimuovine una per aggiungerne un'altra.";
     static final String NON_TROVATA = "Passkey non trovata.";
@@ -34,7 +36,7 @@ class ErroriPasskey {
     ResponseEntity<ErroreApi> passkey(PasskeyException eccezione) {
         return switch (eccezione.motivo()) {
             case ACCESSO_NON_RIUSCITO -> ErroreApi.risposta(HttpStatus.UNAUTHORIZED, ACCESSO_NON_RIUSCITO);
-            case CONFERMA_IDENTITA -> ErroreApi.risposta(HttpStatus.FORBIDDEN, PASSWORD_NON_CORRETTA,
+            case CONFERMA_IDENTITA -> ErroreApi.risposta(HttpStatus.BAD_REQUEST, PASSWORD_NON_CORRETTA,
                     Map.of("password", PASSWORD_NON_CORRETTA));
             case REGISTRAZIONE_NON_RIUSCITA -> ErroreApi.risposta(HttpStatus.BAD_REQUEST, REGISTRAZIONE_NON_RIUSCITA);
             case SFIDA_NON_VALIDA -> ErroreApi.risposta(HttpStatus.BAD_REQUEST, SFIDA_NON_VALIDA);
