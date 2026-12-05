@@ -1,5 +1,6 @@
 package it.unina.picus.utenze.interno.persistenza;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -15,10 +16,6 @@ public interface PasskeyRepository extends JpaRepository<PasskeyJpa, UUID> {
 
     long countByAccountId(UUID accountId);
 
-    Optional<PasskeyJpa> findFirstByAccountId(UUID accountId);
-
-    Optional<PasskeyJpa> findFirstByUserHandle(String userHandle);
-
     Optional<PasskeyJpa> findByCredentialId(String credentialId);
 
     /**
@@ -29,4 +26,28 @@ public interface PasskeyRepository extends JpaRepository<PasskeyJpa, UUID> {
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("delete from PasskeyJpa p where p.id = :id and p.accountId = :accountId")
     int rimuoviDellAccount(@Param("id") UUID id, @Param("accountId") UUID accountId);
+
+    /**
+     * Rimuove tutte le passkey di un account, per esempio alla revoca.
+     *
+     * @return numero di passkey rimosse
+     */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("delete from PasskeyJpa p where p.accountId = :accountId")
+    int rimuoviTutteDellAccount(@Param("accountId") UUID accountId);
+
+    /**
+     * Registra un accesso riuscito aggiornando il contatore delle firme in modo condizionato: la riga cambia solo
+     * se il nuovo valore è maggiore di quello salvato, oppure se entrambi sono zero (autenticatori che non
+     * contano). Due accessi concorrenti con la stessa passkey non possono quindi far tornare indietro il contatore:
+     * il secondo trova il valore già aggiornato e non modifica nulla.
+     *
+     * @return 1 se l'uso è stato registrato, 0 se il contatore non avanza o la passkey non esiste più
+     */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("update PasskeyJpa p set p.contatoreFirme = :nuovo, p.ultimoUsoIl = :ora "
+            + "where p.credentialId = :credentialId "
+            + "and (p.contatoreFirme < :nuovo or (p.contatoreFirme = 0 and p.contatoreFirme = :nuovo))")
+    int registraUso(@Param("credentialId") String credentialId, @Param("nuovo") long nuovo,
+            @Param("ora") Instant ora);
 }
