@@ -189,7 +189,8 @@ export function communicationCards(messages, { banco, formatDate, onConfirm, con
         details.append(reading, side);
 
         if (banco && conRiscontri) {
-            const email = conAvvisiEmail ? avvisiEmail(message.id, { aperto: () => !details.hidden }) : null;
+            // Una scheda tolta dall'elenco, per esempio cambiando pagina, resta aperta ma non è più nella pagina.
+            const email = conAvvisiEmail ? avvisiEmail(message.id, { aperto: () => details.isConnected && !details.hidden }) : null;
             receipts = receiptPanel(message, formatDate, email);
             // Le ricezioni hanno tutta la larghezza sotto il testo: nella colonna laterale diventavano un elenco infinito.
             if (email) side.append(email.sezione);

@@ -62,7 +62,7 @@ export function statoAvvisoDestinatario(avviso) {
 
 /**
  * Avvisi email di una comunicazione: la sezione per la colonna laterale e gli stati per destinatario. {@code aperto}
- * dice se la comunicazione è ancora aperta; {@code alCambio} viene chiamata quando gli avvisi cambiano dopo il primo
+ * dice se la comunicazione è ancora aperta e mostrata nella pagina; {@code alCambio} viene chiamata quando gli avvisi cambiano dopo il primo
  * caricamento (ripetizione o aggiornamento), per ridisegnare l'elenco dei destinatari.
  */
 export function avvisiEmail(id, { aperto }) {
@@ -110,6 +110,8 @@ export function avvisiEmail(id, { aperto }) {
         if (!aperto()) return;
         aggiornamenti++;
         const avvisi = await leggi();
+        // Chiusa o tolta dall'elenco durante la lettura, la comunicazione non si aggiorna e non si rilegge più.
+        if (!aperto()) return;
         // Una lettura non riuscita non cancella gli ultimi esiti: restano in coda e si riprova al giro successivo.
         if (!avvisi) {
             pianifica(true);
