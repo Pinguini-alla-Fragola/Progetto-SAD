@@ -1959,6 +1959,10 @@ possiede l'indirizzo: registra l'esito dell'invio.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/ConclusioneReinvio.html#%3Cinit%3E(it.unina.picus.utenze.interno.applicazione.CodaInvitiImportazioneOpt,it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService)" class="member-name-link">ConclusioneReinvio(CodaInvitiImportazioneOpt, AttivazioneUtenzaService)</a> - Constructor for class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ConclusioneReinvio.html" title="class in it.unina.picus.utenze.interno.applicazione">ConclusioneReinvio</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/richieste/api/RichiesteApi.DatiInvio.html#conComune(java.lang.String)" class="member-name-link">conComune(String)</a> - Method in record class it.unina.picus.richieste.api.<a href="it/unina/picus/richieste/api/RichiesteApi.DatiInvio.html" title="class in it.unina.picus.richieste.api">RichiesteApi.DatiInvio</a></dt>
+<dd>
+<div class="block">Stessi dati con un altro codice del comune, per esempio nella forma del catalogo.</div>
+</dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/RegistrazioneOptService.html#conComuneCanonico(it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.DatiOpt)" class="member-name-link">conComuneCanonico(RegistrazioneOptService.DatiOpt)</a> - Method in class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/RegistrazioneOptService.html" title="class in it.unina.picus.utenze.interno.applicazione">RegistrazioneOptService</a></dt>
 <dd>
 <div class="block">Sostituisce il comune indicato con il suo codice nel catalogo, come per gli Operatori: un comune che il
@@ -4327,6 +4331,14 @@ recente, ciascuna con la conferma di quell'account.</div>
 <dt><a href="it/unina/picus/richieste/interno/dominio/ValidazioneInvio.html#ERRORE_MISURA" class="member-name-link">ERRORE_MISURA</a> - Static variable in class it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/ValidazioneInvio.html" title="class in it.unina.picus.richieste.interno.dominio">ValidazioneInvio</a></dt>
 <dd>
 <div class="block">Messaggio per una misura assente o non selezionabile.</div>
+</dd>
+<dt><a href="it/unina/picus/richieste/interno/dominio/ValidazioneInvio.html#ERRORE_PERSONE_NUCLEO" class="member-name-link">ERRORE_PERSONE_NUCLEO</a> - Static variable in class it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/ValidazioneInvio.html" title="class in it.unina.picus.richieste.interno.dominio">ValidazioneInvio</a></dt>
+<dd>
+<div class="block">Messaggio per un numero di persone del nucleo inferiore a 1.</div>
+</dd>
+<dt><a href="it/unina/picus/richieste/interno/dominio/ValidazioneInvio.html#ERRORE_PERSONE_PERSONA" class="member-name-link">ERRORE_PERSONE_PERSONA</a> - Static variable in class it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/ValidazioneInvio.html" title="class in it.unina.picus.richieste.interno.dominio">ValidazioneInvio</a></dt>
+<dd>
+<div class="block">Messaggio per un numero di persone indicato per una sola persona.</div>
 </dd>
 <dt><a href="it/unina/picus/shared/ErroreApi.html" class="type-name-link" title="class in it.unina.picus.shared">ErroreApi</a> - Record Class in <a href="it/unina/picus/shared/package-summary.html">it.unina.picus.shared</a></dt>
 <dd>
@@ -7485,6 +7497,10 @@ anno tra <a href="it/unina/picus/monitoraggio/interno/dominio/PeriodoRendicontaz
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/richieste/api/RichiesteApi.RichiestaDettaglio.html#param-personeNucleo"><code>personeNucleo</code></a> record component.</div>
 </dd>
+<dt><a href="it/unina/picus/richieste/interno/dominio/RichiestaDiMisura.html#personeNucleo()" class="member-name-link">personeNucleo()</a> - Method in record class it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a></dt>
+<dd>
+<div class="block">Returns the value of the <code>personeNucleo</code> record component.</div>
+</dd>
 <dt><a href="it/unina/picus/monitoraggio/interno/dominio/ArchivioSchedeOperatore.html#perTrimestre(it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre)" class="member-name-link">perTrimestre(MonitoraggioApi.Trimestre)</a> - Method in interface it.unina.picus.monitoraggio.interno.dominio.<a href="it/unina/picus/monitoraggio/interno/dominio/ArchivioSchedeOperatore.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">ArchivioSchedeOperatore</a></dt>
 <dd>
 <div class="block">Proietta i riferimenti alle schede inviate nel periodo.</div>
@@ -8292,9 +8308,9 @@ nel modo giusto: le pagine HTML rimandano al login (302), le API ricevono <code>
 </dd>
 <dt><a href="it/unina/picus/richieste/interno/dominio/RichiestaDiMisura.html#%3Cinit%3E(java.util.UUID,java.util.UUID,long,it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario,java.lang.String,java.lang.String,java.time.Instant,it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo,java.util.UUID,it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione)" class="member-name-link">RichiestaDiMisura(UUID, UUID, long, RichiesteApi.TipoDestinatario, String, String, Instant, RichiesteApi.StatoRichiesta, UUID, RichiesteApi.DettagliAccordo, UUID, CatalogoApi.AmbitoErogazione)</a> - Constructor for record class it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a></dt>
 <dd>
-<div class="block">Rappresenta una pratica priva di motivo di annullamento registrato.</div>
+<div class="block">Rappresenta una pratica priva di motivo di annullamento registrato e di numero di persone del nucleo.</div>
 </dd>
-<dt><a href="it/unina/picus/richieste/interno/dominio/RichiestaDiMisura.html#%3Cinit%3E(java.util.UUID,java.util.UUID,long,it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario,java.lang.String,java.lang.String,java.time.Instant,it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo,java.util.UUID,it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione,java.lang.String,it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta)" class="member-name-link">RichiestaDiMisura(UUID, UUID, long, RichiesteApi.TipoDestinatario, String, String, Instant, RichiesteApi.StatoRichiesta, UUID, RichiesteApi.DettagliAccordo, UUID, CatalogoApi.AmbitoErogazione, String, RichiesteApi.StatoRichiesta)</a> - Constructor for record class it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a></dt>
+<dt><a href="it/unina/picus/richieste/interno/dominio/RichiestaDiMisura.html#%3Cinit%3E(java.util.UUID,java.util.UUID,long,it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario,java.lang.String,java.lang.String,java.time.Instant,it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo,java.util.UUID,it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione,java.lang.String,it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta,java.lang.Integer)" class="member-name-link">RichiestaDiMisura(UUID, UUID, long, RichiesteApi.TipoDestinatario, String, String, Instant, RichiesteApi.StatoRichiesta, UUID, RichiesteApi.DettagliAccordo, UUID, CatalogoApi.AmbitoErogazione, String, RichiesteApi.StatoRichiesta, Integer)</a> - Constructor for record class it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a></dt>
 <dd>
 <div class="block">Creates an instance of a <code>RichiestaDiMisura</code> record class.</div>
 </dd>
@@ -10521,7 +10537,8 @@ l'impronta del token, valida fino alla scadenza e utilizzabile una volta.</div>
 </dd>
 <dt><a href="it/unina/picus/richieste/interno/dominio/ValidazioneInvio.html" class="type-name-link" title="class in it.unina.picus.richieste.interno.dominio">ValidazioneInvio</a> - Class in <a href="it/unina/picus/richieste/interno/dominio/package-summary.html">it.unina.picus.richieste.interno.dominio</a></dt>
 <dd>
-<div class="block">Regole di forma dei dati di invio (#48): campi obbligatori, lunghezze e caratteri ammessi.</div>
+<div class="block">Regole di forma dei dati di invio (#48): campi obbligatori, lunghezze e caratteri ammessi, più il numero
+facoltativo di persone di un nucleo (#256).</div>
 </dd>
 <dt><a href="it/unina/picus/monitoraggio/interno/dominio/CodiceMonitoraggio.html#valido(java.lang.String)" class="member-name-link">valido(String)</a> - Static method in class it.unina.picus.monitoraggio.interno.dominio.<a href="it/unina/picus/monitoraggio/interno/dominio/CodiceMonitoraggio.html" title="class in it.unina.picus.monitoraggio.interno.dominio">CodiceMonitoraggio</a></dt>
 <dd>

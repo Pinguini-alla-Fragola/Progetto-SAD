@@ -110,7 +110,8 @@ loadScripts(document, 'script');</script>
 <dd><code><span id="param-motivoAnnullamento">motivoAnnullamento</span></code> - motivo indicato all'annullamento, visibile a titolare e Banco, altrimenti <code>null</code></dd>
 <dd><code><span id="param-statoPrimaAnnullamento">statoPrimaAnnullamento</span></code> - stato da cui la pratica è stata annullata, oppure <code>null</code> se non è annullata
                               o se l'annullamento è precedente alla registrazione di questo dato</dd>
-<dd><code><span id="param-personeNucleo">personeNucleo</span></code> - conteggio riservato a BE-06, attualmente <code>null</code> nei dettagli restituiti dal servizio</dd>
+<dd><code><span id="param-personeNucleo">personeNucleo</span></code> - numero di persone del nucleo a cui serve la misura, visibile a titolare e Banco, oppure
+                     <code>null</code> se non indicato, per una persona o quando la consultazione è dell'erogatore</dd>
 <dd><code><span id="param-esitoIl">esitoIl</span></code> - istante in cui la pratica è stata confermata, rifiutata o annullata, letto dallo storico
                dei cambi di stato; <code>null</code> se la pratica è aperta o l'esito precede lo storico</dd>
 </dl>

@@ -2,14 +2,17 @@
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Optional;
 
 import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
 import it.unina.picus.richieste.api.RichiesteApi.DatiInvio;
+import it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario;
 import it.unina.picus.shared.Testo;
 import it.unina.picus.shared.Testo.Impaginazione;
 
 /**
- * Regole di forma dei dati di invio (#48): campi obbligatori, lunghezze e caratteri ammessi.
+ * Regole di forma dei dati di invio (#48): campi obbligatori, lunghezze e caratteri ammessi, più il numero
+ * facoltativo di persone di un nucleo (#256).
  *
  * &lt;p&gt;Gli errori sono raccolti nell'ordine dei campi del modulo, come prima dell'estrazione.&lt;/p&gt;
  */
@@ -19,61 +22,81 @@ public final class ValidazioneInvio {
     public static final String ERRORE_MISURA = &quot;Seleziona una misura disponibile&quot;;
     /** Messaggio per un comune assente o non presente in catalogo. */
     public static final String ERRORE_COMUNE = &quot;Seleziona un comune del catalogo&quot;;
+    /** Messaggio per un numero di persone del nucleo inferiore a 1. */
+    public static final String ERRORE_PERSONE_NUCLEO = &quot;Indica un numero intero di persone, almeno 1&quot;;
+    /** Messaggio per un numero di persone indicato per una sola persona. */
+    public static final String ERRORE_PERSONE_PERSONA = &quot;Il numero di persone si indica solo per un nucleo familiare&quot;;
 
     private static final String ERRORE_DESTINATARIO = &quot;Seleziona PERSONA o NUCLEO&quot;;
     private static final String ERRORE_DESCRIZIONE =
             &quot;Usa testo semplice, fino a 1000 caratteri, senza identificativi degli assistiti&quot;;
     private static final int MASSIMO_COMUNE = 50;
     private static final int MASSIMO_DESCRIZIONE = 1000;
-<span class="fc" id="L28">    private static final DatiInvio ASSENTI = new DatiInvio(0, null, null, null);</span>
+<span class="fc" id="L35">    private static final DatiInvio ASSENTI = new DatiInvio(0, null, null, null);</span>
 
     private ValidazioneInvio() {
     }
 
     /**
      * Controlla i dati e ne restituisce la forma normalizzata: comune e descrizione senza spazi ai
-     * bordi, descrizione vuota come assente.
+     * bordi, descrizione vuota come assente. Il numero di persone resta com'è: è ammesso solo per un nucleo.
      *
      * @param dati dati ricevuti, anche {@code null}
      * @return dati normalizzati
      * @throws DatiRichiestaNonValidiException con un errore per ogni campo non valido
      */
     public static DatiInvio normalizza(DatiInvio dati) {
-<span class="fc bfc" id="L42" title="All 2 branches covered.">        DatiInvio ricevuti = dati == null ? ASSENTI : dati;</span>
-<span class="fc" id="L43">        String comune = senzaSpazi(ricevuti.comuneCodice());</span>
-<span class="fc" id="L44">        String descrizione = senzaSpazi(ricevuti.description());</span>
-<span class="fc" id="L45">        Map&lt;String, String&gt; errori = new LinkedHashMap&lt;&gt;();</span>
-<span class="fc bfc" id="L46" title="All 2 branches covered.">        if (ricevuti.misuraId() &lt;= 0) {</span>
-<span class="fc" id="L47">            errori.put(&quot;misuraId&quot;, ERRORE_MISURA);</span>
+<span class="fc bfc" id="L49" title="All 2 branches covered.">        DatiInvio ricevuti = dati == null ? ASSENTI : dati;</span>
+<span class="fc" id="L50">        String comune = senzaSpazi(ricevuti.comuneCodice());</span>
+<span class="fc" id="L51">        String descrizione = senzaSpazi(ricevuti.description());</span>
+<span class="fc" id="L52">        Map&lt;String, String&gt; errori = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L53" title="All 2 branches covered.">        if (ricevuti.misuraId() &lt;= 0) {</span>
+<span class="fc" id="L54">            errori.put(&quot;misuraId&quot;, ERRORE_MISURA);</span>
         }
-<span class="fc bfc" id="L49" title="All 2 branches covered.">        if (ricevuti.tipoDestinatario() == null) {</span>
-<span class="fc" id="L50">            errori.put(&quot;tipoDestinatario&quot;, ERRORE_DESTINATARIO);</span>
+<span class="fc bfc" id="L56" title="All 2 branches covered.">        if (ricevuti.tipoDestinatario() == null) {</span>
+<span class="fc" id="L57">            errori.put(&quot;tipoDestinatario&quot;, ERRORE_DESTINATARIO);</span>
         }
-<span class="fc bfc" id="L52" title="All 2 branches covered.">        if (!comuneValido(comune)) {</span>
-<span class="fc" id="L53">            errori.put(&quot;comuneCodice&quot;, ERRORE_COMUNE);</span>
+<span class="fc bfc" id="L59" title="All 2 branches covered.">        if (!comuneValido(comune)) {</span>
+<span class="fc" id="L60">            errori.put(&quot;comuneCodice&quot;, ERRORE_COMUNE);</span>
         }
-<span class="fc bfc" id="L55" title="All 4 branches covered.">        if (descrizione != null &amp;&amp; !descrizioneValida(descrizione)) {</span>
-<span class="fc" id="L56">            errori.put(&quot;description&quot;, ERRORE_DESCRIZIONE);</span>
+<span class="fc bfc" id="L62" title="All 4 branches covered.">        if (descrizione != null &amp;&amp; !descrizioneValida(descrizione)) {</span>
+<span class="fc" id="L63">            errori.put(&quot;description&quot;, ERRORE_DESCRIZIONE);</span>
         }
-<span class="fc bfc" id="L58" title="All 2 branches covered.">        if (!errori.isEmpty()) {</span>
-<span class="fc" id="L59">            throw new DatiRichiestaNonValidiException(errori);</span>
+<span class="pc" id="L65">        errorePersoneNucleo(ricevuti).ifPresent(errore -&gt; errori.put(&quot;personeNucleo&quot;, errore));</span>
+<span class="fc bfc" id="L66" title="All 2 branches covered.">        if (!errori.isEmpty()) {</span>
+<span class="fc" id="L67">            throw new DatiRichiestaNonValidiException(errori);</span>
         }
-<span class="fc" id="L61">        return new DatiInvio(ricevuti.misuraId(), ricevuti.tipoDestinatario(), comune,</span>
-<span class="fc bfc" id="L62" title="All 4 branches covered.">                descrizione == null || descrizione.isEmpty() ? null : descrizione);</span>
+<span class="fc" id="L69">        return new DatiInvio(ricevuti.misuraId(), ricevuti.tipoDestinatario(), comune,</span>
+<span class="fc bfc" id="L70" title="All 4 branches covered.">                descrizione == null || descrizione.isEmpty() ? null : descrizione, ricevuti.personeNucleo());</span>
+    }
+
+    /**
+     * Il numero di persone è facoltativo, vale solo per un nucleo e conta almeno una persona. Senza un tipo di
+     * destinatario valido resta da controllare solo il minimo: l'errore sul tipo è già segnalato.
+     */
+    private static Optional&lt;String&gt; errorePersoneNucleo(DatiInvio dati) {
+<span class="fc" id="L78">        Integer persone = dati.personeNucleo();</span>
+<span class="fc bfc" id="L79" title="All 2 branches covered.">        if (persone == null) {</span>
+<span class="fc" id="L80">            return Optional.empty();</span>
+        }
+<span class="pc bpc" id="L82" title="1 of 2 branches missed.">        if (dati.tipoDestinatario() == TipoDestinatario.PERSONA) {</span>
+<span class="nc" id="L83">            return Optional.of(ERRORE_PERSONE_PERSONA);</span>
+        }
+<span class="pc bpc" id="L85" title="1 of 2 branches missed.">        return persone &lt; 1 ? Optional.of(ERRORE_PERSONE_NUCLEO) : Optional.empty();</span>
     }
 
     private static String senzaSpazi(String testo) {
-<span class="fc bfc" id="L66" title="All 2 branches covered.">        return testo == null ? null : testo.strip();</span>
+<span class="fc bfc" id="L89" title="All 2 branches covered.">        return testo == null ? null : testo.strip();</span>
     }
 
     private static boolean comuneValido(String comune) {
-<span class="fc bfc" id="L70" title="All 6 branches covered.">        return comune != null &amp;&amp; !comune.isEmpty() &amp;&amp; comune.length() &lt;= MASSIMO_COMUNE</span>
-<span class="fc bfc" id="L71" title="All 2 branches covered.">                &amp;&amp; !Testo.contieneCaratteriDiControllo(comune, Impaginazione.VIETATA);</span>
+<span class="fc bfc" id="L93" title="All 6 branches covered.">        return comune != null &amp;&amp; !comune.isEmpty() &amp;&amp; comune.length() &lt;= MASSIMO_COMUNE</span>
+<span class="fc bfc" id="L94" title="All 2 branches covered.">                &amp;&amp; !Testo.contieneCaratteriDiControllo(comune, Impaginazione.VIETATA);</span>
     }
 
     private static boolean descrizioneValida(String descrizione) {
-<span class="fc bfc" id="L75" title="All 2 branches covered.">        return descrizione.length() &lt;= MASSIMO_DESCRIZIONE</span>
-<span class="fc bfc" id="L76" title="All 2 branches covered.">                &amp;&amp; !Testo.contieneCaratteriDiControllo(descrizione, Impaginazione.AMMESSA);</span>
+<span class="fc bfc" id="L98" title="All 2 branches covered.">        return descrizione.length() &lt;= MASSIMO_DESCRIZIONE</span>
+<span class="fc bfc" id="L99" title="All 2 branches covered.">                &amp;&amp; !Testo.contieneCaratteriDiControllo(descrizione, Impaginazione.AMMESSA);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

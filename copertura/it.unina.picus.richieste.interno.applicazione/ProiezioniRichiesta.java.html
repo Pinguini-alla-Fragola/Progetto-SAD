@@ -77,33 +77,34 @@ final class ProiezioniRichiesta {
 <span class="fc" id="L77">                richiesta.tipoDestinatario(), richiesta.comuneCodice(),</span>
 <span class="fc bfc" id="L78" title="All 2 branches covered.">                riservati ? richiesta.description() : null,</span>
 <span class="fc" id="L79">                richiesta.erogatoreId(), richiesta.accordo(),</span>
-<span class="fc bfc" id="L80" title="All 2 branches covered.">                riservati ? richiesta.motivoAnnullamento() : null, richiesta.statoPrimaAnnullamento(), null,</span>
-<span class="fc bfc" id="L81" title="All 2 branches covered.">                richiesta.statoPratica().esito() ? ingresso : null);</span>
+<span class="fc bfc" id="L80" title="All 2 branches covered.">                riservati ? richiesta.motivoAnnullamento() : null, richiesta.statoPrimaAnnullamento(),</span>
+<span class="fc bfc" id="L81" title="All 2 branches covered.">                riservati ? richiesta.personeNucleo() : null,</span>
+<span class="fc bfc" id="L82" title="All 2 branches covered.">                richiesta.statoPratica().esito() ? ingresso : null);</span>
     }
 
     /** Legge in blocco i nomi delle misure citate, invece di una lettura per ogni misura distinta. */
     private Map&lt;Long, String&gt; nomiMisure(List&lt;RichiestaDiMisura&gt; richieste) {
-<span class="fc" id="L86">        Map&lt;Long, String&gt; nomi = new HashMap&lt;&gt;();</span>
-<span class="fc" id="L87">        catalogo.cercaMisure(richieste.stream().map(RichiestaDiMisura::misuraId).toList())</span>
-<span class="fc" id="L88">                .forEach((id, misura) -&gt; nomi.put(id, misura.dati().nome()));</span>
-<span class="fc" id="L89">        return nomi;</span>
+<span class="fc" id="L87">        Map&lt;Long, String&gt; nomi = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L88">        catalogo.cercaMisure(richieste.stream().map(RichiestaDiMisura::misuraId).toList())</span>
+<span class="fc" id="L89">                .forEach((id, misura) -&gt; nomi.put(id, misura.dati().nome()));</span>
+<span class="fc" id="L90">        return nomi;</span>
     }
 
     /** Nome della misura di una sola pratica, con una lettura come per il dettaglio. */
     private Map&lt;Long, String&gt; nomeMisura(RichiestaDiMisura richiesta) {
-<span class="fc" id="L94">        return catalogo.cercaMisura(richiesta.misuraId())</span>
-<span class="fc" id="L95">                .map(misura -&gt; Map.of(richiesta.misuraId(), misura.dati().nome()))</span>
-<span class="fc" id="L96">                .orElseGet(Map::of);</span>
+<span class="fc" id="L95">        return catalogo.cercaMisura(richiesta.misuraId())</span>
+<span class="fc" id="L96">                .map(misura -&gt; Map.of(richiesta.misuraId(), misura.dati().nome()))</span>
+<span class="fc" id="L97">                .orElseGet(Map::of);</span>
     }
 
     private static RichiestaSintesi sintesi(RichiestaDiMisura richiesta, Map&lt;Long, String&gt; nomiMisure) {
-<span class="fc" id="L100">        String nomeMisura = nomiMisure.get(richiesta.misuraId());</span>
-<span class="fc bfc" id="L101" title="All 2 branches covered.">        if (nomeMisura == null) {</span>
-<span class="fc" id="L102">            LOG.warn(&quot;Misura {} della richiesta {} non risolta dal catalogo&quot;, richiesta.misuraId(), richiesta.id());</span>
-<span class="fc" id="L103">            nomeMisura = MISURA_NON_DISPONIBILE;</span>
+<span class="fc" id="L101">        String nomeMisura = nomiMisure.get(richiesta.misuraId());</span>
+<span class="fc bfc" id="L102" title="All 2 branches covered.">        if (nomeMisura == null) {</span>
+<span class="fc" id="L103">            LOG.warn(&quot;Misura {} della richiesta {} non risolta dal catalogo&quot;, richiesta.misuraId(), richiesta.id());</span>
+<span class="fc" id="L104">            nomeMisura = MISURA_NON_DISPONIBILE;</span>
         }
-<span class="fc" id="L105">        return new RichiestaSintesi(richiesta.id(), richiesta.inviataIl(), richiesta.misuraId(),</span>
-<span class="fc" id="L106">                nomeMisura, richiesta.stato());</span>
+<span class="fc" id="L106">        return new RichiestaSintesi(richiesta.id(), richiesta.inviataIl(), richiesta.misuraId(),</span>
+<span class="fc" id="L107">                nomeMisura, richiesta.stato());</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

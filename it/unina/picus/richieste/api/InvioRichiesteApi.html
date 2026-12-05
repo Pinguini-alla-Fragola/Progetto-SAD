@@ -180,10 +180,8 @@ assegnato.</div>
 e stato iniziale <a href="RichiesteApi.StatoRichiesta.html#CREATA"><code>RichiesteApi.StatoRichiesta.CREATA</code></a>. Un ritento dello stesso invio della stessa OPT
 con uguale riferimento e dati restituisce la richiesta già registrata.
 
-<p>Il supporto di <code>personeNucleo</code> è previsto da BE-06 (#256). L'implementazione
-attuale ignora il conteggio. BE-06 lo renderà facoltativo per un nucleo e lo includerà
-nel confronto dei ritenti. Un valore inferiore a 1 o un valore fornito per una persona
-saranno respinti con <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/IllegalArgumentException.html" title="class or interface in java.lang" class="external-link"><code>IllegalArgumentException</code></a>.</p></div>
+<p>Il numero di persone del nucleo (<code>personeNucleo</code>, #256) è facoltativo e ammesso solo per un nucleo,
+come intero non inferiore a 1; fa parte dei dati confrontati per riconoscere un ritento.</p></div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>attore</code> - identità verificata della OPT richiedente</dd>
@@ -194,8 +192,8 @@ saranno respinti con <a href="https://docs.oracle.com/en/java/javase/25/docs/api
 <dd>richiesta presente negli elenchi della OPT e del Banco</dd>
 <dt>Throws:</dt>
 <dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/SecurityException.html" title="class or interface in java.lang" class="external-link">SecurityException</a></code> - se l'attore non è una OPT autorizzata</dd>
-<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/IllegalArgumentException.html" title="class or interface in java.lang" class="external-link">IllegalArgumentException</a></code> - se i dati sono incompleti, la misura non è richiedibile
-                                 o il comune è sconosciuto</dd>
+<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/IllegalArgumentException.html" title="class or interface in java.lang" class="external-link">IllegalArgumentException</a></code> - se i dati sono incompleti, la misura non è richiedibile, il comune è
+                                 sconosciuto o il numero di persone non è ammesso</dd>
 <dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/IllegalStateException.html" title="class or interface in java.lang" class="external-link">IllegalStateException</a></code> - se il riferimento di invio della OPT è già associato a dati diversi</dd>
 </dl>
 </div>
@@ -262,8 +260,7 @@ consultazione invece che con un dettaglio per riga.</div>
 <div class="block">Consulta la pratica con i soli dati visibili al Banco, alla OPT titolare o all'erogatore
 assegnato. Una consultazione conserva lo stato corrente.
 
-<p>L'implementazione attuale restituisce <code>null</code> come conteggio del nucleo.
-BE-06 (#256) renderà il conteggio, quando registrato, visibile al Banco e alla OPT titolare.</p></div>
+<p>Il numero di persone del nucleo, quando registrato, è visibile al Banco e alla OPT titolare.</p></div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>attore</code> - identità verificata del richiedente</dd>

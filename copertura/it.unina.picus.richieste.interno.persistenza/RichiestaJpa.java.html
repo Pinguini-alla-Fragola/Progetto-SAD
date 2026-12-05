@@ -62,48 +62,51 @@ public class RichiestaJpa {
     @Column(length = 30)
     private AmbitoErogazione erogatoreAmbito;
 
+    /** Numero facoltativo di persone di un nucleo, scritto solo all'invio; assente per le richieste precedenti. */
+    private Integer personeNucleo;
+
     /** Costruttore riservato a JPA. */
-<span class="fc" id="L66">    protected RichiestaJpa() {</span>
-<span class="fc" id="L67">    }</span>
+<span class="fc" id="L69">    protected RichiestaJpa() {</span>
+<span class="fc" id="L70">    }</span>
 
     RichiestaDiMisura aDominio() {
-<span class="fc" id="L70">        return new RichiestaDiMisura(id, titolareId, misuraId, tipoDestinatario,</span>
+<span class="fc" id="L73">        return new RichiestaDiMisura(id, titolareId, misuraId, tipoDestinatario,</span>
                 comuneCodice, description, inviataIl, stato, erogatoreId,
-<span class="fc bfc" id="L72" title="All 2 branches covered.">                accordo == null ? null : accordo.aDto(), riferimentoInvio, erogatoreAmbito, motivoAnnullamento,</span>
-                statoPrimaAnnullamento);
+<span class="fc bfc" id="L75" title="All 2 branches covered.">                accordo == null ? null : accordo.aDto(), riferimentoInvio, erogatoreAmbito, motivoAnnullamento,</span>
+                statoPrimaAnnullamento, personeNucleo);
     }
 
     /** {@return identificativo della richiesta} */
     UUID getId() {
-<span class="fc" id="L78">        return id;</span>
+<span class="fc" id="L81">        return id;</span>
     }
 
     /** {@return identificativo della misura richiesta} */
     long getMisuraId() {
-<span class="fc" id="L83">        return misuraId;</span>
+<span class="fc" id="L86">        return misuraId;</span>
     }
 
     /** {@return codice del comune della richiesta} */
     String getComuneCodice() {
-<span class="fc" id="L88">        return comuneCodice;</span>
+<span class="fc" id="L91">        return comuneCodice;</span>
     }
 
     /** {@return tipo di destinatario della misura} */
     TipoDestinatario getTipoDestinatario() {
-<span class="fc" id="L93">        return tipoDestinatario;</span>
+<span class="fc" id="L96">        return tipoDestinatario;</span>
     }
 
     StatoRichiesta getStato() {
-<span class="fc" id="L97">        return stato;</span>
+<span class="fc" id="L100">        return stato;</span>
     }
 
     void aggiorna(RichiestaDiMisura richiesta) {
-<span class="fc" id="L101">        stato = richiesta.stato();</span>
-<span class="fc" id="L102">        erogatoreId = richiesta.erogatoreId();</span>
-<span class="fc" id="L103">        erogatoreAmbito = richiesta.erogatoreAmbito();</span>
-<span class="fc" id="L104">        accordo = AccordoJpa.daDto(richiesta.accordo());</span>
-<span class="fc" id="L105">        motivoAnnullamento = richiesta.motivoAnnullamento();</span>
-<span class="fc" id="L106">        statoPrimaAnnullamento = richiesta.statoPrimaAnnullamento();</span>
-<span class="fc" id="L107">    }</span>
+<span class="fc" id="L104">        stato = richiesta.stato();</span>
+<span class="fc" id="L105">        erogatoreId = richiesta.erogatoreId();</span>
+<span class="fc" id="L106">        erogatoreAmbito = richiesta.erogatoreAmbito();</span>
+<span class="fc" id="L107">        accordo = AccordoJpa.daDto(richiesta.accordo());</span>
+<span class="fc" id="L108">        motivoAnnullamento = richiesta.motivoAnnullamento();</span>
+<span class="fc" id="L109">        statoPrimaAnnullamento = richiesta.statoPrimaAnnullamento();</span>
+<span class="fc" id="L110">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

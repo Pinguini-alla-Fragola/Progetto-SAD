@@ -63,6 +63,8 @@ loadScripts(document, 'script');</script>
 <ol class="toc-list">
 <li><a href="#ERRORE_MISURA" tabindex="0">ERRORE_MISURA</a></li>
 <li><a href="#ERRORE_COMUNE" tabindex="0">ERRORE_COMUNE</a></li>
+<li><a href="#ERRORE_PERSONE_NUCLEO" tabindex="0">ERRORE_PERSONE_NUCLEO</a></li>
+<li><a href="#ERRORE_PERSONE_PERSONA" tabindex="0">ERRORE_PERSONE_PERSONA</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -85,7 +87,8 @@ loadScripts(document, 'script');</script>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="modifiers">public final class </span><span class="element-name type-name-label">ValidazioneInvio</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
-<div class="block">Regole di forma dei dati di invio (#48): campi obbligatori, lunghezze e caratteri ammessi.
+<div class="block">Regole di forma dei dati di invio (#48): campi obbligatori, lunghezze e caratteri ammessi, più il numero
+facoltativo di persone di un nucleo (#256).
 
 <p>Gli errori sono raccolti nell'ordine dei campi del modulo, come prima dell'estrazione.</p></div>
 </div>
@@ -110,6 +113,16 @@ loadScripts(document, 'script');</script>
 <div class="col-second odd-row-color"><code><a href="#ERRORE_MISURA" class="member-name-link">ERRORE_MISURA</a></code></div>
 <div class="col-last odd-row-color">
 <div class="block">Messaggio per una misura assente o non selezionabile.</div>
+</div>
+<div class="col-first even-row-color"><code>static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color"><code><a href="#ERRORE_PERSONE_NUCLEO" class="member-name-link">ERRORE_PERSONE_NUCLEO</a></code></div>
+<div class="col-last even-row-color">
+<div class="block">Messaggio per un numero di persone del nucleo inferiore a 1.</div>
+</div>
+<div class="col-first odd-row-color"><code>static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color"><code><a href="#ERRORE_PERSONE_PERSONA" class="member-name-link">ERRORE_PERSONE_PERSONA</a></code></div>
+<div class="col-last odd-row-color">
+<div class="block">Messaggio per un numero di persone indicato per una sola persona.</div>
 </div>
 </div>
 </section>
@@ -182,6 +195,40 @@ bordi, descrizione vuota come assente.</div>
 </div>
 </section>
 </li>
+<li>
+<section class="detail" id="ERRORE_PERSONE_NUCLEO">
+<h3>ERRORE_PERSONE_NUCLEO</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">ERRORE_PERSONE_NUCLEO</span></div>
+<div class="block">Messaggio per un numero di persone del nucleo inferiore a 1.</div>
+<dl class="notes">
+<dt>See Also:</dt>
+<dd>
+<ul class="tag-list">
+<li><a href="../../../../../../constant-values.html#it.unina.picus.richieste.interno.dominio.ValidazioneInvio.ERRORE_PERSONE_NUCLEO">Constant Field Values</a></li>
+</ul>
+</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="ERRORE_PERSONE_PERSONA">
+<h3>ERRORE_PERSONE_PERSONA</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">ERRORE_PERSONE_PERSONA</span></div>
+<div class="block">Messaggio per un numero di persone indicato per una sola persona.</div>
+<dl class="notes">
+<dt>See Also:</dt>
+<dd>
+<ul class="tag-list">
+<li><a href="../../../../../../constant-values.html#it.unina.picus.richieste.interno.dominio.ValidazioneInvio.ERRORE_PERSONE_PERSONA">Constant Field Values</a></li>
+</ul>
+</dd>
+</dl>
+</div>
+</section>
+</li>
 </ul>
 </section>
 </li>
@@ -196,7 +243,7 @@ bordi, descrizione vuota come assente.</div>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="../../api/RichiesteApi.DatiInvio.html" title="class in it.unina.picus.richieste.api">RichiesteApi.DatiInvio</a></span>&nbsp;<span class="element-name">normalizza</span><wbr><span class="parameters">(<a href="../../api/RichiesteApi.DatiInvio.html" title="class in it.unina.picus.richieste.api">RichiesteApi.DatiInvio</a>&nbsp;dati)</span></div>
 <div class="block">Controlla i dati e ne restituisce la forma normalizzata: comune e descrizione senza spazi ai
-bordi, descrizione vuota come assente.</div>
+bordi, descrizione vuota come assente. Il numero di persone resta com'è: è ammesso solo per un nucleo.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>dati</code> - dati ricevuti, anche <code>null</code></dd>
