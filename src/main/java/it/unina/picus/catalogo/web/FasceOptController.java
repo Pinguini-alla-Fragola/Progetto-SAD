@@ -5,6 +5,7 @@ import it.unina.picus.catalogo.api.FasceOpt.DatiFascia;
 import it.unina.picus.catalogo.api.FasceOpt.Occorrenza;
 import it.unina.picus.catalogo.api.GestioneFasceOptApi;
 import it.unina.picus.catalogo.interno.dominio.DatiFasciaNonValidiException;
+import it.unina.picus.shared.LettoreJsonRigoroso;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
@@ -18,11 +19,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-import tools.jackson.core.JacksonException;
-import tools.jackson.databind.DeserializationFeature;
-import tools.jackson.databind.ObjectReader;
-import tools.jackson.databind.json.JsonMapper;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.time.LocalDate;
@@ -39,25 +37,23 @@ import java.util.UUID;
 public class FasceOptController {
     /** Dimensione massima del corpo di una fascia: un oggetto con sette campi brevi. */
     private static final int LIMITE_CORPO = 4096;
-    private static final Map<String, String> CORPO_NON_VALIDO =
-            Map.of("fascia", "Invia la fascia come oggetto JSON con campi non ripetuti");
 
     private final GestioneFasceOptApi gestione;
     private final CalendarioOffertaApi calendario;
-    private final ObjectReader lettore;
+    private final LettoreJsonRigoroso lettore;
 
     /**
      * Collega l'adattatore ai casi d'uso delle fasce.
      *
      * @param gestione comandi della OPT sulle proprie fasce
      * @param calendario consultazione di fasce e occorrenze
-     * @param json configurazione JSON dell'applicazione
+     * @param lettore lettore JSON condiviso dell'applicazione
      */
-    public FasceOptController(GestioneFasceOptApi gestione, CalendarioOffertaApi calendario, JsonMapper json) {
+    public FasceOptController(GestioneFasceOptApi gestione, CalendarioOffertaApi calendario,
+            LettoreJsonRigoroso lettore) {
         this.gestione = gestione;
         this.calendario = calendario;
-        this.lettore = json.reader().with(
-                DeserializationFeature.FAIL_ON_READING_DUP_TREE_KEY, DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
+        this.lettore = lettore;
     }
 
     /**
@@ -137,16 +133,12 @@ public class FasceOptController {
         gestione.rimuoviFascia(attore, misuraId, fasciaId);
     }
 
-    /** Legge al più {@value #LIMITE_CORPO} byte e rifiuta chiavi ripetute e contenuto dopo l'oggetto. */
+    /** Legge al più {@value #LIMITE_CORPO} byte con il lettore JSON condiviso. */
     private DatiFascia leggi(InputStream ingresso) throws IOException {
         byte[] corpo = ingresso.readNBytes(LIMITE_CORPO + 1);
         if (corpo.length > LIMITE_CORPO) {
-            throw new DatiFasciaNonValidiException(CORPO_NON_VALIDO);
+            throw new DatiFasciaNonValidiException(Map.of("fascia", "La fascia supera la dimensione consentita"));
         }
-        try {
-            return LettoreFascia.leggi(lettore.readTree(corpo));
-        } catch (JacksonException ex) {
-            throw new DatiFasciaNonValidiException(CORPO_NON_VALIDO);
-        }
+        return lettore.leggi(new ByteArrayInputStream(corpo), DatiFasciaJson.class).dati();
     }
 }
