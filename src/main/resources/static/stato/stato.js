@@ -73,14 +73,21 @@ export function dataOra(valore, fuso = FUSO_PREDEFINITO) {
     return data ? formato({ ...GIORNO, ...ORA }, fuso).format(data) : '';
 }
 
-/** Finestra di una manutenzione: "6 dic 2026, 22:00–23:30" nello stesso giorno, le due date intere altrimenti. */
+/**
+ * Finestra di una manutenzione con il suo fuso: "6 dic 2026, 22:00–23:30 (ora italiana)" nello stesso giorno, le due
+ * date intere altrimenti. Negli altri fusi il nome del fuso segue l'orario.
+ */
 export function finestra(inizio, fine, fuso = FUSO_PREDEFINITO) {
-    const [da, a] = [istante(inizio), istante(fine)];
-    if (!da || !a) return [dataOra(inizio, fuso), dataOra(fine, fuso)].filter(Boolean).join(' – ');
     const zona = formato(GIORNO, fuso).resolvedOptions().timeZone;
+    const testo = intervallo(istante(inizio), istante(fine), zona);
+    return testo && zona === FUSO_PREDEFINITO ? `${testo} (ora italiana)` : testo;
+}
+
+function intervallo(da, a, zona) {
+    if (!da || !a) return [da, a].filter(Boolean).map(data => dataOra(data, zona)).join(' – ');
     const senzaNome = opzioni => new Intl.DateTimeFormat('it-IT', { ...opzioni, timeZone: zona });
     const giorno = senzaNome(GIORNO);
-    if (giorno.format(da) !== giorno.format(a)) return `${dataOra(inizio, zona)} – ${dataOra(fine, zona)}`;
+    if (giorno.format(da) !== giorno.format(a)) return `${dataOra(da, zona)} – ${dataOra(a, zona)}`;
     return `${giorno.format(da)}, ${senzaNome(ORA).format(da)}–${formato(ORA, zona).format(a)}`;
 }
 
