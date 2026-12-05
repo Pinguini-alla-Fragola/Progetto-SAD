@@ -43,7 +43,7 @@ stato:
       nome: Rendicontazione
       url-health: "${STATO_RENDICONTAZIONE_URL:http://picus-webapp:8080/actuator/health}"
       essenziale: false
-    - id: rizzopii
-      nome: RizzoPII
-      url-health: "${STATO_RIZZOPII_URL:http://picus-oscuramento:5005/}"
+    - id: oscuratore
+      nome: Oscuratore
+      url-health: "${STATO_OSCURATORE_URL:http://picus-oscuramento:5005/}"
       essenziale: false

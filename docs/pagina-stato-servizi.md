@@ -61,7 +61,7 @@ servizio le variabili che trova nell'ambiente o nel file `.env`:
 | --- | --- | --- |
 | `STATO_URL_ACCESSO` | dove porta il link «Accedi a PICUS» della pagina | `/login` |
 | `STATO_VALIDITA` | oltre questo tempo i dati sono considerati scaduti | `PT5M` |
-| `STATO_PICUS_URL`, `STATO_RENDICONTAZIONE_URL`, `STATO_RIZZOPII_URL` | indirizzi interni di health dei servizi | health di PICUS e RizzoPII sulla rete Compose |
+| `STATO_PICUS_URL`, `STATO_RENDICONTAZIONE_URL`, `STATO_OSCURATORE_URL` | indirizzi interni di health dei servizi | health di PICUS e dell'oscuratore (RizzoPII) sulla rete Compose |
 
 ### Collegamenti tra PICUS e la pagina
 

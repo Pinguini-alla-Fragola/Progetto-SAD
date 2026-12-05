@@ -17,7 +17,7 @@ services:
       STATO_VALIDITA:
       STATO_PICUS_URL:
       STATO_RENDICONTAZIONE_URL:
-      STATO_RIZZOPII_URL:
+      STATO_OSCURATORE_URL:
     read_only: true
     tmpfs:
       - /tmp
