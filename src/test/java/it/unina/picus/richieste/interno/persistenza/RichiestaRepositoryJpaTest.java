@@ -203,26 +203,62 @@ class RichiestaRepositoryJpaTest {
         assertThat(repository.codaBanco(creata, TUTTO)).extracting(r -> r.id()).containsExactly(creataM01, altruiPortici);
         assertThat(repository.contaCodaBanco(creata)).isEqualTo(2);
 
-        var perMisura = new FiltroRichieste(null, List.of(new Corrispondenze(Set.of(m02), Set.of(), Set.of())), false);
+        var perMisura = new FiltroRichieste(null, List.of(new Corrispondenze(Set.of(m02), Set.of(), Set.of(), Set.of())), false);
         assertThat(repository.codaBanco(perMisura, TUTTO)).extracting(r -> r.id()).containsExactly(presaM02, altruiPortici);
 
         var perOptOComune = new FiltroRichieste(null,
-                List.of(new Corrispondenze(Set.of(), Set.of(titolare.accountId()), Set.of("portici"))), false);
+                List.of(new Corrispondenze(Set.of(), Set.of(titolare.accountId()), Set.of("portici"), Set.of())), false);
         assertThat(repository.codaBanco(perOptOComune, TUTTO)).extracting(r -> r.id())
                 .containsExactly(creataM01, presaM02, altruiPortici);
 
         var combinati = new FiltroRichieste(StatoRichiesta.CREATA,
-                List.of(new Corrispondenze(Set.of(m02), Set.of(), Set.of())), true);
+                List.of(new Corrispondenze(Set.of(m02), Set.of(), Set.of(), Set.of())), true);
         assertThat(repository.codaBanco(combinati, TUTTO)).extracting(r -> r.id()).containsExactly(altruiPortici);
         assertThat(repository.cercaPerTitolare(titolare.accountId(), perMisura, TUTTO)).extracting(r -> r.id())
                 .containsExactly(presaM02);
         assertThat(repository.contaPerTitolare(titolare.accountId(), perMisura)).isEqualTo(1);
 
-        var misuraEComune = new FiltroRichieste(null, List.of(new Corrispondenze(Set.of(m02), Set.of(), Set.of()),
-                new Corrispondenze(Set.of(), Set.of(), Set.of("portici"))), false);
+        var misuraEComune = new FiltroRichieste(null, List.of(new Corrispondenze(Set.of(m02), Set.of(), Set.of(), Set.of()),
+                new Corrispondenze(Set.of(), Set.of(), Set.of("portici"), Set.of())), false);
         assertThat(repository.codaBanco(misuraEComune, TUTTO)).extracting(r -> r.id())
                 .as("ogni parola deve trovare un riferimento della stessa richiesta").containsExactly(altruiPortici);
         assertThat(repository.contaCodaBanco(misuraEComune)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Una parola che corrisponde a uno stato si combina con le altre parole e con il filtro di stato")
+    void paroleDegliStati() {
+        Instant base = Instant.parse("2026-11-10T09:00:00Z");
+        long m02 = dati.misura("M02");
+        UUID creataM01 = dati.richiesta(titolare.accountId(), m01, "napoli", "CREATA", base);
+        UUID presaM02 = dati.richiesta(titolare.accountId(), m02, "napoli", "PRESA_IN_CARICO", base.plusSeconds(1));
+        UUID creataM02 = dati.richiesta(titolare.accountId(), m02, "napoli", "CREATA", base.plusSeconds(2));
+        var creata = new Corrispondenze(Set.of(), Set.of(), Set.of(), Set.of(StatoRichiesta.CREATA));
+        var misuraM02 = new Corrispondenze(Set.of(m02), Set.of(), Set.of(), Set.of());
+
+        var soloStato = new FiltroRichieste(null, List.of(creata), false);
+        assertThat(repository.cercaPerTitolare(titolare.accountId(), soloStato, TUTTO)).extracting(r -> r.id())
+                .containsExactly(creataM01, creataM02);
+
+        var misuraOStato = new FiltroRichieste(null,
+                List.of(new Corrispondenze(Set.of(m01), Set.of(), Set.of(), Set.of(StatoRichiesta.PRESA_IN_CARICO))),
+                false);
+        assertThat(repository.cercaPerTitolare(titolare.accountId(), misuraOStato, TUTTO)).extracting(r -> r.id())
+                .as("una parola trova la misura oppure lo stato").containsExactly(creataM01, presaM02);
+
+        var misuraEStato = new FiltroRichieste(null, List.of(misuraM02, creata), false);
+        assertThat(repository.cercaPerTitolare(titolare.accountId(), misuraEStato, TUTTO)).extracting(r -> r.id())
+                .as("ogni parola deve trovare la stessa richiesta").containsExactly(creataM02);
+        assertThat(repository.contaPerTitolare(titolare.accountId(), misuraEStato)).isEqualTo(1);
+        assertThat(repository.codaBanco(misuraEStato, TUTTO)).extracting(r -> r.id()).containsExactly(creataM02);
+        assertThat(repository.contaCodaBanco(misuraEStato)).isEqualTo(1);
+
+        var conFiltro = new FiltroRichieste(StatoRichiesta.CREATA, List.of(misuraM02, creata), false);
+        assertThat(repository.cercaPerTitolare(titolare.accountId(), conFiltro, TUTTO)).extracting(r -> r.id())
+                .containsExactly(creataM02);
+        var filtroDiverso = new FiltroRichieste(StatoRichiesta.PRESA_IN_CARICO, List.of(creata), false);
+        assertThat(repository.cercaPerTitolare(titolare.accountId(), filtroDiverso, TUTTO)).isEmpty();
+        assertThat(repository.contaPerTitolare(titolare.accountId(), filtroDiverso)).isZero();
     }
 
     @Test

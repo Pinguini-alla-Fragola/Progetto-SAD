@@ -321,7 +321,7 @@ class ServizioInvioRichiesteTest {
             assertThat(filtro.getValue().stato()).isEqualTo(StatoRichiesta.CREATA);
             assertThat(filtro.getValue().piuRecentiPrima()).isTrue();
             assertThat(filtro.getValue().parole()).containsExactly(
-                    new Corrispondenze(Set.of(MISURA), Set.of(optTrovata), Set.of("F839")));
+                    new Corrispondenze(Set.of(MISURA), Set.of(optTrovata), Set.of("F839"), Set.of()));
         }
 
         @Test
@@ -339,12 +339,12 @@ class ServizioInvioRichiesteTest {
             ArgumentCaptor<FiltroRichieste> filtro = ArgumentCaptor.forClass(FiltroRichieste.class);
             verify(repository).codaBanco(filtro.capture(), eq(Paginazione.PRIMA));
             assertThat(filtro.getValue().parole()).containsExactly(
-                    new Corrispondenze(Set.of(), Set.of(optTrovata), Set.of()),
-                    new Corrispondenze(Set.of(), Set.of(), Set.of("F839")));
+                    new Corrispondenze(Set.of(), Set.of(optTrovata), Set.of(), Set.of()),
+                    new Corrispondenze(Set.of(), Set.of(), Set.of("F839"), Set.of()));
         }
 
         @Test
-        @DisplayName("Nell'elenco della OPT il testo cerca solo il nome della misura")
+        @DisplayName("Nell'elenco della OPT il testo cerca il nome della misura e l'etichetta dello stato, non OPT e comuni")
         void testoNellElencoOpt() {
             when(catalogo.cercaMisurePerNome("ascolto")).thenReturn(Set.of(MISURA));
 
@@ -352,9 +352,43 @@ class ServizioInvioRichiesteTest {
 
             ArgumentCaptor<FiltroRichieste> filtro = ArgumentCaptor.forClass(FiltroRichieste.class);
             verify(repository).cercaPerTitolare(eq(opt.accountId()), filtro.capture(), eq(Paginazione.PRIMA));
-            assertThat(filtro.getValue().parole()).containsExactly(new Corrispondenze(Set.of(MISURA), Set.of(), Set.of()));
+            assertThat(filtro.getValue().parole())
+                    .containsExactly(new Corrispondenze(Set.of(MISURA), Set.of(), Set.of(), Set.of()));
             verifyNoInteractions(nomiAccount);
             verify(catalogo, never()).cercaComuniPerNome(any());
+        }
+
+        @Test
+        @DisplayName("Misura e stato nello stesso testo: ogni parola trova le proprie corrispondenze, filtro di stato compreso")
+        void misuraEStatoNellElencoOpt() {
+            when(catalogo.cercaMisurePerNome("ascolto")).thenReturn(Set.of(MISURA));
+            var ricerca = new RicercaRichieste("ascolto Creata", StatoRichiesta.CREATA, true, Paginazione.PRIMA);
+
+            servizio.elencoRichiesteOpt(opt, ricerca);
+
+            ArgumentCaptor<FiltroRichieste> filtro = ArgumentCaptor.forClass(FiltroRichieste.class);
+            verify(repository).cercaPerTitolare(eq(opt.accountId()), filtro.capture(), eq(Paginazione.PRIMA));
+            assertThat(filtro.getValue().stato()).isEqualTo(StatoRichiesta.CREATA);
+            assertThat(filtro.getValue().parole()).containsExactly(
+                    new Corrispondenze(Set.of(MISURA), Set.of(), Set.of(), Set.of()),
+                    new Corrispondenze(Set.of(), Set.of(), Set.of(), Set.of(StatoRichiesta.CREATA)));
+        }
+
+        @Test
+        @DisplayName("Una parola dello stato trova ogni etichetta che la contiene, senza maiuscole e accenti")
+        void statiPerEtichetta() {
+            servizio.elencoRichiesteOpt(opt, new RicercaRichieste("PRÈSA carico", null, false, Paginazione.PRIMA));
+            servizio.codaBanco(banco, new RicercaRichieste("in", null, false, Paginazione.PRIMA));
+
+            ArgumentCaptor<FiltroRichieste> filtroOpt = ArgumentCaptor.forClass(FiltroRichieste.class);
+            verify(repository).cercaPerTitolare(eq(opt.accountId()), filtroOpt.capture(), eq(Paginazione.PRIMA));
+            assertThat(filtroOpt.getValue().parole()).containsExactly(
+                    new Corrispondenze(Set.of(), Set.of(), Set.of(), Set.of(StatoRichiesta.PRESA_IN_CARICO)),
+                    new Corrispondenze(Set.of(), Set.of(), Set.of(), Set.of(StatoRichiesta.PRESA_IN_CARICO)));
+            ArgumentCaptor<FiltroRichieste> filtroCoda = ArgumentCaptor.forClass(FiltroRichieste.class);
+            verify(repository).codaBanco(filtroCoda.capture(), eq(Paginazione.PRIMA));
+            assertThat(filtroCoda.getValue().parole()).singleElement().extracting(Corrispondenze::stati)
+                    .isEqualTo(Set.of(StatoRichiesta.PRESA_IN_CARICO, StatoRichiesta.IN_PROGRAMMAZIONE));
         }
 
         @Test
