@@ -20,12 +20,14 @@ import it.unina.picus.shared.AccessiBlackBoxTest;
 import it.unina.picus.shared.ScenarioAccessi;
 import it.unina.picus.shared.ScenarioAccessi.Account;
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoAvviso;
-import it.unina.picus.richieste.api.RichiesteApi;
 import it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
+import it.unina.picus.richieste.interno.applicazione.ServizioAnnullamentoRichieste;
 import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
+import it.unina.picus.richieste.api.InvioRichiesteApi.RicercaRichieste;
+import it.unina.picus.shared.Paginazione;
 
 /**
  * #28 — CA-10 … CA-15: chi può annullare, in quali stati, con quale regola sul motivo, chi viene
@@ -49,6 +51,10 @@ import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
  */
 @DisplayName("#28 CA-10…CA-15 · Annullamento per ruolo, stato e assegnazione")
 class AnnullamentoAccessiTest extends AccessiBlackBoxTest {
+
+    /** Le richieste più recenti, in una pagina ampia: quella appena creata è sempre tra queste. */
+    private static final RicercaRichieste PIU_RECENTI =
+            new RicercaRichieste("", null, true, new Paginazione(0, Paginazione.DIMENSIONE_MASSIMA));
 
     private static final String MOTIVO = "Evento eccezionale di prova";
 
@@ -84,7 +90,7 @@ class AnnullamentoAccessiTest extends AccessiBlackBoxTest {
     @ParameterizedTest(name = "CA-10 · {0} annulla con motivo da {1}")
     @MethodSource("coordinatoreEStato")
     void bancoERichiedenteAnnullanoInQualsiasiStato(Coordinatore coordinatore, StatoRichiesta stato) {
-        RichiesteApi richieste = scenario.richieste(); // prima di preparare dati: sospensione immediata
+        ServizioAnnullamentoRichieste richieste = scenario.annullamento();
         Account titolare = scenario.optRichiedente();
         UUID id = scenario.richiestaInStato(stato, titolare);
         RichiestaDettaglio prima = scenario.istantanea(id);
@@ -104,7 +110,7 @@ class AnnullamentoAccessiTest extends AccessiBlackBoxTest {
     @ParameterizedTest(name = "CA-10 · {0} assegnato annulla con motivo da {1}")
     @MethodSource("erogatoreEStato")
     void erogatoreAssegnatoAnnullaInQualsiasiStato(TipoErogatore tipo, StatoRichiesta stato) {
-        RichiesteApi richieste = scenario.richieste(); // prima di preparare dati: sospensione immediata
+        ServizioAnnullamentoRichieste richieste = scenario.annullamento();
         Account titolare = scenario.optRichiedente();
         Account assegnato = scenario.erogatore(tipo);
         UUID id = scenario.richiestaAssegnataInStato(stato, titolare, assegnato);
@@ -121,7 +127,7 @@ class AnnullamentoAccessiTest extends AccessiBlackBoxTest {
     @ParameterizedTest(name = "CA-10 · OPT erogatrice tramite professionista esterno annulla da {0}")
     @EnumSource(value = StatoRichiesta.class, names = {"IN_PROGRAMMAZIONE", "CONFERMATA", "RIFIUTATA"})
     void optTramiteProfessionistaAnnulla(StatoRichiesta stato) {
-        RichiesteApi richieste = scenario.richieste(); // prima di preparare dati: sospensione immediata
+        ServizioAnnullamentoRichieste richieste = scenario.annullamento();
         Account titolare = scenario.optRichiedente();
         Account optErogatrice = scenario.erogatoreOptTramiteProfessionista();
         UUID id = scenario.richiestaAssegnataInStato(stato, titolare, optErogatrice);
@@ -138,7 +144,7 @@ class AnnullamentoAccessiTest extends AccessiBlackBoxTest {
     @ParameterizedTest(name = "CA-11 · da Creata {0} annulla senza motivo")
     @EnumSource(Coordinatore.class)
     void creataAnnullabileSenzaMotivo(Coordinatore coordinatore) {
-        RichiesteApi richieste = scenario.richieste(); // prima di preparare dati: sospensione immediata
+        ServizioAnnullamentoRichieste richieste = scenario.annullamento();
         Account titolare = scenario.optRichiedente();
         UUID id = scenario.richiestaCreata(titolare);
 
@@ -158,7 +164,7 @@ class AnnullamentoAccessiTest extends AccessiBlackBoxTest {
     @ParameterizedTest(name = "CA-12 · da {1} {0} senza motivo [{2}] è respinto e nulla cambia")
     @MethodSource("senzaMotivoFuoriDaCreata")
     void senzaMotivoRespintoFuoriDaCreata(Coordinatore coordinatore, StatoRichiesta stato, String motivo) {
-        RichiesteApi richieste = scenario.richieste(); // prima di preparare dati: sospensione immediata
+        ServizioAnnullamentoRichieste richieste = scenario.annullamento();
         Account titolare = scenario.optRichiedente();
         UUID id = scenario.richiestaInStato(stato, titolare);
         RichiestaDettaglio prima = scenario.istantanea(id);
@@ -171,7 +177,7 @@ class AnnullamentoAccessiTest extends AccessiBlackBoxTest {
     @ParameterizedTest(name = "CA-12 · {0} assegnato senza motivo da {1} è respinto")
     @MethodSource("erogatoreEStato")
     void erogatoreSenzaMotivoRespinto(TipoErogatore tipo, StatoRichiesta stato) {
-        RichiesteApi richieste = scenario.richieste(); // prima di preparare dati: sospensione immediata
+        ServizioAnnullamentoRichieste richieste = scenario.annullamento();
         Account assegnato = scenario.erogatore(tipo);
         UUID id = scenario.richiestaAssegnataInStato(stato, scenario.optRichiedente(), assegnato);
         RichiestaDettaglio prima = scenario.istantanea(id);
@@ -186,7 +192,7 @@ class AnnullamentoAccessiTest extends AccessiBlackBoxTest {
     @Test
     @DisplayName("CA-13 · una OPT estranea riceve FORBIDDEN in ogni stato")
     void optEstraneaNonAnnulla() {
-        RichiesteApi richieste = scenario.richieste(); // prima di preparare dati: sospensione immediata
+        ServizioAnnullamentoRichieste richieste = scenario.annullamento();
         Account estranea = scenario.optRichiedente();
         for (StatoRichiesta stato : STATI_ANNULLABILI) {
             UUID id = scenario.richiestaInStato(stato, scenario.optRichiedente());
@@ -198,7 +204,7 @@ class AnnullamentoAccessiTest extends AccessiBlackBoxTest {
     @ParameterizedTest(name = "CA-13 · {0} soltanto interpellato riceve FORBIDDEN")
     @EnumSource(TipoErogatore.class)
     void candidatoSoltantoInterpellatoNonAnnulla(TipoErogatore tipo) {
-        RichiesteApi richieste = scenario.richieste(); // prima di preparare dati: sospensione immediata
+        ServizioAnnullamentoRichieste richieste = scenario.annullamento();
         Account titolare = scenario.optRichiedente();
         Account interpellato = scenario.erogatore(tipo);
         Account assegnato = scenario.erogatore(tipo);
@@ -220,7 +226,7 @@ class AnnullamentoAccessiTest extends AccessiBlackBoxTest {
     @ParameterizedTest(name = "CA-13 · un operatore {0} non assegnato riceve FORBIDDEN")
     @EnumSource(value = TipoErogatore.class, names = {"INTERNO_BANCO", "ESTERNO_PAGATO_BANCO"})
     void operatoreNonAssegnatoNonAnnulla(TipoErogatore tipologia) {
-        RichiesteApi richieste = scenario.richieste(); // prima di preparare dati: sospensione immediata
+        ServizioAnnullamentoRichieste richieste = scenario.annullamento();
         Account titolare = scenario.optRichiedente();
         Account collega = scenario.operatore(tipologia);
         UUID assegnataAlCollega = scenario.richiestaConfermata(titolare, scenario.erogatore(tipologia));
@@ -235,7 +241,7 @@ class AnnullamentoAccessiTest extends AccessiBlackBoxTest {
     @ParameterizedTest(name = "CA-13 · {0} prima soltanto interpellato annulla quando diventa assegnato")
     @EnumSource(TipoErogatore.class)
     void interpellatoPoiAssegnatoAnnulla(TipoErogatore tipo) {
-        RichiesteApi richieste = scenario.richieste(); // prima di preparare dati: sospensione immediata
+        ServizioAnnullamentoRichieste richieste = scenario.annullamento();
         Account erogatore = scenario.erogatore(tipo);
         UUID id = scenario.richiestaPresaInCarico(scenario.optRichiedente());
 
@@ -262,7 +268,7 @@ class AnnullamentoAccessiTest extends AccessiBlackBoxTest {
     @ParameterizedTest(name = "CA-14 · annullamento di {0} da In programmazione con {1} assegnato: avvisi e dati")
     @MethodSource("annullatoreEErogatore")
     void annullamentoValidoAvvisaICoinvolti(Soggetto annullatore, TipoErogatore tipo) {
-        RichiesteApi richieste = scenario.richieste(); // prima di preparare dati: sospensione immediata
+        ServizioAnnullamentoRichieste richieste = scenario.annullamento();
         Account titolare = scenario.optRichiedente();
         Account assegnato = scenario.erogatore(tipo);
         UUID id = scenario.richiestaInProgrammazione(titolare, assegnato);
@@ -288,13 +294,14 @@ class AnnullamentoAccessiTest extends AccessiBlackBoxTest {
     @ParameterizedTest(name = "CA-14 · da Creata, senza erogatore, l'annullamento di {0} avvisa Banco e OPT richiedente")
     @EnumSource(Coordinatore.class)
     void annullamentoDaCreataAvvisaBancoERichiedente(Coordinatore coordinatore) {
-        RichiesteApi richieste = scenario.richieste(); // prima di preparare dati: sospensione immediata
+        ServizioAnnullamentoRichieste richieste = scenario.annullamento();
         Account titolare = scenario.optRichiedente();
+        Account banco = scenario.banco(); // esiste prima dell'annullamento, quindi ne riceve l'avviso
         UUID id = scenario.richiestaCreata(titolare);
 
         richieste.annullaRichiesta(attore(coordinatore, titolare).identita(), id, null);
 
-        for (Account destinatario : List.of(scenario.banco(), titolare)) {
+        for (Account destinatario : List.of(banco, titolare)) {
             assertEquals(1, avvisiDiAnnullamento(destinatario, id),
                     "un avviso di annullamento atteso per " + destinatario.ruolo());
         }
@@ -310,7 +317,7 @@ class AnnullamentoAccessiTest extends AccessiBlackBoxTest {
     @ParameterizedTest(name = "CA-15 · {0} ripete l''annullamento con motivo [{1}]: resta Annullata e la ricerca chiusa")
     @MethodSource("coordinatoreEMotivoDellaRipetizione")
     void ripetizioneNonRiapreLaRicerca(Coordinatore coordinatore, String motivoDellaRipetizione) {
-        RichiesteApi richieste = scenario.richieste(); // prima di preparare dati: sospensione immediata
+        ServizioAnnullamentoRichieste richieste = scenario.annullamento();
         Account titolare = scenario.optRichiedente();
         Account assegnato = scenario.erogatore(TipoErogatore.OPT);
         UUID id = scenario.richiestaInProgrammazione(titolare, assegnato);
@@ -332,9 +339,8 @@ class AnnullamentoAccessiTest extends AccessiBlackBoxTest {
         assertEquals(avvisiAssegnatoDopoIlPrimo, avvisiDiAnnullamento(assegnato, id),
                 "il reinvio non deve generare un nuovo avviso per l'erogatore assegnato");
         var banco = scenario.banco().identita();
-        assertFalse(scenario.invio().codaBanco(banco).stream().map(RichiestaSintesi::id).anyMatch(id::equals),
+        assertFalse(scenario.invio().codaBanco(banco, PIU_RECENTI).elementi().stream().map(RichiestaSintesi::id).anyMatch(id::equals),
                 "la richiesta non torna in coda");
-        assertTrue(richieste.archivioBanco(banco).stream().map(RichiestaSintesi::id).anyMatch(id::equals));
         var coordinamento = scenario.coordinamento();
         assertThrows(IllegalStateException.class, () -> coordinamento.cercaErogatoriOrdinati(banco, id),
                 "la ricerca resta chiusa");

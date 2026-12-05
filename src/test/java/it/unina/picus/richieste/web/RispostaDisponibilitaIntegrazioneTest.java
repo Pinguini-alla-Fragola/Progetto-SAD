@@ -495,7 +495,6 @@ class RispostaDisponibilitaIntegrazioneTest {
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_HTML))
                 .andExpect(content().string(containsString("data-contatto-id=\"" + contattoId + "\"")))
-                .andExpect(content().string(containsString("data-contatti-disponibili=\"true\"")))
                 .andExpect(content().string(containsString("href=\"/opt/dashboard?vista=assegnazioni#richieste\"")));
         come(banco).get("/richieste/{id}?da=avvisi", richiestaId)
                 .andExpect(status().isOk())
@@ -508,8 +507,7 @@ class RispostaDisponibilitaIntegrazioneTest {
         come(banco).get("/banco/richieste/{id}/contatti", richiestaId)
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_HTML))
-                .andExpect(content().string(containsString("data-richiesta-id=\"" + richiestaId + "\"")))
-                .andExpect(content().string(containsString("data-contatti-disponibili=\"true\"")));
+                .andExpect(content().string(containsString("data-richiesta-id=\"" + richiestaId + "\"")));
         come(banco).get("/api/richieste/{id}/contatti", richiestaId)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(1)))

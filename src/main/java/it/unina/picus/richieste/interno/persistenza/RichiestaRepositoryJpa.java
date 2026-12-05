@@ -1,12 +1,27 @@
 package it.unina.picus.richieste.interno.persistenza;
 
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
+import it.unina.picus.richieste.interno.dominio.FiltroRichieste;
+import it.unina.picus.richieste.interno.dominio.ImprontaDescrizione;
+import it.unina.picus.richieste.interno.dominio.OrigineTransizione;
 import it.unina.picus.richieste.interno.dominio.RichiestaDiMisura;
 import it.unina.picus.richieste.interno.dominio.RichiestaRepository;
+import it.unina.picus.richieste.interno.dominio.StatiPratica;
+import it.unina.picus.richieste.interno.dominio.StatoPratica;
+import it.unina.picus.shared.LetturaConLock;
+import it.unina.picus.shared.Paginazione;
+import it.unina.picus.shared.QueryHql;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
+import jakarta.persistence.TypedQuery;
+import org.hibernate.query.TypedParameterValue;
+import org.hibernate.type.StandardBasicTypes;
 import org.springframework.stereotype.Repository;
 
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Collection;
 import java.util.Set;
@@ -19,6 +34,10 @@ import java.util.HashMap;
 /** Adattatore PostgreSQL/JPA; il vincolo univoco coordina anche processi applicativi diversi. */
 @Repository
 public class RichiestaRepositoryJpa implements RichiestaRepository {
+    private static final Set<StatoRichiesta> CODA_BANCO = StatiPratica.codici(StatoPratica::inCodaBanco);
+    private static final Set<StatoRichiesta> ANNULLABILI_PER_REVOCA =
+            StatiPratica.codici(StatoPratica::annullabilePerRevocaErogatore);
+
     private final EntityManager entityManager;
 
     public RichiestaRepositoryJpa(EntityManager entityManager) {
@@ -30,6 +49,7 @@ public class RichiestaRepositoryJpa implements RichiestaRepository {
         if (erogatoreId == null) {
             return List.of();
         }
+        var giaCaricate = LetturaConLock.gestite(entityManager, RichiestaJpa.class);
         var entita = entityManager.createQuery("""
                 select r from RichiestaJpa r
                 where r.erogatoreId = :erogatore
@@ -37,19 +57,30 @@ public class RichiestaRepositoryJpa implements RichiestaRepository {
                 order by r.id
                 """, RichiestaJpa.class)
                 .setParameter("erogatore", erogatoreId)
-                .setParameter("stati", List.of(StatoRichiesta.IN_PROGRAMMAZIONE, StatoRichiesta.CONFERMATA))
+                .setParameter("stati", ANNULLABILI_PER_REVOCA)
                 .setLockMode(LockModeType.PESSIMISTIC_WRITE)
                 .getResultList();
-        entita.forEach(r -> entityManager.refresh(r, LockModeType.PESSIMISTIC_WRITE));
+        entita.stream().filter(r -> giaCaricate.contains(r.getId()))
+                .forEach(r -> entityManager.refresh(r, LockModeType.PESSIMISTIC_WRITE));
         return entita.stream().map(RichiestaJpa::aDominio).toList();
     }
     @Override
     public RichiestaDiMisura registra(RichiestaDiMisura richiesta) {
+        return inserisci(richiesta, null);
+    }
+
+    @Override
+    public RichiestaDiMisura registra(RichiestaDiMisura richiesta, ImprontaDescrizione impronta) {
+        return inserisci(richiesta, impronta.valore());
+    }
+
+    private RichiestaDiMisura inserisci(RichiestaDiMisura richiesta, byte[] impronta) {
         int inserite = entityManager.createNativeQuery("""
                 insert into richieste
                     (id, titolare_id, misura_id, tipo_destinatario, comune_codice,
-                     description, inviata_il, stato, riferimento_invio)
-                values (:id, :titolare, :misura, :tipo, :comune, :descrizione, :inviata, :stato, :riferimento)
+                     description, inviata_il, stato, riferimento_invio, persone_nucleo, impronta_descrizione)
+                values (:id, :titolare, :misura, :tipo, :comune, :descrizione, :inviata, :stato, :riferimento,
+                        :persone, :impronta)
                 on conflict (titolare_id, riferimento_invio) do nothing
                 """)
                 .setParameter("id", richiesta.id())
@@ -61,13 +92,69 @@ public class RichiestaRepositoryJpa implements RichiestaRepository {
                 .setParameter("inviata", richiesta.inviataIl())
                 .setParameter("stato", richiesta.stato().name())
                 .setParameter("riferimento", richiesta.riferimentoInvio())
+                .setParameter("persone", richiesta.personeNucleo())
+                .setParameter("impronta", new TypedParameterValue<>(StandardBasicTypes.BINARY, impronta))
                 .executeUpdate();
         if (inserite == 1) {
+            registraTransizione(richiesta.id(), null, richiesta.stato(), OrigineTransizione.invio(richiesta));
             return richiesta;
         }
         // READ COMMITTED: dopo il conflitto il secondo comando vede l'invio già committato.
         return cercaPerInvio(richiesta.titolareId(), richiesta.riferimentoInvio())
                 .orElseThrow(() -> new IllegalStateException("Impossibile registrare l'invio"));
+    }
+
+    @Override
+    public Optional<ImprontaDescrizione> cercaImprontaDescrizione(UUID richiestaId) {
+        return entityManager.createNativeQuery("""
+                select impronta_descrizione from richieste where id = :id and impronta_descrizione is not null
+                """, byte[].class)
+                .setParameter("id", richiestaId)
+                .getResultStream().findFirst().map(valore -> new ImprontaDescrizione((byte[]) valore));
+    }
+
+    @Override
+    public void bloccaRiferimentoPerRegistrazione(UUID titolareId, UUID riferimentoInvio) {
+        // Condiviso: i ritenti concorrenti dello stesso invio restano ordinati dai lock del catalogo, come prima.
+        bloccaRiferimento("select 1 from pg_advisory_xact_lock_shared(:chiave)", titolareId, riferimentoInvio);
+    }
+
+    @Override
+    public void bloccaRiferimentoPerRifiuto(UUID titolareId, UUID riferimentoInvio) {
+        bloccaRiferimento("select 1 from pg_advisory_xact_lock(:chiave)", titolareId, riferimentoInvio);
+    }
+
+    private void bloccaRiferimento(String istruzione, UUID titolareId, UUID riferimentoInvio) {
+        // Chiave del lock derivata da OPT e riferimento: una collisione fa solo attendere un altro invio.
+        long chiave = UUID.nameUUIDFromBytes(("richieste.invio:" + titolareId + ":" + riferimentoInvio)
+                .getBytes(StandardCharsets.UTF_8)).getMostSignificantBits();
+        entityManager.createNativeQuery(istruzione, Integer.class)
+                .setParameter("chiave", chiave)
+                .getSingleResult();
+    }
+
+    @Override
+    public void registraRifiutoInvio(UUID titolareId, UUID riferimentoInvio, Instant istante) {
+        entityManager.createNativeQuery("""
+                insert into richieste_invii_rifiutati (titolare_id, riferimento_invio, rifiutato_il)
+                values (:titolare, :riferimento, :istante)
+                on conflict (titolare_id, riferimento_invio) do nothing
+                """)
+                .setParameter("titolare", titolareId)
+                .setParameter("riferimento", riferimentoInvio)
+                .setParameter("istante", istante)
+                .executeUpdate();
+    }
+
+    @Override
+    public boolean invioRifiutato(UUID titolareId, UUID riferimentoInvio) {
+        return !entityManager.createNativeQuery("""
+                select 1 from richieste_invii_rifiutati
+                where titolare_id = :titolare and riferimento_invio = :riferimento
+                """, Integer.class)
+                .setParameter("titolare", titolareId)
+                .setParameter("riferimento", riferimentoInvio)
+                .getResultList().isEmpty();
     }
 
     @Override
@@ -93,21 +180,53 @@ public class RichiestaRepositoryJpa implements RichiestaRepository {
 
     @Override
     public Optional<RichiestaDiMisura> cercaPerAggiornamento(UUID id) {
-        var entita = entityManager.find(RichiestaJpa.class, id, LockModeType.PESSIMISTIC_WRITE);
-        if (entita == null) {
-            return Optional.empty();
-        }
-        entityManager.refresh(entita, LockModeType.PESSIMISTIC_WRITE);
-        return Optional.of(entita.aDominio());
+        return LetturaConLock.blocca(entityManager, RichiestaJpa.class, id, LockModeType.PESSIMISTIC_WRITE)
+                .map(RichiestaJpa::aDominio);
     }
 
     @Override
-    public void aggiorna(RichiestaDiMisura richiesta) {
+    public boolean aggiorna(StatoRichiesta statoAtteso, RichiestaDiMisura richiesta, OrigineTransizione origine) {
         var entita = entityManager.find(RichiestaJpa.class, richiesta.id());
         if (entita == null || !entityManager.getLockMode(entita).equals(LockModeType.PESSIMISTIC_WRITE)) {
             throw new IllegalStateException("Aggiornamento senza lock della richiesta");
         }
+        // Sotto lock l'entità riflette la riga bloccata e le modifiche della transazione: una
+        // transizione già salvata o calcolata da una lettura precedente al lock non passa.
+        if (entita.getStato() != statoAtteso) {
+            return false;
+        }
+        if (richiesta.stato() == statoAtteso) {
+            throw new IllegalArgumentException("La transizione non cambia lo stato della pratica");
+        }
         entita.aggiorna(richiesta);
+        registraTransizione(richiesta.id(), statoAtteso, richiesta.stato(), origine);
+        return true;
+    }
+
+    @Override
+    public Map<UUID, Instant> entrateNegliStati(Map<UUID, StatoRichiesta> statiLetti) {
+        if (statiLetti.isEmpty()) {
+            return Map.of();
+        }
+        // Lo stato viene da chi ha letto la pratica, non dalla riga attuale: una transizione
+        // registrata nel frattempo non può dare a quello stato l'istante di un altro.
+        var righe = entityManager.createQuery("""
+                select t.richiestaId, t.statoA, max(t.avvenutaIl) from TransizioneRichiestaJpa t
+                where t.richiestaId in :ids
+                group by t.richiestaId, t.statoA
+                """, Object[].class)
+                .setParameter("ids", Set.copyOf(statiLetti.keySet()))
+                .getResultList();
+        Map<UUID, Instant> risultato = new HashMap<>();
+        righe.stream().filter(r -> r[1] == statiLetti.get((UUID) r[0]))
+                .forEach(r -> risultato.put((UUID) r[0], (Instant) r[2]));
+        return Map.copyOf(risultato);
+    }
+
+    /** Aggiunge allo storico il cambio di stato, che si salva con la transazione chiamante. */
+    private void registraTransizione(UUID richiestaId, StatoRichiesta da, StatoRichiesta a,
+            OrigineTransizione origine) {
+        entityManager.persist(new TransizioneRichiestaJpa(richiestaId, da, a, origine));
     }
 
     @Override
@@ -137,21 +256,106 @@ public class RichiestaRepositoryJpa implements RichiestaRepository {
     }
 
     @Override
-    public List<RichiestaDiMisura> cercaPerTitolare(UUID titolareId) {
-        return entityManager.createQuery("""
-                select r from RichiestaJpa r where r.titolareId = :titolare order by r.inviataIl, r.id
-                """, RichiestaJpa.class)
-                .setParameter("titolare", titolareId)
-                .getResultList().stream().map(RichiestaJpa::aDominio).toList();
+    public List<RichiestaDiMisura> cercaPerTitolare(UUID titolareId, FiltroRichieste filtro, Paginazione pagina) {
+        return leggi(Condizioni.perTitolare(titolareId, filtro), filtro, pagina);
     }
 
     @Override
-    public List<RichiestaDiMisura> codaBanco() {
-        return entityManager.createQuery("""
-                select r from RichiestaJpa r where r.stato in :stati order by r.inviataIl, r.id
-                """, RichiestaJpa.class)
-                .setParameter("stati", List.of(StatoRichiesta.CREATA, StatoRichiesta.PRESA_IN_CARICO,
-                        StatoRichiesta.IN_PROGRAMMAZIONE))
+    public long contaPerTitolare(UUID titolareId, FiltroRichieste filtro) {
+        return conta(Condizioni.perTitolare(titolareId, filtro));
+    }
+
+    @Override
+    public List<RichiestaDiMisura> codaBanco(FiltroRichieste filtro, Paginazione pagina) {
+        return leggi(Condizioni.codaBanco(filtro), filtro, pagina);
+    }
+
+    @Override
+    public long contaCodaBanco(FiltroRichieste filtro) {
+        return conta(Condizioni.codaBanco(filtro));
+    }
+
+    @Override
+    public Map<StatoRichiesta, Long> contaCodaPerStato() {
+        Map<StatoRichiesta, Long> conteggi = new EnumMap<>(StatoRichiesta.class);
+        CODA_BANCO.forEach(stato -> conteggi.put(stato, 0L));
+        entityManager.createQuery("""
+                select r.stato, count(r) from RichiestaJpa r where r.stato in :stati group by r.stato
+                """, Object[].class)
+                .setParameter("stati", CODA_BANCO)
+                .getResultList()
+                .forEach(riga -> conteggi.put((StatoRichiesta) riga[0], (Long) riga[1]));
+        return Collections.unmodifiableMap(conteggi);
+    }
+
+    /** Una pagina in ordine di invio, con l'identificativo come spareggio: l'ordine è lo stesso a ogni lettura. */
+    private List<RichiestaDiMisura> leggi(Condizioni condizioni, FiltroRichieste filtro, Paginazione pagina) {
+        String verso = filtro.piuRecentiPrima() ? " desc" : "";
+        return condizioni.parametri(entityManager.createQuery(QueryHql.componi("select r from RichiestaJpa r where ",
+                        condizioni.clausola(), " order by r.inviataIl", verso, ", r.id", verso), RichiestaJpa.class))
+                .setFirstResult(pagina.primo())
+                .setMaxResults(pagina.dimensione())
                 .getResultList().stream().map(RichiestaJpa::aDominio).toList();
+    }
+
+    private long conta(Condizioni condizioni) {
+        return condizioni.parametri(entityManager.createQuery(
+                QueryHql.componi("select count(r) from RichiestaJpa r where ", condizioni.clausola()), Long.class))
+                .getSingleResult();
+    }
+
+    /**
+     * Condizioni di un elenco: il perimetro (titolare o coda) più stato e parole cercate. Ogni parola diventa un
+     * elenco di misure, OPT, comuni e stati corrispondenti, quindi la ricerca usa gli stessi indici dell'elenco senza
+     * filtro.
+     */
+    private static final class Condizioni {
+        private final StringBuilder clausola;
+        private final Map<String, Object> valori = new HashMap<>();
+
+        private Condizioni(String perimetro, String nome, Object valore, FiltroRichieste filtro) {
+            clausola = new StringBuilder(perimetro);
+            valori.put(nome, valore);
+            if (filtro.stato() != null) {
+                clausola.append(" and r.stato = :stato");
+                valori.put("stato", filtro.stato());
+            }
+            for (int indice = 0; indice < filtro.parole().size(); indice++) {
+                var corrispondenze = filtro.parole().get(indice);
+                List<String> alternative = new ArrayList<>();
+                aggiungi(alternative, "r.misuraId in :misure" + indice, "misure" + indice, corrispondenze.misure());
+                aggiungi(alternative, "r.titolareId in :titolari" + indice, "titolari" + indice,
+                        corrispondenze.titolari());
+                aggiungi(alternative, "r.comuneCodice in :comuni" + indice, "comuni" + indice,
+                        corrispondenze.comuni());
+                aggiungi(alternative, "r.stato in :statiCercati" + indice, "statiCercati" + indice,
+                        corrispondenze.stati());
+                clausola.append(alternative.isEmpty() ? " and 1 = 0" : " and (" + String.join(" or ", alternative) + ")");
+            }
+        }
+
+        static Condizioni perTitolare(UUID titolareId, FiltroRichieste filtro) {
+            return new Condizioni("r.titolareId = :titolare", "titolare", titolareId, filtro);
+        }
+
+        static Condizioni codaBanco(FiltroRichieste filtro) {
+            return new Condizioni("r.stato in :stati", "stati", CODA_BANCO, filtro);
+        }
+
+        String clausola() {
+            return clausola.toString();
+        }
+
+        <T> TypedQuery<T> parametri(TypedQuery<T> query) {
+            valori.forEach(query::setParameter);
+            return query;
+        }
+
+        private void aggiungi(List<String> alternative, String condizione, String nome, Set<?> ammessi) {
+            if (!ammessi.isEmpty()) {
+                alternative.add(condizione);
+                valori.put(nome, ammessi);
+            }
+        }
     }
 }

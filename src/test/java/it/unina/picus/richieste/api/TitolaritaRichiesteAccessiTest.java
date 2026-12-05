@@ -12,17 +12,19 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
 import it.unina.picus.monitoraggio.api.MonitoraggioApi;
-import it.unina.picus.richieste.api.RichiesteApi;
-import it.unina.picus.catalogo.api.CatalogoApi;
+import it.unina.picus.richieste.interno.applicazione.ServizioAnnullamentoRichieste;
+import it.unina.picus.catalogo.api.GestioneOffertaOptApi;
 import it.unina.picus.shared.AccessiBlackBoxTest;
 import it.unina.picus.shared.ScenarioAccessi;
 import it.unina.picus.shared.ScenarioAccessi.Account;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
-import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
+import it.unina.picus.richieste.api.InvioRichiesteApi.RicercaRichieste;
+import it.unina.picus.shared.Paginazione;
 
 /**
  * #28 — CA-01 (OPT titolare e OPT estranea) e CA-09 (identità e permessi ricavati dal server).
@@ -32,6 +34,10 @@ import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
  */
 @DisplayName("#28 CA-01/CA-09 · Titolarità delle richieste e dati della OPT")
 class TitolaritaRichiesteAccessiTest extends AccessiBlackBoxTest {
+
+    /** Le richieste più recenti, in una pagina ampia: quella appena creata è sempre tra queste. */
+    private static final RicercaRichieste PIU_RECENTI =
+            new RicercaRichieste("", null, true, new Paginazione(0, Paginazione.DIMENSIONE_MASSIMA));
 
     @Test
     @DisplayName("CA-01 · la OPT titolare consulta la propria richiesta")
@@ -66,16 +72,16 @@ class TitolaritaRichiesteAccessiTest extends AccessiBlackBoxTest {
         Account estranea = scenario.optRichiedente();
         UUID id = scenario.richiestaCreata(titolare);
 
-        assertTrue(scenario.invio().elencoRichiesteOpt(titolare.identita()).stream()
+        assertTrue(scenario.invio().elencoRichiesteOpt(titolare.identita(), PIU_RECENTI).elementi().stream()
                 .map(RichiestaSintesi::id).anyMatch(id::equals));
-        assertFalse(scenario.invio().elencoRichiesteOpt(estranea.identita()).stream()
+        assertFalse(scenario.invio().elencoRichiesteOpt(estranea.identita(), PIU_RECENTI).elementi().stream()
                 .map(RichiestaSintesi::id).anyMatch(id::equals), "la OPT estranea non deve vedere la richiesta");
     }
 
     @Test
     @DisplayName("CA-01 · la OPT estranea non modifica la richiesta altrui")
     void optEstraneaNonAnnullaLaRichiestaAltrui() {
-        RichiesteApi richieste = scenario.richieste(); // prima di preparare dati: sospensione immediata
+        ServizioAnnullamentoRichieste richieste = scenario.annullamento();
         Account titolare = scenario.optRichiedente();
         Account estranea = scenario.optRichiedente();
         UUID id = scenario.richiestaCreata(titolare);
@@ -87,7 +93,7 @@ class TitolaritaRichiesteAccessiTest extends AccessiBlackBoxTest {
     @Test
     @DisplayName("CA-01 · l'offerta di una OPT è consultabile dalla titolare e negata all'estranea")
     void offertaOptRiservataAllaTitolare() {
-        CatalogoApi catalogo = scenario.catalogo(); // prima di preparare dati: sospensione immediata
+        GestioneOffertaOptApi catalogo = scenario.offertaOpt();
         Account titolare = scenario.erogatore(TipoErogatore.OPT);
         Account estranea = scenario.optRichiedente();
 
@@ -129,7 +135,7 @@ class TitolaritaRichiesteAccessiTest extends AccessiBlackBoxTest {
             case OPERATORE -> scenario.operatore(TipoErogatore.INTERNO_BANCO);
         };
 
-        IdentitaAutenticata sessione = scenario.utenze().verificaAccountSessione(account.id()).orElseThrow();
+        IdentitaAutenticata sessione = scenario.autenticazione().verificaAccountAttivo(account.id()).orElseThrow();
 
         assertEquals(new IdentitaAutenticata(account.id(), ruolo), sessione);
     }

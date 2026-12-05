@@ -23,6 +23,7 @@ import { initImpostazioniMonitoraggioBanco } from '../../main/resources/static/j
 import { ultimoTrimestreConcluso } from '../../main/resources/static/js/periodo-monitoraggio.js';
 import { dimenticaElenchi } from '../../main/resources/static/js/catalogo-condiviso.js';
 import { dimenticaTokenCsrf } from '../../main/resources/static/js/area-client.js';
+import { EVENTI, pubblica } from '../../main/resources/static/js/eventi-area.js';
 
 /** Limite di ogni caso: un'attesa non soddisfatta fa fallire il test invece di bloccare la suite. */
 const LIMITE_MS = 5000;
@@ -30,6 +31,13 @@ const LIMITE_MS = 5000;
 const GIRI_MASSIMI = 500;
 
 const prova = (nome, corpo) => test(nome, { timeout: LIMITE_MS }, corpo);
+
+/** Rubrica degli account OPT come la restituisce il server: una pagina con tutte le voci del caso. */
+const rubricaOpt = (...voci) => indirizzo => {
+    assert.equal(indirizzo.searchParams.get('ruolo'), 'OPT');
+    return Response.json({ elementi: voci, pagina: Number(indirizzo.searchParams.get('pagina')),
+        dimensione: Number(indirizzo.searchParams.get('dimensione')), totale: voci.length });
+};
 
 // ------------------------------------------------------------------ DOM minimo
 
@@ -40,8 +48,7 @@ class Nodo {
     eventi = {};
     dataset = {};
     value = '';
-    #hidden = false;
-    osservatoriVisibilita = new Set();
+    hidden = false;
     disabled = false;
     className = '';
     classList = {
@@ -54,12 +61,6 @@ class Nodo {
         Object.assign(this, proprieta);
     }
 
-    get hidden() { return this.#hidden; }
-    set hidden(valore) {
-        if (this.#hidden === valore) return;
-        this.#hidden = valore;
-        for (const osservatore of this.osservatoriVisibilita) queueMicrotask(osservatore);
-    }
     get childElementCount() { return this.children.length; }
     get parentElement() { return this.padre ?? null; }
     get nextElementSibling() { return this.padre?.children[this.padre.children.indexOf(this) + 1]; }
@@ -319,18 +320,19 @@ async function monta(t, area, { api = {}, periodo = { anno: '2025', trimestre: '
     // Catalogo, rubrica e token CSRF sono letti una volta per pagina: ogni caso è una pagina nuova.
     dimenticaElenchi();
     dimenticaTokenCsrf();
+    // Navigazione e schede annunciano sul documento il pannello che mostrano.
+    const eventiDocumento = new EventTarget();
     const globali = {
         document: {
+            addEventListener: eventiDocumento.addEventListener.bind(eventiDocumento),
+            removeEventListener: eventiDocumento.removeEventListener.bind(eventiDocumento),
+            dispatchEvent: eventiDocumento.dispatchEvent.bind(eventiDocumento),
             body: n('body', { dataset: { utente: 'opt-a' } }),
             activeElement: null,
             createElement: tag => new Nodo(tag),
             getElementById: id => radice.discendenti().find(nodo => nodo.id === id) ?? null,
             querySelector: selettore => radice.querySelector(selettore),
             querySelectorAll: selettore => radice.querySelectorAll(selettore)
-        },
-        MutationObserver: class {
-            constructor(notifica) { this.notifica = notifica; }
-            observe(nodo) { nodo.osservatoriVisibilita.add(this.notifica); }
         },
         Option: class extends Nodo {
             constructor(testo = '', valore = '') { super('option', { value: valore }); this.textContent = testo; }
@@ -346,9 +348,16 @@ async function monta(t, area, { api = {}, periodo = { anno: '2025', trimestre: '
         '/api/catalogo/misure': () => Response.json([{ id: 1, dati: { nome: 'Pacchi alimentari' }, attiva: true }]),
         '/api/catalogo/misure/tutte': () => Response.json([{ id: 1, dati: { nome: 'Pacchi alimentari' }, attiva: true }]),
         '/api/catalogo/misure?ids': () => Response.json([]),
-        '/api/utenze/rubrica?ruolo=OPT': () => Response.json([]),
+        '/api/utenze/rubrica': rubricaOpt(),
         '/api/auth/csrf': () => Response.json({ headerName: 'X-CSRF-TOKEN', token: 'prova' }),
-        '/api/monitoraggio/conteggi-opt': () => Response.json([])
+        '/api/monitoraggio/conteggi-opt': () => Response.json([]),
+        // Il Banco legge righe e totali con una sola richiesta. Se il caso non la simula, le righe sono quelle
+        // della sua rotta /conteggi-opt e i totali sono vuoti.
+        '/api/monitoraggio/conteggi-opt/riepilogo': async (indirizzo, opzioni) => {
+            const righe = await (api['/api/monitoraggio/conteggi-opt']
+                ?? predefinite['/api/monitoraggio/conteggi-opt'])(indirizzo, opzioni);
+            return righe.ok ? Response.json({ righe: await righe.json(), totali: [] }) : righe;
+        }
     };
     const chiamate = [];
     let inSospeso = 0;
@@ -413,7 +422,18 @@ async function monta(t, area, { api = {}, periodo = { anno: '2025', trimestre: '
         avviaConsultazione: () => filtro.emetti('submit'),
         consulta: async () => { await filtro.emetti('submit'); await quiete(); },
         /** Emette un evento e attende che la vista si sia assestata. */
-        agisci: async (nodo, evento) => { await nodo.emetti(evento); await quiete(); }
+        agisci: async (nodo, evento) => { await nodo.emetti(evento); await quiete(); },
+        /** Apre una sezione come la navigazione della dashboard. */
+        mostraSezione: id => {
+            el(id).hidden = false;
+            pubblica(EVENTI.SEZIONE_MOSTRATA, { pannello: el(id) });
+        },
+        /** Apre una scheda e chiude le altre del gruppo, come le schede della dashboard. */
+        mostraScheda: (id, ...altre) => {
+            for (const altra of altre) el(altra).hidden = true;
+            el(id).hidden = false;
+            pubblica(EVENTI.SCHEDA_MOSTRATA, { pannello: el(id) });
+        }
     };
 }
 
@@ -465,6 +485,14 @@ const totali = ui => {
 
 const conteggi = (...voci) => () => Response.json(voci.map(([optId, misuraId, voce, valore]) =>
     ({ optId, conteggio: { misuraId, voce, valore } })));
+/**
+ * Riepilogo del Banco come lo restituisce il server: righe nel formato di /conteggi-opt e totali tra le OPT
+ * (misura, voce e valore, nell'ordine di arrivo) ricavati dalla stessa lettura.
+ */
+const riepilogo = (righe, totaliTraLeOpt) => () => Response.json({
+    righe: righe.map(([optId, misuraId, voce, valore]) => ({ optId, conteggio: { misuraId, voce, valore } })),
+    totali: totaliTraLeOpt.map(([misuraId, voce, valore]) => ({ misuraId, voce, valore }))
+});
 const richiesteA = (chiamate, prefisso) => chiamate.filter(c => c.url.startsWith(prefisso)).map(c => c.url);
 
 // ------------------------------------------------------------------ #176 vista Banco
@@ -472,8 +500,8 @@ const richiesteA = (chiamate, prefisso) => chiamate.filter(c => c.url.startsWith
 prova('#176 · il Banco vede periodo, organizzazione, misura, voce e conteggio dichiarato', async t => {
     const ui = await monta(t, 'banco', {
         api: {
-            '/api/utenze/rubrica?ruolo=OPT': () => Response.json([
-                { id: 'opt-a', nome: 'Mensa San Gennaro', riferimento: 'T-01', stato: 'ATTIVO' }]),
+            '/api/utenze/rubrica': rubricaOpt(
+                { id: 'opt-a', nome: 'Mensa San Gennaro', riferimento: 'T-01', stato: 'ATTIVO' }),
             '/api/monitoraggio/conteggi-opt': conteggi(['opt-a', 1, 'MINORI', 4])
         }
     });
@@ -527,13 +555,20 @@ prova('#176 · i totali sommano tra le OPT la stessa misura e voce, mai voci div
         api: {
             '/api/catalogo/misure/tutte': () => Response.json([
                 { id: 1, dati: { nome: 'Pacchi alimentari' }, attiva: true }, { id: 2, dati: { nome: 'Mensa' }, attiva: true }]),
-            '/api/monitoraggio/conteggi-opt': conteggi(
+            '/api/monitoraggio/conteggi-opt/riepilogo': riepilogo([
                 ['opt-a', 1, 'PERSONE_RAGGIUNTE', 10], ['opt-a', 1, 'MINORI', 4], ['opt-a', 2, 'PERSONE_RAGGIUNTE', 7],
-                ['opt-b', 1, 'PERSONE_RAGGIUNTE', '18446744073709551614'], ['opt-b', 1, 'ANZIANI', 0])
+                ['opt-b', 1, 'PERSONE_RAGGIUNTE', '18446744073709551614'], ['opt-b', 1, 'ANZIANI', 0]
+            ], [
+                [1, 'PERSONE_RAGGIUNTE', '18446744073709551624'], [1, 'MINORI', 4], [2, 'PERSONE_RAGGIUNTE', 7],
+                [1, 'ANZIANI', 0]
+            ])
         }
     });
     await ui.consulta();
 
+    assert.deepEqual(richiesteA(ui.chiamate, '/api/monitoraggio/conteggi-opt'),
+        ['/api/monitoraggio/conteggi-opt/riepilogo?anno=2025&trimestre=1'], 'righe e totali da una sola richiesta');
+    assert.equal(gruppi(ui.lista).length, 2);
     assert.equal(ui.totali.hidden, false);
     assert.deepEqual(totali(ui), {
         etichetta: 'Totali per misura e voce', intestazioni: ['Misura', 'Voce', 'Totale'],
@@ -560,11 +595,11 @@ prova('#176 · periodo senza conteggi: messaggio di elenco vuoto, totali vuoti e
 prova('#176 · omonimi e account revocati sono distinguibili; una OPT sconosciuta mostra il suo identificativo', async t => {
     const ui = await monta(t, 'banco', {
         api: {
-            '/api/utenze/rubrica?ruolo=OPT': () => Response.json([
+            '/api/utenze/rubrica': rubricaOpt(
                 { id: 'opt-1', nome: 'Caritas', riferimento: 'T-01', stato: 'ATTIVO' },
                 { id: 'opt-2', nome: 'CARITAS', riferimento: 'T-02', stato: 'ATTIVO' },
                 { id: 'opt-3', nome: 'Banco Amico', riferimento: 'T-03', stato: 'REVOCATO' },
-                { id: 'opt-4', nome: 'Mensa Sola', riferimento: 'T-04', stato: 'ATTIVO' }]),
+                { id: 'opt-4', nome: 'Mensa Sola', riferimento: 'T-04', stato: 'ATTIVO' }),
             '/api/monitoraggio/conteggi-opt': conteggi(['opt-1', 1, 'MINORI', 1], ['opt-2', 1, 'MINORI', 2],
                 ['opt-3', 1, 'MINORI', 3], ['opt-4', 1, 'MINORI', 4], ['opt-9', 1, 'MINORI', 9])
         }
@@ -581,7 +616,7 @@ prova('#176 · omonimi e account revocati sono distinguibili; una OPT sconosciut
 });
 
 for (const [caso, rubrica] of [
-    ['vuota', () => Response.json([])],
+    ['vuota', rubricaOpt()],
     ['non disponibile', () => Response.json({}, { status: 503 })]
 ]) {
     prova(`#176 · con la rubrica ${caso} i nomi arrivano dalle righe #account della dashboard`, async t => {
@@ -590,7 +625,7 @@ for (const [caso, rubrica] of [
                 { id: 'opt-a', ruolo: 'OPT', nome: 'Parrocchia Sant’Anna', riferimento: 'T-10', stato: 'ATTIVO' },
                 { id: 'op-1', ruolo: 'OPERATORE', nome: 'Operatore non OPT', riferimento: 'INTERNO', stato: 'ATTIVO' }],
             api: {
-                '/api/utenze/rubrica?ruolo=OPT': rubrica,
+                '/api/utenze/rubrica': rubrica,
                 '/api/monitoraggio/conteggi-opt': conteggi(['opt-a', 1, 'MINORI', 6], ['op-1', 1, 'MINORI', 1])
             }
         });
@@ -927,7 +962,7 @@ async function configurazioneTmOpt(t, { versioni = [], assegnazioni = [], period
             }
         }
     });
-    ui.el('impostazioni').hidden = false;
+    ui.mostraSezione('impostazioni');
     await ui.quiete();
     const righe = () => ui.el('voci-bozza-tm-opt').children;
     const campo = (riga, nome) => riga.querySelector('[name="' + nome + '"]');
@@ -1070,7 +1105,7 @@ prova('#172 · il cumulativo mostra il codice se mancano le categorie di un trim
             '/api/monitoraggio/categorie': url => Response.json(url.searchParams.get('trimestre') === '1'
                 ? []
                 : [{ codice: 'MINORI', descrizione: 'Minori del secondo trimestre' }]),
-            '/api/monitoraggio/conteggi-opt': conteggi(['opt-a', 1, 'MINORI', 9])
+            '/api/monitoraggio/conteggi-opt/riepilogo': riepilogo([['opt-a', 1, 'MINORI', 9]], [[1, 'MINORI', 9]])
         }
     });
     await ui.consulta();
@@ -1126,13 +1161,12 @@ prova('#172 · Rettifiche mostra lo stato e apre il form solo quando si modifica
     assert.deepEqual(richiesteA(ui.chiamate, '/api/monitoraggio/tracciati'), []);
     assert.deepEqual(richiesteA(ui.chiamate, rotta), []);
 
-    ui.el('impostazioni').hidden = false;
+    ui.mostraSezione('impostazioni');
     await ui.quiete();
     assert.deepEqual(richiesteA(ui.chiamate, PERCORSO_OPT), [PERCORSO_OPT + '/configurazioni', PERCORSO_OPT + '/versioni']);
     assert.deepEqual(richiesteA(ui.chiamate, rotta), []);
 
-    categorie.hidden = true;
-    rettifiche.hidden = false;
+    ui.mostraScheda('impostazioni-rettifiche', 'impostazioni-categorie');
     await ui.quiete();
     assert.deepEqual(richiesteA(ui.chiamate, rotta), [rotta]);
     assert.equal(form.hidden, true);
@@ -1148,13 +1182,6 @@ prova('#172 · Rettifiche mostra lo stato e apre il form solo quando si modifica
 });
 
 // ------------------------------------------------------------------ #174 / #177 pannello Rettifiche (#172)
-
-/** Ora locale nel formato dei campi datetime-local, come la mostra il browser. */
-const oraLocale = iso => {
-    const d = new Date(iso);
-    const due = numero => String(numero).padStart(2, '0');
-    return `${d.getFullYear()}-${due(d.getMonth() + 1)}-${due(d.getDate())}T${due(d.getHours())}:${due(d.getMinutes())}`;
-};
 
 const ROTTA_REGOLE = '/api/monitoraggio/configurazione-opt';
 
@@ -1187,9 +1214,8 @@ async function pannelloRettifiche(t, { salvate = { correzioniAbilitate: false, s
             }
         }
     });
-    ui.el('impostazioni').hidden = false;
-    ui.el('impostazioni-categorie').hidden = true;
-    ui.el('impostazioni-rettifiche').hidden = false;
+    ui.mostraSezione('impostazioni');
+    ui.mostraScheda('impostazioni-rettifiche', 'impostazioni-categorie');
     await ui.quiete();
     const form = ui.el('config-correzioni-opt');
     const modifica = ui.el('modifica-regole-correzioni-opt');
@@ -1222,7 +1248,7 @@ prova('#177 · Rettifiche mostra le regole salvate: aperte fino alla scadenza, i
 
     await ui.apri();
     assert.equal(ui.abilitate.checked, true);
-    assert.equal(ui.scadenza.value, oraLocale(scadenza), 'nel campo la scadenza è nell’ora locale del browser');
+    assert.equal(ui.scadenza.value, '2030-06-15T12:30', 'nel campo la scadenza è in ora di Roma, qualunque sia il fuso del browser');
     assert.equal(ui.scadenza.disabled, false);
 });
 
@@ -1241,7 +1267,7 @@ prova('#177 · predefinito: rettifiche chiuse e scadenza non modificabile finch�
     assert.equal(ui.scadenza.disabled, false);
 });
 
-prova('#174 · rettifiche consentite con una scadenza: il server riceve l’istante ISO, il riquadro si aggiorna e il form si chiude', async t => {
+prova('#174 · rettifiche consentite con una scadenza: il server riceve data e ora di Roma, il riquadro si aggiorna e il form si chiude', async t => {
     const ui = await pannelloRettifiche(t);
     await ui.apri();
     await ui.consenti(true);
@@ -1249,13 +1275,37 @@ prova('#174 · rettifiche consentite con una scadenza: il server riceve l’ista
 
     await ui.salva();
 
-    assert.deepEqual(ui.invii, [{ correzioniAbilitate: true, scadenzaCorrezioni: new Date('2030-06-15T10:30').toISOString() }],
-        'la scadenza inserita in ora locale arriva al server come istante assoluto');
+    assert.deepEqual(ui.invii, [{ correzioniAbilitate: true, scadenzaCorrezioni: '2030-06-15T10:30' }],
+        'la scadenza arriva al server come è scritta: il server la legge in ora di Roma');
     assert.equal(ui.form.hidden, true);
     assert.equal(ui.esitoRegole.textContent, 'Regole aggiornate.');
     assert.match(ui.titolo.textContent, /^Rettifiche aperte fino al /);
     assert.match(ui.stato.textContent, /^Conteggi OPT correggibili fino al .+ \(ora di Roma\)\.$/);
     assert.equal(ui.pulsante.disabled, false);
+});
+
+prova('una scadenza salvata all’ora ripetuta e non modificata riparte con l’istante salvato', async t => {
+    // Le 02:30 del 31 ottobre 2027 a Roma esistono due volte: alle 00:30Z, in ora legale, e alle 01:30Z, in ora solare.
+    const ui = await pannelloRettifiche(t, {
+        salvate: { correzioniAbilitate: true, scadenzaCorrezioni: '2027-10-31T01:30:00Z' } });
+    await ui.apri();
+    assert.equal(ui.scadenza.value, '2027-10-31T02:30');
+
+    await ui.salva();
+
+    assert.deepEqual(ui.invii, [{ correzioniAbilitate: true, scadenzaCorrezioni: '2027-10-31T01:30:00Z' }],
+        'il campo non distingue le due occorrenze: senza modifiche si reinvia l’istante salvato');
+});
+
+prova('una scadenza salvata e poi modificata arriva al server come è scritta nel campo', async t => {
+    const ui = await pannelloRettifiche(t, {
+        salvate: { correzioniAbilitate: true, scadenzaCorrezioni: '2027-10-31T01:30:00Z' } });
+    await ui.apri();
+    ui.scadenza.value = '2027-11-15T18:00';
+
+    await ui.salva();
+
+    assert.deepEqual(ui.invii, [{ correzioniAbilitate: true, scadenzaCorrezioni: '2027-11-15T18:00' }]);
 });
 
 prova('#174 · togliendo il consenso la scadenza scritta non viene inviata e le rettifiche risultano chiuse', async t => {
@@ -1358,6 +1408,120 @@ prova('#174 · «Annulla» chiude il form senza inviare e la riapertura riparte 
     assert.equal(Boolean(ui.abilitate.checked), false);
     assert.equal(ui.scadenza.value, '');
     assert.equal(ui.scadenza.disabled, true);
+});
+
+prova('#172 · ogni salvataggio delle regole rimanda la revisione letta o ricevuta dall’ultimo salvataggio', async t => {
+    const ui = await pannelloRettifiche(t, {
+        salvate: { correzioniAbilitate: false, scadenzaCorrezioni: null, versioneRecord: 4 },
+        salvato: corpo => Response.json({ ...corpo, versioneRecord: corpo.versioneRecord + 1 })
+    });
+    await ui.apri();
+    await ui.consenti(true);
+    await ui.salva();
+    await ui.apri();
+    await ui.consenti(false);
+    await ui.salva();
+
+    assert.deepEqual(ui.invii.map(corpo => corpo.versioneRecord), [4, 5]);
+});
+
+prova('#172 · regole cambiate da un altro utente: dopo il 409 il form non prende la nuova revisione e si salva solo dopo «Ricarica le regole»', async t => {
+    // Il collega ha chiuso le rettifiche; qui si cambia solo la scadenza, partendo dalle regole lette prima.
+    const scadenzaSalvata = '2030-06-15T10:30:00Z';
+    let letture = 0;
+    const ui = await pannelloRettifiche(t, {
+        lettura: () => Response.json(++letture === 1
+            ? { correzioniAbilitate: true, scadenzaCorrezioni: scadenzaSalvata, versioneRecord: 1 }
+            : { correzioniAbilitate: false, scadenzaCorrezioni: scadenzaSalvata, versioneRecord: 2 }),
+        salvato: corpo => corpo.versioneRecord === 1
+            ? Response.json({ codice: 'CONFLICT', messaggio: 'Le regole sono cambiate. Ricaricale prima di salvarle.',
+                campi: {} }, { status: 409 })
+            : Response.json({ ...corpo, versioneRecord: 3 })
+    });
+    const ricarica = ui.el('ricarica-regole-correzioni-opt');
+    assert.equal(ricarica.hidden, true);
+    await ui.apri();
+    ui.scadenza.value = '2031-01-31T18:00';
+    await ui.salva();
+
+    assert.equal(letture, 1, 'il conflitto non rilegge le regole da solo');
+    assert.match(ui.esitoRegole.textContent, /non sono state salvate\. Ricarica le regole/);
+    assert.equal(ui.form.hidden, false, 'le scelte fatte restano visibili');
+    assert.equal(ui.abilitate.checked, true);
+    assert.equal(ui.scadenza.value, '2031-01-31T18:00');
+    assert.equal(ricarica.hidden, false);
+    assert.equal(ui.pulsante.disabled, true, 'le scelte lette sulle regole superate non si salvano');
+
+    await ui.salva();
+    await ui.annulla();
+    await ui.apri();
+    assert.deepEqual(ui.invii.map(corpo => corpo.versioneRecord), [1], 'nessun nuovo invio prima della ricarica');
+    assert.equal(ui.scadenza.value, '2031-01-31T18:00', 'riaprendo il form il conflitto resta in sospeso');
+    assert.equal(ui.pulsante.disabled, true);
+    assert.equal(ricarica.hidden, false);
+    assert.match(ui.esitoRegole.textContent, /Ricarica le regole/);
+
+    await ui.agisci(ricarica, 'click');
+    assert.equal(letture, 2);
+    assert.equal(ricarica.hidden, true);
+    assert.equal(ui.pulsante.disabled, false);
+    assert.equal(Boolean(ui.abilitate.checked), false, 'valori e revisione arrivano insieme dalle regole in vigore');
+    assert.equal(ui.scadenza.value, '2030-06-15T12:30');
+    assert.equal(ui.titolo.textContent, 'Rettifiche chiuse');
+    assert.match(ui.esitoRegole.textContent, /Regole ricaricate/);
+
+    await ui.salva();
+    assert.deepEqual(ui.invii, [
+        { correzioniAbilitate: true, scadenzaCorrezioni: '2031-01-31T18:00', versioneRecord: 1 },
+        { correzioniAbilitate: false, scadenzaCorrezioni: null, versioneRecord: 2 }
+    ]);
+    assert.equal(ui.form.hidden, true);
+});
+
+prova('#172 · durante «Ricarica le regole» il salvataggio resta bloccato e una lettura fallita lascia il conflitto', async t => {
+    let letture = 0;
+    let lettura;
+    const ui = await pannelloRettifiche(t, {
+        lettura: () => {
+            letture++;
+            if (letture === 1) return Response.json({ correzioniAbilitate: false, scadenzaCorrezioni: null, versioneRecord: 1 });
+            if (letture === 2) {
+                return Response.json({ codice: 'ERRORE', messaggio: 'Servizio non disponibile.' }, { status: 500 });
+            }
+            lettura = Promise.withResolvers();
+            return lettura.promise;
+        },
+        salvato: corpo => corpo.versioneRecord === 1
+            ? Response.json({ codice: 'CONFLICT', messaggio: 'Le regole sono cambiate.', campi: {} }, { status: 409 })
+            : Response.json({ ...corpo, versioneRecord: 3 })
+    });
+    const ricarica = ui.el('ricarica-regole-correzioni-opt');
+    await ui.apri();
+    await ui.consenti(true);
+    await ui.salva();
+
+    await ui.agisci(ricarica, 'click');
+    assert.equal(ui.esitoRegole.textContent, 'Servizio non disponibile.');
+    assert.equal(ricarica.hidden, false, 'si può riprovare la ricarica');
+    assert.equal(ricarica.disabled, false);
+    assert.equal(ui.pulsante.disabled, true, 'senza regole ricaricate non si salva');
+    assert.equal(ui.abilitate.checked, true);
+
+    const inCorso = ricarica.emetti('click');
+    for (let giro = 0; giro < 5; giro++) await attendi();
+    assert.equal(ui.pulsante.disabled, true, 'bloccato mentre le regole si rileggono');
+    assert.equal(ricarica.disabled, true);
+    await ui.form.emetti('submit');
+    for (let giro = 0; giro < 5; giro++) await attendi();
+    assert.deepEqual(ui.invii.map(corpo => corpo.versioneRecord), [1]);
+
+    lettura.resolve(Response.json({ correzioniAbilitate: true, scadenzaCorrezioni: null, versioneRecord: 2 }));
+    await inCorso;
+    await ui.quiete();
+    assert.equal(ui.pulsante.disabled, false);
+    assert.equal(ricarica.hidden, true);
+    await ui.salva();
+    assert.deepEqual(ui.invii.map(corpo => corpo.versioneRecord), [1, 2]);
 });
 
 // ------------------------------------------------------------------ #174 categorie della OPT per trimestre (#172)

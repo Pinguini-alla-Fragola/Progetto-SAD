@@ -5,13 +5,14 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
+
+import it.unina.picus.shared.DatiSintetici;
+import it.unina.picus.shared.IntegrazionePostgresql;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
@@ -25,9 +26,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.hamcrest.Matchers.matchesPattern;
 import org.springframework.http.MediaType;
 
-/** Verifica le viste renderizzate con dati e permessi reali del backend. */
-@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:viste")
-@AutoConfigureMockMvc
+/**
+ * Verifica le viste renderizzate con dati e permessi reali del backend. Ogni prova parte dal database
+ * svuotato e annulla le proprie modifiche alla fine.
+ */
+@IntegrazionePostgresql
 @Transactional
 class RichiesteVisteTest {
     @Autowired MockMvc mvc;
@@ -38,6 +41,7 @@ class RichiesteVisteTest {
 
     @BeforeEach
     void datiSintetici() {
+        new DatiSintetici(jdbc).svuota();
         titolare = account();
         estraneo = account();
         jdbc.update("insert into utenze_profili_opt (account_id, codice_struttura, comune_codice) values (?, ?, 'napoli')",
@@ -136,9 +140,9 @@ class RichiesteVisteTest {
         mvc.perform(get("/banco/richieste/coda").accept(MediaType.APPLICATION_JSON)
                 .with(user(estraneo.toString()).roles("BANCO")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].richiesta.id").value(richiesta.toString()))
-                .andExpect(jsonPath("$[0].optRichiedente").value("OPT di prova"))
-                .andExpect(jsonPath("$[0].comune").value("Napoli"));
+                .andExpect(jsonPath("$.elementi[0].richiesta.id").value(richiesta.toString()))
+                .andExpect(jsonPath("$.elementi[0].optRichiedente").value("OPT di prova"))
+                .andExpect(jsonPath("$.elementi[0].comune").value("Napoli"));
         mvc.perform(get("/banco/richieste/coda").accept(MediaType.APPLICATION_JSON)
                 .with(user(titolare.toString()).roles("OPT"))).andExpect(status().isForbidden());
         mvc.perform(get("/banco/richieste/coda").accept(MediaType.APPLICATION_JSON))

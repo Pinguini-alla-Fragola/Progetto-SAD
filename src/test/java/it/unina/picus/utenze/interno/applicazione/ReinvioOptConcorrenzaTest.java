@@ -18,22 +18,29 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import it.unina.picus.shared.PostgresqlDiProva;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.ComandoRegistrazioneOpt;
 import it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.EsitoRegistrazioneOpt;
 import it.unina.picus.utenze.interno.persistenza.AccountJpa;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
 
-@SpringBootTest(properties = "spring.datasource.url=${PICUS_TEST_IMPORTAZIONE_DB:jdbc:h2:mem:reinvio-opt-concorrenza}")
+@SpringBootTest
+@Import(PostgresqlDiProva.class)
 class ReinvioOptConcorrenzaTest {
 
     @Autowired
     private RegistrazioneOptService registrazione;
     @Autowired
     private AttivazioneUtenzaService attivazione;
+    @Autowired
+    private ConclusioneReinvio conclusione;
     @Autowired
     private TransactionTemplate transazioni;
     @Autowired
@@ -48,7 +55,7 @@ class ReinvioOptConcorrenzaTest {
         var opt = registraOpt();
         UUID accountId = opt.accountId();
         String linkPrecedente = opt.datiInvio().tokenInChiaro();
-        var nuovo = registrazione.preparaReinvio(accountId);
+        var nuovo = attivazione.preparaReinvio(accountId, RuoloUtente.OPT);
         var primaDelLock = new CompletableFuture<Void>();
 
         var consumo = transazioni.execute(stato -> {
@@ -61,7 +68,7 @@ class ReinvioOptConcorrenzaTest {
             var tentativo = CompletableFuture.runAsync(
                     () -> attivazione.attivaAccount(linkPrecedente, "Password-di-prova-1"));
             primaDelLock.orTimeout(10, SECONDS).join();
-            registrazione.concludeReinvio(accountId, nuovo, true);
+            conclusione.concludi(accountId, nuovo, true);
             return tentativo;
         });
 
@@ -77,16 +84,16 @@ class ReinvioOptConcorrenzaTest {
     void mantieneIlLinkEmessoPerUltimoConTimestampUguali(boolean confermeInverse) {
         var opt = registraOpt();
         UUID accountId = opt.accountId();
-        var primo = registrazione.preparaReinvio(accountId);
-        var secondo = registrazione.preparaReinvio(accountId);
+        var primo = attivazione.preparaReinvio(accountId, RuoloUtente.OPT);
+        var secondo = attivazione.preparaReinvio(accountId, RuoloUtente.OPT);
         jdbc.update("""
                 update utenze_token_attivazione
                    set creato_il = timestamp with time zone '2026-01-01 00:00:00+00'
                  where account_id = ?
                 """, accountId);
 
-        registrazione.concludeReinvio(accountId, confermeInverse ? secondo : primo, true);
-        registrazione.concludeReinvio(accountId, confermeInverse ? primo : secondo, true);
+        conclusione.concludi(accountId, confermeInverse ? secondo : primo, true);
+        conclusione.concludi(accountId, confermeInverse ? primo : secondo, true);
 
         assertThat(attivazione.isTokenValido(opt.datiInvio().tokenInChiaro())).isFalse();
         assertThat(attivazione.isTokenValido(primo.tokenInChiaro())).isFalse();
@@ -95,7 +102,8 @@ class ReinvioOptConcorrenzaTest {
 
     private EsitoRegistrazioneOpt registraOpt() {
         String riferimento = UUID.randomUUID().toString().substring(0, 8);
-        return registrazione.registraOpt(new ComandoRegistrazioneOpt(
-                "OPT-" + riferimento, "OPT sintetica", "napoli", "12345678910", riferimento + "@picus.test"));
+        return registrazione.registraOpt(new IdentitaAutenticata(UUID.randomUUID(), RuoloUtente.BANCO),
+                new ComandoRegistrazioneOpt(
+                "OPT-" + riferimento, "OPT sintetica", "napoli", "12345678093", riferimento + "@picus.test"));
     }
 }

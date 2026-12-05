@@ -3,6 +3,10 @@ package it.unina.picus.utenze.interno.dominio;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+import it.unina.picus.shared.Errori;
+import it.unina.picus.shared.Testo;
+import it.unina.picus.shared.Testo.Impaginazione;
+
 /**
  * Rifiuta i caratteri di controllo, come il carattere nullo, in tutti i campi di testo. Non servono in un nome o
  * in un indirizzo e il database non li accetta: senza questa regola il salvataggio fallirebbe con un errore
@@ -21,13 +25,9 @@ public final class RegolaCaratteri implements RegolaDatiOperatore {
         campi.put(CampoOperatore.COMUNE, dati.comuneCodice());
         campi.put(CampoOperatore.TIPOLOGIA, dati.tipologia());
         campi.forEach((campo, valore) -> {
-            if (contieneCaratteriDiControllo(valore)) {
+            if (Testo.contieneCaratteriDiControllo(valore, Impaginazione.VIETATA)) {
                 errori.aggiungi(campo, "Il campo contiene caratteri non ammessi");
             }
         });
-    }
-
-    private static boolean contieneCaratteriDiControllo(String valore) {
-        return valore != null && valore.chars().anyMatch(Character::isISOControl);
     }
 }

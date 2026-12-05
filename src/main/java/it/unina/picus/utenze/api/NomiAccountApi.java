@@ -4,6 +4,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
+import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
+
 /** Fornisce i nomi degli account già individuati dai casi d'uso degli altri moduli. */
 public interface NomiAccountApi {
 
@@ -14,4 +16,33 @@ public interface NomiAccountApi {
      * @return nomi per identificativo, senza voci per gli account sconosciuti
      */
     Map<UUID, String> nomiVisualizzati(Set<UUID> accountIds);
+
+    /**
+     * Legge in blocco come la rubrica del Banco mostra gli account indicati, anche revocati: nome, riferimento del
+     * profilo, stato e se un altro account dello stesso ruolo ha lo stesso nome.
+     *
+     * @param accountIds identificativi degli account da consultare
+     * @return nominativi per identificativo, senza voci per gli account sconosciuti
+     */
+    Map<UUID, Nominativo> nominativi(Set<UUID> accountIds);
+
+    /**
+     * Cerca gli account di un ruolo, anche revocati, il cui nome visualizzato contiene la parola indicata, senza
+     * distinguere maiuscole e accenti: serve agli elenchi degli altri moduli che registrano solo l'identificativo.
+     *
+     * @param parola una parola del testo cercato, non vuota
+     * @param ruolo ruolo degli account cercati
+     * @return identificativi degli account trovati, eventualmente nessuno
+     */
+    Set<UUID> cercaPerNome(String parola, RuoloUtente ruolo);
+
+    /**
+     * Account come lo mostra la rubrica del Banco, senza recapiti.
+     *
+     * @param nome nome visualizzato
+     * @param riferimento codice struttura per una OPT, tipologia per un operatore; {@code null} se manca il profilo
+     * @param stato stato dell'account
+     * @param omonimo {@code true} se un altro account dello stesso ruolo ha lo stesso nome, senza contare le maiuscole
+     */
+    record Nominativo(String nome, String riferimento, StatoUtenza stato, boolean omonimo) {}
 }

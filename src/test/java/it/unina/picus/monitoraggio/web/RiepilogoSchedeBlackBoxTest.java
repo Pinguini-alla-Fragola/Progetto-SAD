@@ -46,7 +46,7 @@ import tools.jackson.databind.json.JsonMapper;
  * vuoto, CA-06 account non autorizzati. L'ultimo gruppo copre la scheda inviata prima della revoca (#30).</p>
  *
  * <p>Il database si usa solo per preparare gli account: schede e revoca passano dalle API. Ogni caso, riga
- * parametrica compresa, usa periodi conclusi riservati solo a lui negli anni 1950–1979, quindi gli elenchi del
+ * parametrica compresa, usa periodi conclusi riservati solo a lui negli anni 2003–2022, quindi gli elenchi del
  * Banco contengono soltanto le schede del caso, anche se le altre suite girano in parallelo.</p>
  *
  * <p>Tecniche: partizioni e valori di confine sul periodo (CA-01, CA-05), classi dei conteggi e somma oltre la
@@ -101,9 +101,9 @@ class RiepilogoSchedeBlackBoxTest extends BlackBoxPostgresTest {
 
     static Stream<Arguments> coppieDiPeriodi() {
         return Stream.of(
-                Arguments.of("trimestri consecutivi dello stesso anno", new Periodo(1950, 1), new Periodo(1950, 2)),
-                Arguments.of("trimestri consecutivi a cavallo d'anno", new Periodo(1951, 4), new Periodo(1952, 1)),
-                Arguments.of("stesso trimestre dell'anno successivo", new Periodo(1953, 2), new Periodo(1954, 2)));
+                Arguments.of("trimestri consecutivi dello stesso anno", new Periodo(2003, 1), new Periodo(2003, 2)),
+                Arguments.of("trimestri consecutivi a cavallo d'anno", new Periodo(2004, 4), new Periodo(2005, 1)),
+                Arguments.of("stesso trimestre dell'anno successivo", new Periodo(2006, 2), new Periodo(2007, 2)));
     }
 
     @ParameterizedTest(name = "CA-01 · {0}: {1} e {2}")
@@ -116,9 +116,9 @@ class RiepilogoSchedeBlackBoxTest extends BlackBoxPostgresTest {
         MockHttpSession banco = http.accedi(scenario.banco());
 
         assertSchede(ricevute(banco, p), interna, esterna);
-        assertSchede(schedeDelRiepilogo(banco, p), interna, esterna);
+        assertEquals(2, numeroSchede(riepilogo(banco, p)));
         assertSchede(ricevute(banco, q), altroPeriodo);
-        assertSchede(schedeDelRiepilogo(banco, q), altroPeriodo);
+        assertEquals(1, numeroSchede(riepilogo(banco, q)));
     }
 
     // ------------------------------------------------------------------ CA-02 totali per voce
@@ -126,8 +126,8 @@ class RiepilogoSchedeBlackBoxTest extends BlackBoxPostgresTest {
     @Test
     @DisplayName("CA-02 · ogni voce è la somma dei conteggi delle sole schede del trimestre")
     void totaliDelPeriodo() throws Exception {
-        Periodo p = new Periodo(1955, 2);
-        Periodo q = new Periodo(1955, 3);
+        Periodo p = new Periodo(2008, 2);
+        Periodo q = new Periodo(2008, 3);
         Account interno = scenario.operatore(INTERNO);
         inviata(interno, p, "{\"donne\":3,\"minori\":0,\"anziani\":0,\"stranieri\":6}");
         inviata(scenario.operatore(ESTERNO), p, "{\"donne\":4,\"minori\":5,\"anziani\":0,\"senza_dimora\":0}");
@@ -153,7 +153,7 @@ class RiepilogoSchedeBlackBoxTest extends BlackBoxPostgresTest {
     @Test
     @DisplayName("CA-02 · il totale resta esatto oltre la precisione dei numeri JavaScript")
     void totaleEsatto() throws Exception {
-        Periodo p = new Periodo(1956, 1);
+        Periodo p = new Periodo(2009, 1);
         inviata(scenario.operatore(INTERNO), p, "{\"donne\":9007199254740991}"); // 2^53 - 1
         inviata(scenario.operatore(ESTERNO), p, "{\"donne\":2}");
 
@@ -163,7 +163,7 @@ class RiepilogoSchedeBlackBoxTest extends BlackBoxPostgresTest {
     // ------------------------------------------------------------------ CA-03 consultazione
 
     static Stream<Arguments> tipologie() {
-        return Stream.of(Arguments.of(INTERNO, new Periodo(1957, 1)), Arguments.of(ESTERNO, new Periodo(1957, 2)));
+        return Stream.of(Arguments.of(INTERNO, new Periodo(2010, 1)), Arguments.of(ESTERNO, new Periodo(2010, 2)));
     }
 
     @ParameterizedTest(name = "CA-03 · scheda di {0} in {1}")
@@ -176,7 +176,7 @@ class RiepilogoSchedeBlackBoxTest extends BlackBoxPostgresTest {
         Map<String, Object> prima = scheda(banco, inviata.id());
         assertScheda(prima, inviata);
         assertEquals(List.of(prima.get("sintesi")), ricevute(banco, periodo), "stessi riferimenti della scheda");
-        assertEquals(List.of(prima.get("sintesi")), schedeDelRiepilogo(banco, periodo));
+        assertEquals(1, numeroSchede(riepilogo(banco, periodo)));
 
         assertEquals(prima, scheda(banco, inviata.id()), "la consultazione non modifica la scheda");
     }
@@ -187,7 +187,7 @@ class RiepilogoSchedeBlackBoxTest extends BlackBoxPostgresTest {
     @Test
     @DisplayName("CA-04 · le categorie sovrapposte restano voci distinte e non vengono sommate fra loro")
     void categorieSovrapposte() throws Exception {
-        Periodo p = new Periodo(1958, 1);
+        Periodo p = new Periodo(2011, 1);
         inviata(scenario.operatore(INTERNO), p, "{\"donne\":3,\"minori\":3}");
         inviata(scenario.operatore(ESTERNO), p, "{\"donne\":4,\"minori\":2,\"stranieri\":8}");
 
@@ -198,8 +198,8 @@ class RiepilogoSchedeBlackBoxTest extends BlackBoxPostgresTest {
     // ------------------------------------------------------------------ CA-05 periodo vuoto
 
     static Stream<Arguments> periodiVuoti() {
-        return Stream.of(Arguments.of(new Periodo(1959, 1), new Periodo(1959, 2)),
-                Arguments.of(new Periodo(1960, 4), new Periodo(1961, 1)));
+        return Stream.of(Arguments.of(new Periodo(2012, 1), new Periodo(2012, 2)),
+                Arguments.of(new Periodo(2013, 4), new Periodo(2014, 1)));
     }
 
     @ParameterizedTest(name = "CA-05 · schede in {0}, nessuna in {1}")
@@ -210,12 +210,13 @@ class RiepilogoSchedeBlackBoxTest extends BlackBoxPostgresTest {
         MockHttpSession banco = http.accedi(scenario.banco());
 
         Map<String, Object> riepilogo = riepilogo(banco, vuoto);
-        assertEquals(List.of(), riepilogo.get("schede"));
+        assertEquals(0, numeroSchede(riepilogo));
         assertEquals(Map.of(), riepilogo.get("conteggi"));
         assertEquals(List.of(), ricevute(banco, vuoto));
 
         // controllo positivo: la scheda esiste, ma solo nel suo periodo
-        assertSchede(schedeDelRiepilogo(banco, precedente), inviata);
+        assertSchede(ricevute(banco, precedente), inviata);
+        assertEquals(1, numeroSchede(riepilogo(banco, precedente)));
     }
 
     // ------------------------------------------------------------------ CA-06 account non autorizzati
@@ -238,7 +239,7 @@ class RiepilogoSchedeBlackBoxTest extends BlackBoxPostgresTest {
     /** Matrice completa attore × risorsa, con un anno riservato a ogni attore e un trimestre a ogni risorsa. */
     static Stream<Arguments> accessiNegati() {
         return Stream.of(Attore.values()).flatMap(attore -> Stream.of(Risorsa.values()).map(risorsa ->
-                Arguments.of(attore, risorsa, new Periodo(1965 + attore.ordinal(), 1 + risorsa.ordinal()))));
+                Arguments.of(attore, risorsa, new Periodo(2015 + attore.ordinal(), 1 + risorsa.ordinal()))));
     }
 
     @ParameterizedTest(name = "CA-06 · {0} su {1} ({2})")
@@ -266,9 +267,9 @@ class RiepilogoSchedeBlackBoxTest extends BlackBoxPostgresTest {
         // controllo positivo: la stessa richiesta del Banco restituisce i dati
         Object consentita = corpo(leggi(banco, risorsa.richiesta(altrui)));
         switch (risorsa) {
-            case RICEVUTE -> assertSchede(comeLista(consentita), altrui, altra);
+            case RICEVUTE -> assertSchede(elementi(consentita), altrui, altra);
             case RIEPILOGO -> {
-                assertSchede(comeLista(comeMappa(consentita).get("schede")), altrui, altra);
+                assertEquals(2, numeroSchede(comeMappa(consentita)));
                 assertEquals("5", conteggi(comeMappa(consentita)).get("donne"));
                 assertEquals("2", conteggi(comeMappa(consentita)).get("minori"));
             }
@@ -294,7 +295,7 @@ class RiepilogoSchedeBlackBoxTest extends BlackBoxPostgresTest {
     // ------------------------------------------------------------------ scheda inviata prima della revoca (#30)
 
     static Stream<Arguments> operatoriDaRevocare() {
-        return Stream.of(Arguments.of(INTERNO, new Periodo(1975, 1)), Arguments.of(ESTERNO, new Periodo(1975, 2)));
+        return Stream.of(Arguments.of(INTERNO, new Periodo(2022, 1)), Arguments.of(ESTERNO, new Periodo(2022, 2)));
     }
 
     @ParameterizedTest(name = "CA-01/CA-02/CA-03 · {0} revocato dopo l''invio in {1}")
@@ -320,7 +321,7 @@ class RiepilogoSchedeBlackBoxTest extends BlackBoxPostgresTest {
         assertSchede(ricevuteDopo, daRevocare, attiva);
         assertEquals(ricevutePrima, ricevuteDopo);
         Map<String, Object> riepilogoDopo = riepilogo(banco, periodo);
-        assertSchede(comeLista(riepilogoDopo.get("schede")), daRevocare, attiva);
+        assertEquals(2, numeroSchede(riepilogoDopo));
         assertEquals("7", conteggi(riepilogoDopo).get("donne"), "il totale comprende la scheda del revocato");
         assertEquals("0", conteggi(riepilogoDopo).get("minori"));
         assertEquals(riepilogoPrima, riepilogoDopo, "riepilogo invariato dopo la revoca");
@@ -375,16 +376,25 @@ class RiepilogoSchedeBlackBoxTest extends BlackBoxPostgresTest {
         return comeMappa(corpo(leggi(sessione, get(SCHEDA, id))));
     }
 
+    /** Schede ricevute nel periodo: ogni caso usa un trimestre proprio, quindi stanno in una pagina. */
     private List<Map<String, Object>> ricevute(MockHttpSession sessione, Periodo periodo) throws Exception {
-        return comeLista(corpo(leggi(sessione, conPeriodo(get(RICEVUTE), periodo))));
+        return elementi(corpo(leggi(sessione, conPeriodo(get(RICEVUTE), periodo))));
     }
 
     private Map<String, Object> riepilogo(MockHttpSession sessione, Periodo periodo) throws Exception {
         return comeMappa(corpo(leggi(sessione, conPeriodo(get(RIEPILOGO), periodo))));
     }
 
-    private List<Map<String, Object>> schedeDelRiepilogo(MockHttpSession sessione, Periodo periodo) throws Exception {
-        return comeLista(riepilogo(sessione, periodo).get("schede"));
+    /** Elementi di una pagina che contiene tutto l'elenco. */
+    private static List<Map<String, Object>> elementi(Object pagina) {
+        Map<String, Object> letta = comeMappa(pagina);
+        List<Map<String, Object>> elementi = comeLista(letta.get("elementi"));
+        assertEquals(((Number) letta.get("totale")).intValue(), elementi.size(), "l'elenco sta in una pagina");
+        return elementi;
+    }
+
+    private static int numeroSchede(Map<String, Object> riepilogo) {
+        return ((Number) riepilogo.get("numeroSchede")).intValue();
     }
 
     // ------------------------------------------------------------------ lettura e verifiche

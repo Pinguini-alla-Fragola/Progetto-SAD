@@ -1,21 +1,20 @@
 <!doctype html>
 <html lang="it" xmlns:th="http://www.thymeleaf.org">
 <head>
-    <script src="/js/avvio-area.js"></script>
+    <script th:src="@{/js/avvio-area.js}"></script>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Area Operatore del Banco · PICUS</title>
     <link rel="icon" href="/img/picus.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="/css/picus.css">
-    <script src="/js/area.js" type="module"></script>
-    <script src="/js/notifiche-comunicazioni.js" type="module"></script>
-    <script src="/js/comunicazioni.js" type="module"></script>
-    <link rel="stylesheet" href="/css/integrazione-ui.css">
-    <link rel="stylesheet" th:href="@{/css/anteprime-ui.css}" href="/css/anteprime-ui.css">
-    <link rel="stylesheet" href="/css/scrivania.css">
-    <script src="/js/scelte.js" type="module"></script>
+    <link rel="stylesheet" th:href="@{/css/picus.css}">
+    <script th:src="@{/js/area.js}" type="module"></script>
+    <th:block th:replace="~{fragments/precarica :: dashboard}"></th:block>
+    <link rel="stylesheet" th:href="@{/css/integrazione-ui.css}">
+    <link rel="stylesheet" th:href="@{/css/anteprime-ui.css}">
+    <link rel="stylesheet" th:href="@{/css/scrivania.css}">
+    <script th:if="${passkeyAttive}" th:src="@{/js/passkey-account.js}" type="module"></script>
 </head>
-<body data-area="operatore" th:attr="data-utente=${utente.id},data-skeleton=${skeleton ? 'true' : null}">
+<body data-area="operatore" th:attr="data-utente=${utente.id}">
 <a th:replace="~{fragments/layout :: skip}" href="#contenuto">Vai al contenuto</a>
 <header class="picus-navbar workspace-navbar">
     <div class="nav-inner">
@@ -33,7 +32,7 @@
 <p class="workspace-mobile-role">Area operatore del Banco</p>
         <th:block th:replace="~{fragments/layout :: vociMenu('operatore', '')}"></th:block>
     </nav>
-    <script src="/js/avvio-menu.js"></script>
+    <script th:src="@{/js/avvio-menu.js}"></script>
     <div class="area-content">
         <header class="area-intro"><h1 id="workspace-title">Disponibilità</h1></header>
         <p id="area-esito" class="picus-esito" role="status"></p>
@@ -102,11 +101,11 @@
         <span class="profilo-segno"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#profile"></use></svg></span>
         <div class="profilo-copertina-testi"><h2 th:text="${utente.nomeVisualizzato}">Operatore</h2><p>Operatore</p></div>
     </div>
-    <section th:replace="~{fragments/anteprime :: sicurezzaAccount}"></section>
+    <th:block th:replace="~{fragments/passkey :: passkeyAccount}"></th:block>
 </section>
     </div>
 </main>
-<script src="/js/prima-vista.js"></script>
+<script th:src="@{/js/prima-vista.js}"></script>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>
 </html>

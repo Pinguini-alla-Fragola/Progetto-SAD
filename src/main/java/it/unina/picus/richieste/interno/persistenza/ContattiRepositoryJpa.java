@@ -1,12 +1,12 @@
 package it.unina.picus.richieste.interno.persistenza;
 
-import it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione;
+import it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto;
 import it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita;
 import it.unina.picus.richieste.api.RichiesteApi.DettaglioContatto;
 import it.unina.picus.richieste.api.RichiesteApi.EsitoContatto;
-import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.richieste.api.RisorsaRichiesteNonTrovataException;
 import it.unina.picus.richieste.interno.dominio.ContattiRepository;
+import it.unina.picus.richieste.interno.dominio.StatiPratica;
 import jakarta.persistence.EntityManager;
 import java.time.Instant;
 import java.util.Collection;
@@ -48,7 +48,7 @@ public class ContattiRepositoryJpa implements ContattiRepository {
     private static DettaglioContatto dettaglio(ContattoDisponibilitaJpa contatto) {
         var richiesta = contatto.getRichiesta();
         boolean rispondibile = contatto.getEsito() == EsitoContatto.IN_ATTESA
-                && richiesta.getStato() == StatoRichiesta.PRESA_IN_CARICO;
+                && StatiPratica.di(richiesta.getStato()).consenteRispostaAiContatti();
         return new DettaglioContatto(aDto(contatto), richiesta.getMisuraId(), contatto.getNomeMisura(),
                 richiesta.getTipoDestinatario(), richiesta.getComuneCodice(), rispondibile);
     }
@@ -77,7 +77,7 @@ public class ContattiRepositoryJpa implements ContattiRepository {
     }
 
     @Override
-    public ContattoDisponibilita registra(UUID richiestaId, UUID erogatoreId, AmbitoErogazione ambito,
+    public ContattoDisponibilita registra(UUID richiestaId, UUID erogatoreId, AmbitoContatto ambito,
             String nomeMisura, Instant istante) {
         var richiesta = em.getReference(RichiestaJpa.class, richiestaId);
         return aDto(contatti.saveAndFlush(ContattoDisponibilitaJpa.crea(richiesta, erogatoreId, ambito, nomeMisura, istante)));

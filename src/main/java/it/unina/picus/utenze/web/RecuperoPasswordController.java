@@ -6,16 +6,16 @@ import java.util.Optional;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.ExceptionHandler;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.ResponseBody;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.RequestContextUtils;
 
+import it.unina.picus.shared.DatiJsonNonValidiException;
+import it.unina.picus.shared.ErroreApi;
+import it.unina.picus.shared.FormatoJson;
+import it.unina.picus.shared.JsonRigoroso;
 import it.unina.picus.utenze.interno.applicazione.LinkRecuperoNonValidoException;
 import it.unina.picus.utenze.interno.applicazione.PasswordNonValidaException;
 import it.unina.picus.utenze.interno.applicazione.RecuperoPasswordService;
@@ -24,8 +24,9 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 /**
- * Recupero autonomo della password (US #33): pagina di richiesta e di cambio password, richiesta del link e
- * scelta della nuova password con il link.
+ * API del recupero autonomo della password (US #33): richiesta del link, verifica del link e scelta della nuova
+ * password. La pagina è in {@link RecuperoPasswordViewController}; gli errori seguono il formato comune delle API,
+ * anche per un corpo JSON illeggibile.
  *
  * <p>La richiesta risponde allo stesso modo per ogni indirizzo scritto correttamente, sia che l'account sia
  * attivo, sia che non esista, sia in attesa di attivazione o revocato: chi non è autenticato non deve poter
@@ -36,7 +37,7 @@ import jakarta.servlet.http.HttpServletResponse;
  * <p>La scelta della nuova password non ha un limite di richieste: il link è un valore casuale di 256 bit e il
  * lavoro costoso, l'hash della password, parte solo dopo aver verificato che il link sia valido.</p>
  */
-@Controller
+@RestController
 class RecuperoPasswordController {
 
     static final String MESSAGGIO_CONFERMA =
@@ -46,22 +47,27 @@ class RecuperoPasswordController {
             "Hai fatto troppe richieste per questo indirizzo. Riprova tra qualche minuto.";
     static final String MESSAGGIO_SERVIZIO_OCCUPATO =
             "Il servizio è momentaneamente occupato. Riprova tra qualche minuto.";
-    static final String MESSAGGIO_NON_DISPONIBILE = "Funzionalità non disponibile nel profilo skeleton";
-    static final String MESSAGGIO_FORMATO_NON_VALIDO = "Formato dei dati non valido.";
+    static final String MESSAGGIO_INSERISCI_PASSWORD = "Inserisci la nuova password.";
     static final String MESSAGGIO_TROPPI_TENTATIVI =
             "Hai fatto troppi tentativi con i link di recupero. Riprova tra qualche minuto.";
+    static final String MESSAGGIO_TOKEN = "Indica il token del link come testo.";
     static final String MESSAGGIO_PASSWORD_CAMBIATA = "Password cambiata. Ora puoi accedere con la nuova password.";
 
-    /** L'email resta un valore JSON generico fino al controllo del tipo: un numero o un booleano non diventano testo. */
-    record RichiestaRecupero(Object email) {}
+    /**
+     * Corpo della richiesta del link: un numero o un booleano al posto dell'email non diventano testo.
+     *
+     * @param email indirizzo scritto dall'utente
+     */
+    @JsonRigoroso(campo = "email", messaggio = EmailDigitata.MESSAGGIO_NON_VALIDA)
+    record RichiestaRecupero(@FormatoJson(EmailDigitata.MESSAGGIO_NON_VALIDA) String email) {}
 
-    private final Optional<RecuperoPasswordService> recupero;
-    private final Optional<RichiestaRecuperoPassword> richiesta;
+    private final RecuperoPasswordService recupero;
+    private final RichiestaRecuperoPassword richiesta;
     private final LimitatoreRichieste limitatore;
     private final LimitatoreRichieste limitatoreLink;
 
-    RecuperoPasswordController(Optional<RecuperoPasswordService> recupero,
-            Optional<RichiestaRecuperoPassword> richiesta,
+    RecuperoPasswordController(RecuperoPasswordService recupero,
+            RichiestaRecuperoPassword richiesta,
             @Qualifier(ConfigurazioneLimitatori.RECUPERO_PASSWORD) LimitatoreRichieste limitatore,
             @Qualifier(ConfigurazioneLimitatori.USO_LINK_RECUPERO) LimitatoreRichieste limitatoreLink) {
         this.recupero = recupero;
@@ -70,33 +76,39 @@ class RecuperoPasswordController {
         this.limitatoreLink = limitatoreLink;
     }
 
-    /**
-     * Senza link mostra il modulo di richiesta. Con un link valido mostra il cambio password; con un link scaduto,
-     * già usato o inventato invita a ripetere la richiesta, senza dire quale dei casi sia.
-     */
-    @GetMapping("/recupera")
-    String mostraPagina(@RequestParam(name = "token", required = false) String token, Model modello,
-            HttpServletRequest richiestaHttp, HttpServletResponse rispostaHttp) {
-        boolean conLink = token != null && !token.isBlank();
-        if (conLink && limitatoreLink.ammetti(richiestaHttp.getRemoteAddr()).isEmpty()) {
-            rispostaHttp.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
-            modello.addAttribute("cambioPassword", false);
-            modello.addAttribute("linkNonValido", false);
-            modello.addAttribute("troppiTentativi", true);
-            return "recupero";
+    /** Il token resta un valore JSON generico fino al controllo del tipo, e non compare nel testo del record. */
+    record VerificaLink(Object token) {
+        @Override
+        public String toString() {
+            return "VerificaLink[...]";
         }
-        boolean linkValido = conLink && recupero.map(s -> s.isLinkValido(token)).orElse(false);
-        modello.addAttribute("cambioPassword", linkValido);
-        modello.addAttribute("linkNonValido", conLink && !linkValido);
-        modello.addAttribute("token", linkValido ? token : null);
-        return "recupero";
     }
 
     /**
-     * Corpo della scelta della nuova password. Token e password restano valori JSON generici fino al controllo del
-     * tipo, e la password non compare mai nel testo del record, così non finisce nei log.
+     * Dice se il link di recupero si può ancora usare, senza consumarlo. Un link scaduto, già usato o inventato
+     * risponde allo stesso modo, {@code valido: false}, senza dire quale dei casi sia. Verifiche e cambi di
+     * password con il link condividono il limite per indirizzo IP.
      */
-    record RichiestaCambioPassword(Object token, Object nuovaPassword) {
+    @PostMapping("/api/auth/recupera/verifica")
+    ResponseEntity<?> verificaLink(@RequestBody VerificaLink corpo, HttpServletRequest richiestaHttp) {
+        if (limitatoreLink.ammetti(richiestaHttp.getRemoteAddr()).isEmpty()) {
+            return ErroreApi.risposta(HttpStatus.TOO_MANY_REQUESTS, MESSAGGIO_TROPPI_TENTATIVI);
+        }
+        boolean valido = corpo.token() instanceof String token && !token.isBlank()
+                && recupero.isLinkValido(token);
+        return ResponseEntity.ok(Map.of("valido", valido));
+    }
+
+    /**
+     * Corpo della scelta della nuova password. Token e password non compaiono mai nel testo del record, così non
+     * finiscono nei log.
+     *
+     * @param token token del link
+     * @param nuovaPassword password scelta
+     */
+    @JsonRigoroso(campo = "token", messaggio = MESSAGGIO_TOKEN)
+    record RichiestaCambioPassword(@FormatoJson(MESSAGGIO_TOKEN) String token,
+            @FormatoJson(MESSAGGIO_INSERISCI_PASSWORD) String nuovaPassword) {
         @Override
         public String toString() {
             return "RichiestaCambioPassword[...]";
@@ -109,66 +121,53 @@ class RecuperoPasswordController {
      * resta valido per riprovare.
      */
     @PostMapping("/api/auth/recupera/conferma")
-    @ResponseBody
-    ResponseEntity<Map<String, Object>> cambiaPassword(@RequestBody RichiestaCambioPassword corpo,
+    ResponseEntity<?> cambiaPassword(@RequestBody RichiestaCambioPassword corpo,
             HttpServletRequest richiestaHttp, HttpServletResponse rispostaHttp) {
         if (limitatoreLink.ammetti(richiestaHttp.getRemoteAddr()).isEmpty()) {
-            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(Map.of("messaggio", MESSAGGIO_TROPPI_TENTATIVI));
+            return ErroreApi.risposta(HttpStatus.TOO_MANY_REQUESTS, MESSAGGIO_TROPPI_TENTATIVI);
         }
-        if (recupero.isEmpty()) {
-            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(Map.of("messaggio", MESSAGGIO_NON_DISPONIBILE));
+        if (corpo.token() == null) {
+            // Senza token la richiesta ha la forma sbagliata, come con un token che non è un testo.
+            throw new DatiJsonNonValidiException("token", MESSAGGIO_TOKEN);
         }
-        if (!(corpo.token() instanceof String token)) {
-            return ResponseEntity.badRequest().body(Map.of("messaggio", MESSAGGIO_FORMATO_NON_VALIDO));
+        if (corpo.nuovaPassword() == null) {
+            return passwordDaCorreggere(MESSAGGIO_INSERISCI_PASSWORD);
         }
-        if (!(corpo.nuovaPassword() instanceof String nuovaPassword)) {
-            return passwordDaCorreggere("Inserisci la nuova password.");
-        }
-        recupero.get().cambiaPassword(token, nuovaPassword);
+        recupero.cambiaPassword(corpo.token(), corpo.nuovaPassword());
         RequestContextUtils.getOutputFlashMap(richiestaHttp).put("passwordAggiornata", MESSAGGIO_PASSWORD_CAMBIATA);
         RequestContextUtils.saveOutputFlashMap("/login", richiestaHttp, rispostaHttp);
         return ResponseEntity.ok(Map.of("messaggio", MESSAGGIO_PASSWORD_CAMBIATA));
     }
 
     @ExceptionHandler(LinkRecuperoNonValidoException.class)
-    @ResponseBody
-    ResponseEntity<Map<String, Object>> linkNonValido(LinkRecuperoNonValidoException eccezione) {
-        return ResponseEntity.status(HttpStatus.GONE).body(Map.of("messaggio", eccezione.getMessage()));
+    ResponseEntity<ErroreApi> linkNonValido(LinkRecuperoNonValidoException eccezione) {
+        return ErroreApi.risposta(HttpStatus.GONE, eccezione.getMessage());
     }
 
     @ExceptionHandler(PasswordNonValidaException.class)
-    @ResponseBody
-    ResponseEntity<Map<String, Object>> passwordNonValida(PasswordNonValidaException eccezione) {
+    ResponseEntity<ErroreApi> passwordNonValida(PasswordNonValidaException eccezione) {
         return passwordDaCorreggere(eccezione.getMessage());
     }
 
-    private static ResponseEntity<Map<String, Object>> passwordDaCorreggere(String messaggio) {
-        return ResponseEntity.badRequest().body(Map.of(
-                "messaggio", messaggio,
-                "campi", Map.of("nuovaPassword", messaggio)));
+    private static ResponseEntity<ErroreApi> passwordDaCorreggere(String messaggio) {
+        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, messaggio, Map.of("nuovaPassword", messaggio));
     }
 
     @PostMapping("/api/auth/recupera")
-    @ResponseBody
-    ResponseEntity<Map<String, Object>> richiediLink(@RequestBody RichiestaRecupero corpo) {
-        if (richiesta.isEmpty()) {
-            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(Map.of("messaggio", MESSAGGIO_NON_DISPONIBILE));
-        }
+    ResponseEntity<?> richiediLink(@RequestBody RichiestaRecupero corpo) {
         Optional<String> email = EmailDigitata.leggi(corpo.email());
         if (email.isEmpty()) {
-            return ResponseEntity.badRequest().body(Map.of(
-                    "messaggio", EmailDigitata.MESSAGGIO_NON_VALIDA,
-                    "campi", Map.of("email", EmailDigitata.MESSAGGIO_NON_VALIDA)));
+            return ErroreApi.risposta(HttpStatus.BAD_REQUEST, EmailDigitata.MESSAGGIO_NON_VALIDA,
+                    Map.of("email", EmailDigitata.MESSAGGIO_NON_VALIDA));
         }
         Optional<LimitatoreRichieste.Ammissione> ammissione = limitatore.ammetti(email.get());
         if (ammissione.isEmpty()) {
-            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(Map.of("messaggio", MESSAGGIO_TROPPE_RICHIESTE));
+            return ErroreApi.risposta(HttpStatus.TOO_MANY_REQUESTS, MESSAGGIO_TROPPE_RICHIESTE);
         }
-        if (!richiesta.get().richiedi(email.get())) {
+        if (!richiesta.richiedi(email.get())) {
             // La richiesta non è stata presa in carico: si restituisce proprio il suo posto nel limite.
             limitatore.rilascia(ammissione.get());
-            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                    .body(Map.of("messaggio", MESSAGGIO_SERVIZIO_OCCUPATO));
+            return ErroreApi.risposta(HttpStatus.SERVICE_UNAVAILABLE, MESSAGGIO_SERVIZIO_OCCUPATO);
         }
         return ResponseEntity.ok(Map.of("messaggio", MESSAGGIO_CONFERMA));
     }

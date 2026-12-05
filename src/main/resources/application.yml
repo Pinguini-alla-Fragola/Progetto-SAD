@@ -4,7 +4,8 @@ spring:
   datasource:
     url: "${PICUS_DB_URL:jdbc:postgresql://localhost:5432/picus}"
     username: "${PICUS_DB_USER:picus}"
-    password: "${PICUS_DB_PASSWORD:}"
+    # Nessun valore predefinito: senza PICUS_DB_PASSWORD la connessione al database non parte.
+    password: "${PICUS_DB_PASSWORD}"
   flyway:
     locations: classpath:db/migration,classpath:db/{vendor}
   servlet:
@@ -43,6 +44,11 @@ spring:
             enable: true
 
 server:
+  # Dietro un reverse proxy impostare PICUS_FORWARD_HEADERS=native: Tomcat ricava indirizzo del client e HTTPS da
+  # X-Forwarded-For e X-Forwarded-Proto, ma solo se la connessione arriva da un proxy fidato
+  # (server.tomcat.remoteip.internal-proxies; il valore predefinito comprende loopback e reti private).
+  # Senza proxy resta "none", così un client non può dichiarare un indirizzo diverso dal proprio.
+  forward-headers-strategy: "${PICUS_FORWARD_HEADERS:none}"
   compression:
     enabled: true
     min-response-size: 1KB
@@ -60,12 +66,65 @@ server:
         secure: "${PICUS_COOKIE_SECURE:true}"
         same-site: lax
 
+management:
+  # Solo lo stato di salute, per l'healthcheck di Docker: nessun altro endpoint, nessun dettaglio né componente.
+  endpoints:
+    web:
+      exposure:
+        include: health
+      discovery:
+        enabled: false
+  endpoint:
+    health:
+      show-details: never
+      show-components: never
+      probes:
+        enabled: false
+  health:
+    # Il server di posta non decide se l'applicazione è sana: un guasto SMTP non deve renderla "unhealthy",
+    # e l'healthcheck non deve aprire una connessione SMTP a ogni controllo.
+    mail:
+      enabled: false
+
 picus:
   utenze:
+    sessione:
+      # Durata massima di una sessione dall'accesso, anche se resta attiva (oltre al timeout di inattività).
+      durata-massima: PT8H
     attivazione:
       # Validità del link monouso di attivazione di OPT e Operatori (regole degli accessi: 72 ore).
       validita: PT72H
+    banco-iniziale:
+      # Primo account Banco di un'installazione nuova: riceve il link di attivazione solo se non esiste ancora un Banco.
+      email: "${PICUS_BANCO_INIZIALE_EMAIL:}"
+    importazione:
+      # Ogni quanto si controlla la coda degli inviti delle OPT importate da CSV.
+      intervallo-consegna-inviti: PT1S
   app:
     base-url: "${PICUS_APP_BASE_URL:http://localhost:8080}"
+  stato-servizi:
+    # Indirizzo pubblico della pagina di stato, quello del servizio indipendente (#298), per il link nella pagina di
+    # accesso. Vuoto: il link porta a /stato/index.html di questo host.
+    url: "${PICUS_STATO_URL:}"
+  oscuramento:
+    # Servizio RizzoPII che sostituisce i dati personali nelle descrizioni delle richieste (container picus-oscuramento,
+    # vedi docs/esercizio-e-privacy.md). Docker Compose lo imposta sempre; vuoto il servizio risulta non disponibile.
+    url: "${PICUS_OSCURAMENTO_URL:}"
+    # Solo per sviluppo e test, senza indirizzo: true lascia i soli controlli sui formati degli identificativi.
+    solo-formati: "${PICUS_OSCURAMENTO_SOLO_FORMATI:false}"
+    # Attesa massima della risposta: oltre, l'invio è rifiutato e la OPT può riprovare.
+    timeout: "${PICUS_OSCURAMENTO_TIMEOUT:PT5S}"
+    # Chiave delle impronte che riconoscono il ritento di un invio senza salvarne la descrizione originale: almeno 32
+    # caratteri, fuori dal database. Vuota: chiave casuale fino al riavvio, con un avviso nel log.
+    chiave-impronte: "${PICUS_OSCURAMENTO_CHIAVE_IMPRONTE:}"
+  localizzazione:
+    # Politica d'uso di Nominatim: in esercizio nome e contatto dell'installazione, per esempio "PICUS (ops@ente.it)".
+    user-agent: "${PICUS_LOCALIZZAZIONE_USER_AGENT:PICUS/1.0}"
+    # Da cambiare solo per usare un'istanza Nominatim propria.
+    url: "${PICUS_LOCALIZZAZIONE_URL:https://nominatim.openstreetmap.org/search}"
   mail:
     from: "${PICUS_MAIL_FROM:noreply@strawberrypenguin.it}"
+  comunicazioni:
+    avvisi-email:
+      # Ogni quanto si spediscono gli avvisi email delle comunicazioni rimasti in coda (#261).
+      intervallo: PT5S

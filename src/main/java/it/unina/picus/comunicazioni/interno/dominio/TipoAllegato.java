@@ -1,35 +1,38 @@
 package it.unina.picus.comunicazioni.interno.dominio;
 
+import java.nio.ByteBuffer;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.CodingErrorAction;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
-import java.util.function.Predicate;
+
+import it.unina.picus.shared.Testo;
+import it.unina.picus.shared.Testo.Impaginazione;
 
 /**
  * I tipi di file che si possono allegare: PDF, immagini PNG e JPEG, testo semplice. Sono quelli già indicati nel
  * modulo della pagina del Banco. Il tipo si riconosce dal contenuto del file, non dal nome né da quello che
- * dichiara il browser: un file rinominato non può fingersi un altro tipo. Ogni tipo sa anche controllare che il
- * file sia completo e si possa aprire (vedi {@link StrutturaAllegato}).
+ * dichiara il browser: un file rinominato non può fingersi un altro tipo. Che un PDF o un'immagine siano anche
+ * completi e si possano aprire lo controlla {@link VerificaStrutturaAllegato}.
  */
 public enum TipoAllegato {
-    PDF("application/pdf", Set.of("pdf"), Firme.PDF, StrutturaAllegato::pdfApribile),
-    PNG("image/png", Set.of("png"), Firme.PNG, contenuto -> StrutturaAllegato.immagineLeggibile(contenuto, "png")),
-    JPEG("image/jpeg", Set.of("jpg", "jpeg"), Firme.JPEG,
-            contenuto -> StrutturaAllegato.immagineLeggibile(contenuto, "jpeg")),
+    PDF("application/pdf", Set.of("pdf"), Firme.PDF),
+    PNG("image/png", Set.of("png"), Firme.PNG),
+    JPEG("image/jpeg", Set.of("jpg", "jpeg"), Firme.JPEG),
     /** Il testo non ha una firma: è l'ultima possibilità, se nessun formato binario corrisponde. */
-    TESTO("text/plain", Set.of("txt"), Firme.NESSUNA, StrutturaAllegato::testoSemplice);
+    TESTO("text/plain", Set.of("txt"), Firme.NESSUNA);
 
     private final String tipoMime;
     private final Set<String> estensioni;
     private final byte[] firma;
-    private final Predicate<byte[]> struttura;
 
-    TipoAllegato(String tipoMime, Set<String> estensioni, byte[] firma, Predicate<byte[]> struttura) {
+    TipoAllegato(String tipoMime, Set<String> estensioni, byte[] firma) {
         this.tipoMime = tipoMime;
         this.estensioni = estensioni;
         this.firma = firma;
-        this.struttura = struttura;
     }
 
     public String tipoMime() {
@@ -48,16 +51,6 @@ public enum TipoAllegato {
     }
 
     /**
-     * Indica se il file è completo e si può aprire: non basta che inizi con i byte giusti.
-     *
-     * @param contenuto contenuto del file, già riconosciuto come di questo tipo
-     * @return vero se la struttura del file è valida
-     */
-    public boolean integro(byte[] contenuto) {
-        return struttura.test(contenuto);
-    }
-
-    /**
      * Ritrova il tipo a partire dal tipo MIME salvato.
      *
      * @param tipoMime tipo MIME
@@ -70,7 +63,7 @@ public enum TipoAllegato {
     /**
      * Riconosce il tipo guardando i primi byte del file, che per PDF, PNG e JPEG sono sempre gli stessi. Un file
      * senza una di queste firme è accettato solo se è testo semplice. Che un PDF o un'immagine sia anche integro
-     * si controlla a parte con {@link #integro(byte[])}.
+     * si controlla a parte con {@link VerificaStrutturaAllegato}.
      *
      * @param contenuto contenuto del file
      * @return il tipo riconosciuto, oppure vuoto se il file non è di un tipo ammesso
@@ -79,7 +72,20 @@ public enum TipoAllegato {
         return Arrays.stream(values())
                 .filter(tipo -> tipo.firma.length > 0 && iniziaCon(contenuto, tipo.firma))
                 .findFirst()
-                .or(() -> TESTO.integro(contenuto) ? Optional.of(TESTO) : Optional.empty());
+                .or(() -> testoSemplice(contenuto) ? Optional.of(TESTO) : Optional.empty());
+    }
+
+    /** Testo semplice: UTF-8 valido, senza caratteri di controllo oltre a a capo e tabulazioni. */
+    private static boolean testoSemplice(byte[] contenuto) {
+        try {
+            String testo = StandardCharsets.UTF_8.newDecoder()
+                    .onMalformedInput(CodingErrorAction.REPORT)
+                    .onUnmappableCharacter(CodingErrorAction.REPORT)
+                    .decode(ByteBuffer.wrap(contenuto)).toString();
+            return !Testo.contieneCaratteriDiControllo(testo, Impaginazione.AMMESSA);
+        } catch (CharacterCodingException e) {
+            return false;
+        }
     }
 
     private static boolean iniziaCon(byte[] contenuto, byte[] firma) {

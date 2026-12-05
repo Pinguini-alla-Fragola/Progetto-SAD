@@ -29,7 +29,9 @@ import it.unina.picus.comunicazioni.interno.dominio.AllegatoRicevuto;
 import it.unina.picus.comunicazioni.interno.dominio.CampoComunicazione;
 import it.unina.picus.comunicazioni.interno.dominio.RegolaAllegati;
 import it.unina.picus.comunicazioni.interno.dominio.RegolaDestinatari;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
+import it.unina.picus.shared.FormatoJson;
+import it.unina.picus.shared.JsonRigoroso;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
 
 /**
  * Riceve l'invio delle comunicazioni del Banco, l'elenco degli account da scegliere per un gruppo e la richiesta
@@ -41,8 +43,9 @@ import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
 public class ComunicazioniController {
 
     /**
-     * Campi del modulo di invio così come li manda il browser in JSON, senza allegati. Restano valori JSON
-     * generici fino al controllo del tipo: convertiti subito, un booleano diventerebbe il testo "true".
+     * Campi del modulo di invio così come li manda il browser in JSON, senza allegati. Il tipo di ogni campo lo
+     * controlla il lettore rigoroso condiviso: un booleano o un numero non diventa un testo in silenzio. Il numero
+     * degli account del gruppo e la loro lettura restano regole del dominio.
      *
      * @param titolo oggetto facoltativo
      * @param contenuto testo della comunicazione
@@ -50,20 +53,18 @@ public class ComunicazioniController {
      * @param gruppo identificativi degli account scelti, solo per l'invio a un gruppo
      * @param genere {@code COMUNICAZIONE} o {@code PROMEMORIA}; se manca è una comunicazione
      */
-    public record NuovaComunicazioneJson(Object titolo, Object contenuto, Object destinatariTipo,
-            List<Object> gruppo, Object genere) {
+    @JsonRigoroso(campo = "comunicazione", messaggio = "Sono ammessi solo i campi del modulo")
+    public record NuovaComunicazioneJson(
+            @FormatoJson(NuovaComunicazioneJson.TESTO) String titolo,
+            @FormatoJson(NuovaComunicazioneJson.TESTO) String contenuto,
+            @FormatoJson(NuovaComunicazioneJson.TESTO) String destinatariTipo,
+            @FormatoJson(RegolaDestinatari.MESSAGGIO_GRUPPO_ILLEGGIBILE) List<String> gruppo,
+            @FormatoJson(NuovaComunicazioneJson.TESTO) String genere) {
+
+        static final String TESTO = "Il campo deve contenere un testo";
 
         ComandoInvioComunicazione comando() {
-            CampiJson campi = new CampiJson();
-            ComandoInvioComunicazione comando = new ComandoInvioComunicazione(
-                    campi.testo(titolo, CampoComunicazione.TITOLO),
-                    campi.testo(contenuto, CampoComunicazione.CONTENUTO),
-                    campi.testo(destinatariTipo, CampoComunicazione.DESTINATARI_TIPO),
-                    campi.testi(gruppo, CampoComunicazione.GRUPPO, RegolaDestinatari.MASSIMO_GRUPPO),
-                    List.of(),
-                    campi.testo(genere, CampoComunicazione.GENERE));
-            campi.verifica();
-            return comando;
+            return new ComandoInvioComunicazione(titolo, contenuto, destinatariTipo, gruppo, List.of(), genere);
         }
     }
 
@@ -127,8 +128,8 @@ public class ComunicazioniController {
     /**
      * Invio dal modulo della pagina, con eventuali allegati. I campi arrivano tutti insieme nella parte JSON
      * {@code dati}, con la stessa forma e gli stessi controlli dell'invio senza allegati: così anche un gruppo di
-     * 1000 account occupa una sola parte della richiesta, e le parti restano al massimo una più i file. Il numero
-     * di file si controlla prima di leggerne il contenuto. Risponde {@code 201}.
+     * {@value RegolaDestinatari#MASSIMO_GRUPPO} account occupa una sola parte della richiesta, e le parti restano al
+     * massimo una più i file. Il numero di file si controlla prima di leggerne il contenuto. Risponde {@code 201}.
      */
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ComunicazioneInviataJson> inviaConAllegati(IdentitaAutenticata attore,
@@ -159,8 +160,8 @@ public class ComunicazioniController {
                         || file.getOriginalFilename().isEmpty())))
                 .toList();
         if (scelti.size() > RegolaAllegati.MASSIMO_ALLEGATI) {
-            throw new DatiComunicazioneNonValidiException(Map.of(CampoComunicazione.ALLEGATI,
-                    "Si possono allegare al massimo " + RegolaAllegati.MASSIMO_ALLEGATI + " file"));
+            throw new DatiComunicazioneNonValidiException(
+                    Map.of(CampoComunicazione.ALLEGATI, RegolaAllegati.MESSAGGIO_TROPPI_ALLEGATI));
         }
         return scelti.stream().map(ComunicazioniController::allegato).toList();
     }

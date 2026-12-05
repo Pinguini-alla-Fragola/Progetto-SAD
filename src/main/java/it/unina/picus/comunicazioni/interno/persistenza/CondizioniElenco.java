@@ -7,8 +7,6 @@ import java.util.UUID;
 
 import it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni;
 import it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni.FiltroAllegati;
-import it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni.FiltroGenere;
-import it.unina.picus.comunicazioni.interno.dominio.GenereComunicazione;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Predicate;
@@ -67,10 +65,8 @@ final class CondizioniElenco {
         if (filtro.destinatari() != null) {
             condizioni.add(criteri.equal(comunicazione.get("tipoDestinatari"), filtro.destinatari()));
         }
-        if (filtro.genere() != FiltroGenere.QUALSIASI) {
-            GenereComunicazione genere = filtro.genere() == FiltroGenere.PROMEMORIA
-                    ? GenereComunicazione.PROMEMORIA : GenereComunicazione.COMUNICAZIONE;
-            condizioni.add(criteri.equal(comunicazione.get("genere"), genere));
+        if (filtro.genere() != null) {
+            condizioni.add(criteri.equal(comunicazione.get("genere"), filtro.genere()));
         }
         if (filtro.allegati() == FiltroAllegati.CON) {
             condizioni.add(esisteAllegato(query, comunicazione, null));

@@ -5,21 +5,20 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Dettaglio richiesta · PICUS</title>
     <link rel="icon" href="/img/picus.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="/css/picus.css">
-    <link rel="stylesheet" href="/css/integrazione-ui.css">
-    <link rel="stylesheet" href="/css/mappa-erogatori.css">
-    <link rel="stylesheet" th:href="@{/css/anteprime-ui.css}" href="/css/anteprime-ui.css">
-    <script src="/js/dettaglio-richiesta.js" type="module"></script>
-    <link rel="stylesheet" href="/css/scrivania.css">
-    <link rel="stylesheet" href="/css/pratica.css">
-    <script src="/js/scelte.js" type="module"></script>
-    <script src="/js/pratica.js" type="module"></script>
+    <link rel="stylesheet" th:href="@{/css/picus.css}">
+    <link rel="stylesheet" th:href="@{/css/integrazione-ui.css}">
+    <link rel="stylesheet" th:href="@{/css/mappa-erogatori.css}">
+    <link rel="stylesheet" th:href="@{/css/anteprime-ui.css}">
+    <script th:src="@{/js/pagina-richiesta.js}" type="module"></script>
+    <th:block th:replace="~{fragments/precarica :: richiesta}"></th:block>
+    <link rel="stylesheet" th:href="@{/css/scrivania.css}">
+    <link rel="stylesheet" th:href="@{/css/pratica.css}">
 </head>
 <body class="flow-page request-page">
 <a th:replace="~{fragments/layout :: skip}" href="#contenuto">Vai al contenuto</a>
 <header th:replace="~{fragments/layout :: testata(${area}, ${dashboard}, 'Area di lavoro')}"></header>
 <main id="contenuto" class="request-detail" th:classappend="${vistaTitolare ? 'pratica pratica-titolare' : (richiesta.stato.name() != 'CONFERMATA' ? 'pratica' : null)}" tabindex="-1"
-      th:attr="data-richiesta-id=${richiestaId},data-stato=${richiesta.stato.name()},data-banco=${banco},data-misura=${richiesta.nomeMisura},data-opt=${nomeOptRichiedente}">
+      th:attr="data-richiesta-id=${richiestaId},data-stato=${richiesta.stato.name()},data-azioni=${#strings.listJoin(azioni, ' ')},data-banco=${banco},data-misura=${richiesta.nomeMisura},data-opt=${nomeOptRichiedente}">
     <th:block th:if="${!vistaTitolare and richiesta.stato.name() == 'CONFERMATA'}">
     <header class="request-heading">
         <h1 th:text="${richiesta.nomeMisura}">Dettaglio della richiesta</h1>
@@ -28,7 +27,8 @@
     </header>
 
     <div class="request-state-message">
-        <p>L’appuntamento è confermato.</p>
+        <p th:if="${dataEsito == null}">L’appuntamento è confermato.</p>
+        <p th:if="${dataEsito != null}">L’appuntamento è stato confermato il <time th:datetime="${dettaglio.esitoIl}" th:text="${dataEsito}"></time>.</p>
     </div>
 
     <div class="request-layout">
@@ -72,10 +72,11 @@
             <h1 th:text="${richiesta.nomeMisura}">Dettaglio della richiesta</h1>
             <p th:if="${vistaTitolare}">Inviata il <time th:datetime="${richiesta.inviataIl}" th:text="${dataInvio}"></time> · <span th:text="${comune}"></span></p>
             <p th:unless="${vistaTitolare}" th:text="${nomeOptRichiedente != null ? nomeOptRichiedente + ', ' + comune : comune}"></p>
+            <p th:if="${dataEsito != null}"><span th:text="${etichettaEsito}">Annullata</span> il <time th:datetime="${dettaglio.esitoIl}" th:text="${dataEsito}"></time></p>
         </div>
-        <ol class="tappe" aria-label="Avanzamento della richiesta" th:if="${richiesta.stato.ordinal() < 4}">
+        <ol class="tappe" aria-label="Avanzamento della richiesta" th:if="${tappa != null}">
             <li th:each="nome, passo : ${ {'Creata', 'Presa in carico', 'In programmazione', 'Confermata'} }"
-                th:attr="data-fatta=${passo.index < richiesta.stato.ordinal() or richiesta.stato.ordinal() == 3 ? 'true' : null},aria-current=${passo.index == richiesta.stato.ordinal() ? 'step' : null}"
+                th:attr="data-fatta=${passo.index < tappa or tappa == passo.size - 1 ? 'true' : null},aria-current=${passo.index == tappa ? 'step' : null}"
                 th:text="${nome}"></li>
         </ol>
         <ol class="tappe tappe-annullate" aria-label="Fin dove era arrivata la richiesta" th:if="${tappaAnnullamento != null}">
@@ -84,7 +85,7 @@
                 <span th:text="${nome}"></span><small th:if="${passo.index == tappaAnnullamento}">Annullata qui</small>
             </li>
         </ol>
-        <span class="badge-stato" th:if="${richiesta.stato.ordinal() > 3 and tappaAnnullamento == null}" th:classappend="${'badge-' + #strings.toLowerCase(richiesta.stato.name())}"
+        <span class="badge-stato" th:if="${tappa == null and tappaAnnullamento == null}" th:classappend="${'badge-' + #strings.toLowerCase(richiesta.stato.name())}"
               th:text="${#strings.capitalize(#strings.toLowerCase(richiesta.stato.name()))}">Rifiutata</span>
     </header>
 
@@ -94,7 +95,7 @@
         <div class="pratica-lavoro">
             <div class="pratica-passo" th:classappend="${richiesta.stato.name() == 'ANNULLATA' ? 'pratica-passo-annullata' : (vistaTitolare ? 'pratica-passo-titolare' : null)}">
                 <div>
-                    <p id="coordinamento-esito" class="picus-esito" role="status" th:if="${banco and (richiesta.stato.name() == 'CREATA' or richiesta.stato.name() == 'PRESA_IN_CARICO' or richiesta.stato.name() == 'IN_PROGRAMMAZIONE')}"></p>
+                    <p id="coordinamento-esito" class="picus-esito" role="status" th:if="${azioni.contains('PRENDI_IN_CARICO') or azioni.contains('INTERPELLA') or azioni.contains('CONFERMA')}"></p>
                     <div class="stato-titolare" th:if="${vistaTitolare and richiesta.stato.name() != 'ANNULLATA'}"
                          th:with="s=${richiesta.stato.name()}" th:attr="data-stato-titolare=${s}">
                         <span class="stato-segno" aria-hidden="true"><svg class="icon"><use th:href="${'/img/icons.svg#' + (s == 'CREATA' ? 'clock' : s == 'PRESA_IN_CARICO' ? 'target' : s == 'IN_PROGRAMMAZIONE' ? 'calendar' : s == 'CONFERMATA' ? 'check' : 'close')}"></use></svg></span>
@@ -132,9 +133,6 @@
                     </th:block>
                     </th:block>
                 </div>
-            <div id="anteprima-ritiro-contatto" hidden th:if="${banco and richiesta.stato.name() == 'PRESA_IN_CARICO'}">
-                <div th:replace="~{fragments/anteprime :: ritiroRichiesta}"></div>
-            </div>
                 <div id="coordinamento-azioni" class="picus-actions" th:if="${banco}"></div>
             </div>
             <a id="esito-recupero" th:if="${banco}" class="btn btn-secondary btn-sm" th:href="@{/richieste/{id}(id=${richiestaId},da=${ritornoVista})}" hidden>Verifica l’esito e aggiorna la pratica</a>
@@ -162,8 +160,9 @@
                 <section th:replace="~{fragments/anteprime :: proposteAppuntamento(false)}"></section>
             </div>
 
-            <section id="registra-accordo" class="accordo" th:if="${banco and richiesta.stato.name() == 'IN_PROGRAMMAZIONE'}" aria-labelledby="titolo-accordo" tabindex="-1">
+            <section id="registra-accordo" class="accordo" th:if="${azioni.contains('CONFERMA')}" aria-labelledby="titolo-accordo" tabindex="-1">
                 <h2 class="sr-only" id="titolo-accordo">Registra l’accordo</h2>
+                <th:block th:if="${erogatoreOpt}"><section th:replace="~{fragments/fasce :: fasceAccordo}"></section></th:block>
                 <form id="form-accordo">
                     <fieldset class="accordo-griglia">
                         <legend class="sr-only">Dettagli dell’appuntamento</legend>
@@ -177,8 +176,10 @@
                         <p id="errore-modalita" class="field-error picus-errore"></p>
                         <label class="campo" for="accordo-data">Data e ora dell’appuntamento
                             <input id="accordo-data" name="dataOra" class="form-control" type="datetime-local" min="0001-01-01T00:00" max="9999-12-31T23:59" aria-describedby="errore-dataOra" required>
+                            <span class="campo-aiuto">Ora di Roma.</span>
                         </label>
                         <p id="errore-dataOra" class="field-error picus-errore"></p>
+                        <input type="hidden" name="istanteFascia">
                         <div id="campi-presenza" class="agreement-fields">
                             <label class="campo" for="accordo-luogo">Luogo dell’appuntamento
                                 <input id="accordo-luogo" name="luogo" class="form-control" type="text" maxlength="500" data-character-count aria-describedby="errore-luogo" required>
@@ -226,12 +227,11 @@
                 </form>
                 <details class="pratica-arrivo">
                     <summary>Proposte di appuntamento <span class="badge-anteprima">In arrivo</span></summary>
-                    <div th:if="${erogatoreOpt}"><section th:replace="~{fragments/anteprime :: calendarioBanco}"></section></div>
                     <section th:replace="~{fragments/anteprime :: proposteAppuntamento(true)}"></section>
                 </details>
             </section>
 
-            <section id="sezione-mappa-erogatori" class="cerca" th:if="${banco and richiesta.stato.name() == 'PRESA_IN_CARICO'}"
+            <section id="sezione-mappa-erogatori" class="cerca" th:if="${azioni.contains('INTERPELLA')}"
                      th:attr="data-comune-codice=${dettaglio.comuneCodice},data-comune-istat=${comuneIstat},data-comune-nome=${comune},data-comune-territorio=${comuneTerritorio}"
                      aria-labelledby="titolo-candidati" tabindex="-1" hidden>
                 <div class="cerca-mappa">
@@ -294,14 +294,12 @@
                         <p id="mappa-stato-vuoto" class="mappa-stato-vuoto" role="status" hidden></p>
                     </header>
                     <div id="candidati" class="picus-list"></div>
-                    <th:block th:if="${richiesta.stato.name() == 'PRESA_IN_CARICO' || richiesta.stato.name() == 'IN_PROGRAMMAZIONE'}"><section th:replace="~{richieste/dettaglio-parti :: rifiuto(true)}"></section></th:block>
+                    <th:block th:if="${azioni.contains('RIFIUTA')}"><section th:replace="~{richieste/dettaglio-parti :: rifiuto(true)}"></section></th:block>
                 </div>
             </section>
             <dialog id="mappa-dialogo" class="mappa-schermo-intero" aria-labelledby="titolo-mappa-erogatori"
-                    th:if="${banco and richiesta.stato.name() == 'PRESA_IN_CARICO'}"></dialog>
-            <th:block th:if="${banco and richiesta.stato.name() == 'IN_PROGRAMMAZIONE'}">
-            <th:block th:if="${richiesta.stato.name() == 'PRESA_IN_CARICO' || richiesta.stato.name() == 'IN_PROGRAMMAZIONE'}"><section th:replace="~{richieste/dettaglio-parti :: rifiuto(false)}"></section></th:block>
-            </th:block>
+                    th:if="${azioni.contains('INTERPELLA')}"></dialog>
+            <th:block th:if="${azioni.contains('CONFERMA') and azioni.contains('RIFIUTA')}"><section th:replace="~{richieste/dettaglio-parti :: rifiuto(false)}"></section></th:block>
         </div>
         <th:block th:if="${vistaTitolare}"><aside th:replace="~{richieste/dettaglio-parti :: riepilogoPratica}"></aside></th:block>
     </div>

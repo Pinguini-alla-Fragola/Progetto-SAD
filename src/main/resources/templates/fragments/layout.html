@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head><title>Frammenti comuni delle pagine</title></head>
 <body>
 <a th:fragment="skip" class="skip-link" href="#contenuto">Vai al contenuto</a>
 
@@ -39,7 +40,6 @@
 
 <!--/* Testata delle pagine fuori dalla dashboard: stesso menu, aperto come pannello laterale. */-->
 <header th:fragment="testata(area, ritorno, etichetta)" class="picus-navbar">
-    <script src="/js/menu-laterale.js" type="module"></script>
     <div class="nav-inner">
         <div class="workspace-identity">
             <button type="button" class="sidebar-toggle" id="menu-apri" aria-haspopup="dialog" aria-controls="menu-laterale" aria-label="Apri il menu"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#menu"></use></svg></button>
@@ -58,7 +58,6 @@
 <!--/* Esito di un modulo letto dagli script tramite id="esito"; focalizzabile quando lo script vi sposta il focus. */-->
 <p th:fragment="esito(focalizzabile)" id="esito" class="picus-esito" role="status" th:attr="tabindex=${focalizzabile ? '-1' : null}"></p>
 <footer th:fragment="footer" class="picus-footer">
-    <script src="/js/campi-testo.js" type="module"></script>
     <div class="footer-inner">
         <a href="https://strawberrypenguin.it" target="_blank" rel="noopener noreferrer">
             <img src="/img/strawberry-penguin.svg" class="team-logo" width="40" height="40" alt="">

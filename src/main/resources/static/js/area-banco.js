@@ -1,14 +1,30 @@
 import { api } from './area-client.js';
 import { formattaDataOra } from './formato-data.js';
 import { el } from './dom.js';
+import { EVENTI, ascolta } from './eventi-area.js';
+import { EVENTO_ESITO } from './esiti-form.js';
 
 const byId = id => document.getElementById(id);
 
-for (const link of document.querySelectorAll('a[data-vai]')) {
-    link.addEventListener('click', evento => {
-        evento.preventDefault();
-        document.querySelector(`.area-nav a[href="${link.hash}"]`)?.click();
-    });
+/**
+ * Panoramica, elenco delle organizzazioni nelle offerte e periodi condivisi del monitoraggio del Banco. La consultazione
+ * automatica del monitoraggio si collega a parte, con {@link collegaRendicontazioneBanco}, legata ai suoi due moduli.
+ */
+export function avviaAreaBanco() {
+    collegaRimandiAlleSezioni();
+    collegaPanoramica();
+    collegaElencoOfferte();
+    collegaPeriodiCondivisi();
+}
+
+/** I collegamenti della panoramica aprono la sezione come la voce del menu. */
+function collegaRimandiAlleSezioni() {
+    for (const link of document.querySelectorAll('a[data-vai]')) {
+        link.addEventListener('click', evento => {
+            evento.preventDefault();
+            document.querySelector(`.area-nav a[href="${link.hash}"]`)?.click();
+        });
+    }
 }
 
 /* ---------------------------------------------------------------- panoramica */
@@ -35,9 +51,10 @@ function apriCoda(stato) {
 }
 
 async function mostraRichieste() {
-    const coda = await api('/banco/richieste/coda');
+    // Una sola pagina, le richieste in attesa da più tempo, con i conteggi per stato di tutta la coda.
+    const { elementi: prime, perStato = {} } = await api('/banco/richieste/coda?ordine=meno-recenti&dimensione=' + MASSIMO_VOCI);
     byId('pan-stati').replaceChildren(...TAPPE.map(([stato, nome, azione]) => {
-        const numero = coda.filter(({ richiesta }) => richiesta.stato === stato).length;
+        const numero = Number(perStato[stato] ?? 0);
         const voce = el('button', null, 'pan-stato');
         voce.type = 'button';
         voce.dataset.stato = stato;
@@ -46,7 +63,6 @@ async function mostraRichieste() {
         voce.addEventListener('click', () => apriCoda(stato));
         return voce;
     }));
-    const prime = [...coda].sort((a, b) => Date.parse(a.richiesta.inviataIl) - Date.parse(b.richiesta.inviataIl)).slice(0, MASSIMO_VOCI);
     const nomi = new Map(TAPPE);
     byId('pan-lista').replaceChildren(...prime.map(({ richiesta, optRichiedente, comune }) => {
         const voce = el('li');
@@ -63,15 +79,18 @@ async function mostraRichieste() {
     if (!prime.length) byId('pan-lista').append(el('li', 'Nessuna richiesta in corso.', 'pan-vuoto'));
 }
 
+/** I conteggi di tutti gli account arrivano con la pagina dell'elenco Account, non dalle sole righe mostrate. */
 function mostraAccount() {
-    const righe = [...document.querySelectorAll('#account .account-row')];
-    byId('pan-utenze').replaceChildren(...[['ATTIVO', 'Attivi'], ['IN_ATTESA_DI_ATTIVAZIONE', 'In attesa di attivazione'], ['REVOCATO', 'Revocati']]
-        .map(([stato, nome]) => {
+    const conteggi = byId('account')?.dataset ?? {};
+    byId('pan-utenze').replaceChildren(...[['attivo', 'ATTIVO', 'Attivi'], ['inAttesaDiAttivazione', 'IN_ATTESA_DI_ATTIVAZIONE', 'In attesa di attivazione'],
+        ['revocato', 'REVOCATO', 'Revocati']]
+        .map(([chiave, stato, nome]) => {
             const voce = el('div');
             voce.dataset.stato = stato;
             const etichetta = el('dt');
             etichetta.append(el('span', nome, 'status-label'));
-            voce.append(etichetta, el('dd', String(righe.filter(riga => riga.dataset.stato === stato).length)));
+            const numero = conteggi['account' + chiave[0].toUpperCase() + chiave.slice(1)];
+            voce.append(etichetta, el('dd', String(Number(numero) || 0)));
             return voce;
         }));
 }
@@ -79,19 +98,18 @@ function mostraAccount() {
 async function mostraRicezioni() {
     const { elementi } = await api('/api/comunicazioni/inviate?pagina=0');
     const lista = el('ul', null, 'pan-barre');
-    lista.append(...await Promise.all(elementi.slice(0, MASSIMO_VOCI).map(async messaggio => {
-        const riscontri = await api('/api/comunicazioni/' + messaggio.id + '/riscontri');
-        const confermate = riscontri.filter(riscontro => riscontro.confermataIl).length;
-        const titolo = messaggio.titolo || 'Senza oggetto';
+    // L'elenco delle inviate porta già destinatari e conferme: una sola richiesta per tutto il riepilogo.
+    lista.append(...elementi.slice(0, MASSIMO_VOCI).map(({ titolo: oggetto, destinatari, confermate }) => {
+        const titolo = oggetto || 'Senza oggetto';
         const riga = el('li');
-        riga.title = `${titolo}: ${confermate} di ${riscontri.length} hanno confermato`;
+        riga.title = `${titolo}: ${confermate} di ${destinatari} hanno confermato`;
         const piena = el('span', null, 'pan-piena');
-        piena.style.width = riscontri.length ? `${(confermate / riscontri.length) * 100}%` : '0';
+        piena.style.width = destinatari ? `${(confermate / destinatari) * 100}%` : '0';
         const traccia = el('span', null, 'pan-traccia');
         traccia.append(piena);
-        riga.append(el('span', titolo, 'pan-nome'), traccia, el('strong', `${confermate} di ${riscontri.length}`));
+        riga.append(el('span', titolo, 'pan-nome'), traccia, el('strong', `${confermate} di ${destinatari}`));
         return riga;
-    })));
+    }));
     byId('pan-comunicazioni').replaceChildren(elementi.length ? lista : el('p', 'Nessuna comunicazione inviata.', 'pan-vuoto'));
 }
 
@@ -105,15 +123,18 @@ async function aggiornaPanoramica() {
     }
 }
 
-if (byId('panoramica')) {
+function collegaPanoramica() {
+    if (!byId('panoramica')) return;
     document.querySelector('.area-nav a[href="#panoramica"]').addEventListener('click', aggiornaPanoramica);
     void aggiornaPanoramica();
 }
 
 /* ---------------------------------------------------------------- offerte: elenco a sinistra, offerta a destra */
 
-const consulta = byId('consulta-offerta');
-if (consulta) {
+/** L'elenco a sinistra segue le organizzazioni della consultazione; gli errori dell'esito si vedono accanto all'offerta. */
+function collegaElencoOfferte() {
+    const consulta = byId('consulta-offerta');
+    if (!consulta) return;
     const select = consulta.elements.optId;
     const elenco = byId('offerte-opt-elenco');
     const cerca = byId('offerte-opt-cerca');
@@ -153,38 +174,42 @@ if (consulta) {
         vuota.hidden = Boolean(select.value);
         byId('offerta-scelta-nome').querySelector('.vista-conteggio').textContent = '';
     });
-    new MutationObserver(costruisci).observe(select, { childList: true });
+    ascolta(EVENTI.OPT_OFFERTE_ELENCATE, costruisci);
     // L’esito resta disponibile ai lettori di schermo; gli errori si vedono accanto all’offerta.
-    new MutationObserver(() => {
+    esito.addEventListener(EVENTO_ESITO, () => {
         errore.hidden = !esito.classList.contains('picus-errore');
         errore.textContent = errore.hidden ? '' : esito.textContent;
-    }).observe(esito, { childList: true, characterData: true, subtree: true, attributes: true });
+    });
     costruisci();
 }
 
 /* ---------------------------------------------------------------- monitoraggio: il periodo proposto si consulta subito */
 
-const monitoraggio = document.querySelector('.area-nav a[href="#rendicontazione"]');
-if (monitoraggio) {
-    let consultato = false;
-    const avvia = () => {
-        if (consultato || location.hash !== '#rendicontazione') return;
-        consultato = true;
-        for (const id of ['riepilogo-schede', 'riepilogo-opt']) byId(id)?.requestSubmit();
-    };
-    monitoraggio.addEventListener('click', () => setTimeout(avvia));
-    window.addEventListener('hashchange', avvia);
-    window.addEventListener('load', () => setTimeout(avvia, 400));
+/**
+ * La prima volta che il monitoraggio si vede, schede e conteggi del periodo proposto si consultano da soli. Ogni modulo
+ * si invia appena il suo avvio è riuscito, cioè quando ha il gestore di invio: le altre sezioni non lo fanno aspettare,
+ * e un modulo che non è partito non si invia (il guasto è già nella console, con il nome della sezione).
+ *
+ * @param {Map<string, Promise<*>>} moduli id del modulo di consultazione e avvio della sua sezione
+ */
+export function collegaRendicontazioneBanco(moduli) {
+    const unaVolta = new AbortController();
+    ascolta(EVENTI.SEZIONE_MOSTRATA, ({ pannello }) => {
+        if (pannello?.id !== 'rendicontazione') return;
+        unaVolta.abort();
+        for (const [id, avvio] of moduli) avvio.then(() => byId(id)?.requestSubmit(), () => {});
+    }, { signal: unaVolta.signal });
 }
 
-/* Elenco e totali condividono periodo ed esito: il blocco segue la vista aperta, comunque la si raggiunga. */
-for (const blocco of document.querySelectorAll('[data-periodo-condiviso]')) {
-    const viste = blocco.dataset.periodoCondiviso.split(' ').map(byId);
-    const segui = () => {
-        const aperta = viste.find(vista => !vista.hidden);
-        if (aperta && !aperta.contains(blocco)) aperta.querySelector('.vista-testata').after(blocco);
-    };
-    const osservatore = new MutationObserver(segui);
-    for (const vista of viste) osservatore.observe(vista, { attributes: true, attributeFilter: ['hidden'] });
-    segui();
+/* Elenco e totali condividono periodo ed esito: il blocco segue la scheda aperta, comunque la si raggiunga. */
+function collegaPeriodiCondivisi() {
+    for (const blocco of document.querySelectorAll('[data-periodo-condiviso]')) {
+        const viste = blocco.dataset.periodoCondiviso.split(' ').map(byId);
+        const segui = () => {
+            const aperta = viste.find(vista => !vista.hidden);
+            if (aperta && !aperta.contains(blocco)) aperta.querySelector('.vista-testata').after(blocco);
+        };
+        ascolta(EVENTI.SCHEDA_MOSTRATA, ({ pannello }) => { if (viste.includes(pannello)) segui(); });
+        segui();
+    }
 }

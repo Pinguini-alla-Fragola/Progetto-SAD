@@ -3,13 +3,16 @@ package it.unina.picus.utenze.web;
 import java.util.Map;
 import java.util.Optional;
 
-import org.springframework.context.annotation.Profile;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
+import it.unina.picus.shared.ErroreApi;
+import it.unina.picus.shared.FormatoJson;
+import it.unina.picus.shared.JsonRigoroso;
 import it.unina.picus.utenze.interno.applicazione.ReinvioLinkSuRichiesta;
 
 /**
@@ -22,7 +25,6 @@ import it.unina.picus.utenze.interno.applicazione.ReinvioLinkSuRichiesta;
  * Se la coda del lavoro in secondo piano è piena rispondono {@code 503} tutti gli indirizzi, allo stesso modo.</p>
  */
 @RestController
-@Profile("!skeleton")
 class ReinvioAttivazioneController {
 
     static final String MESSAGGIO_CONFERMA =
@@ -32,41 +34,44 @@ class ReinvioAttivazioneController {
     static final String MESSAGGIO_SERVIZIO_OCCUPATO =
             "Il servizio è momentaneamente occupato. Riprova tra qualche minuto.";
 
-    /** L'email resta un valore JSON generico fino al controllo del tipo: un numero o un booleano non diventano testo. */
-    record RichiestaReinvio(Object email) {}
+    /**
+     * Corpo della richiesta: un numero o un booleano al posto dell'email non diventano testo.
+     *
+     * @param email indirizzo scritto dall'utente
+     */
+    @JsonRigoroso(campo = "email", messaggio = EmailDigitata.MESSAGGIO_NON_VALIDA)
+    record RichiestaReinvio(@FormatoJson(EmailDigitata.MESSAGGIO_NON_VALIDA) String email) {}
 
     private final ReinvioLinkSuRichiesta reinvio;
-    private final LimitatoreReinvii limitatore;
+    private final LimitatoreRichieste limitatore;
 
-    ReinvioAttivazioneController(ReinvioLinkSuRichiesta reinvio, LimitatoreReinvii limitatore) {
+    ReinvioAttivazioneController(ReinvioLinkSuRichiesta reinvio,
+            @Qualifier(ConfigurazioneLimitatori.REINVIO_ATTIVAZIONE) LimitatoreRichieste limitatore) {
         this.reinvio = reinvio;
         this.limitatore = limitatore;
     }
 
     @PostMapping("/api/auth/attiva/reinvio")
-    ResponseEntity<Map<String, Object>> richiediNuovoLink(@RequestBody RichiestaReinvio corpo) {
+    ResponseEntity<?> richiediNuovoLink(@RequestBody RichiestaReinvio corpo) {
         Optional<String> indirizzo = EmailDigitata.leggi(corpo.email());
         if (indirizzo.isEmpty()) {
             return emailNonValida();
         }
         String email = indirizzo.orElseThrow();
-        Optional<LimitatoreReinvii.Ammissione> ammissione = limitatore.ammetti(email);
+        Optional<LimitatoreRichieste.Ammissione> ammissione = limitatore.ammetti(email);
         if (ammissione.isEmpty()) {
-            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
-                    .body(Map.of("messaggio", MESSAGGIO_TROPPE_RICHIESTE));
+            return ErroreApi.risposta(HttpStatus.TOO_MANY_REQUESTS, MESSAGGIO_TROPPE_RICHIESTE);
         }
         if (!reinvio.richiedi(email)) {
             // La richiesta non è stata presa in carico: si restituisce proprio il suo posto nel limite.
             limitatore.rilascia(ammissione.get());
-            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                    .body(Map.of("messaggio", MESSAGGIO_SERVIZIO_OCCUPATO));
+            return ErroreApi.risposta(HttpStatus.SERVICE_UNAVAILABLE, MESSAGGIO_SERVIZIO_OCCUPATO);
         }
         return ResponseEntity.ok(Map.of("messaggio", MESSAGGIO_CONFERMA));
     }
 
-    private static ResponseEntity<Map<String, Object>> emailNonValida() {
-        return ResponseEntity.badRequest().body(Map.of(
-                "messaggio", EmailDigitata.MESSAGGIO_NON_VALIDA,
-                "campi", Map.of("email", EmailDigitata.MESSAGGIO_NON_VALIDA)));
+    private static ResponseEntity<ErroreApi> emailNonValida() {
+        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, EmailDigitata.MESSAGGIO_NON_VALIDA,
+                Map.of("email", EmailDigitata.MESSAGGIO_NON_VALIDA));
     }
 }

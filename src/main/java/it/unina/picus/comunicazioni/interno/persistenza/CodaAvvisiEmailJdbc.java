@@ -1,0 +1,158 @@
+package it.unina.picus.comunicazioni.interno.persistenza;
+
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Types;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+import it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail;
+import it.unina.picus.comunicazioni.interno.dominio.EsitoAvvisoEmail;
+import it.unina.picus.comunicazioni.interno.dominio.StatoAvvisoEmail;
+
+/**
+ * Coda degli avvisi email su PostgreSQL, con SQL esplicito: la prenotazione usa {@code for update skip locked}, così
+ * più istanze dell'applicazione non spediscono lo stesso avviso, e il lavoro periodico non passa da Hibernate.
+ */
+@Repository
+class CodaAvvisiEmailJdbc implements CodaAvvisiEmail {
+
+    private final JdbcClient jdbc;
+
+    CodaAvvisiEmailJdbc(JdbcClient jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    /**
+     * Accoda un avviso per ogni destinatario registrato della comunicazione, con una sola istruzione. Va chiamato
+     * nella transazione che registra la comunicazione, dopo che i destinatari sono stati scritti.
+     *
+     * @param comunicazioneId comunicazione appena registrata
+     * @param istante istante dell'invio, da cui gli avvisi sono dovuti
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    void accoda(UUID comunicazioneId, Instant istante) {
+        jdbc.sql("""
+                insert into comunicazioni_avvisi_email
+                    (comunicazione_id, destinatario_id, disponibile_dal, aggiornato_il)
+                select comunicazione_id, destinatario_id, :istante, :istante
+                  from comunicazioni_destinatari
+                 where comunicazione_id = :comunicazione
+                """)
+                .param("istante", istante(istante), Types.TIMESTAMP_WITH_TIMEZONE)
+                .param("comunicazione", comunicazioneId)
+                .update();
+    }
+
+    @Override
+    @Transactional
+    public Optional<AvvisoPrenotato> prenota(Instant ora, Instant fineRiserva, int massimoTentativi) {
+        return jdbc.sql("""
+                update comunicazioni_avvisi_email a
+                   set tentativi = a.tentativi + 1, prenotazione_id = gen_random_uuid(), disponibile_dal = :fineRiserva,
+                       aggiornato_il = :ora
+                 where (a.comunicazione_id, a.destinatario_id) = (
+                        select d.comunicazione_id, d.destinatario_id
+                          from comunicazioni_avvisi_email d
+                         where d.stato = 'IN_CODA' and d.disponibile_dal <= :ora and d.tentativi < :massimo
+                         order by d.disponibile_dal, d.comunicazione_id, d.destinatario_id
+                         fetch first 1 row only
+                           for update skip locked)
+                returning a.prenotazione_id, a.comunicazione_id, a.destinatario_id, a.tentativi
+                """)
+                .param("ora", istante(ora), Types.TIMESTAMP_WITH_TIMEZONE)
+                .param("fineRiserva", istante(fineRiserva), Types.TIMESTAMP_WITH_TIMEZONE)
+                .param("massimo", massimoTentativi)
+                .query((riga, numero) -> new AvvisoPrenotato(riga.getObject("prenotazione_id", UUID.class),
+                        riga.getObject("comunicazione_id", UUID.class), riga.getObject("destinatario_id", UUID.class),
+                        riga.getInt("tentativi")))
+                .optional();
+    }
+
+    @Override
+    @Transactional
+    public int chiudiEsauriti(Instant ora, int massimoTentativi) {
+        return jdbc.sql("""
+                update comunicazioni_avvisi_email
+                   set stato = 'NON_RIUSCITO', disponibile_dal = null, prenotazione_id = null, aggiornato_il = :ora
+                 where stato = 'IN_CODA' and disponibile_dal <= :ora and tentativi >= :massimo
+                """)
+                .param("ora", istante(ora), Types.TIMESTAMP_WITH_TIMEZONE)
+                .param("massimo", massimoTentativi)
+                .update();
+    }
+
+    @Override
+    @Transactional
+    public boolean registraEsito(AvvisoPrenotato avviso, EsitoAvvisoEmail esito, Instant ora) {
+        return jdbc.sql("""
+                update comunicazioni_avvisi_email
+                   set stato = :stato, disponibile_dal = :prossimo, prenotazione_id = null, aggiornato_il = :ora
+                 where comunicazione_id = :comunicazione and destinatario_id = :destinatario
+                   and prenotazione_id = :prenotazione and stato = 'IN_CODA'
+                """)
+                .param("stato", esito.stato().name())
+                .param("prossimo", istante(esito.prossimoTentativo()), Types.TIMESTAMP_WITH_TIMEZONE)
+                .param("ora", istante(ora), Types.TIMESTAMP_WITH_TIMEZONE)
+                .param("comunicazione", avviso.comunicazioneId())
+                .param("destinatario", avviso.destinatarioId())
+                .param("prenotazione", avviso.prenotazioneId())
+                .update() == 1;
+    }
+
+    /** Il join esterno distingue una comunicazione senza avvisi da un identificativo assente, con una query sola. */
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<List<AvvisoDestinatario>> avvisi(UUID comunicazioneId) {
+        List<Optional<AvvisoDestinatario>> righe = jdbc.sql("""
+                select a.destinatario_id, a.stato, a.tentativi, a.aggiornato_il
+                  from comunicazioni c
+                  left join comunicazioni_avvisi_email a on a.comunicazione_id = c.id
+                 where c.id = :comunicazione
+                """)
+                .param("comunicazione", comunicazioneId)
+                .query((riga, numero) -> avviso(riga))
+                .list();
+        if (righe.isEmpty()) {
+            return Optional.empty();
+        }
+        return Optional.of(righe.stream().flatMap(Optional::stream).toList());
+    }
+
+    @Override
+    @Transactional
+    public int rimettiInCoda(UUID comunicazioneId, Instant ora) {
+        return jdbc.sql("""
+                update comunicazioni_avvisi_email
+                   set stato = 'IN_CODA', tentativi = 0, disponibile_dal = :ora, prenotazione_id = null,
+                       aggiornato_il = :ora
+                 where comunicazione_id = :comunicazione and stato = 'NON_RIUSCITO'
+                """)
+                .param("ora", istante(ora), Types.TIMESTAMP_WITH_TIMEZONE)
+                .param("comunicazione", comunicazioneId)
+                .update();
+    }
+
+    private static Optional<AvvisoDestinatario> avviso(ResultSet riga) throws SQLException {
+        UUID destinatario = riga.getObject("destinatario_id", UUID.class);
+        if (destinatario == null) {
+            return Optional.empty();
+        }
+        return Optional.of(new AvvisoDestinatario(destinatario, StatoAvvisoEmail.valueOf(riga.getString("stato")),
+                riga.getInt("tentativi"), riga.getObject("aggiornato_il", OffsetDateTime.class).toInstant()));
+    }
+
+    /** Il driver di PostgreSQL legge gli istanti come {@link OffsetDateTime}. */
+    private static OffsetDateTime istante(Instant istante) {
+        return istante == null ? null : istante.atOffset(ZoneOffset.UTC);
+    }
+}

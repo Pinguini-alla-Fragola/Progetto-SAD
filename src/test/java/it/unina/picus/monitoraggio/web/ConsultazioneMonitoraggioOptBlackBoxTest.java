@@ -563,11 +563,16 @@ class ConsultazioneMonitoraggioOptBlackBoxTest extends BlackBoxPostgresTest {
         assertEquals(mappa(chiave(a, m1, PERSONE), n(11), chiave(b, m1, PERSONE), n(22)),
             letti(consulta(banco, p, null, null)), "i conteggi dichiarati prima della revoca restano");
 
+        // La rubrica è a pagine e il database è condiviso dalla suite: ogni OPT si cerca per email.
         Map<String, Map<String, Object>> rubrica = new LinkedHashMap<>();
-        for (Object voce : comeLista(corpo(leggi(banco, get(RUBRICA_OPT).queryParam("ruolo", "OPT"))))) {
-            Map<String, Object> account = comeMappa(voce);
-            assertEquals(Set.of("id", "nome", "riferimento", "stato"), account.keySet(), "nessun recapito email");
-            rubrica.put((String) account.get("id"), account);
+        for (Account opt : List.of(a, b)) {
+            Map<String, Object> pagina = comeMappa(corpo(leggi(banco, get(RUBRICA_OPT).queryParam("ruolo", "OPT")
+                .queryParam("testo", opt.email()))));
+            for (Object voce : comeLista(pagina.get("elementi"))) {
+                Map<String, Object> account = comeMappa(voce);
+                assertEquals(Set.of("id", "nome", "riferimento", "stato"), account.keySet(), "nessun recapito email");
+                rubrica.put((String) account.get("id"), account);
+            }
         }
         assertEquals("REVOCATO", rubrica.get(a.id().toString()).get("stato"), "OPT revocata ancora riconoscibile");
         assertEquals("ATTIVO", rubrica.get(b.id().toString()).get("stato"));
@@ -696,6 +701,9 @@ class ConsultazioneMonitoraggioOptBlackBoxTest extends BlackBoxPostgresTest {
         Map<String, Object> campi = new LinkedHashMap<>();
         campi.put("correzioniAbilitate", abilitate);
         campi.put("scadenzaCorrezioni", scadenza == null ? null : scadenza.truncatedTo(ChronoUnit.SECONDS).toString());
+        MockHttpServletResponse lette = esegui(get(CONFIGURAZIONE).session(banco).accept(MediaType.APPLICATION_JSON));
+        assertEquals(200, lette.getStatus(), () -> "regole delle correzioni non leggibili: " + testoSicuro(lette));
+        campi.put("versioneRecord", comeMappa(leggiJson(testo(lette))).get("versioneRecord"));
         Csrf csrf = http.csrf(banco);
         MockHttpServletResponse risposta = esegui(put(CONFIGURAZIONE).session(banco).header(csrf.header(), csrf.token())
             .contentType(MediaType.APPLICATION_JSON).content(JSON.writeValueAsString(campi))
@@ -717,11 +725,13 @@ class ConsultazioneMonitoraggioOptBlackBoxTest extends BlackBoxPostgresTest {
             .contentType(MediaType.APPLICATION_JSON).content(JSON.writeValueAsString(bozza))
             .accept(MediaType.APPLICATION_JSON));
         assertEquals(201, creata.getStatus(), () -> "bozza preparatoria non accettata: " + testoSicuro(creata));
-        String id = (String) comeMappa(leggiJson(testo(creata))).get("id");
+        Map<String, Object> creataJson = comeMappa(leggiJson(testo(creata)));
+        String id = (String) creataJson.get("id");
 
         MockHttpServletResponse pubblicata = esegui(post(PUBBLICA_OPT, id).session(banco)
             .header(csrf.header(), csrf.token()).contentType(MediaType.APPLICATION_JSON)
-            .content(JSON.writeValueAsString(Map.of("anno", periodo.anno(), "trimestre", periodo.trimestre())))
+            .content(JSON.writeValueAsString(Map.of("anno", periodo.anno(), "trimestre", periodo.trimestre(),
+                "versioneRecord", creataJson.get("versioneRecord"))))
             .accept(MediaType.APPLICATION_JSON));
         assertEquals(200, pubblicata.getStatus(), () -> "pubblicazione preparatoria non accettata: " + testoSicuro(pubblicata));
     }

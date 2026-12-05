@@ -1,132 +1,104 @@
 package it.unina.picus.monitoraggio.web;
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 import it.unina.picus.monitoraggio.api.DatiConteggiNonValidiException;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.VoceMisura;
+import it.unina.picus.monitoraggio.interno.dominio.PeriodoRendicontazione;
+import it.unina.picus.shared.Errori;
+import it.unina.picus.shared.FormatoJson;
+import it.unina.picus.shared.JsonRigoroso;
+import tools.jackson.databind.annotation.JsonDeserialize;
 
-/** Lettura esplicita dei campi della registrazione conteggi senza coercizione dei numeri frazionari. */
-final class RegistrazioneConteggiJson {
+/**
+ * Corpo della registrazione dei conteggi trimestrali. I tipi li controlla il lettore rigoroso condiviso, senza
+ * coercizione dei numeri frazionari; qui restano i campi obbligatori e il periodo.
+ *
+ * @param anno anno del trimestre
+ * @param trimestre numero del trimestre, da 1 a 4
+ * @param voci conteggi per misura e voce
+ */
+@JsonRigoroso(campo = "voci", messaggio = RegistrazioneConteggiJson.STRUTTURA)
+record RegistrazioneConteggiJson(
+        @FormatoJson(RegistrazioneConteggiJson.ANNO) Integer anno,
+        @FormatoJson(RegistrazioneConteggiJson.TRIMESTRE) Integer trimestre,
+        @FormatoJson(RegistrazioneConteggiJson.VOCI) List<VoceJson> voci) {
 
-    static final long MASSIMO_INTERO_SICURO_JS = 9_007_199_254_740_991L;
+    static final String STRUTTURA = "Sono ammessi solo i campi anno, trimestre e voci.";
+    static final String ANNO = "L'anno deve essere un numero intero.";
+    static final String TRIMESTRE = "Il trimestre deve essere un numero intero tra 1 e 4.";
+    static final String VOCI = "Inserisci almeno una voce valida.";
+    private static final String CONTROLLA = "Controlla i campi dei conteggi trimestrali.";
 
-    private static final Set<String> CAMPI_RADICE = Set.of("anno", "trimestre", "voci");
-    private static final Set<String> CAMPI_VOCE = Set.of("misuraId", "voce", "valore");
-
-    private RegistrazioneConteggiJson() {}
-
+    /**
+     * Richiesta pronta per il servizio.
+     *
+     * @param trimestre periodo dei conteggi
+     * @param voci conteggi letti
+     */
     record RichiestaLetta(Trimestre trimestre, List<VoceMisura> voci) {}
 
-    static RichiestaLetta leggi(Map<String, Object> corpo) {
-        if (corpo == null || !CAMPI_RADICE.containsAll(corpo.keySet())) {
-            throw new DatiConteggiNonValidiException(
-                    "Struttura della richiesta non valida.",
-                    Map.of("voci", "Sono ammessi solo i campi anno, trimestre e voci."));
+    /**
+     * Conteggio di una voce per una misura.
+     *
+     * @param misuraId identificativo della misura
+     * @param voce codice della voce
+     * @param valore conteggio; come testo solo oltre {@value LettoreConteggio#MASSIMO_INTERO_SICURO_JS}
+     */
+    @JsonRigoroso(messaggio = VoceJson.STRUTTURA)
+    record VoceJson(
+            @FormatoJson(VoceJson.MISURA) Long misuraId,
+            @FormatoJson(VoceJson.VOCE) String voce,
+            @FormatoJson(VoceJson.VALORE) @JsonDeserialize(using = LettoreConteggio.class) Long valore) {
+
+        static final String STRUTTURA = "Struttura della voce non valida.";
+        static final String MISURA = "L'identificativo della misura deve essere un numero intero.";
+        static final String VOCE = "Indica il codice della voce.";
+        static final String VALORE = "Il conteggio deve essere un numero intero non negativo.";
+
+        private void verifica(String percorso, Errori errori) {
+            if (misuraId == null) {
+                errori.aggiungi(percorso + ".misuraId", MISURA);
+            }
+            if (voce == null) {
+                errori.aggiungi(percorso + ".voce", VOCE);
+            }
+            if (valore == null) {
+                errori.aggiungi(percorso + ".valore", VALORE);
+            }
         }
 
-        Map<String, String> errori = new LinkedHashMap<>();
+        private VoceMisura letta() {
+            return new VoceMisura(misuraId, voce, valore);
+        }
+    }
 
-        Integer anno = leggiIntero(corpo.get("anno"));
+    /**
+     * Periodo e voci, dopo aver controllato che ci siano tutti i campi obbligatori.
+     *
+     * @return richiesta per il servizio
+     * @throws DatiConteggiNonValidiException se manca un campo, con tutti i campi da completare
+     */
+    RichiestaLetta richiesta() {
+        Errori errori = new Errori();
         if (anno == null) {
-            errori.put("anno", "L'anno deve essere un numero intero.");
+            errori.aggiungi("anno", ANNO);
         }
-
-        Integer trimestre = leggiIntero(corpo.get("trimestre"));
         if (trimestre == null) {
-            errori.put("trimestre", "Il trimestre deve essere un numero intero tra 1 e 4.");
+            errori.aggiungi("trimestre", TRIMESTRE);
         }
-
-        List<VoceMisura> vociLette = new ArrayList<>();
-        Object vociObj = corpo.get("voci");
-        if (!(vociObj instanceof List<?> listaVoci) || listaVoci.isEmpty()) {
-            errori.put("voci", "Inserisci almeno una voce valida.");
+        if (voci == null || voci.isEmpty()) {
+            errori.aggiungi("voci", VOCI);
         } else {
-            for (int i = 0; i < listaVoci.size(); i++) {
-                Object elem = listaVoci.get(i);
-                if (!(elem instanceof Map<?, ?> mappaVoce) || !CAMPI_VOCE.containsAll(mappaVoce.keySet())) {
-                    errori.put("voci[" + i + "]", "Struttura della voce non valida.");
-                    continue;
-                }
-
-                Long misuraId = leggiLong(mappaVoce.get("misuraId"));
-                if (misuraId == null) {
-                    errori.put("voci[" + i + "].misuraId", "L'identificativo della misura deve essere un numero intero.");
-                }
-
-                String voce = null;
-                if (mappaVoce.get("voce") instanceof String s) {
-                    voce = s;
-                } else {
-                    errori.put("voci[" + i + "].voce", "Indica il codice della voce.");
-                }
-
-                Long valore = leggiConteggio(mappaVoce.get("valore"));
-                if (valore == null) {
-                    errori.put("voci[" + i + "].valore", "Il conteggio deve essere un numero intero non negativo.");
-                }
-
-                if (misuraId != null && voce != null && valore != null) {
-                    vociLette.add(new VoceMisura(misuraId, voce, valore));
-                }
+            for (int i = 0; i < voci.size(); i++) {
+                voci.get(i).verifica("voci[" + i + "]", errori);
             }
         }
-
-        if (!errori.isEmpty()) {
-            throw new DatiConteggiNonValidiException("Controlla i campi dei conteggi trimestrali.", errori);
+        if (!errori.vuoto()) {
+            throw new DatiConteggiNonValidiException(CONTROLLA, errori.perCampo());
         }
-
-        Trimestre periodo;
-        try {
-            periodo = new Trimestre(anno, trimestre);
-        } catch (IllegalArgumentException ex) {
-            Map<String, String> erroriPeriodo = new LinkedHashMap<>();
-            if (anno < 1) {
-                erroriPeriodo.put("anno", "L'anno deve essere positivo.");
-            }
-            if (trimestre < 1 || trimestre > 4) {
-                erroriPeriodo.put("trimestre", "Il trimestre deve essere compreso tra 1 e 4.");
-            }
-            throw new DatiConteggiNonValidiException(ex.getMessage(), erroriPeriodo);
-        }
-
-        return new RichiestaLetta(periodo, List.copyOf(vociLette));
-    }
-
-    private static Integer leggiIntero(Object valore) {
-        if (valore instanceof Integer i) {
-            return i;
-        }
-        if (valore instanceof Long l && l >= Integer.MIN_VALUE && l <= Integer.MAX_VALUE) {
-            return l.intValue();
-        }
-        return null;
-    }
-
-    private static Long leggiConteggio(Object valore) {
-        // I client JavaScript possono inviare come testo i conteggi oltre la propria precisione intera.
-        if (valore instanceof String testo && testo.matches("[1-9][0-9]{15,18}")) {
-            try {
-                long numero = Long.parseLong(testo);
-                return numero > MASSIMO_INTERO_SICURO_JS ? numero : null;
-            } catch (NumberFormatException ex) {
-                return null;
-            }
-        }
-        return leggiLong(valore);
-    }
-
-    private static Long leggiLong(Object valore) {
-        if (valore instanceof Integer i) {
-            return i.longValue();
-        }
-        if (valore instanceof Long l) {
-            return l;
-        }
-        return null;
+        return new RichiestaLetta(PeriodoRendicontazione.leggi(anno, trimestre),
+                voci.stream().map(VoceJson::letta).toList());
     }
 }

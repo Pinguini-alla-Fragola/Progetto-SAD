@@ -3,7 +3,7 @@ package it.unina.picus.richieste.interno.persistenza;
 import java.time.Instant;
 import java.util.UUID;
 
-import it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione;
+import it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto;
 import it.unina.picus.richieste.api.RichiesteApi.EsitoContatto;
 
 import jakarta.persistence.Column;
@@ -52,10 +52,12 @@ public class ContattoDisponibilitaJpa {
     protected ContattoDisponibilitaJpa() {
     }
 
-    /** Costruisce il contatto mentre il chiamante mantiene il lock della richiesta. */
+    /**
+     * Costruisce il contatto. Il chiamante mantiene il lock della richiesta e ha già verificato
+     * che la ricerca sia aperta: l'entità non ripete le regole di stato.
+     */
     public static ContattoDisponibilitaJpa crea(RichiestaJpa richiesta, UUID erogatoreId,
-            AmbitoErogazione ambito, String nomeMisura, Instant istante) {
-        richiesta.aDominio().verificaPresaInCarico();
+            AmbitoContatto ambito, String nomeMisura, Instant istante) {
         var contatto = new ContattoDisponibilitaJpa();
         contatto.id = UUID.randomUUID();
         contatto.richiesta = richiesta;
@@ -83,8 +85,8 @@ public class ContattoDisponibilitaJpa {
     }
 
     /** {@return ambito di erogazione del contatto} */
-    public AmbitoErogazione getAmbito() {
-        return AmbitoErogazione.valueOf(ambito);
+    public AmbitoContatto getAmbito() {
+        return AmbitoContatto.valueOf(ambito);
     }
 
     /** {@return nome della misura registrato nel contatto} */

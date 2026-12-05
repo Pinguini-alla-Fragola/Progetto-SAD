@@ -7,10 +7,59 @@ import java.util.UUID;
 import java.time.Instant;
 import java.util.Map;
 
+import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
+import it.unina.picus.shared.Paginazione;
+
 /** Porta di persistenza del modulo Richieste. */
 public interface RichiestaRepository {
-    /** Registra atomicamente l'invio oppure restituisce quello già presente con la stessa chiave. */
+    /**
+     * Registra atomicamente l'invio, con la sua prima riga nello storico, oppure restituisce
+     * quello già presente con la stessa chiave.
+     */
     RichiestaDiMisura registra(RichiestaDiMisura richiesta);
+
+    /**
+     * Registra l'invio come {@link #registra(RichiestaDiMisura)}, con l'impronta della descrizione originale.
+     *
+     * @param richiesta pratica con la descrizione oscurata e un riferimento di invio
+     * @param impronta impronta della descrizione prima dell'oscuramento
+     * @return pratica registrata, oppure quella già presente con lo stesso riferimento
+     */
+    RichiestaDiMisura registra(RichiestaDiMisura richiesta, ImprontaDescrizione impronta);
+
+    /** {@return impronta della descrizione originale, se la pratica è stata registrata con una} */
+    Optional<ImprontaDescrizione> cercaImprontaDescrizione(UUID richiestaId);
+
+    /**
+     * Prende il riferimento di invio della OPT in modo condiviso fino al termine della transazione chiamante: le
+     * registrazioni dello stesso riferimento non si aspettano a vicenda, mentre un rifiuto certo aspetta che finiscano.
+     *
+     * @param titolareId account della OPT
+     * @param riferimentoInvio riferimento di invio
+     */
+    void bloccaRiferimentoPerRegistrazione(UUID titolareId, UUID riferimentoInvio);
+
+    /**
+     * Prende il riferimento di invio della OPT in modo esclusivo fino al termine della transazione chiamante: il
+     * rifiuto certo aspetta le registrazioni in corso dello stesso riferimento, e quelle che arrivano dopo aspettano
+     * lui.
+     *
+     * @param titolareId account della OPT
+     * @param riferimentoInvio riferimento di invio
+     */
+    void bloccaRiferimentoPerRifiuto(UUID titolareId, UUID riferimentoInvio);
+
+    /**
+     * Chiude il riferimento di invio dopo un rifiuto certo; una seconda chiusura non cambia nulla.
+     *
+     * @param titolareId account della OPT
+     * @param riferimentoInvio riferimento di invio senza richiesta registrata
+     * @param istante istante del rifiuto
+     */
+    void registraRifiutoInvio(UUID titolareId, UUID riferimentoInvio, Instant istante);
+
+    /** {@return se il riferimento di invio della OPT è stato chiuso da un rifiuto certo} */
+    boolean invioRifiutato(UUID titolareId, UUID riferimentoInvio);
 
     /** Cerca una pratica senza modificarla. */
     Optional<RichiestaDiMisura> cercaPerId(UUID id);
@@ -34,8 +83,27 @@ public interface RichiestaRepository {
     /** Rilegge e blocca la pratica fino alla fine della transazione chiamante. */
     Optional<RichiestaDiMisura> cercaPerAggiornamento(UUID id);
 
-    /** Salva la transizione della pratica già bloccata nella stessa transazione. */
-    void aggiorna(RichiestaDiMisura richiesta);
+    /**
+     * Salva la transizione della pratica già bloccata nella stessa transazione, solo se lo stato
+     * salvato è ancora quello da cui la transizione è partita, e la aggiunge allo storico.
+     *
+     * @param statoAtteso stato della pratica letta prima della transizione
+     * @param richiesta pratica dopo la transizione
+     * @param origine autore e istante della transizione
+     * @return {@code false} se lo stato salvato non è {@code statoAtteso}: in quel caso nulla cambia
+     */
+    boolean aggiorna(StatoRichiesta statoAtteso, RichiestaDiMisura richiesta, OrigineTransizione origine);
+
+    /**
+     * Legge dallo storico quando le pratiche indicate sono entrate nello stato letto dal chiamante.
+     * Lo stato va passato insieme all'identificativo: se nel frattempo la pratica è cambiata,
+     * l'istante resta quello dello stato letto.
+     *
+     * @param statiLetti stato letto di ciascuna pratica
+     * @return istante dell'ultima transizione verso lo stato letto; mancano le pratiche sconosciute
+     *         e quelle il cui stato è precedente allo storico
+     */
+    Map<UUID, Instant> entrateNegliStati(Map<UUID, StatoRichiesta> statiLetti);
 
     /** Conta gli appuntamenti confermati futuri per erogatore con una query aggregata. */
     Map<UUID, Integer> carichiConfermati(Instant da);
@@ -43,9 +111,31 @@ public interface RichiestaRepository {
     /** Cerca un invio nel solo perimetro della OPT titolare. */
     Optional<RichiestaDiMisura> cercaPerInvio(UUID titolareId, UUID riferimentoInvio);
 
-    /** Elenca le pratiche della OPT in ordine cronologico stabile. */
-    List<RichiestaDiMisura> cercaPerTitolare(UUID titolareId);
+    /**
+     * Legge una pagina delle pratiche della OPT, in ordine di invio stabile.
+     *
+     * @param titolareId account della OPT titolare
+     * @param filtro stato, parole cercate e verso dell'ordinamento
+     * @param pagina pagina da leggere
+     * @return pratiche della pagina
+     */
+    List<RichiestaDiMisura> cercaPerTitolare(UUID titolareId, FiltroRichieste filtro, Paginazione pagina);
 
-    /** Elenca solo le pratiche aperte in ordine cronologico stabile. */
-    List<RichiestaDiMisura> codaBanco();
+    /** Conta le pratiche della OPT che rispettano il filtro, in tutte le pagine. */
+    long contaPerTitolare(UUID titolareId, FiltroRichieste filtro);
+
+    /**
+     * Legge una pagina delle sole pratiche aperte, in ordine di invio stabile.
+     *
+     * @param filtro stato, parole cercate e verso dell'ordinamento
+     * @param pagina pagina da leggere
+     * @return pratiche della pagina
+     */
+    List<RichiestaDiMisura> codaBanco(FiltroRichieste filtro, Paginazione pagina);
+
+    /** Conta le pratiche aperte che rispettano il filtro, in tutte le pagine. */
+    long contaCodaBanco(FiltroRichieste filtro);
+
+    /** Conta le pratiche aperte per stato, senza filtri; uno stato senza pratiche vale zero. */
+    Map<StatoRichiesta, Long> contaCodaPerStato();
 }

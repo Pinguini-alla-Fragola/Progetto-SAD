@@ -3,7 +3,6 @@ package it.unina.picus.utenze.web;
 import java.util.List;
 import java.util.UUID;
 
-import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -12,7 +11,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
+import it.unina.picus.shared.FormatoJson;
+import it.unina.picus.shared.JsonRigoroso;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
 import it.unina.picus.utenze.interno.applicazione.ComandoCreaOperatore;
 import it.unina.picus.utenze.interno.applicazione.ConsegnaLinkAttivazione;
@@ -23,32 +24,43 @@ import it.unina.picus.utenze.interno.dominio.CampoOperatore;
 
 /** Riceve la richiesta con cui il Banco crea l'account personale di un Operatore. */
 @RestController
-@Profile("!skeleton")
 @RequestMapping(value = "/api/utenze/operatori", produces = MediaType.APPLICATION_JSON_VALUE)
-public class OperatoriController {
+class OperatoriController {
 
     /**
-     * Campi del modulo così come li invia il browser. Restano valori JSON generici fino al controllo del tipo:
-     * convertiti subito, un booleano diventerebbe il testo "true" e un numero come {@code 1.5} verrebbe troncato.
+     * Campi del modulo così come li invia il browser. Il tipo di ogni campo lo controlla il lettore rigoroso
+     * condiviso: un booleano non diventa il testo "true" e un numero come {@code 1.5} non viene troncato. Gli errori
+     * usano i nomi dei campi della pagina, {@code comune} e {@code tipo}.
+     *
+     * @param nome nome dell'operatore
+     * @param cognome cognome dell'operatore
+     * @param codiceFiscale codice fiscale
+     * @param email email personale
+     * @param telefono telefono
+     * @param comuneCodice codice del comune del catalogo
+     * @param tipologia tipologia dell'erogatore
+     * @param misure identificativi delle misure erogate
+     * @param centroPicus vero se l'operatore lavora in un centro PICUS; se manca è falso
      */
-    public record NuovoOperatoreJson(Object nome, Object cognome, Object codiceFiscale, Object email,
-            Object telefono, Object comuneCodice, Object tipologia, List<Object> misure, Object centroPicus) {
+    @JsonRigoroso(campo = "operatore", messaggio = "Sono ammessi solo i campi del modulo")
+    public record NuovoOperatoreJson(
+            @FormatoJson(NuovoOperatoreJson.TESTO) String nome,
+            @FormatoJson(NuovoOperatoreJson.TESTO) String cognome,
+            @FormatoJson(NuovoOperatoreJson.TESTO) String codiceFiscale,
+            @FormatoJson(NuovoOperatoreJson.TESTO) String email,
+            @FormatoJson(NuovoOperatoreJson.TESTO) String telefono,
+            @FormatoJson(value = NuovoOperatoreJson.TESTO, campo = CampoOperatore.COMUNE) String comuneCodice,
+            @FormatoJson(value = NuovoOperatoreJson.TESTO, campo = CampoOperatore.TIPOLOGIA) String tipologia,
+            @FormatoJson(NuovoOperatoreJson.MISURE) List<Long> misure,
+            @FormatoJson(NuovoOperatoreJson.SCELTA) Boolean centroPicus) {
+
+        static final String TESTO = "Il campo deve contenere un testo";
+        static final String MISURE = "Seleziona le misure tramite il loro identificativo numerico";
+        static final String SCELTA = "Il campo deve valere vero o falso";
 
         ComandoCreaOperatore comando() {
-            CampiJson campi = new CampiJson();
-            ComandoCreaOperatore comando = new ComandoCreaOperatore(
-                    campi.testo(nome, CampoOperatore.NOME),
-                    campi.testo(cognome, CampoOperatore.COGNOME),
-                    campi.testo(codiceFiscale, CampoOperatore.CODICE_FISCALE),
-                    campi.testo(email, CampoOperatore.EMAIL),
-                    campi.testo(telefono, CampoOperatore.TELEFONO),
-                    campi.testo(comuneCodice, CampoOperatore.COMUNE),
-                    campi.testo(tipologia, CampoOperatore.TIPOLOGIA),
-                    campi.identificativi(misure, CampoOperatore.MISURE,
-                            "Seleziona le misure tramite il loro identificativo numerico"),
-                    campi.scelta(centroPicus, CampoOperatore.CENTRO_PICUS));
-            campi.verifica();
-            return comando;
+            return new ComandoCreaOperatore(nome, cognome, codiceFiscale, email, telefono, comuneCodice, tipologia,
+                    misure == null ? List.of() : misure, Boolean.TRUE.equals(centroPicus));
         }
     }
 

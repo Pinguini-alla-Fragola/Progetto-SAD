@@ -1,21 +1,25 @@
 package it.unina.picus.richieste.interno.applicazione;
 
+import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
 import it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi;
 import it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi.RichiestaAnnullata;
+import it.unina.picus.richieste.api.ConflittoRichiestaException;
 import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
-import it.unina.picus.richieste.api.InvioRichiesteApi;
-import it.unina.picus.richieste.api.RichiesteApi;
+import it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.richieste.api.RisorsaRichiesteNonTrovataException;
+import it.unina.picus.richieste.interno.dominio.OrigineTransizione;
 import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta;
 import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta.Soggetti;
-import it.unina.picus.richieste.interno.dominio.RegoleAnnullamento;
 import it.unina.picus.richieste.interno.dominio.RichiestaRepository;
+import it.unina.picus.richieste.interno.dominio.StatiPratica;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
-import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
+import java.time.Clock;
 import java.util.HashSet;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -28,24 +32,31 @@ public class ServizioAnnullamentoRichieste {
     public static final String MOTIVO_REVOCA_EROGATORE = ServizioAnnullamentoRevocaErogatore.MOTIVO_REVOCA_EROGATORE;
 
     private final RichiestaRepository richieste;
-    private final InvioRichiesteApi consultazione;
+    private final ProiezioniRichiesta proiezioni;
     private final UtenzeApi utenze;
     private final AvvisiAnnullamentoApi avvisi;
+    private final ServizioRitiroContatti ritiro;
+    private final Clock clock;
 
     /**
      * Collega il comando alle porte usate per leggere, aggiornare e notificare la richiesta.
      *
      * @param richieste accesso alla richiesta sotto lock
-     * @param consultazione proiezione della richiesta per l'account autorizzato
+     * @param misure nomi delle misure riportati nella risposta e negli avvisi
      * @param utenze risoluzione dell'account di coordinamento del Banco
      * @param avvisi scrittura degli avvisi operativi
+     * @param ritiro ritiro dei contatti rimasti in attesa
+     * @param clock orologio dello storico dei cambi di stato
      */
-    public ServizioAnnullamentoRichieste(RichiestaRepository richieste, InvioRichiesteApi consultazione,
-                                         UtenzeApi utenze, AvvisiAnnullamentoApi avvisi) {
+    public ServizioAnnullamentoRichieste(RichiestaRepository richieste, ConsultazioneCatalogoApi misure,
+                                         UtenzeApi utenze, AvvisiAnnullamentoApi avvisi,
+                                         ServizioRitiroContatti ritiro, Clock clock) {
         this.richieste = richieste;
-        this.consultazione = consultazione;
+        this.proiezioni = new ProiezioniRichiesta(misure);
         this.utenze = utenze;
         this.avvisi = avvisi;
+        this.ritiro = ritiro;
+        this.clock = clock;
     }
 
     /**
@@ -58,30 +69,7 @@ public class ServizioAnnullamentoRichieste {
     @Transactional(readOnly = true)
     public void verificaAccesso(IdentitaAutenticata attore, UUID richiestaId) {
         var richiesta = richieste.cercaPerId(richiestaId).orElseThrow(RisorsaRichiesteNonTrovataException::new);
-        RegoleAccessoRichiesta.verificaAnnullamento(attore, new Soggetti(richiesta.titolareId(), richiesta.erogatoreId()));
-    }
-
-    /**
-     * Dice alla vista se l'attore autenticato è autorizzato ad annullare la richiesta
-     * secondo le regole di dominio.
-     *
-     * @param attore identità verificata dalla sessione
-     * @param richiestaId identificativo della richiesta
-     * @return {@code true} se l'attore ha titolo per eseguire l'annullamento
-     */
-    @Transactional(readOnly = true)
-    public boolean puoAnnullare(IdentitaAutenticata attore, UUID richiestaId) {
-        return richieste.cercaPerId(richiestaId)
-                .map(richiesta -> {
-                    try {
-                        RegoleAccessoRichiesta.verificaAnnullamento(
-                                attore, new Soggetti(richiesta.titolareId(), richiesta.erogatoreId()));
-                        return true;
-                    } catch (SecurityException ex) {
-                        return false;
-                    }
-                })
-                .orElse(false);
+        RegoleAccessoRichiesta.richiedi(AzioneRichiesta.ANNULLA, attore, richiesta.soggetti());
     }
 
     /**
@@ -91,13 +79,25 @@ public class ServizioAnnullamentoRichieste {
      * @return {@code false} in Creata o Annullata, {@code true} negli altri stati
      */
     public boolean motivoObbligatorio(StatoRichiesta stato) {
-        return RegoleAnnullamento.motivoObbligatorio(stato);
+        return StatiPratica.di(stato).motivoAnnullamentoObbligatorio();
+    }
+
+    /**
+     * Indica la tappa del percorso raggiunta da uno stato, per la barra di avanzamento della vista:
+     * lo stato corrente della pratica oppure quello registrato all'annullamento.
+     *
+     * @param stato stato della pratica, {@code null} se assente
+     * @return tappa raggiunta; vuota se lo stato manca o non ha una tappa, come Rifiutata
+     */
+    public OptionalInt tappaRaggiunta(StatoRichiesta stato) {
+        return stato == null ? OptionalInt.empty() : StatiPratica.di(stato).tappa();
     }
 
     /**
      * Annulla la richiesta dopo aver verificato i permessi sulla pratica bloccata.
-     * Il lock è condiviso con l'interpello, l'assegnazione e la risposta. Dopo l'annullamento
-     * questi comandi ricevono un conflitto di stato e lo storico dei contatti resta consultabile.
+     * Il lock è condiviso con l'interpello, l'assegnazione e la risposta. I contatti ancora in attesa
+     * vengono ritirati con un avviso all'erogatore; dopo l'annullamento questi comandi ricevono un
+     * conflitto di stato e lo storico dei contatti resta consultabile.
      *
      * @param attore identità verificata dalla sessione
      * @param richiestaId identificativo della richiesta
@@ -106,24 +106,28 @@ public class ServizioAnnullamentoRichieste {
      * @throws SecurityException se l'attore non ha il permesso di annullare la richiesta
      * @throws RisorsaRichiesteNonTrovataException se la richiesta non esiste
      * @throws DatiRichiestaNonValidiException se il motivo richiesto manca o non è valido
-     * @see RichiesteApi#annullaRichiesta(IdentitaAutenticata, UUID, String)
      */
     @Transactional
     public RichiestaSintesi annullaRichiesta(IdentitaAutenticata attore, UUID richiestaId, String motivo) {
         var richiesta = richieste.cercaPerAggiornamento(richiestaId)
             .orElseThrow(RisorsaRichiesteNonTrovataException::new);
-        var soggetti = new Soggetti(richiesta.titolareId(), richiesta.erogatoreId());
-        RegoleAccessoRichiesta.verificaAnnullamento(attore, soggetti);
+        var soggetti = richiesta.soggetti();
+        RegoleAccessoRichiesta.richiedi(AzioneRichiesta.ANNULLA, attore, soggetti);
 
         var annullata = richiesta.annulla(motivo);
-        if (!annullata.equals(richiesta)) {
-            richieste.aggiorna(annullata);
-            var dettaglio = consultazione.consultaRichiesta(attore, richiestaId);
+        // La ripetizione su una pratica già Annullata non cambia lo stato: nessun aggiornamento né avviso.
+        if (annullata.stato() != richiesta.stato()) {
+            if (!richieste.aggiorna(richiesta.stato(), annullata,
+                    OrigineTransizione.comando(attore, clock.instant()))) {
+                throw new ConflittoRichiestaException("La pratica è cambiata nel frattempo");
+            }
+            ritiro.ritiraContattiInAttesa(richiestaId);
+            var sintesi = proiezioni.sintesi(annullata);
             avvisi.avvisaAnnullamento(new RichiestaAnnullata(
-                    richiestaId, dettaglio.richiesta().nomeMisura(), dettaglio.comuneCodice()), destinatari(soggetti));
-            return dettaglio.richiesta();
+                    richiestaId, sintesi.nomeMisura(), annullata.comuneCodice()), destinatari(soggetti));
+            return sintesi;
         }
-        return consultazione.consultaRichiesta(attore, richiestaId).richiesta();
+        return proiezioni.sintesi(richiesta);
     }
 
     /** {@return account del Banco, della OPT titolare e dell'eventuale erogatore assegnato} */

@@ -3,56 +3,68 @@ package it.unina.picus.richieste.web;
 import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
 import it.unina.picus.richieste.api.RichiesteApi.DatiInvio;
 import it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario;
+import it.unina.picus.shared.Errori;
+import it.unina.picus.shared.FormatoJson;
+import it.unina.picus.shared.JsonRigoroso;
 
-import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 
-/** Lista esplicita dei campi applicativi controllata prima di costruire il DTO. */
-final class InvioRichiestaJson {
-    private static final Set<String> CAMPI = Set.of("misuraId", "tipoDestinatario", "comuneCodice", "description");
+/**
+ * Corpo dell'invio di una richiesta: solo i campi del modulo, con il tipo controllato dal lettore rigoroso. Gli
+ * errori non riportano mai i valori ricevuti.
+ *
+ * @param misuraId identificativo numerico della misura
+ * @param tipoDestinatario {@code PERSONA} o {@code NUCLEO}
+ * @param comuneCodice codice del comune del catalogo
+ * @param description descrizione facoltativa del bisogno
+ * @param personeNucleo numero facoltativo di persone del nucleo, solo come intero JSON; limiti e legame con il tipo
+ *                      di destinatario sono regole del dominio
+ */
+@JsonRigoroso(campo = "richiesta", messaggio = "Sono ammessi solo i campi del modulo")
+record InvioRichiestaJson(
+        @FormatoJson(InvioRichiestaJson.MISURA) Long misuraId,
+        @FormatoJson(InvioRichiestaJson.DESTINATARIO) TipoDestinatario tipoDestinatario,
+        @FormatoJson(InvioRichiestaJson.COMUNE) String comuneCodice,
+        @FormatoJson(InvioRichiestaJson.DESCRIZIONE) String description,
+        @FormatoJson(InvioRichiestaJson.PERSONE_NUCLEO) Integer personeNucleo) {
 
-    private InvioRichiestaJson() {}
+    static final String MISURA = "Seleziona una misura tramite il suo identificativo numerico";
+    static final String DESTINATARIO = "Seleziona PERSONA o NUCLEO";
+    static final String COMUNE = "Seleziona un comune del catalogo";
+    static final String DESCRIZIONE = "Usa testo semplice senza identificativi degli assistiti";
+    static final String PERSONE_NUCLEO = "Indica un numero intero di persone, almeno 1";
 
-    static DatiInvio leggi(Map<String, Object> corpo) {
-        if (corpo == null || !CAMPI.containsAll(corpo.keySet())) {
-            throw new DatiRichiestaNonValidiException(Map.of("richiesta", "Sono ammessi solo i campi del modulo"));
+    /**
+     * Dati di invio, da validare nel dominio.
+     *
+     * @return dati del modulo
+     * @throws DatiRichiestaNonValidiException se manca uno dei campi obbligatori
+     */
+    DatiInvio dati() {
+        Errori errori = new Errori();
+        if (misuraId == null) {
+            errori.aggiungi("misuraId", MISURA);
         }
-        Map<String, String> errori = new LinkedHashMap<>();
-        long misura = 0;
-        Object valoreMisura = corpo.get("misuraId");
-        if (valoreMisura instanceof Integer || valoreMisura instanceof Long) {
-            misura = ((Number) valoreMisura).longValue();
-        } else {
-            errori.put("misuraId", "Seleziona una misura tramite il suo identificativo numerico");
+        if (tipoDestinatario == null) {
+            errori.aggiungi("tipoDestinatario", DESTINATARIO);
         }
-        TipoDestinatario tipo = null;
-        if (corpo.get("tipoDestinatario") instanceof String valoreTipo) {
-            try {
-                tipo = TipoDestinatario.valueOf(valoreTipo);
-            } catch (IllegalArgumentException ex) {
-                errori.put("tipoDestinatario", "Seleziona PERSONA o NUCLEO");
-            }
-        } else {
-            errori.put("tipoDestinatario", "Seleziona PERSONA o NUCLEO");
+        if (comuneCodice == null) {
+            errori.aggiungi("comuneCodice", COMUNE);
         }
-        String comune = null;
-        if (corpo.get("comuneCodice") instanceof String valoreComune) {
-            comune = valoreComune;
-        } else {
-            errori.put("comuneCodice", "Seleziona un comune del catalogo");
+        if (!errori.vuoto()) {
+            throw new DatiRichiestaNonValidiException(errori.perCampo());
         }
-        Object descrizione = corpo.get("description");
-        if (descrizione != null && !(descrizione instanceof String)) {
-            errori.put("description", "Usa testo semplice senza identificativi degli assistiti");
-        }
-        if (!errori.isEmpty()) {
-            throw new DatiRichiestaNonValidiException(errori);
-        }
-        return new DatiInvio(misura, tipo, comune, (String) descrizione);
+        return new DatiInvio(misuraId, tipoDestinatario, comuneCodice, description, personeNucleo);
     }
 
+    /**
+     * Legge la chiave di idempotenza dell'invio.
+     *
+     * @param header valore dell'intestazione {@code Idempotency-Key}, anche assente
+     * @return riferimento dell'invio, oppure {@code null} se l'intestazione manca
+     * @throws DatiRichiestaNonValidiException se il valore non è un UUID in forma canonica
+     */
     static UUID riferimento(String header) {
         if (header == null) {
             return null;

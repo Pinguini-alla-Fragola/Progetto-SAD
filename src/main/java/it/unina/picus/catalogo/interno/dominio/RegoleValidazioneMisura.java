@@ -1,9 +1,9 @@
 package it.unina.picus.catalogo.interno.dominio;
 
 import it.unina.picus.catalogo.api.CatalogoApi.DatiMisura;
-
-import java.util.LinkedHashMap;
-import java.util.Map;
+import it.unina.picus.shared.Errori;
+import it.unina.picus.shared.Testo;
+import it.unina.picus.shared.Testo.Impaginazione;
 
 /**
  * Regole di validazione e normalizzazione dei dati descrittivi di una misura di catalogo.
@@ -26,20 +26,21 @@ public final class RegoleValidazioneMisura {
     private static final SpecificaCampo SPEC_CODICE = new SpecificaCampo(
             "codice",
             MAX_LUNGHEZZA_CODICE,
-            false,
-            "Indica un codice misura in testo semplice, fino a 10 caratteri");
+            Impaginazione.VIETATA,
+            "Indica un codice misura in testo semplice, fino a " + MAX_LUNGHEZZA_CODICE + " caratteri");
 
     private static final SpecificaCampo SPEC_NOME = new SpecificaCampo(
             "nome",
             MAX_LUNGHEZZA_NOME,
-            false,
-            "Indica il nome della misura in testo semplice, fino a 255 caratteri");
+            Impaginazione.VIETATA,
+            "Indica il nome della misura in testo semplice, fino a " + MAX_LUNGHEZZA_NOME + " caratteri");
 
     private static final SpecificaCampo SPEC_DESCRIZIONE = new SpecificaCampo(
             "descrizione",
             MAX_LUNGHEZZA_DESCRIZIONE,
-            true,
-            "Indica la descrizione della misura in testo semplice, fino a 255 caratteri");
+            Impaginazione.AMMESSA,
+            "Indica la descrizione della misura in testo semplice, fino a " + MAX_LUNGHEZZA_DESCRIZIONE
+                    + " caratteri");
 
     private RegoleValidazioneMisura() {
     }
@@ -53,38 +54,31 @@ public final class RegoleValidazioneMisura {
      *                                      o contengono caratteri di controllo non ammessi
      */
     public static DatiMisura validaENormalizza(DatiMisura dati) {
-        Map<String, String> errori = new LinkedHashMap<>();
+        Errori errori = new Errori();
         String codice = validaCampo(dati == null ? null : dati.codice(), SPEC_CODICE, errori);
         String nome = validaCampo(dati == null ? null : dati.nome(), SPEC_NOME, errori);
         String descrizione = validaCampo(dati == null ? null : dati.descrizione(), SPEC_DESCRIZIONE, errori);
-        if (!errori.isEmpty()) {
-            throw new DatiMisuraNonValidiException(errori);
+        if (!errori.vuoto()) {
+            throw new DatiMisuraNonValidiException(errori.perCampo());
         }
         return new DatiMisura(codice, nome, descrizione, dati.erogabileADistanza());
     }
 
-    private static String validaCampo(String valore, SpecificaCampo specifica, Map<String, String> errori) {
+    private static String validaCampo(String valore, SpecificaCampo specifica, Errori errori) {
         String pulito = valore == null ? "" : valore.strip();
         if (pulito.isEmpty()
                 || pulito.length() > specifica.lunghezzaMassima()
-                || pulito.codePoints().anyMatch(c -> controlloNonAmmesso(c, specifica.consentiFormattazione()))) {
-            errori.put(specifica.nomeCampo(), specifica.messaggioErrore());
+                || Testo.contieneCaratteriDiControllo(pulito, specifica.impaginazione())) {
+            errori.aggiungi(specifica.nomeCampo(), specifica.messaggioErrore());
         }
         return pulito;
-    }
-
-    private static boolean controlloNonAmmesso(int codePoint, boolean consentiFormattazione) {
-        if (!Character.isISOControl(codePoint)) {
-            return false;
-        }
-        return !consentiFormattazione || (codePoint != '\n' && codePoint != '\r' && codePoint != '\t');
     }
 
     /** Specifica parametrica di validazione per un singolo campo testuale della misura. */
     private record SpecificaCampo(
             String nomeCampo,
             int lunghezzaMassima,
-            boolean consentiFormattazione,
+            Impaginazione impaginazione,
             String messaggioErrore) {
     }
 }

@@ -5,6 +5,8 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 import org.springframework.http.CacheControl;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
@@ -24,7 +26,7 @@ import it.unina.picus.comunicazioni.interno.dominio.FileSalvato;
 import it.unina.picus.comunicazioni.interno.dominio.InfoAllegato;
 import it.unina.picus.comunicazioni.interno.dominio.PaginaComunicazioni;
 import it.unina.picus.comunicazioni.interno.dominio.TipoAllegato;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
 
 /**
  * Restituisce le comunicazioni: le inviate al Banco, le ricevute a OPT e Operatori, la singola comunicazione e i
@@ -47,17 +49,19 @@ public class ConsultazioneComunicazioniController {
      * @param allegati identificativi degli allegati
      * @param dettagliAllegati nome, tipo e dimensione di ogni allegato
      * @param confermataIl quando chi la consulta ne ha confermato la ricezione, se l'ha fatto
+     * @param confermate destinatari che hanno confermato la ricezione: solo nell'elenco delle inviate del Banco,
+     *                   assente altrove
      */
     public record ComunicazioneJson(UUID id, String titolo, String contenuto, Instant inviataIl,
             String destinatariTipo, int destinatari, List<UUID> allegati, List<AllegatoJson> dettagliAllegati,
-            Instant confermataIl) {
+            Instant confermataIl, @JsonInclude(JsonInclude.Include.NON_NULL) Integer confermate) {
 
         static ComunicazioneJson da(ComunicazioneSalvata comunicazione) {
             return new ComunicazioneJson(comunicazione.id(), comunicazione.titolo(), comunicazione.contenuto(),
                     comunicazione.inviataIl(), comunicazione.tipo().name(), comunicazione.destinatari(),
                     comunicazione.allegati().stream().map(InfoAllegato::id).toList(),
                     comunicazione.allegati().stream().map(AllegatoJson::da).toList(),
-                    comunicazione.confermataIl());
+                    comunicazione.confermataIl(), comunicazione.confermate());
         }
     }
 

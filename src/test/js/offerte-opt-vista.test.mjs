@@ -402,9 +402,10 @@ function costruisciVistaBanco() {
     const etichetta = new NodoFinto('label', { classe: 'campo' });
     const select = new SelectFinto('select');
     select.name = 'optId';
-    // Opzioni come le scrive il server in banco/dashboard.html.
+    // Opzioni come le scrive il server in banco/dashboard.html, con nome e stato di ogni organizzazione.
+    const opzioneOpt = (nome, id) => Object.assign(new OpzioneFinta(nome, id), { dataset: { nome, stato: 'ATTIVO' } });
     select.append(new OpzioneFinta('Seleziona un’organizzazione', ''),
-        new OpzioneFinta('OPT Alfa', 'opt-a'), new OpzioneFinta('OPT Beta', 'opt-b'));
+        opzioneOpt('OPT Alfa', 'opt-a'), opzioneOpt('OPT Beta', 'opt-b'));
     etichetta.append(select);
     const consulta = new NodoFinto('button');
     consulta.type = 'submit';

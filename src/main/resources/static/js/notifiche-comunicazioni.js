@@ -48,20 +48,22 @@ function avvia(voce) {
             inCorso = false;
             if (daRipetere) {
                 daRipetere = false;
-                aggiorna();
+                void aggiorna();
             }
         }
     }
     voce.addEventListener('click', aggiorna);
     document.addEventListener('comunicazioni:ricezione-confermata', aggiorna);
     window.addEventListener('hashchange', () => {
-        if (location.hash === voce.hash) aggiorna();
+        if (location.hash === voce.hash) void aggiorna();
     });
     document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') aggiorna();
+        if (document.visibilityState === 'visible') void aggiorna();
     });
-    aggiorna();
+    void aggiorna();
 }
 
-const voce = document.querySelector('.area-nav a[href="#comunicazioni"]');
-if (voce) avvia(voce);
+/** Il contatore delle comunicazioni da confermare accanto alla voce del menu. */
+export function avviaNotificheComunicazioni(voce = document.querySelector('.area-nav a[href="#comunicazioni"]')) {
+    if (voce) avvia(voce);
+}

@@ -186,7 +186,7 @@ class ConfermaAccordoORifiutoIntegrazioneTest {
                 .andExpect(jsonPath("$.titolareId").doesNotExist())
                 .andExpect(jsonPath("$.description").doesNotExist());
         come(titolare).get("/api/richieste/mie")
-                .andExpect(jsonPath("$[?(@.id == '" + richiestaId + "')].stato", hasItem("CONFERMATA")));
+                .andExpect(jsonPath("$.elementi[?(@.id == '" + richiestaId + "')].stato", hasItem("CONFERMATA")));
         for (UUID autorizzato : List.of(titolare, erogatrice)) {
             assertPaginaDelDettaglioMostra(autorizzato, richiestaId, LUOGO, NOME + " " + COGNOME, TELEFONO);
         }
@@ -228,20 +228,36 @@ class ConfermaAccordoORifiutoIntegrazioneTest {
     static Stream<Arguments> accordiInPresenzaNonValidi() {
         return Stream.of(
                 Arguments.of("senza data e ora", senza(inPresenza(), "dataOra"), "dataOra"),
-                Arguments.of("con data senza fuso orario", con(inPresenza(), "dataOra", "2030-03-14T10:30:00"), "dataOra"),
+                Arguments.of("con un orario saltato dall'ora legale", con(inPresenza(), "dataOra", "2030-03-31T02:30"), "dataOra"),
                 Arguments.of("con data illeggibile", con(inPresenza(), "dataOra", "domani mattina"), "dataOra"),
                 Arguments.of("senza luogo", senza(inPresenza(), "luogo"), "luogo"),
                 Arguments.of("con luogo vuoto", con(inPresenza(), "luogo", "   "), "luogo"),
-                Arguments.of("con luogo non testuale", con(inPresenza(), "luogo", 42), "luogo"),
                 Arguments.of("senza nome del referente", senza(inPresenza(), "nomeReferente"), "nomeReferente"),
                 Arguments.of("senza cognome del referente", senza(inPresenza(), "cognomeReferente"), "cognomeReferente"),
                 Arguments.of("senza telefono", senza(inPresenza(), "telefonoReferente"), "telefonoReferente"),
                 Arguments.of("con telefono non valido", con(inPresenza(), "telefonoReferente", "chiamami"), "telefonoReferente"),
                 Arguments.of("con un link, non previsto in presenza", con(inPresenza(), "link", LINK), "link"),
                 Arguments.of("senza modalità", senza(inPresenza(), "modalita"), "modalita"),
-                Arguments.of("con modalità sconosciuta", con(inPresenza(), "modalita", "TELEPATIA"), "modalita"),
-                Arguments.of("con un campo estraneo", con(inPresenza(), "note", "testo libero"), "accordo"),
                 Arguments.of("a distanza su un'assegnazione locale", aDistanza(), "modalita"));
+    }
+
+    static Stream<Arguments> accordiInPresenzaDiFormatoErrato() {
+        return Stream.of(
+                Arguments.of("con luogo non testuale", con(inPresenza(), "luogo", 42), "luogo"),
+                Arguments.of("con modalità sconosciuta", con(inPresenza(), "modalita", "TELEPATIA"), "modalita"),
+                Arguments.of("con modalità tra spazi", con(inPresenza(), "modalita", " IN_PRESENZA "), "modalita"),
+                Arguments.of("con un campo estraneo", con(inPresenza(), "note", "testo libero"), "accordo"));
+    }
+
+    @ParameterizedTest(name = "AC3 - accordo {0}: 400 di formato su «{2}», resta In programmazione senza scritture")
+    @MethodSource("accordiInPresenzaDiFormatoErrato")
+    void ac3_formatoErratoPerUnAccordoInPresenza(String caso, Map<String, Object> corpo, String campo)
+            throws Exception {
+        UUID richiestaId = richiestaInProgrammazione(erogatrice);
+
+        assertFormatoNonValido(conferma(richiestaId, json(corpo)), campo);
+
+        assertInProgrammazioneSenzaAccordo(richiestaId, erogatrice);
     }
 
     @ParameterizedTest(name = "AC3 - assegnazione locale, accordo {0}: 400 su «{2}», resta In programmazione senza scritture")
@@ -289,6 +305,26 @@ class ConfermaAccordoORifiutoIntegrazioneTest {
                 .andExpect(jsonPath("$.campi", hasKey("nomeReferente")))
                 .andExpect(jsonPath("$.campi", hasKey("cognomeReferente")))
                 .andExpect(jsonPath("$.campi", hasKey("telefonoReferente")));
+
+        assertInProgrammazioneSenzaAccordo(richiestaId, erogatrice);
+    }
+
+    @Test
+    @DisplayName("AC3 - una data senza fuso, come la invia l'interfaccia, si legge in ora di Roma")
+    void ac3_dataSenzaFusoInOraDiRoma() throws Exception {
+        UUID richiestaId = richiestaInProgrammazione(erogatrice);
+
+        assertConfermataInPresenza(conferma(richiestaId, json(con(inPresenza(), "dataOra", "2030-03-14T10:30"))), erogatrice);
+    }
+
+    @Test
+    @DisplayName("AC3 - un appuntamento già passato è rifiutato sulla data e la richiesta resta In programmazione")
+    void ac3_appuntamentoGiaPassato() throws Exception {
+        UUID richiestaId = richiestaInProgrammazione(erogatrice);
+
+        conferma(richiestaId, json(con(inPresenza(), "dataOra", "2020-03-14T10:30:00+01:00")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.campi.dataOra").value("Indica una data e un orario non ancora passati"));
 
         assertInProgrammazioneSenzaAccordo(richiestaId, erogatrice);
     }
@@ -459,7 +495,7 @@ class ConfermaAccordoORifiutoIntegrazioneTest {
     void ac5_rifiutoConCampiRespinto() throws Exception {
         UUID richiestaId = richiestaInProgrammazione(erogatrice);
 
-        assertDatiDaCompletare(rifiuta(richiestaId, json(Map.of("motivazione", "Nessuna soluzione"))), "comando");
+        assertFormatoNonValido(rifiuta(richiestaId, json(Map.of("motivazione", "Nessuna soluzione"))), "comando");
 
         assertInProgrammazioneSenzaAccordo(richiestaId, erogatrice);
     }
@@ -621,7 +657,7 @@ class ConfermaAccordoORifiutoIntegrazioneTest {
 
         come(optEstranea).get("/api/richieste/mie")
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.id == '" + richiestaId + "')]").isEmpty());
+                .andExpect(jsonPath("$.elementi[?(@.id == '" + richiestaId + "')]").isEmpty());
     }
 
     // ------------------------------------------------------------------ comandi concorrenti (#116)
@@ -1041,6 +1077,15 @@ class ConfermaAccordoORifiutoIntegrazioneTest {
                 .andExpect(jsonPath("$.campi." + campo).isNotEmpty());
     }
 
+    /** Un valore del tipo sbagliato o un campo non previsto: 400 di formato sul solo campo da correggere. */
+    private static void assertFormatoNonValido(ResultActions risposta, String campo) throws Exception {
+        risposta.andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.codice").value("BAD_REQUEST"))
+                .andExpect(jsonPath("$.messaggio").value(FORMATO_NON_VALIDO))
+                .andExpect(jsonPath("$.campi.length()").value(1))
+                .andExpect(jsonPath("$.campi." + campo).isNotEmpty());
+    }
+
     private static void assertConflitto(ResultActions risposta) throws Exception {
         assertConflitto(risposta.andReturn());
     }
@@ -1091,7 +1136,7 @@ class ConfermaAccordoORifiutoIntegrazioneTest {
                 .andExpect(jsonPath("$.richiesta.stato").value("RIFIUTATA"))
                 .andExpect(jsonPath("$.accordo").doesNotExist());
         come(titolare).get("/api/richieste/mie")
-                .andExpect(jsonPath("$[?(@.id == '" + richiestaId + "')].stato", hasItem("RIFIUTATA")));
+                .andExpect(jsonPath("$.elementi[?(@.id == '" + richiestaId + "')].stato", hasItem("RIFIUTATA")));
         assertPaginaDelDettaglioMostra(titolare, richiestaId, NESSUN_EROGATORE);
     }
 

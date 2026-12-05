@@ -8,7 +8,7 @@ import it.unina.picus.catalogo.interno.dominio.MisuraDiCatalogo;
 import it.unina.picus.catalogo.interno.dominio.MisuraNonTrovataException;
 import it.unina.picus.catalogo.interno.dominio.MisuraRepository;
 import it.unina.picus.catalogo.interno.dominio.RegoleAccessoCatalogo;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -63,9 +63,6 @@ public class ServizioGestioneCatalogo {
     public Misura creaMisura(IdentitaAutenticata attore, DatiMisura dati) {
         RegoleAccessoCatalogo.verificaBanco(attore);
         MisuraDiCatalogo nuova = MisuraDiCatalogo.nuova(dati);
-        if (misure.esisteCodice(nuova.codice())) {
-            throw new CodiceMisuraDuplicatoException();
-        }
         return misure.salvaNuova(nuova)
                 .orElseThrow(CodiceMisuraDuplicatoException::new)
                 .aDto();
@@ -88,9 +85,6 @@ public class ServizioGestioneCatalogo {
     public Misura aggiornaMisura(IdentitaAutenticata attore, long misuraId, DatiMisura dati, boolean attiva) {
         MisuraDiCatalogo esistente = misuraInScrittura(attore, misuraId);
         MisuraDiCatalogo aggiornata = esistente.aggiorna(dati, attiva);
-        if (misure.esisteCodiceSuAltraMisura(aggiornata.codice(), misuraId)) {
-            throw new CodiceMisuraDuplicatoException();
-        }
         return misure.aggiorna(aggiornata)
                 .orElseThrow(CodiceMisuraDuplicatoException::new)
                 .aDto();

@@ -4,7 +4,7 @@ import java.util.Arrays;
 import java.util.Optional;
 
 /** Le due tipologie di Operatore che il Banco può creare. */
-public enum TipologiaOperatore {
+enum TipologiaOperatore {
     INTERNO_BANCO,
     ESTERNO_PAGATO_BANCO;
 

@@ -14,18 +14,19 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 import it.unina.picus.shared.ContatoreQuery;
+import it.unina.picus.shared.PostgresqlDiProva;
 
 /** La coda del Banco legge OPT, comuni e misure in blocco: le query non crescono con le righe. */
-@SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:h2:mem:coda-query",
-        "spring.jpa.properties.hibernate.generate_statistics=true"})
+@SpringBootTest(properties = "spring.jpa.properties.hibernate.generate_statistics=true")
 @AutoConfigureMockMvc
+@Import(PostgresqlDiProva.class)
 @Transactional
 class CodaBancoQueryTest {
     private static final List<String> COMUNI = List.of("napoli", "portici", "pozzuoli");
@@ -52,9 +53,11 @@ class CodaBancoQueryTest {
         mvc.perform(get("/banco/richieste/coda").accept(MediaType.APPLICATION_JSON)
                         .with(user(banco.toString()).roles("BANCO")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(attese))
-                .andExpect(jsonPath("$[0].optRichiedente").value("OPT 0"))
-                .andExpect(jsonPath("$[0].comune").value("Napoli"));
+                .andExpect(jsonPath("$.elementi.length()").value(attese))
+                .andExpect(jsonPath("$.totale").value(attese))
+                .andExpect(jsonPath("$.perStato.IN_PROGRAMMAZIONE").value(attese))
+                .andExpect(jsonPath("$.elementi[0].optRichiedente").value("OPT 0"))
+                .andExpect(jsonPath("$.elementi[0].comune").value("Napoli"));
     }
 
     private int progressivo;
@@ -69,7 +72,7 @@ class CodaBancoQueryTest {
             jdbc.update("""
                     insert into richieste (id, titolare_id, misura_id, comune_codice, tipo_destinatario, description, inviata_il,
                         stato, erogatore_id, erogatore_ambito)
-                    select ?, ?, id, ?, 'NUCLEO', 'Esigenza', timestampadd(second, ?, timestamp '2026-01-01 00:00:00'),
+                    select ?, ?, id, ?, 'NUCLEO', 'Esigenza', timestamp with time zone '2026-01-01 00:00:00+00' + make_interval(secs => ?),
                         'IN_PROGRAMMAZIONE', ?, 'STESSO_COMUNE'
                     from catalogo_misure where codice = ?
                     """, UUID.randomUUID(), titolare, comune, progressivo, titolare, misure.get(progressivo % misure.size()));

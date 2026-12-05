@@ -16,8 +16,8 @@ import org.springframework.web.method.support.HandlerMethodArgumentResolver;
 import org.springframework.web.method.support.ModelAndViewContainer;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
-import it.unina.picus.utenze.api.UtenzeApi;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze;
 
 /**
  * Permette ai controller di tutti i moduli di dichiarare un parametro {@link IdentitaAutenticata}:
@@ -26,9 +26,9 @@ import it.unina.picus.utenze.api.UtenzeApi;
 @Configuration
 class IdentitaResolver implements WebMvcConfigurer, HandlerMethodArgumentResolver {
     static final String ATTRIBUTO_IDENTITA = IdentitaResolver.class.getName() + ".identita";
-    private final UtenzeApi utenze;
+    private final AutenticazioneUtenze utenze;
 
-    IdentitaResolver(UtenzeApi utenze) {
+    IdentitaResolver(AutenticazioneUtenze utenze) {
         this.utenze = utenze;
     }
 
@@ -50,6 +50,11 @@ class IdentitaResolver implements WebMvcConfigurer, HandlerMethodArgumentResolve
             return identita;
         }
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.isAuthenticated() && auth.getPrincipal() instanceof PrincipalePicus principale) {
+            // Sessione PICUS: la versione delle credenziali chiude anche qui le sessioni dopo un cambio password.
+            return utenze.verificaAccountSessione(principale.accountId(), principale.versioneCredenziali())
+                    .orElseThrow(() -> new AuthenticationCredentialsNotFoundException("Sessione non valida"));
+        }
         if (auth != null && auth.isAuthenticated() && !(auth instanceof AnonymousAuthenticationToken)) {
             UUID accountId;
             try {
@@ -57,7 +62,7 @@ class IdentitaResolver implements WebMvcConfigurer, HandlerMethodArgumentResolve
             } catch (IllegalArgumentException ex) {
                 throw new AuthenticationCredentialsNotFoundException("Sessione non valida");
             }
-            return utenze.verificaAccountSessione(accountId)
+            return utenze.verificaAccountAttivo(accountId)
                     .orElseThrow(() -> new AuthenticationCredentialsNotFoundException("Sessione non valida"));
         }
         throw new AuthenticationCredentialsNotFoundException("Sessione non autenticata");

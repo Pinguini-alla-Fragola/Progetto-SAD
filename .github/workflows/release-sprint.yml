@@ -19,7 +19,7 @@ jobs:
     name: Costruisci gli allegati dal tag
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     permissions:
       contents: read
     env:
@@ -32,6 +32,10 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+
+      # Prima del passaggio al commit del tag: l'action locale viene da main.
+      - name: Configura Java 25
+        uses: ./.github/actions/setup-java-picus
 
       - name: Verifica il tag e usa il commit dello sprint
         id: tag
@@ -50,17 +54,11 @@ jobs:
           echo "tag_sha=$tag_sha" >> "$GITHUB_OUTPUT"
           git checkout --detach "$commit"
 
-      - name: Configura Java 25
-        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
-        with:
-          distribution: temurin
-          java-version: '25'
-          cache: maven
-
+      # Il JAR esce da una build completa: senza test superati non c'è release.
       - name: Prepara il JAR e il PDF
         shell: bash
         run: |
-          bash ./mvnw --batch-mode --no-transfer-progress -DskipTests package
+          bash ./mvnw --batch-mode --no-transfer-progress verify
           shopt -s nullglob
           jars=(target/*.jar)
           if (( ${#jars[@]} != 1 )); then
@@ -72,6 +70,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/release-sprint"
           cp "${jars[0]}" "$RUNNER_TEMP/release-sprint/PICUS.jar"
           cp docs/Documentazione_SAD_2026.pdf "$RUNNER_TEMP/release-sprint/"
+          cd "$RUNNER_TEMP/release-sprint"
+          sha256sum PICUS.jar Documentazione_SAD_2026.pdf > SHA256SUMS
 
       - name: Conserva gli allegati per la bozza
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -103,8 +103,11 @@ jobs:
           TAG_SHA: ${{ needs.build.outputs.tag_sha }}
         run: |
           payload="$RUNNER_TEMP/release-sprint"
-          test -s "$payload/PICUS.jar"
-          test -s "$payload/Documentazione_SAD_2026.pdf"
+          files=(PICUS.jar Documentazione_SAD_2026.pdf SHA256SUMS)
+          for file in "${files[@]}"; do
+            test -s "$payload/$file"
+          done
+          (cd "$payload" && sha256sum --check --strict SHA256SUMS)
 
           tag_path="$(jq -nr --arg tag "$RELEASE_TAG" '$tag | split("/") | map(@uri) | join("/")')"
           remote_sha="$(gh api "repos/{owner}/{repo}/git/ref/tags/$tag_path" --jq '.object.sha')"
@@ -131,15 +134,67 @@ jobs:
               ;;
           esac
 
-          for file in PICUS.jar Documentazione_SAD_2026.pdf; do
-            state="$(jq -r --arg name "$file" '.[0].assets[]? | select(.name == $name) | .state' <<< "$releases")"
-            case "$state" in
-              '') gh release upload "$RELEASE_TAG" "$payload/$file" ;;
-              uploaded) ;;
-              *)
-                echo "::error::Caricamento precedente incompleto per $file."
+          # Allegati e checksum devono venire dalla stessa build. Lo stato `uploaded` dice solo che un
+          # caricamento è finito: il confronto usa il digest SHA-256 che GitHub calcola su ogni allegato.
+          # Un allegato mancante o senza digest conta come diverso. L'elenco degli allegati vale solo se
+          # tutte le pagine sono state lette e sono valide.
+          release_id="$(gh release view "$RELEASE_TAG" --json databaseId --jq '.databaseId')"
+          allegati_remoti() {
+            local pagine
+            pagine="$(gh api --paginate --slurp "repos/{owner}/{repo}/releases/$release_id/assets?per_page=100")" || return 1
+            jq -e 'type == "array" and all(.[]; type == "array" and all(.[]; type == "object"))' <<< "$pagine" > /dev/null || return 1
+            jq -c 'add // []' <<< "$pagine"
+          }
+          allegati_coerenti() {
+            local remoti file atteso trovato
+            discordante="elenco degli allegati non leggibile"
+            remoti="$(allegati_remoti)" || return 1
+            for file in "$@"; do
+              atteso="sha256:$(sha256sum "$payload/$file" | cut -d ' ' -f 1)"
+              trovato="$(jq -r --arg name "$file" '.[] | select(.name == $name and .state == "uploaded") | .digest // ""' <<< "$remoti")"
+              if [[ "$trovato" != "$atteso" ]]; then
+                discordante="$file (digest remoto: ${trovato:-assente})"
+                return 1
+              fi
+            done
+          }
+          verifica_caricati() {
+            local tentativo
+            for tentativo in 1 2 3; do
+              allegati_coerenti "$@" && return 0
+              sleep 5
+            done
+            echo "::error::Dopo il caricamento il digest SHA-256 non corrisponde alla build: $discordante."
+            return 1
+          }
+          leggi_allegati() {
+            if ! remoti="$(allegati_remoti)"; then
+              echo "::error::Elenco degli allegati della bozza non leggibile: $1"
+              return 1
+            fi
+          }
+          manifest_presente() {
+            jq -e 'any(.[]; .name == "SHA256SUMS")' <<< "$remoti" > /dev/null
+          }
+
+          if ! allegati_coerenti "${files[@]}"; then
+            # Il manifest va per ultimo: senza un elenco valido non tocca nulla; lo toglie, verifica che
+            # non ci sia più e lo ricarica solo quando JAR e PDF remoti corrispondono alla build.
+            leggi_allegati "ripristino interrotto prima di modificare la release." || exit 1
+            if manifest_presente; then
+              gh release delete-asset "$RELEASE_TAG" SHA256SUMS --yes
+              leggi_allegati "rimozione di SHA256SUMS non verificabile." || exit 1
+              if manifest_presente; then
+                echo "::error::SHA256SUMS è ancora presente: JAR e PDF non vengono sostituiti."
                 exit 1
-                ;;
-            esac
-          done
+              fi
+            fi
+            gh release upload "$RELEASE_TAG" --clobber "$payload/PICUS.jar" "$payload/Documentazione_SAD_2026.pdf"
+            if ! verifica_caricati PICUS.jar Documentazione_SAD_2026.pdf; then
+              echo "::error::SHA256SUMS non pubblicato: JAR e PDF remoti non sono quelli della build."
+              exit 1
+            fi
+            gh release upload "$RELEASE_TAG" --clobber "$payload/SHA256SUMS"
+            verifica_caricati "${files[@]}"
+          fi
           gh release view "$RELEASE_TAG" --json url --jq '"[Apri la bozza di release](\(.url))"' >> "$GITHUB_STEP_SUMMARY"

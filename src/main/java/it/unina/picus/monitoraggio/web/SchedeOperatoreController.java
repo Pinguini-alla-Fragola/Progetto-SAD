@@ -2,17 +2,23 @@ package it.unina.picus.monitoraggio.web;
 
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.SchedaOperatore;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.SchedaSintesi;
+import it.unina.picus.monitoraggio.api.DatiConteggiNonValidiException;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
 import it.unina.picus.monitoraggio.interno.applicazione.ServizioSchedeOperatore;
 import it.unina.picus.monitoraggio.interno.applicazione.ServizioSchedeOperatore.ConfigurazioneModulo;
 import it.unina.picus.monitoraggio.interno.dominio.ConfigurazioneTrimestreAssenteException;
 import it.unina.picus.monitoraggio.interno.dominio.DatiSchedaNonValidiException;
-import it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoScheda;
+import it.unina.picus.monitoraggio.interno.dominio.PeriodoRendicontazione;
 import it.unina.picus.monitoraggio.interno.dominio.SchedaGiaInviataException;
 import it.unina.picus.monitoraggio.interno.dominio.TracciatoSchedaOperatore;
 import it.unina.picus.monitoraggio.interno.dominio.TracciatoSchedaOperatore.Campo;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
-import org.springframework.context.annotation.Profile;
+import it.unina.picus.shared.ErroreApi;
+import it.unina.picus.shared.Pagina;
+import it.unina.picus.shared.Paginazione;
+import it.unina.picus.shared.ParametriElenco;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.NomiAccountApi;
+import it.unina.picus.utenze.api.NomiAccountApi.Nominativo;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -28,38 +34,41 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
 /** API HTTP del primo invio e della consultazione della scheda personale TM-OP-01. */
 @RestController
-@Profile("!skeleton")
 @RequestMapping(value = SchedeOperatoreController.PERCORSO, produces = MediaType.APPLICATION_JSON_VALUE)
 class SchedeOperatoreController {
 
     static final String PERCORSO = "/api/monitoraggio/schede-operatore";
+    /** Anno più alto accettato dal filtro dell'elenco: oltre non può esistere nessuna scheda. */
+    private static final int ANNO_MASSIMO = 9999;
     private final ServizioSchedeOperatore schede;
     private final LettoreSchedaJson lettore;
+    private final NomiAccountApi nomiAccount;
 
-    /** Collega gli endpoint ai casi d'uso e al lettore del tracciato JSON. */
-    SchedeOperatoreController(ServizioSchedeOperatore schede, LettoreSchedaJson lettore) {
+    /** Collega gli endpoint ai casi d'uso, al lettore del tracciato JSON e ai nomi degli account. */
+    SchedeOperatoreController(ServizioSchedeOperatore schede, LettoreSchedaJson lettore, NomiAccountApi nomiAccount) {
         this.schede = schede;
         this.lettore = lettore;
+        this.nomiAccount = nomiAccount;
     }
 
     /** Restituisce all'operatore i campi del modulo e la configurazione di categorie per il periodo scelto. */
     @GetMapping("/modulo")
     Modulo modulo(IdentitaAutenticata attore, @RequestParam(required = false) Integer anno,
                   @RequestParam(required = false) Integer trimestre) {
-        RegoleAccessoScheda.verificaOperatore(attore);
         Trimestre scelto = periodo(anno, trimestre);
         ConfigurazioneModulo configurazione = schede.moduloPer(attore, scelto);
-        return new Modulo(scelto, TracciatoSchedaOperatore.CODICE,
-                TracciatoSchedaOperatore.VERSIONE, TracciatoSchedaOperatore.campi(), configurazione);
+        return new Modulo(scelto, TracciatoSchedaOperatore.CODICE, TracciatoSchedaOperatore.VERSIONE,
+                TracciatoSchedaOperatore.campi().stream().map(CampoJson::da).toList(),
+                ConfigurazioneModuloJson.da(configurazione));
     }
 
     /** Invia la scheda e conferma con HTTP 201, riferimento alla risorsa e periodo registrato. */
@@ -67,33 +76,63 @@ class SchedeOperatoreController {
     ResponseEntity<Ricevuta> invia(IdentitaAutenticata attore, @RequestParam(required = false) Integer anno,
                                    @RequestParam(required = false) Integer trimestre, InputStream corpo)
             throws IOException {
-        RegoleAccessoScheda.verificaOperatore(attore);
         Trimestre periodo = periodo(anno, trimestre);
         UUID id = schede.inviaSchedaOperatore(attore, periodo, lettore.leggi(corpo));
         return ResponseEntity.created(URI.create(PERCORSO + "/" + id)).body(new Ricevuta(id, periodo));
     }
 
-    /** Elenca le schede personali inviate dall'operatore autenticato. */
+    /**
+     * Pagina delle schede personali inviate dall'operatore autenticato, dalla più recente, con gli anni da proporre
+     * nel filtro. Ricerca e filtro per anno valgono su tutto l'elenco.
+     */
     @GetMapping("/mie")
-    List<SchedaSintesi> mie(IdentitaAutenticata attore) {
-        return schede.elencoSchedeOperatore(attore);
+    PaginaSchedeOperatore mie(IdentitaAutenticata attore, @RequestParam(required = false) String testo,
+                              @RequestParam(required = false) String anno,
+                              @RequestParam(required = false) String pagina,
+                              @RequestParam(required = false) String dimensione) {
+        ParametriElenco parametri = new ParametriElenco();
+        String cercato = parametri.testo(testo);
+        Integer annoCercato = parametri.numero("anno", anno, ANNO_MASSIMO);
+        Paginazione paginazione = parametri.paginazione(pagina, dimensione);
+        parametri.verifica();
+        Pagina<SchedaSintesi> elenco = schede.paginaSchedeOperatore(attore, annoCercato, cercato, paginazione);
+        return new PaginaSchedeOperatore(elenco.elementi(), elenco.pagina(), elenco.dimensione(), elenco.totale(),
+                schede.anniSchedeOperatore(attore));
     }
 
-    /** Elenca per il Banco le schede ricevute nel periodo selezionato. */
+    /**
+     * Pagina per il Banco delle schede ricevute nel periodo selezionato, in ordine di invio, con i nominativi dei
+     * soli operatori della pagina: la vista non deve leggere tutta la rubrica. La ricerca per nome dell'operatore o
+     * identificativo della scheda vale su tutto il periodo.
+     */
     @GetMapping("/ricevute")
-    List<SchedaSintesi> ricevute(IdentitaAutenticata attore, @RequestParam(required = false) Integer anno,
-                                @RequestParam(required = false) Integer trimestre) {
-        return schede.elencoSchedeRicevute(attore, periodo(anno, trimestre));
+    PaginaSchedeRicevute ricevute(IdentitaAutenticata attore, @RequestParam(required = false) Integer anno,
+                                   @RequestParam(required = false) Integer trimestre,
+                                   @RequestParam(required = false) String testo,
+                                   @RequestParam(required = false) String pagina,
+                                   @RequestParam(required = false) String dimensione) {
+        ParametriElenco parametri = new ParametriElenco();
+        String cercato = parametri.testo(testo);
+        Paginazione paginazione = parametri.paginazione(pagina, dimensione);
+        parametri.verifica();
+        Pagina<SchedaSintesi> elenco = schede.elencoSchedeRicevute(attore, periodo(anno, trimestre), cercato,
+                paginazione);
+        Set<UUID> operatori = elenco.elementi().stream().map(SchedaSintesi::operatoreId).collect(Collectors.toSet());
+        return new PaginaSchedeRicevute(elenco.elementi(), elenco.pagina(), elenco.dimensione(), elenco.totale(),
+                nomiAccount.nominativi(operatori));
     }
 
-    /** Riepiloga per il Banco le schede ricevute e i conteggi dichiarati per categoria. */
+    /**
+     * Riepiloga per il Banco il numero di schede ricevute e i conteggi dichiarati per categoria. Le schede si
+     * consultano una pagina alla volta da {@code /ricevute}.
+     */
     @GetMapping("/ricevute/riepilogo")
     RiepilogoRicevute riepilogo(IdentitaAutenticata attore, @RequestParam(required = false) Integer anno,
                               @RequestParam(required = false) Integer trimestre) {
         var riepilogo = schede.riepilogaSchede(attore, periodo(anno, trimestre));
         var totali = riepilogo.conteggi().entrySet().stream()
                 .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, voce -> voce.getValue().toString()));
-        return new RiepilogoRicevute(riepilogo.schede(), totali);
+        return new RiepilogoRicevute(riepilogo.schede().size(), totali);
     }
 
     /** Restituisce la scheda al titolare o al Banco autorizzato. */
@@ -104,52 +143,42 @@ class SchedeOperatoreController {
 
     /** Traduce i parametri di periodo in un riferimento valido, segnalando i campi da correggere. */
     private static Trimestre periodo(Integer anno, Integer trimestre) {
-        Map<String, String> errori = new LinkedHashMap<>();
-        if (anno == null || anno < 1) {
-            errori.put("anno", "Indica un anno positivo");
+        try {
+            return PeriodoRendicontazione.leggi(anno, trimestre);
+        } catch (DatiConteggiNonValidiException ex) {
+            throw new DatiSchedaNonValidiException(ex.campi());
         }
-        if (trimestre == null || trimestre < 1 || trimestre > 4) {
-            errori.put("trimestre", "Indica un trimestre da 1 a 4");
-        }
-        if (!errori.isEmpty()) {
-            throw new DatiSchedaNonValidiException(errori);
-        }
-        return new Trimestre(anno, trimestre);
     }
 
     /** Espone i soli messaggi controllati della validazione. */
     @ExceptionHandler(DatiSchedaNonValidiException.class)
-    ResponseEntity<Errore> datiNonValidi(DatiSchedaNonValidiException ex) {
-        return errore(HttpStatus.BAD_REQUEST, "Controlla i campi della scheda", ex.campi());
+    ResponseEntity<ErroreApi> datiNonValidi(DatiSchedaNonValidiException ex) {
+        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, "Controlla i campi della scheda", ex.campi());
     }
 
     /** Segnala un parametro di URL malformato senza restituirne il valore. */
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
-    ResponseEntity<Errore> parametroNonValido(MethodArgumentTypeMismatchException ex) {
-        return errore(HttpStatus.BAD_REQUEST, "Controlla i parametri",
+    ResponseEntity<ErroreApi> parametroNonValido(MethodArgumentTypeMismatchException ex) {
+        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, "Controlla i parametri",
                 Map.of(ex.getName(), "Formato non valido"));
     }
 
     /** Segnala un invio già registrato nel periodo, senza modificare la scheda salvata. */
     @ExceptionHandler(SchedaGiaInviataException.class)
-    ResponseEntity<Errore> giaInviata() {
-        return errore(HttpStatus.CONFLICT, "Esiste già una scheda inviata per questo trimestre", Map.of());
+    ResponseEntity<ErroreApi> giaInviata() {
+        return ErroreApi.risposta(HttpStatus.CONFLICT, "Esiste già una scheda inviata per questo trimestre");
     }
 
     /** Segnala che il Banco non ha ancora pubblicato la configurazione di categorie per il trimestre. */
     @ExceptionHandler(ConfigurazioneTrimestreAssenteException.class)
-    ResponseEntity<Errore> configurazioneAssente(ConfigurazioneTrimestreAssenteException ex) {
-        return errore(HttpStatus.CONFLICT, ex.getMessage(), Map.of());
+    ResponseEntity<ErroreApi> configurazioneAssente(ConfigurazioneTrimestreAssenteException ex) {
+        return ErroreApi.risposta(HttpStatus.CONFLICT, ex.getMessage());
     }
 
     /** Segnala l'assenza della scheda richiesta. */
     @ExceptionHandler(NoSuchElementException.class)
-    ResponseEntity<Errore> nonTrovata() {
-        return errore(HttpStatus.NOT_FOUND, "Scheda non trovata", Map.of());
-    }
-
-    private static ResponseEntity<Errore> errore(HttpStatus stato, String messaggio, Map<String, String> campi) {
-        return ResponseEntity.status(stato).body(new Errore(stato.name(), messaggio, campi));
+    ResponseEntity<ErroreApi> nonTrovata() {
+        return ErroreApi.risposta(HttpStatus.NOT_FOUND, "Scheda non trovata");
     }
 
     /** Metadati del tracciato e della configurazione di categorie applicabile per il periodo selezionato. */
@@ -157,15 +186,42 @@ class SchedeOperatoreController {
             Trimestre trimestre,
             String tracciato,
             String versione,
-            List<Campo> campi,
-            ConfigurazioneModulo configurazioneCategorie) {}
+            List<CampoJson> campi,
+            ConfigurazioneModuloJson configurazioneCategorie) {}
+
+    /** Campo compilabile del modulo. */
+    record CampoJson(String nome, String tipo, boolean obbligatorio) {
+
+        static CampoJson da(Campo campo) {
+            return new CampoJson(campo.nome(), campo.tipo(), campo.obbligatorio());
+        }
+    }
+
+    /** Versione di categorie applicata al modulo e le sue voci. */
+    record ConfigurazioneModuloJson(String codiceVersione, String stato, List<VoceCategoriaJson> categorie) {
+
+        static ConfigurazioneModuloJson da(ConfigurazioneModulo configurazione) {
+            return new ConfigurazioneModuloJson(configurazione.codiceVersione(), configurazione.stato().name(),
+                    VoceCategoriaJson.di(configurazione.categorie()));
+        }
+    }
 
     /** Conferma del primo invio accettato. */
     record Ricevuta(UUID id, Trimestre trimestre) {}
 
-    /** Totali in stringhe decimali per preservarne la precisione anche nei client JavaScript. */
-    record RiepilogoRicevute(List<SchedaSintesi> schede, Map<String, String> conteggi) {}
+    /**
+     * Numero di schede ricevute e totali in stringhe decimali, per preservarne la precisione anche nei client
+     * JavaScript.
+     */
+    record RiepilogoRicevute(int numeroSchede, Map<String, String> conteggi) {}
 
-    /** Errore HTTP senza valori dichiarati dal compilatore. */
-    record Errore(String codice, String messaggio, Map<String, String> campi) {}
+    /**
+     * Pagina delle schede ricevute con i nominativi dei loro titolari; un titolare sconosciuto non ha voce.
+     */
+    record PaginaSchedeRicevute(List<SchedaSintesi> elementi, int pagina, int dimensione, long totale,
+            Map<UUID, Nominativo> operatori) {}
+
+    /** Pagina delle schede proprie con gli anni in cui l'operatore ne ha inviate. */
+    record PaginaSchedeOperatore(List<SchedaSintesi> elementi, int pagina, int dimensione, long totale,
+            List<Integer> anni) {}
 }

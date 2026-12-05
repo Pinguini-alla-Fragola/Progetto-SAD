@@ -5,9 +5,11 @@ dell’accordo con dati sintetici.
 
 ## Avviare l’ambiente di demo
 
-Avvia Docker, configura `.env` come indicato in
-[Avvio locale](../../README.md#avvio-locale) e verifica che la porta 8080
-sia libera prima del primo avvio. Dalla radice del repository, esegui:
+Avvia Docker, imposta in `.env` le due password `PICUS_DB_PASSWORD` e
+`PICUS_DEMO_PASSWORD` come indicato in
+[Demo con account di prova](../../README.md#demo-con-account-di-prova) e
+verifica che la porta 8080 sia libera prima del primo avvio. Dalla radice
+del repository, esegui:
 
 ```console
 python scripts/demo_coordinamento.py
@@ -15,7 +17,8 @@ python scripts/demo_coordinamento.py
 
 Se Python 3 si avvia con `python3`, usa quel comando al posto di `python`.
 Lo script avvia il progetto Compose `picus-demo-coordinamento` con un volume
-proprio. Attende PICUS e carica la [fixture SQL](../../scripts/db/demo-coordinamento.sql).
+proprio e aggiunge `docker-compose.demo.yml`, che attiva il profilo `demo` e i
+suoi account di prova. Attende PICUS e carica la [fixture SQL](../../scripts/db/demo-coordinamento.sql).
 La fixture abilita la OPT B per `M01` e l’operatore del Centro PICUS per
 `M01` e `M04`, che diventa disponibile anche a distanza.
 
@@ -36,10 +39,14 @@ il profilo Mailpit e apri la casella locale su <http://localhost:8025>.
 python scripts/demo_coordinamento.py --mailpit
 ```
 
+Il profilo Mailpit sostituisce quello di `.env`, quindi il servizio di
+oscuramento non parte: invia le richieste di prova senza descrizione, perché
+quelle con una descrizione sono rifiutate.
+
 Al termine arresta anche Mailpit.
 
 ```console
-docker compose -f docker-compose.yml -f docker-compose.mailpit.yml --profile mailpit -p picus-demo-coordinamento down
+docker compose -f docker-compose.yml -f docker-compose.demo.yml -f docker-compose.mailpit.yml --profile mailpit -p picus-demo-coordinamento down
 ```
 
 ### Simulare un anno di utilizzo

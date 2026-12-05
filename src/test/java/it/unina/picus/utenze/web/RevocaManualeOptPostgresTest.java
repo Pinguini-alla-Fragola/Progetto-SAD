@@ -11,7 +11,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -35,7 +34,9 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 import com.jayway.jsonpath.JsonPath;
 
-import it.unina.picus.utenze.api.UtenzeApi.AccountAmministrativo;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.RuoloUtente;
+import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.AccountAmministrativo;
 import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService;
 import it.unina.picus.utenze.interno.applicazione.RecuperoPasswordService;
 import it.unina.picus.utenze.interno.applicazione.RecuperoPasswordService.DatiInvioRecupero;
@@ -71,6 +72,9 @@ class RevocaManualeOptPostgresTest extends IntegrazionePostgresBase {
     /** Una richiesta che una OPT con profilo può davvero salvare (201): misura e comune del catalogo iniziale. */
     private static final String RICHIESTA_VALIDA =
             "{\"misuraId\":1,\"tipoDestinatario\":\"PERSONA\",\"comuneCodice\":\"napoli\",\"description\":\"Richiesta prima della revoca\"}";
+
+    /** Il Banco che registra e revoca: i servizi controllano solo il ruolo dell'attore. */
+    private static final IdentitaAutenticata BANCO = new IdentitaAutenticata(UUID.randomUUID(), RuoloUtente.BANCO);
 
     @Autowired
     private MockMvc mvc;
@@ -202,9 +206,11 @@ class RevocaManualeOptPostgresTest extends IntegrazionePostgresBase {
         Opt opt = optInAttesa();
         revocaDalBanco(opt.id()).andExpect(status().isOk());
 
-        mvc.perform(get("/attiva").param("token", opt.tokenAttivazione()))
+        mvc.perform(post("/api/auth/attiva/verifica").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(corpoSoloToken(opt.tokenAttivazione())))
                 .andExpect(status().isOk())
-                .andExpect(model().attribute("valido", false));
+                .andExpect(jsonPath("$.valido").value(false));
         mvc.perform(post("/api/auth/attiva/conferma").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(corpoConToken(opt.tokenAttivazione(), NUOVA_PASSWORD)))
@@ -239,10 +245,11 @@ class RevocaManualeOptPostgresTest extends IntegrazionePostgresBase {
         String hashPrima = hashPassword(opt.id());
         revocaDalBanco(opt.id()).andExpect(status().isOk());
 
-        mvc.perform(get("/recupera").param("token", link.tokenInChiaro()))
+        mvc.perform(post("/api/auth/recupera/verifica").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(corpoSoloToken(link.tokenInChiaro())))
                 .andExpect(status().isOk())
-                .andExpect(model().attribute("linkNonValido", true))
-                .andExpect(model().attribute("cambioPassword", false));
+                .andExpect(jsonPath("$.valido").value(false));
         mvc.perform(post("/api/auth/recupera/conferma").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(corpoConToken(link.tokenInChiaro(), NUOVA_PASSWORD)))
@@ -295,10 +302,11 @@ class RevocaManualeOptPostgresTest extends IntegrazionePostgresBase {
                 .andExpect(jsonPath("$.richiesta.id").value(richiestaId.toString()))
                 .andExpect(jsonPath("$.titolareId").value(opt.id().toString()))
                 .andExpect(jsonPath("$.description").value("Richiesta prima della revoca"));
-        String coda = mvc.perform(get("/api/richieste/coda").session(sessioneBanco))
+        // La coda si legge a pagine: la richiesta appena inviata è la prima tra le più recenti.
+        String coda = mvc.perform(get("/api/richieste/coda").param("ordine", "recenti").session(sessioneBanco))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
-        List<String> idInCoda = JsonPath.read(coda, "$[*].id");
+        List<String> idInCoda = JsonPath.read(coda, "$.elementi[*].id");
         assertTrue(idInCoda.contains(richiestaId.toString()), "richiesta della OPT revocata assente dalla coda");
     }
 
@@ -329,7 +337,8 @@ class RevocaManualeOptPostgresTest extends IntegrazionePostgresBase {
         Opt opt = optAttiva();
         revocaDalBanco(opt.id()).andExpect(status().isOk());
 
-        String html = mvc.perform(get("/banco/dashboard/account").session(sessioneBanco))
+        // L'elenco mostra una pagina alla volta: la OPT si cerca per email su tutti gli account.
+        String html = mvc.perform(get("/banco/dashboard/account").param("testo", opt.email()).session(sessioneBanco))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
 
@@ -421,8 +430,8 @@ class RevocaManualeOptPostgresTest extends IntegrazionePostgresBase {
     private Opt optInAttesa() {
         String suffisso = UUID.randomUUID().toString().replace("-", "").substring(0, 10).toUpperCase();
         String email = "rev26-" + UUID.randomUUID() + "@picus.test";
-        EsitoRegistrazioneOpt esito = registrazione.registraOpt(new ComandoRegistrazioneOpt(
-                "OPT26-" + suffisso, "OPT Revoca " + suffisso, "napoli", "12345678906", email));
+        EsitoRegistrazioneOpt esito = registrazione.registraOpt(BANCO, new ComandoRegistrazioneOpt(
+                "OPT26-" + suffisso, "OPT Revoca " + suffisso, "napoli", "12345678697", email));
         return new Opt(esito.accountId(), email, esito.datiInvio().tokenInChiaro());
     }
 
@@ -520,6 +529,10 @@ class RevocaManualeOptPostgresTest extends IntegrazionePostgresBase {
 
     private Map<String, Object> riga(String sql, UUID id) {
         return new LinkedHashMap<>(jdbc.queryForMap(sql, id));
+    }
+
+    private static String corpoSoloToken(String token) {
+        return "{\"token\":\"" + token + "\"}";
     }
 
     private static String corpoConToken(String token, String password) {

@@ -58,7 +58,7 @@
 .cerca .mappa-attribuzione:hover { max-width: 90%; padding-inline: .25rem; background: var(--color-white); white-space: normal; }
 
 .cerca .mappa-controlli { position: absolute; top: .875rem; right: .875rem; flex-direction: column; gap: .5rem; }
-.mappa-gruppo { display: grid; overflow: hidden; border-radius: .5rem; background: var(--color-white); box-shadow: 0 3px 12px rgb(25 44 58 / .16); }
+.mappa-gruppo { display: grid; overflow: hidden; border-radius: .5rem; background: var(--color-white); box-shadow: 0 3px 12px color-mix(in srgb, var(--color-deep) 16%, transparent); }
 .mappa-gruppo:has(> button[hidden]) { display: none; }
 .mappa-gruppo button { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; padding: 0; border: 0; background: transparent; color: var(--color-primary); }
 .mappa-gruppo button + button { border-top: 1px solid var(--color-line); }
@@ -66,29 +66,29 @@
 .mappa-gruppo button[aria-pressed="true"] { color: var(--color-warning); }
 .mappa-gruppo button:focus-visible { outline-offset: -3px; }
 
-.cerca .mappa-legenda { position: absolute; bottom: .875rem; left: .875rem; gap: .25rem .875rem; margin: 0; padding: .5rem .75rem; border: 0; background: rgb(255 255 255 / .94); box-shadow: 0 3px 12px rgb(25 44 58 / .12); pointer-events: none; }
+.cerca .mappa-legenda { position: absolute; bottom: .875rem; left: .875rem; gap: .25rem .875rem; margin: 0; padding: .5rem .75rem; border: 0; background: color-mix(in srgb, var(--color-white) 94%, transparent); box-shadow: 0 3px 12px color-mix(in srgb, var(--color-deep) 12%, transparent); pointer-events: none; }
 .cerca .mappa-campione { width: .75rem; height: .75rem; border: 0; border-radius: 50%; }
 .cerca .mappa-campione-richiesta { background: var(--color-accent); }
 .cerca .mappa-campione-limitrofo { background: var(--color-primary); }
 .cerca .mappa-campione-confermato { background: var(--color-success); }
 .cerca .mappa-campione-non-disponibile { background: var(--color-slate-300); }
 .cerca :is(.mappa-tooltip, .mappa-stato-strade) { position: absolute; top: .875rem; left: .875rem; max-width: calc(100% - 6rem); margin: 0; padding: .5rem .75rem; border: 0; border-radius: .5rem; background: var(--color-deep); color: var(--color-white); font-size: .875rem; pointer-events: none; }
-.cerca .mappa-stato-strade { top: 3.75rem; background: rgb(255 255 255 / .94); color: var(--color-deep); }
+.cerca .mappa-stato-strade { top: 3.75rem; background: color-mix(in srgb, var(--color-white) 94%, transparent); color: var(--color-deep); }
 .cerca .mappa-avviso-fallback { margin: 1rem; }
 
 /* Cartografia: terra chiara sul mare, confini leggeri, colore pieno solo dove serve */
 .mappa-costa, .mappa-provincia { fill: none; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; pointer-events: none; }
-.costa-larga { stroke: rgb(255 255 255 / .4); stroke-width: 22; }
-.costa-media { stroke: rgb(255 255 255 / .55); stroke-width: 10; }
+.costa-larga { stroke: color-mix(in srgb, var(--color-white) 40%, transparent); stroke-width: 22; }
+.costa-media { stroke: color-mix(in srgb, var(--color-white) 55%, transparent); stroke-width: 10; }
 .costa-linea { stroke: var(--color-slate-600); stroke-width: 2; }
 .mappa-provincia { stroke: var(--color-slate-600); stroke-opacity: .55; stroke-width: 1.1; }
 .cerca .comune-forma { fill: var(--color-paper); stroke: var(--color-line); stroke-width: .6; stroke-dasharray: none; }
 .cerca .comune-forma:hover { fill: var(--color-white); }
 .cerca .mappa-svg.mappa-con-selezione .comune-forma:not(.comune-selezionato) { opacity: .8; }
-.cerca .comune-forma.comune-limitrofo-con-candidati { fill: #b5cbd3; stroke: var(--color-primary); stroke-width: 1.4; }
+.cerca .comune-forma.comune-limitrofo-con-candidati { fill: var(--mappa-limitrofo-cerca); stroke: var(--color-primary); stroke-width: 1.4; }
 .cerca .comune-forma.comune-limitrofo-non-disponibile { fill: var(--color-slate-100); stroke: var(--color-slate-300); stroke-width: 1.2; }
-.cerca .comune-forma:is(.comune-richiesta, .comune-richiesta.comune-stesso-con-candidati) { fill: #fbd79f; stroke: var(--color-warning); stroke-width: 1.8; }
-.cerca .comune-forma.comune-confermato { fill: #bfdcc6; stroke: var(--color-success); stroke-width: 1.8; }
+.cerca .comune-forma:is(.comune-richiesta, .comune-richiesta.comune-stesso-con-candidati) { fill: var(--mappa-richiesta-cerca); stroke: var(--color-warning); stroke-width: 1.8; }
+.cerca .comune-forma.comune-confermato { fill: var(--mappa-confermato-cerca); stroke: var(--color-success); stroke-width: 1.8; }
 .cerca .comune-forma:is(.comune-selezionato, .comune-indicato) { stroke: var(--color-deep); stroke-width: 2.6; }
 .cerca .comune-forma.comune-interattivo:is(:hover, :focus-visible) { stroke: var(--color-focus); stroke-width: 2.6; }
 .mappa-strato-segni, .mappa-strato-segni * { pointer-events: none; }
@@ -99,8 +99,8 @@
 .mappa-segno text, .mappa-nome text { font-family: var(--font-ui); text-anchor: middle; dominant-baseline: central; }
 .segno-numero { fill: var(--color-white); font-size: 13px; font-weight: 700; }
 .segno-richiesta:not(.segno-confermato) .segno-numero { fill: var(--color-deep); }
-.segno-nome { fill: var(--color-deep); font-size: 13px; font-weight: 650; paint-order: stroke; stroke: rgb(255 255 255 / .9); stroke-width: 3.5px; }
-.mappa-nome text { fill: var(--color-slate-700); font-size: 11px; paint-order: stroke; stroke: rgb(255 255 255 / .75); stroke-width: 2.5px; }
+.segno-nome { fill: var(--color-deep); font-size: 13px; font-weight: 650; paint-order: stroke; stroke: color-mix(in srgb, var(--color-white) 90%, transparent); stroke-width: 3.5px; }
+.mappa-nome text { fill: var(--color-slate-700); font-size: 11px; paint-order: stroke; stroke: color-mix(in srgb, var(--color-white) 75%, transparent); stroke-width: 2.5px; }
 
 /* Elenco degli erogatori */
 .cerca-erogatori { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-left: 1px solid var(--color-line); }
@@ -230,12 +230,8 @@
 @media (max-width: 660px) {
     .pratica-passo { align-items: flex-start; padding-block: .75rem; }
     .pratica-passo > :first-child { flex: 1 1 100%; min-width: 0; }
-    .pratica-passo #anteprima-ritiro-contatto { margin-left: 0; }
-    .pratica-passo #anteprima-ritiro-contatto .funzione-azioni { flex-wrap: wrap; }
     .pratica-passo #coordinamento-azioni { margin-left: auto; }
 }
-#anteprima-ritiro-contatto { margin-left: auto; }
-#anteprima-ritiro-contatto .funzione-azioni { flex-wrap: nowrap; margin: 0; }
 
 /* L’identificativo sta su una riga sola */
 .pratica-riferimenti code { display: block; font-size: .8125rem; letter-spacing: -.01em; white-space: nowrap; }
@@ -281,7 +277,7 @@
 /* ---------------------------------------------------------------- sedi degli erogatori sulla mappa */
 .mappa-sede { cursor: pointer; outline: none; }
 .mappa-sede .sede-tocco { fill: transparent; }
-.mappa-sede .sede-fondo { stroke: var(--color-white); stroke-width: 2.5; filter: drop-shadow(0 2px 3px rgb(25 44 58 / .28)); }
+.mappa-sede .sede-fondo { stroke: var(--color-white); stroke-width: 2.5; filter: drop-shadow(0 2px 3px color-mix(in srgb, var(--color-deep) 28%, transparent)); }
 .mappa-sede .sede-glifo { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .sede-banco { color: var(--color-paper); }
 .sede-banco .sede-fondo { fill: var(--color-primary); }
@@ -291,7 +287,7 @@
 .sede-municipio .sede-fondo { fill: var(--color-white); stroke: var(--color-primary); stroke-width: 2; }
 .sede-opt { color: var(--color-white); }
 .sede-opt .sede-fondo, .sede-gruppo .sede-fondo { fill: var(--color-focus); }
-.sede-gruppo .sede-alone { fill: rgb(17 103 130 / .22); }
+.sede-gruppo .sede-alone { fill: color-mix(in srgb, var(--color-focus) 22%, transparent); }
 .sede-gruppo .sede-numero-gruppo { fill: var(--color-white); font-family: var(--font-ui); font-size: 13px; font-weight: 750; text-anchor: middle; dominant-baseline: central; }
 .mappa-sede .sede-conteggio { fill: var(--color-accent); stroke: var(--color-white); stroke-width: 2; }
 .mappa-sede .sede-numero { fill: var(--color-deep); font-family: var(--font-ui); font-size: 11px; font-weight: 750; text-anchor: middle; dominant-baseline: central; }
@@ -302,7 +298,7 @@
 .mappa-sede.sede-attesa .sede-fondo { stroke: var(--color-accent); stroke-width: 3.5; }
 .mappa-sede.sede-esaurito { opacity: .6; }
 .mappa-sede:is(:hover, :focus-visible, .sede-attiva) .sede-icona { transform: scale(1.14); }
-.mappa-sede:focus-visible .sede-tocco, .mappa-sede.sede-attiva .sede-tocco { fill: rgb(17 103 130 / .16); stroke: var(--color-focus); stroke-width: 2; }
+.mappa-sede:focus-visible .sede-tocco, .mappa-sede.sede-attiva .sede-tocco { fill: color-mix(in srgb, var(--color-focus) 16%, transparent); stroke: var(--color-focus); stroke-width: 2; }
 .mappa-segno.segno-vicino .segno-nome { font-size: 12px; font-weight: 600; fill: var(--color-slate-700); }
 @media (prefers-reduced-motion: no-preference) { .mappa-sede .sede-icona { transition: transform .15s ease-out; } }
 
@@ -312,7 +308,7 @@
 .cerca .mappa-campione-banco { border-radius: .25rem; background: var(--color-primary); }
 
 /* Pannello della sede: scheda in basso a sinistra, foglio dal basso sul telefono. */
-.mappa-pannello { position: absolute; left: .875rem; bottom: .875rem; z-index: 3; display: flex; flex-direction: column; width: min(24rem, calc(100% - 5.5rem)); max-height: calc(100% - 1.75rem); border-radius: var(--radius-panel); background: var(--color-white); box-shadow: 0 10px 30px rgb(25 44 58 / .22); overflow: hidden; }
+.mappa-pannello { position: absolute; left: .875rem; bottom: .875rem; z-index: 3; display: flex; flex-direction: column; width: min(24rem, calc(100% - 5.5rem)); max-height: calc(100% - 1.75rem); border-radius: var(--radius-panel); background: var(--color-white); box-shadow: 0 10px 30px color-mix(in srgb, var(--color-deep) 22%, transparent); overflow: hidden; }
 .mappa-pannello[hidden] { display: none; }
 .mappa-pannello-testata { display: flex; align-items: flex-start; gap: .75rem; padding: .875rem .875rem .75rem 1rem; border-bottom: 1px solid var(--color-line); }
 .mappa-pannello-segno { display: grid; flex: none; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: .625rem; background: var(--color-mist); color: var(--color-primary); overflow: hidden; }
@@ -364,7 +360,7 @@
 .pratica-passo .pratica-annullata-nota { color: var(--color-slate-700); font-size: .875rem; font-weight: 400; }
 .biglietto-annullato { border-style: dashed; background: var(--color-ground); }
 .biglietto-annullato .biglietto-data { background: var(--color-slate-600); }
-.biglietto-annullato .biglietto-data strong, .biglietto-annullato .appointment-date, .biglietto-annullato dd { text-decoration: line-through; text-decoration-color: rgb(156 56 68 / .6); }
+.biglietto-annullato .biglietto-data strong, .biglietto-annullato .appointment-date, .biglietto-annullato dd { text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--color-danger) 60%, transparent); }
 .biglietto-annullato #titolo-appuntamento-pratica { color: var(--color-danger); }
 .biglietto-avviso { margin: .25rem 0 .75rem; color: var(--color-danger); font-size: .875rem; font-weight: 600; }
 

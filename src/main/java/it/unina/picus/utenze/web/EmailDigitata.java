@@ -14,20 +14,18 @@ final class EmailDigitata {
 
     static final String MESSAGGIO_NON_VALIDA = "Inserisci un indirizzo email valido.";
 
-
     private EmailDigitata() {
     }
 
     /**
-     * @param valore valore JSON del campo, che può essere di qualsiasi tipo: un numero o un booleano non
-     *        diventano testo
-     * @return l'indirizzo pulito e in minuscolo, oppure vuoto se non è un testo nella forma di un indirizzo
+     * @param valore testo del campo, già controllato nel tipo dal lettore rigoroso; può mancare
+     * @return l'indirizzo pulito e in minuscolo, oppure vuoto se manca o non ha la forma di un indirizzo
      */
-    static Optional<String> leggi(Object valore) {
-        if (!(valore instanceof String testo)) {
+    static Optional<String> leggi(String valore) {
+        if (valore == null) {
             return Optional.empty();
         }
-        String email = testo.strip().toLowerCase(Locale.ROOT);
+        String email = valore.strip().toLowerCase(Locale.ROOT);
         return FormatoEmail.haFormatoBase(email) ? Optional.of(email) : Optional.empty();
     }
 }

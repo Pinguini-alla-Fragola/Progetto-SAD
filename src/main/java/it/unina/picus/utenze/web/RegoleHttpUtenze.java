@@ -1,0 +1,31 @@
+package it.unina.picus.utenze.web;
+
+import org.springframework.http.HttpMethod;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configurers.AuthorizeHttpRequestsConfigurer;
+import org.springframework.stereotype.Component;
+
+import it.unina.picus.shared.RegoleHttpModulo;
+
+/** Ruoli richiesti dai percorsi di utenze: attivazione, recupero password, account, rubrica e sedi delle OPT. */
+@Component
+class RegoleHttpUtenze implements RegoleHttpModulo {
+
+    @Override
+    public void applica(
+            AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry regole) {
+        regole.requestMatchers(HttpMethod.GET, "/api/auth/csrf", "/recupera", "/attiva").permitAll()
+                .requestMatchers(HttpMethod.GET, "/dati/modello-opt.csv").permitAll()
+                .requestMatchers(HttpMethod.POST, "/attiva", "/api/auth/attiva/**", "/api/auth/recupera",
+                        "/api/auth/recupera/verifica", "/api/auth/recupera/conferma").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/opt", "/api/opt/*/revoca", "/api/opt/*/reinvia-invito",
+                        "/api/operatori/*/revoca", "/api/operatori/*/reinvia-invito").hasRole("BANCO")
+                .requestMatchers(HttpMethod.POST, "/api/opt/importazioni").hasRole("BANCO")
+                .requestMatchers(HttpMethod.POST, "/api/utenze/operatori").hasRole("BANCO")
+                .requestMatchers("/api/utenze/rubrica").hasRole("BANCO")
+                // Sede e foto dell'OPT per la mappa degli erogatori
+                .requestMatchers("/api/opt/profilo/**").hasRole("OPT")
+                .requestMatchers(HttpMethod.GET, "/api/erogatori/opt/posizioni").hasRole("BANCO")
+                .requestMatchers(HttpMethod.GET, "/api/erogatori/opt/*/foto").hasAnyRole("OPT", "BANCO");
+    }
+}

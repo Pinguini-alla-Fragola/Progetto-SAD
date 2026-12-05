@@ -10,11 +10,11 @@ import org.springframework.stereotype.Component;
 
 import it.unina.picus.comunicazioni.interno.dominio.BozzaComunicazione;
 import it.unina.picus.comunicazioni.interno.dominio.CampoComunicazione;
-import it.unina.picus.comunicazioni.interno.dominio.Errori;
+import it.unina.picus.shared.Errori;
 import it.unina.picus.comunicazioni.interno.dominio.PlateaDestinatari;
+import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi;
 import it.unina.picus.utenze.api.UtenzeApi.AccountSintetico;
-import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
 
 /**
  * Individua gli account che ricevono la comunicazione, chiedendo a Utenze quelli attivi. Gli account in attesa di

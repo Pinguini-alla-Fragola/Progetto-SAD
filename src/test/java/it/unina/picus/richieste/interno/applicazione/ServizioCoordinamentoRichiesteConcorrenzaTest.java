@@ -23,16 +23,16 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 
-import it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione;
 import it.unina.picus.richieste.api.ConflittoRichiestaException;
 import it.unina.picus.richieste.api.CoordinamentoRichiesteApi;
+import it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto;
 import it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita;
 import it.unina.picus.richieste.api.RichiesteApi.EsitoContatto;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
-import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.RuoloUtente;
 
 /**
  * Comandi concorrenti su PostgreSQL reale (criteri 4 e 6 della #102): il lock della pratica e
@@ -97,7 +97,7 @@ class ServizioCoordinamentoRichiesteConcorrenzaTest {
         for (int i = 0; i < 6; i++) {
             UUID erogatore = i % 2 == 0 ? optLocale : operatore;
             comandi.add(() -> coordinamento.interpellaErogatore(banco, richiesta, erogatore,
-                    AmbitoErogazione.STESSO_COMUNE));
+                    AmbitoContatto.STESSO_COMUNE));
         }
 
         var esiti = inParallelo(comandi);
@@ -115,9 +115,9 @@ class ServizioCoordinamentoRichiesteConcorrenzaTest {
     @DisplayName("Assegnazioni simultanee su due risposte positive: un solo assegnatario coerente con il suo contatto")
     void assegnazioniConcorrenti() throws Exception {
         UUID richiesta = dati.richiesta(titolare, m01, "napoli", "PRESA_IN_CARICO", INVIO);
-        var primo = coordinamento.interpellaErogatore(banco, richiesta, optLocale, AmbitoErogazione.STESSO_COMUNE);
+        var primo = coordinamento.interpellaErogatore(banco, richiesta, optLocale, AmbitoContatto.STESSO_COMUNE);
         disponibilita.rispondiDisponibilita(come(optLocale, RuoloUtente.OPT), primo.id(), true);
-        var secondo = coordinamento.interpellaErogatore(banco, richiesta, operatore, AmbitoErogazione.STESSO_COMUNE);
+        var secondo = coordinamento.interpellaErogatore(banco, richiesta, operatore, AmbitoContatto.STESSO_COMUNE);
         disponibilita.rispondiDisponibilita(come(operatore, RuoloUtente.OPERATORE), secondo.id(), true);
 
         var esiti = inParallelo(List.of(
@@ -138,11 +138,11 @@ class ServizioCoordinamentoRichiesteConcorrenzaTest {
     void rispostaEInterpelloConcorrenti() throws Exception {
         UUID richiesta = dati.richiesta(titolare, m01, "napoli", "PRESA_IN_CARICO", INVIO);
         ContattoDisponibilita aperto = coordinamento.interpellaErogatore(banco, richiesta, optLocale,
-                AmbitoErogazione.STESSO_COMUNE);
+                AmbitoContatto.STESSO_COMUNE);
 
         var esiti = inParallelo(List.of(
                 () -> disponibilita.rispondiDisponibilita(come(optLocale, RuoloUtente.OPT), aperto.id(), false),
-                () -> coordinamento.interpellaErogatore(banco, richiesta, operatore, AmbitoErogazione.STESSO_COMUNE)));
+                () -> coordinamento.interpellaErogatore(banco, richiesta, operatore, AmbitoContatto.STESSO_COMUNE)));
 
         assertThat(esiti.get(0)).as("la risposta del destinatario è sempre registrata")
                 .isInstanceOfSatisfying(ContattoDisponibilita.class,
@@ -172,12 +172,12 @@ class ServizioCoordinamentoRichiesteConcorrenzaTest {
     @DisplayName("Assegnazione e nuovo interpello simultanei: nessun contatto aperto su una pratica assegnata")
     void assegnazioneEInterpelloConcorrenti() throws Exception {
         UUID richiesta = dati.richiesta(titolare, m01, "napoli", "PRESA_IN_CARICO", INVIO);
-        var positivo = coordinamento.interpellaErogatore(banco, richiesta, optLocale, AmbitoErogazione.STESSO_COMUNE);
+        var positivo = coordinamento.interpellaErogatore(banco, richiesta, optLocale, AmbitoContatto.STESSO_COMUNE);
         disponibilita.rispondiDisponibilita(come(optLocale, RuoloUtente.OPT), positivo.id(), true);
 
         var esiti = inParallelo(List.of(
                 () -> coordinamento.assegnaErogatore(banco, positivo.id()),
-                () -> coordinamento.interpellaErogatore(banco, richiesta, operatore, AmbitoErogazione.STESSO_COMUNE)));
+                () -> coordinamento.interpellaErogatore(banco, richiesta, operatore, AmbitoContatto.STESSO_COMUNE)));
 
         assertThat(successi(esiti)).hasSize(1);
         assertThat(conflitti(esiti)).hasSize(1);
@@ -199,7 +199,7 @@ class ServizioCoordinamentoRichiesteConcorrenzaTest {
     @DisplayName("L'indice PostgreSQL rifiuta un secondo contatto in attesa anche fuori dal servizio")
     void indiceUnicoContattoInAttesa() {
         UUID richiesta = dati.richiesta(titolare, m01, "napoli", "PRESA_IN_CARICO", INVIO);
-        coordinamento.interpellaErogatore(banco, richiesta, optLocale, AmbitoErogazione.STESSO_COMUNE);
+        coordinamento.interpellaErogatore(banco, richiesta, optLocale, AmbitoContatto.STESSO_COMUNE);
 
         assertThatThrownBy(() -> jdbc.update("""
                 insert into richieste_contatti_disponibilita (id, richiesta_id, erogatore_id, ambito, nome_misura, inviato_il)

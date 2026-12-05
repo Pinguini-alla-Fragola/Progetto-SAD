@@ -74,6 +74,7 @@ class GestioneCatalogoIntegrazioneTest {
     private static final String NUOVA_RICHIESTA = "/richieste/nuova";
     private static final String RICHIESTE = "/api/richieste";
     private static final String RICHIESTE_OPT = "/api/richieste/mie";
+    private static final String CODA_BANCO = "/api/richieste/coda";
     private static final String RICHIESTA = "/api/richieste/{id}";
     private static final String OFFERTA_MISURA = "/api/catalogo/offerte-opt/misure/{misuraId}";
     private static final String PRESA_IN_CARICO = "/api/richieste/{id}/presa-in-carico";
@@ -263,7 +264,7 @@ class GestioneCatalogoIntegrazioneTest {
                     .andExpect(jsonPath("$.richiesta.misuraId").value(id))
                     .andExpect(jsonPath("$.richiesta.nomeMisura").value("Nome corretto"));
             assertThat(nomeMisuraNellElenco(RICHIESTE_OPT, opt, "OPT", richiesta)).isEqualTo("Nome corretto");
-            assertThat(nomeMisuraNellElenco(RICHIESTE, banco, "BANCO", richiesta)).isEqualTo("Nome corretto");
+            assertThat(nomeMisuraNellElenco(CODA_BANCO, banco, "BANCO", richiesta)).isEqualTo("Nome corretto");
         }
 
         @Test
@@ -515,7 +516,6 @@ class GestioneCatalogoIntegrazioneTest {
                     Arguments.of("campo non previsto",
                             "{\"codice\":\"T01\",\"nome\":\"Nome\",\"descrizione\":\"Descrizione\",\"attiva\":false}",
                             "misura"),
-                    Arguments.of("corpo null", "null", "misura"),
                     Arguments.of("corpo vuoto", "{}", "codice"));
         }
 
@@ -529,6 +529,20 @@ class GestioneCatalogoIntegrazioneTest {
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.codice").value("BAD_REQUEST"))
                     .andExpect(jsonPath("$.campi." + campo).exists());
+
+            assertThat(catalogo()).isEqualTo(prima);
+        }
+
+        @Test
+        @DisplayName("Un corpo null è illeggibile come in ogni API: 400 senza campi e non salva nulla")
+        void creazioneConCorpoNull() throws Exception {
+            List<String> prima = catalogo();
+
+            crea(banco, "BANCO", "null")
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.codice").value("BAD_REQUEST"))
+                    .andExpect(jsonPath("$.messaggio").value("Formato dei dati non valido"))
+                    .andExpect(jsonPath("$.campi").isEmpty());
 
             assertThat(catalogo()).isEqualTo(prima);
         }
@@ -730,9 +744,8 @@ class GestioneCatalogoIntegrazioneTest {
 
             assertThat(nomeMisuraNellElenco(RICHIESTE_OPT, opt, "OPT", vecchia)).isEqualTo("Misura ritirata");
             assertThat(nomeMisuraNellElenco(RICHIESTE_OPT, opt, "OPT", nuova)).isEqualTo("Misura in uso");
-            assertThat(nomeMisuraNellElenco(RICHIESTE, opt, "OPT", vecchia)).isEqualTo("Misura ritirata");
-            assertThat(nomeMisuraNellElenco(RICHIESTE, banco, "BANCO", vecchia)).isEqualTo("Misura ritirata");
-            assertThat(nomeMisuraNellElenco(RICHIESTE, banco, "BANCO", nuova)).isEqualTo("Misura in uso");
+            assertThat(nomeMisuraNellElenco(CODA_BANCO, banco, "BANCO", vecchia)).isEqualTo("Misura ritirata");
+            assertThat(nomeMisuraNellElenco(CODA_BANCO, banco, "BANCO", nuova)).isEqualTo("Misura in uso");
         }
 
         @Test
@@ -907,8 +920,10 @@ class GestioneCatalogoIntegrazioneTest {
     /** Nome della misura mostrato per la richiesta nell'elenco indicato; la richiesta deve comparire una volta. */
     private String nomeMisuraNellElenco(String percorso, UUID attore, String ruolo, UUID richiesta)
             throws Exception {
-        List<String> nomi = JsonPath.read(testo(mvc.perform(get(percorso).with(come(attore, ruolo)))
-                .andExpect(status().isOk()).andReturn()), "$[?(@.id == '" + richiesta + "')].nomeMisura");
+        // Gli elenchi sono a pagine: le richieste del test sono le più recenti.
+        List<String> nomi = JsonPath.read(testo(mvc.perform(get(percorso).param("ordine", "recenti")
+                        .param("dimensione", "100").with(come(attore, ruolo)))
+                .andExpect(status().isOk()).andReturn()), "$.elementi[?(@.id == '" + richiesta + "')].nomeMisura");
         assertThat(nomi).as("richiesta %s in %s", richiesta, percorso).hasSize(1);
         return nomi.get(0);
     }

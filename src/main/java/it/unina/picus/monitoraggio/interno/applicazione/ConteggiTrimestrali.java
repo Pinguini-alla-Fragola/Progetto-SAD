@@ -1,61 +1,31 @@
 package it.unina.picus.monitoraggio.interno.applicazione;
 
 import java.math.BigInteger;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.NoSuchElementException;
 import java.util.UUID;
 
-import it.unina.picus.monitoraggio.api.DatiConteggiNonValidiException;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.ConteggioOpt;
-import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.VoceMisura;
 import it.unina.picus.monitoraggio.interno.applicazione.ConsultazioneConteggiOpt.ConteggioEsatto;
+import it.unina.picus.monitoraggio.interno.applicazione.ConsultazioneConteggiOpt.TotaleEsatto;
+import it.unina.picus.monitoraggio.interno.dominio.RisorsaMonitoraggioNonTrovataException;
+import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi;
-import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
 
 final class ConteggiTrimestrali {
 
-    private static final int ANNO_MINIMO = 2000;
-    private static final int ANNO_MASSIMO = 2100;
     private static final BigInteger MASSIMO_CONTEGGIO_LONG = BigInteger.valueOf(Long.MAX_VALUE);
-    static final Comparator<Trimestre> ORDINE_PERIODI =
-            Comparator.comparingInt(Trimestre::anno).thenComparingInt(Trimestre::numero);
 
     private ConteggiTrimestrali() {}
-
-    static void validaPeriodo(Trimestre periodo, String campoAnno, String campoTrimestre) {
-        Map<String, String> errori = new LinkedHashMap<>();
-        if (periodo.anno() < ANNO_MINIMO || periodo.anno() > ANNO_MASSIMO) {
-            errori.put(campoAnno, "L'anno deve essere compreso tra " + ANNO_MINIMO + " e " + ANNO_MASSIMO + ".");
-        }
-        if (periodo.numero() < 1 || periodo.numero() > 4) {
-            errori.put(campoTrimestre, "Il trimestre deve essere compreso tra 1 e 4.");
-        }
-        if (!errori.isEmpty()) {
-            throw new DatiConteggiNonValidiException("Periodo di riferimento non valido.", errori);
-        }
-    }
-
-    static void validaIntervallo(Trimestre da, Trimestre a) {
-        if (da == null || a == null) {
-            throw new IllegalArgumentException("Periodo iniziale e finale obbligatori.");
-        }
-        validaPeriodo(da, "anno", "trimestre");
-        validaPeriodo(a, "annoFine", "trimestreFine");
-        if (ORDINE_PERIODI.compare(da, a) > 0) {
-            throw new IllegalArgumentException("Il trimestre iniziale non può essere successivo a quello finale.");
-        }
-    }
 
     static void verificaOpt(UtenzeApi utenze, UUID optId) {
         if (optId != null) {
             var account = utenze.cercaAccount(optId)
-                    .orElseThrow(() -> new NoSuchElementException("Organizzazione partner non trovata."));
+                    .orElseThrow(() -> new RisorsaMonitoraggioNonTrovataException("Organizzazione partner non trovata."));
             if (account.ruolo() != RuoloUtente.OPT) {
-                throw new NoSuchElementException("L'account indicato non è una OPT.");
+                throw new RisorsaMonitoraggioNonTrovataException("L'account indicato non è una OPT.");
             }
         }
     }
@@ -82,6 +52,23 @@ final class ConteggiTrimestrali {
                     var chiave = entry.getKey();
                     return new ConteggioEsatto(chiave.optId(), chiave.misuraId(), chiave.voce(), entry.getValue());
                 })
+                .toList();
+    }
+
+    /**
+     * Somma i conteggi di tutte le OPT per misura e voce. Una chiave nasce solo da una dichiarazione effettiva.
+     *
+     * @param conteggi conteggi esatti per OPT, misura e voce
+     * @return totali nell'ordine in cui misura e voce compaiono nei conteggi
+     */
+    static List<TotaleEsatto> totaliTraLeOpt(List<ConteggioEsatto> conteggi) {
+        record Chiave(long misuraId, String voce) {}
+        Map<Chiave, BigInteger> totali = new LinkedHashMap<>();
+        for (ConteggioEsatto conteggio : conteggi) {
+            totali.merge(new Chiave(conteggio.misuraId(), conteggio.voce()), conteggio.valore(), BigInteger::add);
+        }
+        return totali.entrySet().stream()
+                .map(entry -> new TotaleEsatto(entry.getKey().misuraId(), entry.getKey().voce(), entry.getValue()))
                 .toList();
     }
 

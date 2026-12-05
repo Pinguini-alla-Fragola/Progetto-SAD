@@ -18,7 +18,6 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 import it.unina.picus.monitoraggio.api.ConteggiOptApi;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi;
-import it.unina.picus.richieste.api.RichiesteApi;
 import it.unina.picus.shared.AccessiBlackBoxTest;
 import it.unina.picus.shared.ScenarioAccessi;
 import it.unina.picus.shared.ScenarioAccessi.Account;
@@ -28,8 +27,10 @@ import it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita;
 import it.unina.picus.richieste.api.RichiesteApi.EsitoContatto;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
+import it.unina.picus.richieste.api.InvioRichiesteApi.RicercaRichieste;
+import it.unina.picus.shared.Paginazione;
 
 /**
  * #28 — CA-05 e CA-06: il Banco di coordinamento consulta richieste, disponibilità e schede necessarie alle
@@ -41,11 +42,15 @@ import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
  * Banco; la OPT titolare è provata a parte, perché è la classe di attori più vicina ai permessi del
  * Banco sulla propria richiesta.</p>
  *
- * <p>La classe sta in {@code richieste.api} perché verifica soprattutto coda, dettaglio, contatti e
- * archivio; contiene anche alcune verifiche su schede e conteggi di Monitoraggio.</p>
+ * <p>La classe sta in {@code richieste.api} perché verifica soprattutto coda, dettaglio e contatti;
+ * contiene anche alcune verifiche su schede e conteggi di Monitoraggio.</p>
  */
 @DisplayName("#28 CA-05/CA-06 · Funzioni di coordinamento e rendicontazione del Banco")
 class BancoCoordinamentoAccessiTest extends AccessiBlackBoxTest {
+
+    /** Le richieste più recenti, in una pagina ampia: quella appena creata è sempre tra queste. */
+    private static final RicercaRichieste PIU_RECENTI =
+            new RicercaRichieste("", null, true, new Paginazione(0, Paginazione.DIMENSIONE_MASSIMA));
 
     @Test
     @DisplayName("CA-05 · il Banco consulta la coda e il dettaglio completo della richiesta")
@@ -54,7 +59,7 @@ class BancoCoordinamentoAccessiTest extends AccessiBlackBoxTest {
         UUID id = scenario.richiestaCreata(titolare);
         IdentitaAutenticata banco = scenario.banco().identita();
 
-        assertTrue(scenario.invio().codaBanco(banco).stream().map(RichiestaSintesi::id).anyMatch(id::equals));
+        assertTrue(scenario.invio().codaBanco(banco, PIU_RECENTI).elementi().stream().map(RichiestaSintesi::id).anyMatch(id::equals));
         RichiestaDettaglio dettaglio = scenario.invio().consultaRichiesta(banco, id);
         assertEquals(titolare.id(), dettaglio.titolareId());
         assertEquals(ScenarioAccessi.DESCRIZIONE, dettaglio.description());
@@ -72,16 +77,6 @@ class BancoCoordinamentoAccessiTest extends AccessiBlackBoxTest {
 
         assertTrue(contatti.stream().anyMatch(c -> c.id().equals(contatto.id())
                 && c.erogatoreId().equals(interpellato.id()) && c.esito() == EsitoContatto.NON_DISPONIBILE));
-    }
-
-    @Test
-    @DisplayName("CA-05 · il Banco consulta l'archivio delle richieste con esito")
-    void bancoConsultaArchivio() {
-        RichiesteApi richieste = scenario.richieste(); // prima di preparare dati: sospensione immediata
-        UUID id = scenario.richiestaRifiutata(scenario.optRichiedente());
-
-        assertTrue(richieste.archivioBanco(scenario.banco().identita()).stream()
-                .map(RichiestaSintesi::id).anyMatch(id::equals));
     }
 
     @ParameterizedTest(name = "CA-05 · il Banco consulta la scheda di un operatore {0} e il riepilogo")

@@ -14,7 +14,6 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
@@ -74,15 +73,15 @@ class CreazioneManualeOptTest {
     private static final String ALTRA_PASSWORD = "Altra-password-della-OPT";
 
     private static final String COMUNE = "napoli";
-    private static final String CF_NUMERICO = "80012345678";
-    private static final String CF_ALFANUMERICO = "PRVOPT80A01F839Q";
+    private static final String CF_NUMERICO = "80012345676";
+    private static final String CF_ALFANUMERICO = "PRVOPT80A01F839E";
     private static final Duration VALIDITA_LINK = Duration.ofHours(72);
 
     private static final String EMAIL_GIA_IN_USO = "Esiste già un account associato a questa email.";
     private static final String CODICE_GIA_IN_USO = "Esiste già una OPT registrata con questo codice struttura.";
     private static final String EMAIL_NON_VALIDA = "Inserisci un indirizzo email valido.";
     private static final String CF_NON_VALIDO =
-            "Il codice fiscale non ha un formato valido (16 caratteri alfanumerici o 11 cifre).";
+            "Il codice fiscale non è valido: servono 16 caratteri o 11 cifre e il controllo finale corretto.";
     private static final String COMUNE_NON_VALIDO = "Il comune selezionato non è valido.";
     private static final String MESSAGGIO_ATTIVATO = "Account attivato con successo. Ora puoi accedere da Accedi.";
 
@@ -153,17 +152,16 @@ class CreazioneManualeOptTest {
             Instant scadenza = ((Timestamp) token.get("scadenza")).toInstant();
             assertThat(Duration.between(creato, scadenza)).isEqualTo(VALIDITA_LINK);
 
-            mvc.perform(get("/attiva").param("token", link))
+            verificaLink(link)
                     .andExpect(status().isOk())
-                    .andExpect(model().attribute("valido", true))
-                    .andExpect(model().attribute("endpoint", "/api/auth/attiva/conferma"));
+                    .andExpect(jsonPath("$.valido").value(true));
         }
 
         @Test
         @DisplayName("Normalizza i dati: spazi rimossi, codice struttura e codice fiscale maiuscoli, email minuscola")
         void normalizzaIDati() throws Exception {
             Map<String, Object> modulo = modulo("  opt-148-norm ", "  OPT Normalizzata  ", "  Norm.OPT@PICUS.test ",
-                    " prvopt80a01f839q ");
+                    " prvopt80a01f839e ");
             modulo.put("comune", " napoli ");
 
             String risposta = creaComeBanco(modulo)
@@ -215,7 +213,7 @@ class CreazioneManualeOptTest {
 
             creaComeBanco(modulo(codice, "Altra OPT", "altra-opt@picus.test", CF_ALFANUMERICO))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.campo").value("codiceStruttura"))
+                    .andExpect(jsonPath("$.campi.codiceStruttura").exists())
                     .andExpect(jsonPath("$.campi.codiceStruttura").value(CODICE_GIA_IN_USO))
                     .andExpect(jsonPath("$.messaggio").value(CODICE_GIA_IN_USO));
 
@@ -231,7 +229,7 @@ class CreazioneManualeOptTest {
 
             creaComeBanco(modulo("OPT-148-NUOVA", "Altra OPT", email, CF_ALFANUMERICO))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.campo").value("email"))
+                    .andExpect(jsonPath("$.campi.email").exists())
                     .andExpect(jsonPath("$.campi.email").value(EMAIL_GIA_IN_USO));
 
             nessunEffetto(prima);
@@ -253,7 +251,7 @@ class CreazioneManualeOptTest {
 
             creaComeBanco(modulo("OPT-148-NUOVA", "Altra OPT", email, CF_ALFANUMERICO))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.campo").value("email"))
+                    .andExpect(jsonPath("$.campi.email").exists())
                     .andExpect(jsonPath("$.campi.email").value(EMAIL_GIA_IN_USO));
 
             nessunEffetto(prima);
@@ -268,7 +266,7 @@ class CreazioneManualeOptTest {
 
             creaComeBanco(modulo("OPT-148-ESIST", "OPT Doppione", "esistente@picus.test", CF_ALFANUMERICO))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.campo").exists());
+                    .andExpect(jsonPath("$.campi").isNotEmpty());
 
             nessunEffetto(prima);
             optEsistenteInvariata();
@@ -331,7 +329,7 @@ class CreazioneManualeOptTest {
 
             creaComeBanco(modulo)
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.campo").value(campo))
+                    .andExpect(jsonPath("$.campi.%s", campo).exists())
                     .andExpect(jsonPath("$.campi." + campo).value(messaggio))
                     .andExpect(jsonPath("$.messaggio").value(messaggio));
 
@@ -347,15 +345,17 @@ class CreazioneManualeOptTest {
                 "PRVOPT80A01F83",      // 14 caratteri
                 "PRVOPT80A01F839QX",   // 17 caratteri
                 "PRVOPT8OA01F839Q",    // lettera O al posto di una cifra
-                "PRV-OPT80A01F839"     // carattere non alfanumerico
+                "PRV-OPT80A01F839",    // carattere non alfanumerico
+                "80012345678",         // 11 cifre con la cifra di controllo errata
+                "PRVOPT80A01F839Q"     // 16 caratteri con il carattere di controllo errato
         })
-        @DisplayName("Codice fiscale con formato non valido: 400 sul campo codiceFiscale")
+        @DisplayName("Codice fiscale non valido nella forma o nel controllo finale: 400 sul campo codiceFiscale")
         void codiceFiscaleNonValido(String codiceFiscale) throws Exception {
             Conteggi prima = conteggi();
 
             creaComeBanco(modulo("OPT-148-CF", "OPT CF Errato", "cf-errato@picus.test", codiceFiscale))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.campo").value("codiceFiscale"))
+                    .andExpect(jsonPath("$.campi.codiceFiscale").exists())
                     .andExpect(jsonPath("$.campi.codiceFiscale").value(CF_NON_VALIDO));
 
             nessunEffetto(prima);
@@ -379,7 +379,7 @@ class CreazioneManualeOptTest {
 
             creaComeBanco(modulo("OPT-148-MAIL", "OPT Email Errata", email, CF_NUMERICO))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.campo").value("email"));
+                    .andExpect(jsonPath("$.campi.email").exists());
 
             nessunEffetto(prima);
         }
@@ -393,7 +393,7 @@ class CreazioneManualeOptTest {
 
             creaComeBanco(modulo)
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.campo").value("comune"))
+                    .andExpect(jsonPath("$.campi.comune").exists())
                     .andExpect(jsonPath("$.campi.comune").value(COMUNE_NON_VALIDO));
 
             nessunEffetto(prima);
@@ -410,7 +410,7 @@ class CreazioneManualeOptTest {
 
             creaComeBanco(modulo)
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.campo").value(campo));
+                    .andExpect(jsonPath("$.campi.%s", campo).exists());
 
             nessunEffetto(prima);
         }
@@ -419,12 +419,12 @@ class CreazioneManualeOptTest {
         @DisplayName("Codice fiscale inviato come numero JSON invece che come testo: 400 sul campo codiceFiscale")
         void codiceFiscaleNonTestuale() throws Exception {
             Map<String, Object> modulo = modulo("OPT-148-NUM", "OPT CF Numerico", "cf-numerico@picus.test", CF_NUMERICO);
-            modulo.put("codiceFiscale", 80012345678L);
+            modulo.put("codiceFiscale", 80012345676L);
             Conteggi prima = conteggi();
 
             creaComeBanco(modulo)
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.campo").value("codiceFiscale"));
+                    .andExpect(jsonPath("$.campi.codiceFiscale").exists());
 
             nessunEffetto(prima);
         }
@@ -507,8 +507,9 @@ class CreazioneManualeOptTest {
             attiva(link, ALTRA_PASSWORD)
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.messaggio").value("L'account non è più attivabile."));
-            mvc.perform(get("/attiva").param("token", link))
-                    .andExpect(model().attribute("valido", false));
+            verificaLink(link)
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.valido").value(false));
 
             assertThat(passwordHash(opt)).isEqualTo(hashDopoAttivazione);
             assertThat(accedi("da-attivare@picus.test", ALTRA_PASSWORD).getResponse().getStatus()).isEqualTo(401);
@@ -636,6 +637,12 @@ class CreazioneManualeOptTest {
 
     private ResultActions creaComeBanco(Map<String, Object> modulo) throws Exception {
         return mvc.perform(conCorpo(post("/api/opt"), modulo).session(banco).with(csrf()));
+    }
+
+    private ResultActions verificaLink(String token) throws Exception {
+        Map<String, Object> corpo = new LinkedHashMap<>();
+        corpo.put("token", token);
+        return mvc.perform(conCorpo(post("/api/auth/attiva/verifica"), corpo).with(csrf()));
     }
 
     private ResultActions attiva(String token, String password) throws Exception {

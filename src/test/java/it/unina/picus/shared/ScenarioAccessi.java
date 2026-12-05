@@ -18,21 +18,21 @@ import java.util.UUID;
 
 import org.springframework.context.ApplicationContext;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.context.WebApplicationContext;
 
 import it.unina.picus.catalogo.api.CatalogoApi;
+import it.unina.picus.catalogo.api.GestioneOffertaOptApi;
 import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
 import it.unina.picus.catalogo.api.RicercaErogatoriApi;
 import it.unina.picus.comunicazioni.api.AvvisiOperativiApi;
-import it.unina.picus.comunicazioni.api.ComunicazioniApi;
 import it.unina.picus.monitoraggio.api.ConteggiOptApi;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.DatiSchedaOperatore;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
 import it.unina.picus.richieste.api.CoordinamentoRichiesteApi;
 import it.unina.picus.richieste.api.InvioRichiesteApi;
-import it.unina.picus.richieste.api.RichiesteApi;
+import it.unina.picus.richieste.interno.applicazione.ServizioAnnullamentoRichieste;
 import it.unina.picus.richieste.api.RichiesteApi.AccordoInPresenza;
 import it.unina.picus.richieste.api.RichiesteApi.Candidato;
 import it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita;
@@ -44,9 +44,12 @@ import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario;
 import it.unina.picus.utenze.api.UtenzeApi;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
-import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
+import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze;
+import it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze;
+import it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze.AccessoVerificato;
 
 /**
  * Fixture dei test #28. Crea account sintetici e porta le pratiche negli stati richiesti con le capacità
@@ -75,7 +78,7 @@ public final class ScenarioAccessi {
     public static final Trimestre TRIMESTRE = new Trimestre(2026, 3);
     /** Accordo in presenza con referente sintetico. */
     public static final DettagliAccordo ACCORDO = new AccordoInPresenza(
-            Instant.parse("2026-12-01T09:30:00Z"), "Sede sintetica, Napoli", "Nome", "Referente", "0810000000");
+            Instant.parse("2030-06-15T07:30:00Z"), "Sede sintetica, Napoli", "Nome", "Referente", "0810000000");
 
     /**
      * Account di prova con l'identità restituita dal server.
@@ -105,7 +108,7 @@ public final class ScenarioAccessi {
     }
 
     private final ApplicationContext contesto;
-    private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
+    private final PasswordEncoder encoder;
     private final Map<UUID, Account> account = new HashMap<>();
     private Account banco;
     private Long misuraId;
@@ -118,6 +121,8 @@ public final class ScenarioAccessi {
      */
     public ScenarioAccessi(ApplicationContext contesto) {
         this.contesto = contesto;
+        // Encoder dell'applicazione: gli account di prova hanno il costo BCrypt della build (5 nei test).
+        this.encoder = contesto.getBean(PasswordEncoder.class);
     }
 
     // ------------------------------------------------------------------ capacità
@@ -188,22 +193,21 @@ public final class ScenarioAccessi {
     }
 
     /**
-     * Contratto completo di Richieste, per le sole operazioni non ancora consegnate come capacità
-     * (annullamento, archivio del Banco, elenco delle assegnazioni).
+     * Annullamento della richiesta da parte del Banco, della OPT titolare o dell'erogatore assegnato.
      *
-     * @return implementazione, oppure caso sospeso
+     * @return capacità consegnata
      */
-    public RichiesteApi richieste() {
-        return capacita(Capacita.RICHIESTE_COMPLETE, RichiesteApi.class);
+    public ServizioAnnullamentoRichieste annullamento() {
+        return capacita(Capacita.ANNULLAMENTO_RICHIESTE, ServizioAnnullamentoRichieste.class);
     }
 
     /**
-     * Contratto completo del Catalogo (offerta delle OPT, catalogo completo del Banco).
+     * Offerta delle OPT.
      *
-     * @return implementazione, oppure caso sospeso
+     * @return capacità consegnata
      */
-    public CatalogoApi catalogo() {
-        return capacita(Capacita.CATALOGO_COMPLETO, CatalogoApi.class);
+    public GestioneOffertaOptApi offertaOpt() {
+        return capacita(Capacita.OFFERTA_OPT, GestioneOffertaOptApi.class);
     }
 
     /**
@@ -225,21 +229,30 @@ public final class ScenarioAccessi {
     }
 
     /**
-     * Contratto del modulo Comunicazioni.
-     *
-     * @return implementazione, oppure caso sospeso
-     */
-    public ComunicazioniApi comunicazioni() {
-        return capacita(Capacita.COMUNICAZIONI, ComunicazioniApi.class);
-    }
-
-    /**
      * Contratto del modulo Utenze.
      *
      * @return capacità consegnata
      */
     public UtenzeApi utenze() {
         return capacita(Capacita.UTENZE, UtenzeApi.class);
+    }
+
+    /**
+     * Accesso e sessione, interni al modulo Utenze.
+     *
+     * @return servizio di autenticazione del contesto
+     */
+    public AutenticazioneUtenze autenticazione() {
+        return contesto.getBean(AutenticazioneUtenze.class);
+    }
+
+    /**
+     * Amministrazione degli account, interna al modulo Utenze.
+     *
+     * @return servizio di amministrazione del contesto
+     */
+    public AmministrazioneUtenze amministrazione() {
+        return contesto.getBean(AmministrazioneUtenze.class);
     }
 
     /**
@@ -350,7 +363,8 @@ public final class ScenarioAccessi {
                 + "values (?, ?, ?, ?, ?, 'ATTIVO')", id, email, encoder.encode(PASSWORD), nome, ruolo.name());
 
         // L'identità è sempre quella verificata dal server, mai costruita dal test.
-        Optional<IdentitaAutenticata> identita = utenze().verificaCredenziali(email, PASSWORD);
+        Optional<IdentitaAutenticata> identita = autenticazione().verificaAccesso(email, PASSWORD)
+                .map(AccessoVerificato::identita);
         assertNotNull(identita.orElse(null), "le credenziali di un account attivo devono essere accettate");
         assertEquals(ruolo, identita.get().ruolo(), "il ruolo deve essere quello persistito");
         Account creato = new Account(identita.get(), email, nome);
@@ -542,7 +556,7 @@ public final class ScenarioAccessi {
             case RIFIUTATA -> richiestaRifiutata(titolare);
             case ANNULLATA -> {
                 UUID id = richiestaCreata(titolare);
-                richieste().annullaRichiesta(titolare.identita(), id, null);
+                annullamento().annullaRichiesta(titolare.identita(), id, null);
                 yield id;
             }
         };

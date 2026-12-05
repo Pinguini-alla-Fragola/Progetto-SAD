@@ -14,7 +14,7 @@ async function schermata(t, esito = 'IN_ATTESA', { assegnata = false, errorePost
         return elementi.get(id);
     };
     const documento = { getElementById: nodo, querySelectorAll: () => [], addEventListener() {}, activeElement: null };
-    nodo('contenuto').dataset = { contattiDisponibili: 'true', contattoId: 'contatto' };
+    nodo('contenuto').dataset = { contattoId: 'contatto' };
     const pulsanti = ['btnDisponibile', 'btnNonDisponibile'].map((id, i) => {
         const pulsante = nodo(id);
         pulsante.dataset.disponibile = String(i === 0);
@@ -45,7 +45,8 @@ async function schermata(t, esito = 'IN_ATTESA', { assegnata = false, errorePost
         if (precedente) Object.defineProperty(globalThis, 'document', precedente);
         else delete globalThis.document;
     });
-    await import('../../main/resources/static/js/disponibilita.js?test=' + crypto.randomUUID());
+    const { avviaDisponibilita } = await import('../../main/resources/static/js/disponibilita.js?test=' + crypto.randomUUID());
+    await avviaDisponibilita();
     return { nodo, pulsanti, documento, invia: async disponibile => {
         await pulsanti[disponibile ? 0 : 1].eventi.click();
         return duranteInvio;
@@ -110,4 +111,13 @@ test('un contatto storico in attesa a pratica chiusa mostra il riepilogo senza p
     assert.equal(ui.nodo('messaggio-conferma').hidden, true);
     assert.equal(ui.nodo('avviso-contatto-chiuso').hidden, false);
     assert.equal(ui.nodo('comune-intervento').textContent, 'Napoli');
+});
+
+test('un contatto ritirato dal Banco lo dice e non permette una risposta', async t => {
+    const ui = await schermata(t, 'RITIRATO', { rispondibile: false });
+    assert.equal(ui.nodo('esito-contatto').textContent, 'Contatto ritirato');
+    assert.equal(ui.nodo('sezione-azioni').hidden, true);
+    assert.equal(ui.nodo('messaggio-conferma').hidden, true);
+    assert.equal(ui.nodo('avviso-contatto-chiuso').hidden, false);
+    assert.match(ui.nodo('avviso-contatto-chiuso').textContent, /Banco ha ritirato/);
 });

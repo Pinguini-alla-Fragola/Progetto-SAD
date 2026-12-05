@@ -4,8 +4,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -19,6 +21,7 @@ import java.util.concurrent.RejectedExecutionException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.TransientDataAccessResourceException;
 
 import it.unina.picus.shared.InvioEmail;
 import it.unina.picus.utenze.interno.applicazione.RecuperoPasswordService.DatiInvioRecupero;
@@ -66,6 +69,35 @@ class RichiestaRecuperoPasswordTest {
         assertTrue(new RichiestaRecuperoPassword(servizio, posta, SINCRONO).richiedi(EMAIL));
 
         verify(servizio).scartaLink(dati.idLink());
+        verify(servizio, never()).confermaConsegna(any());
+    }
+
+    @Test
+    @DisplayName("Errore transitorio del database dopo l'invio: si ripete solo la conferma, l'email parte una volta")
+    void confermaRipetutaDopoUnErroreTransitorio() {
+        DatiInvioRecupero dati = new DatiInvioRecupero(UUID.randomUUID(), EMAIL, "Mario", "token-in-chiaro");
+        when(servizio.preparaLink(EMAIL)).thenReturn(Optional.of(dati));
+        doThrow(new TransientDataAccessResourceException("deadlock")).doNothing()
+                .when(servizio).confermaConsegna(dati.idLink());
+
+        assertTrue(new RichiestaRecuperoPassword(servizio, posta, SINCRONO).richiedi(EMAIL));
+
+        assertEquals(1, posta.inviate.size());
+        verify(servizio, times(2)).confermaConsegna(dati.idLink());
+    }
+
+    @Test
+    @DisplayName("Errore transitorio del database dopo un invio fallito: si ripete lo scarto del link nuovo")
+    void scartoRipetutoDopoUnErroreTransitorio() {
+        DatiInvioRecupero dati = new DatiInvioRecupero(UUID.randomUUID(), EMAIL, "Mario", "token-in-chiaro");
+        when(servizio.preparaLink(EMAIL)).thenReturn(Optional.of(dati));
+        posta.guasta = true;
+        doThrow(new TransientDataAccessResourceException("deadlock")).doNothing()
+                .when(servizio).scartaLink(dati.idLink());
+
+        assertTrue(new RichiestaRecuperoPassword(servizio, posta, SINCRONO).richiedi(EMAIL));
+
+        verify(servizio, times(2)).scartaLink(dati.idLink());
         verify(servizio, never()).confermaConsegna(any());
     }
 

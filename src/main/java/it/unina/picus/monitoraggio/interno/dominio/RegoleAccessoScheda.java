@@ -5,10 +5,14 @@ import java.util.UUID;
 import java.util.function.BiPredicate;
 
 import it.unina.picus.monitoraggio.api.MonitoraggioApi;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
-import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.RuoloUtente;
 
-import static it.unina.picus.shared.ControlloAccesso.richiedi;
+import static it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoMonitoraggio.E_BANCO;
+import static it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoMonitoraggio.SOLO_BANCO;
+import static it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoMonitoraggio.richiediRelazione;
+import static it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoMonitoraggio.richiediRuolo;
+import static it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoMonitoraggio.titolare;
 
 /**
  * Regole di accesso alle schede personali degli operatori (#28, criteri 4 e 5).
@@ -30,20 +34,12 @@ import static it.unina.picus.shared.ControlloAccesso.richiedi;
  */
 public final class RegoleAccessoScheda {
 
-    private static final Set<RuoloUtente> SOLO_BANCO = Set.of(RuoloUtente.BANCO);
     private static final Set<RuoloUtente> SOLO_OPERATORE = Set.of(RuoloUtente.OPERATORE);
     private static final Set<RuoloUtente> LETTORI = Set.of(RuoloUtente.BANCO, RuoloUtente.OPERATORE);
 
     // Relazioni con la scheda. Il secondo argomento è l'account dell'operatore titolare.
-    private static final BiPredicate<IdentitaAutenticata, UUID> E_BANCO =
-            (attore, operatoreId) -> attore.ruolo() == RuoloUtente.BANCO;
-
-    private static final BiPredicate<IdentitaAutenticata, UUID> E_TITOLARE =
-            (attore, operatoreId) -> attore.ruolo() == RuoloUtente.OPERATORE
-                    && attore.accountId().equals(operatoreId);
-
     private static final BiPredicate<IdentitaAutenticata, UUID> PUO_CONSULTARE =
-            E_BANCO.or(E_TITOLARE);
+            E_BANCO.or(titolare(RuoloUtente.OPERATORE));
 
     private RegoleAccessoScheda() {
     }
@@ -81,7 +77,7 @@ public final class RegoleAccessoScheda {
      * @see MonitoraggioApi#consultaSchedaOperatore
      */
     public static void verificaConsultazione(IdentitaAutenticata attore, UUID operatoreId) {
-        richiedi(consente(PUO_CONSULTARE, attore, operatoreId), "Accesso negato alla scheda");
+        richiediRelazione(PUO_CONSULTARE, attore, operatoreId, "Accesso negato alla scheda");
     }
 
     /**
@@ -93,25 +89,5 @@ public final class RegoleAccessoScheda {
      */
     public static void verificaRiepilogo(IdentitaAutenticata attore) {
         richiediRuolo(attore, SOLO_BANCO, "Operazione riservata al Banco");
-    }
-
-    private static void richiediRuolo(IdentitaAutenticata attore, Set<RuoloUtente> ammessi, String messaggio) {
-        richiedi(identitaCompleta(attore) && ammessi.contains(attore.ruolo()), messaggio);
-    }
-
-    /** Un'identità incompleta, senza account o senza ruolo, non ha mai accesso. */
-    private static boolean identitaCompleta(IdentitaAutenticata attore) {
-        return attore != null && attore.accountId() != null && attore.ruolo() != null;
-    }
-
-    /**
-     * Valuta una politica solo su un'identità completa: un attore incompleto non ha mai accesso.
-     */
-    private static boolean consente(BiPredicate<IdentitaAutenticata, UUID> politica,
-                                    IdentitaAutenticata attore, UUID operatoreId) {
-        if (!identitaCompleta(attore)) {
-            return false;
-        }
-        return politica.test(attore, operatoreId);
     }
 }

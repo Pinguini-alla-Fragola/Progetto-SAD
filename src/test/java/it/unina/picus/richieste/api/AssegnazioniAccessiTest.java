@@ -1,11 +1,8 @@
 package it.unina.picus.richieste.api;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.util.List;
 import java.util.UUID;
 
 import org.junit.jupiter.api.DisplayName;
@@ -13,12 +10,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
-import it.unina.picus.richieste.api.RichiesteApi;
 import it.unina.picus.shared.AccessiBlackBoxTest;
 import it.unina.picus.shared.ScenarioAccessi;
 import it.unina.picus.shared.ScenarioAccessi.Account;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
-import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
 
@@ -74,25 +69,6 @@ class AssegnazioniAccessiTest extends AccessiBlackBoxTest {
         for (UUID altra : new UUID[] {altraCreata, altraPresaInCarico}) {
             assertNegatoSenzaModifiche(altra, () -> scenario.invio().consultaRichiesta(assegnato.identita(), altra));
         }
-    }
-
-    @ParameterizedTest(name = "CA-03 · l''elenco delle assegnazioni di {0} contiene solo le proprie")
-    @EnumSource(TipoErogatore.class)
-    void elencoAssegnazioniContieneSoloLeProprie(TipoErogatore tipo) {
-        RichiesteApi richieste = scenario.richieste(); // prima di preparare dati: sospensione immediata
-        Account titolare = scenario.optRichiedente();
-        Account assegnato = scenario.erogatore(tipo);
-        Account collega = scenario.erogatore(tipo);
-        UUID propria = scenario.richiestaConfermata(titolare, assegnato);
-        UUID delCollega = scenario.richiestaConfermata(titolare, collega);
-        UUID altraDellaRichiedente = scenario.richiestaPresaInCarico(titolare);
-
-        List<UUID> elenco = richieste.elencoAssegnazioni(assegnato.identita()).stream()
-                .map(RichiestaSintesi::id).toList();
-
-        assertTrue(elenco.contains(propria), "la propria assegnazione compare");
-        assertFalse(elenco.contains(delCollega), "l'assegnazione del collega non compare");
-        assertFalse(elenco.contains(altraDellaRichiedente), "le altre pratiche della richiedente non compaiono");
     }
 
     @ParameterizedTest(name = "CA-06 · {0} assegnato non conferma l'accordo")

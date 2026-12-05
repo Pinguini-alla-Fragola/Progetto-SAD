@@ -22,10 +22,10 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import it.unina.picus.comunicazioni.interno.dominio.RiscontroRicezioneRepository;
+import it.unina.picus.comunicazioni.interno.dominio.ArchivioComunicazioni;
 import it.unina.picus.shared.AccessoNegatoException;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
-import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.RuoloUtente;
 
 /**
  * Test del comando di conferma sul contratto puntuale della porta introdotto con la #194.
@@ -40,7 +40,7 @@ class ServizioConfermaRicezioneTest {
     private static final Instant PRIMA_CONFERMA = Instant.parse("2026-11-20T08:30:00Z");
 
     @Mock
-    private RiscontroRicezioneRepository riscontri;
+    private ArchivioComunicazioni riscontri;
 
     private ServizioConfermaRicezione servizio;
     private final UUID comunicazione = UUID.randomUUID();

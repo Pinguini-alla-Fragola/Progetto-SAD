@@ -1,3 +1,5 @@
+# Demo locale con Mailpit al posto del server di posta: comprende il profilo demo e i suoi account di prova.
+#   docker compose -f docker-compose.yml -f docker-compose.mailpit.yml --profile mailpit up --build
 services:
   picus-webapp:
     depends_on:
@@ -5,6 +7,7 @@ services:
         condition: service_started
     environment:
       SPRING_PROFILES_ACTIVE: demo,mailpit
+      PICUS_DEMO_PASSWORD: "${PICUS_DEMO_PASSWORD:?Imposta PICUS_DEMO_PASSWORD nel file .env}"
       PICUS_APP_BASE_URL: http://localhost:8080
       # Il profilo Compose è accessibile solo da localhost via HTTP.
       PICUS_COOKIE_SECURE: "false"

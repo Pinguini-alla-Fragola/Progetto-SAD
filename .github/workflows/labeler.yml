@@ -1,12 +1,11 @@
 name: Etichette delle pull request
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened, synchronize]
 
 permissions:
   contents: read
-  issues: write
   pull-requests: write
 
 concurrency:
@@ -16,6 +15,7 @@ concurrency:
 jobs:
   labels:
     name: Applica le etichette per percorso
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

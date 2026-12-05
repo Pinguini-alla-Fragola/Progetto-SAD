@@ -1,6 +1,7 @@
 package it.unina.picus.utenze.interno.applicazione;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
@@ -31,5 +32,15 @@ class LettoreCsvOptTest {
             assertThat(riga.dati().comuneCodice()).isEqualTo("063049");
             assertThat(riga.errori()).isEmpty();
         });
+    }
+
+    @Test
+    void rifiutaUnaPrimaRigaTroppoLungaSenzaLeggereIlResto() {
+        String intestazione = "codice_struttura," + "x".repeat(70 * 1024) + "\n";
+        var file = new ByteArrayInputStream(intestazione.getBytes(StandardCharsets.UTF_8));
+
+        assertThatThrownBy(() -> LettoreCsvOpt.leggi(file))
+                .isInstanceOf(CsvOptNonValidoException.class)
+                .hasMessage("L'intestazione del file è troppo lunga.");
     }
 }

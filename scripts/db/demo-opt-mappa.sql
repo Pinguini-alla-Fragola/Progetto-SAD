@@ -77,7 +77,7 @@ insert into utenze_account (id, email, password_hash, nome, ruolo, stato)
 select gen_random_uuid(), f.email, case when f.numero <= 3 then base.password_hash end,
        f.nome, 'OPT', 'ATTIVO'
 from demo_opt f cross join utenze_account base where base.email = 'opt-a@picus.test'
-on conflict (email) do update set nome = excluded.nome,
+on conflict ((lower(email))) do update set nome = excluded.nome,
     password_hash = coalesce(utenze_account.password_hash, excluded.password_hash),
     stato = case when utenze_account.stato = 'IN_ATTESA_DI_ATTIVAZIONE' then 'ATTIVO' else utenze_account.stato end;
 
@@ -230,6 +230,11 @@ select p.id, p.titolare_id, p.misura_id, p.comune, case when p.n % 4 = 0 then 'N
            'Il supporto non è più necessario.', 'La OPT ha chiesto di ripianificare.'])[1 + p.esito % 3] end
 from demo_pratiche p join catalogo_comuni c on c.codice = p.comune;
 
+-- Dello storico dei cambi di stato la demo registra solo l'invio, come V36 per le pratiche già presenti.
+insert into richieste_transizioni (id, richiesta_id, stato_da, stato_a, attore_id, ruolo_attore, avvenuta_il)
+select gen_random_uuid(), p.id, null, 'CREATA', p.titolare_id, 'OPT', p.inviata_il
+from demo_pratiche p;
+
 -- Interpelli locali con diniego prima di ricorrere al Centro PICUS o di cambiare erogatore.
 with precedenti as (
     select p.id as richiesta_id, o.erogatore_id, o.ambito, p.nome_misura, p.inviata_il,
@@ -275,13 +280,13 @@ select gen_random_uuid() as id, n,
        current_date - (1 + (n - 1) * 7) + interval '10 hours' as inviata_il
 from generate_series(1, 48) n;
 
-insert into comunicazioni (id, mittente_id, titolo, testo, tipo_destinatari, inviata_il)
+insert into comunicazioni (id, mittente_id, titolo, testo, tipo_destinatari, genere, inviata_il)
 select d.id, a.id, '[Demo] ' || d.titolo,
        (array['Verificate i nuovi orari prima di fissare gli appuntamenti con le sedi.',
               'Controllate i dati del trimestre e segnalate eventuali correzioni al Banco.',
               'Vi chiediamo di verificare la disponibilità per le prossime settimane.',
               'Confermate la ricezione e tenete a disposizione questa nota per il prossimo incontro.'])[1 + d.n % 4],
-       d.tipo, d.inviata_il
+       d.tipo, 'COMUNICAZIONE', d.inviata_il
 from demo_comunicazioni d cross join utenze_account a where a.email = 'banco@picus.test';
 
 insert into comunicazioni_destinatari (comunicazione_id, destinatario_id, confermata_il)

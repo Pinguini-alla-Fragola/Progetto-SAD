@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head><title>Passkey dell'account</title></head>
+<body>
+<!--/* Passkey nelle impostazioni dell'account (#317). Finché il server non le attiva (passkeyAttive) resta
+       l'anteprima «In arrivo»; la password resta sempre valida. */-->
+<th:block th:fragment="passkeyAccount">
+    <th:block th:unless="${passkeyAttive}"><section th:replace="~{fragments/anteprime :: sicurezzaAccount}"></section></th:block>
+    <section th:if="${passkeyAttive}" class="impostazione" aria-labelledby="titolo-passkey" data-passkey-account>
+        <div class="impostazione-testo">
+            <h3 id="titolo-passkey">Passkey</h3>
+            <p>Accedi con impronta, volto o PIN del dispositivo, senza digitare la password. La password resta valida.</p>
+        </div>
+        <div class="passkey-gestione">
+            <ul class="passkey-elenco" aria-labelledby="titolo-passkey" aria-busy="true" data-passkey-elenco></ul>
+            <p class="picus-meta" data-passkey-vuoto hidden>Nessuna passkey registrata.</p>
+            <form class="passkey-aggiungi" novalidate data-passkey-form>
+                <label class="campo">Nome della passkey
+                    <input class="form-control" type="text" name="etichetta" maxlength="64" required autocomplete="off"
+                           placeholder="Per esempio: telefono di lavoro">
+                </label>
+                <button class="btn btn-primary" type="submit"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#shield"></use></svg>Aggiungi passkey</button>
+            </form>
+            <p id="passkey-esito" class="picus-esito" role="status" tabindex="-1" data-passkey-esito></p>
+        </div>
+    </section>
+</th:block>
+</body>
+</html>

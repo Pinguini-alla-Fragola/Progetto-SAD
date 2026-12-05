@@ -1,5 +1,6 @@
 package it.unina.picus.monitoraggio.interno.dominio;
 
+import it.unina.picus.monitoraggio.api.DatiMonitoraggioNonValidiException;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.SchedaSintesi;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
 
@@ -59,14 +60,14 @@ public interface ArchivioSchedeRendicontabili {
             Objects.requireNonNull(sintesi.trimestre(), "sintesi.trimestre");
             Objects.requireNonNull(sintesi.inviataIl(), "sintesi.inviataIl");
             if (numeroVersione < 1) {
-                throw new IllegalArgumentException("Il numero di versione deve essere positivo");
+                throw new DatiMonitoraggioNonValidiException("Il numero di versione deve essere positivo");
             }
             conteggiDichiarati = Map.copyOf(conteggiDichiarati);
             if (!conteggiDichiarati.keySet().stream().allMatch(TracciatoSchedaOperatore::codiceCategoriaValido)) {
-                throw new IllegalArgumentException("I conteggi contengono codici di categoria non validi");
+                throw new DatiMonitoraggioNonValidiException("I conteggi contengono codici di categoria non validi");
             }
             if (conteggiDichiarati.values().stream().anyMatch(valore -> valore < 0)) {
-                throw new IllegalArgumentException("I conteggi dichiarati devono essere non negativi");
+                throw new DatiMonitoraggioNonValidiException("I conteggi dichiarati devono essere non negativi");
             }
         }
     }

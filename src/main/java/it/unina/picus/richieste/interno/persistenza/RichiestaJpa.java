@@ -3,6 +3,7 @@ package it.unina.picus.richieste.interno.persistenza;
 import java.time.Instant;
 import java.util.UUID;
 
+import it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario;
 
@@ -11,18 +12,17 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Embedded;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import it.unina.picus.richieste.interno.dominio.RichiestaDiMisura;
-import it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione;
 
 /**
  * Entità JPA che conserva i dati e lo stato della richiesta di misura.
  *
  * <p>La relativa riga è usata per coordinare gli aggiornamenti concorrenti dei contatti.
  * L'aggiornamento persiste stato, assegnazione, accordo e motivo di annullamento sulla riga bloccata.
+ * L'inserimento passa solo da {@link RichiestaRepositoryJpa#registra}, con SQL nativo e
+ * l'identificativo assegnato dal dominio, per rendere idempotente l'invio.
  *
  * @see RichiestaRepositoryJpa#cercaPerAggiornamento(UUID)
  */
@@ -30,10 +30,10 @@ import it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione;
 @Table(name = "richieste")
 public class RichiestaJpa {
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
     private UUID titolareId;
-    private Long misuraId;
+    @Column(nullable = false)
+    private long misuraId;
     private String comuneCodice;
     @Enumerated(EnumType.STRING)
     private TipoDestinatario tipoDestinatario;
@@ -60,7 +60,10 @@ public class RichiestaJpa {
 
     @Enumerated(EnumType.STRING)
     @Column(length = 30)
-    private AmbitoErogazione erogatoreAmbito;
+    private AmbitoContatto erogatoreAmbito;
+
+    /** Numero facoltativo di persone di un nucleo, scritto solo all'invio; assente per le richieste precedenti. */
+    private Integer personeNucleo;
 
     /** Costruttore riservato a JPA. */
     protected RichiestaJpa() {
@@ -70,26 +73,26 @@ public class RichiestaJpa {
         return new RichiestaDiMisura(id, titolareId, misuraId, tipoDestinatario,
                 comuneCodice, description, inviataIl, stato, erogatoreId,
                 accordo == null ? null : accordo.aDto(), riferimentoInvio, erogatoreAmbito, motivoAnnullamento,
-                statoPrimaAnnullamento);
+                statoPrimaAnnullamento, personeNucleo);
     }
 
     /** {@return identificativo della richiesta} */
-    public UUID getId() {
+    UUID getId() {
         return id;
     }
 
     /** {@return identificativo della misura richiesta} */
-    public long getMisuraId() {
+    long getMisuraId() {
         return misuraId;
     }
 
     /** {@return codice del comune della richiesta} */
-    public String getComuneCodice() {
+    String getComuneCodice() {
         return comuneCodice;
     }
 
     /** {@return tipo di destinatario della misura} */
-    public TipoDestinatario getTipoDestinatario() {
+    TipoDestinatario getTipoDestinatario() {
         return tipoDestinatario;
     }
 

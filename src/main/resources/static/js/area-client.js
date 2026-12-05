@@ -11,6 +11,7 @@ export class ErroreHttp extends Error {
         super(messaggi[stato] || messaggioServer || 'Operazione non riuscita. Riprova tra poco.');
         this.stato = stato;
         this.campi = dati?.campi || {};
+        this.codice = dati?.codice ?? null;
         // testo del server, anche quando il messaggio mostrato è quello generico dello stato HTTP
         this.messaggioServer = messaggioServer;
     }

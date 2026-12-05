@@ -8,12 +8,15 @@ import it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione;
 /** Capacità di ricerca dell'offerta, separata dai comandi di amministrazione del catalogo. */
 public interface RicercaErogatoriApi {
     /**
-     * Cerca tutte le opzioni compatibili per misura e territorio.
+     * Combina le offerte delle OPT con i profili degli operatori attivi che erogano la misura.
+     * Considera lo stesso comune e i limitrofi, e include l'opzione Centro PICUS a distanza
+     * se la misura la consente. Un account compatibile in più modalità può comparire per ciascuna
+     * opzione. Richieste determina l'ordine finale e verifica la disponibilità per la singola pratica.
+     *
      * @param misuraId riferimento alla misura richiesta
      * @param comuneCodice codice del comune della richiesta
-     * @return opzioni nello stesso comune, limitrofe o Centro PICUS a distanza
+     * @return opzioni nello stesso comune, limitrofe o Centro PICUS a distanza; lista vuota se non ce ne sono
      * @throws java.util.NoSuchElementException se misura o comune non esistono
-     * @see CatalogoApi#cercaErogatoriCompatibili(long, String)
      */
     List<ErogatoreCompatibile> cercaErogatoriCompatibili(long misuraId, String comuneCodice);
 

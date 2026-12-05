@@ -1,16 +1,57 @@
 version: 2
 updates:
+  # Nessuna PR automatica di versione (limite 0): aggiornamenti e commit restano
+  # umani, come da workflow del team. Per attivarle basta alzare il limite,
+  # previo accordo del team.
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
       day: monday
       timezone: Europe/Rome
-    # Preparato per futuri aggiornamenti: nessuna PR automatica di versione.
-    # Gli aggiornamenti sono eseguiti da membri umani, come da workflow del team.
     open-pull-requests-limit: 0
 
-# Aggiungere Maven dopo l'introduzione del pom.xml, concordando prima la policy
-# sugli aggiornamenti. Gli alert si abilitano nelle impostazioni del repository.
-# Le PR di sicurezza sono una funzionalita' separata: per mantenere contributi
-# solo umani, lasciare disattivato anche "Dependabot security updates" in Settings.
+  - package-ecosystem: maven
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Europe/Rome
+    open-pull-requests-limit: 0
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Europe/Rome
+    open-pull-requests-limit: 0
+
+  # Servizio di stato (#298): ha un proprio pom.xml e un proprio Dockerfile, che la directory / non vede.
+  - package-ecosystem: maven
+    directory: /servizio-stato
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Europe/Rome
+    open-pull-requests-limit: 0
+
+  - package-ecosystem: docker
+    directory: /servizio-stato
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Europe/Rome
+    open-pull-requests-limit: 0
+
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Europe/Rome
+    open-pull-requests-limit: 0
+
+# Gli alert si abilitano nelle impostazioni del repository. Le PR di sicurezza
+# sono una funzionalita' separata: per mantenere contributi solo umani, lasciare
+# disattivato anche "Dependabot security updates" in Settings.

@@ -148,12 +148,16 @@ public final class OperatoriDiProva {
         return new OperatoreDiProva(id, email, ultimoLink(posta, email, 1));
     }
 
-    public ResultActions paginaAttivazione(String token) throws Exception {
-        MockHttpServletRequestBuilder richiesta = get("/attiva");
-        if (token != null) {
-            richiesta.param("token", token);
-        }
-        return mvc.perform(richiesta);
+    /** Pagina di attivazione come la apre il browser: il token del link sta nel frammento e non arriva al server. */
+    public ResultActions paginaAttivazione() throws Exception {
+        return mvc.perform(get("/attiva"));
+    }
+
+    /** Verifica del link fatta dalla pagina dopo aver letto il token dal frammento. */
+    public ResultActions verificaLink(Object token) throws Exception {
+        Map<String, Object> corpo = new LinkedHashMap<>();
+        corpo.put("token", token);
+        return mvc.perform(conCorpo(post("/api/auth/attiva/verifica"), corpo).with(csrf()));
     }
 
     public ResultActions attiva(String token, String password) throws Exception {
@@ -240,7 +244,9 @@ public final class OperatoriDiProva {
     public static void attendiReinviiConclusi(ReinvioLinkSuRichiesta reinvio) {
         // Il bersaglio va tipizzato come Object: un tipo generico farebbe scegliere getField(Class, String).
         Object bersaglio = AopTestUtils.getUltimateTargetObject(reinvio);
-        Object campo = ReflectionTestUtils.getField(bersaglio, "esecutore");
+        Object coda = ReflectionTestUtils.getField(bersaglio, "coda");
+        assertThat(coda).isNotNull();
+        Object campo = ReflectionTestUtils.getField(coda, "esecutore");
         assertThat(campo).isInstanceOf(ThreadPoolExecutor.class);
         ThreadPoolExecutor esecutore = (ThreadPoolExecutor) campo;
         // Con un numero fisso di thread le sentinelle li occupano tutti; con un pool variabile il segnale non varrebbe.

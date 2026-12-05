@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="it">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Stato dei servizi · PICUS</title>
+    <meta name="description" content="Stato dei servizi PICUS: funzionamento, incidenti e manutenzioni.">
+    <link rel="stylesheet" href="stato.css">
+    <script src="stato.js" type="module"></script>
+</head>
+<!-- Pagina autonoma: file e dati stanno in questa cartella, così si può pubblicare anche fuori dall'applicazione.
+     data-sorgente indica il file dei dati pubblici, data-accesso la pagina di accesso a PICUS. -->
+<body data-sorgente="stato.json" data-accesso="/login">
+<svg class="sr-only" aria-hidden="true" focusable="false">
+    <symbol id="segno-ok" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="segno-attenzione" viewBox="0 0 24 24"><path d="M12 6.5v7M12 17.5v.01"/></symbol>
+    <symbol id="segno-guasto" viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17"/></symbol>
+    <symbol id="segno-manutenzione" viewBox="0 0 24 24"><path d="M4 6h6m4 0h6M4 12h12m4 0h0M4 18h2m4 0h10"/><circle cx="12" cy="6" r="2"/><circle cx="18" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></symbol>
+    <symbol id="segno-programmata" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 8.5V12l2.5 1.5"/></symbol>
+    <symbol id="segno-ignoto" viewBox="0 0 24 24"><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1 1-1.1 1.8v.5M12 17.5v.01"/></symbol>
+</svg>
+<a class="salta" href="#contenuto">Vai al contenuto</a>
+<main id="contenuto" class="contenitore" tabindex="-1">
+    <header class="testata">
+        <div class="titolo"><span class="marchio">PICUS</span><h1>Stato dei servizi</h1></div>
+        <a class="testata-link" href="/login" data-link-accesso>Accedi a PICUS <span aria-hidden="true">↗</span></a>
+    </header>
+
+    <section class="filtro" aria-labelledby="titolo-filtro" data-con-dati hidden>
+        <h2 id="titolo-filtro">Filtra per servizio</h2>
+        <p>Seleziona un servizio per consultarne la disponibilità e gli eventi.</p>
+        <div class="opzioni" role="group" aria-labelledby="titolo-filtro" data-filtri></div>
+    </section>
+
+    <section class="riepilogo" aria-labelledby="titolo-riepilogo" aria-busy="true" data-riepilogo data-stato="attesa">
+        <h2 id="titolo-riepilogo" class="sr-only">Riepilogo</h2>
+        <p class="riepilogo-stato"><svg class="segno" aria-hidden="true" focusable="false"><use href="#segno-ignoto" data-riepilogo-segno></use></svg><strong data-riepilogo-testo>Caricamento dello stato…</strong></p>
+        <p class="riepilogo-orario" data-riepilogo-orario></p>
+    </section>
+    <p class="avviso" role="status" data-avviso hidden></p>
+    <noscript><p class="avviso">Per vedere lo stato dei servizi attiva JavaScript nel browser.</p></noscript>
+
+    <section class="sezione" aria-labelledby="titolo-servizi" data-con-dati hidden>
+        <h2 id="titolo-servizi" class="sr-only">Disponibilità dei servizi negli ultimi 90 giorni</h2>
+        <ul class="servizi" data-servizi></ul>
+        <p class="nota">Ogni barra mostra il peggior stato rilevato nel giorno. Le barre tratteggiate indicano i giorni senza dati.</p>
+    </section>
+
+    <section class="sezione eventi-attivi" aria-labelledby="titolo-incidenti" data-con-dati hidden>
+        <h2 id="titolo-incidenti">Incidenti in corso</h2>
+        <div data-incidenti></div>
+    </section>
+
+    <section class="sezione eventi-attivi" aria-labelledby="titolo-manutenzioni" data-con-dati hidden>
+        <h2 id="titolo-manutenzioni">Manutenzioni</h2>
+        <div data-manutenzioni></div>
+    </section>
+
+    <section class="sezione" aria-labelledby="titolo-storico" data-con-dati hidden>
+        <h2 id="titolo-storico">Cronologia degli eventi</h2>
+        <div data-storico></div>
+    </section>
+</main>
+</body>
+</html>

@@ -11,11 +11,10 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import org.springframework.security.crypto.password.PasswordEncoder;
 
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
-import it.unina.picus.utenze.api.UtenzeApi.ProfiloOrganizzazione;
-import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.RuoloUtente;
+import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.ProfiloOrganizzazione;
 import it.unina.picus.utenze.interno.persistenza.AccountJpa;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
 import it.unina.picus.utenze.interno.persistenza.ProfiloOptJpa;
@@ -25,14 +24,22 @@ import it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository;
 class ProfiloOrganizzazioneTest {
     private final AccountRepository accounts = mock(AccountRepository.class);
     private final ProfiloOptRepository profili = mock(ProfiloOptRepository.class);
-    private final UtenzeService servizio = new UtenzeService(
-            accounts, profili, null, null, null, mock(PasswordEncoder.class), null);
+    private final ServizioAmministrazioneUtenze servizio = new ServizioAmministrazioneUtenze(
+            accounts, profili, null, null, null, null);
+
+    private static AccountJpa opt(boolean attiva) {
+        AccountJpa account = AccountJpa.inAttesaDiAttivazione("ente@picus.test", "Organizzazione demo", RuoloUtente.OPT);
+        account.attivaConPassword("hash");
+        if (!attiva) {
+            account.revoca();
+        }
+        return account;
+    }
 
     @Test
     void restituisceLaSolaAnagraficaDellOptDellaSessione() {
         UUID id = UUID.randomUUID();
-        when(accounts.findById(id)).thenReturn(Optional.of(
-                new AccountJpa("ente@picus.test", "hash", "Organizzazione demo", "OPT", "ATTIVO")));
+        when(accounts.findById(id)).thenReturn(Optional.of(opt(true)));
         when(profili.findById(id)).thenReturn(Optional.of(
                 new ProfiloOptJpa(id, "OPT-DEMO", "napoli", "00000000000")));
 
@@ -50,8 +57,7 @@ class ProfiloOrganizzazioneTest {
     @Test
     void escludeUnAccountOptCheNelFrattempoNonERisultaPiuAttivo() {
         UUID id = UUID.randomUUID();
-        when(accounts.findById(id)).thenReturn(Optional.of(
-                new AccountJpa("ente@picus.test", "hash", "Organizzazione demo", "OPT", "REVOCATO")));
+        when(accounts.findById(id)).thenReturn(Optional.of(opt(false)));
 
         assertTrue(servizio.consultaPropriaOpt(new IdentitaAutenticata(id, RuoloUtente.OPT)).isEmpty());
         verifyNoInteractions(profili);

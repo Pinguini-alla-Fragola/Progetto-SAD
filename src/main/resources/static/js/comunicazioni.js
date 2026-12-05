@@ -1,8 +1,9 @@
-import { api, ErroreHttp } from './area-client.js';
+import { api } from './area-client.js';
+import { messaggioErrore, mostraErroriForm, pulisciErroriForm } from './esiti-form.js';
 import { ElencoComunicazioni, ultimaRichiesta } from './elenco-comunicazioni.js';
 import { ultimoTrimestreConcluso } from './periodo-monitoraggio.js';
+import { ElencoIncompleto, leggiTutteLePagine } from './elenco-paginato.js';
 
-const MESSAGGIO_RETE = 'Connessione non disponibile. Riprova tra poco.';
 const MASSIMO_ALLEGATI = 5;
 const DIMENSIONE_MASSIMA = 5 * 1024 * 1024;
 /** Scelta della pagina: all’invio diventa un normale gruppo di operatori. */
@@ -25,8 +26,9 @@ const PROMEMORIA = {
 };
 const FORMATO_SCADENZA = new Intl.DateTimeFormat('it-IT', { dateStyle: 'long', timeZone: 'UTC' });
 
-function messaggioErrore(causa) {
-    return causa instanceof ErroreHttp ? causa.message : MESSAGGIO_RETE;
+/** Una lettura a pagine rimasta incompleta ha un messaggio proprio; il resto passa dal messaggio condiviso. */
+function descriviErrore(causa) {
+    return causa instanceof ElencoIncompleto ? causa.message : messaggioErrore(causa);
 }
 
 function mostraProblema(contenitore, testo) {
@@ -38,29 +40,6 @@ function mostraProblema(contenitore, testo) {
 
 /* ---------------------------------------------------------------- modulo di invio del Banco */
 
-function pulisciErrori(form) {
-    for (const nodo of form.querySelectorAll('.picus-errore')) nodo.remove();
-    for (const nodo of form.querySelectorAll('[aria-invalid]')) nodo.removeAttribute('aria-invalid');
-}
-
-/** Un gruppo di scelte si riconosce dall'attributo data-<nome>; gli altri campi dal nome. */
-function trovaControllo(form, nome) {
-    return form.querySelector('[data-' + nome + ']') ?? form.elements.namedItem(nome);
-}
-
-function mostraErrori(form, campi) {
-    for (const [nome, messaggio] of Object.entries(campi)) {
-        const controllo = trovaControllo(form, nome);
-        if (!controllo) continue;
-        const errore = document.createElement('span');
-        errore.className = 'picus-errore';
-        errore.setAttribute('role', 'alert');
-        errore.textContent = messaggio;
-        (controllo.closest('label, .campo') ?? controllo).append(errore);
-        if (controllo.matches('input, select, textarea')) controllo.setAttribute('aria-invalid', 'true');
-    }
-}
-
 /** Controllo anticipato sui file, per non caricare inutilmente allegati che il server rifiuterebbe. */
 function problemaAllegati(files) {
     if (files.length > MASSIMO_ALLEGATI) return 'Si possono allegare al massimo ' + MASSIMO_ALLEGATI + ' file';
@@ -70,10 +49,10 @@ function problemaAllegati(files) {
 
 /** Operatori attivi che non hanno ancora inviato la scheda del trimestre scelto. */
 async function operatoriSenzaScheda(form) {
-    const periodo = new URLSearchParams({ anno: form.elements.anno.value, trimestre: form.elements.trimestre.value });
+    const periodo = { anno: form.elements.anno.value, trimestre: form.elements.trimestre.value };
     const [operatori, schede] = await Promise.all([
         api('/api/comunicazioni/destinatari?tipo=GRUPPO_OPERATORI'),
-        api('/api/monitoraggio/schede-operatore/ricevute?' + periodo)
+        leggiTutteLePagine('/api/monitoraggio/schede-operatore/ricevute', periodo)
     ]);
     const inviate = new Set(schede.map(scheda => scheda.operatoreId));
     return operatori.filter(operatore => !inviate.has(operatore.id));
@@ -120,7 +99,7 @@ function creaScelteGruppo(form) {
                     ? 'Tutti gli operatori attivi hanno inviato la scheda.' : 'Non ci sono account attivi da scegliere.');
             }
         } catch (causa) {
-            if (attuale()) mostraProblema(scelte, messaggioErrore(causa));
+            if (attuale()) mostraProblema(scelte, descriviErrore(causa));
         } finally {
             if (attuale()) gruppo.removeAttribute('aria-busy');
         }
@@ -211,7 +190,7 @@ function datiModulo(form, messaggio, files, genere) {
 
 async function inviaComunicazione(form, { esito, campi, modello, aggiornaGruppo, elenco }) {
     if (campi.disabled) return;
-    pulisciErrori(form);
+    pulisciErroriForm(form);
     esito.textContent = '';
     const messaggio = modello ? modello.aggiornaMessaggio()
         : { titolo: form.elements.titolo.value, contenuto: form.elements.contenuto.value };
@@ -219,7 +198,7 @@ async function inviaComunicazione(form, { esito, campi, modello, aggiornaGruppo,
     const files = form.elements.files?.files ?? [];
     const problema = problemaAllegati(files);
     if (problema) {
-        mostraErrori(form, { files: problema });
+        mostraErroriForm(form, { files: problema });
         return;
     }
     const corpo = datiModulo(form, messaggio, files, modello ? 'PROMEMORIA' : 'COMUNICAZIONE');
@@ -236,8 +215,8 @@ async function inviaComunicazione(form, { esito, campi, modello, aggiornaGruppo,
             : 'Comunicazione inviata a ' + dati.destinatari + ' destinatari.';
         elenco.vaiA(0);
     } catch (causa) {
-        esito.textContent = messaggioErrore(causa);
-        mostraErrori(form, causa.campi ?? {});
+        esito.textContent = descriviErrore(causa);
+        mostraErroriForm(form, causa.campi);
     } finally {
         campi.disabled = false;
     }
@@ -258,23 +237,24 @@ function avviaModulo(form, elenco, modello) {
     };
     form.addEventListener('submit', evento => {
         evento.preventDefault();
-        inviaComunicazione(form, parti);
+        void inviaComunicazione(form, parti);
     });
     form.elements.destinatariTipo.addEventListener('change', parti.aggiornaGruppo);
-    parti.aggiornaGruppo();
+    void parti.aggiornaGruppo();
     campi.disabled = false;
     parti.esito.textContent = '';
 }
 
 /* ---------------------------------------------------------------- avvio */
 
-const contenitore = document.getElementById('messaggi');
-if (contenitore) {
+/** Elenchi delle comunicazioni e dei promemoria e, per il Banco, i moduli per scriverne di nuovi. */
+export function avviaComunicazioni(contenitore = document.getElementById('messaggi')) {
+    if (!contenitore) return;
     const banco = document.body.dataset.area === 'banco';
-    const elenco = new ElencoComunicazioni(contenitore, { banco, genere: banco ? 'comunicazioni' : '' });
+    const elenco = new ElencoComunicazioni(contenitore, { banco, genere: banco ? 'comunicazioni' : '', avvisiEmail: banco });
     const contenitorePromemoria = document.getElementById('promemoria-inviati');
     const elencoPromemoria = contenitorePromemoria
-        && new ElencoComunicazioni(contenitorePromemoria, { banco, genere: 'promemoria' });
+        && new ElencoComunicazioni(contenitorePromemoria, { banco, genere: 'promemoria', avvisiEmail: banco });
     const elenchi = [elenco, elencoPromemoria].filter(Boolean);
     for (const voce of elenchi) void voce.carica();
     // Chi apre la sezione vede subito anche le comunicazioni arrivate dopo il caricamento della pagina.

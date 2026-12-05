@@ -9,6 +9,7 @@
     <div th:unless="${vistaTitolare}"><dt>Data e ora di invio</dt><dd><time th:datetime="${richiesta.inviataIl}" th:text="${dataInvio}"></time></dd></div>
     <div><dt>Comune di intervento</dt><dd><span th:text="${comune}"></span><span class="picus-meta dettaglio-territorio" th:if="${comuneTerritorio != null and !comuneTerritorio.isEmpty()}" th:text="${comuneTerritorio}"></span></dd></div>
     <div><dt>Destinatario della misura</dt><dd th:text="${dettaglio.tipoDestinatario.name() == 'NUCLEO' ? 'Nucleo familiare' : 'Persona'}"></dd></div>
+    <div th:if="${dettaglio.personeNucleo != null}"><dt>Persone a cui serve la misura</dt><dd th:text="${dettaglio.personeNucleo}"></dd></div>
     <div th:if="${nomeErogatore != null}"><dt>Erogatore assegnato</dt><dd th:text="${nomeErogatore}"></dd></div>
 </dl>
 
@@ -20,8 +21,8 @@
 
 <section th:fragment="rifiuto(compatto)" class="pratica-rifiuto" aria-labelledby="titolo-rifiuto">
     <div><h3 id="titolo-rifiuto">Nessuna soluzione?</h3><progress th:if="${compatto}" id="rifiuto-avanzamento" value="0" max="1" aria-labelledby="rifiuto-motivo"></progress>
-    <p id="rifiuto-motivo" th:class="${compatto ? 'sr-only' : 'picus-meta'}" th:text="${richiesta.stato.name() == 'PRESA_IN_CARICO' ? 'Verifica delle alternative in corso…' : 'Usa il rifiuto definitivo solo quando le trattative e le alternative sono esaurite.'}"></p></div>
-    <button id="rifiuta-richiesta" type="button" class="btn btn-danger btn-sm" aria-describedby="rifiuto-motivo" th:disabled="${richiesta.stato.name() == 'PRESA_IN_CARICO'}">Rifiuta richiesta</button>
+    <p id="rifiuto-motivo" th:class="${compatto ? 'sr-only' : 'picus-meta'}" th:text="${compatto ? 'Verifica delle alternative in corso…' : 'Usa il rifiuto definitivo solo quando le trattative e le alternative sono esaurite.'}"></p></div>
+    <button id="rifiuta-richiesta" type="button" class="btn btn-danger btn-sm" aria-describedby="rifiuto-motivo" th:disabled="${compatto}">Rifiuta richiesta</button>
 </section>
 
 <details th:fragment="annullamento(righe)" class="request-future" id="sezione-annullamento">

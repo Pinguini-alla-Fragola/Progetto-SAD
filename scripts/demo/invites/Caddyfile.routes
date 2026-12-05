@@ -1,4 +1,12 @@
 @invito path /invito /invito/riscatta /invito/registra /invito/conferma /invito/login /invito/script.js /invito/logo.svg /invito/inter.woff2
+@stato path /stato /stato/*
+handle @stato {
+	request_body {
+		max_size 1MB
+	}
+	reverse_proxy 127.0.0.1:8090
+}
+
 handle @invito {
 	request_body {
 		max_size 1KB

@@ -18,9 +18,9 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 import it.unina.picus.shared.ScenarioAccessi;
 import it.unina.picus.shared.ScenarioAccessi.Account;
-import it.unina.picus.utenze.api.UtenzeApi.AccountAmministrativo;
 import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
 import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
+import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.AccountAmministrativo;
 
 /** Caricamenti successivi: OPT già registrate, assenti dal file e revocate. */
 @DisplayName("#24 CA-04/CA-05/CA-06 · OPT già registrate, assenti e revocate")
@@ -63,7 +63,7 @@ class ImportazioneOptAggiornamentoTest extends ImportazioneOptBlackBox {
         assertSoloNomeEComune(prima, opt, riga);
         assertInviiInvariati(invii);
         if (stato == StatoUtenza.ATTIVO) {
-            assertTrue(utenze.verificaCredenziali(opt.email(), ScenarioAccessi.PASSWORD).isPresent(),
+            assertTrue(autenticazione.verificaAccesso(opt.email(), ScenarioAccessi.PASSWORD).isPresent(),
                     "la password precedente deve restare valida");
         }
     }
@@ -293,7 +293,7 @@ class ImportazioneOptAggiornamentoTest extends ImportazioneOptBlackBox {
         assertEquals(StatoUtenza.REVOCATO, optConCodice(originale.codice()).stato());
         attendiUnInvito(valida);
         assertInviiInvariati(invii);
-        assertTrue(utenze.verificaCredenziali(revocata.email(), ScenarioAccessi.PASSWORD).isEmpty(),
+        assertTrue(autenticazione.verificaAccesso(revocata.email(), ScenarioAccessi.PASSWORD).isEmpty(),
                 "la OPT revocata non deve poter accedere");
     }
 
@@ -305,7 +305,7 @@ class ImportazioneOptAggiornamentoTest extends ImportazioneOptBlackBox {
         importa(csv(riga));
         attendiUnInvito(riga);
         attendiCodaConclusa(riga);
-        utenze.revocaUtenzaOpt(optConCodice(riga.codice()).id());
+        utenze.revocaUtenzaOpt(scenario.banco().identita(), optConCodice(riga.codice()).id());
         Istantanea prima = istantanea();
         Map<String, Integer> invii = invii(List.of(riga.email()));
 

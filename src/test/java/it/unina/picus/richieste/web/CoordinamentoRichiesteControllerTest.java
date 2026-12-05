@@ -11,10 +11,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.nio.ByteBuffer;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CyclicBarrier;
@@ -112,8 +115,8 @@ class CoordinamentoRichiesteControllerTest {
 
             mvc.perform(get("/api/richieste/coda").with(come(banco, BANCO)))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$[*].id", contains(prima.toString(), seconda.toString(), terza.toString())))
-                    .andExpect(jsonPath("$[*].stato", contains("CREATA", "PRESA_IN_CARICO", "IN_PROGRAMMAZIONE")));
+                    .andExpect(jsonPath("$.elementi[*].id", contains(prima.toString(), seconda.toString(), terza.toString())))
+                    .andExpect(jsonPath("$.elementi[*].stato", contains("CREATA", "PRESA_IN_CARICO", "IN_PROGRAMMAZIONE")));
         }
 
         @Test
@@ -491,6 +494,48 @@ class CoordinamentoRichiesteControllerTest {
 
             assertThat(dati.contatti(richiesta)).isZero();
             assertThat(dati.avvisi(richiesta)).isZero();
+        }
+
+        @Test
+        @DisplayName("L'identificativo dell'erogatore vale solo nella forma canonica, non in Base64 o abbreviato")
+        void identificativoCanonico() throws Exception {
+            UUID richiesta = presaInCaricoDiProva();
+            String base64 = Base64.getEncoder().encodeToString(ByteBuffer.allocate(16)
+                    .putLong(optLocale.getMostSignificantBits()).putLong(optLocale.getLeastSignificantBits()).array());
+
+            for (String forma : List.of(base64, "1-2-3-4-5")) {
+                interpellaCon(richiesta, forma).andExpect(status().isBadRequest())
+                        .andExpect(jsonPath("$.campi.erogatoreId").value("Seleziona un account erogatore valido"));
+            }
+            assertThat(dati.contatti(richiesta)).isZero();
+
+            interpellaCon(richiesta, optLocale.toString().toUpperCase(Locale.ROOT)).andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.erogatoreId").value(optLocale.toString()));
+        }
+
+        @Test
+        @DisplayName("L'ambito vale solo con il nome esatto, senza spazi ai bordi")
+        void ambitoConNomeEsatto() throws Exception {
+            UUID richiesta = presaInCaricoDiProva();
+
+            for (String ambito : List.of(" STESSO_COMUNE ", "STESSO_COMUNE ", "\\tSTESSO_COMUNE")) {
+                interpellaCon(richiesta, optLocale.toString(), ambito).andExpect(status().isBadRequest())
+                        .andExpect(jsonPath("$.campi.ambito").value("Seleziona un ambito di erogazione valido"));
+            }
+            assertThat(dati.contatti(richiesta)).isZero();
+
+            interpellaCon(richiesta, optLocale.toString(), "STESSO_COMUNE").andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.ambito").value("STESSO_COMUNE"));
+        }
+
+        private ResultActions interpellaCon(UUID richiesta, String erogatoreId) throws Exception {
+            return interpellaCon(richiesta, erogatoreId, "STESSO_COMUNE");
+        }
+
+        private ResultActions interpellaCon(UUID richiesta, String erogatoreId, String ambito) throws Exception {
+            return mvc.perform(post("/api/richieste/{id}/contatti", richiesta).with(come(banco, BANCO)).with(csrf())
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"erogatoreId\":\"" + erogatoreId + "\",\"ambito\":\"" + ambito + "\"}"));
         }
 
         @Test

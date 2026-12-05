@@ -208,6 +208,19 @@ class AnnullamentoDettaglioVistaTest {
                     .contains("La pratica è chiusa");
         }
 
+        @Test
+        @DisplayName("La pratica annullata mostra quando è stata annullata, letto dallo storico dei cambi di stato")
+        void istanteDellAnnullamento() throws Exception {
+            UUID id = richiesta(Partenza.CREATA, optErogatrice);
+            annulla(new Attore(banco, "BANCO"), id, null).andExpect(status().isOk());
+            Instant annullataIl = jdbc.queryForObject("""
+                    select avvenuta_il from richieste_transizioni where richiesta_id = ? and stato_a = 'ANNULLATA'
+                    """, Timestamp.class, id).toInstant();
+
+            assertThat(pagina(opt(titolare), id))
+                    .contains("<span>Annullata</span> il <time datetime=\"" + annullataIl + "\"");
+        }
+
         private static String etichetta(Partenza partenza) {
             return switch (partenza.stato) {
                 case "CREATA" -> "Creata";
@@ -243,8 +256,8 @@ class AnnullamentoDettaglioVistaTest {
 
             String pagina = pagina(opt(titolare), id);
 
-            assertThat(conta(pagina, "<script src=\"/js/dettaglio-richiesta.js\" type=\"module\"></script>"))
-                    .as("il modulo che aggancia il form è caricato una volta").isEqualTo(1);
+            assertThat(conta(pagina, "<script src=\"/js/pagina-richiesta.js\" type=\"module\"></script>"))
+                    .as("il modulo d'ingresso, che avvia il dettaglio e aggancia il form, è caricato una volta").isEqualTo(1);
             String main = unico(MAIN, pagina);
             assertThat(unico(APERTURA_MAIN, main)).contains("data-richiesta-id=\"" + id + "\"")
                     .contains("data-stato=\"" + partenza.stato + "\"");

@@ -2,6 +2,8 @@ package it.unina.picus.monitoraggio.interno.dominio;
 
 import java.util.Objects;
 
+import it.unina.picus.monitoraggio.api.DatiMonitoraggioNonValidiException;
+
 /**
  * Singola voce di una versione di categorie del monitoraggio (#41, #181).
  *
@@ -17,21 +19,21 @@ public record VoceCategoriaVersione(
         int ordine) {
 
     public VoceCategoriaVersione {
-        if (!TracciatoSchedaOperatore.codiceCategoriaValido(codice)) {
-            throw new IllegalArgumentException("Codice categoria non valido");
+        if (!CodiceMonitoraggio.valido(codice)) {
+            throw new DatiMonitoraggioNonValidiException("Codice categoria non valido");
         }
         Objects.requireNonNull(descrizione, "descrizione");
         descrizione = descrizione.trim();
-        if (descrizione.isEmpty() || descrizione.length() > 255) {
-            throw new IllegalArgumentException("Descrizione della categoria non valida");
+        if (descrizione.isEmpty() || descrizione.length() > LimitiCategorie.MAX_DESCRIZIONE) {
+            throw new DatiMonitoraggioNonValidiException("Descrizione della categoria non valida");
         }
         Objects.requireNonNull(definizione, "definizione");
         definizione = definizione.trim();
-        if (definizione.isEmpty() || definizione.length() > 1000) {
-            throw new IllegalArgumentException("Definizione della categoria non valida");
+        if (definizione.isEmpty() || definizione.length() > LimitiCategorie.MAX_DEFINIZIONE) {
+            throw new DatiMonitoraggioNonValidiException("Definizione della categoria non valida");
         }
         if (ordine < 0) {
-            throw new IllegalArgumentException("Ordine della categoria non negativo richiesto");
+            throw new DatiMonitoraggioNonValidiException("Ordine della categoria non negativo richiesto");
         }
     }
 }

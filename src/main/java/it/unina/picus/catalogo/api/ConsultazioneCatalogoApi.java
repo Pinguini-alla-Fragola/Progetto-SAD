@@ -8,13 +8,13 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 /** Riferimenti di catalogo necessari all'invio e alla consultazione delle richieste. */
 public interface ConsultazioneCatalogoApi {
     /**
      * Elenca le misure selezionabili per una nuova richiesta o dichiarazione di offerta.
      * @return misure attive ordinate per codice
-     * @see CatalogoApi#elencoMisureAttive()
      */
     List<Misura> elencoMisureAttive();
 
@@ -23,14 +23,12 @@ public interface ConsultazioneCatalogoApi {
      * anche quando la misura non è più attiva.
      * @param misuraId identificativo stabile della misura
      * @return misura trovata, oppure vuoto
-     * @see CatalogoApi#cercaMisura(long)
      */
     Optional<Misura> cercaMisura(long misuraId);
 
     /**
      * Elenca i comuni utilizzabili nell'invio.
      * @return comuni censiti ordinati per nome
-     * @see CatalogoApi#elencoComuni()
      */
     List<Comune> elencoComuni();
 
@@ -38,9 +36,23 @@ public interface ConsultazioneCatalogoApi {
      * Risolve il codice di un comune.
      * @param codice codice presente in catalogo
      * @return comune trovato, oppure vuoto
-     * @see CatalogoApi#cercaComune(String)
      */
     Optional<Comune> cercaComune(String codice);
+
+    /**
+     * Cerca le misure, anche non più attive, il cui nome contiene la parola indicata, senza distinguere maiuscole e
+     * accenti: serve agli elenchi degli altri moduli che registrano solo l'identificativo della misura.
+     * @param parola una parola del testo cercato, non vuota
+     * @return identificativi delle misure trovate, eventualmente nessuno
+     */
+    Set<Long> cercaMisurePerNome(String parola);
+
+    /**
+     * Cerca i comuni il cui nome contiene la parola indicata, senza distinguere maiuscole e accenti.
+     * @param parola una parola del testo cercato, non vuota
+     * @return codici dei comuni trovati, eventualmente nessuno
+     */
+    Set<String> cercaComuniPerNome(String parola);
 
     /**
      * Risolve in blocco più riferimenti di misura, anche non più attive, per comporre elenchi senza una lettura

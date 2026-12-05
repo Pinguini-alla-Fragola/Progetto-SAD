@@ -1,0 +1,92 @@
+@startuml
+' Schema PostgreSQL risultante dalle migrazioni Flyway fino a V49.
+skinparam linetype ortho
+skinparam roundCorner 0
+skinparam nodesep 70
+skinparam ranksep 60
+skinparam shadowing false
+skinparam dpi 140
+skinparam defaultFontName Arial
+skinparam defaultFontColor #172B3A
+skinparam classFontStyle bold
+skinparam classAttributeIconSize 0
+skinparam ArrowColor #465D71
+
+skinparam class {
+  BorderColor #60768A
+  BackgroundColor #F6FAFD
+  BackgroundColor<<Catalogo>> #EAF3FC
+  BorderColor<<Catalogo>> #5F85AB
+  BackgroundColor<<Utenze>> #EAF5F0
+  BorderColor<<Utenze>> #508873
+  BackgroundColor<<Richieste>> #FFF2E3
+  BorderColor<<Richieste>> #B07848
+  BackgroundColor<<Comunicazioni>> #F4EEFA
+  BorderColor<<Comunicazioni>> #7E63A3
+  BackgroundColor<<Monitoraggio>> #FBF6E1
+  BorderColor<<Monitoraggio>> #9A8240
+}
+
+hide circle
+hide stereotype
+hide empty members
+
+title <size:20><b>PICUS · Schema ER · Catalogo</b></size>
+
+entity catalogo_adiacenze <<Catalogo>> {
+  id : bigint [PK, identity]
+  --
+  comune_a : varchar(50) [FK]
+  comune_b : varchar(50) [FK]
+}
+
+entity catalogo_comuni <<Catalogo>> {
+  codice : varchar(50) [PK]
+  --
+  nome : varchar(255)
+  codice_istat : varchar(6) [UK, facoltativo]
+  provincia : varchar(100) [facoltativo]
+  sigla_provincia : varchar(2) [facoltativo]
+  citta_metropolitana : boolean
+}
+
+entity catalogo_misure <<Catalogo>> {
+  id : bigint [PK, identity]
+  --
+  codice : varchar(10) [UK]
+  nome : varchar(255)
+  descrizione : varchar(255)
+  attiva : boolean
+  erogabile_a_distanza : boolean
+}
+
+entity catalogo_offerte_opt <<Catalogo>> {
+  opt_id : uuid [PK, FK]
+  misura_id : bigint [PK, FK]
+  --
+  tramite_professionista : boolean
+  attiva : boolean
+}
+
+entity catalogo_fasce_offerta <<Catalogo>> {
+  id : bigint [PK, identity]
+  --
+  opt_id : uuid [FK]
+  misura_id : bigint [FK]
+  ricorrenza : varchar(12)
+  giorni_settimana : smallint
+  ora_inizio : time(0)
+  ora_fine : time(0)
+  modalita : varchar(11)
+  valida_dal : date
+  valida_al : date [facoltativo]
+}
+
+entity utenze_profili_opt <<Utenze>>
+
+catalogo_comuni ||..o{ catalogo_adiacenze : comune_a
+catalogo_comuni ||..o{ catalogo_adiacenze : comune_b
+catalogo_misure ||..o{ catalogo_offerte_opt : misura_id
+utenze_profili_opt ||..o{ catalogo_offerte_opt : opt_id
+catalogo_offerte_opt ||..o{ catalogo_fasce_offerta : opt_id, misura_id
+@enduml

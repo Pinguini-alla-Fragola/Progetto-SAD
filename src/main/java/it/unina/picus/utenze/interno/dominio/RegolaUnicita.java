@@ -1,5 +1,7 @@
 package it.unina.picus.utenze.interno.dominio;
 
+import it.unina.picus.shared.Errori;
+
 /**
  * Controlla che email e codice fiscale non siano già registrati. Si ferma se ci sono già errori sui campi:
  * non ha senso cercare un'email che non è nemmeno valida.

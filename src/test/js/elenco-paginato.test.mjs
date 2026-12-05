@@ -1,0 +1,278 @@
+/*
+ * Elenco chiesto al server una pagina alla volta (PERF-006): ricerca, filtri, ordine e numero della pagina diventano
+ * parametri della richiesta, così valgono su tutto l'elenco. Si verificano i parametri inviati, i controlli di pagina,
+ * il riepilogo, le risposte superate, gli errori, il ripristino dello stato e la lettura di tutte le pagine per chi
+ * usa un elenco come rubrica. Il DOM è quello minimo condiviso dai test dell'interfaccia.
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { NodoFinto } from './supporto/dom-finto.mjs';
+import { ErroreHttp } from '../../main/resources/static/js/area-client.js';
+import { DIMENSIONE_MASSIMA, ElencoIncompleto, ElencoPaginato, leggiTutteLePagine }
+    from '../../main/resources/static/js/elenco-paginato.js';
+
+function installaDocumento(t) {
+    const precedente = Object.getOwnPropertyDescriptor(globalThis, 'document');
+    const documento = { activeElement: null, createElement: tag => new NodoFinto(tag), querySelector: () => null };
+    Object.defineProperty(globalThis, 'document', { value: documento, configurable: true });
+    t.after(() => (precedente ? Object.defineProperty(globalThis, 'document', precedente) : delete globalThis.document));
+    return documento;
+}
+
+/** Righe da mostrare: un articolo per elemento, con il suo testo. */
+const righe = (...testi) => testi.map(testo => Object.assign(new NodoFinto('article'), { textContent: testo }));
+
+/** Elenco con una funzione di lettura che registra i parametri e risponde con la pagina restituita dal caso. */
+function elenco(t, rispondi, opzioni = {}) {
+    installaDocumento(t);
+    const contenitore = new NodoFinto('div', { id: 'prova' });
+    const richieste = [];
+    const vista = new ElencoPaginato(contenitore, {
+        leggi: async parametri => {
+            richieste.push(Object.fromEntries(parametri));
+            return rispondi(parametri, richieste.length);
+        },
+        nomi: ['scheda', 'schede'],
+        filtri: [{ chiave: 'stato', etichetta: 'Stato', voci: [['APERTA', 'Aperta'], ['CHIUSA', 'Chiusa']] }],
+        ordine: { iniziale: 'recenti', voci: [['meno-recenti', 'Ordine di arrivo'], ['recenti', 'Più recenti']] },
+        ...opzioni
+    });
+    const testi = () => vista.voci.children.map(riga => riga.textContent);
+    return { contenitore, vista, richieste, testi };
+}
+
+/** Pagina da 20 di un elenco di 45 schede. */
+function pagina45(parametri) {
+    const numero = Number(parametri.get('pagina'));
+    const quante = Math.min(20, 45 - numero * 20);
+    return { righe: righe(...Array.from({ length: Math.max(quante, 0) }, (_, i) => `Scheda ${numero * 20 + i + 1}`)),
+        pagina: numero, dimensione: 20, totale: 45 };
+}
+
+test('pagina, testo, filtri e ordine diventano parametri della richiesta e la ricerca riparte dalla prima pagina', async t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const { vista, richieste, testi } = elenco(t, pagina45);
+
+    await vista.carica();
+    assert.deepEqual(richieste.at(-1), { pagina: '0', ordine: 'recenti' });
+    assert.equal(testi().length, 20);
+    assert.equal(vista.riepilogo.textContent, '1–20 di 45 schede');
+    assert.equal(vista.etichettaPagina.textContent, 'Pagina 1 di 3');
+    assert.equal(vista.precedente.disabled, true);
+    assert.equal(vista.successiva.disabled, false);
+    assert.equal(vista.pagine.hidden, false);
+
+    await vista.successiva.dispatch('click');
+    await vista.successiva.dispatch('click');
+    assert.deepEqual(richieste.at(-1), { pagina: '2', ordine: 'recenti' });
+    assert.deepEqual(testi(), ['Scheda 41', 'Scheda 42', 'Scheda 43', 'Scheda 44', 'Scheda 45']);
+    assert.equal(vista.riepilogo.textContent, '41–45 di 45 schede');
+    assert.equal(vista.successiva.disabled, true);
+    assert.equal(document.activeElement, vista.riepilogo, 'dopo il cambio di pagina il fuoco va al riepilogo');
+
+    vista.ricerca.value = '  Rossi ';
+    await vista.ricerca.dispatch('input');
+    assert.equal(richieste.length, 3, 'la ricerca attende che si smetta di scrivere');
+    t.mock.timers.tick(300);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(richieste.at(-1), { pagina: '0', testo: 'Rossi', ordine: 'recenti' });
+
+    vista.filtri.get('stato').value = 'CHIUSA';
+    await vista.filtri.get('stato').dispatch('change');
+    vista.ordine.value = 'meno-recenti';
+    await vista.ordine.dispatch('change');
+    assert.deepEqual(richieste.at(-1), { pagina: '0', testo: 'Rossi', stato: 'CHIUSA', ordine: 'meno-recenti' });
+    assert.equal(vista.azzera.hidden, false);
+
+    await vista.azzera.dispatch('click');
+    assert.deepEqual(richieste.at(-1), { pagina: '0', ordine: 'meno-recenti' });
+    assert.equal(vista.azzera.hidden, true);
+});
+
+test('una risposta superata da una richiesta più recente non si mostra e non arriva a primaDiMostrare', async t => {
+    const attese = [Promise.withResolvers(), Promise.withResolvers()];
+    const mostrate = [];
+    const { vista, testi } = elenco(t, (parametri, numero) => attese[numero - 1].promise,
+        { primaDiMostrare: pagina => mostrate.push(pagina.pagina) });
+
+    const prima = vista.carica();
+    const seconda = vista.vaiA(1);
+    attese[1].resolve({ righe: righe('Nuova'), pagina: 1, dimensione: 1, totale: 2 });
+    await seconda;
+    attese[0].resolve({ righe: righe('Vecchia'), pagina: 0, dimensione: 1, totale: 2 });
+    await prima;
+
+    assert.deepEqual(testi(), ['Nuova']);
+    assert.deepEqual(mostrate, [1]);
+    assert.equal(vista.contenitore.getAttribute('aria-busy'), 'false');
+});
+
+test('una pagina che non esiste più riporta all’ultima; un elenco vuoto distingue assenza e filtri senza risultati', async t => {
+    const { vista, richieste, testi } = elenco(t, parametri => (Number(parametri.get('pagina')) >= 2
+        ? { righe: [], pagina: Number(parametri.get('pagina')), dimensione: 2, totale: 3 }
+        : { righe: righe('A', 'B').slice(0, 3 - Number(parametri.get('pagina')) * 2), pagina: Number(parametri.get('pagina')),
+            dimensione: 2, totale: 3 }), { vuoto: 'Nessuna scheda inviata.' });
+
+    await vista.vaiA(4);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(richieste.map(r => r.pagina), ['4', '1']);
+    assert.deepEqual(testi(), ['A']);
+    assert.equal(vista.etichettaPagina.textContent, 'Pagina 2 di 2');
+
+    vista.mostra({ righe: [], pagina: 0, dimensione: 20, totale: 0 });
+    assert.equal(vista.vuoto.hidden, false);
+    assert.equal(vista.vuoto.textContent, 'Nessuna scheda inviata.');
+    assert.equal(vista.strumenti.hidden, true, 'senza elementi né filtri la ricerca resta nascosta');
+    assert.equal(vista.pagine.hidden, true);
+
+    vista.ricerca.value = 'zzz';
+    vista.mostra({ righe: [], pagina: 0, dimensione: 20, totale: 0 });
+    assert.equal(vista.vuoto.textContent, 'Nessun risultato con questi filtri.');
+    assert.equal(vista.strumenti.hidden, false);
+});
+
+test('un errore mostra il messaggio e Riprova; con la sessione scaduta anche il collegamento per accedere', async t => {
+    let esito = new ErroreHttp(401, {});
+    const { vista, testi } = elenco(t, () => {
+        if (esito) throw esito;
+        return { righe: righe('Tornata'), pagina: 0, dimensione: 20, totale: 1 };
+    });
+
+    await vista.carica();
+    assert.equal(vista.problema.hidden, false);
+    assert.match(vista.problema.textContent, /sessione è terminata/);
+    assert.match(vista.problema.textContent, /Accedi di nuovo/);
+    assert.equal(vista.voci.hidden, true);
+
+    esito = new TypeError('Failed to fetch');
+    await vista.carica();
+    assert.match(vista.problema.textContent, /Connessione interrotta/);
+    assert.doesNotMatch(vista.problema.textContent, /Accedi di nuovo/);
+
+    esito = null;
+    await vista.problema.querySelector('button').dispatch('click');
+    assert.equal(vista.problema.hidden, true);
+    assert.deepEqual(testi(), ['Tornata']);
+});
+
+test('con una chiave di stato ricerca, filtro, ordine e pagina si ritrovano riaprendo la vista, solo se ancora ammessi', async t => {
+    const memoria = new Map();
+    const precedente = Object.getOwnPropertyDescriptor(globalThis, 'sessionStorage');
+    Object.defineProperty(globalThis, 'sessionStorage', {
+        configurable: true,
+        value: { getItem: chiave => memoria.get(chiave) ?? null, setItem: (chiave, valore) => memoria.set(chiave, valore) }
+    });
+    t.after(() => (precedente ? Object.defineProperty(globalThis, 'sessionStorage', precedente) : delete globalThis.sessionStorage));
+
+    const { vista } = elenco(t, pagina45, { chiaveStato: 'prova.elenco' });
+    vista.ricerca.value = 'Rossi';
+    vista.filtri.get('stato').value = 'APERTA';
+    vista.ordine.value = 'meno-recenti';
+    await vista.vaiA(1);
+
+    const { vista: riaperta, richieste } = elenco(t, pagina45, { chiaveStato: 'prova.elenco' });
+    assert.equal(riaperta.ricerca.value, 'Rossi');
+    assert.equal(riaperta.filtri.get('stato').value, 'APERTA');
+    assert.equal(riaperta.ordine.value, 'meno-recenti');
+    await riaperta.carica();
+    assert.deepEqual(richieste.at(-1), { pagina: '1', testo: 'Rossi', stato: 'APERTA', ordine: 'meno-recenti' });
+
+    memoria.set('prova.elenco', JSON.stringify({ testo: 'x', pagina: 0, ordine: 'inventato', filtri: { stato: 'SOSPESA' } }));
+    const { vista: alterata } = elenco(t, pagina45, { chiaveStato: 'prova.elenco' });
+    assert.equal(alterata.filtri.get('stato').value, '');
+    assert.equal(alterata.ordine.value, 'recenti');
+});
+
+test('le scelte di un filtro si aggiornano con la pagina e mantengono quella attuale se ancora presente', t => {
+    const { vista } = elenco(t, pagina45);
+    const anno = () => vista.filtri.get('stato');
+
+    vista.vociFiltro('stato', [['2025', '2025'], ['2024', '2024']]);
+    anno().value = '2024';
+    vista.vociFiltro('stato', [['2026', '2026'], ['2024', '2024']]);
+    assert.equal(anno().value, '2024');
+    assert.deepEqual(anno().children.map(opzione => opzione.value), ['', '2026', '2024']);
+    vista.vociFiltro('stato', [['2026', '2026']]);
+    assert.equal(anno().value, '');
+});
+
+test('leggiTutteLePagine chiede pagine da 100 finché ce ne sono e conserva l’ordine del server', async () => {
+    const indirizzi = [];
+    const elementi = await leggiTutteLePagine('/api/utenze/rubrica', { ruolo: 'OPT' }, async indirizzo => {
+        indirizzi.push(indirizzo);
+        const numero = Number(new URL(indirizzo, 'http://picus.test').searchParams.get('pagina'));
+        const quanti = numero < 2 ? DIMENSIONE_MASSIMA : 5;
+        return { elementi: Array.from({ length: quanti }, (_, i) => numero * 100 + i), pagina: numero, totale: 205 };
+    });
+
+    assert.equal(elementi.length, 205);
+    assert.deepEqual(elementi.slice(98, 102), [98, 99, 100, 101]);
+    assert.deepEqual(indirizzi, [0, 1, 2].map(numero =>
+        `/api/utenze/rubrica?ruolo=OPT&pagina=${numero}&dimensione=100`));
+
+    const esatte = [];
+    await leggiTutteLePagine('/elenco', {}, async indirizzo => {
+        esatte.push(indirizzo);
+        return { elementi: Array.from({ length: 100 }, (_, i) => i), totale: 100 };
+    });
+    assert.equal(esatte.length, 1, 'una pagina piena che completa il totale non richiede la successiva');
+});
+
+test('leggiTutteLePagine segnala un elenco cambiato tra una pagina e l’altra invece di restituirlo come completo',
+    async () => {
+        const account = numero => ({ id: `account-${numero}`, nome: `Account ${numero}` });
+        const da = (primo, quanti) => Array.from({ length: quanti }, (_, i) => account(primo + i));
+        const pagine = (...risposte) => async indirizzo =>
+            risposte[Number(new URL(indirizzo, 'http://picus.test').searchParams.get('pagina'))];
+
+        await assert.rejects(leggiTutteLePagine('/api/utenze/rubrica', {}, pagine(
+            { elementi: da(0, 100), totale: 102 },
+            { elementi: da(99, 4), totale: 103 }
+        )), ElencoIncompleto, 'un account aggiunto dopo la prima pagina cambia il totale e fa ripetere l’ultimo letto');
+
+        await assert.rejects(leggiTutteLePagine('/api/utenze/rubrica', {}, pagine(
+            { elementi: da(0, 100), totale: 102 },
+            { elementi: da(99, 2), totale: 102 }
+        )), ElencoIncompleto, 'con un account aggiunto e uno tolto il totale resta uguale ma la pagina si sovrappone');
+
+        await assert.rejects(leggiTutteLePagine('/api/utenze/rubrica', {}, pagine(
+            { elementi: da(0, 100), totale: 102 },
+            { elementi: da(100, 1), totale: 101 }
+        )), ElencoIncompleto, 'un account tolto dopo la prima pagina cambia il totale');
+
+        await assert.rejects(leggiTutteLePagine('/elenco', {}, pagine({ elementi: [1, 2, 1], totale: 3 })),
+            ElencoIncompleto, 'anche un valore semplice ripetuto è una sovrapposizione');
+        await assert.rejects(leggiTutteLePagine('/elenco', {}, pagine({ elementi: [1, 2, 3], totale: 2 })),
+            ElencoIncompleto, 'più elementi del totale non sono un elenco coerente');
+
+        const completo = await leggiTutteLePagine('/api/utenze/rubrica', {}, pagine(
+            { elementi: da(0, 100), totale: 102 },
+            { elementi: da(100, 2), totale: 102 }
+        ));
+        assert.deepEqual(completo.map(voce => voce.id), da(0, 102).map(voce => voce.id));
+    });
+
+test('leggiTutteLePagine segnala un elenco letto solo in parte invece di restituirlo come completo', async () => {
+    const pagina = (elementi, totale) => async () => ({ elementi, totale });
+    const cento = Array.from({ length: DIMENSIONE_MASSIMA }, (_, i) => i);
+
+    await assert.rejects(leggiTutteLePagine('/elenco', {}, pagina(undefined, 0)), ElencoIncompleto,
+        'una risposta senza elementi non vale come elenco vuoto');
+    await assert.rejects(leggiTutteLePagine('/elenco', {}, async () => [1, 2]), ElencoIncompleto);
+    await assert.rejects(leggiTutteLePagine('/elenco', {}, pagina([1], undefined)), ElencoIncompleto,
+        'senza totale non si sa se l’elenco è completo');
+    await assert.rejects(leggiTutteLePagine('/elenco', {}, pagina([1], '1')), ElencoIncompleto);
+    await assert.rejects(leggiTutteLePagine('/elenco', {}, pagina([1, 2], 3)), ElencoIncompleto,
+        'una pagina corta prima del totale vuol dire che l’elenco è cambiato durante la lettura');
+
+    let letture = 0;
+    await assert.rejects(leggiTutteLePagine('/elenco', {}, async () => {
+        letture++;
+        return { elementi: cento.map(i => letture * 100 + i), totale: 20_001 };
+    }), ElencoIncompleto, 'oltre il limite di pagine l’elenco resta incompleto');
+    assert.equal(letture, 200);
+
+    assert.deepEqual(await leggiTutteLePagine('/elenco', {}, pagina([], 0)), []);
+    const errore = await leggiTutteLePagine('/elenco', {}, pagina([1], 2)).catch(causa => causa);
+    assert.match(errore.message, /elenco completo/);
+});

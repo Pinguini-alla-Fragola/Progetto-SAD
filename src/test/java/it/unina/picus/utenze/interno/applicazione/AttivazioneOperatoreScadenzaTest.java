@@ -31,7 +31,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
@@ -41,8 +40,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
 import it.unina.picus.shared.InvioEmail;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
-import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
 import it.unina.picus.utenze.interno.persistenza.TokenAttivazioneRepository;
 import it.unina.picus.utenze.web.OperatoriDiProva;
@@ -80,9 +79,6 @@ class AttivazioneOperatoreScadenzaTest {
 
     @Autowired
     private PasswordEncoder encoder;
-
-    @Autowired
-    private ApplicationEventPublisher eventi;
 
     @Autowired
     private TransactionTemplate transazioni;
@@ -182,7 +178,7 @@ class AttivazioneOperatoreScadenzaTest {
 
     /** Copia del servizio con l'orologio fermo all'istante indicato e la durata di produzione. */
     private AttivazioneUtenzaService alle(Instant istante) {
-        return new AttivazioneUtenzaService(accounts, tokens, encoder, eventi, VALIDITA_LINK,
+        return new AttivazioneUtenzaService(accounts, tokens, encoder, VALIDITA_LINK,
                 Clock.fixed(istante, ZoneOffset.UTC));
     }
 }

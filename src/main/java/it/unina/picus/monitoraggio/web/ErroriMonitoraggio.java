@@ -1,21 +1,35 @@
 package it.unina.picus.monitoraggio.web;
 
-import java.util.Map;
 import java.util.NoSuchElementException;
+import java.util.UUID;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
-import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import it.unina.picus.monitoraggio.api.DatiConteggiNonValidiException;
+import it.unina.picus.monitoraggio.api.DatiMonitoraggioNonValidiException;
+import it.unina.picus.monitoraggio.interno.dominio.ConfigurazioneTrimestreAssenteException;
+import it.unina.picus.monitoraggio.interno.dominio.ConfigurazioneTrimestreGiaPubblicataException;
+import it.unina.picus.monitoraggio.interno.dominio.ConfigurazioneTrimestreIncompatibileException;
+import it.unina.picus.monitoraggio.interno.dominio.ConflittoMonitoraggioException;
+import it.unina.picus.monitoraggio.interno.dominio.RisorsaMonitoraggioNonTrovataException;
+import it.unina.picus.monitoraggio.interno.dominio.SchedaGiaInviataException;
+import it.unina.picus.monitoraggio.interno.dominio.VersioneCategorieImmutabileException;
+import it.unina.picus.shared.ErroreApi;
 
+/**
+ * Risposte di errore del modulo Monitoraggio. Solo le eccezioni del modulo portano al client il proprio messaggio,
+ * scritto per l'utente; le eccezioni generiche del JDK rispondono con lo stesso stato ma con un messaggio fisso e un
+ * codice di riferimento, mentre il dettaglio resta nel log del server.
+ */
 @RestControllerAdvice(basePackages = "it.unina.picus.monitoraggio.web")
 class ErroriMonitoraggio {
 
-    record Errore(String codice, String messaggio, Map<String, String> campi) {}
+    private static final Logger LOG = LoggerFactory.getLogger(ErroriMonitoraggio.class);
 
     @ExceptionHandler(SecurityException.class)
     ResponseEntity<Void> accessoNegato() {
@@ -23,27 +37,45 @@ class ErroriMonitoraggio {
     }
 
     @ExceptionHandler(DatiConteggiNonValidiException.class)
-    ResponseEntity<Errore> validazione(DatiConteggiNonValidiException ex) {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(new Errore("BAD_REQUEST", ex.getMessage(), ex.campi()));
+    ResponseEntity<ErroreApi> validazione(DatiConteggiNonValidiException ex) {
+        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, ex.getMessage(), ex.campi());
     }
 
-    @ExceptionHandler({IllegalArgumentException.class, HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})
-    ResponseEntity<Errore> argomentoNonValido(Exception ex) {
-        String msg = ex instanceof IllegalArgumentException ? ex.getMessage() : "Formato dei dati non valido.";
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(new Errore("BAD_REQUEST", msg, Map.of()));
+    @ExceptionHandler(DatiMonitoraggioNonValidiException.class)
+    ResponseEntity<ErroreApi> datiNonValidi(DatiMonitoraggioNonValidiException ex) {
+        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
+
+    @ExceptionHandler(RisorsaMonitoraggioNonTrovataException.class)
+    ResponseEntity<ErroreApi> nonTrovata(RisorsaMonitoraggioNonTrovataException ex) {
+        return ErroreApi.risposta(HttpStatus.NOT_FOUND, ex.getMessage());
+    }
+
+    @ExceptionHandler({ConflittoMonitoraggioException.class, VersioneCategorieImmutabileException.class,
+            ConfigurazioneTrimestreGiaPubblicataException.class, ConfigurazioneTrimestreIncompatibileException.class,
+            ConfigurazioneTrimestreAssenteException.class, SchedaGiaInviataException.class})
+    ResponseEntity<ErroreApi> conflitto(IllegalStateException ex) {
+        return ErroreApi.risposta(HttpStatus.CONFLICT, ex.getMessage());
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    ResponseEntity<ErroreApi> argomentoNonValido(IllegalArgumentException ex) {
+        return generico(HttpStatus.BAD_REQUEST, "Richiesta non valida", ex);
     }
 
     @ExceptionHandler(NoSuchElementException.class)
-    ResponseEntity<Errore> nonTrovato(NoSuchElementException ex) {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                .body(new Errore("NOT_FOUND", ex.getMessage(), Map.of()));
+    ResponseEntity<ErroreApi> nonTrovato(NoSuchElementException ex) {
+        return generico(HttpStatus.NOT_FOUND, "Dato non trovato", ex);
     }
 
     @ExceptionHandler(IllegalStateException.class)
-    ResponseEntity<Errore> statoNonConsentito(IllegalStateException ex) {
-        return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body(new Errore("CONFLICT", ex.getMessage(), Map.of()));
+    ResponseEntity<ErroreApi> statoNonConsentito(IllegalStateException ex) {
+        return generico(HttpStatus.CONFLICT, "Operazione non consentita nello stato attuale", ex);
+    }
+
+    private static ResponseEntity<ErroreApi> generico(HttpStatus stato, String messaggio, RuntimeException ex) {
+        String riferimento = UUID.randomUUID().toString().substring(0, 8);
+        LOG.warn("Errore {} [rif. {}]: {}", stato.value(), riferimento, ex.toString());
+        return ErroreApi.risposta(stato, messaggio + " (rif. " + riferimento + ")");
     }
 }

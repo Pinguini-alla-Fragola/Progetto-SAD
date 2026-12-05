@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
-import it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione;
+import it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto;
 import it.unina.picus.richieste.api.ConflittoRichiestaException;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario;
@@ -68,11 +68,11 @@ class RichiestaDiMisuraTest {
         var presa = richiesta(StatoRichiesta.PRESA_IN_CARICO);
         UUID erogatore = UUID.randomUUID();
 
-        var assegnata = presa.assegna(erogatore, AmbitoErogazione.COMUNE_LIMITROFO);
+        var assegnata = presa.assegna(erogatore, AmbitoContatto.COMUNE_LIMITROFO);
 
         assertThat(assegnata.stato()).isEqualTo(StatoRichiesta.IN_PROGRAMMAZIONE);
         assertThat(assegnata.erogatoreId()).isEqualTo(erogatore);
-        assertThat(assegnata.erogatoreAmbito()).isEqualTo(AmbitoErogazione.COMUNE_LIMITROFO);
+        assertThat(assegnata.erogatoreAmbito()).isEqualTo(AmbitoContatto.COMUNE_LIMITROFO);
         assertThat(assegnata.accordo()).isNull();
         assertThat(assegnata).usingRecursiveComparison()
                 .ignoringFields("stato", "erogatoreId", "erogatoreAmbito").isEqualTo(presa);
@@ -85,7 +85,7 @@ class RichiestaDiMisuraTest {
     void assegnazioneRifiutataNegliAltriStati(StatoRichiesta stato) {
         var richiesta = richiesta(stato);
 
-        assertThatThrownBy(() -> richiesta.assegna(UUID.randomUUID(), AmbitoErogazione.STESSO_COMUNE))
+        assertThatThrownBy(() -> richiesta.assegna(UUID.randomUUID(), AmbitoContatto.STESSO_COMUNE))
                 .isInstanceOf(ConflittoRichiestaException.class);
     }
 
@@ -94,7 +94,7 @@ class RichiestaDiMisuraTest {
     void assegnazioneSenzaDatiObbligatori() {
         var presa = richiesta(StatoRichiesta.PRESA_IN_CARICO);
 
-        assertThatThrownBy(() -> presa.assegna(null, AmbitoErogazione.STESSO_COMUNE))
+        assertThatThrownBy(() -> presa.assegna(null, AmbitoContatto.STESSO_COMUNE))
                 .isInstanceOf(NullPointerException.class);
         assertThatThrownBy(() -> presa.assegna(UUID.randomUUID(), null))
                 .isInstanceOf(NullPointerException.class);

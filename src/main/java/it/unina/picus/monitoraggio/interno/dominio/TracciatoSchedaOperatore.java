@@ -7,7 +7,6 @@ import java.math.BigDecimal;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.regex.Pattern;
 
 /**
  * Tracciato provvisorio di primo invio TM-OP-01. La versione 0.1 ammette le categorie
@@ -22,8 +21,10 @@ public final class TracciatoSchedaOperatore {
     /** Versione del tracciato iniziale applicata agli invii. */
     public static final String VERSIONE = "0.1";
 
-    private static final int LUNGHEZZA_TESTO = 255;
-    private static final Pattern CODICE_CATEGORIA = Pattern.compile("[A-Za-z0-9][A-Za-z0-9_.-]{0,63}");
+    private static final String TESTO_TROPPO_LUNGO =
+            "Usa al massimo " + LimitiScheda.MAX_TESTO + " caratteri di testo";
+    private static final String NUMERO_FUORI_LIMITE = "Usa un numero non negativo con al massimo "
+            + LimitiScheda.CIFRE_INTERE + " cifre intere e " + LimitiScheda.CIFRE_DECIMALI + " decimali";
     private static final List<Campo> CAMPI = List.of(
             new Campo("nome", "testo", false),
             new Campo("cognome", "testo", false),
@@ -51,7 +52,7 @@ public final class TracciatoSchedaOperatore {
      * @return {@code true} se rispetta il formato del tracciato
      */
     public static boolean codiceCategoriaValido(String codice) {
-        return codice != null && CODICE_CATEGORIA.matcher(codice).matches();
+        return CodiceMonitoraggio.valido(codice);
     }
 
     /**
@@ -76,7 +77,7 @@ public final class TracciatoSchedaOperatore {
             verificaDecimale("ore", dati.ore(), errori);
             verificaDecimale("costoOrarioLordo", dati.costoOrarioLordo(), errori);
             if (dati.conteggi().entrySet().stream().anyMatch(voce ->
-                    !CODICE_CATEGORIA.matcher(voce.getKey()).matches() || voce.getValue() < 0)) {
+                    !codiceCategoriaValido(voce.getKey()) || voce.getValue() < 0)) {
                 errori.put("conteggi", "Usa codici di categoria validi e interi non negativi");
             }
         }
@@ -103,8 +104,8 @@ public final class TracciatoSchedaOperatore {
         }
         if (valore.codePoints().anyMatch(c -> c == 0 || (c >= Character.MIN_SURROGATE && c <= Character.MAX_SURROGATE))) {
             errori.put(campo, "Usa un testo Unicode valido");
-        } else if (valore.codePointCount(0, valore.length()) > LUNGHEZZA_TESTO) {
-            errori.put(campo, "Usa al massimo 255 caratteri di testo");
+        } else if (valore.codePointCount(0, valore.length()) > LimitiScheda.MAX_TESTO) {
+            errori.put(campo, TESTO_TROPPO_LUNGO);
         }
     }
 
@@ -114,9 +115,10 @@ public final class TracciatoSchedaOperatore {
             errori.put(campo, "Il valore è obbligatorio");
             return;
         }
-        if (valore.signum() < 0 || valore.scale() < -12 || valore.scale() > 6
-                || (long) valore.precision() - valore.scale() > 13) {
-            errori.put(campo, "Usa un numero non negativo con al massimo 13 cifre intere e 6 decimali");
+        if (valore.signum() < 0
+                || valore.scale() < LimitiScheda.SCALA_MINIMA || valore.scale() > LimitiScheda.CIFRE_DECIMALI
+                || (long) valore.precision() - valore.scale() > LimitiScheda.CIFRE_INTERE) {
+            errori.put(campo, NUMERO_FUORI_LIMITE);
         }
     }
 

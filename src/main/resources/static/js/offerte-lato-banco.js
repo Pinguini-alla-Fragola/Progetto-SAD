@@ -2,24 +2,17 @@
 import { api } from './area-client.js';
 import { leggiElenco, ricordaElenco } from './catalogo-condiviso.js';
 import { renderList, listRow } from './list-view.js';
-import { leggiRubricaAccount } from './rubrica-banco.js';
+import { leggiRubrica, leggiRubricaAccount } from './rubrica-banco.js';
 import { el } from './dom.js';
-import { mostraEsito, pulisciErroriForm } from './esiti-form.js';
-import { mostraErroriForm, descrizioneModalita, risolviEtichettaMisura, risolviMisureSconosciute, URL_RUBRICA_OPT } from './offerte-comune.js';
+import { mostraEsito, mostraErroriForm, pulisciErroriForm } from './esiti-form.js';
+import { descrizioneModalita, risolviEtichettaMisura, risolviMisureSconosciute, URL_RUBRICA_OPT } from './offerte-comune.js';
+import { ripiega } from './registro-errori.js';
+import { EVENTI, ascolta, pubblica } from './eventi-area.js';
 
-let aggiornamentoCatalogoBanco = null;
-let aggiornamentoOptBanco = null;
-
-/** Notifica al pannello Banco l'elenco aggiornato di tutte le misure caricato dal catalogo. */
-export function aggiornaCatalogoOfferteBanco(misure) {
-    aggiornamentoCatalogoBanco?.(misure);
-}
-
-/** Notifica al pannello Banco l'elenco aggiornato delle OPT registrate o importate. */
-export function aggiornaOptOfferteBanco(vociRubrica = null) {
-    return aggiornamentoOptBanco?.(vociRubrica);
-}
-
+/**
+ * Le misure seguono il catalogo letto o modificato dal Banco nella stessa pagina e le organizzazioni seguono ogni
+ * cambiamento delle OPT. Dopo ogni nuovo elenco delle organizzazioni lo pubblica per chi lo riprende.
+ */
 export function initOfferteLatoBanco() {
     const form = document.getElementById('consulta-offerta');
     const listaEl = document.getElementById('offerta-banco');
@@ -30,13 +23,6 @@ export function initOfferteLatoBanco() {
     const selectOpt = form.elements.optId;
     const submitBtn = form.querySelector('button[type="submit"]');
     const esitoEl = form.querySelector('.picus-esito');
-    const fieldset = form.querySelector('fieldset.campi-form');
-
-    if (document.body?.dataset?.skeleton === 'true') {
-        if (fieldset) fieldset.disabled = true;
-        mostraEsito(esitoEl, 'Consultazione offerte non disponibile nel profilo skeleton.');
-        return;
-    }
 
     const mappaCatalogo = new Map();
     let catalogoCaricato = false;
@@ -48,7 +34,7 @@ export function initOfferteLatoBanco() {
         for (const m of misure) mappaCatalogo.set(String(m.id), m);
         catalogoCaricato = true;
     };
-    aggiornamentoCatalogoBanco = applicaCatalogo;
+    ascolta(EVENTI.MISURE_AGGIORNATE, applicaCatalogo);
 
     const popolaSelectOpt = (vociServer = null) => {
         if (!selectOpt) return;
@@ -75,19 +61,24 @@ export function initOfferteLatoBanco() {
         if (selezionata && rubrica.has(selezionata)) {
             selectOpt.value = selezionata;
         }
+        pubblica(EVENTI.OPT_OFFERTE_ELENCATE, selectOpt);
     };
 
-    aggiornamentoOptBanco = async (vociServer = null) => {
+    const aggiornaOpt = async (vociServer = null) => {
         if (Array.isArray(vociServer)) {
             popolaSelectOpt(vociServer);
             return;
         }
-        const voci = await api(URL_RUBRICA_OPT).catch(() => null);
+        const voci = await leggiRubrica('OPT').catch(() => null);
         if (Array.isArray(voci)) ricordaElenco(URL_RUBRICA_OPT, voci);
         popolaSelectOpt(voci);
     };
 
-    popolaSelectOpt();
+    // L'elenco delle organizzazioni arriva completo nel documento: la prima volta si leggono le sue opzioni,
+    // perché l'elenco Account mostra una sola pagina.
+    popolaSelectOpt([...(selectOpt?.options ?? [])].filter(opzione => opzione.value).map(opzione => ({
+        id: opzione.value, nome: opzione.dataset.nome, riferimento: opzione.dataset.riferimento, stato: opzione.dataset.stato
+    })));
 
     const caricaOffertaOpt = async optId => {
         const richiesta = ++progressivo;
@@ -109,7 +100,7 @@ export function initOfferteLatoBanco() {
                 api(`/api/catalogo/offerte-opt/${encodeURIComponent(optId)}`),
                 catalogoCaricato
                     ? Promise.resolve(null)
-                    : leggiElenco('/api/catalogo/misure/tutte').catch(() => null)
+                    : leggiElenco('/api/catalogo/misure/tutte').catch(ripiega('Catalogo delle misure non disponibile', () => null))
             ]);
             if (richiesta !== progressivo) return;
             if (misureRes) applicaCatalogo(misureRes);
@@ -187,7 +178,7 @@ export function initOfferteLatoBanco() {
         return caricaOffertaOpt(selectOpt?.value || '');
     });
 
-    document.getElementById('catalogo-tab-offerte')?.addEventListener('click', () => {
-        aggiornamentoOptBanco?.();
-    });
+    const rileggiOpt = voci => aggiornaOpt(voci).catch(ripiega('Elenco delle organizzazioni non aggiornato'));
+    ascolta(EVENTI.OPT_AGGIORNATE, rileggiOpt);
+    document.getElementById('catalogo-tab-offerte')?.addEventListener('click', () => rileggiOpt());
 }

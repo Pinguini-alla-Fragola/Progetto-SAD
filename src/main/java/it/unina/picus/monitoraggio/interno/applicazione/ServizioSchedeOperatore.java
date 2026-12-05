@@ -9,11 +9,20 @@ import it.unina.picus.monitoraggio.interno.dominio.ConfigurazioneTrimestre;
 import it.unina.picus.monitoraggio.interno.dominio.ConfigurazioneTrimestreAssenteException;
 import it.unina.picus.monitoraggio.interno.dominio.DatiSchedaNonValidiException;
 import it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoScheda;
+import it.unina.picus.monitoraggio.interno.dominio.RicercaSchede;
+import it.unina.picus.monitoraggio.interno.dominio.RicercaSchede.ParolaScheda;
 import it.unina.picus.monitoraggio.interno.dominio.StatoVersioneCategorie;
+import it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio;
 import it.unina.picus.monitoraggio.interno.dominio.TracciatoSchedaOperatore;
+import it.unina.picus.monitoraggio.interno.dominio.VersioneCategorie;
+import it.unina.picus.monitoraggio.interno.dominio.VersioniProvvisorie;
 import it.unina.picus.monitoraggio.interno.dominio.VoceCategoriaVersione;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
-import org.springframework.context.annotation.Profile;
+import it.unina.picus.shared.Pagina;
+import it.unina.picus.shared.Paginazione;
+import it.unina.picus.shared.RicercaTestuale;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.NomiAccountApi;
+import it.unina.picus.utenze.api.RuoloUtente;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,20 +35,22 @@ import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Set;
 import java.util.UUID;
-import java.util.stream.IntStream;
 
 /** Coordina l'invio, la consultazione e il riepilogo delle schede personali. */
 @Service
-@Profile("!skeleton")
 @Transactional(readOnly = true)
 public class ServizioSchedeOperatore implements MonitoraggioApi {
 
     private static final ZoneId FUSO_RENDICONTAZIONE = ZoneId.of("Europe/Rome");
+    private static final String CONFIGURAZIONE_NON_PUBBLICATA =
+            "Configurazione delle categorie non ancora pubblicata dal Banco per il trimestre selezionato";
 
     private final ArchivioSchedeOperatore archivio;
     private final CategorieSchedeRendicontabili categorie;
+    private final VersioniProvvisorie provvisorie;
     private final ServizioRiepilogoSchede riepilogo;
     private final ConteggiOptApi conteggiOpt;
+    private final NomiAccountApi nomiAccount;
     private final Clock orologio;
 
     /**
@@ -48,19 +59,25 @@ public class ServizioSchedeOperatore implements MonitoraggioApi {
      * @param archivio persistenza delle schede personali
      * @param archivioRendicontabile sorgente delle schede accettate per il riepilogo
      * @param categorie fonte delle configurazioni per trimestre di TM-OP-01
+     * @param provvisorie fonte delle voci del regime transitorio {@code v0.1}
      * @param conteggiOpt servizio dei conteggi trimestrali delle OPT
+     * @param nomiAccount ricerca degli operatori per nome tra le schede ricevute
      * @param orologio sorgente dell'istante di invio
      */
     public ServizioSchedeOperatore(
             ArchivioSchedeOperatore archivio,
             ArchivioSchedeRendicontabili archivioRendicontabile,
             CategorieSchedeRendicontabili categorie,
+            VersioniProvvisorie provvisorie,
             ConteggiOptApi conteggiOpt,
+            NomiAccountApi nomiAccount,
             Clock orologio) {
         this.archivio = archivio;
         this.categorie = categorie;
+        this.provvisorie = provvisorie;
         this.riepilogo = new ServizioRiepilogoSchede(archivioRendicontabile, categorie);
         this.conteggiOpt = conteggiOpt;
+        this.nomiAccount = nomiAccount;
         this.orologio = orologio;
     }
 
@@ -93,38 +110,16 @@ public class ServizioSchedeOperatore implements MonitoraggioApi {
             throw new DatiSchedaNonValidiException(Map.of("trimestre", "Il periodo è obbligatorio"));
         }
         ConfigurazioneTrimestre conf = categorie.configurazionePer(trimestre);
-        return switch (conf) {
-            case ConfigurazioneTrimestre.Pubblicata p -> new ConfigurazioneModulo(
-                    p.versione().codiceVersione(),
-                    StatoVersioneCategorie.PUBBLICATA,
-                    p.versione().voci());
-            // La versione storica assegnata dalla migrazione non ha voci: chi non ha ancora rendicontato
-            // il trimestre compila le stesse categorie provvisorie del regime v0.1.
-            case ConfigurazioneTrimestre.LegacyProvvisoria l -> new ConfigurazioneModulo(
-                    l.versione().codiceVersione(),
-                    StatoVersioneCategorie.LEGACY,
-                    l.versione().voci().isEmpty() ? vociProvvisorie() : l.versione().voci());
-            case ConfigurazioneTrimestre.NonConfigurata n -> {
-                if (n.transitorioSenzaPubblicazioni()) {
-                    yield new ConfigurazioneModulo(
-                            TracciatoSchedaOperatore.VERSIONE, StatoVersioneCategorie.LEGACY, vociProvvisorie());
-                }
-                throw new ConfigurazioneTrimestreAssenteException(
-                        "Configurazione delle categorie non ancora pubblicata dal Banco per il trimestre selezionato");
-            }
-        };
+        conf.richiediInvii(CONFIGURAZIONE_NON_PUBBLICATA);
+        return conf.versioneAssegnata()
+                .map(versione -> new ConfigurazioneModulo(versione.codiceVersione(), versione.stato(), versione.voci()))
+                .orElseGet(() -> new ConfigurazioneModulo(
+                        TracciatoSchedaOperatore.VERSIONE, StatoVersioneCategorie.LEGACY, vociProvvisorie()));
     }
 
-    /**
-     * Voci compilabili nel regime provvisorio {@code v0.1}, prima di ogni pubblicazione del Banco:
-     * le categorie attive del monitoraggio, nello stesso ordine esposto alle OPT.
-     */
+    /** Voci compilabili prima di ogni pubblicazione del Banco: quelle della versione {@code v0.1} di TM-OP-01. */
     private List<VoceCategoriaVersione> vociProvvisorie() {
-        var attive = conteggiOpt.elencoCategorieAttive();
-        return IntStream.range(0, attive.size())
-                .mapToObj(i -> new VoceCategoriaVersione(attive.get(i).codice(), attive.get(i).descrizione(),
-                        "Categoria provvisoria del tracciato v0.1.", i))
-                .toList();
+        return provvisorie.versioneProvvisoria(TracciatoMonitoraggio.TM_OP_01).voci();
     }
 
     /** {@inheritDoc} */
@@ -144,25 +139,15 @@ public class ServizioSchedeOperatore implements MonitoraggioApi {
 
         // Il blocco in lettura fa attendere una pubblicazione concorrente fino al commit dell'invio.
         ConfigurazioneTrimestre conf = categorie.configurazionePerInvio(trimestre);
-        UUID versioneCategorieId;
-        switch (conf) {
-            case ConfigurazioneTrimestre.Pubblicata p -> {
-                Set<String> ammesse = p.versione().codiciAmmessi();
-                if (!dati.conteggi().keySet().stream().allMatch(ammesse::contains)) {
-                    throw new DatiSchedaNonValidiException(Map.of("conteggi",
-                            "Contiene categorie non previste dalla configurazione pubblicata per il trimestre"));
-                }
-                versioneCategorieId = p.versione().id();
+        conf.richiediInvii(CONFIGURAZIONE_NON_PUBBLICATA);
+        conf.versionePubblicata().ifPresent(pubblicata -> {
+            Set<String> ammesse = pubblicata.codiciAmmessi();
+            if (!dati.conteggi().keySet().stream().allMatch(ammesse::contains)) {
+                throw new DatiSchedaNonValidiException(Map.of("conteggi",
+                        "Contiene categorie non previste dalla configurazione pubblicata per il trimestre"));
             }
-            case ConfigurazioneTrimestre.LegacyProvvisoria l -> versioneCategorieId = l.versione().id();
-            case ConfigurazioneTrimestre.NonConfigurata n -> {
-                if (!n.transitorioSenzaPubblicazioni()) {
-                    throw new ConfigurazioneTrimestreAssenteException(
-                            "Configurazione delle categorie non ancora pubblicata dal Banco per il trimestre selezionato");
-                }
-                versioneCategorieId = null;
-            }
-        }
+        });
+        UUID versioneCategorieId = conf.versioneAssegnata().map(VersioneCategorie::id).orElse(null);
 
         var sintesi = new SchedaSintesi(UUID.randomUUID(), attore.accountId(), trimestre, istanteInvio);
         archivio.registra(new SchedaOperatore(sintesi, dati), versioneCategorieId);
@@ -194,20 +179,62 @@ public class ServizioSchedeOperatore implements MonitoraggioApi {
     }
 
     /**
-     * Elenca per il Banco i riferimenti da cui consultare le schede di un singolo trimestre.
+     * Legge per il Banco una pagina dei riferimenti da cui consultare le schede di un singolo trimestre, in ordine
+     * di invio.
      *
      * @param attore identità verificata del Banco
      * @param trimestre periodo da consultare
-     * @return riferimenti alle schede ricevute, eventualmente nessuno
+     * @param testo parole cercate nel nome o nell'identificativo dell'operatore e nell'identificativo o nel periodo
+     *        della scheda; vuoto per non filtrare
+     * @param pagina pagina da leggere
+     * @return pagina delle schede ricevute, eventualmente vuota
      * @throws SecurityException se l'attore non è il Banco
      * @throws DatiSchedaNonValidiException se il periodo è assente
      */
-    public List<SchedaSintesi> elencoSchedeRicevute(IdentitaAutenticata attore, Trimestre trimestre) {
+    public Pagina<SchedaSintesi> elencoSchedeRicevute(IdentitaAutenticata attore, Trimestre trimestre, String testo,
+            Paginazione pagina) {
         RegoleAccessoScheda.verificaRiepilogo(attore);
         if (trimestre == null) {
             throw new DatiSchedaNonValidiException(Map.of("trimestre", "Il periodo è obbligatorio"));
         }
-        return archivio.perTrimestre(trimestre);
+        RicercaSchede ricerca = new RicercaSchede(null, RicercaTestuale.termini(testo).stream()
+                .map(parola -> new ParolaScheda(parola, nomiAccount.cercaPerNome(parola, RuoloUtente.OPERATORE)))
+                .toList());
+        List<SchedaSintesi> schede = archivio.perTrimestre(trimestre, ricerca, pagina);
+        return Pagina.letta(schede, pagina, () -> archivio.contaPerTrimestre(trimestre, ricerca));
+    }
+
+    /**
+     * Legge una pagina delle schede personali dell'operatore autenticato, dalla più recente.
+     *
+     * @param attore identità verificata dell'operatore
+     * @param anno anno delle schede cercate; {@code null} per tutti
+     * @param testo parole cercate nell'identificativo o nel periodo della scheda; vuoto per non filtrare
+     * @param pagina pagina da leggere
+     * @return pagina delle schede proprie, eventualmente vuota
+     * @throws SecurityException se l'attore non è un operatore
+     */
+    public Pagina<SchedaSintesi> paginaSchedeOperatore(IdentitaAutenticata attore, Integer anno, String testo,
+            Paginazione pagina) {
+        RegoleAccessoScheda.verificaOperatore(attore);
+        UUID operatore = attore.accountId();
+        RicercaSchede ricerca = new RicercaSchede(anno, RicercaTestuale.termini(testo).stream()
+                .map(parola -> new ParolaScheda(parola, null))
+                .toList());
+        List<SchedaSintesi> schede = archivio.perOperatore(operatore, ricerca, pagina);
+        return Pagina.letta(schede, pagina, () -> archivio.contaPerOperatore(operatore, ricerca));
+    }
+
+    /**
+     * Anni in cui l'operatore autenticato ha inviato almeno una scheda.
+     *
+     * @param attore identità verificata dell'operatore
+     * @return anni dal più recente
+     * @throws SecurityException se l'attore non è un operatore
+     */
+    public List<Integer> anniSchedeOperatore(IdentitaAutenticata attore) {
+        RegoleAccessoScheda.verificaOperatore(attore);
+        return archivio.anniPerOperatore(attore.accountId());
     }
 
     /** Metadati della configurazione delle categorie esposti al modulo di compilazione. */

@@ -1,6 +1,6 @@
 package it.unina.picus.comunicazioni.interno.applicazione;
 
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
 
 /** Caso d'uso: una OPT o un Operatore vede quante comunicazioni ricevute aspettano la sua conferma. */
 public interface NotificheComunicazioni {

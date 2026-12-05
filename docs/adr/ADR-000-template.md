@@ -1,23 +1,18 @@
-# ADR-000: Decision title
+# ADR-000: Titolo della decisione
 
-- **Status:** Proposed
-- **Date:** YYYY-MM-DD
-- **Decision owners:** TO BE COMPLETED
-- **Related issues:** #
+- **Stato** Proposta
+- **Data** AAAA-MM-GG
+- **Responsabile** @utente
+- **Riferimenti** [#numero](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/numero)
 
-## Context
+## Problema
 
-Describe the problem, constraints and relevant quality scenarios.
+Il problema da risolvere, i vincoli e gli scenari di qualità coinvolti.
 
-## Considered options
+## Decisione
 
-1. Option A
-2. Option B
+La scelta fatta e il motivo, con le alternative scartate.
 
-## Decision
+## Conseguenze
 
-State the selected option and the rationale.
-
-## Consequences
-
-Describe positive consequences, negative consequences, risks and follow-up work.
+Gli effetti positivi e negativi, i rischi e il lavoro che resta da fare.

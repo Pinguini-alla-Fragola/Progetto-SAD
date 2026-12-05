@@ -207,18 +207,20 @@ class RichiesteControllerTest {
     class ElenchiEDettaglio {
 
         @Test
-        @DisplayName("Ogni OPT vede solo la propria richiesta su /mie e su /api/richieste; il Banco le vede entrambe")
+        @DisplayName("Ogni OPT vede solo la propria richiesta su /mie; il Banco le vede entrambe in coda")
         void elencoECoda() throws Exception {
             UUID propria = idCreato(invia(titolare, corpoInvio(m01, "PERSONA", "napoli", DESCRIZIONE)));
             UUID altrui = idCreato(invia(estranea, corpoInvio(m01, "NUCLEO", "portici", null)));
 
-            for (String percorso : List.of("/api/richieste/mie", "/api/richieste")) {
-                verificaElenco(get(percorso).with(come(titolare, OPT)), propria);
-                verificaElenco(get(percorso).with(come(estranea, OPT)), altrui);
-            }
-            for (String percorso : List.of("/api/richieste/coda", "/api/richieste")) {
-                verificaElenco(get(percorso).with(come(banco, BANCO)), propria, altrui);
-            }
+            verificaElenco(get("/api/richieste/mie").with(come(titolare, OPT)), propria);
+            verificaElenco(get("/api/richieste/mie").with(come(estranea, OPT)), altrui);
+            verificaElenco(get("/api/richieste/coda").with(come(banco, BANCO)), propria, altrui);
+        }
+
+        @Test
+        @DisplayName("L'elenco senza parametri non è più esposto: resta solo la lettura per ids")
+        void elencoSenzaParametriRimosso() throws Exception {
+            mvc.perform(get("/api/richieste").with(come(titolare, OPT))).andExpect(status().isBadRequest());
         }
 
         /** Controlla ID esatti, nell'ordine, con stato Creata e istante uguale a quello salvato. */
@@ -227,10 +229,11 @@ class RichiesteControllerTest {
                     .andExpect(status().isOk())
                     .andReturn().getResponse().getContentAsString();
 
-            List<String> id = JsonPath.read(corpo, "$[*].id");
-            List<String> stati = JsonPath.read(corpo, "$[*].stato");
-            List<Object> date = JsonPath.read(corpo, "$[*].inviataIl");
+            List<String> id = JsonPath.read(corpo, "$.elementi[*].id");
+            List<String> stati = JsonPath.read(corpo, "$.elementi[*].stato");
+            List<Object> date = JsonPath.read(corpo, "$.elementi[*].inviataIl");
             assertThat(id).containsExactly(Stream.of(attese).map(UUID::toString).toArray(String[]::new));
+            assertThat((Integer) JsonPath.read(corpo, "$.totale")).isEqualTo(attese.length);
             assertThat(stati).containsOnly("CREATA");
             for (int i = 0; i < attese.length; i++) {
                 assertThat(istante(date.get(i))).isEqualTo(inviataIlSalvata(attese[i]));
@@ -251,12 +254,17 @@ class RichiesteControllerTest {
 
             mvc.perform(get("/api/richieste/coda").with(come(banco, BANCO)))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$[*].id", contains(prima.toString(), PARI_MINORE.toString(),
+                    .andExpect(jsonPath("$.elementi[*].id", contains(prima.toString(), PARI_MINORE.toString(),
                             PARI_MAGGIORE.toString(), terza.toString())));
+            mvc.perform(get("/api/richieste/mie").param("ordine", "meno-recenti").with(come(titolare, OPT)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.elementi[*].id", contains(rifiutata.toString(), PARI_MINORE.toString(),
+                            PARI_MAGGIORE.toString(), terza.toString())));
+            // Senza ordine la OPT vede prima le richieste più recenti, come nella sua area.
             mvc.perform(get("/api/richieste/mie").with(come(titolare, OPT)))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$[*].id", contains(rifiutata.toString(), PARI_MINORE.toString(),
-                            PARI_MAGGIORE.toString(), terza.toString())));
+                    .andExpect(jsonPath("$.elementi[*].id", contains(terza.toString(), PARI_MAGGIORE.toString(),
+                            PARI_MINORE.toString(), rifiutata.toString())));
         }
 
         @Test
@@ -326,6 +334,9 @@ class RichiesteControllerTest {
                             "{\"misuraId\":{m01},\"comuneCodice\":\"napoli\"}", "tipoDestinatario"),
                     Arguments.of("tipo non previsto",
                             "{\"misuraId\":{m01},\"tipoDestinatario\":\"FAMIGLIA\",\"comuneCodice\":\"napoli\"}",
+                            "tipoDestinatario"),
+                    Arguments.of("tipo con spazi ai bordi",
+                            "{\"misuraId\":{m01},\"tipoDestinatario\":\" PERSONA \",\"comuneCodice\":\"napoli\"}",
                             "tipoDestinatario"),
                     Arguments.of("description troppo lunga",
                             "{\"misuraId\":{m01},\"tipoDestinatario\":\"PERSONA\",\"comuneCodice\":\"napoli\",\"description\":\""
@@ -482,7 +493,8 @@ class RichiesteControllerTest {
 
             assertThat(riga(id).get("titolare_id")).isEqualTo(titolare);
             mvc.perform(get("/api/richieste/mie").with(come(estranea, OPT)))
-                    .andExpect(jsonPath("$", hasSize(0)));
+                    .andExpect(jsonPath("$.elementi", hasSize(0)))
+                    .andExpect(jsonPath("$.totale").value(0));
         }
     }
 

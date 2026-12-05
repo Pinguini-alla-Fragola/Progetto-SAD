@@ -3,8 +3,8 @@ package it.unina.picus.richieste.web;
 import it.unina.picus.richieste.api.InvioRichiesteApi;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
-import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
+import it.unina.picus.shared.Pagina;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -31,25 +31,35 @@ public class RichiesteController {
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<RichiestaSintesi> invia(
-            IdentitaAutenticata attore, @RequestBody CorpoJson corpo,
+            IdentitaAutenticata attore, @RequestBody InvioRichiestaJson corpo,
             @RequestHeader(value = "Idempotency-Key", required = false) String riferimento) {
-        var risultato = richieste.invia(attore, InvioRichiestaJson.leggi(corpo.campi()), InvioRichiestaJson.riferimento(riferimento));
+        var risultato = richieste.invia(attore, corpo.dati(), InvioRichiestaJson.riferimento(riferimento));
         return ResponseEntity.created(URI.create("/api/richieste/" + risultato.id())).body(risultato);
     }
 
+    /**
+     * Pagina delle richieste della OPT, dalla più recente salvo diversa richiesta. Ricerca per nome della misura,
+     * stato e ordine valgono su tutto l'elenco.
+     */
     @GetMapping("/mie")
-    public List<RichiestaSintesi> elencoRichiesteOpt(IdentitaAutenticata attore) {
-        return richieste.elencoRichiesteOpt(attore);
+    public Pagina<RichiestaSintesi> elencoRichiesteOpt(IdentitaAutenticata attore,
+            @RequestParam(required = false) String testo, @RequestParam(required = false) String stato,
+            @RequestParam(required = false) String ordine, @RequestParam(required = false) String pagina,
+            @RequestParam(required = false) String dimensione) {
+        return richieste.elencoRichiesteOpt(attore,
+                RicercaRichiesteJson.leggi(testo, stato, ordine, pagina, dimensione, true));
     }
 
+    /**
+     * Pagina della coda del Banco, in ordine di arrivo salvo diversa richiesta. Ricerca per nome di misura, OPT o
+     * comune, stato e ordine valgono su tutta la coda.
+     */
     @GetMapping("/coda")
-    public List<RichiestaSintesi> codaBanco(IdentitaAutenticata attore) {
-        return richieste.codaBanco(attore);
-    }
-
-    @GetMapping
-    public List<RichiestaSintesi> elenco(IdentitaAutenticata attore) {
-        return attore.ruolo() == RuoloUtente.BANCO ? richieste.codaBanco(attore) : richieste.elencoRichiesteOpt(attore);
+    public Pagina<RichiestaSintesi> codaBanco(IdentitaAutenticata attore,
+            @RequestParam(required = false) String testo, @RequestParam(required = false) String stato,
+            @RequestParam(required = false) String ordine, @RequestParam(required = false) String pagina,
+            @RequestParam(required = false) String dimensione) {
+        return richieste.codaBanco(attore, RicercaRichiesteJson.leggi(testo, stato, ordine, pagina, dimensione, false));
     }
 
     /** Più pratiche in una sola richiesta: le pratiche non consultabili sono omesse. */

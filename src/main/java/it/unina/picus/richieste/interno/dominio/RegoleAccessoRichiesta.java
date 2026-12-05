@@ -5,14 +5,17 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
 
+import it.unina.picus.richieste.api.CoordinamentoRichiesteApi;
+import it.unina.picus.richieste.api.InvioRichiesteApi;
 import it.unina.picus.richieste.api.RichiesteApi;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
-import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
+import it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta;
+import it.unina.picus.shared.ControlloAccesso;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.RuoloUtente;
 
-import static it.unina.picus.shared.ControlloAccesso.richiedi;
 
 /**
- * Regole di accesso alle richieste (#28), usate dall'implementazione di {@link RichiesteApi}.
+ * Regole di accesso alle richieste (#28), usate da tutti i servizi del modulo.
  *
  * <p>Il contratto stabilisce che ogni operazione riceve l'identità verificata dal server e
  * controlla il ruolo e il legame dell'attore con la pratica. Queste regole decidono con l'identità
@@ -23,6 +26,10 @@ import static it.unina.picus.shared.ControlloAccesso.richiedi;
  * <p>Ciò che non è espressamente consentito è negato. Un'identità incompleta non ha mai accesso.
  * Finché l'erogatore non è assegnato, la relazione «erogatore» non concede nulla a nessuno: il
  * Banco e la OPT titolare mantengono il proprio accesso.
+ *
+ * <p>Per i comandi sulla pratica ({@link AzioneRichiesta}) l'unica regola è
+ * {@link #consente(AzioneRichiesta, IdentitaAutenticata, Soggetti)}: i servizi non ne tengono
+ * copie. Se il comando è ammesso dallo stato lo decide invece {@link StatoPratica#azioniAmmesse()}.
  */
 public final class RegoleAccessoRichiesta {
 
@@ -79,18 +86,33 @@ public final class RegoleAccessoRichiesta {
     private static final Predicate<Contesto> VEDE_DATI_DEL_TITOLARE =
             E_BANCO.or(E_TITOLARE);
 
+    /**
+     * Regola di un comando: i ruoli si controllano prima di leggere la pratica, così un ruolo
+     * estraneo riceve {@code 403} e non {@code 404} o {@code 409}; la relazione si controlla sui
+     * soggetti salvati.
+     */
+    private record Politica(Set<RuoloUtente> ruoli, Predicate<Contesto> relazione, String messaggio) {
+    }
+
+    // I comandi di coordinamento dipendono solo dal ruolo: per il Banco la relazione è sempre vera.
+    private static final Politica COORDINAMENTO =
+            new Politica(SOLO_BANCO, E_BANCO, "Operazione riservata al Banco");
+
+    private static final Politica ANNULLAMENTO = new Politica(
+            Set.of(RuoloUtente.BANCO, RuoloUtente.OPT, RuoloUtente.OPERATORE), PUO_ANNULLARE,
+            "Annullamento non consentito");
+
     private RegoleAccessoRichiesta() {
     }
 
     /**
-     * Operazioni riservate al Banco di coordinamento: coda e archivio, presa in carico, ricerca e
-     * contatto degli erogatori, assegnazione, conferma dell'accordo e rifiuto definitivo.
+     * Letture riservate al Banco di coordinamento: coda, ricerca degli erogatori e storico dei
+     * contatti. I comandi del Banco passano da {@link #richiediRuolo(AzioneRichiesta, IdentitaAutenticata)}.
      *
      * @param attore identità verificata della sessione
      * @throws SecurityException se l'identità è incompleta o l'attore non è il Banco
-     * @see RichiesteApi#prendiInCarico
-     * @see RichiesteApi#confermaAccordo
-     * @see RichiesteApi#rifiutaRichiesta
+     * @see InvioRichiesteApi#codaBanco
+     * @see CoordinamentoRichiesteApi#cercaErogatoriOrdinati
      */
     public static void verificaBanco(IdentitaAutenticata attore) {
         richiediRuolo(attore, SOLO_BANCO, "Operazione riservata al Banco");
@@ -101,19 +123,19 @@ public final class RegoleAccessoRichiesta {
      *
      * @param attore identità verificata della sessione
      * @throws SecurityException se l'identità è incompleta o l'attore non è una OPT
-     * @see RichiesteApi#invia
-     * @see RichiesteApi#elencoRichiesteOpt
+     * @see InvioRichiesteApi#invia
+     * @see InvioRichiesteApi#elencoRichiesteOpt
      */
     public static void verificaOpt(IdentitaAutenticata attore) {
         richiediRuolo(attore, SOLO_OPT, "Operazione riservata alle OPT");
     }
 
     /**
-     * Elenco delle pratiche assegnate, riservato a chi può erogare: OPT e operatori.
+     * Contatti di disponibilità, riservati a chi può erogare: OPT e operatori. Il destinatario
+     * del singolo contatto si verifica poi con {@link #verificaDestinatarioContatto}.
      *
      * @param attore identità verificata della sessione
      * @throws SecurityException se l'identità è incompleta o l'attore non ha un ruolo da erogatore
-     * @see RichiesteApi#elencoAssegnazioni
      */
     public static void verificaErogatore(IdentitaAutenticata attore) {
         richiediRuolo(attore, EROGATORI, "Operazione riservata agli erogatori");
@@ -126,27 +148,91 @@ public final class RegoleAccessoRichiesta {
      * @param soggetti titolare ed erogatore letti dalla richiesta salvata
      * @throws SecurityException se l'identità è incompleta o l'attore non ha relazione con la richiesta
      * @throws NullPointerException se i soggetti mancano per un attore con identità completa
-     * @see RichiesteApi#consultaRichiesta
+     * @see InvioRichiesteApi#consultaRichiesta
      */
     public static void verificaConsultazione(IdentitaAutenticata attore, Soggetti soggetti) {
-        richiedi(consente(PUO_CONSULTARE, attore, soggetti), "Accesso negato alla richiesta");
+        ControlloAccesso.richiedi(puoConsultare(attore, soggetti), "Accesso negato alla richiesta");
     }
 
-    // Attenzione: essere un erogatore candidato non significa avere la possibilità di accedere alle funzionalità dell'erogatore
-    // Solo dopo l'assegnazione alla richiesta dà la possibilità di annullarla (con motivazione obbligatoria).
     /**
-     * Annullamento: il Banco, la OPT titolare o l'erogatore assegnato. Il solo contatto come
-     * candidato non basta, perché l'erogatore viene registrato solo con l'assegnazione. Le regole
-     * su motivo e stato sono in {@link RegoleAnnullamento}.
+     * Versione booleana di {@link #verificaConsultazione}, per omettere le pratiche non consultabili
+     * dalle letture in blocco.
      *
      * @param attore identità verificata della sessione
      * @param soggetti titolare ed erogatore letti dalla richiesta salvata
-     * @throws SecurityException se l'identità è incompleta o l'attore non ha relazione con la richiesta
+     * @return {@code true} per il Banco, la OPT titolare o l'erogatore assegnato
      * @throws NullPointerException se i soggetti mancano per un attore con identità completa
-     * @see RichiesteApi#annullaRichiesta
      */
-    public static void verificaAnnullamento(IdentitaAutenticata attore, Soggetti soggetti) {
-        richiedi(consente(PUO_ANNULLARE, attore, soggetti), "Annullamento non consentito");
+    public static boolean puoConsultare(IdentitaAutenticata attore, Soggetti soggetti) {
+        return consente(PUO_CONSULTARE, attore, soggetti);
+    }
+
+    /**
+     * Unica regola dei comandi sulla pratica. Per l'annullamento bastano il Banco, la OPT titolare o
+     * l'erogatore assegnato: il solo contatto come candidato non basta, perché l'erogatore viene
+     * registrato solo con l'assegnazione. Gli altri comandi sono del solo Banco.
+     *
+     * @param azione comando da eseguire
+     * @param attore identità verificata della sessione
+     * @param soggetti titolare ed erogatore letti dalla richiesta salvata
+     * @return {@code true} se l'attore può eseguire il comando su questa pratica
+     * @throws NullPointerException se i soggetti mancano per un attore con identità completa
+     */
+    public static boolean consente(AzioneRichiesta azione, IdentitaAutenticata attore, Soggetti soggetti) {
+        var politica = politica(azione);
+        return identitaCompleta(attore) && politica.ruoli().contains(attore.ruolo())
+                && consente(politica.relazione(), attore, soggetti);
+    }
+
+    /**
+     * Impone {@link #consente(AzioneRichiesta, IdentitaAutenticata, Soggetti)} sulla pratica letta.
+     *
+     * @param azione comando da eseguire
+     * @param attore identità verificata della sessione
+     * @param soggetti titolare ed erogatore letti dalla richiesta salvata
+     * @throws SecurityException se l'attore non può eseguire il comando su questa pratica
+     */
+    public static void richiedi(AzioneRichiesta azione, IdentitaAutenticata attore, Soggetti soggetti) {
+        ControlloAccesso.richiedi(consente(azione, attore, soggetti), politica(azione).messaggio());
+    }
+
+    /**
+     * Controlla il ruolo prima di leggere la pratica. Per i comandi del Banco è il controllo
+     * completo, perché la loro regola non dipende dai soggetti.
+     *
+     * @param azione comando da eseguire
+     * @param attore identità verificata della sessione
+     * @throws SecurityException se l'identità è incompleta o il ruolo non può eseguire il comando
+     * @see CoordinamentoRichiesteApi#prendiInCarico
+     * @see CoordinamentoRichiesteApi#confermaAccordo
+     * @see CoordinamentoRichiesteApi#rifiutaRichiesta
+     */
+    public static void richiediRuolo(AzioneRichiesta azione, IdentitaAutenticata attore) {
+        var politica = politica(azione);
+        richiediRuolo(attore, politica.ruoli(), politica.messaggio());
+    }
+
+    /**
+     * Risposta e consultazione di un contatto: solo l'account a cui il contatto è indirizzato.
+     * Va usato dopo {@link #verificaErogatore}.
+     *
+     * @param attore identità verificata della sessione
+     * @param destinatarioId account a cui è indirizzato il contatto salvato
+     * @throws SecurityException se il contatto è indirizzato a un altro account
+     */
+    public static void verificaDestinatarioContatto(IdentitaAutenticata attore, UUID destinatarioId) {
+        ControlloAccesso.richiedi(identitaCompleta(attore) && attore.accountId().equals(destinatarioId),
+                "Contatto indirizzato a un altro account");
+    }
+
+    /**
+     * Le operazioni che non dipendono dal ruolo richiedono comunque un'identità completa.
+     *
+     * @param attore identità verificata della sessione
+     * @throws SecurityException se mancano account o ruolo
+     */
+    public static void verificaIdentita(IdentitaAutenticata attore) {
+        ControlloAccesso.richiedi(identitaCompleta(attore), "Identità verificata obbligatoria");
     }
 
     /**
@@ -163,9 +249,17 @@ public final class RegoleAccessoRichiesta {
         return consente(VEDE_DATI_DEL_TITOLARE, attore, soggetti);
     }
 
+    /** Lo {@code switch} è esaustivo: un nuovo comando senza regola non compila. */
+    private static Politica politica(AzioneRichiesta azione) {
+        return switch (Objects.requireNonNull(azione, "azione")) {
+            case PRENDI_IN_CARICO, INTERPELLA, RITIRA_CONTATTO, ASSEGNA, CONFERMA, RIFIUTA -> COORDINAMENTO;
+            case ANNULLA -> ANNULLAMENTO;
+        };
+    }
+
     // richiediRuolo esiste per scrivere una sola volta il controllo "il ruolo è tra quelli ammessi?"
     private static void richiediRuolo(IdentitaAutenticata attore, Set<RuoloUtente> ammessi, String messaggio) {
-        richiedi(identitaCompleta(attore) && ammessi.contains(attore.ruolo()), messaggio);
+        ControlloAccesso.richiedi(identitaCompleta(attore) && ammessi.contains(attore.ruolo()), messaggio);
     }
 
     /** Un'identità incompleta, senza account o senza ruolo, non ha mai accesso. */

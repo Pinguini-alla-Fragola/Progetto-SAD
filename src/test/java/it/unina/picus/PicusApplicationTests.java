@@ -1,12 +1,17 @@
 package it.unina.picus;
 
-import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
+import static org.assertj.core.api.Assertions.assertThat;
 
-@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:picus")
+import org.junit.jupiter.api.Test;
+import org.springframework.context.ApplicationContext;
+
+import it.unina.picus.shared.IntegrazionePostgresql;
+
+@IntegrazionePostgresql
 class PicusApplicationTests {
 
     @Test
-    void contextLoads() {
+    void contextLoads(ApplicationContext contesto) {
+        assertThat(contesto.getBean(PicusApplication.class)).isNotNull();
     }
 }

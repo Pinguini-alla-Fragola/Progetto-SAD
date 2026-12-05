@@ -1,9 +1,9 @@
 import { formattaDataOra } from './formato-data.js';
-import { api, ErroreHttp } from './area-client.js';
+import { api } from './area-client.js';
+import { messaggioErrore } from './esiti-form.js';
 import { communicationCards } from './communication-view.js';
 import { el } from './dom.js';
 
-const MESSAGGIO_RETE = 'Connessione non disponibile. Riprova tra poco.';
 const ATTESA_RICERCA_MS = 300;
 const DESTINATARI = [['TUTTI', 'Tutti'], ['TUTTE_LE_OPT', 'Tutte le OPT'], ['GRUPPO_OPT', 'Gruppo di OPT'],
     ['TUTTI_GLI_OPERATORI', 'Tutti gli operatori'], ['GRUPPO_OPERATORI', 'Gruppo di operatori']];
@@ -48,9 +48,13 @@ export function ultimaRichiesta() {
  */
 export class ElencoComunicazioni {
 
-    /** Con «genere» l’elenco delle inviate contiene solo le comunicazioni o solo i promemoria. */
-    constructor(contenitore, { banco, genere = '' }) {
+    /**
+     * Con «genere» l’elenco delle inviate contiene solo le comunicazioni o solo i promemoria; con «avvisiEmail» il
+     * Banco vede anche gli avvisi email di ogni destinatario.
+     */
+    constructor(contenitore, { banco, genere = '', avvisiEmail = false }) {
         this.genere = genere;
+        this.avvisiEmail = avvisiEmail;
         this.contenitore = contenitore;
         this.banco = banco;
         this.pagina = 0;
@@ -142,7 +146,7 @@ export class ElencoComunicazioni {
             const risposta = await api(indirizzo);
             if (attuale()) this.mostra(risposta);
         } catch (causa) {
-            if (attuale()) this.mostraProblema(causa instanceof ErroreHttp ? causa.message : MESSAGGIO_RETE);
+            if (attuale()) this.mostraProblema(messaggioErrore(causa));
         } finally {
             if (attuale()) this.contenitore.removeAttribute('aria-busy');
         }
@@ -152,13 +156,13 @@ export class ElencoComunicazioni {
         const pagineTotali = Math.max(1, Math.ceil(totale / dimensione));
         // Se la pagina chiesta non esiste più (per esempio dopo un filtro), si torna all'ultima disponibile.
         if (!elementi.length && totale > 0 && pagina >= pagineTotali) {
-            this.vaiA(pagineTotali - 1);
+            void this.vaiA(pagineTotali - 1);
             return;
         }
         this.pagina = pagina;
         this.voci.replaceChildren(...communicationCards(elementi, {
             banco: this.banco, formatDate: formatoData, onConfirm: () => this.carica(),
-            conRiscontri: this.banco, conConferma: !this.banco
+            conRiscontri: this.banco, conConferma: !this.banco, conAvvisiEmail: this.banco && this.avvisiEmail
         }));
         const filtrato = Boolean(this.ricerca.value.trim()) || this.filtri.some(({ scelta }) => scelta.value);
         const primo = pagina * dimensione + 1;

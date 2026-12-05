@@ -6,7 +6,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
-import org.springframework.context.annotation.Profile;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -18,13 +17,12 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.SediOptApi;
 import it.unina.picus.utenze.api.SediOptApi.PosizioneOpt;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
 
 /** Dati con cui la mappa del Banco colloca le OPT: posizione della sede e foto profilo. */
 @RestController
-@Profile("!skeleton")
 @RequestMapping("/api/erogatori/opt")
 class PosizioniErogatoriController {
 

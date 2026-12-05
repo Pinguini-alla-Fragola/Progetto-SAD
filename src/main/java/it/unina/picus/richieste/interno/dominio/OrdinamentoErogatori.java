@@ -1,8 +1,8 @@
 package it.unina.picus.richieste.interno.dominio;
 
-import it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione;
-import it.unina.picus.catalogo.api.CatalogoApi.ErogatoreCompatibile;
+import it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto;
 import it.unina.picus.richieste.api.RichiesteApi.Candidato;
+import it.unina.picus.richieste.api.RichiesteApi.ErogatoreCandidato;
 import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
 import java.util.Comparator;
 import java.util.List;
@@ -13,7 +13,7 @@ import java.util.UUID;
 public final class OrdinamentoErogatori {
     private OrdinamentoErogatori() {}
 
-    public static List<Candidato> ordina(List<ErogatoreCompatibile> opzioni, Map<UUID, Integer> carichi) {
+    public static List<Candidato> ordina(List<ErogatoreCandidato> opzioni, Map<UUID, Integer> carichi) {
         return opzioni.stream().map(o -> new Candidato(o, carichi.getOrDefault(o.accountId(), 0)))
                 .sorted(Comparator.comparingInt((Candidato c) -> priorita(c.erogatore().ambito()))
                         .thenComparingInt(c -> c.erogatore().tipo() == TipoErogatore.OPT ? 1 : 0)
@@ -23,7 +23,7 @@ public final class OrdinamentoErogatori {
                 .toList();
     }
 
-    private static int priorita(AmbitoErogazione ambito) {
+    private static int priorita(AmbitoContatto ambito) {
         return switch (ambito) {
             case STESSO_COMUNE -> 0;
             case COMUNE_LIMITROFO -> 1;

@@ -5,10 +5,13 @@ import java.util.UUID;
 import java.util.function.BiPredicate;
 
 import it.unina.picus.monitoraggio.api.ConteggiOptApi;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
-import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.RuoloUtente;
 
-import static it.unina.picus.shared.ControlloAccesso.richiedi;
+import static it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoMonitoraggio.E_BANCO;
+import static it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoMonitoraggio.richiediRelazione;
+import static it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoMonitoraggio.richiediRuolo;
+import static it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoMonitoraggio.titolare;
 
 /**
  * Regole di accesso ai conteggi trimestrali delle OPT (#28, criterio 5).
@@ -23,19 +26,11 @@ import static it.unina.picus.shared.ControlloAccesso.richiedi;
 public final class RegoleAccessoConteggi {
 
     private static final Set<RuoloUtente> SOLO_OPT = Set.of(RuoloUtente.OPT);
-    private static final Set<RuoloUtente> SOLO_BANCO = Set.of(RuoloUtente.BANCO);
 
-    // Relazioni con i conteggi richiesti. Il secondo argomento è la OPT richiesta, null per tutte.
-    private static final BiPredicate<IdentitaAutenticata, UUID> E_BANCO =
-            (attore, optId) -> attore.ruolo() == RuoloUtente.BANCO;
-
-    // equals sull'attore: con optId null (tutte le OPT) il risultato è false, mai true.
-    private static final BiPredicate<IdentitaAutenticata, UUID> E_OPT_TITOLARE =
-            (attore, optId) -> attore.ruolo() == RuoloUtente.OPT
-                    && attore.accountId().equals(optId);
-
+    // Relazioni con i conteggi richiesti. Il secondo argomento è la OPT richiesta, null per tutte:
+    // in quel caso la OPT non è titolare e resta solo il Banco.
     private static final BiPredicate<IdentitaAutenticata, UUID> PUO_CONSULTARE =
-            E_BANCO.or(E_OPT_TITOLARE);
+            E_BANCO.or(titolare(RuoloUtente.OPT));
 
     private RegoleAccessoConteggi() {
     }
@@ -52,16 +47,6 @@ public final class RegoleAccessoConteggi {
     }
 
     /**
-     * Riserva al Banco la gestione delle categorie e delle regole di correzione.
-     *
-     * @param attore identità verificata della sessione
-     * @throws SecurityException se l'identità è incompleta o l'attore non è il Banco
-     */
-    public static void verificaBanco(IdentitaAutenticata attore) {
-        richiediRuolo(attore, SOLO_BANCO, "Operazione riservata al Banco");
-    }
-
-    /**
      * Consultazione dei conteggi: il Banco per una qualsiasi OPT o per tutte, una OPT solo per sé.
      * Una OPT che chiede «tutte le OPT» è negata, perché quella vista è riservata al Banco.
      *
@@ -71,15 +56,6 @@ public final class RegoleAccessoConteggi {
      * @see ConteggiOptApi#consultaConteggiOpt
      */
     public static void verificaConsultazione(IdentitaAutenticata attore, UUID optId) {
-        richiedi(identitaCompleta(attore) && PUO_CONSULTARE.test(attore, optId), "Accesso negato ai conteggi");
-    }
-
-    private static void richiediRuolo(IdentitaAutenticata attore, Set<RuoloUtente> ammessi, String messaggio) {
-        richiedi(identitaCompleta(attore) && ammessi.contains(attore.ruolo()), messaggio);
-    }
-
-    /** Un'identità incompleta, senza account o senza ruolo, non ha mai accesso. */
-    private static boolean identitaCompleta(IdentitaAutenticata attore) {
-        return attore != null && attore.accountId() != null && attore.ruolo() != null;
+        richiediRelazione(PUO_CONSULTARE, attore, optId, "Accesso negato ai conteggi");
     }
 }

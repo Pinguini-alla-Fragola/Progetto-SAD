@@ -2,6 +2,8 @@ package it.unina.picus.utenze.interno.dominio;
 
 import java.util.List;
 
+import it.unina.picus.shared.Errori;
+
 /** Applica in ordine tutte le regole e restituisce gli errori trovati. */
 public final class ValidatoreDatiOperatore {
 

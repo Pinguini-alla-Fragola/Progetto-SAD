@@ -16,11 +16,13 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.IsoFields;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -77,6 +79,7 @@ class SchedaTrimestraleBlackBoxTest extends BlackBoxPostgresTest {
     private static final String SCHEDA = SCHEDE + "/{id}";
 
     private static final String CAMPI_ERRATI = "Controlla i campi della scheda";
+    private static final String FORMATO_ERRATO = "Formato dei dati non valido";
     private static final String PARAMETRI_ERRATI = "Controlla i parametri";
 
     /** Campi attesi del tracciato TM-OP-01 v0.1: nome, tipo e obbligatorietà. */
@@ -105,9 +108,9 @@ class SchedaTrimestraleBlackBoxTest extends BlackBoxPostgresTest {
     // Periodi conclusi riservati a un solo caso: nessun altro test vi salva schede, neppure in parallelo,
     // quindi le ricevute del Banco contengono soltanto la scheda del caso.
     /** Riservato a {@link #optNonInvia()}. */
-    private static final Periodo PERIODO_OPT = new Periodo("1901", "1");
+    private static final Periodo PERIODO_OPT = new Periodo("2001", "1");
     /** Riservato a {@link #sessioneAssente()}. */
-    private static final Periodo PERIODO_SENZA_SESSIONE = new Periodo("1902", "1");
+    private static final Periodo PERIODO_SENZA_SESSIONE = new Periodo("2002", "1");
 
     /** Numeri letti senza perdita di precisione: un double non rappresenta 13 cifre intere e 6 decimali. */
     private static final JsonMapper JSON = JsonMapper.builder()
@@ -179,11 +182,11 @@ class SchedaTrimestraleBlackBoxTest extends BlackBoxPostgresTest {
 
         Map<String, Object> delTitolare = scheda(operatore, id);
         assertScheda(delTitolare, id, titolare, periodo, corpo);
-        List<Map<String, Object>> mie = elenco(operatore, get(MIE));
+        List<Map<String, Object>> mie = elenco(operatore, () -> get(MIE));
         assertEquals(1, mie.size());
         assertSintesi(mie.getFirst(), id, titolare, periodo);
         assertEquals(delTitolare, scheda(banco, id), "il Banco consulta la stessa scheda");
-        List<Map<String, Object>> ricevute = elenco(banco, conPeriodo(get(RICEVUTE), periodo)).stream()
+        List<Map<String, Object>> ricevute = elenco(banco, () -> conPeriodo(get(RICEVUTE), periodo)).stream()
                 .filter(s -> id.equals(s.get("id"))).toList();
         assertEquals(1, ricevute.size(), "la scheda compare una volta tra le ricevute del periodo");
         assertSintesi(ricevute.getFirst(), id, titolare, periodo);
@@ -209,11 +212,11 @@ class SchedaTrimestraleBlackBoxTest extends BlackBoxPostgresTest {
         assertEquals("CONFLICT", errore.get("codice"));
         assertEquals(Map.of(), errore.get("campi"));
         assertEquals(prima, scheda(operatore, id), "la scheda salvata deve restare identica");
-        assertEquals(List.of(id), ids(elenco(operatore, get(MIE))));
+        assertEquals(List.of(id), ids(elenco(operatore, () -> get(MIE))));
 
         String successiva = assertInviata(invia(operatore, altro, json(dati())), altro);
         assertNotEquals(id, successiva);
-        assertEquals(Set.of(id, successiva), Set.copyOf(ids(elenco(operatore, get(MIE)))));
+        assertEquals(Set.of(id, successiva), Set.copyOf(ids(elenco(operatore, () -> get(MIE)))));
     }
 
     // ------------------------------------------------------------------ CA-03 dati non validi
@@ -250,11 +253,11 @@ class SchedaTrimestraleBlackBoxTest extends BlackBoxPostgresTest {
                 campoErrato("ore negative", "ore", "-0.5"),
                 campoErrato("ore con 14 cifre intere", "ore", "10000000000000"),
                 campoErrato("ore con 7 decimali", "ore", "1.2345678"),
-                campoErrato("ore come stringa", "ore", "\"8137\""),
+                tipoErrato("ore come stringa", "ore", "\"8137\""),
                 campoErrato("costoOrarioLordo negativo", "costoOrarioLordo", "-0.000001"),
                 campoErrato("costoOrarioLordo con 14 cifre intere", "costoOrarioLordo", "10000000000000"),
                 campoErrato("costoOrarioLordo con 7 decimali", "costoOrarioLordo", "0.0000001"),
-                campoErrato("costoOrarioLordo come stringa", "costoOrarioLordo", "\"8137\""),
+                tipoErrato("costoOrarioLordo come stringa", "costoOrarioLordo", "\"8137\""),
                 // testi e data
                 campoErrato("nome di 256 caratteri", "nome", "\"" + "x".repeat(256) + "\""),
                 campoErrato("areaLivello di 256 code point fuori dal piano base", "areaLivello",
@@ -262,26 +265,29 @@ class SchedaTrimestraleBlackBoxTest extends BlackBoxPostgresTest {
                 corpoErrato("qualifica con NUL", json(con("qualifica", "\"prima\\u0000dopo\"")), "dopo", "qualifica"),
                 corpoErrato("cognome con surrogato isolato", json(con("cognome", "\"prima\\uD800dopo\"")), "dopo",
                         "cognome"),
-                campoErrato("nome come numero", "nome", "8137"),
-                campoErrato("dataNascita in altro formato", "dataNascita", "\"31/12/1980\""),
-                campoErrato("dataNascita inesistente", "dataNascita", "\"1980-02-30\""),
+                tipoErrato("nome come numero", "nome", "8137"),
+                tipoErrato("dataNascita in altro formato", "dataNascita", "\"31/12/1980\""),
+                tipoErrato("dataNascita inesistente", "dataNascita", "\"1980-02-30\""),
                 // conteggi
                 conteggiErrati("codice di 65 caratteri", "{\"" + categoria65 + "\":1}", categoria65),
                 conteggiErrati("codice che inizia con underscore", "{\"_minori\":1}", "_minori"),
                 conteggiErrati("codice vuoto", "{\"\":1}", null),
                 conteggiErrati("conteggio -1", "{\"minori\":-1}", "-1"),
-                conteggiErrati("conteggio 1.5", "{\"minori\":1.5}", "1.5"),
-                conteggiErrati("conteggio come stringa", "{\"minori\":\"8137\"}", "8137"),
+                conteggiDiTipoErrato("conteggio 1.5", "{\"minori\":1.5}", "1.5"),
+                conteggiDiTipoErrato("conteggio come stringa", "{\"minori\":\"8137\"}", "8137"),
                 conteggiErrati("conteggio null", "{\"minori\":null}", "minori"),
-                conteggiErrati("conteggi come lista", "[8137]", "8137"),
+                conteggiDiTipoErrato("conteggi come lista", "[8137]", "8137"),
                 // struttura del JSON
-                corpoErrato("proprietà sconosciuta", json(con("proprietaIgnota", "\"valore-ignoto\"")),
+                formatoErrato("proprietà sconosciuta", json(con("proprietaIgnota", "\"valore-ignoto\"")),
                         "valore-ignoto", "dati"),
-                corpoErrato("JSON malformato", "{non-json", "non-json", "dati"),
-                corpoErrato("corpo vuoto", "", null, "dati"),
+                formatoErrato("JSON malformato", "{non-json", "non-json"),
+                formatoErrato("corpo vuoto", "", null),
+                formatoErrato("corpo null", "null", null),
                 // periodo
                 periodoErrato("anno assente", null, "4", "anno"),
                 periodoErrato("anno 0", "0", "4", "anno"),
+                periodoErrato("anno 1999", "1999", "4", "anno"),
+                periodoErrato("anno 2101", "2101", "4", "anno"),
                 periodoErrato("trimestre assente", "2025", null, "trimestre"),
                 periodoErrato("trimestre 0", "2025", "0", "trimestre"),
                 periodoErrato("trimestre 5", "2025", "5", "trimestre"),
@@ -299,7 +305,7 @@ class SchedaTrimestraleBlackBoxTest extends BlackBoxPostgresTest {
     @DisplayName("CA-03 · dati mancanti o non validi: il campo è indicato e l'invio non è registrato")
     void invioRifiutato(Rifiuto caso) throws Exception {
         MockHttpSession operatore = http.accedi(scenario.operatore(TipoErogatore.INTERNO_BANCO));
-        assertEquals(List.of(), elenco(operatore, get(MIE)));
+        assertEquals(List.of(), elenco(operatore, () -> get(MIE)));
 
         MockHttpServletResponse risposta = invia(operatore, caso.periodo(), caso.corpo());
 
@@ -313,7 +319,7 @@ class SchedaTrimestraleBlackBoxTest extends BlackBoxPostgresTest {
         assertEquals(caso.campi(), campi.keySet(), "tutti e soli i campi da correggere");
         campi.values().forEach(m -> assertFalse(assertInstanceOf(String.class, m).isBlank()));
         assertSenzaValoriInviati(risposta, caso.valoreErrato());
-        assertEquals(List.of(), elenco(operatore, get(MIE)), "nessuna scheda deve essere registrata");
+        assertEquals(List.of(), elenco(operatore, () -> get(MIE)), "nessuna scheda deve essere registrata");
     }
 
     /** Invio sul lato valido di un limite. */
@@ -342,7 +348,7 @@ class SchedaTrimestraleBlackBoxTest extends BlackBoxPostgresTest {
                 new Ammesso("soli campi obbligatori", PERIODO, json(senza("nome", "cognome", "luogoNascita",
                         "dataNascita", "codiceFiscale", "qualifica", "tipologiaContratto", "areaLivello"))),
                 new Ammesso("trimestre 1", new Periodo("2025", "1"), json(dati())),
-                new Ammesso("anno 1", new Periodo("1", "4"), json(dati())),
+                new Ammesso("anno 2000", new Periodo("2000", "4"), json(dati())),
                 new Ammesso("trimestre immediatamente precedente", trimestreDaOggi(-1), json(dati())));
     }
 
@@ -356,7 +362,7 @@ class SchedaTrimestraleBlackBoxTest extends BlackBoxPostgresTest {
         String id = assertInviata(invia(operatore, caso.periodo(), caso.corpo()), caso.periodo());
 
         assertScheda(scheda(operatore, id), id, titolare, caso.periodo(), caso.corpo());
-        assertEquals(List.of(id), ids(elenco(operatore, get(MIE))));
+        assertEquals(List.of(id), ids(elenco(operatore, () -> get(MIE))));
     }
 
     // ------------------------------------------------------------------ CA-04 e CA-05 conteggi
@@ -419,14 +425,14 @@ class SchedaTrimestraleBlackBoxTest extends BlackBoxPostgresTest {
         Account opt = scenario.optRichiedente();
         MockHttpSession sessioneOpt = http.accedi(opt);
         Map<String, Object> prima = scheda(titolare, id);
-        List<Map<String, Object>> ricevutePrima = elenco(banco, conPeriodo(get(RICEVUTE), PERIODO_OPT));
+        List<Map<String, Object>> ricevutePrima = elenco(banco, () -> conPeriodo(get(RICEVUTE), PERIODO_OPT));
         assertEquals(List.of(id), ids(ricevutePrima), "solo la scheda preesistente nel periodo riservato");
 
         MockHttpServletResponse risposta = invia(sessioneOpt, PERIODO_OPT, json(dati()));
 
         ClientHttp.assertDiniegoSenzaCorpo(risposta);
         assertNull(risposta.getHeader("Location"));
-        List<Map<String, Object>> ricevuteDopo = elenco(banco, conPeriodo(get(RICEVUTE), PERIODO_OPT));
+        List<Map<String, Object>> ricevuteDopo = elenco(banco, () -> conPeriodo(get(RICEVUTE), PERIODO_OPT));
         assertEquals(ricevutePrima, ricevuteDopo, "nessuna scheda creata");
         assertTrue(ricevuteDopo.stream().noneMatch(s -> opt.id().toString().equals(s.get("operatoreId"))));
         assertEquals(prima, scheda(titolare, id));
@@ -457,7 +463,7 @@ class SchedaTrimestraleBlackBoxTest extends BlackBoxPostgresTest {
         ClientHttp.assertDiniegoSenzaCorpo(assente);
         assertEquals(assente.getContentType(), altrui.getContentType(), "l'esito non rivela l'esistenza della scheda");
         ClientHttp.assertDiniegoSenzaCorpo(leggi(collega, conPeriodo(get(RICEVUTE), PERIODO)));
-        assertEquals(List.of(), elenco(collega, get(MIE)));
+        assertEquals(List.of(), elenco(collega, () -> get(MIE)));
         assertEquals(prima, scheda(titolare, id));
     }
 
@@ -478,8 +484,8 @@ class SchedaTrimestraleBlackBoxTest extends BlackBoxPostgresTest {
         assertNotEquals(id, idCollega);
         assertScheda(scheda(collega, idCollega), idCollega, accountCollega, PERIODO, corpo);
         assertEquals(prima, scheda(titolare, id));
-        assertEquals(List.of(id), ids(elenco(titolare, get(MIE))));
-        assertEquals(List.of(idCollega), ids(elenco(collega, get(MIE))));
+        assertEquals(List.of(id), ids(elenco(titolare, () -> get(MIE))));
+        assertEquals(List.of(idCollega), ids(elenco(collega, () -> get(MIE))));
     }
 
     @Test
@@ -505,7 +511,7 @@ class SchedaTrimestraleBlackBoxTest extends BlackBoxPostgresTest {
         MockHttpSession banco = http.accedi(scenario.banco());
         String id = assertInviata(invia(titolare, PERIODO_SENZA_SESSIONE, json(dati())), PERIODO_SENZA_SESSIONE);
         Map<String, Object> prima = scheda(titolare, id);
-        List<Map<String, Object>> ricevutePrima = elenco(banco, conPeriodo(get(RICEVUTE), PERIODO_SENZA_SESSIONE));
+        List<Map<String, Object>> ricevutePrima = elenco(banco, () -> conPeriodo(get(RICEVUTE), PERIODO_SENZA_SESSIONE));
         assertEquals(List.of(id), ids(ricevutePrima), "solo la scheda preesistente nel periodo riservato");
         SessioneAnonima anonima = http.sessioneAnonima();
 
@@ -515,7 +521,7 @@ class SchedaTrimestraleBlackBoxTest extends BlackBoxPostgresTest {
         ClientHttp.assertNonAutenticatoSenzaDati(
                 invia(anonima.sessione(), anonima.csrf(), PERIODO_SENZA_SESSIONE, json(dati())));
 
-        assertEquals(ricevutePrima, elenco(banco, conPeriodo(get(RICEVUTE), PERIODO_SENZA_SESSIONE)));
+        assertEquals(ricevutePrima, elenco(banco, () -> conPeriodo(get(RICEVUTE), PERIODO_SENZA_SESSIONE)));
         assertEquals(prima, scheda(titolare, id));
     }
 
@@ -560,6 +566,19 @@ class SchedaTrimestraleBlackBoxTest extends BlackBoxPostgresTest {
 
     private static Rifiuto corpoErrato(String nome, String corpo, String valoreErrato, String... campi) {
         return new Rifiuto(nome, PERIODO, corpo, CAMPI_ERRATI, Set.of(campi), valoreErrato);
+    }
+
+    /** Corpo illeggibile o valore del tipo sbagliato: il messaggio comune a tutte le API e al più un campo. */
+    private static Rifiuto formatoErrato(String nome, String corpo, String valoreErrato, String... campi) {
+        return new Rifiuto(nome, PERIODO, corpo, FORMATO_ERRATO, Set.of(campi), valoreErrato);
+    }
+
+    private static Rifiuto tipoErrato(String nome, String campo, String valore) {
+        return formatoErrato(nome, json(con(campo, valore)), valore.replace("\"", ""), campo);
+    }
+
+    private static Rifiuto conteggiDiTipoErrato(String nome, String conteggi, String valoreErrato) {
+        return formatoErrato(nome, json(con("conteggi", conteggi)), valoreErrato, "conteggi");
     }
 
     private static Rifiuto campoErrato(String nome, String campo, String valore) {
@@ -627,11 +646,23 @@ class SchedaTrimestraleBlackBoxTest extends BlackBoxPostgresTest {
         return oggetto(risposta);
     }
 
-    private List<Map<String, Object>> elenco(MockHttpSession sessione, MockHttpServletRequestBuilder richiesta)
+    /** Legge tutte le pagine dell'elenco, 100 schede alla volta: il database è condiviso dall'intera suite. */
+    private List<Map<String, Object>> elenco(MockHttpSession sessione, Supplier<MockHttpServletRequestBuilder> richiesta)
             throws Exception {
-        MockHttpServletResponse risposta = leggi(sessione, richiesta);
-        assertEquals(200, risposta.getStatus());
-        return comeLista(JSON.readValue(testo(risposta), Object.class));
+        List<Map<String, Object>> schede = new ArrayList<>();
+        for (int numero = 0; ; numero++) {
+            MockHttpServletResponse risposta = leggi(sessione, richiesta.get()
+                    .queryParam("pagina", String.valueOf(numero)).queryParam("dimensione", "100"));
+            assertEquals(200, risposta.getStatus());
+            Map<String, Object> pagina = oggetto(risposta);
+            List<Map<String, Object>> elementi = comeLista(pagina.get("elementi"));
+            schede.addAll(elementi);
+            long totale = ((Number) pagina.get("totale")).longValue();
+            if (schede.size() >= totale) {
+                return schede;
+            }
+            assertFalse(elementi.isEmpty(), "pagina vuota prima della fine dell'elenco");
+        }
     }
 
     // ------------------------------------------------------------------ lettura e verifiche

@@ -13,11 +13,25 @@ import java.util.UUID;
 public interface ArchivioComunicazioni {
 
     /**
-     * Salva la comunicazione, i suoi destinatari e i suoi allegati, tutti insieme.
+     * Salva la comunicazione, i suoi destinatari e i suoi allegati, tutti insieme, e accoda per ogni destinatario
+     * l'avviso email (#261) che {@link CodaAvvisiEmail} consegnerà dopo il commit. Se la registrazione fallisce non
+     * resta nessun avviso; se fallisce la spedizione, la comunicazione e la notifica in app restano.
      *
      * @param comunicazione la comunicazione già controllata
      */
     void registra(NuovaComunicazione comunicazione);
+
+    /**
+     * Registra atomicamente l'istante della prima conferma per la coppia comunicazione e account registrata
+     * all'invio. Una conferma ripetuta o concorrente restituisce l'istante già salvato. L'operazione richiede una
+     * transazione di scrittura aperta dal chiamante.
+     *
+     * @param comunicazioneId identificativo della comunicazione
+     * @param destinatarioId account destinatario ricavato dall'identità verificata
+     * @param istante istante rilevato dal server per questa conferma
+     * @return istante salvato della prima conferma, oppure vuoto se manca la riga del destinatario
+     */
+    Optional<Instant> registraPrimaConferma(UUID comunicazioneId, UUID destinatarioId, Instant istante);
 
     /**
      * Conta le comunicazioni ricevute da un account e non ancora confermate.
@@ -32,7 +46,7 @@ public interface ArchivioComunicazioni {
      * sulla conferma di ricezione non vale per le inviate e viene ignorato.
      *
      * @param filtro ricerca e pagina
-     * @return la pagina, senza il contenuto degli allegati
+     * @return la pagina, senza il contenuto degli allegati, con il numero di conferme di ogni comunicazione
      */
     PaginaComunicazioni elencoInviate(FiltroComunicazioni filtro);
 

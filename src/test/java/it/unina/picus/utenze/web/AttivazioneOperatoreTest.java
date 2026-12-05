@@ -107,11 +107,9 @@ class AttivazioneOperatoreTest {
             // In attesa di attivazione non si entra, neppure conoscendo la password che verrà scelta.
             assertThat(operatori.accedi(email, PASSWORD).getResponse().getStatus()).isEqualTo(401);
 
-            operatori.paginaAttivazione(operatore.link())
+            operatori.verificaLink(operatore.link())
                     .andExpect(status().isOk())
-                    .andExpect(model().attribute("valido", true))
-                    .andExpect(model().attribute("endpoint", "/api/auth/attiva/conferma"))
-                    .andExpect(content().string(containsString("name=\"nuovaPassword\"")));
+                    .andExpect(jsonPath("$.valido").value(true));
 
             operatori.attiva(operatore.link(), PASSWORD)
                     .andExpect(status().isOk())
@@ -185,7 +183,7 @@ class AttivazioneOperatoreTest {
             operatori.impostaScadenza(operatore.link(), Instant.now().minusSeconds(1));
             String hashPrima = operatori.passwordHash(operatore.id());
 
-            assertPropostaNuovoLink(operatori.paginaAttivazione(operatore.link()));
+            assertLinkNonValido(operatori.verificaLink(operatore.link()));
             operatori.attiva(operatore.link(), PASSWORD)
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.messaggio").value(LINK_SCADUTO_O_USATO));
@@ -203,7 +201,7 @@ class AttivazioneOperatoreTest {
             operatori.attiva(operatore.link(), PASSWORD).andExpect(status().isOk());
             String hashDopoAttivazione = operatori.passwordHash(operatore.id());
 
-            assertPropostaNuovoLink(operatori.paginaAttivazione(operatore.link()));
+            assertLinkNonValido(operatori.verificaLink(operatore.link()));
             operatori.attiva(operatore.link(), ALTRA_PASSWORD)
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.messaggio").value("L'account non è più attivabile."));
@@ -221,7 +219,7 @@ class AttivazioneOperatoreTest {
             String nuovo = ultimoLink(posta, "sostituito@picus.test", 2);
             assertThat(nuovo).isNotEqualTo(operatore.link());
 
-            assertPropostaNuovoLink(operatori.paginaAttivazione(operatore.link()));
+            assertLinkNonValido(operatori.verificaLink(operatore.link()));
             operatori.attiva(operatore.link(), PASSWORD)
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.messaggio").value(LINK_SCADUTO_O_USATO));
@@ -238,8 +236,10 @@ class AttivazioneOperatoreTest {
             OperatoreDiProva operatore = operatori.creaValido(banco, posta, "estraneo@picus.test", CF_A, INTERNO, m01);
             String inventato = "link-inventato-" + UUID.randomUUID();
 
-            assertRichiestaPrimoLink(operatori.paginaAttivazione(null));
-            assertPropostaNuovoLink(operatori.paginaAttivazione(inventato));
+            assertRichiestaPrimoLink(operatori.paginaAttivazione());
+            assertLinkNonValido(operatori.verificaLink(inventato));
+            assertLinkNonValido(operatori.verificaLink(null));
+            assertLinkNonValido(operatori.verificaLink(42));
             operatori.attiva(inventato, PASSWORD)
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.messaggio").value("Link di attivazione non valido."));
@@ -251,25 +251,27 @@ class AttivazioneOperatoreTest {
             assertThat(operatori.impronteAttive(operatore.id())).containsExactly(impronta(operatore.link()));
         }
 
-        /** Senza link la pagina chiede l'email per il primo invio, senza segnalare un errore. */
+        /**
+         * La pagina è la stessa con o senza link: chiede l'email, tiene nascosti il campo password e l'avviso del link
+         * non valido (li mostra lo script dopo la verifica) e non riceve né contiene alcun token.
+         */
         private void assertRichiestaPrimoLink(ResultActions pagina) throws Exception {
             pagina.andExpect(status().isOk())
-                    .andExpect(model().attribute("valido", false))
+                    .andExpect(model().attributeDoesNotExist("token", "valido"))
                     .andExpect(model().attribute("endpoint", "/api/auth/attiva/reinvio"))
+                    .andExpect(model().attribute("endpointPassword", "/api/auth/attiva/conferma"))
                     .andExpect(content().string(containsString("Richiedi il link")))
-                    .andExpect(content().string(not(containsString("non è valido"))))
+                    .andExpect(content().string(containsString("id=\"link-non-valido\" hidden")))
+                    .andExpect(content().string(containsString("id=\"riprova-verifica\" hidden")))
+                    .andExpect(content().string(containsString("id=\"pulsante-riprova-verifica\"")))
                     .andExpect(content().string(containsString("name=\"email\"")))
-                    .andExpect(content().string(not(containsString("name=\"nuovaPassword\""))));
+                    .andExpect(content().string(containsString("id=\"gruppo-password\" class=\"form-group\" hidden")))
+                    .andExpect(content().string(not(containsString("name=\"token\""))));
         }
 
-        /** Pagina senza il campo password, con il modulo che chiede un nuovo link indicando l'email. */
-        private void assertPropostaNuovoLink(ResultActions pagina) throws Exception {
-            pagina.andExpect(status().isOk())
-                    .andExpect(model().attribute("valido", false))
-                    .andExpect(model().attribute("endpoint", "/api/auth/attiva/reinvio"))
-                    .andExpect(content().string(containsString("Richiedi un nuovo link")))
-                    .andExpect(content().string(containsString("name=\"email\"")))
-                    .andExpect(content().string(not(containsString("name=\"nuovaPassword\""))));
-        }
-    }
+        /** Link scaduto, già usato o inventato: la verifica risponde allo stesso modo, senza dire quale dei casi sia. */
+        private void assertLinkNonValido(ResultActions verifica) throws Exception {
+            verifica.andExpect(status().isOk())
+                    .andExpect(content().json("{\"valido\":false}", true));
+        }    }
 }

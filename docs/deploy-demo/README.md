@@ -135,6 +135,12 @@ docker build -t picus-demo/smtp:v4 scripts/demo/vps/mail
 /opt/picus-demo/compose up -d --no-deps --no-build --pull never picus-smtp
 ```
 
+### Pagina di stato
+
+Caddy pubblica la pagina su `/stato/` tramite `picus-stato` su `127.0.0.1:8090`. La dashboard conserva i campioni nel volume `storico-stato` e rileva anche la disponibilità di Postfix dalla rete Docker di posta.
+
+Dalla radice del checkout, prepara l’immagine con `docker build -f servizio-stato/Dockerfile -t "picus-demo/stato:$release" .`, con `release` uguale a `PICUS_RELEASE`. Avvia il servizio con `/opt/picus-demo/compose up -d --no-deps picus-stato`.
+
 ### Backup PostgreSQL
 
 I dump si trovano in `/opt/picus-demo/backups/`. Per una nuova copia del database prima di un aggiornamento, esegui sul VPS:

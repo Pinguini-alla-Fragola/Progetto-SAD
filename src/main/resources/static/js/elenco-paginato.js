@@ -1,0 +1,335 @@
+import { api, ErroreHttp } from './area-client.js';
+import { ultimaRichiesta } from './elenco-comunicazioni.js';
+import { el } from './dom.js';
+
+/** Elementi per pagina chiesti da chi legge un elenco intero, il massimo che il server accetta. */
+export const DIMENSIONE_MASSIMA = 100;
+const ATTESA_RICERCA_MS = 300;
+/** Con pochi elementi e nessun filtro attivo ricerca e filtri sono rumore, come nelle liste lette in una volta. */
+const SOGLIA_STRUMENTI = 5;
+/** Limite di sicurezza per chi legge tutte le pagine: 200 pagine da 100 elementi. */
+const PAGINE_MASSIME = 200;
+const MESSAGGIO_RETE = 'Connessione interrotta. Riprova a caricare l’elenco.';
+
+function pulsante(testo, azione) {
+    const nodo = el('button', testo, 'btn btn-secondary btn-sm');
+    nodo.type = 'button';
+    nodo.addEventListener('click', azione);
+    return nodo;
+}
+
+function opzione(testo, valore) {
+    const nodo = el('option', testo);
+    nodo.value = valore;
+    return nodo;
+}
+
+function leggiStato(chiave) {
+    if (!chiave) return null;
+    try { return JSON.parse(sessionStorage.getItem(chiave)); }
+    catch { return null; }
+}
+
+/**
+ * Un elenco letto per intero non ha raggiunto il totale del server: una pagina senza elementi o senza totale, un
+ * elenco cambiato durante la lettura (totale diverso, pagine sovrapposte) o più lungo del limite. Chi lo usa non deve
+ * trattarlo come completo.
+ */
+export class ElencoIncompleto extends Error {
+    constructor() {
+        super('Non è stato possibile leggere l’elenco completo. Riprova tra poco.');
+        this.name = 'ElencoIncompleto';
+    }
+}
+
+/**
+ * Legge tutte le pagine di un elenco paginato, per chi lo usa come rubrica e non lo mostra: per esempio i nomi degli
+ * account o le schede di un trimestre.
+ *
+ * Le pagine arrivano in richieste separate: se l'elenco cambia nel frattempo, il totale non è più quello della prima
+ * pagina oppure gli elementi scorrono e una pagina ripete elementi già letti. In entrambi i casi la lettura si
+ * interrompe con {@link ElencoIncompleto}, che chi la usa mostra con la possibilità di riprovare.
+ *
+ * @param {string} indirizzo percorso dell'elenco, senza parametri
+ * @param {Record<string, string>} [parametri] parametri fissi della ricerca
+ * @param {(url: string) => Promise<any>} [leggi] funzione che legge una pagina
+ * @returns {Promise<any[]>} elementi di tutte le pagine, nell'ordine del server
+ * @throws {ElencoIncompleto} se la risposta non ha la forma di una pagina, se il totale cambia, se un elemento torna
+ *     due volte (gli oggetti si riconoscono dal campo {@code id}) o se gli elementi letti non arrivano al totale
+ */
+export async function leggiTutteLePagine(indirizzo, parametri = {}, leggi = api) {
+    const elementi = [];
+    const letti = new Set();
+    let totaleIniziale;
+    for (let pagina = 0; pagina < PAGINE_MASSIME; pagina++) {
+        const query = new URLSearchParams({ ...parametri, pagina: String(pagina), dimensione: String(DIMENSIONE_MASSIMA) });
+        const risposta = await leggi(indirizzo + '?' + query);
+        const totale = risposta?.totale;
+        if (!Array.isArray(risposta?.elementi) || !Number.isInteger(totale) || totale < 0) throw new ElencoIncompleto();
+        totaleIniziale ??= totale;
+        if (totale !== totaleIniziale) throw new ElencoIncompleto();
+        for (const elemento of risposta.elementi) {
+            const chiave = identita(elemento);
+            if (letti.has(chiave)) throw new ElencoIncompleto();
+            letti.add(chiave);
+            elementi.push(elemento);
+        }
+        if (elementi.length > totale) throw new ElencoIncompleto();
+        if (elementi.length === totale) return elementi;
+        if (risposta.elementi.length < DIMENSIONE_MASSIMA) throw new ElencoIncompleto();
+    }
+    throw new ElencoIncompleto();
+}
+
+/** Identità di un elemento letto: il campo {@code id} per gli oggetti, il valore stesso per gli altri. */
+function identita(elemento) {
+    return elemento !== null && typeof elemento === 'object' ? elemento.id : elemento;
+}
+
+/**
+ * Elenco chiesto al server una pagina alla volta: ricerca, filtri, ordine e numero della pagina diventano parametri
+ * della richiesta, così valgono su tutto l'elenco e il browser riceve solo la pagina mostrata. Usa le stesse classi
+ * grafiche delle liste lette in una volta.
+ *
+ * La funzione {@code leggi} riceve i parametri e restituisce {@code { righe, pagina, dimensione, totale }}, con le
+ * righe già pronte da mostrare. La funzione facoltativa {@code primaDiMostrare} riceve la stessa pagina solo quando
+ * viene davvero mostrata: una risposta arrivata dopo una richiesta più recente si scarta senza chiamarla.
+ */
+export class ElencoPaginato {
+
+    constructor(contenitore, {
+        leggi, cercaEtichetta = 'Cerca nell’elenco', segnaposto = 'Nome o parola chiave', filtri = [], ordine = null,
+        colonne = [], nomi = ['risultato', 'risultati'], vuoto = 'Nessun elemento disponibile.', chiaveStato = null,
+        primaDiMostrare = null
+    }) {
+        this.contenitore = contenitore;
+        this.leggi = leggi;
+        this.primaDiMostrare = primaDiMostrare;
+        this.nomi = nomi;
+        this.testoVuoto = vuoto;
+        this.chiaveStato = chiaveStato;
+        this.pagina = 0;
+        this.nuovaRichiesta = ultimaRichiesta();
+        this.costruisci({ cercaEtichetta, segnaposto, filtri, ordine, colonne });
+        this.ripristina();
+    }
+
+    costruisci({ cercaEtichetta, segnaposto, filtri, ordine, colonne }) {
+        this.strumenti = el('div', null, 'list-tools');
+        const ricerca = el('label', null, 'list-search campo');
+        this.ricerca = el('input', null, 'form-control');
+        this.ricerca.type = 'search';
+        this.ricerca.autocomplete = 'off';
+        this.ricerca.maxLength = 100;
+        this.ricerca.placeholder = segnaposto;
+        if (this.contenitore.id) this.ricerca.id = this.contenitore.id + '-search';
+        ricerca.append(el('span', cercaEtichetta, 'sr-only'), this.ricerca);
+        const scatolaFiltri = el('div', null, 'list-filters');
+        this.filtri = new Map();
+        /** Valori che ogni scelta ammette: si ripristina solo un valore ancora presente. */
+        this.ammessi = new Map();
+        for (const { chiave, etichetta, voci = [] } of filtri) {
+            const contenitore = el('label', null, 'campo');
+            const scelta = el('select', null, 'form-control');
+            scelta.dataset.filter = chiave;
+            contenitore.append(el('span', etichetta), scelta);
+            scatolaFiltri.append(contenitore);
+            this.filtri.set(chiave, scelta);
+            this.vociFiltro(chiave, voci);
+            scelta.addEventListener('change', () => this.vaiA(0));
+        }
+        this.ordine = null;
+        if (ordine) {
+            const contenitore = el('label', null, 'campo list-sort');
+            this.ordine = el('select', null, 'form-control');
+            this.ordine.replaceChildren(...ordine.voci.map(([valore, testo]) => opzione(testo, valore)));
+            this.ordine.value = ordine.iniziale;
+            this.ammessi.set(this.ordine, new Set(ordine.voci.map(([valore]) => valore)));
+            contenitore.append(el('span', 'Ordina per'), this.ordine);
+            scatolaFiltri.append(contenitore);
+            this.ordine.addEventListener('change', () => this.vaiA(0));
+        }
+        scatolaFiltri.hidden = !filtri.length && !ordine;
+        this.azzera = pulsante('Cancella filtri', () => this.cancellaFiltri());
+        this.azzera.classList.add('btn-quiet');
+        this.strumenti.append(ricerca, scatolaFiltri, this.azzera);
+
+        this.riepilogo = el('p', null, 'list-summary sr-only');
+        this.riepilogo.setAttribute('role', 'status');
+        this.riepilogo.setAttribute('aria-live', 'polite');
+        this.stato = el('div', null, 'list-state');
+        this.stato.append(this.riepilogo);
+        this.conteggio = this.contenitore.id && document.querySelector?.(`[data-conteggio="${this.contenitore.id}"]`);
+        this.colonne = el('div', null, 'list-columns');
+        this.colonne.setAttribute('aria-hidden', 'true');
+        this.colonne.append(...colonne.map(testo => el('span', testo)));
+        this.colonne.hidden = !colonne.length;
+        this.voci = el('div', null, 'list-items');
+        this.voci.setAttribute('role', 'list');
+        this.vuoto = el('p', null, 'picus-empty');
+        this.vuoto.hidden = true;
+        this.problema = el('div', null, 'list-problem');
+        this.problema.hidden = true;
+        this.pagine = el('div', null, 'list-pagination');
+        this.precedente = pulsante('Precedente', () => this.vaiA(this.pagina - 1, true));
+        this.successiva = pulsante('Successiva', () => this.vaiA(this.pagina + 1, true));
+        this.etichettaPagina = el('span', null, 'picus-meta');
+        const bottoni = el('div', null, 'page-buttons');
+        bottoni.append(this.precedente, this.etichettaPagina, this.successiva);
+        this.pagine.append(bottoni);
+        this.pagine.hidden = true;
+
+        let attesa;
+        this.ricerca.addEventListener('input', () => {
+            clearTimeout(attesa);
+            attesa = setTimeout(() => this.vaiA(0), ATTESA_RICERCA_MS);
+        });
+        this.ricerca.addEventListener('keydown', evento => {
+            if (evento.key === 'Enter') evento.preventDefault();
+        });
+
+        this.contenitore.removeAttribute('aria-live');
+        this.contenitore.classList.add('list-view');
+        this.contenitore.replaceChildren(this.strumenti, this.stato, this.colonne, this.voci, this.vuoto, this.problema,
+            this.pagine);
+    }
+
+    /** Sostituisce le scelte di un filtro, per esempio gli anni letti con la pagina, mantenendo quella attuale. */
+    vociFiltro(chiave, voci, tutti = 'Tutti') {
+        const scelta = this.filtri.get(chiave);
+        if (!scelta) return;
+        const attuale = scelta.value;
+        const ammessi = new Set(['', ...voci.map(([valore]) => String(valore))]);
+        this.ammessi.set(scelta, ammessi);
+        scelta.replaceChildren(opzione(tutti, ''), ...voci.map(([valore, testo]) => opzione(testo, String(valore))));
+        scelta.value = ammessi.has(attuale) ? attuale : '';
+    }
+
+    ammette(scelta, valore) {
+        return typeof valore === 'string' && Boolean(this.ammessi.get(scelta)?.has(valore));
+    }
+
+    ripristina() {
+        const salvato = leggiStato(this.chiaveStato);
+        if (!salvato) return;
+        this.ricerca.value = typeof salvato.testo === 'string' ? salvato.testo : '';
+        for (const [chiave, scelta] of this.filtri) {
+            const valore = salvato.filtri?.[chiave];
+            if (this.ammette(scelta, valore)) scelta.value = valore;
+        }
+        if (this.ordine && this.ammette(this.ordine, salvato.ordine)) this.ordine.value = salvato.ordine;
+        this.pagina = Math.max(0, Number(salvato.pagina) || 0);
+    }
+
+    salva() {
+        if (!this.chiaveStato) return;
+        try {
+            sessionStorage.setItem(this.chiaveStato, JSON.stringify({
+                testo: this.ricerca.value, pagina: this.pagina, ordine: this.ordine?.value,
+                filtri: Object.fromEntries([...this.filtri].map(([chiave, scelta]) => [chiave, scelta.value]))
+            }));
+        } catch { /* Stato di sessione facoltativo. */ }
+    }
+
+    get filtrato() {
+        return Boolean(this.ricerca.value.trim()) || [...this.filtri.values()].some(scelta => scelta.value);
+    }
+
+    parametri() {
+        const parametri = new URLSearchParams({ pagina: String(this.pagina) });
+        const testo = this.ricerca.value.trim();
+        if (testo) parametri.set('testo', testo);
+        for (const [chiave, scelta] of this.filtri) {
+            if (scelta.value) parametri.set(chiave, scelta.value);
+        }
+        if (this.ordine) parametri.set('ordine', this.ordine.value);
+        return parametri;
+    }
+
+    vaiA(pagina, fuocoRiepilogo = false) {
+        this.pagina = Math.max(0, pagina);
+        return this.carica(fuocoRiepilogo);
+    }
+
+    cancellaFiltri() {
+        this.ricerca.value = '';
+        for (const scelta of this.filtri.values()) scelta.value = '';
+        this.ricerca.focus();
+        return this.vaiA(0);
+    }
+
+    /** Chiede la pagina corrente; se nel frattempo è partita un'altra richiesta, questa risposta si scarta. */
+    async carica(fuocoRiepilogo = false) {
+        const attuale = this.nuovaRichiesta();
+        this.contenitore.setAttribute('aria-busy', 'true');
+        try {
+            const risposta = await this.leggi(this.parametri());
+            if (attuale()) this.mostra(risposta, fuocoRiepilogo);
+        } catch (causa) {
+            if (attuale()) this.mostraProblema(causa);
+        } finally {
+            if (attuale()) this.contenitore.setAttribute('aria-busy', 'false');
+        }
+    }
+
+    /** Mostra una pagina già letta, per esempio quella scritta nel documento dal server. */
+    mostra(letta, fuocoRiepilogo = false) {
+        const { righe, pagina, dimensione, totale } = letta;
+        const pagineTotali = Math.max(1, Math.ceil(totale / dimensione));
+        // Se la pagina chiesta non esiste più (per esempio dopo una revoca o un filtro), si torna all'ultima.
+        if (!righe.length && totale > 0 && pagina >= pagineTotali) {
+            void this.vaiA(pagineTotali - 1);
+            return;
+        }
+        this.primaDiMostrare?.(letta);
+        this.pagina = pagina;
+        for (const riga of righe) riga.setAttribute('role', 'listitem');
+        this.voci.replaceChildren(...righe);
+        this.problema.hidden = true;
+        this.problema.replaceChildren();
+        const filtrato = this.filtrato;
+        const [singolare, plurale] = this.nomi;
+        const conteggio = `${totale} ${totale === 1 ? singolare : plurale}`;
+        const primo = pagina * dimensione + 1;
+        this.riepilogo.textContent = totale
+            ? (pagineTotali > 1 ? `${primo}–${primo + righe.length - 1} di ${conteggio}` : conteggio)
+            : '';
+        if (this.conteggio) this.conteggio.textContent = String(totale);
+        this.strumenti.hidden = !filtrato && totale <= SOGLIA_STRUMENTI;
+        this.stato.hidden = !totale;
+        this.voci.hidden = !totale;
+        this.colonne.hidden = !totale || !this.colonne.children.length;
+        this.vuoto.textContent = filtrato ? 'Nessun risultato con questi filtri.' : this.testoVuoto;
+        this.vuoto.hidden = totale > 0;
+        this.azzera.hidden = !filtrato;
+        this.precedente.disabled = pagina === 0;
+        this.successiva.disabled = pagina + 1 >= pagineTotali;
+        this.etichettaPagina.textContent = `Pagina ${pagina + 1} di ${pagineTotali}`;
+        this.pagine.hidden = pagineTotali === 1;
+        this.salva();
+        if (fuocoRiepilogo) {
+            this.riepilogo.tabIndex = -1;
+            this.riepilogo.focus({ preventScroll: true });
+        }
+    }
+
+    mostraProblema(causa) {
+        const messaggio = el('p', causa instanceof ErroreHttp || causa?.stato ? causa.message : MESSAGGIO_RETE,
+            'picus-errore');
+        messaggio.setAttribute('role', 'alert');
+        const riprova = pulsante('Riprova', () => this.carica());
+        this.problema.replaceChildren(messaggio, riprova);
+        if (causa?.stato === 401) {
+            const accedi = el('a', 'Accedi di nuovo', 'btn btn-secondary btn-sm');
+            accedi.href = '/login';
+            this.problema.append(accedi);
+        }
+        this.problema.hidden = false;
+        this.voci.replaceChildren();
+        this.voci.hidden = true;
+        this.colonne.hidden = true;
+        this.riepilogo.textContent = '';
+        this.vuoto.hidden = true;
+        this.pagine.hidden = true;
+    }
+}

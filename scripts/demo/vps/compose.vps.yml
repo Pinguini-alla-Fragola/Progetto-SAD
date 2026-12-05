@@ -32,6 +32,14 @@ services:
       - default
       - mail
 
+  picus-stato:
+    image: picus-demo/stato:${PICUS_RELEASE:?Imposta PICUS_RELEASE}
+    logging: *demo-logging
+    networks:
+      - default
+      - mail
+      - oscuramento
+
   picus-smtp:
     image: picus-demo/smtp:v4
     restart: unless-stopped

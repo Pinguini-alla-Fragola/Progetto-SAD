@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Credenziali · PICUS</title>
     <link rel="icon" href="/img/picus.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="/css/picus.css">
-    <script src="/js/credenziali.js" type="module"></script>
-    <link rel="stylesheet" href="/css/integrazione-ui.css">
-    <link rel="stylesheet" href="/css/scrivania.css">
+    <link rel="stylesheet" th:href="@{/css/picus.css}">
+    <script th:src="@{/js/pagina-credenziali.js}" type="module"></script>
+    <link rel="stylesheet" th:href="@{/css/integrazione-ui.css}">
+    <link rel="stylesheet" th:href="@{/css/scrivania.css}">
 </head>
 <body class="flow-page">
 <a th:replace="~{fragments/layout :: skip}" href="#contenuto">Vai al contenuto</a>
@@ -23,40 +23,51 @@
         <h1 th:text="${attivazione ? 'Attiva il tuo account' : 'Recupera la password'}"></h1>
     </header>
     <div class="mobile-body">
-        <p class="page-description" th:if="${attivazione and !valido and token == null}">
+        <p class="page-description" id="descrizione-richiesta" th:if="${attivazione}">
             Inserisci l’email del tuo account: ti inviamo il link per attivarlo.
         </p>
-        <p class="page-description" th:if="${attivazione and !valido and token != null}">
+        <p class="page-description" id="link-non-valido" th:if="${attivazione}" hidden>
             Il link di attivazione non è valido, è scaduto oppure è già stato utilizzato.
             Richiedine uno nuovo indicando l’email del tuo account, oppure <a href="/login">torna all’accesso</a>.
         </p>
-        <p class="page-description" th:if="${!attivazione and !valido}">
+        <p class="page-description" id="troppi-tentativi" th:if="${attivazione}" hidden>
+            Hai fatto troppi tentativi con i link di attivazione. Riprova tra qualche minuto,
+            oppure <a href="/login">torna all’accesso</a>.
+        </p>
+        <div class="form-group" id="riprova-verifica" th:if="${attivazione}" hidden>
+            <p class="page-description">
+                Non siamo riusciti a verificare il link. Riprova la verifica oppure riapri il link dall’email.
+            </p>
+            <button type="button" class="btn btn-secondary btn-block" id="pulsante-riprova-verifica">Riprova la verifica</button>
+        </div>
+        <p class="page-description" th:if="${!attivazione}">
             Per continuare richiedi un nuovo link usando l’email associata all’account.
         </p>
+        <!--/* Il token del link non passa dal server: lo script lo legge dal frammento, lo verifica e mostra la password. */-->
         <form id="credenziali"
               method="post"
               action="/attiva"
               th:data-endpoint="${endpoint}"
+              th:data-endpoint-password="${endpointPassword}"
               th:attr="data-form-anteprima=${!attivazione ? '' : null}">
             <fieldset th:classappend="${!attivazione} ? 'campi-inattivi'" th:disabled="${!attivazione}">
-                <div th:if="${valido}" class="form-group">
-                    <input type="hidden" name="token" th:value="${token}">
+                <div id="gruppo-password" class="form-group" hidden>
                     <label class="form-label" for="password">Nuova password</label>
-                    <input id="password" class="form-control" name="nuovaPassword" type="password" required
+                    <input id="password" class="form-control" name="nuovaPassword" type="password" required disabled
                            minlength="12" maxlength="256" autocomplete="new-password" aria-describedby="password-help">
                     <p class="form-text" id="password-help">Usa almeno 12 caratteri.</p>
                 </div>
-                <div th:unless="${valido}" class="form-group">
+                <div id="gruppo-email" class="form-group">
                     <label class="form-label" for="email">Email dell’account</label>
                     <input id="email" class="form-control" type="email" name="email" required autocomplete="email">
                 </div>
                 <span th:classappend="${!attivazione} ? 'azione-inattiva'"
                       th:attr="data-funzione-inattiva=${!attivazione ? '' : null}">
                     <button type="submit" class="btn btn-primary btn-block"
-                            th:text="${valido ? 'Salva password' : (attivazione and token != null ? 'Richiedi un nuovo link' : 'Richiedi il link')}"></button>
+                            data-testo-password="Salva password" data-testo-nuovo-link="Richiedi un nuovo link">Richiedi il link</button>
                 </span>
                 <p id="esito" class="picus-esito" role="status"></p>
-                <p id="vai-al-login" th:if="${valido}" hidden><a href="/login">Vai all’accesso</a></p>
+                <p id="vai-al-login" hidden><a href="/login">Vai all’accesso</a></p>
             </fieldset>
         </form>
     </div>

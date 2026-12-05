@@ -1,15 +1,14 @@
 package it.unina.picus.shared;
 
-import it.unina.picus.catalogo.api.CatalogoApi;
 import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
+import it.unina.picus.catalogo.api.GestioneOffertaOptApi;
 import it.unina.picus.catalogo.api.RicercaErogatoriApi;
 import it.unina.picus.comunicazioni.api.AvvisiOperativiApi;
-import it.unina.picus.comunicazioni.api.ComunicazioniApi;
 import it.unina.picus.monitoraggio.api.ConteggiOptApi;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi;
 import it.unina.picus.richieste.api.CoordinamentoRichiesteApi;
 import it.unina.picus.richieste.api.InvioRichiesteApi;
-import it.unina.picus.richieste.api.RichiesteApi;
+import it.unina.picus.richieste.interno.applicazione.ServizioAnnullamentoRichieste;
 import it.unina.picus.utenze.api.UtenzeApi;
 
 /**
@@ -38,16 +37,14 @@ public enum Capacita {
     RICERCA_EROGATORI(RicercaErogatoriApi.class, true),
     /** Avvisi operativi dell'account autenticato. */
     AVVISI_OPERATIVI(AvvisiOperativiApi.class, true),
-    /** Operazioni presenti solo nel contratto completo: annullamento, archivio, elenco delle assegnazioni. */
-    RICHIESTE_COMPLETE(RichiesteApi.class, false),
-    /** Catalogo completo: offerta delle OPT ed elenco delle misure per il Banco. */
-    CATALOGO_COMPLETO(CatalogoApi.class, false),
+    /** Annullamento della richiesta da parte degli account coinvolti (#54). */
+    ANNULLAMENTO_RICHIESTE(ServizioAnnullamentoRichieste.class, true),
+    /** Offerta delle OPT (#47). */
+    OFFERTA_OPT(GestioneOffertaOptApi.class, true),
     /** Schede personali e conteggi OPT. */
     MONITORAGGIO(MonitoraggioApi.class, true),
     /** Registrazione e consultazione dei conteggi trimestrali delle OPT (#43). */
-    CONTEGGI_OPT(ConteggiOptApi.class, true),
-    /** Comunicazioni del Banco e riscontri. */
-    COMUNICAZIONI(ComunicazioniApi.class, false);
+    CONTEGGI_OPT(ConteggiOptApi.class, true);
 
     private final Class<?> contratto;
     private final boolean consegnata;
@@ -60,7 +57,7 @@ public enum Capacita {
     /**
      * Contratto pubblico che espone la capacità.
      *
-     * @return interfaccia {@code *Api} del modulo
+     * @return interfaccia {@code *Api} del modulo, oppure il servizio che implementa il caso d'uso
      */
     public Class<?> contratto() {
         return contratto;

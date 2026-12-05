@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Recupero password · PICUS</title>
     <link rel="icon" href="/img/picus.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="/css/picus.css">
-    <script src="/js/recupero.js" type="module"></script>
-    <link rel="stylesheet" href="/css/integrazione-ui.css">
-    <link rel="stylesheet" href="/css/scrivania.css">
+    <link rel="stylesheet" th:href="@{/css/picus.css}">
+    <script th:src="@{/js/pagina-recupero.js}" type="module"></script>
+    <link rel="stylesheet" th:href="@{/css/integrazione-ui.css}">
+    <link rel="stylesheet" th:href="@{/css/scrivania.css}">
 </head>
 <body class="flow-page">
 <a th:replace="~{fragments/layout :: skip}" href="#contenuto">Vai al contenuto</a>
@@ -20,23 +20,29 @@
 </header>
 <main id="contenuto" class="mobile-wrapper credentials" tabindex="-1">
     <header class="mobile-header">
-        <h1 th:text="${cambioPassword ? 'Scegli una nuova password' : 'Recupera la password'}">Recupera la password</h1>
+        <h1 id="titolo-recupero" data-titolo-cambio="Scegli una nuova password">Recupera la password</h1>
     </header>
     <div class="mobile-body">
-        <p class="page-description" th:if="${linkNonValido}">
+        <p class="page-description" id="link-non-valido" hidden>
             Il link di recupero non è valido, è scaduto oppure è già stato utilizzato.
             Richiedine uno nuovo indicando l’email del tuo account, oppure <a href="/login">torna all’accesso</a>.
         </p>
-        <p class="page-description" th:if="${troppiTentativi}">
+        <p class="page-description" id="troppi-tentativi" hidden>
             Hai fatto troppi tentativi con i link di recupero. Riprova tra qualche minuto,
             oppure <a href="/login">torna all’accesso</a>.
         </p>
-        <p class="page-description" th:if="${!cambioPassword and !linkNonValido and troppiTentativi == null}">
+        <div class="form-group" id="riprova-verifica" hidden>
+            <p class="page-description">
+                Non siamo riusciti a verificare il link. Riprova la verifica oppure riapri il link dall’email.
+            </p>
+            <button type="button" class="btn btn-secondary btn-block" id="pulsante-riprova-verifica">Riprova la verifica</button>
+        </div>
+        <p class="page-description" id="descrizione-richiesta">
             Indica l’email del tuo account: se è attivo ti invieremo un link per scegliere una nuova password.
             Il link vale 15 minuti.
         </p>
 
-        <form id="richiesta-recupero" method="post" action="/recupera" th:unless="${cambioPassword}"
+        <form id="richiesta-recupero" method="post" action="/recupera"
               data-endpoint="/api/auth/recupera">
             <fieldset>
                 <div class="form-group">
@@ -45,14 +51,13 @@
                            autocomplete="email">
                 </div>
                 <button type="submit" class="btn btn-primary btn-block">Richiedi il link</button>
-                <p th:replace="~{fragments/layout :: esito(false)}"></p>
             </fieldset>
         </form>
 
-        <form id="cambio-password" method="post" action="/recupera" th:if="${cambioPassword}"
-              data-endpoint="/api/auth/recupera/conferma">
-            <fieldset>
-                <input type="hidden" name="token" th:value="${token}">
+        <!--/* Il token del link non passa dal server: lo script lo legge dal frammento, lo verifica e mostra il modulo. */-->
+        <form id="cambio-password" method="post" action="/recupera" hidden
+              data-endpoint="/api/auth/recupera/conferma" data-endpoint-verifica="/api/auth/recupera/verifica">
+            <fieldset disabled>
                 <div class="form-group">
                     <label class="form-label" for="password">Nuova password</label>
                     <input id="password" class="form-control" name="nuovaPassword" type="password" required
@@ -69,9 +74,9 @@
                 </div>
                 <button type="submit" class="btn btn-primary btn-block" disabled>Salva la nuova password</button>
             </fieldset>
-            <p th:replace="~{fragments/layout :: esito(true)}"></p>
             <p id="nuova-richiesta" hidden><a href="/recupera">Richiedi un nuovo link</a></p>
         </form>
+        <p th:replace="~{fragments/layout :: esito(true)}"></p>
     </div>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>

@@ -8,6 +8,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CyclicBarrier;
@@ -22,17 +23,24 @@ import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import it.unina.picus.richieste.api.ConflittoRichiestaException;
 import it.unina.picus.richieste.api.InvioRichiesteApi;
 import it.unina.picus.richieste.api.RichiesteApi.DatiInvio;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
+import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario;
+import it.unina.picus.richieste.interno.dominio.FiltroRichieste;
+import it.unina.picus.richieste.interno.dominio.FiltroRichieste.Corrispondenze;
+import it.unina.picus.richieste.interno.dominio.OrigineTransizione;
 import it.unina.picus.richieste.interno.dominio.RichiestaRepository;
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
-import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
+import it.unina.picus.shared.Paginazione;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.RuoloUtente;
 
 /**
  * Persistenza degli invii su PostgreSQL (#48, criteri 1 e 2 della #99): il vincolo univoco su
@@ -45,6 +53,10 @@ class RichiestaRepositoryJpaTest {
 
     private static final UUID PARI_MINORE = UUID.fromString("00000000-0000-0000-0000-000000000001");
     private static final UUID PARI_MAGGIORE = UUID.fromString("00000000-0000-0000-0000-000000000002");
+    /** Una pagina che contiene tutte le richieste di questi casi. */
+    private static final Paginazione TUTTO = new Paginazione(0, Paginazione.DIMENSIONE_MASSIMA);
+    private static final OrigineTransizione ORIGINE =
+            OrigineTransizione.automatica(Instant.parse("2026-11-10T10:00:00Z"));
 
     @Autowired
     private InvioRichiesteApi invio;
@@ -54,6 +66,9 @@ class RichiestaRepositoryJpaTest {
 
     @Autowired
     private JdbcTemplate jdbc;
+
+    @Autowired
+    private PlatformTransactionManager transazioni;
 
     private DatiSintetici dati;
     private long m01;
@@ -141,11 +156,151 @@ class RichiestaRepositoryJpaTest {
         UUID annullata = dati.richiesta(titolare.accountId(), m01, "napoli", "ANNULLATA", base.minusSeconds(60));
         UUID altrui = dati.richiesta(altraOpt, m01, "portici", "IN_PROGRAMMAZIONE", base.plusSeconds(30));
 
-        assertThat(repository.codaBanco()).extracting(r -> r.id())
+        assertThat(repository.codaBanco(FiltroRichieste.TUTTE, TUTTO)).extracting(r -> r.id())
                 .containsExactly(PARI_MINORE, PARI_MAGGIORE, altrui, tardiva);
-        assertThat(repository.cercaPerTitolare(titolare.accountId())).extracting(r -> r.id())
+        assertThat(repository.cercaPerTitolare(titolare.accountId(), FiltroRichieste.TUTTE, TUTTO))
+                .extracting(r -> r.id())
                 .containsExactly(annullata, PARI_MINORE, PARI_MAGGIORE, tardiva);
-        assertThat(repository.cercaPerTitolare(altraOpt)).extracting(r -> r.id()).containsExactly(altrui);
+        assertThat(repository.cercaPerTitolare(altraOpt, FiltroRichieste.TUTTE, TUTTO)).extracting(r -> r.id())
+                .containsExactly(altrui);
+    }
+
+    @Test
+    @DisplayName("Le pagine seguono lo stesso ordine dell'elenco intero e il totale conta tutte le righe")
+    void pagineDellaCoda() {
+        Instant base = Instant.parse("2026-11-10T09:00:00Z");
+        List<UUID> attese = new ArrayList<>();
+        for (int i = 0; i < 5; i++) {
+            attese.add(dati.richiesta(titolare.accountId(), m01, "napoli", "CREATA", base.plusSeconds(i)));
+        }
+
+        assertThat(repository.codaBanco(FiltroRichieste.TUTTE, new Paginazione(0, 2))).extracting(r -> r.id())
+                .containsExactlyElementsOf(attese.subList(0, 2));
+        assertThat(repository.codaBanco(FiltroRichieste.TUTTE, new Paginazione(2, 2))).extracting(r -> r.id())
+                .containsExactly(attese.get(4));
+        assertThat(repository.codaBanco(FiltroRichieste.TUTTE, new Paginazione(3, 2))).isEmpty();
+        assertThat(repository.contaCodaBanco(FiltroRichieste.TUTTE)).isEqualTo(5);
+        var recenti = new FiltroRichieste(null, List.of(), true);
+        assertThat(repository.codaBanco(recenti, new Paginazione(0, 2))).extracting(r -> r.id())
+                .containsExactly(attese.get(4), attese.get(3));
+        assertThat(repository.cercaPerTitolare(titolare.accountId(), recenti, new Paginazione(1, 3)))
+                .extracting(r -> r.id()).containsExactly(attese.get(1), attese.get(0));
+        assertThat(repository.contaPerTitolare(titolare.accountId(), recenti)).isEqualTo(5);
+    }
+
+    @Test
+    @DisplayName("Stato e corrispondenze del testo filtrano tutta la coda; una richiesta basta che citi un nome trovato")
+    void filtriDellaCoda() {
+        Instant base = Instant.parse("2026-11-10T09:00:00Z");
+        long m02 = dati.misura("M02");
+        UUID altraOpt = dati.opt("OPT altra", "portici");
+        UUID creataM01 = dati.richiesta(titolare.accountId(), m01, "napoli", "CREATA", base);
+        UUID presaM02 = dati.richiesta(titolare.accountId(), m02, "napoli", "PRESA_IN_CARICO", base.plusSeconds(1));
+        UUID altruiPortici = dati.richiesta(altraOpt, m02, "portici", "CREATA", base.plusSeconds(2));
+        dati.richiesta(altraOpt, m01, "portici", "ANNULLATA", base.plusSeconds(3));
+
+        var creata = new FiltroRichieste(StatoRichiesta.CREATA, List.of(), false);
+        assertThat(repository.codaBanco(creata, TUTTO)).extracting(r -> r.id()).containsExactly(creataM01, altruiPortici);
+        assertThat(repository.contaCodaBanco(creata)).isEqualTo(2);
+
+        var perMisura = new FiltroRichieste(null, List.of(new Corrispondenze(Set.of(m02), Set.of(), Set.of(), Set.of())), false);
+        assertThat(repository.codaBanco(perMisura, TUTTO)).extracting(r -> r.id()).containsExactly(presaM02, altruiPortici);
+
+        var perOptOComune = new FiltroRichieste(null,
+                List.of(new Corrispondenze(Set.of(), Set.of(titolare.accountId()), Set.of("portici"), Set.of())), false);
+        assertThat(repository.codaBanco(perOptOComune, TUTTO)).extracting(r -> r.id())
+                .containsExactly(creataM01, presaM02, altruiPortici);
+
+        var combinati = new FiltroRichieste(StatoRichiesta.CREATA,
+                List.of(new Corrispondenze(Set.of(m02), Set.of(), Set.of(), Set.of())), true);
+        assertThat(repository.codaBanco(combinati, TUTTO)).extracting(r -> r.id()).containsExactly(altruiPortici);
+        assertThat(repository.cercaPerTitolare(titolare.accountId(), perMisura, TUTTO)).extracting(r -> r.id())
+                .containsExactly(presaM02);
+        assertThat(repository.contaPerTitolare(titolare.accountId(), perMisura)).isEqualTo(1);
+
+        var misuraEComune = new FiltroRichieste(null, List.of(new Corrispondenze(Set.of(m02), Set.of(), Set.of(), Set.of()),
+                new Corrispondenze(Set.of(), Set.of(), Set.of("portici"), Set.of())), false);
+        assertThat(repository.codaBanco(misuraEComune, TUTTO)).extracting(r -> r.id())
+                .as("ogni parola deve trovare un riferimento della stessa richiesta").containsExactly(altruiPortici);
+        assertThat(repository.contaCodaBanco(misuraEComune)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Una parola che corrisponde a uno stato si combina con le altre parole e con il filtro di stato")
+    void paroleDegliStati() {
+        Instant base = Instant.parse("2026-11-10T09:00:00Z");
+        long m02 = dati.misura("M02");
+        UUID creataM01 = dati.richiesta(titolare.accountId(), m01, "napoli", "CREATA", base);
+        UUID presaM02 = dati.richiesta(titolare.accountId(), m02, "napoli", "PRESA_IN_CARICO", base.plusSeconds(1));
+        UUID creataM02 = dati.richiesta(titolare.accountId(), m02, "napoli", "CREATA", base.plusSeconds(2));
+        var creata = new Corrispondenze(Set.of(), Set.of(), Set.of(), Set.of(StatoRichiesta.CREATA));
+        var misuraM02 = new Corrispondenze(Set.of(m02), Set.of(), Set.of(), Set.of());
+
+        var soloStato = new FiltroRichieste(null, List.of(creata), false);
+        assertThat(repository.cercaPerTitolare(titolare.accountId(), soloStato, TUTTO)).extracting(r -> r.id())
+                .containsExactly(creataM01, creataM02);
+
+        var misuraOStato = new FiltroRichieste(null,
+                List.of(new Corrispondenze(Set.of(m01), Set.of(), Set.of(), Set.of(StatoRichiesta.PRESA_IN_CARICO))),
+                false);
+        assertThat(repository.cercaPerTitolare(titolare.accountId(), misuraOStato, TUTTO)).extracting(r -> r.id())
+                .as("una parola trova la misura oppure lo stato").containsExactly(creataM01, presaM02);
+
+        var misuraEStato = new FiltroRichieste(null, List.of(misuraM02, creata), false);
+        assertThat(repository.cercaPerTitolare(titolare.accountId(), misuraEStato, TUTTO)).extracting(r -> r.id())
+                .as("ogni parola deve trovare la stessa richiesta").containsExactly(creataM02);
+        assertThat(repository.contaPerTitolare(titolare.accountId(), misuraEStato)).isEqualTo(1);
+        assertThat(repository.codaBanco(misuraEStato, TUTTO)).extracting(r -> r.id()).containsExactly(creataM02);
+        assertThat(repository.contaCodaBanco(misuraEStato)).isEqualTo(1);
+
+        var conFiltro = new FiltroRichieste(StatoRichiesta.CREATA, List.of(misuraM02, creata), false);
+        assertThat(repository.cercaPerTitolare(titolare.accountId(), conFiltro, TUTTO)).extracting(r -> r.id())
+                .containsExactly(creataM02);
+        var filtroDiverso = new FiltroRichieste(StatoRichiesta.PRESA_IN_CARICO, List.of(creata), false);
+        assertThat(repository.cercaPerTitolare(titolare.accountId(), filtroDiverso, TUTTO)).isEmpty();
+        assertThat(repository.contaPerTitolare(titolare.accountId(), filtroDiverso)).isZero();
+    }
+
+    @Test
+    @DisplayName("I conteggi per stato coprono tutta la coda, anche gli stati senza richieste")
+    void conteggiPerStato() {
+        Instant base = Instant.parse("2026-11-10T09:00:00Z");
+        dati.richiesta(titolare.accountId(), m01, "napoli", "CREATA", base);
+        dati.richiesta(titolare.accountId(), m01, "napoli", "CREATA", base.plusSeconds(1));
+        dati.richiesta(titolare.accountId(), m01, "napoli", "IN_PROGRAMMAZIONE", base.plusSeconds(2));
+        dati.richiesta(titolare.accountId(), m01, "napoli", "ANNULLATA", base.plusSeconds(3));
+
+        assertThat(repository.contaCodaPerStato()).containsExactlyInAnyOrderEntriesOf(Map.of(
+                StatoRichiesta.CREATA, 2L, StatoRichiesta.PRESA_IN_CARICO, 0L, StatoRichiesta.IN_PROGRAMMAZIONE, 1L));
+    }
+
+    @Test
+    @DisplayName("La transizione si salva solo dallo stato da cui è stata calcolata")
+    void aggiornaConStatoAtteso() {
+        UUID id = dati.richiesta(titolare.accountId(), m01, "napoli", "CREATA", Instant.parse("2026-11-10T09:00:00Z"));
+        var transazione = new TransactionTemplate(transazioni);
+
+        Boolean daStatoErrato = transazione.execute(stato -> {
+            var richiesta = repository.cercaPerAggiornamento(id).orElseThrow();
+            return repository.aggiorna(StatoRichiesta.PRESA_IN_CARICO, richiesta.prendiInCarico(), ORIGINE);
+        });
+        assertThat(daStatoErrato).as("stato atteso diverso da quello salvato").isFalse();
+        assertThat(statoSalvato(id)).isEqualTo("CREATA");
+
+        Boolean soloLaPrima = transazione.execute(stato -> {
+            var richiesta = repository.cercaPerAggiornamento(id).orElseThrow();
+            var presa = richiesta.prendiInCarico();
+            boolean prima = repository.aggiorna(richiesta.stato(), presa, ORIGINE);
+            // La stessa transizione ripetuta nella transazione parte da uno stato ormai superato.
+            boolean ripetuta = repository.aggiorna(richiesta.stato(), presa, ORIGINE);
+            return prima && !ripetuta;
+        });
+        assertThat(soloLaPrima).isTrue();
+        assertThat(statoSalvato(id)).isEqualTo("PRESA_IN_CARICO");
+    }
+
+    private String statoSalvato(UUID id) {
+        return jdbc.queryForObject("select stato from richieste where id = ?", String.class, id);
     }
 
     private Map<String, Object> rigaPerInvio(UUID riferimento) {

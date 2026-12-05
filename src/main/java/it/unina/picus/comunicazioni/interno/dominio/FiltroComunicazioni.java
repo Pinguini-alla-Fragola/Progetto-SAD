@@ -13,11 +13,11 @@ import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoDestinatari;
  * @param destinatari tipo di destinatari; {@code null} per tutti i tipi
  * @param allegati presenza di allegati
  * @param ricezione stato della conferma, solo per le comunicazioni ricevute
- * @param genere comunicazioni scritte liberamente, promemoria o entrambi
+ * @param genere genere delle comunicazioni cercate; {@code null} per tutti i generi
  * @param pagina numero della pagina, da zero
  */
 public record FiltroComunicazioni(String testo, TipoDestinatari destinatari, FiltroAllegati allegati,
-        FiltroRicezione ricezione, FiltroGenere genere, int pagina) {
+        FiltroRicezione ricezione, GenereComunicazione genere, int pagina) {
 
     public static final int DIMENSIONE_PAGINA = 20;
     public static final int LUNGHEZZA_MAX_TESTO = 100;
@@ -28,7 +28,6 @@ public record FiltroComunicazioni(String testo, TipoDestinatari destinatari, Fil
         Objects.requireNonNull(testo, "testo");
         Objects.requireNonNull(allegati, "allegati");
         Objects.requireNonNull(ricezione, "ricezione");
-        Objects.requireNonNull(genere, "genere");
         if (pagina < 0 || pagina > PAGINA_MASSIMA) {
             throw new IllegalArgumentException("pagina fuori dai limiti");
         }
@@ -38,9 +37,6 @@ public record FiltroComunicazioni(String testo, TipoDestinatari destinatari, Fil
     public int primo() {
         return pagina * DIMENSIONE_PAGINA;
     }
-
-    /** Filtro sul genere della comunicazione. */
-    public enum FiltroGenere { QUALSIASI, COMUNICAZIONI, PROMEMORIA }
 
     /** Filtro sulla presenza di allegati. */
     public enum FiltroAllegati { QUALSIASI, CON, SENZA }

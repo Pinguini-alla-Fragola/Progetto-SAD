@@ -2,7 +2,7 @@
  * Aggiunge la ricerca agli elenchi di caselle lunghi. Le voci nascoste dalla ricerca restano selezionate e il numero
  * delle scelte è sempre visibile. Vale per ogni .picus-choices con data-cerca, anche se le voci arrivano più tardi.
  */
-export function collegaRicercaScelte(elenco) {
+function collegaRicercaScelte(elenco) {
     if (elenco.dataset.cercaAttiva) return;
     elenco.dataset.cercaAttiva = 'true';
     const barra = document.createElement('div');
@@ -55,4 +55,7 @@ export function collegaRicercaScelte(elenco) {
     aggiorna();
 }
 
-for (const elenco of document.querySelectorAll('.picus-choices[data-cerca]')) collegaRicercaScelte(elenco);
+/** Aggiunge la ricerca a ogni elenco di scelte .picus-choices[data-cerca] dentro la radice. */
+export function collegaRicercheScelte(radice = document) {
+    for (const elenco of radice.querySelectorAll('.picus-choices[data-cerca]')) collegaRicercaScelte(elenco);
+}
