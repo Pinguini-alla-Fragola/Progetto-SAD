@@ -555,6 +555,8 @@ textarea.testo-messaggio { max-height: 24rem; }
 .sblocco-attivo > .icon { width: 1.125rem; height: 1.125rem; color: var(--color-primary); }
 .sblocco-attivo p { display: flex; flex-wrap: wrap; gap: 0 .5rem; margin: 0; font-size: .875rem; line-height: 1.4; }
 .sblocco-attivo p span { color: var(--color-slate-700); }
+.sblocco-attivo .sblocco-attivo-esito { display: block; grid-column: 1 / -1; margin: 0 .625rem .375rem 0; font-size: .875rem; }
+.sblocco-attivo .sblocco-attivo-esito:empty { display: none; }
 @media (min-width: 901px) {
     .area-content:has(> .area-panel:not([hidden]) > .sblocco-impostazioni:not([hidden])) .area-intro { position: static; width: auto; height: auto; margin-bottom: 0; }
     .area-panel:has(> .sblocco-impostazioni:not([hidden])) { padding: 1rem 0 2rem; }
