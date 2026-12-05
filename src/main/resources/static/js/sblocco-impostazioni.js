@@ -27,6 +27,8 @@ const RIPROVA_SCADENZA_MS = 30_000;
 const LIMITE_LETTURA_MS = 5_000;
 /** Lettura propria dello stato: una già in corso potrebbe essere partita prima dell'ultimo sblocco o blocco. */
 const LETTURA_FRESCA = Object.freeze({ headers: { 'Cache-Control': 'no-cache' } });
+/** Esito di una lettura dello stato superata da una richiesta partita dopo e già arrivata: non cambia nulla. */
+const SUPERATA = Object.freeze({ superata: true });
 const MESSAGGI = Object.freeze({
     vuota: 'Scrivi la password delle impostazioni.',
     verifica: 'Verifica in corso…',
@@ -97,6 +99,10 @@ export function collegaSbloccoImpostazioni(documento = globalThis.document) {
     let scadenzaConfermata = 0;
     // Ultima richiesta partita prima dello sblocco attuale: un suo 403 riguarda uno sblocco che non c'è più.
     let ultimaPrimaDelloSblocco = 0;
+    // Letture dello stato e segnali di attività sono numerati in ordine di partenza. Nello stesso giro vale la
+    // risposta più recente arrivata dal server: una partita prima che arriva dopo descrive uno stato già superato.
+    let richiesteDiStato = 0;
+    let ultimaRisposta = 0;
     // Messaggio del 403 che ha richiuso le impostazioni e controllo su cui si stava lavorando, da riprendere.
     let messaggioRichiuse = '';
     let daRiprendere = null;
@@ -112,6 +118,13 @@ export function collegaSbloccoImpostazioni(documento = globalThis.document) {
             campo.removeAttribute('aria-invalid');
             campo.setAttribute('aria-describedby', aiutoCampo);
         }
+    };
+
+    /** Registra la risposta della richiesta numero: false se ne è già arrivata una partita dopo. */
+    const rispostaRecente = numero => {
+        if (numero < ultimaRisposta) return false;
+        ultimaRisposta = numero;
+        return true;
     };
 
     const fermaControlloScadenza = () => {
@@ -203,18 +216,26 @@ export function collegaSbloccoImpostazioni(documento = globalThis.document) {
     /**
      * Rilegge lo stato senza rinnovare lo sblocco.
      *
-     * @returns {Promise<{stato?: object, sessioneTerminata?: ErroreHttp} | null>} null se il server non risponde
+     * @returns {Promise<{stato?: object, sessioneTerminata?: ErroreHttp, superata?: true} | null>} null se il server
+     *     non risponde; SUPERATA se intanto è arrivata la risposta di una richiesta partita dopo
      */
     const leggiStato = async () => {
-        const lettura = api(URL_SBLOCCO, LETTURA_FRESCA)
-            .then(stato => ({ stato }), causa => (sessioneTerminata(causa) ? { sessioneTerminata: causa } : null));
+        const numero = ++richiesteDiStato;
+        const lettura = api(URL_SBLOCCO, LETTURA_FRESCA).then(
+            stato => (rispostaRecente(numero) ? { stato } : SUPERATA),
+            causa => {
+                if (!sessioneTerminata(causa)) return null;
+                return rispostaRecente(numero) ? { sessioneTerminata: causa } : SUPERATA;
+            });
         // Una lettura che non finisce non tiene aperta la vista oltre la scadenza confermata.
         let timerLimite;
         const limite = new Promise(risolvi => {
             timerLimite = setTimeout(() => risolvi(null), Math.max(scadenzaConfermata - Date.now(), 0) + LIMITE_LETTURA_MS);
         });
         try {
-            return await Promise.race([lettura, limite]);
+            const esito = await Promise.race([lettura, limite]);
+            // Anche senza risposta decide quella, già arrivata, di una richiesta partita dopo.
+            return esito === null && numero < ultimaRisposta ? SUPERATA : esito;
         } finally {
             clearTimeout(timerLimite);
         }
@@ -226,8 +247,9 @@ export function collegaSbloccoImpostazioni(documento = globalThis.document) {
         if (contenuto.hidden) return;
         const giroLettura = giro;
         const lettura = await leggiStato();
-        // Dopo un blocco o un nuovo sblocco la risposta riguarda uno sblocco che non c'è più.
-        if (giroLettura !== giro) return;
+        // Dopo un blocco o un nuovo sblocco la risposta riguarda uno sblocco che non c'è più; una risposta superata
+        // descrive uno stato più vecchio di quello già applicato.
+        if (giroLettura !== giro || lettura?.superata) return;
         if (lettura === null) {
             riprovaOChiudi();
         } else if (lettura.sessioneTerminata) {
@@ -284,19 +306,23 @@ export function collegaSbloccoImpostazioni(documento = globalThis.document) {
         mostraEsito(erroreBlocco, '');
         let confermato = false;
         let sessioneScaduta = null;
+        let statoLetto = null;
         try {
             await api(URL_SBLOCCO, { method: 'DELETE' });
             confermato = true;
         } catch (causa) {
             const lettura = sessioneTerminata(causa) ? { sessioneTerminata: causa } : await leggiStato();
             sessioneScaduta = lettura?.sessioneTerminata ?? null;
-            confermato = sessioneScaduta !== null || (lettura !== null && !lettura.stato.sbloccate);
+            statoLetto = lettura?.stato ?? null;
+            confermato = sessioneScaduta !== null || (statoLetto !== null && !statoLetto.sbloccate);
         } finally {
             blocca.disabled = false;
         }
         // Se intanto la vista si è già richiusa, resta il messaggio di quella chiusura.
         if (giroBlocco !== giro) return;
         if (!confermato) {
+            // Lo stato appena letto è il più recente arrivato: il controllo della scadenza segue questo.
+            if (statoLetto) programmaControlloScadenza(statoLetto);
             mostraEsito(erroreBlocco, MESSAGGI.bloccoNonRiuscito, { errore: true });
         } else if (sessioneScaduta) {
             chiudiSessioneTerminata(sessioneScaduta);
@@ -317,12 +343,16 @@ export function collegaSbloccoImpostazioni(documento = globalThis.document) {
         if (contenuto.hidden || Date.now() - ultimaAttivita < INTERVALLO_ATTIVITA_MS) return;
         ultimaAttivita = Date.now();
         const giroAttivita = giro;
+        const numero = ++richiesteDiStato;
         // Un 403 riporta il pannello tramite IMPOSTAZIONI_BLOCCATE, un 401 propone l'accesso; gli altri errori non
-        // cambiano nulla. La risposta conta solo se nel frattempo non c'è stato un blocco o un nuovo sblocco.
+        // cambiano nulla. La risposta conta solo se nel frattempo non c'è stato un blocco o un nuovo sblocco e se non
+        // è già arrivata quella di una richiesta partita dopo.
         api(`${URL_SBLOCCO}/attivita`, { method: 'POST' }).then(stato => {
-            if (giroAttivita === giro) programmaControlloScadenza(stato);
+            if (giroAttivita === giro && rispostaRecente(numero)) programmaControlloScadenza(stato);
         }, causa => {
-            if (giroAttivita === giro && sessioneTerminata(causa)) chiudiSessioneTerminata(causa);
+            if (giroAttivita === giro && sessioneTerminata(causa) && rispostaRecente(numero)) {
+                chiudiSessioneTerminata(causa);
+            }
         });
     };
     for (const evento of ['input', 'keydown', 'pointerdown']) {
