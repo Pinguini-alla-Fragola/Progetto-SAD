@@ -1,5 +1,7 @@
 package it.unina.picus.utenze.interno.dominio;
 
+import it.unina.picus.shared.Errori;
+
 /** Controlla nome, cognome e codice fiscale. */
 public final class RegolaAnagrafica implements RegolaDatiOperatore {
 

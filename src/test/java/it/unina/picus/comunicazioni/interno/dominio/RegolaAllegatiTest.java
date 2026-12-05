@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoDestinatari;
+import it.unina.picus.shared.Errori;
 
 /** La regola sugli allegati delega il controllo della struttura dei file binari, senza librerie nel dominio. */
 @Tag("unit")

@@ -1,4 +1,4 @@
-package it.unina.picus.utenze.interno.dominio;
+package it.unina.picus.shared;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -7,6 +7,7 @@ import java.util.Map;
 /**
  * Raccoglie gli errori trovati su un modulo, uno per campo, così l'utente vede subito tutto
  * quello che deve correggere. Se un campo ha già un errore, il primo messaggio resta quello valido.
+ * È l'unico accumulatore di errori per campo dei moduli: le eccezioni di validazione ne ricevono la mappa.
  */
 public final class Errori {
 
