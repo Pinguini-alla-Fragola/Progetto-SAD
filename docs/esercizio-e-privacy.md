@@ -3,6 +3,36 @@
 Indicazioni per chi installa PICUS in un ambiente condiviso. Completano
 l'[aggiornamento del database](aggiornamento-database.md).
 
+## Primo account Banco
+
+In `.env` configura la posta e `PICUS_APP_BASE_URL` con l’indirizzo pubblico
+di PICUS. Imposta `PICUS_BANCO_INIZIALE_EMAIL` con l’indirizzo del Banco e
+scegli **Esercizio** nel menu del [launcher](../README.md#avvio-locale).
+Se il database è privo di account Banco, PICUS crea un account in attesa di
+attivazione e invia un link valido 72 ore. Apri quel link, scegli la password,
+accedi e rimuovi `PICUS_BANCO_INIZIALE_EMAIL` da `.env`.
+
+Se l’invio fallisce, correggi le impostazioni della posta, riavvia PICUS e
+chiedi un nuovo link da `/attiva` usando lo stesso indirizzo. Un indirizzo
+non valido o già assegnato a un altro ruolo ferma l’avvio. Lo stack demo usa
+gli account di prova.
+
+## Password di PostgreSQL in esercizio
+
+Per cambiare la password sul volume esistente, coordina l’aggiornamento anche
+con gli altri client del database, inclusi i processi di backup. Arresta la
+webapp e apri `psql` sul container del database:
+
+```console
+docker compose stop picus-webapp
+docker compose exec picus-db psql -X -U picus -d picus
+```
+
+Al prompt esegui `\password picus`, digita due volte la nuova password ed esci
+con `\q`. Aggiorna `PICUS_DB_PASSWORD` in `.env` e riavvia con
+`docker compose up -d`. Usa gli apici singoli in `.env` se la password contiene
+`$`, così Compose legge il valore letterale.
+
 ## Localizzazione delle sedi delle OPT
 
 Quando un'OPT salva la sede, PICUS invia via, numero civico, comune e
@@ -84,8 +114,8 @@ Il servizio parte con il profilo Compose `oscuramento`, già attivo nel `.env`
 copiato da `.env.example` (`COMPOSE_PROFILES=oscuramento`). La prima build
 richiede qualche minuto e circa 3 GB per l'immagine; il container usa al più
 2 CPU e 3 GB di memoria e serve circa un minuto e mezzo per caricare il
-modello. Un `--profile` sulla riga di comando, per esempio quello di
-Mailpit, sostituisce `COMPOSE_PROFILES`: aggiungere anche
+modello. Il launcher usa il profilo di `.env` anche se scegli Mailpit.
+Se passi i profili direttamente a Docker Compose con `--profile`, includi
 `--profile oscuramento`. `picus-webapp` non attende il servizio e si avvia
 anche senza: finché il modello non è pronto vale quanto detto sopra per il
 servizio non disponibile.
