@@ -66,7 +66,7 @@ loadScripts(document, 'script');</script>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#crea(it.unina.picus.richieste.interno.persistenza.RichiestaJpa,java.util.UUID,it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione,java.lang.String,java.time.Instant)" tabindex="0">crea(RichiestaJpa, UUID, CatalogoApi.AmbitoErogazione, String, Instant)</a></li>
+<li><a href="#crea(it.unina.picus.richieste.interno.persistenza.RichiestaJpa,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto,java.lang.String,java.time.Instant)" tabindex="0">crea(RichiestaJpa, UUID, RichiesteApi.AmbitoContatto, String, Instant)</a></li>
 <li><a href="#getId()" tabindex="0">getId()</a></li>
 <li><a href="#getRichiesta()" tabindex="0">getRichiesta()</a></li>
 <li><a href="#getErogatoreId()" tabindex="0">getErogatoreId()</a></li>
@@ -134,15 +134,15 @@ dell'erogatore indipendentemente dallo stato della richiesta.</div>
 <div class="block">Aggiorna la colonna che rappresenta l'esito del contatto.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="ContattoDisponibilitaJpa.html" title="class in it.unina.picus.richieste.interno.persistenza">ContattoDisponibilitaJpa</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#crea(it.unina.picus.richieste.interno.persistenza.RichiestaJpa,java.util.UUID,it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione,java.lang.String,java.time.Instant)" class="member-name-link">crea</a><wbr>(<a href="RichiestaJpa.html" title="class in it.unina.picus.richieste.interno.persistenza">RichiestaJpa</a>&nbsp;richiesta,
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#crea(it.unina.picus.richieste.interno.persistenza.RichiestaJpa,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto,java.lang.String,java.time.Instant)" class="member-name-link">crea</a><wbr>(<a href="RichiestaJpa.html" title="class in it.unina.picus.richieste.interno.persistenza">RichiestaJpa</a>&nbsp;richiesta,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;erogatoreId,
- <a href="../../../catalogo/api/CatalogoApi.AmbitoErogazione.html" title="enum class in it.unina.picus.catalogo.api">CatalogoApi.AmbitoErogazione</a>&nbsp;ambito,
+ <a href="../../api/RichiesteApi.AmbitoContatto.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.AmbitoContatto</a>&nbsp;ambito,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nomeMisura,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Costruisce il contatto.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../../catalogo/api/CatalogoApi.AmbitoErogazione.html" title="enum class in it.unina.picus.catalogo.api">CatalogoApi.AmbitoErogazione</a></code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../api/RichiesteApi.AmbitoContatto.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.AmbitoContatto</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getAmbito()" class="member-name-link">getAmbito</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns ambito di erogazione del contatto.</div>
@@ -207,12 +207,12 @@ dell'erogatore indipendentemente dallo stato della richiesta.</div>
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="crea(it.unina.picus.richieste.interno.persistenza.RichiestaJpa,java.util.UUID,it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione,java.lang.String,java.time.Instant)">
+<section class="detail" id="crea(it.unina.picus.richieste.interno.persistenza.RichiestaJpa,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto,java.lang.String,java.time.Instant)">
 <h3>crea</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="ContattoDisponibilitaJpa.html" title="class in it.unina.picus.richieste.interno.persistenza">ContattoDisponibilitaJpa</a></span>&nbsp;<span class="element-name">crea</span><wbr><span class="parameters">(<a href="RichiestaJpa.html" title="class in it.unina.picus.richieste.interno.persistenza">RichiestaJpa</a>&nbsp;richiesta,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;erogatoreId,
- <a href="../../../catalogo/api/CatalogoApi.AmbitoErogazione.html" title="enum class in it.unina.picus.catalogo.api">CatalogoApi.AmbitoErogazione</a>&nbsp;ambito,
+ <a href="../../api/RichiesteApi.AmbitoContatto.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.AmbitoContatto</a>&nbsp;ambito,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nomeMisura,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</span></div>
 <div class="block">Costruisce il contatto. Il chiamante mantiene il lock della richiesta e ha già verificato
@@ -263,7 +263,7 @@ che la ricerca sia aperta: l'entità non ripete le regole di stato.</div>
 <section class="detail" id="getAmbito()">
 <h3>getAmbito</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../../../catalogo/api/CatalogoApi.AmbitoErogazione.html" title="enum class in it.unina.picus.catalogo.api">CatalogoApi.AmbitoErogazione</a></span>&nbsp;<span class="element-name">getAmbito</span>()</div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../../api/RichiesteApi.AmbitoContatto.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.AmbitoContatto</a></span>&nbsp;<span class="element-name">getAmbito</span>()</div>
 <div class="block">Returns ambito di erogazione del contatto.</div>
 <dl class="notes">
 <dt>Returns:</dt>

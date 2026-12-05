@@ -70,7 +70,11 @@ loadScripts(document, 'script');</script>
 <li><a href="#registra(it.unina.picus.monitoraggio.api.MonitoraggioApi.SchedaOperatore,java.util.UUID)" tabindex="0">registra(MonitoraggioApi.SchedaOperatore, UUID)</a></li>
 <li><a href="#cerca(java.util.UUID,java.util.function.Consumer)" tabindex="0">cerca(UUID, Consumer)</a></li>
 <li><a href="#perOperatore(java.util.UUID)" tabindex="0">perOperatore(UUID)</a></li>
-<li><a href="#perTrimestre(it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre)" tabindex="0">perTrimestre(MonitoraggioApi.Trimestre)</a></li>
+<li><a href="#perOperatore(java.util.UUID,it.unina.picus.monitoraggio.interno.dominio.RicercaSchede,it.unina.picus.shared.Paginazione)" tabindex="0">perOperatore(UUID, RicercaSchede, Paginazione)</a></li>
+<li><a href="#contaPerOperatore(java.util.UUID,it.unina.picus.monitoraggio.interno.dominio.RicercaSchede)" tabindex="0">contaPerOperatore(UUID, RicercaSchede)</a></li>
+<li><a href="#anniPerOperatore(java.util.UUID)" tabindex="0">anniPerOperatore(UUID)</a></li>
+<li><a href="#perTrimestre(it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre,it.unina.picus.monitoraggio.interno.dominio.RicercaSchede,it.unina.picus.shared.Paginazione)" tabindex="0">perTrimestre(MonitoraggioApi.Trimestre, RicercaSchede, Paginazione)</a></li>
+<li><a href="#contaPerTrimestre(it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre,it.unina.picus.monitoraggio.interno.dominio.RicercaSchede)" tabindex="0">contaPerTrimestre(MonitoraggioApi.Trimestre, RicercaSchede)</a></li>
 <li><a href="#elencaVersioniInviate(it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre)" tabindex="0">elencaVersioniInviate(MonitoraggioApi.Trimestre)</a></li>
 </ol>
 </li>
@@ -146,26 +150,52 @@ implements <a href="../dominio/ArchivioSchedeOperatore.html" title="interface in
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="../../api/MonitoraggioApi.SchedaOperatore.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.SchedaOperatore</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#cerca(java.util.UUID,java.util.function.Consumer)" class="member-name-link">cerca</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/function/Consumer.html" title="class or interface in java.util.function" class="external-link">Consumer</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;verificaTitolare)</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#anniPerOperatore(java.util.UUID)" class="member-name-link">anniPerOperatore</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;operatoreId)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Anni in cui l'operatore ha inviato almeno una scheda, per il filtro dell'elenco.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="../../api/MonitoraggioApi.SchedaOperatore.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.SchedaOperatore</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#cerca(java.util.UUID,java.util.function.Consumer)" class="member-name-link">cerca</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/function/Consumer.html" title="class or interface in java.util.function" class="external-link">Consumer</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;verificaTitolare)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Cerca la scheda e verifica l'accesso prima di costruire il dettaglio.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../dominio/ArchivioSchedeRendicontabili.VersioneInviata.html" title="class in it.unina.picus.monitoraggio.interno.dominio">ArchivioSchedeRendicontabili.VersioneInviata</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elencaVersioniInviate(it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre)" class="member-name-link">elencaVersioniInviate</a><wbr>(<a href="../../api/MonitoraggioApi.Trimestre.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.Trimestre</a>&nbsp;trimestre)</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>long</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#contaPerOperatore(java.util.UUID,it.unina.picus.monitoraggio.interno.dominio.RicercaSchede)" class="member-name-link">contaPerOperatore</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;operatoreId,
+ <a href="../dominio/RicercaSchede.html" title="class in it.unina.picus.monitoraggio.interno.dominio">RicercaSchede</a>&nbsp;ricerca)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Conta le schede dell'operatore che rispettano la ricerca.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>long</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#contaPerTrimestre(it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre,it.unina.picus.monitoraggio.interno.dominio.RicercaSchede)" class="member-name-link">contaPerTrimestre</a><wbr>(<a href="../../api/MonitoraggioApi.Trimestre.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.Trimestre</a>&nbsp;trimestre,
+ <a href="../dominio/RicercaSchede.html" title="class in it.unina.picus.monitoraggio.interno.dominio">RicercaSchede</a>&nbsp;ricerca)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Conta le schede inviate nel periodo che rispettano la ricerca.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../dominio/ArchivioSchedeRendicontabili.VersioneInviata.html" title="class in it.unina.picus.monitoraggio.interno.dominio">ArchivioSchedeRendicontabili.VersioneInviata</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elencaVersioniInviate(it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre)" class="member-name-link">elencaVersioniInviate</a><wbr>(<a href="../../api/MonitoraggioApi.Trimestre.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.Trimestre</a>&nbsp;trimestre)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Legge gli invii accettati per il periodo indicato, da uno stato coerente dell'archivio.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../../api/MonitoraggioApi.SchedaSintesi.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.SchedaSintesi</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#perOperatore(java.util.UUID)" class="member-name-link">perOperatore</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;operatoreId)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../../api/MonitoraggioApi.SchedaSintesi.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.SchedaSintesi</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#perOperatore(java.util.UUID)" class="member-name-link">perOperatore</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;operatoreId)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Proietta i riferimenti alle schede dell'operatore.</div>
 </div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../../api/MonitoraggioApi.SchedaSintesi.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.SchedaSintesi</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#perOperatore(java.util.UUID,it.unina.picus.monitoraggio.interno.dominio.RicercaSchede,it.unina.picus.shared.Paginazione)" class="member-name-link">perOperatore</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;operatoreId,
+ <a href="../dominio/RicercaSchede.html" title="class in it.unina.picus.monitoraggio.interno.dominio">RicercaSchede</a>&nbsp;ricerca,
+ <a href="../../../shared/Paginazione.html" title="class in it.unina.picus.shared">Paginazione</a>&nbsp;pagina)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Proietta una pagina delle schede dell'operatore, dalla più recente.</div>
+</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../../api/MonitoraggioApi.SchedaSintesi.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.SchedaSintesi</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#perTrimestre(it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre)" class="member-name-link">perTrimestre</a><wbr>(<a href="../../api/MonitoraggioApi.Trimestre.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.Trimestre</a>&nbsp;trimestre)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#perTrimestre(it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre,it.unina.picus.monitoraggio.interno.dominio.RicercaSchede,it.unina.picus.shared.Paginazione)" class="member-name-link">perTrimestre</a><wbr>(<a href="../../api/MonitoraggioApi.Trimestre.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.Trimestre</a>&nbsp;trimestre,
+ <a href="../dominio/RicercaSchede.html" title="class in it.unina.picus.monitoraggio.interno.dominio">RicercaSchede</a>&nbsp;ricerca,
+ <a href="../../../shared/Paginazione.html" title="class in it.unina.picus.shared">Paginazione</a>&nbsp;pagina)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Proietta i riferimenti alle schede inviate nel periodo.</div>
+<div class="block">Proietta una pagina delle schede inviate nel periodo, in ordine di invio.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#registra(it.unina.picus.monitoraggio.api.MonitoraggioApi.SchedaOperatore,java.util.UUID)" class="member-name-link">registra</a><wbr>(<a href="../../api/MonitoraggioApi.SchedaOperatore.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.SchedaOperatore</a>&nbsp;scheda,
@@ -265,18 +295,98 @@ implements <a href="../dominio/ArchivioSchedeOperatore.html" title="interface in
 </section>
 </li>
 <li>
-<section class="detail" id="perTrimestre(it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre)">
-<h3>perTrimestre</h3>
+<section class="detail" id="perOperatore(java.util.UUID,it.unina.picus.monitoraggio.interno.dominio.RicercaSchede,it.unina.picus.shared.Paginazione)">
+<h3>perOperatore</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../../api/MonitoraggioApi.SchedaSintesi.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.SchedaSintesi</a>&gt;</span>&nbsp;<span class="element-name">perTrimestre</span><wbr><span class="parameters">(<a href="../../api/MonitoraggioApi.Trimestre.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.Trimestre</a>&nbsp;trimestre)</span></div>
-<div class="block">Proietta i riferimenti alle schede inviate nel periodo.</div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../../api/MonitoraggioApi.SchedaSintesi.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.SchedaSintesi</a>&gt;</span>&nbsp;<span class="element-name">perOperatore</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;operatoreId,
+ <a href="../dominio/RicercaSchede.html" title="class in it.unina.picus.monitoraggio.interno.dominio">RicercaSchede</a>&nbsp;ricerca,
+ <a href="../../../shared/Paginazione.html" title="class in it.unina.picus.shared">Paginazione</a>&nbsp;pagina)</span></div>
+<div class="block">Proietta una pagina delle schede dell'operatore, dalla più recente.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
-<dd><code><a href="../dominio/ArchivioSchedeOperatore.html#perTrimestre(it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre)">perTrimestre</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioSchedeOperatore.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">ArchivioSchedeOperatore</a></code></dd>
+<dd><code><a href="../dominio/ArchivioSchedeOperatore.html#perOperatore(java.util.UUID,it.unina.picus.monitoraggio.interno.dominio.RicercaSchede,it.unina.picus.shared.Paginazione)">perOperatore</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioSchedeOperatore.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">ArchivioSchedeOperatore</a></code></dd>
+<dt>Parameters:</dt>
+<dd><code>operatoreId</code> - account titolare</dd>
+<dd><code>ricerca</code> - anno e testo cercati</dd>
+<dd><code>pagina</code> - pagina da leggere</dd>
+<dt>Returns:</dt>
+<dd>riferimenti della pagina</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="contaPerOperatore(java.util.UUID,it.unina.picus.monitoraggio.interno.dominio.RicercaSchede)">
+<h3>contaPerOperatore</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">long</span>&nbsp;<span class="element-name">contaPerOperatore</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;operatoreId,
+ <a href="../dominio/RicercaSchede.html" title="class in it.unina.picus.monitoraggio.interno.dominio">RicercaSchede</a>&nbsp;ricerca)</span></div>
+<div class="block">Conta le schede dell'operatore che rispettano la ricerca.</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../dominio/ArchivioSchedeOperatore.html#contaPerOperatore(java.util.UUID,it.unina.picus.monitoraggio.interno.dominio.RicercaSchede)">contaPerOperatore</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioSchedeOperatore.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">ArchivioSchedeOperatore</a></code></dd>
+<dt>Parameters:</dt>
+<dd><code>operatoreId</code> - account titolare</dd>
+<dd><code>ricerca</code> - anno e testo cercati</dd>
+<dt>Returns:</dt>
+<dd>numero di schede</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="anniPerOperatore(java.util.UUID)">
+<h3>anniPerOperatore</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&gt;</span>&nbsp;<span class="element-name">anniPerOperatore</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;operatoreId)</span></div>
+<div class="block">Anni in cui l'operatore ha inviato almeno una scheda, per il filtro dell'elenco.</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../dominio/ArchivioSchedeOperatore.html#anniPerOperatore(java.util.UUID)">anniPerOperatore</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioSchedeOperatore.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">ArchivioSchedeOperatore</a></code></dd>
+<dt>Parameters:</dt>
+<dd><code>operatoreId</code> - account titolare</dd>
+<dt>Returns:</dt>
+<dd>anni dal più recente</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="perTrimestre(it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre,it.unina.picus.monitoraggio.interno.dominio.RicercaSchede,it.unina.picus.shared.Paginazione)">
+<h3>perTrimestre</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../../api/MonitoraggioApi.SchedaSintesi.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.SchedaSintesi</a>&gt;</span>&nbsp;<span class="element-name">perTrimestre</span><wbr><span class="parameters">(<a href="../../api/MonitoraggioApi.Trimestre.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.Trimestre</a>&nbsp;trimestre,
+ <a href="../dominio/RicercaSchede.html" title="class in it.unina.picus.monitoraggio.interno.dominio">RicercaSchede</a>&nbsp;ricerca,
+ <a href="../../../shared/Paginazione.html" title="class in it.unina.picus.shared">Paginazione</a>&nbsp;pagina)</span></div>
+<div class="block">Proietta una pagina delle schede inviate nel periodo, in ordine di invio.</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../dominio/ArchivioSchedeOperatore.html#perTrimestre(it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre,it.unina.picus.monitoraggio.interno.dominio.RicercaSchede,it.unina.picus.shared.Paginazione)">perTrimestre</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioSchedeOperatore.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">ArchivioSchedeOperatore</a></code></dd>
 <dt>Parameters:</dt>
 <dd><code>trimestre</code> - anno e trimestre da consultare</dd>
+<dd><code>ricerca</code> - parole cercate e operatori corrispondenti</dd>
+<dd><code>pagina</code> - pagina da leggere</dd>
 <dt>Returns:</dt>
-<dd>riferimenti in ordine di invio</dd>
+<dd>riferimenti della pagina</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="contaPerTrimestre(it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre,it.unina.picus.monitoraggio.interno.dominio.RicercaSchede)">
+<h3>contaPerTrimestre</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">long</span>&nbsp;<span class="element-name">contaPerTrimestre</span><wbr><span class="parameters">(<a href="../../api/MonitoraggioApi.Trimestre.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.Trimestre</a>&nbsp;trimestre,
+ <a href="../dominio/RicercaSchede.html" title="class in it.unina.picus.monitoraggio.interno.dominio">RicercaSchede</a>&nbsp;ricerca)</span></div>
+<div class="block">Conta le schede inviate nel periodo che rispettano la ricerca.</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../dominio/ArchivioSchedeOperatore.html#contaPerTrimestre(it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre,it.unina.picus.monitoraggio.interno.dominio.RicercaSchede)">contaPerTrimestre</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioSchedeOperatore.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">ArchivioSchedeOperatore</a></code></dd>
+<dt>Parameters:</dt>
+<dd><code>trimestre</code> - anno e trimestre da consultare</dd>
+<dd><code>ricerca</code> - parole cercate e operatori corrispondenti</dd>
+<dt>Returns:</dt>
+<dd>numero di schede</dd>
 </dl>
 </div>
 </section>

@@ -61,8 +61,8 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(java.util.UUID,java.util.UUID,long,it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario,java.lang.String,java.lang.String,java.time.Instant,it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo,java.util.UUID,it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione)" tabindex="0">RichiestaDiMisura(UUID, UUID, long, RichiesteApi.TipoDestinatario, String, String, Instant, RichiesteApi.StatoRichiesta, UUID, RichiesteApi.DettagliAccordo, UUID, CatalogoApi.AmbitoErogazione)</a></li>
-<li><a href="#%3Cinit%3E(java.util.UUID,java.util.UUID,long,it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario,java.lang.String,java.lang.String,java.time.Instant,it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo,java.util.UUID,it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione,java.lang.String,it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta,java.lang.Integer)" tabindex="0">RichiestaDiMisura(UUID, UUID, long, RichiesteApi.TipoDestinatario, String, String, Instant, RichiesteApi.StatoRichiesta, UUID, RichiesteApi.DettagliAccordo, UUID, CatalogoApi.AmbitoErogazione, String, RichiesteApi.StatoRichiesta, Integer)</a></li>
+<li><a href="#%3Cinit%3E(java.util.UUID,java.util.UUID,long,it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario,java.lang.String,java.lang.String,java.time.Instant,it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto)" tabindex="0">RichiestaDiMisura(UUID, UUID, long, RichiesteApi.TipoDestinatario, String, String, Instant, RichiesteApi.StatoRichiesta, UUID, RichiesteApi.DettagliAccordo, UUID, RichiesteApi.AmbitoContatto)</a></li>
+<li><a href="#%3Cinit%3E(java.util.UUID,java.util.UUID,long,it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario,java.lang.String,java.lang.String,java.time.Instant,it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto,java.lang.String,it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta,java.lang.Integer)" tabindex="0">RichiestaDiMisura(UUID, UUID, long, RichiesteApi.TipoDestinatario, String, String, Instant, RichiesteApi.StatoRichiesta, UUID, RichiesteApi.DettagliAccordo, UUID, RichiesteApi.AmbitoContatto, String, RichiesteApi.StatoRichiesta, Integer)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -72,11 +72,11 @@ loadScripts(document, 'script');</script>
 <li><a href="#soggetti()" tabindex="0">soggetti()</a></li>
 <li><a href="#prendiInCarico()" tabindex="0">prendiInCarico()</a></li>
 <li><a href="#verificaPresaInCarico()" tabindex="0">verificaPresaInCarico()</a></li>
-<li><a href="#assegna(java.util.UUID,it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione)" tabindex="0">assegna(UUID, CatalogoApi.AmbitoErogazione)</a></li>
+<li><a href="#assegna(java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto)" tabindex="0">assegna(UUID, RichiesteApi.AmbitoContatto)</a></li>
 <li><a href="#conferma(it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo,java.time.Instant)" tabindex="0">conferma(RichiesteApi.DettagliAccordo, Instant)</a></li>
 <li><a href="#rifiuta()" tabindex="0">rifiuta()</a></li>
 <li><a href="#annulla(java.lang.String)" tabindex="0">annulla(String)</a></li>
-<li><a href="#transita(it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta,java.util.UUID,it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione,it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo)" tabindex="0">transita(RichiesteApi.StatoRichiesta, UUID, CatalogoApi.AmbitoErogazione, RichiesteApi.DettagliAccordo)</a></li>
+<li><a href="#transita(it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto,it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo)" tabindex="0">transita(RichiesteApi.StatoRichiesta, UUID, RichiesteApi.AmbitoContatto, RichiesteApi.DettagliAccordo)</a></li>
 <li><a href="#annullata(java.lang.String)" tabindex="0">annullata(String)</a></li>
 <li><a href="#verificaAccordoDaRegistrare()" tabindex="0">verificaAccordoDaRegistrare()</a></li>
 <li><a href="#accordoADistanza()" tabindex="0">accordoADistanza()</a></li>
@@ -117,7 +117,7 @@ loadScripts(document, 'script');</script>
 <section class="class-description" id="class-description">
 <hr>
 <div class="horizontal-scroll">
-<div class="type-signature"><span class="modifiers">public record </span><span class="element-name type-name-label">RichiestaDiMisura</span>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;titolareId, long&nbsp;misuraId, <a href="../../api/RichiesteApi.TipoDestinatario.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.TipoDestinatario</a>&nbsp;tipoDestinatario, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;comuneCodice, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;description, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;inviataIl, <a href="../../api/RichiesteApi.StatoRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.StatoRichiesta</a>&nbsp;stato, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;erogatoreId, <a href="../../api/RichiesteApi.DettagliAccordo.html" title="interface in it.unina.picus.richieste.api">RichiesteApi.DettagliAccordo</a>&nbsp;accordo, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;riferimentoInvio, <a href="../../../catalogo/api/CatalogoApi.AmbitoErogazione.html" title="enum class in it.unina.picus.catalogo.api">CatalogoApi.AmbitoErogazione</a>&nbsp;erogatoreAmbito, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;motivoAnnullamento, <a href="../../api/RichiesteApi.StatoRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.StatoRichiesta</a>&nbsp;statoPrimaAnnullamento, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;personeNucleo)
+<div class="type-signature"><span class="modifiers">public record </span><span class="element-name type-name-label">RichiestaDiMisura</span>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;titolareId, long&nbsp;misuraId, <a href="../../api/RichiesteApi.TipoDestinatario.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.TipoDestinatario</a>&nbsp;tipoDestinatario, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;comuneCodice, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;description, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;inviataIl, <a href="../../api/RichiesteApi.StatoRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.StatoRichiesta</a>&nbsp;stato, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;erogatoreId, <a href="../../api/RichiesteApi.DettagliAccordo.html" title="interface in it.unina.picus.richieste.api">RichiesteApi.DettagliAccordo</a>&nbsp;accordo, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;riferimentoInvio, <a href="../../api/RichiesteApi.AmbitoContatto.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.AmbitoContatto</a>&nbsp;erogatoreAmbito, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;motivoAnnullamento, <a href="../../api/RichiesteApi.StatoRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.StatoRichiesta</a>&nbsp;statoPrimaAnnullamento, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;personeNucleo)
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html" title="class or interface in java.lang" class="external-link">Record</a></span></div>
 <div class="block">Rappresenta lo stato persistito della pratica. Una lettura non esegue transizioni.
 
@@ -138,7 +138,7 @@ cambia.</p></div>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(java.util.UUID,java.util.UUID,long,it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario,java.lang.String,java.lang.String,java.time.Instant,it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo,java.util.UUID,it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione)" class="member-name-link">RichiestaDiMisura</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(java.util.UUID,java.util.UUID,long,it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario,java.lang.String,java.lang.String,java.time.Instant,it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto)" class="member-name-link">RichiestaDiMisura</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;titolareId,
  long&nbsp;misuraId,
  <a href="../../api/RichiesteApi.TipoDestinatario.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.TipoDestinatario</a>&nbsp;tipoDestinatario,
@@ -149,11 +149,11 @@ cambia.</p></div>
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;erogatoreId,
  <a href="../../api/RichiesteApi.DettagliAccordo.html" title="interface in it.unina.picus.richieste.api">RichiesteApi.DettagliAccordo</a>&nbsp;accordo,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;riferimentoInvio,
- <a href="../../../catalogo/api/CatalogoApi.AmbitoErogazione.html" title="enum class in it.unina.picus.catalogo.api">CatalogoApi.AmbitoErogazione</a>&nbsp;erogatoreAmbito)</code></div>
+ <a href="../../api/RichiesteApi.AmbitoContatto.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.AmbitoContatto</a>&nbsp;erogatoreAmbito)</code></div>
 <div class="col-last even-row-color">
 <div class="block">Rappresenta una pratica priva di motivo di annullamento registrato e di numero di persone del nucleo.</div>
 </div>
-<div class="col-constructor-name odd-row-color"><code><a href="#%3Cinit%3E(java.util.UUID,java.util.UUID,long,it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario,java.lang.String,java.lang.String,java.time.Instant,it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo,java.util.UUID,it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione,java.lang.String,it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta,java.lang.Integer)" class="member-name-link">RichiestaDiMisura</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id,
+<div class="col-constructor-name odd-row-color"><code><a href="#%3Cinit%3E(java.util.UUID,java.util.UUID,long,it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario,java.lang.String,java.lang.String,java.time.Instant,it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto,java.lang.String,it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta,java.lang.Integer)" class="member-name-link">RichiestaDiMisura</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;titolareId,
  long&nbsp;misuraId,
  <a href="../../api/RichiesteApi.TipoDestinatario.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.TipoDestinatario</a>&nbsp;tipoDestinatario,
@@ -164,7 +164,7 @@ cambia.</p></div>
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;erogatoreId,
  <a href="../../api/RichiesteApi.DettagliAccordo.html" title="interface in it.unina.picus.richieste.api">RichiesteApi.DettagliAccordo</a>&nbsp;accordo,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;riferimentoInvio,
- <a href="../../../catalogo/api/CatalogoApi.AmbitoErogazione.html" title="enum class in it.unina.picus.catalogo.api">CatalogoApi.AmbitoErogazione</a>&nbsp;erogatoreAmbito,
+ <a href="../../api/RichiesteApi.AmbitoContatto.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.AmbitoContatto</a>&nbsp;erogatoreAmbito,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;motivoAnnullamento,
  <a href="../../api/RichiesteApi.StatoRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.StatoRichiesta</a>&nbsp;statoPrimaAnnullamento,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;personeNucleo)</code></div>
@@ -207,8 +207,8 @@ si è annullato, così la pratica chiusa mostra fin dove era arrivata.</div>
 <div class="block">Crea la pratica Annullata con il motivo già validato e lo stato di partenza.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#assegna(java.util.UUID,it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione)" class="member-name-link">assegna</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId,
- <a href="../../../catalogo/api/CatalogoApi.AmbitoErogazione.html" title="enum class in it.unina.picus.catalogo.api">CatalogoApi.AmbitoErogazione</a>&nbsp;ambito)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#assegna(java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto)" class="member-name-link">assegna</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId,
+ <a href="../../api/RichiesteApi.AmbitoContatto.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.AmbitoContatto</a>&nbsp;ambito)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Registra insieme assegnatario, ambito e passaggio In programmazione.</div>
 </div>
@@ -233,7 +233,7 @@ si è annullato, così la pratica chiusa mostra fin dove era arrivata.</div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Indicates whether some other object is "equal to" this one.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../../catalogo/api/CatalogoApi.AmbitoErogazione.html" title="enum class in it.unina.picus.catalogo.api">CatalogoApi.AmbitoErogazione</a></code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../api/RichiesteApi.AmbitoContatto.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.AmbitoContatto</a></code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#erogatoreAmbito()" class="member-name-link">erogatoreAmbito</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <code>erogatoreAmbito</code> record component.</div>
@@ -342,9 +342,9 @@ si è annullato, così la pratica chiusa mostra fin dove era arrivata.</div>
 <div class="block">Returns a string representation of this record class.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#transita(it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta,java.util.UUID,it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione,it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo)" class="member-name-link">transita</a><wbr>(<a href="../../api/RichiesteApi.StatoRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.StatoRichiesta</a>&nbsp;nuovoStato,
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#transita(it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto,it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo)" class="member-name-link">transita</a><wbr>(<a href="../../api/RichiesteApi.StatoRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.StatoRichiesta</a>&nbsp;nuovoStato,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId,
- <a href="../../../catalogo/api/CatalogoApi.AmbitoErogazione.html" title="enum class in it.unina.picus.catalogo.api">CatalogoApi.AmbitoErogazione</a>&nbsp;ambito,
+ <a href="../../api/RichiesteApi.AmbitoContatto.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.AmbitoContatto</a>&nbsp;ambito,
  <a href="../../api/RichiesteApi.DettagliAccordo.html" title="interface in it.unina.picus.richieste.api">RichiesteApi.DettagliAccordo</a>&nbsp;dettagli)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Crea la pratica nel nuovo stato: solo gli stati concreti decidono quando chiamarlo.</div>
@@ -377,7 +377,7 @@ si è annullato, così la pratica chiusa mostra fin dove era arrivata.</div>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(java.util.UUID,java.util.UUID,long,it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario,java.lang.String,java.lang.String,java.time.Instant,it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo,java.util.UUID,it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione)">
+<section class="detail" id="&lt;init&gt;(java.util.UUID,java.util.UUID,long,it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario,java.lang.String,java.lang.String,java.time.Instant,it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto)">
 <h3>RichiestaDiMisura</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">RichiestaDiMisura</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id,
@@ -391,7 +391,7 @@ si è annullato, così la pratica chiusa mostra fin dove era arrivata.</div>
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;erogatoreId,
  <a href="../../api/RichiesteApi.DettagliAccordo.html" title="interface in it.unina.picus.richieste.api">RichiesteApi.DettagliAccordo</a>&nbsp;accordo,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;riferimentoInvio,
- <a href="../../../catalogo/api/CatalogoApi.AmbitoErogazione.html" title="enum class in it.unina.picus.catalogo.api">CatalogoApi.AmbitoErogazione</a>&nbsp;erogatoreAmbito)</span></div>
+ <a href="../../api/RichiesteApi.AmbitoContatto.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.AmbitoContatto</a>&nbsp;erogatoreAmbito)</span></div>
 <div class="block">Rappresenta una pratica priva di motivo di annullamento registrato e di numero di persone del nucleo.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
@@ -412,7 +412,7 @@ si è annullato, così la pratica chiusa mostra fin dove era arrivata.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="&lt;init&gt;(java.util.UUID,java.util.UUID,long,it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario,java.lang.String,java.lang.String,java.time.Instant,it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo,java.util.UUID,it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione,java.lang.String,it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta,java.lang.Integer)">
+<section class="detail" id="&lt;init&gt;(java.util.UUID,java.util.UUID,long,it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario,java.lang.String,java.lang.String,java.time.Instant,it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto,java.lang.String,it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta,java.lang.Integer)">
 <h3>RichiestaDiMisura</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">RichiestaDiMisura</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id,
@@ -426,7 +426,7 @@ si è annullato, così la pratica chiusa mostra fin dove era arrivata.</div>
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;erogatoreId,
  <a href="../../api/RichiesteApi.DettagliAccordo.html" title="interface in it.unina.picus.richieste.api">RichiesteApi.DettagliAccordo</a>&nbsp;accordo,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;riferimentoInvio,
- <a href="../../../catalogo/api/CatalogoApi.AmbitoErogazione.html" title="enum class in it.unina.picus.catalogo.api">CatalogoApi.AmbitoErogazione</a>&nbsp;erogatoreAmbito,
+ <a href="../../api/RichiesteApi.AmbitoContatto.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.AmbitoContatto</a>&nbsp;erogatoreAmbito,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;motivoAnnullamento,
  <a href="../../api/RichiesteApi.StatoRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.StatoRichiesta</a>&nbsp;statoPrimaAnnullamento,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;personeNucleo)</span></div>
@@ -527,11 +527,11 @@ si è annullato, così la pratica chiusa mostra fin dove era arrivata.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="assegna(java.util.UUID,it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione)">
+<section class="detail" id="assegna(java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto)">
 <h3>assegna</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a></span>&nbsp;<span class="element-name">assegna</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId,
- <a href="../../../catalogo/api/CatalogoApi.AmbitoErogazione.html" title="enum class in it.unina.picus.catalogo.api">CatalogoApi.AmbitoErogazione</a>&nbsp;ambito)</span></div>
+ <a href="../../api/RichiesteApi.AmbitoContatto.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.AmbitoContatto</a>&nbsp;ambito)</span></div>
 <div class="block">Registra insieme assegnatario, ambito e passaggio In programmazione.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
@@ -600,12 +600,12 @@ si è annullato, così la pratica chiusa mostra fin dove era arrivata.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="transita(it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta,java.util.UUID,it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione,it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo)">
+<section class="detail" id="transita(it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto,it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo)">
 <h3>transita</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="return-type"><a href="RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a></span>&nbsp;<span class="element-name">transita</span><wbr><span class="parameters">(<a href="../../api/RichiesteApi.StatoRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.StatoRichiesta</a>&nbsp;nuovoStato,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId,
- <a href="../../../catalogo/api/CatalogoApi.AmbitoErogazione.html" title="enum class in it.unina.picus.catalogo.api">CatalogoApi.AmbitoErogazione</a>&nbsp;ambito,
+ <a href="../../api/RichiesteApi.AmbitoContatto.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.AmbitoContatto</a>&nbsp;ambito,
  <a href="../../api/RichiesteApi.DettagliAccordo.html" title="interface in it.unina.picus.richieste.api">RichiesteApi.DettagliAccordo</a>&nbsp;dettagli)</span></div>
 <div class="block">Crea la pratica nel nuovo stato: solo gli stati concreti decidono quando chiamarlo.</div>
 </div>
@@ -865,7 +865,7 @@ l'<a href="ImprontaDescrizione.html" title="class in it.unina.picus.richieste.in
 <section class="detail" id="erogatoreAmbito()">
 <h3>erogatoreAmbito</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../../../catalogo/api/CatalogoApi.AmbitoErogazione.html" title="enum class in it.unina.picus.catalogo.api">CatalogoApi.AmbitoErogazione</a></span>&nbsp;<span class="element-name">erogatoreAmbito</span>()</div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../../api/RichiesteApi.AmbitoContatto.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.AmbitoContatto</a></span>&nbsp;<span class="element-name">erogatoreAmbito</span>()</div>
 <div class="block">Returns the value of the <code>erogatoreAmbito</code> record component.</div>
 <dl class="notes">
 <dt>Returns:</dt>

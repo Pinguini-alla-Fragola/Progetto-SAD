@@ -18,6 +18,7 @@ import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
 import it.unina.picus.richieste.interno.dominio.DescrizioneOscurata;
 import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta;
 import it.unina.picus.richieste.interno.dominio.ValidazioneInvio;
+import it.unina.picus.shared.Pagina;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 
 /**
@@ -38,7 +39,7 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
 @Service
 @Primary
 class InvioConOscuramento implements InvioRichiesteApi {
-<span class="fc" id="L41">    private static final Logger LOG = LoggerFactory.getLogger(InvioConOscuramento.class);</span>
+<span class="fc" id="L42">    private static final Logger LOG = LoggerFactory.getLogger(InvioConOscuramento.class);</span>
 
     private final ServizioInvioRichieste servizio;
     private final RiconoscimentoDatiPersonali riconoscimento;
@@ -54,12 +55,12 @@ class InvioConOscuramento implements InvioRichiesteApi {
      * @param privacy impostazione del Banco che attiva o disattiva l'oscuramento
      */
     InvioConOscuramento(ServizioInvioRichieste servizio, RiconoscimentoDatiPersonali riconoscimento,
-<span class="fc" id="L57">            ImpronteDescrizioni impronte, ServizioPrivacyDescrizioni privacy) {</span>
-<span class="fc" id="L58">        this.servizio = servizio;</span>
-<span class="fc" id="L59">        this.riconoscimento = riconoscimento;</span>
-<span class="fc" id="L60">        this.impronte = impronte;</span>
-<span class="fc" id="L61">        this.privacy = privacy;</span>
-<span class="fc" id="L62">    }</span>
+<span class="fc" id="L58">            ImpronteDescrizioni impronte, ServizioPrivacyDescrizioni privacy) {</span>
+<span class="fc" id="L59">        this.servizio = servizio;</span>
+<span class="fc" id="L60">        this.riconoscimento = riconoscimento;</span>
+<span class="fc" id="L61">        this.impronte = impronte;</span>
+<span class="fc" id="L62">        this.privacy = privacy;</span>
+<span class="fc" id="L63">    }</span>
 
     /**
      * {@inheritDoc}
@@ -75,56 +76,56 @@ class InvioConOscuramento implements InvioRichiesteApi {
      */
     @Override
     public RichiestaSintesi invia(IdentitaAutenticata attore, DatiInvio dati, UUID riferimentoInvio) {
-<span class="fc" id="L78">        RegoleAccessoRichiesta.verificaOpt(attore);</span>
-<span class="fc" id="L79">        DatiInvio validati = ValidazioneInvio.normalizza(dati);</span>
-<span class="fc" id="L80">        String testo = validati.description();</span>
-<span class="fc" id="L81">        var impronta = impronte.di(attore.accountId(), riferimentoInvio, testo);</span>
-<span class="fc bfc" id="L82" title="All 4 branches covered.">        if (testo != null &amp;&amp; !privacy.oscuramentoAttivo()) {</span>
+<span class="fc" id="L79">        RegoleAccessoRichiesta.verificaOpt(attore);</span>
+<span class="fc" id="L80">        DatiInvio validati = ValidazioneInvio.normalizza(dati);</span>
+<span class="fc" id="L81">        String testo = validati.description();</span>
+<span class="fc" id="L82">        var impronta = impronte.di(attore.accountId(), riferimentoInvio, testo);</span>
+<span class="fc bfc" id="L83" title="All 4 branches covered.">        if (testo != null &amp;&amp; !privacy.oscuramentoAttivo()) {</span>
             try {
-<span class="fc" id="L84">                return servizio.registra(attore, validati, new DescrizioneScritta(testo, impronta, true),</span>
+<span class="fc" id="L85">                return servizio.registra(attore, validati, new DescrizioneScritta(testo, impronta, true),</span>
                         riferimentoInvio);
-<span class="fc" id="L86">            } catch (OscuramentoRiattivatoException e) {</span>
-<span class="fc" id="L87">                LOG.info(&quot;Oscuramento riattivato durante un invio: la descrizione viene oscurata prima di registrarla&quot;);</span>
+<span class="fc" id="L87">            } catch (OscuramentoRiattivatoException e) {</span>
+<span class="fc" id="L88">                LOG.info(&quot;Oscuramento riattivato durante un invio: la descrizione viene oscurata prima di registrarla&quot;);</span>
             }
         }
-<span class="fc" id="L90">        return servizio.registra(attore, oscurati(attore, validati, riferimentoInvio),</span>
+<span class="fc" id="L91">        return servizio.registra(attore, oscurati(attore, validati, riferimentoInvio),</span>
                 new DescrizioneScritta(testo, impronta, false), riferimentoInvio);
     }
 
     private DatiInvio oscurati(IdentitaAutenticata attore, DatiInvio dati, UUID riferimentoInvio) {
-<span class="fc bfc" id="L95" title="All 2 branches covered.">        if (dati.description() == null) {</span>
-<span class="fc" id="L96">            return dati;</span>
+<span class="fc bfc" id="L96" title="All 2 branches covered.">        if (dati.description() == null) {</span>
+<span class="fc" id="L97">            return dati;</span>
         }
         try {
-<span class="fc" id="L99">            return dati.conDescrizione(DescrizioneOscurata.componi(riconoscimento.scomponi(dati.description())));</span>
-<span class="fc" id="L100">        } catch (OscuramentoNonDisponibileException e) {</span>
-<span class="fc bfc" id="L101" title="All 2 branches covered.">            throw servizio.rifiutaInvio(attore, riferimentoInvio) ? new RichiestaNonRegistrataException() : e;</span>
+<span class="fc" id="L100">            return dati.conDescrizione(DescrizioneOscurata.componi(riconoscimento.scomponi(dati.description())));</span>
+<span class="fc" id="L101">        } catch (OscuramentoNonDisponibileException e) {</span>
+<span class="fc bfc" id="L102" title="All 2 branches covered.">            throw servizio.rifiutaInvio(attore, riferimentoInvio) ? new RichiestaNonRegistrataException() : e;</span>
         }
     }
 
     @Override
-    public List&lt;RichiestaSintesi&gt; elencoRichiesteOpt(IdentitaAutenticata attore) {
-<span class="fc" id="L107">        return servizio.elencoRichiesteOpt(attore);</span>
+    public Pagina&lt;RichiestaSintesi&gt; elencoRichiesteOpt(IdentitaAutenticata attore, RicercaRichieste ricerca) {
+<span class="fc" id="L108">        return servizio.elencoRichiesteOpt(attore, ricerca);</span>
     }
 
     @Override
-    public List&lt;RichiestaSintesi&gt; codaBanco(IdentitaAutenticata attore) {
-<span class="fc" id="L112">        return servizio.codaBanco(attore);</span>
+    public Pagina&lt;RichiestaSintesi&gt; codaBanco(IdentitaAutenticata attore, RicercaRichieste ricerca) {
+<span class="fc" id="L113">        return servizio.codaBanco(attore, ricerca);</span>
     }
 
     @Override
-    public List&lt;VoceCodaBanco&gt; codaBancoConRiferimenti(IdentitaAutenticata attore) {
-<span class="fc" id="L117">        return servizio.codaBancoConRiferimenti(attore);</span>
+    public CodaBanco codaBancoConRiferimenti(IdentitaAutenticata attore, RicercaRichieste ricerca) {
+<span class="fc" id="L118">        return servizio.codaBancoConRiferimenti(attore, ricerca);</span>
     }
 
     @Override
     public RichiestaDettaglio consultaRichiesta(IdentitaAutenticata attore, UUID richiestaId) {
-<span class="fc" id="L122">        return servizio.consultaRichiesta(attore, richiestaId);</span>
+<span class="fc" id="L123">        return servizio.consultaRichiesta(attore, richiestaId);</span>
     }
 
     @Override
     public List&lt;RichiestaDettaglio&gt; consultaRichieste(IdentitaAutenticata attore, Collection&lt;UUID&gt; richiestaIds) {
-<span class="fc" id="L127">        return servizio.consultaRichieste(attore, richiestaIds);</span>
+<span class="fc" id="L128">        return servizio.consultaRichieste(attore, richiestaIds);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

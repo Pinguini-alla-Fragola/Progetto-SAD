@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ParametriElenco.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.shared</a> &gt; <span class="el_source">ParametriElenco.java</span></div><h1>ParametriElenco.java</h1><pre class="source lang-java linenums">package it.unina.picus.shared;
+
+import java.util.LinkedHashMap;
+import java.util.Locale;
+import java.util.Map;
+
+import it.unina.picus.shared.Testo.Impaginazione;
+
+/**
+ * Legge i parametri di un elenco paginato così come arrivano dalla pagina web: pagina, dimensione, testo da cercare e
+ * filtri a scelta. Raccoglie tutti i parametri non ammessi e li segnala insieme con {@link #verifica()}, come per i
+ * campi di un modulo. Un parametro assente o vuoto vale «nessun filtro».
+ */
+<span class="fc" id="L14">public final class ParametriElenco {</span>
+
+    /** Lunghezza massima del testo da cercare, come per le comunicazioni. */
+    public static final int LUNGHEZZA_MASSIMA_TESTO = 100;
+
+    private static final String PAGINA = &quot;pagina&quot;;
+    private static final String DIMENSIONE = &quot;dimensione&quot;;
+    private static final String TESTO = &quot;testo&quot;;
+    /** Al massimo 5 cifre: un numero enorme non arriva nemmeno alla conversione. */
+    private static final int CIFRE_MASSIME = 5;
+
+<span class="fc" id="L25">    private final Map&lt;String, String&gt; errori = new LinkedHashMap&lt;&gt;();</span>
+
+    /**
+     * Legge pagina e dimensione; senza valori vale la prima pagina con la dimensione predefinita.
+     *
+     * @param pagina numero della pagina, da zero
+     * @param dimensione elementi per pagina, da 1 a {@value Paginazione#DIMENSIONE_MASSIMA}
+     * @return pagina chiesta, oppure la prima se un valore non è ammesso
+     */
+    public Paginazione paginazione(String pagina, String dimensione) {
+<span class="fc" id="L35">        int numero = numero(PAGINA, pagina, 0, 0, Paginazione.PAGINA_MASSIMA, &quot;Pagina non valida&quot;);</span>
+<span class="fc" id="L36">        int elementi = numero(DIMENSIONE, dimensione, Paginazione.DIMENSIONE_PREDEFINITA, 1,</span>
+                Paginazione.DIMENSIONE_MASSIMA,
+                &quot;Indica da 1 a &quot; + Paginazione.DIMENSIONE_MASSIMA + &quot; elementi per pagina&quot;);
+<span class="fc" id="L39">        return new Paginazione(numero, elementi);</span>
+    }
+
+    /**
+     * Legge il testo da cercare, senza spazi iniziali e finali: al massimo {@value #LUNGHEZZA_MASSIMA_TESTO} caratteri
+     * e {@value RicercaTestuale#PAROLE_MASSIME} parole diverse.
+     *
+     * @param valore testo ricevuto
+     * @return testo da cercare, vuoto per non filtrare
+     */
+    public String testo(String valore) {
+<span class="fc bfc" id="L50" title="All 2 branches covered.">        String testo = valore == null ? &quot;&quot; : valore.strip();</span>
+<span class="fc bfc" id="L51" title="All 2 branches covered.">        if (testo.length() &gt; LUNGHEZZA_MASSIMA_TESTO) {</span>
+<span class="fc" id="L52">            errori.put(TESTO, &quot;Cerca al massimo &quot; + LUNGHEZZA_MASSIMA_TESTO + &quot; caratteri&quot;);</span>
+<span class="fc" id="L53">            return &quot;&quot;;</span>
+        }
+<span class="fc bfc" id="L55" title="All 2 branches covered.">        if (Testo.contieneCaratteriDiControllo(testo, Impaginazione.VIETATA)) {</span>
+<span class="fc" id="L56">            errori.put(TESTO, &quot;Il testo da cercare contiene caratteri non ammessi&quot;);</span>
+<span class="fc" id="L57">            return &quot;&quot;;</span>
+        }
+<span class="fc bfc" id="L59" title="All 2 branches covered.">        if (RicercaTestuale.parole(testo).size() &gt; RicercaTestuale.PAROLE_MASSIME) {</span>
+<span class="fc" id="L60">            errori.put(TESTO, &quot;Cerca al massimo &quot; + RicercaTestuale.PAROLE_MASSIME + &quot; parole&quot;);</span>
+<span class="fc" id="L61">            return &quot;&quot;;</span>
+        }
+<span class="fc" id="L63">        return testo;</span>
+    }
+
+    /**
+     * Legge un filtro a scelta, senza distinguere maiuscole e minuscole.
+     *
+     * @param &lt;T&gt; tipo della scelta
+     * @param campo nome del parametro
+     * @param valore valore ricevuto
+     * @param ammesse scelte ammesse per nome, in minuscolo
+     * @return scelta indicata, oppure {@code null} se il parametro manca o non è ammesso
+     */
+    public &lt;T&gt; T scelta(String campo, String valore, Map&lt;String, T&gt; ammesse) {
+<span class="fc bfc" id="L76" title="All 4 branches covered.">        if (valore == null || valore.isBlank()) {</span>
+<span class="fc" id="L77">            return null;</span>
+        }
+<span class="fc" id="L79">        T scelta = ammesse.get(valore.strip().toLowerCase(Locale.ROOT));</span>
+<span class="fc bfc" id="L80" title="All 2 branches covered.">        if (scelta == null) {</span>
+<span class="fc" id="L81">            errori.put(campo, &quot;Filtro non valido&quot;);</span>
+        }
+<span class="fc" id="L83">        return scelta;</span>
+    }
+
+    /**
+     * Legge un numero intero non negativo entro un massimo.
+     *
+     * @param campo nome del parametro
+     * @param valore valore ricevuto
+     * @param massimo valore massimo ammesso
+     * @return numero indicato, oppure {@code null} se il parametro manca o non è ammesso
+     */
+    public Integer numero(String campo, String valore, int massimo) {
+<span class="pc bpc" id="L95" title="1 of 4 branches missed.">        if (valore == null || valore.isBlank()) {</span>
+<span class="fc" id="L96">            return null;</span>
+        }
+<span class="fc" id="L98">        Integer numero = cifre(valore.strip());</span>
+<span class="pc bpc" id="L99" title="1 of 4 branches missed.">        if (numero == null || numero &gt; massimo) {</span>
+<span class="fc" id="L100">            errori.put(campo, &quot;Valore non valido&quot;);</span>
+<span class="fc" id="L101">            return null;</span>
+        }
+<span class="fc" id="L103">        return numero;</span>
+    }
+
+    /**
+     * Segnala i parametri non ammessi letti finora.
+     *
+     * @throws ParametriElencoNonValidiException se almeno un parametro non è ammesso
+     */
+    public void verifica() {
+<span class="fc bfc" id="L112" title="All 2 branches covered.">        if (!errori.isEmpty()) {</span>
+<span class="fc" id="L113">            throw new ParametriElencoNonValidiException(errori);</span>
+        }
+<span class="fc" id="L115">    }</span>
+
+    private int numero(String campo, String valore, int predefinito, int minimo, int massimo, String messaggio) {
+<span class="fc bfc" id="L118" title="All 4 branches covered.">        if (valore == null || valore.isBlank()) {</span>
+<span class="fc" id="L119">            return predefinito;</span>
+        }
+<span class="fc" id="L121">        Integer numero = cifre(valore.strip());</span>
+<span class="fc bfc" id="L122" title="All 6 branches covered.">        if (numero == null || numero &lt; minimo || numero &gt; massimo) {</span>
+<span class="fc" id="L123">            errori.put(campo, messaggio);</span>
+<span class="fc" id="L124">            return predefinito;</span>
+        }
+<span class="fc" id="L126">        return numero;</span>
+    }
+
+    private static Integer cifre(String testo) {
+<span class="pc bpc" id="L130" title="1 of 4 branches missed.">        if (testo.isEmpty() || testo.length() &gt; CIFRE_MASSIME</span>
+<span class="fc bfc" id="L131" title="All 6 branches covered.">                || !testo.chars().allMatch(carattere -&gt; carattere &gt;= '0' &amp;&amp; carattere &lt;= '9')) {</span>
+<span class="fc" id="L132">            return null;</span>
+        }
+<span class="fc" id="L134">        return Integer.parseInt(testo);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

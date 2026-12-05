@@ -11,8 +11,9 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 /**
- * Risponde allo stesso modo, per tutte le API, a un corpo JSON illeggibile o a un parametro del tipo sbagliato,
- * senza i messaggi del parser. Ogni modulo gestisce solo le proprie eccezioni di dominio.
+ * Risponde allo stesso modo, per tutte le API, a un corpo JSON illeggibile, a un parametro del tipo sbagliato o a
+ * parametri di un elenco paginato non ammessi, senza i messaggi del parser. Ogni modulo gestisce solo le proprie
+ * eccezioni di dominio.
  *
  * &lt;p&gt;Viene prima degli advice dei moduli: Spring cerca un gestore anche tra le cause dell'eccezione, e un gestore
  * di un'eccezione generica di un modulo potrebbe altrimenti ricevere, per esempio, la
@@ -20,13 +21,19 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
  */
 @RestControllerAdvice(annotations = RestController.class)
 @Order(Ordered.HIGHEST_PRECEDENCE)
-<span class="fc" id="L23">class ErroriFormatoApi {</span>
+<span class="fc" id="L24">class ErroriFormatoApi {</span>
 
     static final String FORMATO_NON_VALIDO = &quot;Formato dei dati non valido&quot;;
 
     @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})
     ResponseEntity&lt;ErroreApi&gt; formatoNonValido() {
-<span class="fc" id="L29">        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, FORMATO_NON_VALIDO);</span>
+<span class="fc" id="L30">        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, FORMATO_NON_VALIDO);</span>
+    }
+
+    /** Pagina, dimensione, testo o filtro di un elenco paginato non ammessi, con i parametri da correggere. */
+    @ExceptionHandler(ParametriElencoNonValidiException.class)
+    ResponseEntity&lt;ErroreApi&gt; parametriElencoNonValidi(ParametriElencoNonValidiException ex) {
+<span class="fc" id="L36">        return ex.risposta();</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

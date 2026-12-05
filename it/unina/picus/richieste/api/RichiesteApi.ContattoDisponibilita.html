@@ -62,7 +62,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(java.util.UUID,java.util.UUID,java.util.UUID,it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione,it.unina.picus.richieste.api.RichiesteApi.EsitoContatto)" tabindex="0">ContattoDisponibilita(UUID, UUID, UUID, CatalogoApi.AmbitoErogazione, RichiesteApi.EsitoContatto)</a></li>
+<li><a href="#%3Cinit%3E(java.util.UUID,java.util.UUID,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto,it.unina.picus.richieste.api.RichiesteApi.EsitoContatto)" tabindex="0">ContattoDisponibilita(UUID, UUID, UUID, RichiesteApi.AmbitoContatto, RichiesteApi.EsitoContatto)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -104,7 +104,7 @@ loadScripts(document, 'script');</script>
 </dl>
 <hr>
 <div class="horizontal-scroll">
-<div class="type-signature"><span class="modifiers">public static record </span><span class="element-name type-name-label">RichiesteApi.ContattoDisponibilita</span>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;erogatoreId, <a href="../../catalogo/api/CatalogoApi.AmbitoErogazione.html" title="enum class in it.unina.picus.catalogo.api">CatalogoApi.AmbitoErogazione</a>&nbsp;ambito, <a href="RichiesteApi.EsitoContatto.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.EsitoContatto</a>&nbsp;esito)
+<div class="type-signature"><span class="modifiers">public static record </span><span class="element-name type-name-label">RichiesteApi.ContattoDisponibilita</span>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;erogatoreId, <a href="RichiesteApi.AmbitoContatto.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.AmbitoContatto</a>&nbsp;ambito, <a href="RichiesteApi.EsitoContatto.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.EsitoContatto</a>&nbsp;esito)
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html" title="class or interface in java.lang" class="external-link">Record</a></span></div>
 <div class="block">Contatto con un singolo erogatore e relativo esito.</div>
 </div>
@@ -119,10 +119,10 @@ loadScripts(document, 'script');</script>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(java.util.UUID,java.util.UUID,java.util.UUID,it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione,it.unina.picus.richieste.api.RichiesteApi.EsitoContatto)" class="member-name-link">ContattoDisponibilita</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(java.util.UUID,java.util.UUID,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto,it.unina.picus.richieste.api.RichiesteApi.EsitoContatto)" class="member-name-link">ContattoDisponibilita</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;erogatoreId,
- <a href="../../catalogo/api/CatalogoApi.AmbitoErogazione.html" title="enum class in it.unina.picus.catalogo.api">CatalogoApi.AmbitoErogazione</a>&nbsp;ambito,
+ <a href="RichiesteApi.AmbitoContatto.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.AmbitoContatto</a>&nbsp;ambito,
  <a href="RichiesteApi.EsitoContatto.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.EsitoContatto</a>&nbsp;esito)</code></div>
 <div class="col-last even-row-color">
 <div class="block">Creates an instance of a <code>ContattoDisponibilita</code> record class.</div>
@@ -141,7 +141,7 @@ loadScripts(document, 'script');</script>
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../catalogo/api/CatalogoApi.AmbitoErogazione.html" title="enum class in it.unina.picus.catalogo.api">CatalogoApi.AmbitoErogazione</a></code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="RichiesteApi.AmbitoContatto.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.AmbitoContatto</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#ambito()" class="member-name-link">ambito</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-ambito"><code>ambito</code></a> record component.</div>
@@ -199,13 +199,13 @@ loadScripts(document, 'script');</script>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(java.util.UUID,java.util.UUID,java.util.UUID,it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione,it.unina.picus.richieste.api.RichiesteApi.EsitoContatto)">
+<section class="detail" id="&lt;init&gt;(java.util.UUID,java.util.UUID,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto,it.unina.picus.richieste.api.RichiesteApi.EsitoContatto)">
 <h3>ContattoDisponibilita</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">ContattoDisponibilita</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;erogatoreId,
- <a href="../../catalogo/api/CatalogoApi.AmbitoErogazione.html" title="enum class in it.unina.picus.catalogo.api">CatalogoApi.AmbitoErogazione</a>&nbsp;ambito,
+ <a href="RichiesteApi.AmbitoContatto.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.AmbitoContatto</a>&nbsp;ambito,
  <a href="RichiesteApi.EsitoContatto.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.EsitoContatto</a>&nbsp;esito)</span></div>
 <div class="block">Creates an instance of a <code>ContattoDisponibilita</code> record class.</div>
 <dl class="notes">
@@ -317,7 +317,7 @@ loadScripts(document, 'script');</script>
 <section class="detail" id="ambito()">
 <h3>ambito</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../../catalogo/api/CatalogoApi.AmbitoErogazione.html" title="enum class in it.unina.picus.catalogo.api">CatalogoApi.AmbitoErogazione</a></span>&nbsp;<span class="element-name">ambito</span>()</div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="RichiesteApi.AmbitoContatto.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.AmbitoContatto</a></span>&nbsp;<span class="element-name">ambito</span>()</div>
 <div class="block">Returns the value of the <a href="#param-ambito"><code>ambito</code></a> record component.</div>
 <dl class="notes">
 <dt>Returns:</dt>

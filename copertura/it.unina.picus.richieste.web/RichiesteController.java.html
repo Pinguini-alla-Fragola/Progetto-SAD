@@ -3,6 +3,7 @@
 import it.unina.picus.richieste.api.InvioRichiesteApi;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
+import it.unina.picus.shared.Pagina;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -24,37 +25,52 @@ import java.util.UUID;
 @RequestMapping(value = &quot;/api/richieste&quot;, produces = MediaType.APPLICATION_JSON_VALUE)
 public class RichiesteController {
     private final InvioRichiesteApi richieste;
-<span class="fc" id="L27">    public RichiesteController(InvioRichiesteApi richieste) {</span>
-<span class="fc" id="L28">        this.richieste = richieste;</span>
-<span class="fc" id="L29">    }</span>
+<span class="fc" id="L28">    public RichiesteController(InvioRichiesteApi richieste) {</span>
+<span class="fc" id="L29">        this.richieste = richieste;</span>
+<span class="fc" id="L30">    }</span>
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity&lt;RichiestaSintesi&gt; invia(
             IdentitaAutenticata attore, @RequestBody InvioRichiestaJson corpo,
             @RequestHeader(value = &quot;Idempotency-Key&quot;, required = false) String riferimento) {
-<span class="fc" id="L35">        var risultato = richieste.invia(attore, corpo.dati(), InvioRichiestaJson.riferimento(riferimento));</span>
-<span class="fc" id="L36">        return ResponseEntity.created(URI.create(&quot;/api/richieste/&quot; + risultato.id())).body(risultato);</span>
+<span class="fc" id="L36">        var risultato = richieste.invia(attore, corpo.dati(), InvioRichiestaJson.riferimento(riferimento));</span>
+<span class="fc" id="L37">        return ResponseEntity.created(URI.create(&quot;/api/richieste/&quot; + risultato.id())).body(risultato);</span>
     }
 
+    /**
+     * Pagina delle richieste della OPT, dalla più recente salvo diversa richiesta. Ricerca per nome della misura,
+     * stato e ordine valgono su tutto l'elenco.
+     */
     @GetMapping(&quot;/mie&quot;)
-    public List&lt;RichiestaSintesi&gt; elencoRichiesteOpt(IdentitaAutenticata attore) {
-<span class="fc" id="L41">        return richieste.elencoRichiesteOpt(attore);</span>
+    public Pagina&lt;RichiestaSintesi&gt; elencoRichiesteOpt(IdentitaAutenticata attore,
+            @RequestParam(required = false) String testo, @RequestParam(required = false) String stato,
+            @RequestParam(required = false) String ordine, @RequestParam(required = false) String pagina,
+            @RequestParam(required = false) String dimensione) {
+<span class="fc" id="L49">        return richieste.elencoRichiesteOpt(attore,</span>
+<span class="fc" id="L50">                RicercaRichiesteJson.leggi(testo, stato, ordine, pagina, dimensione, true));</span>
     }
 
+    /**
+     * Pagina della coda del Banco, in ordine di arrivo salvo diversa richiesta. Ricerca per nome di misura, OPT o
+     * comune, stato e ordine valgono su tutta la coda.
+     */
     @GetMapping(&quot;/coda&quot;)
-    public List&lt;RichiestaSintesi&gt; codaBanco(IdentitaAutenticata attore) {
-<span class="fc" id="L46">        return richieste.codaBanco(attore);</span>
+    public Pagina&lt;RichiestaSintesi&gt; codaBanco(IdentitaAutenticata attore,
+            @RequestParam(required = false) String testo, @RequestParam(required = false) String stato,
+            @RequestParam(required = false) String ordine, @RequestParam(required = false) String pagina,
+            @RequestParam(required = false) String dimensione) {
+<span class="fc" id="L62">        return richieste.codaBanco(attore, RicercaRichiesteJson.leggi(testo, stato, ordine, pagina, dimensione, false));</span>
     }
 
     /** Più pratiche in una sola richiesta: le pratiche non consultabili sono omesse. */
     @GetMapping(params = &quot;ids&quot;)
     public List&lt;RichiestaDettaglio&gt; consultaRichieste(IdentitaAutenticata attore, @RequestParam List&lt;UUID&gt; ids) {
-<span class="fc" id="L52">        return richieste.consultaRichieste(attore, ids);</span>
+<span class="fc" id="L68">        return richieste.consultaRichieste(attore, ids);</span>
     }
 
     @GetMapping(&quot;/{id}&quot;)
     public RichiestaDettaglio consultaRichiesta(IdentitaAutenticata attore, @PathVariable UUID id) {
-<span class="fc" id="L57">        return richieste.consultaRichiesta(attore, id);</span>
+<span class="fc" id="L73">        return richieste.consultaRichiesta(attore, id);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

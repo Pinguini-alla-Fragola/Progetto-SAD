@@ -64,7 +64,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#azioniAmmesse()" tabindex="0">azioniAmmesse()</a></li>
 <li><a href="#prendiInCarico(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura)" tabindex="0">prendiInCarico(RichiestaDiMisura)</a></li>
 <li><a href="#verificaRicercaAperta(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura)" tabindex="0">verificaRicercaAperta(RichiestaDiMisura)</a></li>
-<li><a href="#assegna(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura,java.util.UUID,it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione)" tabindex="0">assegna(RichiestaDiMisura, UUID, CatalogoApi.AmbitoErogazione)</a></li>
+<li><a href="#assegna(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto)" tabindex="0">assegna(RichiestaDiMisura, UUID, RichiesteApi.AmbitoContatto)</a></li>
 <li><a href="#conferma(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura,it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo,java.time.Instant)" tabindex="0">conferma(RichiestaDiMisura, RichiesteApi.DettagliAccordo, Instant)</a></li>
 <li><a href="#rifiuta(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura)" tabindex="0">rifiuta(RichiestaDiMisura)</a></li>
 <li><a href="#annulla(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura,java.lang.String)" tabindex="0">annulla(RichiestaDiMisura, String)</a></li>
@@ -127,9 +127,9 @@ assegnazione, accordo e stato di partenza.</div>
 <div class="block">Returns se la revoca dell'account dell'erogatore assegnato annulla la pratica.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code>default <a href="RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code><a href="#assegna(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura,java.util.UUID,it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione)" class="member-name-link">assegna</a><wbr>(<a href="RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a>&nbsp;pratica,
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code><a href="#assegna(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto)" class="member-name-link">assegna</a><wbr>(<a href="RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a>&nbsp;pratica,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId,
- <a href="../../../catalogo/api/CatalogoApi.AmbitoErogazione.html" title="enum class in it.unina.picus.catalogo.api">CatalogoApi.AmbitoErogazione</a>&nbsp;ambito)</code></div>
+ <a href="../../api/RichiesteApi.AmbitoContatto.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.AmbitoContatto</a>&nbsp;ambito)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5">
 <div class="block">Registra insieme assegnatario, ambito e passaggio In programmazione.</div>
 </div>
@@ -270,12 +270,12 @@ dove la ripetizione resta idempotente ma non viene proposta.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="assegna(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura,java.util.UUID,it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione)">
+<section class="detail" id="assegna(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto)">
 <h3>assegna</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">default</span>&nbsp;<span class="return-type"><a href="RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a></span>&nbsp;<span class="element-name">assegna</span><wbr><span class="parameters">(<a href="RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a>&nbsp;pratica,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId,
- <a href="../../../catalogo/api/CatalogoApi.AmbitoErogazione.html" title="enum class in it.unina.picus.catalogo.api">CatalogoApi.AmbitoErogazione</a>&nbsp;ambito)</span></div>
+ <a href="../../api/RichiesteApi.AmbitoContatto.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.AmbitoContatto</a>&nbsp;ambito)</span></div>
 <div class="block">Registra insieme assegnatario, ambito e passaggio In programmazione.</div>
 <dl class="notes">
 <dt>Parameters:</dt>

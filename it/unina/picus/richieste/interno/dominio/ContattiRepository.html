@@ -68,7 +68,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#cerca(java.util.UUID)" tabindex="0">cerca(UUID)</a></li>
 <li><a href="#storico(java.util.UUID)" tabindex="0">storico(UUID)</a></li>
 <li><a href="#inAttesa(java.util.UUID)" tabindex="0">inAttesa(UUID)</a></li>
-<li><a href="#registra(java.util.UUID,java.util.UUID,it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione,java.lang.String,java.time.Instant)" tabindex="0">registra(UUID, UUID, CatalogoApi.AmbitoErogazione, String, Instant)</a></li>
+<li><a href="#registra(java.util.UUID,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto,java.lang.String,java.time.Instant)" tabindex="0">registra(UUID, UUID, RichiesteApi.AmbitoContatto, String, Instant)</a></li>
 </ol>
 </li>
 </ol>
@@ -145,9 +145,9 @@ loadScripts(document, 'script');</script>
 <div class="block">Verifica i contatti ancora in attesa, sotto il lock della pratica.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="../../api/RichiesteApi.ContattoDisponibilita.html" title="class in it.unina.picus.richieste.api">RichiesteApi.ContattoDisponibilita</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#registra(java.util.UUID,java.util.UUID,it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione,java.lang.String,java.time.Instant)" class="member-name-link">registra</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#registra(java.util.UUID,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto,java.lang.String,java.time.Instant)" class="member-name-link">registra</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;erogatoreId,
- <a href="../../../catalogo/api/CatalogoApi.AmbitoErogazione.html" title="enum class in it.unina.picus.catalogo.api">CatalogoApi.AmbitoErogazione</a>&nbsp;ambito,
+ <a href="../../api/RichiesteApi.AmbitoContatto.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.AmbitoContatto</a>&nbsp;ambito,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nomeMisura,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
@@ -270,12 +270,12 @@ loadScripts(document, 'script');</script>
 </section>
 </li>
 <li>
-<section class="detail" id="registra(java.util.UUID,java.util.UUID,it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione,java.lang.String,java.time.Instant)">
+<section class="detail" id="registra(java.util.UUID,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto,java.lang.String,java.time.Instant)">
 <h3>registra</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="return-type"><a href="../../api/RichiesteApi.ContattoDisponibilita.html" title="class in it.unina.picus.richieste.api">RichiesteApi.ContattoDisponibilita</a></span>&nbsp;<span class="element-name">registra</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;erogatoreId,
- <a href="../../../catalogo/api/CatalogoApi.AmbitoErogazione.html" title="enum class in it.unina.picus.catalogo.api">CatalogoApi.AmbitoErogazione</a>&nbsp;ambito,
+ <a href="../../api/RichiesteApi.AmbitoContatto.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.AmbitoContatto</a>&nbsp;ambito,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nomeMisura,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</span></div>
 <div class="block">Registra un tentativo e rende visibile la riga nella transazione chiamante.</div>

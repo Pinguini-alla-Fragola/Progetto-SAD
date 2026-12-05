@@ -57,10 +57,13 @@ loadScripts(document, 'script');</script>
 <div class="toc-header">Contents&nbsp;<input type="text" class="filter-input" disabled placeholder="Filter contents (type .)" aria-label="Filter table of contents" autocomplete="off" spellcheck="false"><input type="reset" class="reset-filter" disabled tabindex="-1" value="Reset"></div>
 <ol class="toc-list" tabindex="-1">
 <li><a href="#" tabindex="0">Description</a></li>
+<li><a href="#nested-class-summary" tabindex="0">Nested Class Summary</a></li>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#nomiVisualizzati(java.util.Set)" tabindex="0">nomiVisualizzati(Set)</a></li>
+<li><a href="#nominativi(java.util.Set)" tabindex="0">nominativi(Set)</a></li>
+<li><a href="#cercaPerNome(java.lang.String,it.unina.picus.utenze.api.RuoloUtente)" tabindex="0">cercaPerNome(String, RuoloUtente)</a></li>
 </ol>
 </li>
 </ol>
@@ -83,6 +86,23 @@ loadScripts(document, 'script');</script>
 </section>
 <section class="summary">
 <ul class="summary-list">
+<!-- ======== NESTED CLASS SUMMARY ======== -->
+<li>
+<section class="nested-class-summary" id="nested-class-summary">
+<h2>Nested Class Summary</h2>
+<div class="caption"><span>Nested Classes</span></div>
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Interface</div>
+<div class="table-header col-last">Description</div>
+<div class="col-first even-row-color"><code>static final record&nbsp;</code></div>
+<div class="col-second even-row-color"><code><a href="NomiAccountApi.Nominativo.html" class="type-name-link" title="class in it.unina.picus.utenze.api">NomiAccountApi.Nominativo</a></code></div>
+<div class="col-last even-row-color">
+<div class="block">Account come lo mostra la rubrica del Banco, senza recapiti.</div>
+</div>
+</div>
+</section>
+</li>
 <!-- ========== METHOD SUMMARY =========== -->
 <li>
 <section class="method-summary" id="method-summary">
@@ -94,6 +114,19 @@ loadScripts(document, 'script');</script>
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#cercaPerNome(java.lang.String,it.unina.picus.utenze.api.RuoloUtente)" class="member-name-link">cercaPerNome</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;parola,
+ <a href="RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&nbsp;ruolo)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="block">Cerca gli account di un ruolo, anche revocati, il cui nome visualizzato contiene la parola indicata, senza
+distinguere maiuscole e accenti: serve agli elenchi degli altri moduli che registrano solo l'identificativo.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>, <a href="NomiAccountApi.Nominativo.html" title="class in it.unina.picus.utenze.api">NomiAccountApi.Nominativo</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#nominativi(java.util.Set)" class="member-name-link">nominativi</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;accountIds)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="block">Legge in blocco come la rubrica del Banco mostra gli account indicati, anche revocati: nome, riferimento del
+profilo, stato e se un altro account dello stesso ruolo ha lo stesso nome.</div>
+</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#nomiVisualizzati(java.util.Set)" class="member-name-link">nomiVisualizzati</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;accountIds)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
@@ -124,6 +157,40 @@ loadScripts(document, 'script');</script>
 <dd><code>accountIds</code> - identificativi degli account da consultare</dd>
 <dt>Returns:</dt>
 <dd>nomi per identificativo, senza voci per gli account sconosciuti</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="nominativi(java.util.Set)">
+<h3>nominativi</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>, <a href="NomiAccountApi.Nominativo.html" title="class in it.unina.picus.utenze.api">NomiAccountApi.Nominativo</a>&gt;</span>&nbsp;<span class="element-name">nominativi</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;accountIds)</span></div>
+<div class="block">Legge in blocco come la rubrica del Banco mostra gli account indicati, anche revocati: nome, riferimento del
+profilo, stato e se un altro account dello stesso ruolo ha lo stesso nome.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>accountIds</code> - identificativi degli account da consultare</dd>
+<dt>Returns:</dt>
+<dd>nominativi per identificativo, senza voci per gli account sconosciuti</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="cercaPerNome(java.lang.String,it.unina.picus.utenze.api.RuoloUtente)">
+<h3>cercaPerNome</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;</span>&nbsp;<span class="element-name">cercaPerNome</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;parola,
+ <a href="RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&nbsp;ruolo)</span></div>
+<div class="block">Cerca gli account di un ruolo, anche revocati, il cui nome visualizzato contiene la parola indicata, senza
+distinguere maiuscole e accenti: serve agli elenchi degli altri moduli che registrano solo l'identificativo.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>parola</code> - una parola del testo cercato, non vuota</dd>
+<dd><code>ruolo</code> - ruolo degli account cercati</dd>
+<dt>Returns:</dt>
+<dd>identificativi degli account trovati, eventualmente nessuno</dd>
 </dl>
 </div>
 </section>

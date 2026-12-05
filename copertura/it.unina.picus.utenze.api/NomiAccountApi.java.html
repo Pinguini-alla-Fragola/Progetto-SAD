@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>NomiAccountApi.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.utenze.api</a> &gt; <span class="el_source">NomiAccountApi.java</span></div><h1>NomiAccountApi.java</h1><pre class="source lang-java linenums">package it.unina.picus.utenze.api;
+
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
+
+/** Fornisce i nomi degli account già individuati dai casi d'uso degli altri moduli. */
+public interface NomiAccountApi {
+
+    /**
+     * Legge in blocco il nome visualizzato degli account indicati, anche se revocati.
+     *
+     * @param accountIds identificativi degli account da consultare
+     * @return nomi per identificativo, senza voci per gli account sconosciuti
+     */
+    Map&lt;UUID, String&gt; nomiVisualizzati(Set&lt;UUID&gt; accountIds);
+
+    /**
+     * Legge in blocco come la rubrica del Banco mostra gli account indicati, anche revocati: nome, riferimento del
+     * profilo, stato e se un altro account dello stesso ruolo ha lo stesso nome.
+     *
+     * @param accountIds identificativi degli account da consultare
+     * @return nominativi per identificativo, senza voci per gli account sconosciuti
+     */
+    Map&lt;UUID, Nominativo&gt; nominativi(Set&lt;UUID&gt; accountIds);
+
+    /**
+     * Cerca gli account di un ruolo, anche revocati, il cui nome visualizzato contiene la parola indicata, senza
+     * distinguere maiuscole e accenti: serve agli elenchi degli altri moduli che registrano solo l'identificativo.
+     *
+     * @param parola una parola del testo cercato, non vuota
+     * @param ruolo ruolo degli account cercati
+     * @return identificativi degli account trovati, eventualmente nessuno
+     */
+    Set&lt;UUID&gt; cercaPerNome(String parola, RuoloUtente ruolo);
+
+    /**
+     * Account come lo mostra la rubrica del Banco, senza recapiti.
+     *
+     * @param nome nome visualizzato
+     * @param riferimento codice struttura per una OPT, tipologia per un operatore; {@code null} se manca il profilo
+     * @param stato stato dell'account
+     * @param omonimo {@code true} se un altro account dello stesso ruolo ha lo stesso nome, senza contare le maiuscole
+     */
+<span class="fc" id="L47">    record Nominativo(String nome, String riferimento, StatoUtenza stato, boolean omonimo) {}</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

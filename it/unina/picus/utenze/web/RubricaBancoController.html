@@ -62,12 +62,12 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze)" tabindex="0">RubricaBancoController(AmministrazioneUtenze)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.applicazione.ElencoAccountBanco)" tabindex="0">RubricaBancoController(ElencoAccountBanco)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#elenca(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String)" tabindex="0">elenca(IdentitaAutenticata, String)</a></li>
+<li><a href="#elenca(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String)" tabindex="0">elenca(IdentitaAutenticata, String, String, String, String, String)</a></li>
 <li><a href="#ruoloNonValido()" tabindex="0">ruoloNonValido()</a></li>
 </ol>
 </li>
@@ -120,7 +120,7 @@ omettendo recapiti email e altri dati personali superflui per le consultazioni.<
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze)" class="member-name-link">RubricaBancoController</a><wbr>(<a href="../interno/applicazione/AmministrazioneUtenze.html" title="interface in it.unina.picus.utenze.interno.applicazione">AmministrazioneUtenze</a>&nbsp;utenze)</code></div>
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.applicazione.ElencoAccountBanco)" class="member-name-link">RubricaBancoController</a><wbr>(<a href="../interno/applicazione/ElencoAccountBanco.html" title="interface in it.unina.picus.utenze.interno.applicazione">ElencoAccountBanco</a>&nbsp;elenco)</code></div>
 <div class="col-last even-row-color">&nbsp;</div>
 </div>
 </section>
@@ -136,12 +136,16 @@ omettendo recapiti email e altri dati personali superflui per le consultazioni.<
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="RubricaBancoController.VoceRubricaJson.html" title="class in it.unina.picus.utenze.web">RubricaBancoController.VoceRubricaJson</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elenca(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String)" class="member-name-link">elenca</a><wbr>(<a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;ruolo)</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../shared/Pagina.html" title="class in it.unina.picus.shared">Pagina</a><wbr>&lt;<a href="RubricaBancoController.VoceRubricaJson.html" title="class in it.unina.picus.utenze.web">RubricaBancoController.VoceRubricaJson</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elenca(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">elenca</a><wbr>(<a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;ruolo,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;testo,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;stato,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;pagina,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;dimensione)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Restituisce gli account del ruolo richiesto (<code>OPT</code> o
-<code>OPERATORE</code>) in qualsiasi stato, inclusi gli account revocati o in attesa.</div>
+<div class="block">Restituisce una pagina degli account del ruolo richiesto (<code>OPT</code> o <code>OPERATORE</code>) in qualsiasi stato,
+inclusi gli account revocati o in attesa, ordinati per nome.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#ruoloNonValido()" class="member-name-link">ruoloNonValido</a>()</code></div>
@@ -164,10 +168,10 @@ omettendo recapiti email e altri dati personali superflui per le consultazioni.<
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.interno.applicazione.ElencoAccountBanco)">
 <h3>RubricaBancoController</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="element-name">RubricaBancoController</span><wbr><span class="parameters">(<a href="../interno/applicazione/AmministrazioneUtenze.html" title="interface in it.unina.picus.utenze.interno.applicazione">AmministrazioneUtenze</a>&nbsp;utenze)</span></div>
+<div class="member-signature"><span class="element-name">RubricaBancoController</span><wbr><span class="parameters">(<a href="../interno/applicazione/ElencoAccountBanco.html" title="interface in it.unina.picus.utenze.interno.applicazione">ElencoAccountBanco</a>&nbsp;elenco)</span></div>
 </div>
 </section>
 </li>
@@ -180,21 +184,34 @@ omettendo recapiti email e altri dati personali superflui per le consultazioni.<
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="elenca(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String)">
+<section class="detail" id="elenca(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String)">
 <h3>elenca</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@GetMapping
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="RubricaBancoController.VoceRubricaJson.html" title="class in it.unina.picus.utenze.web">RubricaBancoController.VoceRubricaJson</a>&gt;</span>&nbsp;<span class="element-name">elenca</span><wbr><span class="parameters">(<a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../../shared/Pagina.html" title="class in it.unina.picus.shared">Pagina</a>&lt;<a href="RubricaBancoController.VoceRubricaJson.html" title="class in it.unina.picus.utenze.web">RubricaBancoController.VoceRubricaJson</a>&gt;</span>&nbsp;<span class="element-name">elenca</span><wbr><span class="parameters">(<a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  @RequestParam
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;ruolo)</span></div>
-<div class="block">Restituisce gli account del ruolo richiesto (<code>OPT</code> o
-<code>OPERATORE</code>) in qualsiasi stato, inclusi gli account revocati o in attesa.</div>
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;ruolo,
+ @RequestParam(required=false)
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;testo,
+ @RequestParam(required=false)
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;stato,
+ @RequestParam(required=false)
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;pagina,
+ @RequestParam(required=false)
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;dimensione)</span></div>
+<div class="block">Restituisce una pagina degli account del ruolo richiesto (<code>OPT</code> o <code>OPERATORE</code>) in qualsiasi stato,
+inclusi gli account revocati o in attesa, ordinati per nome. Chi usa la rubrica per risolvere i nomi ne legge
+tutte le pagine; ricerca e filtro per stato valgono su tutto l'elenco.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>attore</code> - identità verificata del Banco di coordinamento</dd>
 <dd><code>ruolo</code> - ruolo da consultare (<code>OPT</code> o <code>OPERATORE</code>)</dd>
+<dd><code>testo</code> - parole cercate in nome, codice struttura, tipologia, email, comune, ruolo e stato; facoltativo</dd>
+<dd><code>stato</code> - stato degli account; facoltativo</dd>
+<dd><code>pagina</code> - numero della pagina, da zero; facoltativo</dd>
+<dd><code>dimensione</code> - voci per pagina, da 1 a 100; facoltativo</dd>
 <dt>Returns:</dt>
-<dd>voci di rubrica prive di recapiti email</dd>
+<dd>pagina di voci di rubrica prive di recapiti email</dd>
 </dl>
 </div>
 </section>

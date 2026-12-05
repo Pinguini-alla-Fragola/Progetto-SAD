@@ -67,7 +67,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#controlloSessioneSoloNellaCatena(it.unina.picus.shared.ControlloSessione)" tabindex="0">controlloSessioneSoloNellaCatena(ControlloSessione)</a></li>
-<li><a href="#securityFilterChain(org.springframework.security.config.annotation.web.builders.HttpSecurity,it.unina.picus.shared.ControlloSessione,tools.jackson.databind.json.JsonMapper)" tabindex="0">securityFilterChain(HttpSecurity, ControlloSessione, JsonMapper)</a></li>
+<li><a href="#securityFilterChain(org.springframework.security.config.annotation.web.builders.HttpSecurity,it.unina.picus.shared.ControlloSessione,tools.jackson.databind.json.JsonMapper,org.springframework.beans.factory.ObjectProvider)" tabindex="0">securityFilterChain(HttpSecurity, ControlloSessione, JsonMapper, ObjectProvider)</a></li>
 <li><a href="#passwordEncoder()" tabindex="0">passwordEncoder()</a></li>
 </ol>
 </li>
@@ -88,8 +88,9 @@ loadScripts(document, 'script');</script>
 @EnableWebSecurity
 </span><span class="modifiers">class </span><span class="element-name type-name-label">SecurityConfig</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
-<div class="block">Configurazione tecnica della sicurezza web. Non importa nulla dai moduli applicativi:
-il bean AuthenticationProvider (modulo utenze) viene individuato da Spring Security da solo.</div>
+<div class="block">Configurazione tecnica della sicurezza web. Non importa nulla dai moduli applicativi e non ne conosce gli URL:
+il bean AuthenticationProvider (modulo utenze) viene individuato da Spring Security da solo e i ruoli richiesti dai
+percorsi di ogni modulo arrivano dalle sue <a href="RegoleHttpModulo.html" title="interface in it.unina.picus.shared"><code>RegoleHttpModulo</code></a>.</div>
 </div>
 </section>
 <section class="summary">
@@ -127,9 +128,10 @@ il bean AuthenticationProvider (modulo utenze) viene individuato da Spring Secur
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#passwordEncoder()" class="member-name-link">passwordEncoder</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.security.web.SecurityFilterChain</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#securityFilterChain(org.springframework.security.config.annotation.web.builders.HttpSecurity,it.unina.picus.shared.ControlloSessione,tools.jackson.databind.json.JsonMapper)" class="member-name-link">securityFilterChain</a><wbr>(org.springframework.security.config.annotation.web.builders.HttpSecurity&nbsp;http,
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#securityFilterChain(org.springframework.security.config.annotation.web.builders.HttpSecurity,it.unina.picus.shared.ControlloSessione,tools.jackson.databind.json.JsonMapper,org.springframework.beans.factory.ObjectProvider)" class="member-name-link">securityFilterChain</a><wbr>(org.springframework.security.config.annotation.web.builders.HttpSecurity&nbsp;http,
  <a href="ControlloSessione.html" title="interface in it.unina.picus.shared">ControlloSessione</a>&nbsp;controlloSessione,
- tools.jackson.databind.json.JsonMapper&nbsp;json)</code></div>
+ tools.jackson.databind.json.JsonMapper&nbsp;json,
+ org.springframework.beans.factory.ObjectProvider&lt;<a href="RegoleHttpModulo.html" title="interface in it.unina.picus.shared">RegoleHttpModulo</a>&gt;&nbsp;moduli)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 </div>
 </div>
@@ -175,13 +177,14 @@ il bean AuthenticationProvider (modulo utenze) viene individuato da Spring Secur
 </section>
 </li>
 <li>
-<section class="detail" id="securityFilterChain(org.springframework.security.config.annotation.web.builders.HttpSecurity,it.unina.picus.shared.ControlloSessione,tools.jackson.databind.json.JsonMapper)">
+<section class="detail" id="securityFilterChain(org.springframework.security.config.annotation.web.builders.HttpSecurity,it.unina.picus.shared.ControlloSessione,tools.jackson.databind.json.JsonMapper,org.springframework.beans.factory.ObjectProvider)">
 <h3>securityFilterChain</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Bean
 </span><span class="return-type">org.springframework.security.web.SecurityFilterChain</span>&nbsp;<span class="element-name">securityFilterChain</span><wbr><span class="parameters">(org.springframework.security.config.annotation.web.builders.HttpSecurity&nbsp;http,
  <a href="ControlloSessione.html" title="interface in it.unina.picus.shared">ControlloSessione</a>&nbsp;controlloSessione,
- tools.jackson.databind.json.JsonMapper&nbsp;json)</span>
+ tools.jackson.databind.json.JsonMapper&nbsp;json,
+ org.springframework.beans.factory.ObjectProvider&lt;<a href="RegoleHttpModulo.html" title="interface in it.unina.picus.shared">RegoleHttpModulo</a>&gt;&nbsp;moduli)</span>
                                                                   throws <span class="exceptions"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Exception.html" title="class or interface in java.lang" class="external-link">Exception</a></span></div>
 <dl class="notes">
 <dt>Throws:</dt>

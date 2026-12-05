@@ -62,7 +62,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.monitoraggio.interno.dominio.ArchivioSchedeOperatore,it.unina.picus.monitoraggio.interno.dominio.ArchivioSchedeRendicontabili,it.unina.picus.monitoraggio.interno.dominio.CategorieSchedeRendicontabili,it.unina.picus.monitoraggio.interno.dominio.VersioniProvvisorie,it.unina.picus.monitoraggio.api.ConteggiOptApi,java.time.Clock)" tabindex="0">ServizioSchedeOperatore(ArchivioSchedeOperatore, ArchivioSchedeRendicontabili, CategorieSchedeRendicontabili, VersioniProvvisorie, ConteggiOptApi, Clock)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.monitoraggio.interno.dominio.ArchivioSchedeOperatore,it.unina.picus.monitoraggio.interno.dominio.ArchivioSchedeRendicontabili,it.unina.picus.monitoraggio.interno.dominio.CategorieSchedeRendicontabili,it.unina.picus.monitoraggio.interno.dominio.VersioniProvvisorie,it.unina.picus.monitoraggio.api.ConteggiOptApi,it.unina.picus.utenze.api.NomiAccountApi,java.time.Clock)" tabindex="0">ServizioSchedeOperatore(ArchivioSchedeOperatore, ArchivioSchedeRendicontabili, CategorieSchedeRendicontabili, VersioniProvvisorie, ConteggiOptApi, NomiAccountApi, Clock)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -74,7 +74,9 @@ loadScripts(document, 'script');</script>
 <li><a href="#elencoSchedeOperatore(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">elencoSchedeOperatore(IdentitaAutenticata)</a></li>
 <li><a href="#consultaSchedaOperatore(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" tabindex="0">consultaSchedaOperatore(IdentitaAutenticata, UUID)</a></li>
 <li><a href="#riepilogaSchede(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre)" tabindex="0">riepilogaSchede(IdentitaAutenticata, MonitoraggioApi.Trimestre)</a></li>
-<li><a href="#elencoSchedeRicevute(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre)" tabindex="0">elencoSchedeRicevute(IdentitaAutenticata, MonitoraggioApi.Trimestre)</a></li>
+<li><a href="#elencoSchedeRicevute(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre,java.lang.String,it.unina.picus.shared.Paginazione)" tabindex="0">elencoSchedeRicevute(IdentitaAutenticata, MonitoraggioApi.Trimestre, String, Paginazione)</a></li>
+<li><a href="#paginaSchedeOperatore(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.Integer,java.lang.String,it.unina.picus.shared.Paginazione)" tabindex="0">paginaSchedeOperatore(IdentitaAutenticata, Integer, String, Paginazione)</a></li>
+<li><a href="#anniSchedeOperatore(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">anniSchedeOperatore(IdentitaAutenticata)</a></li>
 </ol>
 </li>
 </ol>
@@ -132,11 +134,12 @@ implements <a href="../../api/MonitoraggioApi.html" title="interface in it.unina
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.monitoraggio.interno.dominio.ArchivioSchedeOperatore,it.unina.picus.monitoraggio.interno.dominio.ArchivioSchedeRendicontabili,it.unina.picus.monitoraggio.interno.dominio.CategorieSchedeRendicontabili,it.unina.picus.monitoraggio.interno.dominio.VersioniProvvisorie,it.unina.picus.monitoraggio.api.ConteggiOptApi,java.time.Clock)" class="member-name-link">ServizioSchedeOperatore</a><wbr>(<a href="../dominio/ArchivioSchedeOperatore.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">ArchivioSchedeOperatore</a>&nbsp;archivio,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.monitoraggio.interno.dominio.ArchivioSchedeOperatore,it.unina.picus.monitoraggio.interno.dominio.ArchivioSchedeRendicontabili,it.unina.picus.monitoraggio.interno.dominio.CategorieSchedeRendicontabili,it.unina.picus.monitoraggio.interno.dominio.VersioniProvvisorie,it.unina.picus.monitoraggio.api.ConteggiOptApi,it.unina.picus.utenze.api.NomiAccountApi,java.time.Clock)" class="member-name-link">ServizioSchedeOperatore</a><wbr>(<a href="../dominio/ArchivioSchedeOperatore.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">ArchivioSchedeOperatore</a>&nbsp;archivio,
  <a href="../dominio/ArchivioSchedeRendicontabili.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">ArchivioSchedeRendicontabili</a>&nbsp;archivioRendicontabile,
  <a href="../dominio/CategorieSchedeRendicontabili.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">CategorieSchedeRendicontabili</a>&nbsp;categorie,
  <a href="../dominio/VersioniProvvisorie.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">VersioniProvvisorie</a>&nbsp;provvisorie,
  <a href="../../api/ConteggiOptApi.html" title="interface in it.unina.picus.monitoraggio.api">ConteggiOptApi</a>&nbsp;conteggiOpt,
+ <a href="../../../utenze/api/NomiAccountApi.html" title="interface in it.unina.picus.utenze.api">NomiAccountApi</a>&nbsp;nomiAccount,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;orologio)</code></div>
 <div class="col-last even-row-color">
 <div class="block">Crea il servizio applicativo delle schede personali.</div>
@@ -155,43 +158,59 @@ implements <a href="../../api/MonitoraggioApi.html" title="interface in it.unina
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../../api/MonitoraggioApi.ConteggioOpt.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.ConteggioOpt</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#consultaConteggiOpt(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre)" class="member-name-link">consultaConteggiOpt</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#anniSchedeOperatore(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">anniSchedeOperatore</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Anni in cui l'operatore autenticato ha inviato almeno una scheda.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../../api/MonitoraggioApi.ConteggioOpt.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.ConteggioOpt</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#consultaConteggiOpt(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre)" class="member-name-link">consultaConteggiOpt</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;optId,
  <a href="../../api/MonitoraggioApi.Trimestre.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.Trimestre</a>&nbsp;da,
  <a href="../../api/MonitoraggioApi.Trimestre.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.Trimestre</a>&nbsp;a)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Consulta i conteggi dichiarati, per un singolo trimestre o cumulati sui trimestri inclusi.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../api/MonitoraggioApi.SchedaOperatore.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.SchedaOperatore</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#consultaSchedaOperatore(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" class="member-name-link">consultaSchedaOperatore</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../api/MonitoraggioApi.SchedaOperatore.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.SchedaOperatore</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#consultaSchedaOperatore(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" class="member-name-link">consultaSchedaOperatore</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;schedaId)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Consulta la scheda salvata come titolare o come Banco autorizzato.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../../api/MonitoraggioApi.SchedaSintesi.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.SchedaSintesi</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elencoSchedeOperatore(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">elencoSchedeOperatore</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../../api/MonitoraggioApi.SchedaSintesi.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.SchedaSintesi</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elencoSchedeOperatore(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">elencoSchedeOperatore</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Elenca le schede inviate dall'operatore autenticato.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../../api/MonitoraggioApi.SchedaSintesi.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.SchedaSintesi</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elencoSchedeRicevute(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre)" class="member-name-link">elencoSchedeRicevute</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
- <a href="../../api/MonitoraggioApi.Trimestre.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.Trimestre</a>&nbsp;trimestre)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Elenca per il Banco i riferimenti da cui consultare le schede di un singolo trimestre.</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../../shared/Pagina.html" title="class in it.unina.picus.shared">Pagina</a><wbr>&lt;<a href="../../api/MonitoraggioApi.SchedaSintesi.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.SchedaSintesi</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elencoSchedeRicevute(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre,java.lang.String,it.unina.picus.shared.Paginazione)" class="member-name-link">elencoSchedeRicevute</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="../../api/MonitoraggioApi.Trimestre.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.Trimestre</a>&nbsp;trimestre,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;testo,
+ <a href="../../../shared/Paginazione.html" title="class in it.unina.picus.shared">Paginazione</a>&nbsp;pagina)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Legge per il Banco una pagina dei riferimenti da cui consultare le schede di un singolo trimestre, in ordine
+di invio.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#inviaSchedaOperatore(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre,it.unina.picus.monitoraggio.api.MonitoraggioApi.DatiSchedaOperatore)" class="member-name-link">inviaSchedaOperatore</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#inviaSchedaOperatore(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre,it.unina.picus.monitoraggio.api.MonitoraggioApi.DatiSchedaOperatore)" class="member-name-link">inviaSchedaOperatore</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="../../api/MonitoraggioApi.Trimestre.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.Trimestre</a>&nbsp;trimestre,
  <a href="../../api/MonitoraggioApi.DatiSchedaOperatore.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.DatiSchedaOperatore</a>&nbsp;dati)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Registra il primo invio di un trimestre concluso a nome dell'operatore autenticato.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="ServizioSchedeOperatore.ConfigurazioneModulo.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">ServizioSchedeOperatore.ConfigurazioneModulo</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#moduloPer(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre)" class="member-name-link">moduloPer</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="ServizioSchedeOperatore.ConfigurazioneModulo.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">ServizioSchedeOperatore.ConfigurazioneModulo</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#moduloPer(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre)" class="member-name-link">moduloPer</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="../../api/MonitoraggioApi.Trimestre.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.Trimestre</a>&nbsp;trimestre)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Risolve la configurazione del modulo per il trimestre richiesto.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../../shared/Pagina.html" title="class in it.unina.picus.shared">Pagina</a><wbr>&lt;<a href="../../api/MonitoraggioApi.SchedaSintesi.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.SchedaSintesi</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#paginaSchedeOperatore(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.Integer,java.lang.String,it.unina.picus.shared.Paginazione)" class="member-name-link">paginaSchedeOperatore</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;anno,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;testo,
+ <a href="../../../shared/Paginazione.html" title="class in it.unina.picus.shared">Paginazione</a>&nbsp;pagina)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Legge una pagina delle schede personali dell'operatore autenticato, dalla più recente.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#registraConteggiOpt(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre,java.util.List)" class="member-name-link">registraConteggiOpt</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
@@ -224,7 +243,7 @@ implements <a href="../../api/MonitoraggioApi.html" title="interface in it.unina
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.monitoraggio.interno.dominio.ArchivioSchedeOperatore,it.unina.picus.monitoraggio.interno.dominio.ArchivioSchedeRendicontabili,it.unina.picus.monitoraggio.interno.dominio.CategorieSchedeRendicontabili,it.unina.picus.monitoraggio.interno.dominio.VersioniProvvisorie,it.unina.picus.monitoraggio.api.ConteggiOptApi,java.time.Clock)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.monitoraggio.interno.dominio.ArchivioSchedeOperatore,it.unina.picus.monitoraggio.interno.dominio.ArchivioSchedeRendicontabili,it.unina.picus.monitoraggio.interno.dominio.CategorieSchedeRendicontabili,it.unina.picus.monitoraggio.interno.dominio.VersioniProvvisorie,it.unina.picus.monitoraggio.api.ConteggiOptApi,it.unina.picus.utenze.api.NomiAccountApi,java.time.Clock)">
 <h3>ServizioSchedeOperatore</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">ServizioSchedeOperatore</span><wbr><span class="parameters">(<a href="../dominio/ArchivioSchedeOperatore.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">ArchivioSchedeOperatore</a>&nbsp;archivio,
@@ -232,6 +251,7 @@ implements <a href="../../api/MonitoraggioApi.html" title="interface in it.unina
  <a href="../dominio/CategorieSchedeRendicontabili.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">CategorieSchedeRendicontabili</a>&nbsp;categorie,
  <a href="../dominio/VersioniProvvisorie.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">VersioniProvvisorie</a>&nbsp;provvisorie,
  <a href="../../api/ConteggiOptApi.html" title="interface in it.unina.picus.monitoraggio.api">ConteggiOptApi</a>&nbsp;conteggiOpt,
+ <a href="../../../utenze/api/NomiAccountApi.html" title="interface in it.unina.picus.utenze.api">NomiAccountApi</a>&nbsp;nomiAccount,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;orologio)</span></div>
 <div class="block">Crea il servizio applicativo delle schede personali.</div>
 <dl class="notes">
@@ -241,6 +261,7 @@ implements <a href="../../api/MonitoraggioApi.html" title="interface in it.unina
 <dd><code>categorie</code> - fonte delle configurazioni per trimestre di TM-OP-01</dd>
 <dd><code>provvisorie</code> - fonte delle voci del regime transitorio <code>v0.1</code></dd>
 <dd><code>conteggiOpt</code> - servizio dei conteggi trimestrali delle OPT</dd>
+<dd><code>nomiAccount</code> - ricerca degli operatori per nome tra le schede ricevute</dd>
 <dd><code>orologio</code> - sorgente dell'istante di invio</dd>
 </dl>
 </div>
@@ -421,21 +442,67 @@ accettata nel periodo.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="elencoSchedeRicevute(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre)">
+<section class="detail" id="elencoSchedeRicevute(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre,java.lang.String,it.unina.picus.shared.Paginazione)">
 <h3>elencoSchedeRicevute</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../../api/MonitoraggioApi.SchedaSintesi.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.SchedaSintesi</a>&gt;</span>&nbsp;<span class="element-name">elencoSchedeRicevute</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
- <a href="../../api/MonitoraggioApi.Trimestre.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.Trimestre</a>&nbsp;trimestre)</span></div>
-<div class="block">Elenca per il Banco i riferimenti da cui consultare le schede di un singolo trimestre.</div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../../../shared/Pagina.html" title="class in it.unina.picus.shared">Pagina</a>&lt;<a href="../../api/MonitoraggioApi.SchedaSintesi.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.SchedaSintesi</a>&gt;</span>&nbsp;<span class="element-name">elencoSchedeRicevute</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="../../api/MonitoraggioApi.Trimestre.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.Trimestre</a>&nbsp;trimestre,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;testo,
+ <a href="../../../shared/Paginazione.html" title="class in it.unina.picus.shared">Paginazione</a>&nbsp;pagina)</span></div>
+<div class="block">Legge per il Banco una pagina dei riferimenti da cui consultare le schede di un singolo trimestre, in ordine
+di invio.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>attore</code> - identità verificata del Banco</dd>
 <dd><code>trimestre</code> - periodo da consultare</dd>
+<dd><code>testo</code> - parole cercate nel nome o nell'identificativo dell'operatore e nell'identificativo o nel periodo
+       della scheda; vuoto per non filtrare</dd>
+<dd><code>pagina</code> - pagina da leggere</dd>
 <dt>Returns:</dt>
-<dd>riferimenti alle schede ricevute, eventualmente nessuno</dd>
+<dd>pagina delle schede ricevute, eventualmente vuota</dd>
 <dt>Throws:</dt>
 <dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/SecurityException.html" title="class or interface in java.lang" class="external-link">SecurityException</a></code> - se l'attore non è il Banco</dd>
 <dd><code><a href="../dominio/DatiSchedaNonValidiException.html" title="class in it.unina.picus.monitoraggio.interno.dominio">DatiSchedaNonValidiException</a></code> - se il periodo è assente</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="paginaSchedeOperatore(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.Integer,java.lang.String,it.unina.picus.shared.Paginazione)">
+<h3>paginaSchedeOperatore</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../../../shared/Pagina.html" title="class in it.unina.picus.shared">Pagina</a>&lt;<a href="../../api/MonitoraggioApi.SchedaSintesi.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.SchedaSintesi</a>&gt;</span>&nbsp;<span class="element-name">paginaSchedeOperatore</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;anno,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;testo,
+ <a href="../../../shared/Paginazione.html" title="class in it.unina.picus.shared">Paginazione</a>&nbsp;pagina)</span></div>
+<div class="block">Legge una pagina delle schede personali dell'operatore autenticato, dalla più recente.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>attore</code> - identità verificata dell'operatore</dd>
+<dd><code>anno</code> - anno delle schede cercate; <code>null</code> per tutti</dd>
+<dd><code>testo</code> - parole cercate nell'identificativo o nel periodo della scheda; vuoto per non filtrare</dd>
+<dd><code>pagina</code> - pagina da leggere</dd>
+<dt>Returns:</dt>
+<dd>pagina delle schede proprie, eventualmente vuota</dd>
+<dt>Throws:</dt>
+<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/SecurityException.html" title="class or interface in java.lang" class="external-link">SecurityException</a></code> - se l'attore non è un operatore</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="anniSchedeOperatore(it.unina.picus.utenze.api.IdentitaAutenticata)">
+<h3>anniSchedeOperatore</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&gt;</span>&nbsp;<span class="element-name">anniSchedeOperatore</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</span></div>
+<div class="block">Anni in cui l'operatore autenticato ha inviato almeno una scheda.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>attore</code> - identità verificata dell'operatore</dd>
+<dt>Returns:</dt>
+<dd>anni dal più recente</dd>
+<dt>Throws:</dt>
+<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/SecurityException.html" title="class or interface in java.lang" class="external-link">SecurityException</a></code> - se l'attore non è un operatore</dd>
 </dl>
 </div>
 </section>

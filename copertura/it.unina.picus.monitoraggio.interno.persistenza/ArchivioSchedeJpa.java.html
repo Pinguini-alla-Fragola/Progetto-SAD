@@ -5,15 +5,24 @@ import it.unina.picus.monitoraggio.api.MonitoraggioApi.SchedaSintesi;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
 import it.unina.picus.monitoraggio.interno.dominio.ArchivioSchedeOperatore;
 import it.unina.picus.monitoraggio.interno.dominio.ArchivioSchedeRendicontabili;
+import it.unina.picus.monitoraggio.interno.dominio.RicercaSchede;
+import it.unina.picus.monitoraggio.interno.dominio.RicercaSchede.ParolaScheda;
 import it.unina.picus.monitoraggio.interno.dominio.SchedaGiaInviataException;
+import it.unina.picus.shared.Paginazione;
+import it.unina.picus.shared.QueryHql;
+import it.unina.picus.shared.RicercaTestuale;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.TypedQuery;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -28,6 +37,9 @@ public class ArchivioSchedeJpa implements ArchivioSchedeOperatore, ArchivioSched
             &quot;&quot;&quot;;
     private static final String PER_PERIODO = &quot; where s.anno = :anno and s.trimestre = :trimestre&quot;;
     private static final String ORDINE_INVIO = &quot; order by s.inviataIl, s.id&quot;;
+    /** Periodo come lo scrive la pagina, per cercarlo con le stesse parole. */
+    private static final String PERIODO =
+            &quot;concat(cast(s.anno as String), ' · ', cast(s.trimestre as String), 'º trimestre')&quot;;
 
     private final EntityManager entita;
 
@@ -36,75 +48,168 @@ public class ArchivioSchedeJpa implements ArchivioSchedeOperatore, ArchivioSched
      *
      * @param entita gestore JPA condiviso
      */
-<span class="fc" id="L39">    public ArchivioSchedeJpa(EntityManager entita) {</span>
-<span class="fc" id="L40">        this.entita = entita;</span>
-<span class="fc" id="L41">    }</span>
+<span class="fc" id="L51">    public ArchivioSchedeJpa(EntityManager entita) {</span>
+<span class="fc" id="L52">        this.entita = entita;</span>
+<span class="fc" id="L53">    }</span>
 
     /** {@inheritDoc} */
     @Override
     public void registra(SchedaOperatore scheda, UUID versioneCategorieId) {
-<span class="fc" id="L46">        entita.persist(new SchedaOperatoreJpa(scheda, versioneCategorieId));</span>
+<span class="fc" id="L58">        entita.persist(new SchedaOperatoreJpa(scheda, versioneCategorieId));</span>
         try {
-<span class="fc" id="L48">            entita.flush();</span>
-<span class="fc" id="L49">        } catch (ConstraintViolationException ex) {</span>
-<span class="pc bpc" id="L50" title="1 of 2 branches missed.">            if (vincoloPrimoInvio(ex.getConstraintName())) {</span>
-<span class="fc" id="L51">                throw new SchedaGiaInviataException();</span>
+<span class="fc" id="L60">            entita.flush();</span>
+<span class="fc" id="L61">        } catch (ConstraintViolationException ex) {</span>
+<span class="pc bpc" id="L62" title="1 of 2 branches missed.">            if (vincoloPrimoInvio(ex.getConstraintName())) {</span>
+<span class="fc" id="L63">                throw new SchedaGiaInviataException();</span>
             }
-<span class="nc" id="L53">            throw ex;</span>
-<span class="fc" id="L54">        }</span>
-<span class="fc" id="L55">    }</span>
+<span class="nc" id="L65">            throw ex;</span>
+<span class="fc" id="L66">        }</span>
+<span class="fc" id="L67">    }</span>
 
     /** {@inheritDoc} */
     @Override
     public Optional&lt;SchedaOperatore&gt; cerca(UUID id, Consumer&lt;UUID&gt; verificaTitolare) {
-<span class="fc" id="L60">        return Optional.ofNullable(entita.find(SchedaOperatoreJpa.class, id)).map(scheda -&gt; {</span>
-<span class="fc" id="L61">            verificaTitolare.accept(scheda.operatoreId());</span>
-<span class="fc" id="L62">            return scheda.aScheda();</span>
+<span class="fc" id="L72">        return Optional.ofNullable(entita.find(SchedaOperatoreJpa.class, id)).map(scheda -&gt; {</span>
+<span class="fc" id="L73">            verificaTitolare.accept(scheda.operatoreId());</span>
+<span class="fc" id="L74">            return scheda.aScheda();</span>
         });
     }
 
     /** {@inheritDoc} */
     @Override
     public List&lt;SchedaSintesi&gt; perOperatore(UUID operatoreId) {
-<span class="fc" id="L69">        return entita.createQuery(PROIEZIONE_SINTESI + &quot; where s.operatoreId = :id&quot; + ORDINE_INVIO, RigaSintesi.class)</span>
-<span class="fc" id="L70">                .setParameter(&quot;id&quot;, operatoreId)</span>
-<span class="fc" id="L71">                .getResultList().stream().map(RigaSintesi::aSintesi).toList();</span>
+<span class="fc" id="L81">        return entita.createQuery(PROIEZIONE_SINTESI + &quot; where s.operatoreId = :id&quot; + ORDINE_INVIO, RigaSintesi.class)</span>
+<span class="fc" id="L82">                .setParameter(&quot;id&quot;, operatoreId)</span>
+<span class="fc" id="L83">                .getResultList().stream().map(RigaSintesi::aSintesi).toList();</span>
     }
 
     /** {@inheritDoc} */
     @Override
-    public List&lt;SchedaSintesi&gt; perTrimestre(Trimestre trimestre) {
-<span class="fc" id="L77">        return entita.createQuery(PROIEZIONE_SINTESI + PER_PERIODO + ORDINE_INVIO, RigaSintesi.class)</span>
-<span class="fc" id="L78">                .setParameter(&quot;anno&quot;, trimestre.anno())</span>
-<span class="fc" id="L79">                .setParameter(&quot;trimestre&quot;, trimestre.numero())</span>
-<span class="fc" id="L80">                .getResultList().stream().map(RigaSintesi::aSintesi).toList();</span>
+    public List&lt;SchedaSintesi&gt; perOperatore(UUID operatoreId, RicercaSchede ricerca, Paginazione pagina) {
+<span class="fc" id="L89">        return leggi(Condizioni.perOperatore(operatoreId, ricerca), &quot; order by s.inviataIl desc, s.id desc&quot;, pagina);</span>
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public long contaPerOperatore(UUID operatoreId, RicercaSchede ricerca) {
+<span class="fc" id="L95">        return conta(Condizioni.perOperatore(operatoreId, ricerca));</span>
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public List&lt;Integer&gt; anniPerOperatore(UUID operatoreId) {
+<span class="fc" id="L101">        return entita.createQuery(&quot;select distinct s.anno from SchedaOperatoreJpa s where s.operatoreId = :id&quot;</span>
+                        + &quot; order by s.anno desc&quot;, Integer.class)
+<span class="fc" id="L103">                .setParameter(&quot;id&quot;, operatoreId)</span>
+<span class="fc" id="L104">                .getResultList();</span>
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public List&lt;SchedaSintesi&gt; perTrimestre(Trimestre trimestre, RicercaSchede ricerca, Paginazione pagina) {
+<span class="fc" id="L110">        return leggi(Condizioni.perTrimestre(trimestre, ricerca), ORDINE_INVIO, pagina);</span>
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public long contaPerTrimestre(Trimestre trimestre, RicercaSchede ricerca) {
+<span class="fc" id="L116">        return conta(Condizioni.perTrimestre(trimestre, ricerca));</span>
+    }
+
+    private List&lt;SchedaSintesi&gt; leggi(Condizioni condizioni, String ordine, Paginazione pagina) {
+<span class="fc" id="L120">        return condizioni.parametri(entita.createQuery(</span>
+<span class="fc" id="L121">                        QueryHql.componi(PROIEZIONE_SINTESI, &quot; where &quot;, condizioni.clausola(), ordine),</span>
+                        RigaSintesi.class))
+<span class="fc" id="L123">                .setFirstResult(pagina.primo())</span>
+<span class="fc" id="L124">                .setMaxResults(pagina.dimensione())</span>
+<span class="fc" id="L125">                .getResultList().stream().map(RigaSintesi::aSintesi).toList();</span>
+    }
+
+    private long conta(Condizioni condizioni) {
+<span class="fc" id="L129">        return condizioni.parametri(entita.createQuery(</span>
+<span class="fc" id="L130">                QueryHql.componi(&quot;select count(s) from SchedaOperatoreJpa s where &quot;, condizioni.clausola()),</span>
+                Long.class))
+<span class="fc" id="L132">                .getSingleResult();</span>
     }
 
     /** {@inheritDoc} */
     @Override
     @Transactional(readOnly = true)
     public List&lt;VersioneInviata&gt; elencaVersioniInviate(Trimestre trimestre) {
-<span class="fc" id="L87">        return entita.createQuery(&quot;select s from SchedaOperatoreJpa s left join fetch s.conteggi&quot;</span>
+<span class="fc" id="L139">        return entita.createQuery(&quot;select s from SchedaOperatoreJpa s left join fetch s.conteggi&quot;</span>
                         + PER_PERIODO + ORDINE_INVIO, SchedaOperatoreJpa.class)
-<span class="fc" id="L89">                .setParameter(&quot;anno&quot;, trimestre.anno())</span>
-<span class="fc" id="L90">                .setParameter(&quot;trimestre&quot;, trimestre.numero())</span>
-<span class="fc" id="L91">                .getResultList().stream().map(SchedaOperatoreJpa::aVersioneInviata).toList();</span>
+<span class="fc" id="L141">                .setParameter(&quot;anno&quot;, trimestre.anno())</span>
+<span class="fc" id="L142">                .setParameter(&quot;trimestre&quot;, trimestre.numero())</span>
+<span class="fc" id="L143">                .getResultList().stream().map(SchedaOperatoreJpa::aVersioneInviata).toList();</span>
     }
 
     /** PostgreSQL restituisce il vincolo, H2 può indicare l'indice generato per quel vincolo. */
     private static boolean vincoloPrimoInvio(String nome) {
-<span class="pc bpc" id="L96" title="1 of 2 branches missed.">        if (nome == null) {</span>
-<span class="nc" id="L97">            return false;</span>
+<span class="pc bpc" id="L148" title="1 of 2 branches missed.">        if (nome == null) {</span>
+<span class="nc" id="L149">            return false;</span>
         }
-<span class="fc" id="L99">        String normalizzato = nome.toLowerCase(Locale.ROOT);</span>
-<span class="pc bpc" id="L100" title="1 of 2 branches missed.">        return normalizzato.equals(VINCOLO_PRIMO_INVIO)</span>
-<span class="pc bnc" id="L101" title="All 2 branches missed.">                || normalizzato.startsWith(&quot;public.&quot; + VINCOLO_PRIMO_INVIO + &quot;_index_&quot;);</span>
+<span class="fc" id="L151">        String normalizzato = nome.toLowerCase(Locale.ROOT);</span>
+<span class="pc bpc" id="L152" title="1 of 2 branches missed.">        return normalizzato.equals(VINCOLO_PRIMO_INVIO)</span>
+<span class="pc bnc" id="L153" title="All 2 branches missed.">                || normalizzato.startsWith(&quot;public.&quot; + VINCOLO_PRIMO_INVIO + &quot;_index_&quot;);</span>
+    }
+
+    /**
+     * Condizioni di un elenco di schede: il perimetro (titolare o periodo) più anno e parole cercate. Ogni parola
+     * deve comparire nell'identificativo o nel periodo della scheda («2025 · 1º trimestre», come nella pagina) oppure,
+     * nell'elenco del Banco, nel nome o nell'identificativo del titolare.
+     */
+    private static final class Condizioni {
+        private final StringBuilder clausola;
+<span class="fc" id="L163">        private final Map&lt;String, Object&gt; valori = new HashMap&lt;&gt;();</span>
+
+<span class="fc" id="L165">        private Condizioni(String perimetro, Map&lt;String, Object&gt; parametri, RicercaSchede ricerca) {</span>
+<span class="fc" id="L166">            clausola = new StringBuilder(perimetro);</span>
+<span class="fc" id="L167">            valori.putAll(parametri);</span>
+<span class="fc bfc" id="L168" title="All 2 branches covered.">            if (ricerca.anno() != null) {</span>
+<span class="fc" id="L169">                clausola.append(&quot; and s.anno = :annoCercato&quot;);</span>
+<span class="fc" id="L170">                valori.put(&quot;annoCercato&quot;, ricerca.anno());</span>
+            }
+<span class="fc bfc" id="L172" title="All 2 branches covered.">            for (int indice = 0; indice &lt; ricerca.parole().size(); indice++) {</span>
+<span class="fc" id="L173">                ParolaScheda parola = ricerca.parole().get(indice);</span>
+<span class="fc" id="L174">                String modello = &quot;modello&quot; + indice;</span>
+<span class="fc" id="L175">                List&lt;String&gt; alternative = new ArrayList&lt;&gt;(List.of(</span>
+<span class="fc" id="L176">                        RicercaTestuale.contiene(&quot;cast(s.id as String)&quot;, modello),</span>
+<span class="fc" id="L177">                        RicercaTestuale.contiene(PERIODO, modello)));</span>
+<span class="fc" id="L178">                valori.put(modello, RicercaTestuale.modello(parola.parola()));</span>
+<span class="fc bfc" id="L179" title="All 2 branches covered.">                if (parola.operatori() != null) {</span>
+<span class="fc" id="L180">                    alternative.add(RicercaTestuale.contiene(&quot;cast(s.operatoreId as String)&quot;, modello));</span>
+<span class="fc bfc" id="L181" title="All 2 branches covered.">                    if (!parola.operatori().isEmpty()) {</span>
+<span class="fc" id="L182">                        alternative.add(&quot;s.operatoreId in :operatori&quot; + indice);</span>
+<span class="fc" id="L183">                        valori.put(&quot;operatori&quot; + indice, parola.operatori());</span>
+                    }
+                }
+<span class="fc" id="L186">                clausola.append(&quot; and (&quot;).append(String.join(&quot; or &quot;, alternative)).append(')');</span>
+            }
+<span class="fc" id="L188">        }</span>
+
+        static Condizioni perOperatore(UUID operatoreId, RicercaSchede ricerca) {
+<span class="fc" id="L191">            return new Condizioni(&quot;s.operatoreId = :id&quot;, Map.of(&quot;id&quot;, operatoreId), ricerca);</span>
+        }
+
+        static Condizioni perTrimestre(Trimestre trimestre, RicercaSchede ricerca) {
+<span class="fc" id="L195">            return new Condizioni(&quot;s.anno = :anno and s.trimestre = :trimestre&quot;,</span>
+<span class="fc" id="L196">                    Map.of(&quot;anno&quot;, trimestre.anno(), &quot;trimestre&quot;, trimestre.numero()), ricerca);</span>
+        }
+
+        String clausola() {
+<span class="fc" id="L200">            return clausola.toString();</span>
+        }
+
+        &lt;T&gt; TypedQuery&lt;T&gt; parametri(TypedQuery&lt;T&gt; query) {
+<span class="fc" id="L204">            valori.forEach(query::setParameter);</span>
+<span class="fc" id="L205">            return query;</span>
+        }
     }
 
     /** Proiezione delle sole colonne di sintesi, senza anagrafica e conteggi. */
-<span class="fc" id="L105">    public record RigaSintesi(UUID id, UUID operatoreId, int anno, int trimestre, Instant inviataIl) {</span>
+<span class="fc" id="L210">    public record RigaSintesi(UUID id, UUID operatoreId, int anno, int trimestre, Instant inviataIl) {</span>
         SchedaSintesi aSintesi() {
-<span class="fc" id="L107">            return new SchedaSintesi(id, operatoreId, new Trimestre(anno, trimestre), inviataIl);</span>
+<span class="fc" id="L212">            return new SchedaSintesi(id, operatoreId, new Trimestre(anno, trimestre), inviataIl);</span>
         }
     }
 }

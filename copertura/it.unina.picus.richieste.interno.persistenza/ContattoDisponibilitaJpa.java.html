@@ -3,7 +3,7 @@
 import java.time.Instant;
 import java.util.UUID;
 
-import it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione;
+import it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto;
 import it.unina.picus.richieste.api.RichiesteApi.EsitoContatto;
 
 import jakarta.persistence.Column;
@@ -57,7 +57,7 @@ public class ContattoDisponibilitaJpa {
      * che la ricerca sia aperta: l'entità non ripete le regole di stato.
      */
     public static ContattoDisponibilitaJpa crea(RichiestaJpa richiesta, UUID erogatoreId,
-            AmbitoErogazione ambito, String nomeMisura, Instant istante) {
+            AmbitoContatto ambito, String nomeMisura, Instant istante) {
 <span class="fc" id="L61">        var contatto = new ContattoDisponibilitaJpa();</span>
 <span class="fc" id="L62">        contatto.id = UUID.randomUUID();</span>
 <span class="fc" id="L63">        contatto.richiesta = richiesta;</span>
@@ -85,8 +85,8 @@ public class ContattoDisponibilitaJpa {
     }
 
     /** {@return ambito di erogazione del contatto} */
-    public AmbitoErogazione getAmbito() {
-<span class="fc" id="L89">        return AmbitoErogazione.valueOf(ambito);</span>
+    public AmbitoContatto getAmbito() {
+<span class="fc" id="L89">        return AmbitoContatto.valueOf(ambito);</span>
     }
 
     /** {@return nome della misura registrato nel contatto} */

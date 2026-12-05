@@ -64,6 +64,8 @@ loadScripts(document, 'script');</script>
 <li><a href="#cercaMisura(long)" tabindex="0">cercaMisura(long)</a></li>
 <li><a href="#elencoComuni()" tabindex="0">elencoComuni()</a></li>
 <li><a href="#cercaComune(java.lang.String)" tabindex="0">cercaComune(String)</a></li>
+<li><a href="#cercaMisurePerNome(java.lang.String)" tabindex="0">cercaMisurePerNome(String)</a></li>
+<li><a href="#cercaComuniPerNome(java.lang.String)" tabindex="0">cercaComuniPerNome(String)</a></li>
 <li><a href="#cercaMisure(java.util.Collection)" tabindex="0">cercaMisure(Collection)</a></li>
 <li><a href="#cercaComuni(java.util.Collection)" tabindex="0">cercaComuni(Collection)</a></li>
 </ol>
@@ -109,17 +111,28 @@ loadScripts(document, 'script');</script>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5">
 <div class="block">Risolve in blocco più codici di comune con le stesse regole di <a href="#cercaComune(java.lang.String)"><code>cercaComune(String)</code></a>.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="CatalogoApi.Misura.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.Misura</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#cercaMisura(long)" class="member-name-link">cercaMisura</a><wbr>(long&nbsp;misuraId)</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#cercaComuniPerNome(java.lang.String)" class="member-name-link">cercaComuniPerNome</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;parola)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="block">Cerca i comuni il cui nome contiene la parola indicata, senza distinguere maiuscole e accenti.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="CatalogoApi.Misura.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.Misura</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#cercaMisura(long)" class="member-name-link">cercaMisura</a><wbr>(long&nbsp;misuraId)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Risolve il riferimento di richieste, dichiarazioni di offerta e conteggi già registrati,
 anche quando la misura non è più attiva.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code>default <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a>, <a href="CatalogoApi.Misura.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.Misura</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code><a href="#cercaMisure(java.util.Collection)" class="member-name-link">cercaMisure</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Collection.html" title="class or interface in java.util" class="external-link">Collection</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a>&gt;&nbsp;misuraIds)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code>default <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a>, <a href="CatalogoApi.Misura.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.Misura</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code><a href="#cercaMisure(java.util.Collection)" class="member-name-link">cercaMisure</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Collection.html" title="class or interface in java.util" class="external-link">Collection</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a>&gt;&nbsp;misuraIds)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5">
 <div class="block">Risolve in blocco più riferimenti di misura, anche non più attive, per comporre elenchi senza una lettura
 per riga.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#cercaMisurePerNome(java.lang.String)" class="member-name-link">cercaMisurePerNome</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;parola)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="block">Cerca le misure, anche non più attive, il cui nome contiene la parola indicata, senza distinguere maiuscole e
+accenti: serve agli elenchi degli altri moduli che registrano solo l'identificativo della misura.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="CatalogoApi.Comune.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.Comune</a>&gt;</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#elencoComuni()" class="member-name-link">elencoComuni</a>()</code></div>
@@ -198,6 +211,37 @@ anche quando la misura non è più attiva.</div>
 <dd><code>codice</code> - codice presente in catalogo</dd>
 <dt>Returns:</dt>
 <dd>comune trovato, oppure vuoto</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="cercaMisurePerNome(java.lang.String)">
+<h3>cercaMisurePerNome</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a>&gt;</span>&nbsp;<span class="element-name">cercaMisurePerNome</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;parola)</span></div>
+<div class="block">Cerca le misure, anche non più attive, il cui nome contiene la parola indicata, senza distinguere maiuscole e
+accenti: serve agli elenchi degli altri moduli che registrano solo l'identificativo della misura.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>parola</code> - una parola del testo cercato, non vuota</dd>
+<dt>Returns:</dt>
+<dd>identificativi delle misure trovate, eventualmente nessuno</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="cercaComuniPerNome(java.lang.String)">
+<h3>cercaComuniPerNome</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</span>&nbsp;<span class="element-name">cercaComuniPerNome</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;parola)</span></div>
+<div class="block">Cerca i comuni il cui nome contiene la parola indicata, senza distinguere maiuscole e accenti.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>parola</code> - una parola del testo cercato, non vuota</dd>
+<dt>Returns:</dt>
+<dd>codici dei comuni trovati, eventualmente nessuno</dd>
 </dl>
 </div>
 </section>

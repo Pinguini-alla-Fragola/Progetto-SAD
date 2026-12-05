@@ -63,7 +63,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#consultaContattoBanco(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,java.util.UUID)" tabindex="0">consultaContattoBanco(IdentitaAutenticata, UUID, UUID)</a></li>
 <li><a href="#prendiInCarico(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" tabindex="0">prendiInCarico(IdentitaAutenticata, UUID)</a></li>
 <li><a href="#cercaErogatoriOrdinati(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" tabindex="0">cercaErogatoriOrdinati(IdentitaAutenticata, UUID)</a></li>
-<li><a href="#interpellaErogatore(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,java.util.UUID,it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione)" tabindex="0">interpellaErogatore(IdentitaAutenticata, UUID, UUID, CatalogoApi.AmbitoErogazione)</a></li>
+<li><a href="#interpellaErogatore(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto)" tabindex="0">interpellaErogatore(IdentitaAutenticata, UUID, UUID, RichiesteApi.AmbitoContatto)</a></li>
 <li><a href="#assegnaErogatore(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" tabindex="0">assegnaErogatore(IdentitaAutenticata, UUID)</a></li>
 <li><a href="#confermaAccordo(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo)" tabindex="0">confermaAccordo(IdentitaAutenticata, UUID, RichiesteApi.DettagliAccordo)</a></li>
 <li><a href="#rifiutaRichiesta(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" tabindex="0">rifiutaRichiesta(IdentitaAutenticata, UUID)</a></li>
@@ -128,10 +128,10 @@ al contatto.</div>
 <div class="block">Consulta il contatto della pratica dal perimetro autorizzato del Banco.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="RichiesteApi.ContattoDisponibilita.html" title="class in it.unina.picus.richieste.api">RichiesteApi.ContattoDisponibilita</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#interpellaErogatore(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,java.util.UUID,it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione)" class="member-name-link">interpellaErogatore</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#interpellaErogatore(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto)" class="member-name-link">interpellaErogatore</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;erogatoreId,
- <a href="../../catalogo/api/CatalogoApi.AmbitoErogazione.html" title="enum class in it.unina.picus.catalogo.api">CatalogoApi.AmbitoErogazione</a>&nbsp;ambito)</code></div>
+ <a href="RichiesteApi.AmbitoContatto.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.AmbitoContatto</a>&nbsp;ambito)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Registra un contatto di disponibilità e fa avvisare il solo account interpellato.</div>
 </div>
@@ -227,13 +227,13 @@ pratica non sono più candidati.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="interpellaErogatore(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,java.util.UUID,it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione)">
+<section class="detail" id="interpellaErogatore(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto)">
 <h3>interpellaErogatore</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="return-type"><a href="RichiesteApi.ContattoDisponibilita.html" title="class in it.unina.picus.richieste.api">RichiesteApi.ContattoDisponibilita</a></span>&nbsp;<span class="element-name">interpellaErogatore</span><wbr><span class="parameters">(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;erogatoreId,
- <a href="../../catalogo/api/CatalogoApi.AmbitoErogazione.html" title="enum class in it.unina.picus.catalogo.api">CatalogoApi.AmbitoErogazione</a>&nbsp;ambito)</span></div>
+ <a href="RichiesteApi.AmbitoContatto.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.AmbitoContatto</a>&nbsp;ambito)</span></div>
 <div class="block">Registra un contatto di disponibilità e fa avvisare il solo account interpellato.
 La richiesta resta Presa in carico e può avere al più un contatto in attesa di risposta.</div>
 <dl class="notes">

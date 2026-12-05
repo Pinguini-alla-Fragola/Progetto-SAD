@@ -62,8 +62,8 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.catalogo.api.SelezioneMisureApi,it.unina.picus.richieste.interno.dominio.ImpostazioniPrivacyRepository,java.time.Clock)" tabindex="0">ServizioInvioRichieste(RichiestaRepository, ConsultazioneCatalogoApi, SelezioneMisureApi, ImpostazioniPrivacyRepository, Clock)</a></li>
-<li><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.catalogo.api.SelezioneMisureApi,java.time.Clock)" tabindex="0">ServizioInvioRichieste(RichiestaRepository, ConsultazioneCatalogoApi, SelezioneMisureApi, Clock)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.catalogo.api.SelezioneMisureApi,it.unina.picus.utenze.api.NomiAccountApi,it.unina.picus.richieste.interno.dominio.ImpostazioniPrivacyRepository,java.time.Clock)" tabindex="0">ServizioInvioRichieste(RichiestaRepository, ConsultazioneCatalogoApi, SelezioneMisureApi, NomiAccountApi, ImpostazioniPrivacyRepository, Clock)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.catalogo.api.SelezioneMisureApi,it.unina.picus.utenze.api.NomiAccountApi,java.time.Clock)" tabindex="0">ServizioInvioRichieste(RichiestaRepository, ConsultazioneCatalogoApi, SelezioneMisureApi, NomiAccountApi, Clock)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -71,9 +71,9 @@ loadScripts(document, 'script');</script>
 <li><a href="#invia(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.api.RichiesteApi.DatiInvio,java.util.UUID)" tabindex="0">invia(IdentitaAutenticata, RichiesteApi.DatiInvio, UUID)</a></li>
 <li><a href="#registra(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.api.RichiesteApi.DatiInvio,it.unina.picus.richieste.interno.applicazione.DescrizioneScritta,java.util.UUID)" tabindex="0">registra(IdentitaAutenticata, RichiesteApi.DatiInvio, DescrizioneScritta, UUID)</a></li>
 <li><a href="#rifiutaInvio(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" tabindex="0">rifiutaInvio(IdentitaAutenticata, UUID)</a></li>
-<li><a href="#elencoRichiesteOpt(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">elencoRichiesteOpt(IdentitaAutenticata)</a></li>
-<li><a href="#codaBanco(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">codaBanco(IdentitaAutenticata)</a></li>
-<li><a href="#codaBancoConRiferimenti(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">codaBancoConRiferimenti(IdentitaAutenticata)</a></li>
+<li><a href="#elencoRichiesteOpt(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.api.InvioRichiesteApi.RicercaRichieste)" tabindex="0">elencoRichiesteOpt(IdentitaAutenticata, InvioRichiesteApi.RicercaRichieste)</a></li>
+<li><a href="#codaBanco(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.api.InvioRichiesteApi.RicercaRichieste)" tabindex="0">codaBanco(IdentitaAutenticata, InvioRichiesteApi.RicercaRichieste)</a></li>
+<li><a href="#codaBancoConRiferimenti(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.api.InvioRichiesteApi.RicercaRichieste)" tabindex="0">codaBancoConRiferimenti(IdentitaAutenticata, InvioRichiesteApi.RicercaRichieste)</a></li>
 <li><a href="#consultaRichiesta(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" tabindex="0">consultaRichiesta(IdentitaAutenticata, UUID)</a></li>
 <li><a href="#consultaRichieste(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.Collection)" tabindex="0">consultaRichieste(IdentitaAutenticata, Collection)</a></li>
 </ol>
@@ -114,7 +114,7 @@ delle risposte da <a href="ProiezioniRichiesta.html" title="class in it.unina.pi
 <h2>Nested Class Summary</h2>
 <div class="inherited-list">
 <h3 id="nested-classes-inherited-from-class-it.unina.picus.richieste.api.InvioRichiesteApi">Nested classes/interfaces inherited from interface&nbsp;<a href="../../api/InvioRichiesteApi.html#nested-class-summary" title="interface in it.unina.picus.richieste.api">InvioRichiesteApi</a></h3>
-<code><a href="../../api/InvioRichiesteApi.VoceCodaBanco.html" title="class in it.unina.picus.richieste.api">InvioRichiesteApi.VoceCodaBanco</a></code></div>
+<code><a href="../../api/InvioRichiesteApi.CodaBanco.html" title="class in it.unina.picus.richieste.api">InvioRichiesteApi.CodaBanco</a>, <a href="../../api/InvioRichiesteApi.RicercaRichieste.html" title="class in it.unina.picus.richieste.api">InvioRichiesteApi.RicercaRichieste</a>, <a href="../../api/InvioRichiesteApi.VoceCodaBanco.html" title="class in it.unina.picus.richieste.api">InvioRichiesteApi.VoceCodaBanco</a></code></div>
 </section>
 </li>
 <!-- ======== CONSTRUCTOR SUMMARY ======== -->
@@ -125,17 +125,19 @@ delle risposte da <a href="ProiezioniRichiesta.html" title="class in it.unina.pi
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.catalogo.api.SelezioneMisureApi,it.unina.picus.richieste.interno.dominio.ImpostazioniPrivacyRepository,java.time.Clock)" class="member-name-link">ServizioInvioRichieste</a><wbr>(<a href="../dominio/RichiestaRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">RichiestaRepository</a>&nbsp;repository,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.catalogo.api.SelezioneMisureApi,it.unina.picus.utenze.api.NomiAccountApi,it.unina.picus.richieste.interno.dominio.ImpostazioniPrivacyRepository,java.time.Clock)" class="member-name-link">ServizioInvioRichieste</a><wbr>(<a href="../dominio/RichiestaRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">RichiestaRepository</a>&nbsp;repository,
  <a href="../../../catalogo/api/ConsultazioneCatalogoApi.html" title="interface in it.unina.picus.catalogo.api">ConsultazioneCatalogoApi</a>&nbsp;catalogo,
  <a href="../../../catalogo/api/SelezioneMisureApi.html" title="interface in it.unina.picus.catalogo.api">SelezioneMisureApi</a>&nbsp;selezioneMisure,
+ <a href="../../../utenze/api/NomiAccountApi.html" title="interface in it.unina.picus.utenze.api">NomiAccountApi</a>&nbsp;nomiAccount,
  <a href="../dominio/ImpostazioniPrivacyRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">ImpostazioniPrivacyRepository</a>&nbsp;impostazioniPrivacy,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock)</code></div>
 <div class="col-last even-row-color">
 <div class="block">Crea il caso d'uso di invio e consultazione delle richieste.</div>
 </div>
-<div class="col-constructor-name odd-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.catalogo.api.SelezioneMisureApi,java.time.Clock)" class="member-name-link">ServizioInvioRichieste</a><wbr>(<a href="../dominio/RichiestaRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">RichiestaRepository</a>&nbsp;repository,
+<div class="col-constructor-name odd-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.catalogo.api.SelezioneMisureApi,it.unina.picus.utenze.api.NomiAccountApi,java.time.Clock)" class="member-name-link">ServizioInvioRichieste</a><wbr>(<a href="../dominio/RichiestaRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">RichiestaRepository</a>&nbsp;repository,
  <a href="../../../catalogo/api/ConsultazioneCatalogoApi.html" title="interface in it.unina.picus.catalogo.api">ConsultazioneCatalogoApi</a>&nbsp;catalogo,
  <a href="../../../catalogo/api/SelezioneMisureApi.html" title="interface in it.unina.picus.catalogo.api">SelezioneMisureApi</a>&nbsp;selezioneMisure,
+ <a href="../../../utenze/api/NomiAccountApi.html" title="interface in it.unina.picus.utenze.api">NomiAccountApi</a>&nbsp;nomiAccount,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock)</code></div>
 <div class="col-last odd-row-color">
 <div class="block">Crea il caso d'uso senza l'impostazione del Banco: <a href="#invia(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.api.RichiesteApi.DatiInvio,java.util.UUID)"><code>invia(IdentitaAutenticata, RichiesteApi.DatiInvio, UUID)</code></a> resta invariato, mentre una descrizione da
@@ -155,16 +157,18 @@ salvare in chiaro passata a <a href="#registra(it.unina.picus.utenze.api.Identit
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../../api/RichiesteApi.RichiestaSintesi.html" title="class in it.unina.picus.richieste.api">RichiesteApi.RichiestaSintesi</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#codaBanco(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">codaBanco</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../../shared/Pagina.html" title="class in it.unina.picus.shared">Pagina</a><wbr>&lt;<a href="../../api/RichiesteApi.RichiestaSintesi.html" title="class in it.unina.picus.richieste.api">RichiesteApi.RichiestaSintesi</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#codaBanco(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.api.InvioRichiesteApi.RicercaRichieste)" class="member-name-link">codaBanco</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="../../api/InvioRichiesteApi.RicercaRichieste.html" title="class in it.unina.picus.richieste.api">InvioRichiesteApi.RicercaRichieste</a>&nbsp;ricerca)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Elenca le richieste aperte in ordine cronologico di invio.</div>
+<div class="block">Legge una pagina delle richieste aperte, in ordine cronologico di invio salvo diversa richiesta.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../../api/InvioRichiesteApi.VoceCodaBanco.html" title="class in it.unina.picus.richieste.api">InvioRichiesteApi.VoceCodaBanco</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#codaBancoConRiferimenti(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">codaBancoConRiferimenti</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../api/InvioRichiesteApi.CodaBanco.html" title="class in it.unina.picus.richieste.api">InvioRichiesteApi.CodaBanco</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#codaBancoConRiferimenti(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.api.InvioRichiesteApi.RicercaRichieste)" class="member-name-link">codaBancoConRiferimenti</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="../../api/InvioRichiesteApi.RicercaRichieste.html" title="class in it.unina.picus.richieste.api">InvioRichiesteApi.RicercaRichieste</a>&nbsp;ricerca)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Elenca la coda del Banco con i riferimenti necessari alla sua presentazione, letti nella stessa
-consultazione invece che con un dettaglio per riga.</div>
+<div class="block">Legge una pagina della coda del Banco con i riferimenti necessari alla sua presentazione, letti nella stessa
+consultazione invece che con un dettaglio per riga, e i conteggi per stato di tutta la coda.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../api/RichiesteApi.RichiestaDettaglio.html" title="class in it.unina.picus.richieste.api">RichiesteApi.RichiestaDettaglio</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#consultaRichiesta(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" class="member-name-link">consultaRichiesta</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
@@ -180,10 +184,11 @@ assegnato.</div>
 <div class="block">Consulta più pratiche in una sola lettura, con le stesse regole di
 <a href="../../api/InvioRichiesteApi.html#consultaRichiesta(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)"><code>InvioRichiesteApi.consultaRichiesta(IdentitaAutenticata, UUID)</code></a> applicate a ciascuna.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../../api/RichiesteApi.RichiestaSintesi.html" title="class in it.unina.picus.richieste.api">RichiesteApi.RichiestaSintesi</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elencoRichiesteOpt(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">elencoRichiesteOpt</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../../shared/Pagina.html" title="class in it.unina.picus.shared">Pagina</a><wbr>&lt;<a href="../../api/RichiesteApi.RichiestaSintesi.html" title="class in it.unina.picus.richieste.api">RichiesteApi.RichiestaSintesi</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elencoRichiesteOpt(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.api.InvioRichiesteApi.RicercaRichieste)" class="member-name-link">elencoRichiesteOpt</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="../../api/InvioRichiesteApi.RicercaRichieste.html" title="class in it.unina.picus.richieste.api">InvioRichiesteApi.RicercaRichieste</a>&nbsp;ricerca)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Elenca le richieste inviate dalla OPT autenticata.</div>
+<div class="block">Legge una pagina delle richieste inviate dalla OPT autenticata.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../api/RichiesteApi.RichiestaSintesi.html" title="class in it.unina.picus.richieste.api">RichiesteApi.RichiestaSintesi</a></code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#invia(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.api.RichiesteApi.DatiInvio,java.util.UUID)" class="member-name-link">invia</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
@@ -228,13 +233,14 @@ già in corso, può registrare la richiesta dopo il rifiuto.</div>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.catalogo.api.SelezioneMisureApi,it.unina.picus.richieste.interno.dominio.ImpostazioniPrivacyRepository,java.time.Clock)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.catalogo.api.SelezioneMisureApi,it.unina.picus.utenze.api.NomiAccountApi,it.unina.picus.richieste.interno.dominio.ImpostazioniPrivacyRepository,java.time.Clock)">
 <h3>ServizioInvioRichieste</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Autowired
 </span><span class="modifiers">public</span>&nbsp;<span class="element-name">ServizioInvioRichieste</span><wbr><span class="parameters">(<a href="../dominio/RichiestaRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">RichiestaRepository</a>&nbsp;repository,
  <a href="../../../catalogo/api/ConsultazioneCatalogoApi.html" title="interface in it.unina.picus.catalogo.api">ConsultazioneCatalogoApi</a>&nbsp;catalogo,
  <a href="../../../catalogo/api/SelezioneMisureApi.html" title="interface in it.unina.picus.catalogo.api">SelezioneMisureApi</a>&nbsp;selezioneMisure,
+ <a href="../../../utenze/api/NomiAccountApi.html" title="interface in it.unina.picus.utenze.api">NomiAccountApi</a>&nbsp;nomiAccount,
  <a href="../dominio/ImpostazioniPrivacyRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">ImpostazioniPrivacyRepository</a>&nbsp;impostazioniPrivacy,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock)</span></div>
 <div class="block">Crea il caso d'uso di invio e consultazione delle richieste.</div>
@@ -243,6 +249,7 @@ già in corso, può registrare la richiesta dopo il rifiuto.</div>
 <dd><code>repository</code> - persistenza delle richieste</dd>
 <dd><code>catalogo</code> - consultazione storica e attiva di misure e comuni</dd>
 <dd><code>selezioneMisure</code> - verifica transazionale sotto lock condiviso della misura selezionata</dd>
+<dd><code>nomiAccount</code> - ricerca delle OPT per nome nella coda del Banco</dd>
 <dd><code>impostazioniPrivacy</code> - impostazione del Banco, ricontrollata prima di salvare una descrizione in chiaro</dd>
 <dd><code>clock</code> - sorgente dell'istante di invio</dd>
 </dl>
@@ -250,12 +257,13 @@ già in corso, può registrare la richiesta dopo il rifiuto.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.catalogo.api.SelezioneMisureApi,java.time.Clock)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.catalogo.api.SelezioneMisureApi,it.unina.picus.utenze.api.NomiAccountApi,java.time.Clock)">
 <h3>ServizioInvioRichieste</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">ServizioInvioRichieste</span><wbr><span class="parameters">(<a href="../dominio/RichiestaRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">RichiestaRepository</a>&nbsp;repository,
  <a href="../../../catalogo/api/ConsultazioneCatalogoApi.html" title="interface in it.unina.picus.catalogo.api">ConsultazioneCatalogoApi</a>&nbsp;catalogo,
  <a href="../../../catalogo/api/SelezioneMisureApi.html" title="interface in it.unina.picus.catalogo.api">SelezioneMisureApi</a>&nbsp;selezioneMisure,
+ <a href="../../../utenze/api/NomiAccountApi.html" title="interface in it.unina.picus.utenze.api">NomiAccountApi</a>&nbsp;nomiAccount,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock)</span></div>
 <div class="block">Crea il caso d'uso senza l'impostazione del Banco: <a href="#invia(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.api.RichiesteApi.DatiInvio,java.util.UUID)"><code>invia(IdentitaAutenticata, RichiesteApi.DatiInvio, UUID)</code></a> resta invariato, mentre una descrizione da
 salvare in chiaro passata a <a href="#registra(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.api.RichiesteApi.DatiInvio,it.unina.picus.richieste.interno.applicazione.DescrizioneScritta,java.util.UUID)"><code>registra(IdentitaAutenticata, RichiesteApi.DatiInvio, DescrizioneScritta, UUID)</code></a> si considera sempre da oscurare.</div>
@@ -264,6 +272,7 @@ salvare in chiaro passata a <a href="#registra(it.unina.picus.utenze.api.Identit
 <dd><code>repository</code> - persistenza delle richieste</dd>
 <dd><code>catalogo</code> - consultazione storica e attiva di misure e comuni</dd>
 <dd><code>selezioneMisure</code> - verifica transazionale sotto lock condiviso della misura selezionata</dd>
+<dd><code>nomiAccount</code> - ricerca delle OPT per nome nella coda del Banco</dd>
 <dd><code>clock</code> - sorgente dell'istante di invio</dd>
 </dl>
 </div>
@@ -368,56 +377,62 @@ già in corso, può registrare la richiesta dopo il rifiuto. Un tentativo che st
 </section>
 </li>
 <li>
-<section class="detail" id="elencoRichiesteOpt(it.unina.picus.utenze.api.IdentitaAutenticata)">
+<section class="detail" id="elencoRichiesteOpt(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.api.InvioRichiesteApi.RicercaRichieste)">
 <h3>elencoRichiesteOpt</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../../api/RichiesteApi.RichiestaSintesi.html" title="class in it.unina.picus.richieste.api">RichiesteApi.RichiestaSintesi</a>&gt;</span>&nbsp;<span class="element-name">elencoRichiesteOpt</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</span></div>
-<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../api/InvioRichiesteApi.html#elencoRichiesteOpt(it.unina.picus.utenze.api.IdentitaAutenticata)">InvioRichiesteApi</a></code></span></div>
-<div class="block">Elenca le richieste inviate dalla OPT autenticata.</div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../../../shared/Pagina.html" title="class in it.unina.picus.shared">Pagina</a>&lt;<a href="../../api/RichiesteApi.RichiestaSintesi.html" title="class in it.unina.picus.richieste.api">RichiesteApi.RichiestaSintesi</a>&gt;</span>&nbsp;<span class="element-name">elencoRichiesteOpt</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="../../api/InvioRichiesteApi.RicercaRichieste.html" title="class in it.unina.picus.richieste.api">InvioRichiesteApi.RicercaRichieste</a>&nbsp;ricerca)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../api/InvioRichiesteApi.html#elencoRichiesteOpt(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.api.InvioRichiesteApi.RicercaRichieste)">InvioRichiesteApi</a></code></span></div>
+<div class="block">Legge una pagina delle richieste inviate dalla OPT autenticata.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
-<dd><code><a href="../../api/InvioRichiesteApi.html#elencoRichiesteOpt(it.unina.picus.utenze.api.IdentitaAutenticata)">elencoRichiesteOpt</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/InvioRichiesteApi.html" title="interface in it.unina.picus.richieste.api">InvioRichiesteApi</a></code></dd>
+<dd><code><a href="../../api/InvioRichiesteApi.html#elencoRichiesteOpt(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.api.InvioRichiesteApi.RicercaRichieste)">elencoRichiesteOpt</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/InvioRichiesteApi.html" title="interface in it.unina.picus.richieste.api">InvioRichiesteApi</a></code></dd>
 <dt>Parameters:</dt>
 <dd><code>attore</code> - identità verificata della OPT titolare</dd>
+<dd><code>ricerca</code> - nome della misura, stato, ordine e pagina</dd>
 <dt>Returns:</dt>
-<dd>richieste proprie, eventualmente nessuna</dd>
+<dd>pagina delle richieste proprie, eventualmente vuota</dd>
 </dl>
 </div>
 </section>
 </li>
 <li>
-<section class="detail" id="codaBanco(it.unina.picus.utenze.api.IdentitaAutenticata)">
+<section class="detail" id="codaBanco(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.api.InvioRichiesteApi.RicercaRichieste)">
 <h3>codaBanco</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../../api/RichiesteApi.RichiestaSintesi.html" title="class in it.unina.picus.richieste.api">RichiesteApi.RichiestaSintesi</a>&gt;</span>&nbsp;<span class="element-name">codaBanco</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</span></div>
-<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../api/InvioRichiesteApi.html#codaBanco(it.unina.picus.utenze.api.IdentitaAutenticata)">InvioRichiesteApi</a></code></span></div>
-<div class="block">Elenca le richieste aperte in ordine cronologico di invio.</div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../../../shared/Pagina.html" title="class in it.unina.picus.shared">Pagina</a>&lt;<a href="../../api/RichiesteApi.RichiestaSintesi.html" title="class in it.unina.picus.richieste.api">RichiesteApi.RichiestaSintesi</a>&gt;</span>&nbsp;<span class="element-name">codaBanco</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="../../api/InvioRichiesteApi.RicercaRichieste.html" title="class in it.unina.picus.richieste.api">InvioRichiesteApi.RicercaRichieste</a>&nbsp;ricerca)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../api/InvioRichiesteApi.html#codaBanco(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.api.InvioRichiesteApi.RicercaRichieste)">InvioRichiesteApi</a></code></span></div>
+<div class="block">Legge una pagina delle richieste aperte, in ordine cronologico di invio salvo diversa richiesta.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
-<dd><code><a href="../../api/InvioRichiesteApi.html#codaBanco(it.unina.picus.utenze.api.IdentitaAutenticata)">codaBanco</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/InvioRichiesteApi.html" title="interface in it.unina.picus.richieste.api">InvioRichiesteApi</a></code></dd>
+<dd><code><a href="../../api/InvioRichiesteApi.html#codaBanco(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.api.InvioRichiesteApi.RicercaRichieste)">codaBanco</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/InvioRichiesteApi.html" title="interface in it.unina.picus.richieste.api">InvioRichiesteApi</a></code></dd>
 <dt>Parameters:</dt>
 <dd><code>attore</code> - identità verificata del Banco di coordinamento</dd>
+<dd><code>ricerca</code> - nome di misura, OPT o comune, stato, ordine e pagina</dd>
 <dt>Returns:</dt>
-<dd>coda con richieste Creata, Presa in carico e In programmazione</dd>
+<dd>pagina della coda con richieste Creata, Presa in carico e In programmazione</dd>
 </dl>
 </div>
 </section>
 </li>
 <li>
-<section class="detail" id="codaBancoConRiferimenti(it.unina.picus.utenze.api.IdentitaAutenticata)">
+<section class="detail" id="codaBancoConRiferimenti(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.api.InvioRichiesteApi.RicercaRichieste)">
 <h3>codaBancoConRiferimenti</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../../api/InvioRichiesteApi.VoceCodaBanco.html" title="class in it.unina.picus.richieste.api">InvioRichiesteApi.VoceCodaBanco</a>&gt;</span>&nbsp;<span class="element-name">codaBancoConRiferimenti</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</span></div>
-<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../api/InvioRichiesteApi.html#codaBancoConRiferimenti(it.unina.picus.utenze.api.IdentitaAutenticata)">InvioRichiesteApi</a></code></span></div>
-<div class="block">Elenca la coda del Banco con i riferimenti necessari alla sua presentazione, letti nella stessa
-consultazione invece che con un dettaglio per riga.</div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../../api/InvioRichiesteApi.CodaBanco.html" title="class in it.unina.picus.richieste.api">InvioRichiesteApi.CodaBanco</a></span>&nbsp;<span class="element-name">codaBancoConRiferimenti</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="../../api/InvioRichiesteApi.RicercaRichieste.html" title="class in it.unina.picus.richieste.api">InvioRichiesteApi.RicercaRichieste</a>&nbsp;ricerca)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../../api/InvioRichiesteApi.html#codaBancoConRiferimenti(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.api.InvioRichiesteApi.RicercaRichieste)">InvioRichiesteApi</a></code></span></div>
+<div class="block">Legge una pagina della coda del Banco con i riferimenti necessari alla sua presentazione, letti nella stessa
+consultazione invece che con un dettaglio per riga, e i conteggi per stato di tutta la coda.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
-<dd><code><a href="../../api/InvioRichiesteApi.html#codaBancoConRiferimenti(it.unina.picus.utenze.api.IdentitaAutenticata)">codaBancoConRiferimenti</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/InvioRichiesteApi.html" title="interface in it.unina.picus.richieste.api">InvioRichiesteApi</a></code></dd>
+<dd><code><a href="../../api/InvioRichiesteApi.html#codaBancoConRiferimenti(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.api.InvioRichiesteApi.RicercaRichieste)">codaBancoConRiferimenti</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/InvioRichiesteApi.html" title="interface in it.unina.picus.richieste.api">InvioRichiesteApi</a></code></dd>
 <dt>Parameters:</dt>
 <dd><code>attore</code> - identità verificata del Banco</dd>
+<dd><code>ricerca</code> - come per <a href="../../api/InvioRichiesteApi.html#codaBanco(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.api.InvioRichiesteApi.RicercaRichieste)"><code>InvioRichiesteApi.codaBanco(IdentitaAutenticata, RicercaRichieste)</code></a></dd>
 <dt>Returns:</dt>
-<dd>voci della coda nello stesso ordine di <a href="../../api/InvioRichiesteApi.html#codaBanco(it.unina.picus.utenze.api.IdentitaAutenticata)"><code>InvioRichiesteApi.codaBanco(IdentitaAutenticata)</code></a></dd>
+<dd>voci della pagina nello stesso ordine di <a href="../../api/InvioRichiesteApi.html#codaBanco(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.api.InvioRichiesteApi.RicercaRichieste)"><code>InvioRichiesteApi.codaBanco(IdentitaAutenticata, RicercaRichieste)</code></a></dd>
 </dl>
 </div>
 </section>

@@ -73,6 +73,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#formatoNonValido()" tabindex="0">formatoNonValido()</a></li>
+<li><a href="#parametriElencoNonValidi(it.unina.picus.shared.ParametriElencoNonValidiException)" tabindex="0">parametriElencoNonValidi(ParametriElencoNonValidiException)</a></li>
 </ol>
 </li>
 </ol>
@@ -92,8 +93,9 @@ loadScripts(document, 'script');</script>
 @Order(-2147483648)
 </span><span class="modifiers">class </span><span class="element-name type-name-label">ErroriFormatoApi</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
-<div class="block">Risponde allo stesso modo, per tutte le API, a un corpo JSON illeggibile o a un parametro del tipo sbagliato,
-senza i messaggi del parser. Ogni modulo gestisce solo le proprie eccezioni di dominio.
+<div class="block">Risponde allo stesso modo, per tutte le API, a un corpo JSON illeggibile, a un parametro del tipo sbagliato o a
+parametri di un elenco paginato non ammessi, senza i messaggi del parser. Ogni modulo gestisce solo le proprie
+eccezioni di dominio.
 
 <p>Viene prima degli advice dei moduli: Spring cerca un gestore anche tra le cause dell'eccezione, e un gestore
 di un'eccezione generica di un modulo potrebbe altrimenti ricevere, per esempio, la
@@ -144,6 +146,11 @@ di un'eccezione generica di un modulo potrebbe altrimenti ricevere, per esempio,
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#formatoNonValido()" class="member-name-link">formatoNonValido</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#parametriElencoNonValidi(it.unina.picus.shared.ParametriElencoNonValidiException)" class="member-name-link">parametriElencoNonValidi</a><wbr>(<a href="ParametriElencoNonValidiException.html" title="class in it.unina.picus.shared">ParametriElencoNonValidiException</a>&nbsp;ex)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Pagina, dimensione, testo o filtro di un elenco paginato non ammessi, con i parametri da correggere.</div>
+</div>
 </div>
 </div>
 </div>
@@ -207,6 +214,16 @@ di un'eccezione generica di un modulo potrebbe altrimenti ricevere, per esempio,
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@ExceptionHandler({org.springframework.http.converter.HttpMessageNotReadableException.class,org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class})
 </span><span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</span>&nbsp;<span class="element-name">formatoNonValido</span>()</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="parametriElencoNonValidi(it.unina.picus.shared.ParametriElencoNonValidiException)">
+<h3>parametriElencoNonValidi</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@ExceptionHandler(<a href="ParametriElencoNonValidiException.html" title="class in it.unina.picus.shared">ParametriElencoNonValidiException</a>.class)
+</span><span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</span>&nbsp;<span class="element-name">parametriElencoNonValidi</span><wbr><span class="parameters">(<a href="ParametriElencoNonValidiException.html" title="class in it.unina.picus.shared">ParametriElencoNonValidiException</a>&nbsp;ex)</span></div>
+<div class="block">Pagina, dimensione, testo o filtro di un elenco paginato non ammessi, con i parametri da correggere.</div>
 </div>
 </section>
 </li>
