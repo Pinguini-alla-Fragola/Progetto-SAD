@@ -1,0 +1,62 @@
+name: Servizio di stato
+
+on:
+  pull_request:
+    paths: &servizio_stato
+      - 'servizio-stato/**'
+      # La pagina pubblica è quella di PICUS, che il servizio serve dalla stessa sorgente.
+      - 'src/main/resources/static/stato/**'
+      - 'src/main/resources/static/fonts/**'
+      - 'mvnw'
+      - '.mvn/**'
+      - '.dockerignore'
+      - '.github/workflows/servizio-stato.yml'
+  push:
+    branches: [main, develop]
+    paths: *servizio_stato
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: servizio-stato-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build e test del servizio di stato
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Configura Java 25
+        uses: ./.github/actions/setup-java-picus
+
+      - name: Build e test con Maven Wrapper
+        shell: bash
+        run: bash ./mvnw --batch-mode --no-transfer-progress -f servizio-stato/pom.xml verify
+
+      - name: Costruisci l'immagine
+        run: docker build --file servizio-stato/Dockerfile --tag picus-stato:prova .
+
+      - name: Avvia il servizio e leggi i dati pubblici
+        shell: bash
+        run: |
+          docker run --detach --name picus-stato-prova --publish 127.0.0.1:8090:8090 picus-stato:prova
+          curl --fail --silent --show-error --retry 20 --retry-all-errors --retry-delay 2 \
+            --connect-timeout 2 --max-time 5 http://127.0.0.1:8090/stato/stato.json | tee stato.json
+          grep -q '"componenti"' stato.json
+          curl --fail --silent --show-error --output /dev/null http://127.0.0.1:8090/stato/index.html
+
+      - name: Mostra i log in caso di errore
+        if: failure()
+        run: docker logs picus-stato-prova
+
+      - name: Rimuovi il container
+        if: always()
+        run: docker rm --force picus-stato-prova

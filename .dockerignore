@@ -6,3 +6,7 @@
 !.mvn/**
 !src/
 !src/**
+!servizio-stato/
+!servizio-stato/pom.xml
+!servizio-stato/src/
+!servizio-stato/src/**
