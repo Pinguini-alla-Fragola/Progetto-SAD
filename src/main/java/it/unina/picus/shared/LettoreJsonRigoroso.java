@@ -22,13 +22,14 @@ import tools.jackson.databind.cfg.CoercionAction;
 import tools.jackson.databind.cfg.CoercionInputShape;
 import tools.jackson.databind.cfg.EnumFeature;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.module.SimpleModule;
 import tools.jackson.databind.type.LogicalType;
 
 /**
  * Unico modo con cui le API leggono un corpo JSON in un record annotato con {@link JsonRigoroso}. Oltre alle regole
  * globali (chiavi duplicate, contenuto dopo il JSON) rifiuta campi sconosciuti, numeri con decimali al posto di
- * interi, testi al posto di numeri, booleani o enumerazioni, numeri o booleani al posto di testi ed elementi
- * {@code null} nelle liste. Un errore
+ * interi, testi al posto di numeri, booleani o enumerazioni, numeri o booleani al posto di testi, nomi di costanti
+ * non esatti (anche solo per spazi ai bordi) ed elementi {@code null} nelle liste. Un errore
  * diventa una {@link DatiJsonNonValidiException} sul campo indicato dal record, senza il messaggio del parser; un
  * corpo illeggibile, per esempio con una chiave ripetuta, non indica alcun campo.
  *
@@ -53,6 +54,7 @@ public final class LettoreJsonRigoroso {
                 .disable(DeserializationFeature.ACCEPT_FLOAT_AS_INT)
                 .disable(MapperFeature.ALLOW_COERCION_OF_SCALARS)
                 .enable(EnumFeature.FAIL_ON_NUMBERS_FOR_ENUMS)
+                .addModule(new SimpleModule("picus-enum-nome-esatto").setDeserializerModifier(new EnumConNomeEsatto()))
                 .changeDefaultNullHandling(regola -> regola.withContentNulls(Nulls.FAIL))
                 .withCoercionConfig(LogicalType.Textual, config -> config
                         .setCoercion(CoercionInputShape.Integer, CoercionAction.Fail)
