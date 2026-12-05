@@ -8,7 +8,6 @@ import it.unina.picus.monitoraggio.interno.dominio.ArchivioSchedeRendicontabili;
 import it.unina.picus.monitoraggio.interno.dominio.SchedaGiaInviataException;
 import jakarta.persistence.EntityManager;
 import org.hibernate.exception.ConstraintViolationException;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,7 +20,6 @@ import java.util.function.Consumer;
 
 /** Adattatore JPA delle schede personali. Il vincolo sul periodo arbitra gli invii concorrenti. */
 @Repository
-@Profile("!skeleton")
 public class ArchivioSchedeJpa implements ArchivioSchedeOperatore, ArchivioSchedeRendicontabili {
 
     private static final String VINCOLO_PRIMO_INVIO = "uq_scheda_operatore_periodo";

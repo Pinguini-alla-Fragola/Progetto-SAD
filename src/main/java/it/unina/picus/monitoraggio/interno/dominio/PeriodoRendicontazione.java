@@ -5,6 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 import it.unina.picus.monitoraggio.api.DatiConteggiNonValidiException;
+import it.unina.picus.monitoraggio.api.DatiMonitoraggioNonValidiException;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
 
 /**
@@ -78,12 +79,12 @@ public final class PeriodoRendicontazione {
      */
     public static void verificaIntervallo(Trimestre da, Trimestre a) {
         if (da == null || a == null) {
-            throw new IllegalArgumentException("Periodo iniziale e finale obbligatori.");
+            throw new DatiMonitoraggioNonValidiException("Periodo iniziale e finale obbligatori.");
         }
         verifica(da, "anno", "trimestre");
         verifica(a, "annoFine", "trimestreFine");
         if (ORDINE.compare(da, a) > 0) {
-            throw new IllegalArgumentException("Il trimestre iniziale non può essere successivo a quello finale.");
+            throw new DatiMonitoraggioNonValidiException("Il trimestre iniziale non può essere successivo a quello finale.");
         }
     }
 

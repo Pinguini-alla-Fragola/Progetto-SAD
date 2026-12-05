@@ -27,10 +27,10 @@ import org.springframework.transaction.support.SimpleTransactionStatus;
 import it.unina.picus.comunicazioni.interno.dominio.ArchivioComunicazioni;
 import it.unina.picus.comunicazioni.interno.dominio.NuovaComunicazione;
 import it.unina.picus.comunicazioni.interno.dominio.ValidatoreComunicazione;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi;
 import it.unina.picus.utenze.api.UtenzeApi.AccountSintetico;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
-import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
 
 /** I controlli dell'invio avvengono prima di aprire la transazione di scrittura. */

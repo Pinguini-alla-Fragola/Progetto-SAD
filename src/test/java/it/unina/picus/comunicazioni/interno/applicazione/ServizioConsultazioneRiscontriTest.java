@@ -31,9 +31,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.Riscontro;
 import it.unina.picus.comunicazioni.interno.dominio.ArchivioComunicazioni;
 import it.unina.picus.comunicazioni.interno.dominio.ArchivioComunicazioni.RicezioneDestinatario;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.NomiAccountApi;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
-import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
+import it.unina.picus.utenze.api.RuoloUtente;
 
 /**
  * Test black box di {@link ConsultazioneComunicazioni#elencoRiscontri} (#145, codice della #144 nella PR #193),

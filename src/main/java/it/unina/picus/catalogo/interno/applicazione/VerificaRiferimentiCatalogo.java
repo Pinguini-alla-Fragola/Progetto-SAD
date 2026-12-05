@@ -1,6 +1,10 @@
 package it.unina.picus.catalogo.interno.applicazione;
 
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Component;
 
@@ -10,7 +14,7 @@ import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
 import it.unina.picus.utenze.api.RiferimentiCatalogo;
 
 /**
- * Fornisce a Utenze la verifica di comuni e misure. Usa solo la consultazione del catalogo: il servizio di
+ * Fornisce a Utenze la verifica di comuni e misure e i comuni da mostrare nelle sue pagine. Usa solo la consultazione del catalogo: il servizio di
  * ricerca degli erogatori dipende da {@code UtenzeApi} e qui creerebbe un ciclo tra i bean.
  */
 @Component
@@ -41,5 +45,24 @@ class VerificaRiferimentiCatalogo implements RiferimentiCatalogo {
     @Override
     public Optional<LuogoComune> luogoComune(String codice) {
         return catalogo.cercaComune(codice).map(comune -> new LuogoComune(comune.nome(), comune.provincia()));
+    }
+
+    @Override
+    public List<ComuneSelezionabile> comuniSelezionabili() {
+        return catalogo.elencoComuni().stream()
+                .map(comune -> new ComuneSelezionabile(comune.codice(), comune.nome(),
+                        comune.descrizioneTerritoriale(), comune.etichettaCompleta()))
+                .toList();
+    }
+
+    @Override
+    public Map<String, String> nomiComuni(Collection<String> codici) {
+        return catalogo.cercaComuni(codici).values().stream()
+                .collect(Collectors.toMap(Comune::codice, Comune::nome, (primo, secondo) -> primo));
+    }
+
+    @Override
+    public Optional<String> etichettaComune(String codice) {
+        return catalogo.cercaComune(codice).map(Comune::etichettaCompleta);
     }
 }

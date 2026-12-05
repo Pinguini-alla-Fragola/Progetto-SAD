@@ -9,12 +9,11 @@ import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Profile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
+import it.unina.picus.utenze.interno.dominio.FormatoEmail;
 import it.unina.picus.utenze.interno.persistenza.AccountJpa;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
 import it.unina.picus.utenze.interno.persistenza.TokenRecuperoPasswordJpa;
@@ -36,7 +35,6 @@ import it.unina.picus.utenze.interno.persistenza.TokenRecuperoPasswordRepository
  * <p>L'ordine dei lock è lo stesso dell'attivazione: prima l'account, poi i suoi token.</p>
  */
 @Service
-@Profile("!skeleton")
 @Transactional
 public class RecuperoPasswordService {
 
@@ -85,13 +83,13 @@ public class RecuperoPasswordService {
      * @return i dati del nuovo link, oppure vuoto se l'indirizzo non è idoneo
      */
     public Optional<DatiInvioRecupero> preparaLink(String email) {
-        String chiave = UtenzeService.normalizzaEmail(email);
+        String chiave = FormatoEmail.chiave(email);
         if (chiave == null) {
             return Optional.empty();
         }
         return accounts.findIdByEmailIgnoreCase(chiave)
                 .flatMap(accounts::findByIdForUpdate)
-                .filter(a -> StatoUtenza.ATTIVO.name().equals(a.getStato()))
+                .filter(AccountJpa::isAttivo)
                 .map(this::creaLink);
     }
 
@@ -105,7 +103,7 @@ public class RecuperoPasswordService {
     public void confermaConsegna(UUID idLink) {
         tokens.findById(idLink).ifPresent(link -> {
             Optional<AccountJpa> account = accounts.findByIdForUpdate(link.getAccountId());
-            if (account.filter(a -> StatoUtenza.ATTIVO.name().equals(a.getStato())).isPresent()) {
+            if (account.filter(AccountJpa::isAttivo).isPresent()) {
                 tokens.invalidaPrecedenti(link.getAccountId(), link.getCreatoIl(), Instant.now(clock));
             }
         });
@@ -155,7 +153,7 @@ public class RecuperoPasswordService {
 
         // 3. Con entrambi i lock si rileggono stato, uso e scadenza
         Instant ora = Instant.now(clock);
-        if (!StatoUtenza.ATTIVO.name().equals(account.getStato()) || link.isUsato() || link.isScaduto(ora)) {
+        if (!account.isAttivo() || link.isUsato() || link.isScaduto(ora)) {
             throw new LinkRecuperoNonValidoException();
         }
         PoliticaPassword.verifica(nuovaPassword);
@@ -183,7 +181,7 @@ public class RecuperoPasswordService {
         return tokens.findByTokenHash(TokenMonouso.impronta(tokenInChiaro.strip()))
                 .filter(t -> !t.isUsato() && !t.isScaduto(ora))
                 .flatMap(t -> accounts.findById(t.getAccountId()))
-                .filter(a -> StatoUtenza.ATTIVO.name().equals(a.getStato()))
+                .filter(AccountJpa::isAttivo)
                 .isPresent();
     }
 

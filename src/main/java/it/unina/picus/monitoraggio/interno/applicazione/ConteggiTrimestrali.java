@@ -4,15 +4,15 @@ import java.math.BigInteger;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.NoSuchElementException;
 import java.util.UUID;
 
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.ConteggioOpt;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.VoceMisura;
 import it.unina.picus.monitoraggio.interno.applicazione.ConsultazioneConteggiOpt.ConteggioEsatto;
 import it.unina.picus.monitoraggio.interno.applicazione.ConsultazioneConteggiOpt.TotaleEsatto;
+import it.unina.picus.monitoraggio.interno.dominio.RisorsaMonitoraggioNonTrovataException;
+import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi;
-import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
 
 final class ConteggiTrimestrali {
 
@@ -23,9 +23,9 @@ final class ConteggiTrimestrali {
     static void verificaOpt(UtenzeApi utenze, UUID optId) {
         if (optId != null) {
             var account = utenze.cercaAccount(optId)
-                    .orElseThrow(() -> new NoSuchElementException("Organizzazione partner non trovata."));
+                    .orElseThrow(() -> new RisorsaMonitoraggioNonTrovataException("Organizzazione partner non trovata."));
             if (account.ruolo() != RuoloUtente.OPT) {
-                throw new NoSuchElementException("L'account indicato non è una OPT.");
+                throw new RisorsaMonitoraggioNonTrovataException("L'account indicato non è una OPT.");
             }
         }
     }

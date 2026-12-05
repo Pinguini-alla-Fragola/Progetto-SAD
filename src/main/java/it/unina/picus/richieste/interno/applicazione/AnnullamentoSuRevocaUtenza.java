@@ -4,10 +4,9 @@ import java.util.UUID;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.context.annotation.Configuration;
 import org.springframework.context.event.EventListener;
-import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.event.TransactionPhase;
@@ -30,8 +29,7 @@ import it.unina.picus.utenze.api.UtenzaRevocata;
  * mentre la conferma blocca prima la pratica e poi l'account, e l'ordine si invertirebbe. Dopo il commit
  * l'account è già revocato, quindi un'assegnazione o una conferma concorrente non può più sceglierlo.</p>
  */
-@Configuration(proxyBeanMethods = false)
-@EnableScheduling
+@Component
 class AnnullamentoSuRevocaUtenza {
 
     private static final Logger LOG = LoggerFactory.getLogger(AnnullamentoSuRevocaUtenza.class);

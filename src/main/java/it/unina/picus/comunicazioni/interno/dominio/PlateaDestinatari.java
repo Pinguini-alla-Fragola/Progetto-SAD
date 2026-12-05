@@ -1,7 +1,7 @@
 package it.unina.picus.comunicazioni.interno.dominio;
 
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoDestinatari;
-import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
+import it.unina.picus.utenze.api.RuoloUtente;
 
 /**
  * A quale ruolo si rivolge un tipo di destinatari e se il Banco sceglie un gruppo di account.

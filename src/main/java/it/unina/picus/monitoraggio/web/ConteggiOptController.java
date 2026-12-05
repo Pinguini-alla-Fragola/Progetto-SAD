@@ -24,7 +24,7 @@ import it.unina.picus.monitoraggio.interno.applicazione.ConsultazioneConteggiOpt
 import it.unina.picus.monitoraggio.interno.applicazione.ConsultazioneConteggiOpt.ConteggioEsatto;
 import it.unina.picus.monitoraggio.interno.applicazione.ConsultazioneConteggiOpt.RiepilogoEsatto;
 import it.unina.picus.monitoraggio.interno.applicazione.ConsultazioneConteggiOpt.TotaleEsatto;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
 
 /** Endpoint backend per registrazione e consultazione dei conteggi trimestrali delle OPT. */
 @RestController
@@ -42,7 +42,10 @@ class ConteggiOptController {
         this.consultazione = consultazione;
     }
 
-    /** Legge le categorie del periodo o l'elenco attivo per i chiamanti senza periodo. */
+    /**
+     * Con anno e trimestre restituisce le categorie ammesse in quel trimestre. Senza periodo restituisce le voci della
+     * versione provvisoria {@code v0.1}, anche dopo che il Banco ha pubblicato altre versioni.
+     */
     @GetMapping("/categorie")
     List<CategoriaVoce> categorieAttive(
             @RequestParam(required = false) Integer anno,
