@@ -117,7 +117,7 @@
                                     data-reinvia-invito
                                     th:if="${account.stato.name() == 'IN_ATTESA_DI_ATTIVAZIONE'}">Reinvia invito</button>
                             <button type="button" class="btn btn-ghost btn-ghost-danger btn-sm"
-                                    th:attr="data-revoca-opt=${opt ? '' : null},data-revoca-operatore=${opt ? null : ''}"
+                                    th:attr="data-revoca-opt=${opt ? account.id : null},data-revoca-operatore=${opt ? null : account.id}"
                                     th:if="${account.stato.name() != 'REVOCATO'}">Revoca</button>
                         </div>
                     </article>
