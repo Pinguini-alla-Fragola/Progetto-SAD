@@ -25,6 +25,57 @@ cancella la sede e l'OPT la indica di nuovo. In produzione impostare:
 - `PICUS_LOCALIZZAZIONE_USER_AGENT` con nome e contatto dell'installazione;
 - `PICUS_LOCALIZZAZIONE_URL` solo per usare un'istanza Nominatim propria.
 
+## Oscuramento dei dati personali nelle descrizioni
+
+Quando una OPT invia una richiesta con una descrizione, PICUS sostituisce i
+dati personali con segnaposto numerati prima di salvarla. Per esempio «Serve
+a Mario Rossi, tel. 333 1234567» diventa «Serve a [Persona 1], tel.
+[Telefono 1]». Lo stesso valore ripetuto riceve lo stesso segnaposto. Il
+database, il dettaglio della richiesta e i log contengono solo la versione
+con i segnaposto: il testo originale resta in memoria per la durata
+dell'invio e non esiste un dizionario per ripristinarlo.
+
+Sono sostituiti nomi e cognomi, vie, email, numeri di telefono, codici
+fiscali, partite IVA, numeri di documento, IBAN, carte di pagamento e targhe.
+Restano leggibili date, orari, età, importi, comuni, CAP, numeri civici e
+organizzazioni, perché descrivono il bisogno senza identificare una persona.
+
+Il riconoscimento usa il modello [RizzoPII](https://github.com/Rizzo-AI-Academy/rizzo-pii)
+(`rizzoaiacademy/rizzo-pii-0.3B`, revisione `v1.5.0`) nel container
+`picus-oscuramento`. PICUS affianca al modello i propri controlli sui formati
+di codice fiscale, IBAN italiano, email e numero di telefono, che valgono
+anche per i valori che il modello non riconosce. Il container:
+
+- si costruisce dal sorgente pubblicato, al commit fissato in
+  `docker-compose.yml`; la build scarica il modello una sola volta;
+- non pubblica porte e sta solo sulla rete interna `oscuramento`, senza
+  accesso a internet: la descrizione non lascia l'installazione;
+- risponde senza dizionario di ripristino (`PII_MAPPING=0`), e PICUS non lo
+  chiede.
+
+Il servizio parte con il profilo Compose `oscuramento`, già attivo nel `.env`
+copiato da `.env.example` (`COMPOSE_PROFILES=oscuramento`). La prima build
+richiede qualche minuto e circa 3 GB per l'immagine; il container usa al più
+2 CPU e 3 GB di memoria e serve circa un minuto e mezzo per caricare il
+modello. Un `--profile` sulla riga di comando, per esempio quello di
+Mailpit, sostituisce `COMPOSE_PROFILES`: aggiungere anche
+`--profile oscuramento`.
+
+Se il servizio non risponde entro `PICUS_OSCURAMENTO_TIMEOUT` (predefinito 5
+secondi), è spento o risponde in modo non valido, PICUS non crea la
+richiesta e risponde `503` con un messaggio che invita a riprovare, senza
+citare il controllo. Il log di `picus-webapp` riporta solo il motivo, mai la
+descrizione. Le richieste senza descrizione non interrogano il servizio.
+
+Fuori da Docker Compose, senza `PICUS_OSCURAMENTO_URL`, restano solo i
+controlli sui formati e l'avvio lo segnala nel log. È una configurazione per
+lo sviluppo e i test, non per l'esercizio.
+
+Codice e pesi del modello sono rilasciati con licenza MIT. L'immagine
+contiene anche PyMuPDF (AGPL-3.0), installato senza modifiche dal pacchetto
+pubblicato. PICUS non distribuisce l'immagine: si costruisce sul server che
+la esegue.
+
 ## Link di attivazione e di recupero della password
 
 I link inviati per email portano il token nel frammento dell'URL
