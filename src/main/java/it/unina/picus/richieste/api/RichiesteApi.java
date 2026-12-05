@@ -1,7 +1,6 @@
 package it.unina.picus.richieste.api;
 
-import it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione;
-import it.unina.picus.catalogo.api.CatalogoApi.ErogatoreCompatibile;
+import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
 
 import java.net.URI;
 import java.time.Instant;
@@ -135,10 +134,23 @@ public final class RichiesteApi {
     /**
      * Candidato presentato al Banco per una specifica opzione compatibile.
      *
-     * @param erogatore opzione compatibile restituita da Catalogo
+     * @param erogatore erogatore e opzione compatibile con la richiesta
      * @param caricoAppuntamenti conteggio degli appuntamenti assegnati usato per l'ordinamento
      */
-    public record Candidato(ErogatoreCompatibile erogatore, int caricoAppuntamenti) {}
+    public record Candidato(ErogatoreCandidato erogatore, int caricoAppuntamenti) {}
+
+    /**
+     * Erogatore compatibile con misura e comune della richiesta, nei termini di questo modulo: un cambiamento ai tipi
+     * del Catalogo non cambia il JSON dei candidati.
+     *
+     * @param accountId account dell'erogatore
+     * @param nomeVisualizzato denominazione mostrata al Banco
+     * @param tipo OPT, operatore interno o operatore esterno del Banco
+     * @param comuneCodice comune o territorio di riferimento dell'erogatore
+     * @param ambito relazione territoriale o opzione di erogazione a distanza
+     */
+    public record ErogatoreCandidato(
+            UUID accountId, String nomeVisualizzato, TipoErogatore tipo, String comuneCodice, AmbitoContatto ambito) {}
 
     /**
      * Contatto con un singolo erogatore e relativo esito.
@@ -150,7 +162,7 @@ public final class RichiesteApi {
      * @param esito esito del contatto, distinto dallo stato della richiesta
      */
     public record ContattoDisponibilita(
-        UUID id, UUID richiestaId, UUID erogatoreId, AmbitoErogazione ambito, EsitoContatto esito) {}
+        UUID id, UUID richiestaId, UUID erogatoreId, AmbitoContatto ambito, EsitoContatto esito) {}
 
     /**
      * Proiezione minima della richiesta per verificare la disponibilità.
@@ -241,6 +253,19 @@ public final class RichiesteApi {
         PERSONA,
         /** Nucleo familiare. */
         NUCLEO
+    }
+
+    /**
+     * Opzione per cui un erogatore è interpellato e poi assegnato. I nomi sono i codici salvati nelle tabelle delle
+     * richieste e dei contatti: restano gli stessi anche se il Catalogo rinomina le proprie opzioni.
+     */
+    public enum AmbitoContatto {
+        /** Erogatore nello stesso comune della richiesta. */
+        STESSO_COMUNE,
+        /** Erogatore in un comune confinante. */
+        COMUNE_LIMITROFO,
+        /** Centro PICUS in modalità a distanza. */
+        CENTRO_PICUS_A_DISTANZA
     }
 
     /** Esiti del contatto di disponibilità. */

@@ -16,7 +16,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 import com.jayway.jsonpath.JsonPath;
 
-import it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione;
+import it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto;
 import it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita;
 import it.unina.picus.richieste.api.RichiesteApi.DettaglioContatto;
 import it.unina.picus.richieste.api.RichiesteApi.EsitoContatto;
@@ -162,7 +162,7 @@ public final class ContattiDisponibilitaHttp {
     private static ContattoDisponibilita contatto(Map<String, Object> json) {
         return new ContattoDisponibilita(UUID.fromString((String) json.get("id")),
                 UUID.fromString((String) json.get("richiestaId")), UUID.fromString((String) json.get("erogatoreId")),
-                AmbitoErogazione.valueOf((String) json.get("ambito")), EsitoContatto.valueOf((String) json.get("esito")));
+                AmbitoContatto.valueOf((String) json.get("ambito")), EsitoContatto.valueOf((String) json.get("esito")));
     }
 
     /** Operazione HTTP che può lanciare eccezioni controllate. */

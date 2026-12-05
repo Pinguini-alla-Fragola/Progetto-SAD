@@ -175,7 +175,7 @@ test('refresh sostituisce la riga prima della conferma della revoca: pulsante re
     const ui = await setupBancoAccount(t, async url => {
         if (url === '/api/auth/csrf') return Response.json({ headerName: 'X-CSRF-TOKEN', token: 'csrf' });
         if (url === '/api/opt/opt-1/revoca') return revocaRes.promise;
-        if (url === '/banco/dashboard/account') {
+        if (url.startsWith('/banco/dashboard/account?')) {
             return new Response(ui.registraSnapshot('snap-attiva', [{ id: 'opt-1', stato: 'IN_ATTESA_DI_ATTIVAZIONE' }]));
         }
         throw new Error('URL imprevisto: ' + url);
@@ -257,7 +257,7 @@ test('il riepilogo usa il nome delle voci e mostra un intervallo solo su più pa
 
 test('il dettaglio di una OPT segue lo stato aggiornato e restituisce il focus alla riga corrente', async t => {
     const ui = await setupBancoAccount(t, async url => {
-        if (url === '/banco/dashboard/account') return new Response(ui.registraSnapshot('revocata', [{ stato: 'REVOCATO' }]));
+        if (url.startsWith('/banco/dashboard/account?')) return new Response(ui.registraSnapshot('revocata', [{ stato: 'REVOCATO' }]));
         throw new Error('URL imprevisto: ' + url);
     });
     const apri = ui.rigaCorrente().querySelector('button[data-dettaglio-account]');
@@ -322,7 +322,11 @@ test('refresh tardivo con snapshot precedente arriva dopo il successo della revo
     const ui = await setupBancoAccount(t, async url => {
         if (url === '/api/auth/csrf') return Response.json({ headerName: 'X-CSRF-TOKEN', token: 'csrf' });
         if (url === '/api/opt/opt-1/revoca') return Response.json({ messaggio: 'Accesso revocato' });
-        if (url === '/banco/dashboard/account') return refreshDeferred.promise;
+        if (url.startsWith('/banco/dashboard/account?')) {
+            // Anche la rilettura chiesta dopo la revoca riceve lo stato precedente, come un server in ritardo.
+            await refreshDeferred.promise;
+            return new Response(ui.registraSnapshot('snap-vecchio', [{ id: 'opt-1', stato: 'IN_ATTESA_DI_ATTIVAZIONE' }]));
+        }
         throw new Error('URL imprevisto: ' + url);
     });
 
@@ -331,8 +335,9 @@ test('refresh tardivo con snapshot precedente arriva dopo il successo della revo
     await ui.accountBox.dispatch('click', { target: btn });
     assert.equal(ui.rigaCorrente().dataset.stato, 'REVOCATO');
 
-    refreshDeferred.resolve(new Response(ui.registraSnapshot('snap-vecchio', [{ id: 'opt-1', stato: 'IN_ATTESA_DI_ATTIVAZIONE' }])));
+    refreshDeferred.resolve();
     await refreshInVolo;
+    await new Promise(resolve => setImmediate(resolve));
 
     const rigaFinale = ui.rigaCorrente();
     assert.equal(rigaFinale.dataset.stato, 'REVOCATO');
@@ -347,7 +352,7 @@ test('revoca fallita durante un refresh riabilita il pulsante sulla riga corrent
     const ui = await setupBancoAccount(t, async url => {
         if (url === '/api/auth/csrf') return Response.json({ headerName: 'X-CSRF-TOKEN', token: 'csrf' });
         if (url === '/api/opt/opt-1/revoca') return revocaRes.promise;
-        if (url === '/banco/dashboard/account') {
+        if (url.startsWith('/banco/dashboard/account?')) {
             return new Response(ui.registraSnapshot('snap-attiva', [{ id: 'opt-1', stato: 'ATTIVO' }]));
         }
         throw new Error('URL imprevisto: ' + url);
@@ -369,4 +374,39 @@ test('revoca fallita durante un refresh riabilita il pulsante sulla riga corrent
     assert.equal(rigaCorrente.dataset.stato, 'ATTIVO');
     assert.equal(btnCorrente.disabled, false);
     assert.equal(btnCorrente.textContent, 'Revoca');
+});
+
+test('ricerca e filtri degli account chiedono al server la pagina filtrata, che aggiorna anche i conteggi di tutti gli account', async t => {
+    const indirizzi = [];
+    const ui = await setupBancoAccount(t, async url => {
+        indirizzi.push(url);
+        return new Response('pagina-filtrata');
+    });
+    // Il server risponde con la seconda pagina dei risultati e i conteggi per stato di tutti gli account.
+    Object.defineProperty(globalThis, 'DOMParser', {
+        configurable: true,
+        value: class {
+            parseFromString() {
+                const box = new FakeNode('div');
+                box.id = 'account';
+                box.dataset = { pagina: '1', dimensione: '20', totale: '21', accountAttivo: '7',
+                    accountInAttesaDiAttivazione: '2', accountRevocato: '12' };
+                box.append(creaRigaAccount({ id: 'opt-21', nome: 'OPT Ventuno', stato: 'REVOCATO' }));
+                return { getElementById: id => (id === 'account' ? box : null) };
+            }
+        }
+    });
+
+    ui.accountBox.querySelector('input').value = ' ventuno ';
+    const [ruolo, stato] = ui.accountBox.querySelectorAll('select');
+    ruolo.value = 'OPT';
+    stato.value = 'REVOCATO';
+    await stato.dispatch('change', {});
+
+    assert.deepEqual(indirizzi, ['/banco/dashboard/account?pagina=0&testo=ventuno&ruolo=OPT&stato=REVOCATO']);
+    assert.deepEqual(ui.accountBox.querySelectorAll('.account-row').map(riga => riga.dataset.id), ['opt-21']);
+    assert.equal(ui.rigaCorrente('opt-21').querySelector('button[data-revoca-opt]').hidden, true);
+    assert.equal(ui.accountBox.querySelector('.picus-meta').textContent, 'Pagina 2 di 2');
+    assert.deepEqual([ui.accountBox.dataset.accountAttivo, ui.accountBox.dataset.accountInAttesaDiAttivazione,
+        ui.accountBox.dataset.accountRevocato], ['7', '2', '12']);
 });

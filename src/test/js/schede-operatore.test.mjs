@@ -107,8 +107,8 @@ test('invio dal form schede-operatore trasmette nel corpo HTTP grezzo i decimali
                 }
             });
         }
-        if (url === '/api/monitoraggio/schede-operatore/mie') {
-            return Response.json([]);
+        if (url === '/api/monitoraggio/schede-operatore/mie?pagina=0') {
+            return Response.json({ elementi: [], pagina: 0, dimensione: 20, totale: 0, anni: [] });
         }
         if (url === '/api/auth/csrf') {
             return Response.json({ headerName: 'X-CSRF-TOKEN', token: 'csrf-scheda' });
@@ -209,7 +209,9 @@ test('valoreConteggioScheda e invio scheda preservano Long.MAX_VALUE come numero
                 }
             });
         }
-        if (url === '/api/monitoraggio/schede-operatore/mie') return Response.json([]);
+        if (url === '/api/monitoraggio/schede-operatore/mie?pagina=0') {
+            return Response.json({ elementi: [], pagina: 0, dimensione: 20, totale: 0, anni: [] });
+        }
         if (url === '/api/auth/csrf') return Response.json({ headerName: 'X-CSRF-TOKEN', token: 'csrf-scheda' });
         if (options.method === 'POST') {
             invioHttp = options;

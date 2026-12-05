@@ -8,6 +8,7 @@ import java.time.Instant;
 import java.util.Map;
 
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
+import it.unina.picus.shared.Paginazione;
 
 /** Porta di persistenza del modulo Richieste. */
 public interface RichiestaRepository {
@@ -110,9 +111,31 @@ public interface RichiestaRepository {
     /** Cerca un invio nel solo perimetro della OPT titolare. */
     Optional<RichiestaDiMisura> cercaPerInvio(UUID titolareId, UUID riferimentoInvio);
 
-    /** Elenca le pratiche della OPT in ordine cronologico stabile. */
-    List<RichiestaDiMisura> cercaPerTitolare(UUID titolareId);
+    /**
+     * Legge una pagina delle pratiche della OPT, in ordine di invio stabile.
+     *
+     * @param titolareId account della OPT titolare
+     * @param filtro stato, parole cercate e verso dell'ordinamento
+     * @param pagina pagina da leggere
+     * @return pratiche della pagina
+     */
+    List<RichiestaDiMisura> cercaPerTitolare(UUID titolareId, FiltroRichieste filtro, Paginazione pagina);
 
-    /** Elenca solo le pratiche aperte in ordine cronologico stabile. */
-    List<RichiestaDiMisura> codaBanco();
+    /** Conta le pratiche della OPT che rispettano il filtro, in tutte le pagine. */
+    long contaPerTitolare(UUID titolareId, FiltroRichieste filtro);
+
+    /**
+     * Legge una pagina delle sole pratiche aperte, in ordine di invio stabile.
+     *
+     * @param filtro stato, parole cercate e verso dell'ordinamento
+     * @param pagina pagina da leggere
+     * @return pratiche della pagina
+     */
+    List<RichiestaDiMisura> codaBanco(FiltroRichieste filtro, Paginazione pagina);
+
+    /** Conta le pratiche aperte che rispettano il filtro, in tutte le pagine. */
+    long contaCodaBanco(FiltroRichieste filtro);
+
+    /** Conta le pratiche aperte per stato, senza filtri; uno stato senza pratiche vale zero. */
+    Map<StatoRichiesta, Long> contaCodaPerStato();
 }

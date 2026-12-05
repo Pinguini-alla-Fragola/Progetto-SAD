@@ -1,6 +1,6 @@
 package it.unina.picus.richieste.api;
 
-import it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione;
+import it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto;
 import it.unina.picus.richieste.api.RichiesteApi.Candidato;
 import it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita;
 import it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo;
@@ -65,7 +65,7 @@ public interface CoordinamentoRichiesteApi {
      *                               o il Banco ha ritirato un contatto con lo stesso erogatore
      */
     ContattoDisponibilita interpellaErogatore(IdentitaAutenticata attore, UUID richiestaId,
-            UUID erogatoreId, AmbitoErogazione ambito);
+            UUID erogatoreId, AmbitoContatto ambito);
 
     /**
      * Assegna la richiesta Presa in carico all'erogatore che ha risposto positivamente

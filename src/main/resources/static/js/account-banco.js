@@ -1,19 +1,13 @@
 import { api } from './area-client.js';
-import { renderList, listRow } from './list-view.js';
+import { ElencoPaginato } from './elenco-paginato.js';
 import { aggiornaOptOfferteBanco } from './offerte-opt.js';
 import { confermaOperazione } from './conferma.js';
 
 const RUOLI_ACCOUNT = { OPT: 'OPT', OPERATORE: 'Operatore' };
 const TIPOLOGIE_OPERATORE = { INTERNO_BANCO: 'Interno del Banco', ESTERNO_PAGATO_BANCO: 'Esterno pagato dal Banco' };
 const STATI_ACCOUNT = { ATTIVO: 'Attivo', IN_ATTESA_DI_ATTIVAZIONE: 'In attesa di attivazione', REVOCATO: 'Revocato' };
-const OPZIONI_ACCOUNT = {
-    searchLabel: 'Cerca account',
-    placeholder: 'Nome, codice o email',
-    countLabels: ['account', 'account'],
-    filters: [{ key: 'ruolo', label: 'Ruolo', labels: RUOLI_ACCOUNT }, { key: 'stato', label: 'Stato', labels: STATI_ACCOUNT }],
-    columns: ['Account', 'Email', 'Comune', 'Stato', ''],
-    empty: 'Nessun account registrato.'
-};
+/** Attributi con cui il server scrive nell'elenco i conteggi per stato di tutti gli account, per la panoramica. */
+const CONTEGGI_ACCOUNT = ['accountAttivo', 'accountInAttesaDiAttivazione', 'accountRevocato'];
 const SELETTORE_REVOCA = 'button[data-revoca-opt], button[data-revoca-operatore]';
 
 const riferimentoLeggibile = ({ ruolo, riferimento }) =>
@@ -29,6 +23,17 @@ function confermaRevoca(dati, operatore) {
             : 'L’organizzazione non potrà più accedere, ma i dati già registrati resteranno consultabili.',
         azione: 'Revoca accesso',
         pericolo: true
+    };
+}
+
+/** Legge pagina, dimensione e totale scritti dal server sull'elenco, con le sue righe. */
+function paginaAccount(elenco, righe) {
+    const numero = (valore, predefinito) => Number.isFinite(Number(valore)) && valore !== '' && valore != null ? Number(valore) : predefinito;
+    return {
+        righe,
+        pagina: numero(elenco.dataset?.pagina, 0),
+        dimensione: numero(elenco.dataset?.dimensione, Math.max(righe.length, 1)),
+        totale: numero(elenco.dataset?.totale, righe.length)
     };
 }
 
@@ -56,8 +61,8 @@ export function collegaElencoAccountBanco(
     utenti,
     {
         conferma = confermaOperazione,
-        caricaHtmlDashboard = async () => {
-            const res = await fetch('/banco/dashboard/account', { headers: { Accept: 'text/html' } });
+        caricaHtmlDashboard = async (parametri = new URLSearchParams()) => {
+            const res = await fetch('/banco/dashboard/account?' + parametri, { headers: { Accept: 'text/html' } });
             if (!res.ok || res.redirected) {
                 throw new Error('Impossibile aggiornare l’elenco account');
             }
@@ -69,9 +74,7 @@ export function collegaElencoAccountBanco(
     if (!utenti) return async () => {};
 
     let righeUtenti = Array.from(utenti.children);
-    let progressivoRefresh = 0;
     let idProfilo = null;
-    let vistaAccount;
     const revocheInCorso = new Set();
     const revocheConfermate = new Set();
     const reinviiInCorso = new Set();
@@ -102,12 +105,15 @@ export function collegaElencoAccountBanco(
         if (!dentro) dettaglio.close();
     });
 
+    const pulsanteDettaglio = riga => (riga && !riga.hidden ? riga.querySelector('button[data-dettaglio-account]') : null);
+    // Restano al loro posto quando cambiano le righe: la ricerca, se è visibile, altrimenti il titolo dell'elenco.
+    const controlloStabile = () => (elenco.strumenti.hidden ? null : elenco.ricerca)
+        ?? document.getElementById('account-titolo');
+
     dettaglio?.addEventListener('close', () => {
-        const riga = trovaRigaPerId(idProfilo);
-        const ritorno = riga && !riga.hidden ? riga.querySelector('button[data-dettaglio-account]') : null;
+        const ritorno = pulsanteDettaglio(trovaRigaPerId(idProfilo));
         idProfilo = null;
-        const ricerca = vistaAccount?.tools.hidden ? null : vistaAccount?.search;
-        (ritorno ?? ricerca ?? document.getElementById('account-titolo'))?.focus();
+        (ritorno ?? controlloStabile())?.focus();
     });
 
     const mostraEsitoRiga = riga => {
@@ -165,16 +171,9 @@ export function collegaElencoAccountBanco(
         impostaEsito(id, 'attesa', testo);
     };
 
+    /** Allinea le righe della pagina mostrata a revoche, reinvii ed esiti in corso e al profilo aperto. */
     const aggiornaLista = () => {
-        for (const riga of righeUtenti) {
-            sincronizzaRiga(riga);
-            const { nome, riferimento, email, comune, ruolo, stato } = riga.dataset;
-            listRow(riga, {
-                text: [nome, riferimento, email, comune, RUOLI_ACCOUNT[ruolo], STATI_ACCOUNT[stato]].filter(Boolean).join(' '),
-                filters: { ruolo, stato }
-            });
-        }
-        vistaAccount = renderList(utenti, righeUtenti, OPZIONI_ACCOUNT);
+        for (const riga of righeUtenti) sincronizzaRiga(riga);
         if (dettaglio?.open) {
             const riga = trovaRigaPerId(idProfilo);
             if (riga) mostraProfilo(riga);
@@ -182,15 +181,48 @@ export function collegaElencoAccountBanco(
         }
     };
 
+    const elenco = new ElencoPaginato(utenti, {
+        leggi: async parametri => {
+            const html = await caricaHtmlDashboard(parametri);
+            const nuovoElenco = new DOMParser().parseFromString(html, 'text/html').getElementById('account');
+            if (!nuovoElenco) throw new Error('Impossibile aggiornare l’elenco account');
+            const righe = Array.from(nuovoElenco.children).map(riga => document.importNode(riga, true));
+            const conteggi = Object.fromEntries(CONTEGGI_ACCOUNT
+                .filter(chiave => nuovoElenco.dataset[chiave] != null)
+                .map(chiave => [chiave, nuovoElenco.dataset[chiave]]));
+            return { ...paginaAccount(nuovoElenco, righe), conteggi };
+        },
+        // Righe e conteggi cambiano solo con la pagina mostrata: una risposta superata non li tocca.
+        primaDiMostrare: ({ righe, conteggi = {} }) => {
+            const conFocus = document.activeElement;
+            const rigaConFocus = righeUtenti.find(riga => riga.contains(conFocus));
+            Object.assign(utenti.dataset, conteggi);
+            righeUtenti = righe;
+            aggiornaLista();
+            // Le righe vecchie escono dal documento subito dopo: il focus si controlla a pagina sostituita.
+            if (rigaConFocus) queueMicrotask(() => ripristinaFocus(conFocus, rigaConFocus.dataset.id));
+        },
+        cercaEtichetta: 'Cerca account',
+        segnaposto: 'Nome, codice, email o comune',
+        filtri: [{ chiave: 'ruolo', etichetta: 'Ruolo', voci: Object.entries(RUOLI_ACCOUNT) },
+            { chiave: 'stato', etichetta: 'Stato', voci: Object.entries(STATI_ACCOUNT) }],
+        colonne: ['Account', 'Email', 'Comune', 'Stato', ''],
+        nomi: ['account', 'account'],
+        vuoto: 'Nessun account registrato.'
+    });
+
+    // Agisce solo se la pagina nuova ha tolto dal documento l'elemento che aveva il focus: il focus passa alla stessa
+    // riga ricaricata o, se la ricerca o un filtro la escludono, a un controllo stabile. Un focus spostato altrove resta.
+    const ripristinaFocus = (elemento, id) => {
+        const attivo = document.activeElement;
+        const perso = !attivo || attivo === document.body || attivo === elemento;
+        if (!perso || utenti.contains(elemento)) return;
+        (pulsanteDettaglio(trovaRigaPerId(id)) ?? controlloStabile())?.focus();
+    };
+
+    /** Ricarica la pagina mostrata con la ricerca attuale, poi l'elenco delle OPT nelle offerte. */
     const aggiornaAccountBanco = async () => {
-        const richiesta = ++progressivoRefresh;
-        const html = await caricaHtmlDashboard();
-        if (richiesta !== progressivoRefresh) return;
-        const parsed = new DOMParser().parseFromString(html, 'text/html');
-        const nuovoElenco = parsed.getElementById('account');
-        if (!nuovoElenco) return;
-        righeUtenti = Array.from(nuovoElenco.children).map(riga => document.importNode(riga, true));
-        aggiornaLista();
+        await elenco.carica();
         await Promise.resolve(aggiornaOfferte?.()).catch(() => {});
     };
 
@@ -242,7 +274,8 @@ export function collegaElencoAccountBanco(
             esitiAccount.set(id, { tipo: 'ok', testo: risultato?.messaggio || 'Accesso revocato.' });
             aggiornaLista();
             conservaFocus(id);
-            await Promise.resolve(aggiornaOfferte?.()).catch(() => {});
+            // Pagina e conteggi si rileggono in sottofondo: con un filtro per stato la riga revocata può uscirne.
+            void aggiornaAccountBanco();
         } catch (causa) {
             revocheInCorso.delete(id);
             impostaEsito(id, 'errore', causa?.messaggioServer || causa?.message || 'Impossibile completare la revoca. Riprova.');
@@ -259,6 +292,7 @@ export function collegaElencoAccountBanco(
         return revocaAccount(azione, riga);
     });
 
-    aggiornaLista();
+    // La prima pagina arriva già nel documento: si mostra senza chiederla di nuovo al server.
+    elenco.mostra(paginaAccount(utenti, righeUtenti));
     return aggiornaAccountBanco;
 }

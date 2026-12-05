@@ -1,7 +1,7 @@
 package it.unina.picus.richieste.web;
 
-import it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione;
 import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
+import it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto;
 import it.unina.picus.shared.FormatoJson;
 import it.unina.picus.shared.JsonRigoroso;
 
@@ -21,7 +21,7 @@ import java.util.regex.Pattern;
 @JsonRigoroso(campo = InterpelloJson.CAMPO, messaggio = InterpelloJson.MESSAGGIO)
 record InterpelloJson(
         @FormatoJson(InterpelloJson.EROGATORE_NON_VALIDO) String erogatoreId,
-        @FormatoJson("Seleziona un ambito di erogazione valido") AmbitoErogazione ambito) {
+        @FormatoJson("Seleziona un ambito di erogazione valido") AmbitoContatto ambito) {
 
     static final String CAMPO = "contatto";
     static final String MESSAGGIO = "Indica soltanto erogatoreId e ambito";

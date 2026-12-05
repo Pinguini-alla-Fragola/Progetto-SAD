@@ -16,11 +16,13 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.IsoFields;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -180,11 +182,11 @@ class SchedaTrimestraleBlackBoxTest extends BlackBoxPostgresTest {
 
         Map<String, Object> delTitolare = scheda(operatore, id);
         assertScheda(delTitolare, id, titolare, periodo, corpo);
-        List<Map<String, Object>> mie = elenco(operatore, get(MIE));
+        List<Map<String, Object>> mie = elenco(operatore, () -> get(MIE));
         assertEquals(1, mie.size());
         assertSintesi(mie.getFirst(), id, titolare, periodo);
         assertEquals(delTitolare, scheda(banco, id), "il Banco consulta la stessa scheda");
-        List<Map<String, Object>> ricevute = elenco(banco, conPeriodo(get(RICEVUTE), periodo)).stream()
+        List<Map<String, Object>> ricevute = elenco(banco, () -> conPeriodo(get(RICEVUTE), periodo)).stream()
                 .filter(s -> id.equals(s.get("id"))).toList();
         assertEquals(1, ricevute.size(), "la scheda compare una volta tra le ricevute del periodo");
         assertSintesi(ricevute.getFirst(), id, titolare, periodo);
@@ -210,11 +212,11 @@ class SchedaTrimestraleBlackBoxTest extends BlackBoxPostgresTest {
         assertEquals("CONFLICT", errore.get("codice"));
         assertEquals(Map.of(), errore.get("campi"));
         assertEquals(prima, scheda(operatore, id), "la scheda salvata deve restare identica");
-        assertEquals(List.of(id), ids(elenco(operatore, get(MIE))));
+        assertEquals(List.of(id), ids(elenco(operatore, () -> get(MIE))));
 
         String successiva = assertInviata(invia(operatore, altro, json(dati())), altro);
         assertNotEquals(id, successiva);
-        assertEquals(Set.of(id, successiva), Set.copyOf(ids(elenco(operatore, get(MIE)))));
+        assertEquals(Set.of(id, successiva), Set.copyOf(ids(elenco(operatore, () -> get(MIE)))));
     }
 
     // ------------------------------------------------------------------ CA-03 dati non validi
@@ -303,7 +305,7 @@ class SchedaTrimestraleBlackBoxTest extends BlackBoxPostgresTest {
     @DisplayName("CA-03 · dati mancanti o non validi: il campo è indicato e l'invio non è registrato")
     void invioRifiutato(Rifiuto caso) throws Exception {
         MockHttpSession operatore = http.accedi(scenario.operatore(TipoErogatore.INTERNO_BANCO));
-        assertEquals(List.of(), elenco(operatore, get(MIE)));
+        assertEquals(List.of(), elenco(operatore, () -> get(MIE)));
 
         MockHttpServletResponse risposta = invia(operatore, caso.periodo(), caso.corpo());
 
@@ -317,7 +319,7 @@ class SchedaTrimestraleBlackBoxTest extends BlackBoxPostgresTest {
         assertEquals(caso.campi(), campi.keySet(), "tutti e soli i campi da correggere");
         campi.values().forEach(m -> assertFalse(assertInstanceOf(String.class, m).isBlank()));
         assertSenzaValoriInviati(risposta, caso.valoreErrato());
-        assertEquals(List.of(), elenco(operatore, get(MIE)), "nessuna scheda deve essere registrata");
+        assertEquals(List.of(), elenco(operatore, () -> get(MIE)), "nessuna scheda deve essere registrata");
     }
 
     /** Invio sul lato valido di un limite. */
@@ -360,7 +362,7 @@ class SchedaTrimestraleBlackBoxTest extends BlackBoxPostgresTest {
         String id = assertInviata(invia(operatore, caso.periodo(), caso.corpo()), caso.periodo());
 
         assertScheda(scheda(operatore, id), id, titolare, caso.periodo(), caso.corpo());
-        assertEquals(List.of(id), ids(elenco(operatore, get(MIE))));
+        assertEquals(List.of(id), ids(elenco(operatore, () -> get(MIE))));
     }
 
     // ------------------------------------------------------------------ CA-04 e CA-05 conteggi
@@ -423,14 +425,14 @@ class SchedaTrimestraleBlackBoxTest extends BlackBoxPostgresTest {
         Account opt = scenario.optRichiedente();
         MockHttpSession sessioneOpt = http.accedi(opt);
         Map<String, Object> prima = scheda(titolare, id);
-        List<Map<String, Object>> ricevutePrima = elenco(banco, conPeriodo(get(RICEVUTE), PERIODO_OPT));
+        List<Map<String, Object>> ricevutePrima = elenco(banco, () -> conPeriodo(get(RICEVUTE), PERIODO_OPT));
         assertEquals(List.of(id), ids(ricevutePrima), "solo la scheda preesistente nel periodo riservato");
 
         MockHttpServletResponse risposta = invia(sessioneOpt, PERIODO_OPT, json(dati()));
 
         ClientHttp.assertDiniegoSenzaCorpo(risposta);
         assertNull(risposta.getHeader("Location"));
-        List<Map<String, Object>> ricevuteDopo = elenco(banco, conPeriodo(get(RICEVUTE), PERIODO_OPT));
+        List<Map<String, Object>> ricevuteDopo = elenco(banco, () -> conPeriodo(get(RICEVUTE), PERIODO_OPT));
         assertEquals(ricevutePrima, ricevuteDopo, "nessuna scheda creata");
         assertTrue(ricevuteDopo.stream().noneMatch(s -> opt.id().toString().equals(s.get("operatoreId"))));
         assertEquals(prima, scheda(titolare, id));
@@ -461,7 +463,7 @@ class SchedaTrimestraleBlackBoxTest extends BlackBoxPostgresTest {
         ClientHttp.assertDiniegoSenzaCorpo(assente);
         assertEquals(assente.getContentType(), altrui.getContentType(), "l'esito non rivela l'esistenza della scheda");
         ClientHttp.assertDiniegoSenzaCorpo(leggi(collega, conPeriodo(get(RICEVUTE), PERIODO)));
-        assertEquals(List.of(), elenco(collega, get(MIE)));
+        assertEquals(List.of(), elenco(collega, () -> get(MIE)));
         assertEquals(prima, scheda(titolare, id));
     }
 
@@ -482,8 +484,8 @@ class SchedaTrimestraleBlackBoxTest extends BlackBoxPostgresTest {
         assertNotEquals(id, idCollega);
         assertScheda(scheda(collega, idCollega), idCollega, accountCollega, PERIODO, corpo);
         assertEquals(prima, scheda(titolare, id));
-        assertEquals(List.of(id), ids(elenco(titolare, get(MIE))));
-        assertEquals(List.of(idCollega), ids(elenco(collega, get(MIE))));
+        assertEquals(List.of(id), ids(elenco(titolare, () -> get(MIE))));
+        assertEquals(List.of(idCollega), ids(elenco(collega, () -> get(MIE))));
     }
 
     @Test
@@ -509,7 +511,7 @@ class SchedaTrimestraleBlackBoxTest extends BlackBoxPostgresTest {
         MockHttpSession banco = http.accedi(scenario.banco());
         String id = assertInviata(invia(titolare, PERIODO_SENZA_SESSIONE, json(dati())), PERIODO_SENZA_SESSIONE);
         Map<String, Object> prima = scheda(titolare, id);
-        List<Map<String, Object>> ricevutePrima = elenco(banco, conPeriodo(get(RICEVUTE), PERIODO_SENZA_SESSIONE));
+        List<Map<String, Object>> ricevutePrima = elenco(banco, () -> conPeriodo(get(RICEVUTE), PERIODO_SENZA_SESSIONE));
         assertEquals(List.of(id), ids(ricevutePrima), "solo la scheda preesistente nel periodo riservato");
         SessioneAnonima anonima = http.sessioneAnonima();
 
@@ -519,7 +521,7 @@ class SchedaTrimestraleBlackBoxTest extends BlackBoxPostgresTest {
         ClientHttp.assertNonAutenticatoSenzaDati(
                 invia(anonima.sessione(), anonima.csrf(), PERIODO_SENZA_SESSIONE, json(dati())));
 
-        assertEquals(ricevutePrima, elenco(banco, conPeriodo(get(RICEVUTE), PERIODO_SENZA_SESSIONE)));
+        assertEquals(ricevutePrima, elenco(banco, () -> conPeriodo(get(RICEVUTE), PERIODO_SENZA_SESSIONE)));
         assertEquals(prima, scheda(titolare, id));
     }
 
@@ -644,11 +646,23 @@ class SchedaTrimestraleBlackBoxTest extends BlackBoxPostgresTest {
         return oggetto(risposta);
     }
 
-    private List<Map<String, Object>> elenco(MockHttpSession sessione, MockHttpServletRequestBuilder richiesta)
+    /** Legge tutte le pagine dell'elenco, 100 schede alla volta: il database è condiviso dall'intera suite. */
+    private List<Map<String, Object>> elenco(MockHttpSession sessione, Supplier<MockHttpServletRequestBuilder> richiesta)
             throws Exception {
-        MockHttpServletResponse risposta = leggi(sessione, richiesta);
-        assertEquals(200, risposta.getStatus());
-        return comeLista(JSON.readValue(testo(risposta), Object.class));
+        List<Map<String, Object>> schede = new ArrayList<>();
+        for (int numero = 0; ; numero++) {
+            MockHttpServletResponse risposta = leggi(sessione, richiesta.get()
+                    .queryParam("pagina", String.valueOf(numero)).queryParam("dimensione", "100"));
+            assertEquals(200, risposta.getStatus());
+            Map<String, Object> pagina = oggetto(risposta);
+            List<Map<String, Object>> elementi = comeLista(pagina.get("elementi"));
+            schede.addAll(elementi);
+            long totale = ((Number) pagina.get("totale")).longValue();
+            if (schede.size() >= totale) {
+                return schede;
+            }
+            assertFalse(elementi.isEmpty(), "pagina vuota prima della fine dell'elenco");
+        }
     }
 
     // ------------------------------------------------------------------ lettura e verifiche

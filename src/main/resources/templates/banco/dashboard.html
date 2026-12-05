@@ -95,7 +95,8 @@
                 <button type="button" role="tab" id="utenze-tab-csv" aria-controls="utenze-view-csv" aria-selected="false" tabindex="-1">Importa CSV</button>
             </div>
                 <div role="tabpanel" id="utenze-view-account" aria-labelledby="utenze-tab-account" tabindex="0">
-                    <header class="vista-testata"><h2 id="account-titolo" tabindex="-1">Account <span class="vista-conteggio" data-conteggio="account"></span></h2><div class="picus-actions"></div></header><div class="picus-list" id="account" aria-live="polite" th:fragment="elencoAccount">
+                    <header class="vista-testata"><h2 id="account-titolo" tabindex="-1">Account <span class="vista-conteggio" data-conteggio="account"></span></h2><div class="picus-actions"></div></header><div class="picus-list" id="account" aria-live="polite" th:fragment="elencoAccount"
+                         th:attr="data-pagina=${paginaAccount.pagina},data-dimensione=${paginaAccount.dimensione},data-totale=${paginaAccount.totale},data-account-attivo=${accountPerStato['ATTIVO']},data-account-in-attesa-di-attivazione=${accountPerStato['IN_ATTESA_DI_ATTIVAZIONE']},data-account-revocato=${accountPerStato['REVOCATO']}">
                     <article class="account-row" th:each="account : ${accountElenco}"
                              th:with="comune=${account.comuneCodice == null ? null : (nomiComuni[account.comuneCodice] ?: account.comuneCodice)},opt=${account.ruolo.name() == 'OPT'}"
                              th:attr="data-id=${account.id},data-nome=${account.nomeVisualizzato},data-email=${account.email},data-comune=${comune},data-riferimento=${account.riferimento},data-ruolo=${account.ruolo.name()},data-stato=${account.stato.name()}">

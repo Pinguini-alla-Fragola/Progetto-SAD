@@ -115,8 +115,8 @@ class CoordinamentoRichiesteControllerTest {
 
             mvc.perform(get("/api/richieste/coda").with(come(banco, BANCO)))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$[*].id", contains(prima.toString(), seconda.toString(), terza.toString())))
-                    .andExpect(jsonPath("$[*].stato", contains("CREATA", "PRESA_IN_CARICO", "IN_PROGRAMMAZIONE")));
+                    .andExpect(jsonPath("$.elementi[*].id", contains(prima.toString(), seconda.toString(), terza.toString())))
+                    .andExpect(jsonPath("$.elementi[*].stato", contains("CREATA", "PRESA_IN_CARICO", "IN_PROGRAMMAZIONE")));
         }
 
         @Test

@@ -1,5 +1,5 @@
 import { api, ErroreHttp } from './area-client.js';
-import { renderList, listRow } from './list-view.js';
+import { ElencoPaginato } from './elenco-paginato.js';
 import { ultimoTrimestreConcluso } from './periodo-monitoraggio.js';
 import { recordScheda } from './scheda-dettaglio.js';
 import { el } from './dom.js';
@@ -199,23 +199,18 @@ export function initSchedeOperatore() {
         }
     };
 
-    const caricaStorico = async () => {
+    // Le schede inviate si chiedono al server una pagina alla volta, dalla più recente: ricerca e anno valgono su
+    // tutto lo storico. Gli anni del filtro arrivano con la pagina.
+    let elencoStorico;
+    const leggiStorico = async parametri => {
         const richiesta = ++progressivoStorico;
         dettagliCache.clear();
         if (btnAggiornaStorico) btnAggiornaStorico.disabled = true;
-        storicoEl.setAttribute('aria-busy', 'true');
-        mostraEsito(esitoStoricoEl, 'Caricamento schede inviate…');
-
         try {
-            const schede = await api('/api/monitoraggio/schede-operatore/mie');
-            if (richiesta !== progressivoStorico) return;
-            const elenco = Array.isArray(schede) ? schede : [];
-            const ordinate = [...elenco].sort((a, b) =>
-                new Date(b.inviataIl || 0) - new Date(a.inviataIl || 0) || String(a.id).localeCompare(String(b.id))
-            );
-            const righe = ordinate.map(sintesi => {
+            const dati = await api('/api/monitoraggio/schede-operatore/mie?' + parametri);
+            const righe = (Array.isArray(dati?.elementi) ? dati.elementi : []).map(sintesi => {
                 const periodoTesto = `${sintesi.trimestre?.anno ?? '—'} · ${sintesi.trimestre?.numero ?? '—'}º trimestre`;
-                const nodo = recordScheda({
+                return recordScheda({
                     sintesi,
                     titolo: `Scheda ${periodoTesto}`,
                     meta: `ID ${sintesi.id}`,
@@ -225,32 +220,25 @@ export function initSchedeOperatore() {
                     conRettifica: true,
                     messaggioErrore: 'Impossibile aprire il dettaglio della scheda.'
                 });
-                return listRow(nodo, {
-                    text: `${periodoTesto} ${sintesi.id}`,
-                    filters: { anno: String(sintesi.trimestre?.anno ?? '') },
-                    data: sintesi
-                });
             });
-
-            renderList(storicoEl, righe, {
-                searchLabel: 'Cerca tra le schede inviate',
-                placeholder: 'Anno o identificativo',
-                filters: [{ key: 'anno', label: 'Anno' }],
-                empty: 'Non hai ancora inviato schede personali trimestrali.'
-            });
-            mostraEsito(esitoStoricoEl, '');
-        } catch (causa) {
-            if (richiesta !== progressivoStorico) return;
-            mostraEsito(esitoStoricoEl, causa?.message || 'Impossibile caricare le schede inviate.', {
-                errore: true,
-                mostraLogin: causa?.stato === 401
-            });
+            return { ...dati, righe };
         } finally {
-            if (richiesta === progressivoStorico) {
-                storicoEl.setAttribute('aria-busy', 'false');
-                if (btnAggiornaStorico) btnAggiornaStorico.disabled = false;
-            }
+            if (richiesta === progressivoStorico && btnAggiornaStorico) btnAggiornaStorico.disabled = false;
         }
+    };
+    const caricaStorico = () => {
+        elencoStorico ??= new ElencoPaginato(storicoEl, {
+            leggi: leggiStorico,
+            cercaEtichetta: 'Cerca tra le schede inviate',
+            segnaposto: 'Anno o identificativo',
+            filtri: [{ chiave: 'anno', etichetta: 'Anno' }],
+            primaDiMostrare: ({ anni }) => elencoStorico.vociFiltro('anno',
+                (Array.isArray(anni) ? anni : []).map(anno => [String(anno), String(anno)])),
+            nomi: ['scheda', 'schede'],
+            vuoto: 'Non hai ancora inviato schede personali trimestrali.'
+        });
+        mostraEsito(esitoStoricoEl, '');
+        return elencoStorico.carica();
     };
 
     inputAnno?.addEventListener('input', () => {

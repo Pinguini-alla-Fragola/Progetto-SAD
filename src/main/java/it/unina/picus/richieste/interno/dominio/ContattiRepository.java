@@ -1,6 +1,6 @@
 package it.unina.picus.richieste.interno.dominio;
 
-import it.unina.picus.catalogo.api.CatalogoApi.AmbitoErogazione;
+import it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto;
 import it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita;
 import it.unina.picus.richieste.api.RichiesteApi.DettaglioContatto;
 import it.unina.picus.richieste.api.RichiesteApi.EsitoContatto;
@@ -54,7 +54,7 @@ public interface ContattiRepository {
     /** Verifica i contatti ancora in attesa, sotto il lock della pratica. */
     boolean inAttesa(UUID richiestaId);
     /** Registra un tentativo e rende visibile la riga nella transazione chiamante. */
-    ContattoDisponibilita registra(UUID richiestaId, UUID erogatoreId, AmbitoErogazione ambito,
+    ContattoDisponibilita registra(UUID richiestaId, UUID erogatoreId, AmbitoContatto ambito,
             String nomeMisura, Instant istante);
 
     /**
