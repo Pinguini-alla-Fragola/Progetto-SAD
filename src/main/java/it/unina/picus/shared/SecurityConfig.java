@@ -1,5 +1,7 @@
 package it.unina.picus.shared;
 
+import java.io.IOException;
+import java.util.Map;
 import java.util.function.Supplier;
 
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
@@ -7,8 +9,12 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.authentication.LockedException;
+import org.springframework.security.authorization.AuthorizationDecision;
+import org.springframework.security.authorization.AuthorizationDeniedException;
+import org.springframework.security.authorization.AuthorizationManager;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -22,6 +28,7 @@ import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.access.AccessDeniedHandlerImpl;
+import org.springframework.security.web.access.intercept.RequestAuthorizationContext;
 import org.springframework.security.web.authentication.AuthenticationFailureHandler;
 import org.springframework.security.web.context.SecurityContextHolderFilter;
 import org.springframework.security.web.csrf.CsrfToken;
@@ -31,6 +38,7 @@ import org.springframework.security.web.header.writers.CrossOriginOpenerPolicyHe
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.util.matcher.OrRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 
 import tools.jackson.databind.json.JsonMapper;
 
@@ -67,6 +75,21 @@ class SecurityConfig {
     private static final PathPatternRequestMatcher USCITA_FORM =
             PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/logout");
 
+    /**
+     * Impostazioni del Banco: si leggono e si cambiano solo dopo lo sblocco con la password delle impostazioni
+     * ({@link SbloccoImpostazioni}). L'ultima voce non legge nulla: segnala che il Banco sta lavorando e rinnova lo
+     * sblocco come ogni altra.
+     */
+    static final RequestMatcher IMPOSTAZIONI_BANCO = new OrRequestMatcher(
+            PathPatternRequestMatcher.withDefaults().matcher("/api/monitoraggio/configurazione-opt"),
+            PathPatternRequestMatcher.withDefaults().matcher("/api/monitoraggio/tracciati/**"),
+            PathPatternRequestMatcher.withDefaults().matcher("/api/richieste/privacy"),
+            PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/impostazioni/sblocco/attivita"));
+
+    private static final String RUOLO_BANCO = "ROLE_BANCO";
+    private static final String MESSAGGIO_IMPOSTAZIONI_BLOCCATE =
+            "Le impostazioni sono bloccate. Sbloccale con la password delle impostazioni.";
+
     /** Messaggio generico di attesa solo per il blocco temporaneo, messaggio generico di errore per il resto. */
     private static final AuthenticationFailureHandler ESITO_NEGATIVO = (request, response, eccezione) ->
             response.sendRedirect(request.getContextPath()
@@ -87,18 +110,43 @@ class SecurityConfig {
     /**
      * Accesso negato dopo il controllo CSRF. Senza sessione valida una API riceve 401 anche se manca il
      * token CSRF (che senza sessione non può esistere); con sessione valida il token mancante o un
-     * ruolo non abilitato danno 403, come per le pagine HTML.
+     * ruolo non abilitato danno 403, come per le pagine HTML. Il Banco che chiama le impostazioni bloccate riceve
+     * 403 con il codice {@value SbloccoImpostazioni#CODICE_BLOCCATE}, così l'interfaccia chiede lo sblocco.
      */
-    private static final AccessDeniedHandler ACCESSO_NEGATO = (request, response, eccezione) -> {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        boolean senzaSessione = auth == null || auth instanceof AnonymousAuthenticationToken
-                || !auth.isAuthenticated();
-        if (RichiestaApi.chiedeJson(request)) {
-            response.setStatus((senzaSessione ? HttpStatus.UNAUTHORIZED : HttpStatus.FORBIDDEN).value());
-        } else {
-            new AccessDeniedHandlerImpl().handle(request, response, eccezione);
-        }
-    };
+    private static AccessDeniedHandler accessoNegato(JsonMapper json) {
+        return (request, response, eccezione) -> {
+            Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+            boolean senzaSessione = auth == null || auth instanceof AnonymousAuthenticationToken
+                    || !auth.isAuthenticated();
+            if (!RichiestaApi.chiedeJson(request)) {
+                new AccessDeniedHandlerImpl().handle(request, response, eccezione);
+            } else if (!senzaSessione && eccezione instanceof AuthorizationDeniedException && banco(auth)
+                    && IMPOSTAZIONI_BANCO.matches(request)) {
+                impostazioniBloccate(json, response);
+            } else {
+                response.setStatus((senzaSessione ? HttpStatus.UNAUTHORIZED : HttpStatus.FORBIDDEN).value());
+            }
+        };
+    }
+
+    private static void impostazioniBloccate(JsonMapper json, HttpServletResponse response) throws IOException {
+        response.setStatus(HttpStatus.FORBIDDEN.value());
+        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        response.setCharacterEncoding("UTF-8");
+        json.writeValue(response.getOutputStream(),
+                new ErroreApi(SbloccoImpostazioni.CODICE_BLOCCATE, MESSAGGIO_IMPOSTAZIONI_BLOCCATE, Map.of()));
+    }
+
+    /** Solo il Banco, e solo con le impostazioni sbloccate nella sessione. */
+    private static AuthorizationManager<RequestAuthorizationContext> impostazioniSbloccate(SbloccoImpostazioni sblocco) {
+        return (autenticazione, contesto) ->
+                new AuthorizationDecision(banco(autenticazione.get()) && sblocco.consente(contesto.getRequest()));
+    }
+
+    private static boolean banco(Authentication autenticazione) {
+        return autenticazione != null && autenticazione.isAuthenticated()
+                && autenticazione.getAuthorities().stream().anyMatch(a -> RUOLO_BANCO.equals(a.getAuthority()));
+    }
 
     /** Il controllo sessione vive solo nella catena di sicurezza: niente seconda registrazione come filtro servlet. */
     @Bean
@@ -110,7 +158,7 @@ class SecurityConfig {
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, ControlloSessione controlloSessione,
-                                            JsonMapper json) throws Exception {
+                                            SbloccoImpostazioni sbloccoImpostazioni, JsonMapper json) throws Exception {
         http
                 // subito dopo il caricamento della sessione: prima di CSRF e dei permessi di ruolo
                 .addFilterAfter(controlloSessione, SecurityContextHolderFilter.class)
@@ -127,6 +175,9 @@ class SecurityConfig {
                         // Pagina pubblica sullo stato dei servizi: consultabile senza sessione.
                         .requestMatchers(HttpMethod.GET, "/stato/**").permitAll()
                         .requestMatchers("/login", "/error", "/css/**", "/js/**", "/img/**", "/fonts/**", "/favicon.ico").permitAll()
+                        // Impostazioni del Banco: ruolo e sblocco della sessione, prima di ogni altra regola sugli stessi percorsi.
+                        .requestMatchers(IMPOSTAZIONI_BANCO).access(impostazioniSbloccate(sbloccoImpostazioni))
+                        .requestMatchers("/api/impostazioni/**").hasRole("BANCO")
                         .requestMatchers(HttpMethod.POST, "/api/opt", "/api/opt/*/revoca", "/api/opt/*/reinvia-invito", "/api/operatori/*/revoca",
                                 "/api/operatori/*/reinvia-invito").hasRole("BANCO")
                         .requestMatchers(HttpMethod.POST, "/api/richieste").hasRole("OPT")
@@ -177,15 +228,13 @@ class SecurityConfig {
                         .requestMatchers("/api/monitoraggio/schede-operatore",
                                 "/api/monitoraggio/schede-operatore/modulo",
                                 "/api/monitoraggio/schede-operatore/mie").hasRole("OPERATORE")
-                        .requestMatchers("/api/monitoraggio/configurazione-opt").hasRole("BANCO")
-                        .requestMatchers("/api/monitoraggio/tracciati/**").hasRole("BANCO")
                         .requestMatchers("/api/monitoraggio/schede-operatore/ricevute",
                                 "/api/monitoraggio/schede-operatore/ricevute/riepilogo").hasRole("BANCO")
                         .requestMatchers("/api/monitoraggio/schede-operatore/*").hasAnyRole("BANCO", "OPERATORE")
                         .anyRequest().authenticated())
                 .exceptionHandling(eccezioni -> eccezioni
                         .authenticationEntryPoint(NON_AUTENTICATO)
-                        .accessDeniedHandler(ACCESSO_NEGATO))
+                        .accessDeniedHandler(accessoNegato(json)))
                 .formLogin(form -> form
                         .loginPage("/login")
                         .failureHandler(ESITO_NEGATIVO)

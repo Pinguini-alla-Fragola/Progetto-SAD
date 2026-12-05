@@ -100,6 +100,12 @@ picus:
     importazione:
       # Ogni quanto si controlla la coda degli inviti delle OPT importate da CSV.
       intervallo-consegna-inviti: PT1S
+    impostazioni-banco:
+      # Password delle impostazioni del Banco: almeno 12 caratteri, mai nel repository.
+      # Senza la variabile le impostazioni si aprono senza conferma e l'avvio lo segnala nel log.
+      password: "${PICUS_IMPOSTAZIONI_PASSWORD:}"
+      # Le impostazioni sbloccate si richiudono dopo questo tempo senza richieste alle impostazioni.
+      inattivita: PT15M
   app:
     base-url: "${PICUS_APP_BASE_URL:http://localhost:8080}"
   oscuramento:
