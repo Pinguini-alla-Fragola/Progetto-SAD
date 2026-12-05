@@ -40,8 +40,9 @@ services:
       PICUS_LOCALIZZAZIONE_USER_AGENT:
       PICUS_LOCALIZZAZIONE_URL:
       PICUS_BANCO_INIZIALE_EMAIL:
-      # Oscuramento dei dati personali nelle descrizioni delle richieste: senza il servizio, cioè senza il profilo
-      # oscuramento, le richieste con una descrizione sono rifiutate con 503 e la OPT può riprovare.
+      # Oscuramento dei dati personali nelle descrizioni delle richieste, attivabile dal Banco in «Privacy dei dati».
+      # Se è attivo e il servizio manca (profilo oscuramento spento o modello in caricamento) la descrizione non è
+      # compilabile e un invio con descrizione riceve 503; PICUS si avvia comunque.
       PICUS_OSCURAMENTO_URL: http://picus-oscuramento:5005
       PICUS_OSCURAMENTO_TIMEOUT:
       PICUS_OSCURAMENTO_CHIAVE_IMPRONTE:

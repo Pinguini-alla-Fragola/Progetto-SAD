@@ -28,12 +28,30 @@ cancella la sede e l'OPT la indica di nuovo. In produzione impostare:
 ## Oscuramento dei dati personali nelle descrizioni
 
 Quando una OPT invia una richiesta con una descrizione, PICUS sostituisce i
-dati personali con segnaposto numerati prima di salvarla. Per esempio «Serve
+dati personali con segnaposto numerati prima di salvarla, finché il Banco non
+disattiva l'oscuramento. Per esempio «Serve
 a Mario Rossi, tel. 333 1234567» diventa «Serve a [Persona 1], tel.
 [Telefono 1]». Lo stesso valore ripetuto riceve lo stesso segnaposto. Il
 database, il dettaglio della richiesta e i log contengono solo la versione
 con i segnaposto: il testo originale resta in memoria per la durata
 dell'invio e non esiste un dizionario per ripristinarlo.
+
+Il Banco attiva o disattiva l'oscuramento dall'impostazione «Privacy dei
+dati» (`GET` e `PUT /api/richieste/privacy`). Un'installazione nuova, e una
+aggiornata con la migrazione V51, parte con l'oscuramento attivo. Con
+l'oscuramento disattivato PICUS salva le descrizioni come le scrive l'OPT e
+non interroga il servizio; le richieste già salvate restano come sono. La
+modifica vale per gli invii successivi e il log di `picus-webapp` riporta
+l'account che l'ha fatta. Se due account Banco la cambiano insieme, il secondo
+riceve `409` e rilegge l'impostazione.
+
+L'impostazione mostra anche se il servizio risponde in quel momento
+(`servizioDisponibile`). Con l'oscuramento attivo e il servizio non
+disponibile l'OPT non può scrivere una descrizione: il modulo di invio
+(`GET /api/richieste/modulo`, `descrizioneCompilabile: false`) mostra il campo
+non compilabile per un disservizio, e la richiesta si può inviare senza
+descrizione. PICUS chiede lo stato a `GET /health` del servizio, che risponde
+`200` solo a modello caricato, e attende al più 2 secondi.
 
 Sono sostituiti nomi e cognomi, vie, email, numeri di telefono, codici
 fiscali, partite IVA, numeri di documento, IBAN, carte di pagamento e targhe.
@@ -59,12 +77,15 @@ richiede qualche minuto e circa 3 GB per l'immagine; il container usa al più
 2 CPU e 3 GB di memoria e serve circa un minuto e mezzo per caricare il
 modello. Un `--profile` sulla riga di comando, per esempio quello di
 Mailpit, sostituisce `COMPOSE_PROFILES`: aggiungere anche
-`--profile oscuramento`.
+`--profile oscuramento`. `picus-webapp` non attende il servizio e si avvia
+anche senza: finché il modello non è pronto vale quanto detto sopra per il
+servizio non disponibile.
 
-Se il servizio non risponde entro `PICUS_OSCURAMENTO_TIMEOUT` (predefinito 5
-secondi), è spento o risponde in modo non valido, PICUS non crea la
-richiesta e risponde `503` con codice `RICHIESTA_NON_REGISTRATA` e un
-messaggio che invita a riprovare, senza citare il controllo. Il rifiuto
+Con l'oscuramento attivo, se all'invio il servizio non risponde entro
+`PICUS_OSCURAMENTO_TIMEOUT` (predefinito 5 secondi), è spento o risponde in
+modo non valido, PICUS non crea la richiesta e risponde `503` con codice
+`RICHIESTA_NON_REGISTRATA` e un messaggio che invita a riprovare, senza
+citare il controllo. Il rifiuto
 chiude la chiave di idempotenza: nessun tentativo con la stessa chiave,
 nemmeno uno già in corso, può più creare la richiesta, quindi si riprova con
 una chiave nuova. Se la chiave appartiene già a una richiesta registrata in un
@@ -76,14 +97,17 @@ Due descrizioni diverse possono dare lo stesso testo oscurato. Per riconoscere
 il ritento dello stesso invio PICUS salva, accanto alla richiesta, un'impronta
 della descrizione originale: un HMAC-SHA256 di OPT, chiave di idempotenza e
 testo, con la chiave `PICUS_OSCURAMENTO_CHIAVE_IMPRONTE` (almeno 32 caratteri,
-per esempio da `openssl rand -base64 32`). La chiave sta nel `.env`, non nel
-database: dalle impronte salvate non si risale al testo. Senza chiave PICUS ne
+per esempio da `openssl rand -base64 32`). La salva anche con l'oscuramento
+disattivato, così il ritento resta riconosciuto se nel frattempo il Banco
+cambia l'impostazione. La chiave sta nel `.env`, non nel database: dalle
+impronte salvate non si risale al testo. Senza chiave PICUS ne
 genera una casuale a ogni avvio e lo segnala nel log; il ritento di un invio
 fatto prima del riavvio risulta allora in conflitto (`409`).
 
-Fuori da Docker Compose, senza `PICUS_OSCURAMENTO_URL`, restano solo i
-controlli sui formati e l'avvio lo segnala nel log. È una configurazione per
-lo sviluppo e i test, non per l'esercizio.
+Fuori da Docker Compose, senza `PICUS_OSCURAMENTO_URL`, il servizio risulta
+non disponibile e l'avvio lo segnala nel log. Solo per lo sviluppo e i test,
+`PICUS_OSCURAMENTO_SOLO_FORMATI=true` lascia i soli controlli sui formati,
+senza il modello: non è una configurazione per l'esercizio.
 
 Codice e pesi del modello sono rilasciati con licenza MIT. L'immagine
 contiene anche PyMuPDF (AGPL-3.0), installato senza modifiche dal pacchetto

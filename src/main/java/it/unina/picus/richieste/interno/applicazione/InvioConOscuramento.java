@@ -27,6 +27,10 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
  * occupata una connessione al database. Se non è disponibile la richiesta non viene creata. La descrizione originale
  * resta in memoria solo durante l'invio: non viene salvata, registrata nei log né riportata negli errori; se ne salva
  * solo l'{@link ImpronteDescrizioni impronta}, che riconosce i ritenti.</p>
+ *
+ * <p>Se il Banco ha disattivato l'oscuramento ({@link ServizioPrivacyDescrizioni}), la descrizione si salva come
+ * scritta dalla OPT, con la stessa impronta: un ritento resta riconosciuto anche se l'impostazione cambia tra due
+ * tentativi.</p>
  */
 @Service
 @Primary
@@ -34,6 +38,7 @@ class InvioConOscuramento implements InvioRichiesteApi {
     private final ServizioInvioRichieste servizio;
     private final RiconoscimentoDatiPersonali riconoscimento;
     private final ImpronteDescrizioni impronte;
+    private final ServizioPrivacyDescrizioni privacy;
 
     /**
      * Crea il decoratore.
@@ -41,19 +46,22 @@ class InvioConOscuramento implements InvioRichiesteApi {
      * @param servizio invio e consultazione delle richieste
      * @param riconoscimento riconoscimento dei dati personali nella descrizione
      * @param impronte impronte delle descrizioni originali, per riconoscere i ritenti
+     * @param privacy impostazione del Banco che attiva o disattiva l'oscuramento
      */
     InvioConOscuramento(ServizioInvioRichieste servizio, RiconoscimentoDatiPersonali riconoscimento,
-            ImpronteDescrizioni impronte) {
+            ImpronteDescrizioni impronte, ServizioPrivacyDescrizioni privacy) {
         this.servizio = servizio;
         this.riconoscimento = riconoscimento;
         this.impronte = impronte;
+        this.privacy = privacy;
     }
 
     /**
      * {@inheritDoc}
      *
      * <p>Accesso e forma dei dati sono controllati prima del riconoscimento: un invio non ammesso non arriva mai al
-     * servizio. La descrizione salvata è quella oscurata; un ritento si confronta con l'impronta dell'originale.</p>
+     * servizio. La descrizione salvata è quella oscurata, o quella scritta se il Banco ha disattivato l'oscuramento;
+     * un ritento si confronta con l'impronta dell'originale.</p>
      *
      * @throws RichiestaNonRegistrataException se la descrizione non può essere oscurata e il riferimento di invio non
      *                                         appartiene a una richiesta, che ora non potrà più registrare
@@ -64,18 +72,18 @@ class InvioConOscuramento implements InvioRichiesteApi {
     public RichiestaSintesi invia(IdentitaAutenticata attore, DatiInvio dati, UUID riferimentoInvio) {
         RegoleAccessoRichiesta.verificaOpt(attore);
         DatiInvio validati = ValidazioneInvio.normalizza(dati);
-        DatiInvio oscurati;
+        DatiInvio daRegistrare;
         try {
-            oscurati = conDescrizioneOscurata(validati);
+            daRegistrare = conDescrizioneDaSalvare(validati);
         } catch (OscuramentoNonDisponibileException e) {
             throw servizio.rifiutaInvio(attore, riferimentoInvio) ? new RichiestaNonRegistrataException() : e;
         }
         var impronta = impronte.di(attore.accountId(), riferimentoInvio, validati.description());
-        return servizio.registra(attore, oscurati, impronta, riferimentoInvio);
+        return servizio.registra(attore, daRegistrare, impronta, riferimentoInvio);
     }
 
-    private DatiInvio conDescrizioneOscurata(DatiInvio dati) {
-        if (dati.description() == null) {
+    private DatiInvio conDescrizioneDaSalvare(DatiInvio dati) {
+        if (dati.description() == null || !privacy.oscuramentoAttivo()) {
             return dati;
         }
         return dati.conDescrizione(DescrizioneOscurata.componi(riconoscimento.scomponi(dati.description())));

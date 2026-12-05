@@ -63,10 +63,13 @@ final class RiconoscimentoRizzoPii implements RiconoscimentoDatiPersonali {
             "CITY", "PROVINCE", "AMOUNT", "ORG", "DOCID", "CATASTO", "URL");
     /** La risposta per una descrizione ammessa resta ben sotto questo limite. */
     static final long MASSIMA_RISPOSTA = 256L * 1024;
+    /** Attesa massima del controllo di disponibilità, che precede la compilazione del modulo. */
+    static final Duration MASSIMA_ATTESA_SALUTE = Duration.ofSeconds(2);
 
     private final HttpClient http;
     private final JsonMapper json;
     private final URI analisi;
+    private final URI salute;
     private final Duration timeout;
 
     /**
@@ -88,7 +91,9 @@ final class RiconoscimentoRizzoPii implements RiconoscimentoDatiPersonali {
     RiconoscimentoRizzoPii(HttpClient http, JsonMapper json, URI servizio, Duration timeout) {
         this.http = http;
         this.json = json;
-        this.analisi = URI.create(StringUtils.trimTrailingCharacter(servizio.toString(), '/') + "/analyze");
+        String base = StringUtils.trimTrailingCharacter(servizio.toString(), '/');
+        this.analisi = URI.create(base + "/analyze");
+        this.salute = URI.create(base + "/health");
         this.timeout = timeout;
     }
 
@@ -99,6 +104,35 @@ final class RiconoscimentoRizzoPii implements RiconoscimentoDatiPersonali {
             return List.of(new Testo(descrizione));
         }
         return bordi.intorno(analizza(bordi.interno()));
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Interroga {@code GET /health}, che risponde 200 solo a modello caricato, e attende al più
+     * {@link #MASSIMA_ATTESA_SALUTE} o il timeout dell'analisi, se più breve.</p>
+     */
+    @Override
+    public boolean disponibile() {
+        Duration attesa = timeout.compareTo(MASSIMA_ATTESA_SALUTE) < 0 ? timeout : MASSIMA_ATTESA_SALUTE;
+        HttpRequest richiesta = HttpRequest.newBuilder(salute).timeout(attesa).GET().build();
+        CompletableFuture<HttpResponse<Void>> risposta =
+                http.sendAsync(richiesta, HttpResponse.BodyHandlers.discarding());
+        try {
+            int stato = risposta.get(attesa.toMillis(), TimeUnit.MILLISECONDS).statusCode();
+            if (stato == 200) {
+                return true;
+            }
+            LOG.warn("Servizio di oscuramento non disponibile: risposta HTTP {}", stato);
+        } catch (TimeoutException e) {
+            risposta.cancel(true);
+            LOG.warn("Servizio di oscuramento non disponibile: {}", scaduto(attesa));
+        } catch (ExecutionException e) {
+            LOG.warn("Servizio di oscuramento non disponibile: {}", motivo(e.getCause(), attesa));
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        return false;
     }
 
     private List<FrammentoDescrizione> analizza(String descrizione) {
@@ -138,9 +172,9 @@ final class RiconoscimentoRizzoPii implements RiconoscimentoDatiPersonali {
             return risposta.get(timeout.toMillis(), TimeUnit.MILLISECONDS);
         } catch (TimeoutException e) {
             risposta.cancel(true);
-            throw nonDisponibile(scaduto());
+            throw nonDisponibile(scaduto(timeout));
         } catch (ExecutionException e) {
-            throw nonDisponibile(motivo(e.getCause()));
+            throw nonDisponibile(motivo(e.getCause(), timeout));
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw nonDisponibile("attesa interrotta");
@@ -151,14 +185,14 @@ final class RiconoscimentoRizzoPii implements RiconoscimentoDatiPersonali {
      * La richiesta HTTP e l'attesa scadono dopo la stessa durata: se scatta prima la richiesta, il motivo resta quello
      * del timeout.
      */
-    private String motivo(Throwable causa) {
+    private static String motivo(Throwable causa, Duration attesa) {
         return causa instanceof HttpTimeoutException
-                ? scaduto()
+                ? scaduto(attesa)
                 : "servizio non raggiungibile (" + causa.getClass().getSimpleName() + ")";
     }
 
-    private String scaduto() {
-        return "nessuna risposta entro " + timeout.toMillis() + " ms";
+    private static String scaduto(Duration attesa) {
+        return "nessuna risposta entro " + attesa.toMillis() + " ms";
     }
 
     /** Il JSON {@code null} è una risposta valida per Jackson ma senza segmenti: resta vuota. */

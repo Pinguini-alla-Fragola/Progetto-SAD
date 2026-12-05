@@ -100,8 +100,8 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
      *
      * @param attore identità verificata della OPT richiedente
      * @param validati dati normalizzati da {@link ValidazioneInvio#normalizza}
-     * @param impronta impronta della descrizione prima dell'oscuramento, oppure {@code null} se la descrizione
-     *                 salvata è quella scritta dalla OPT o manca il riferimento
+     * @param impronta impronta della descrizione scritta dalla OPT, oppure {@code null} senza riferimento, senza
+     *                 descrizione o per un invio che non passa da {@link InvioConOscuramento}
      * @param riferimentoInvio chiave opzionale di idempotenza
      * @return sintesi della richiesta registrata o recuperata
      * @throws it.unina.picus.shared.AccessoNegatoException se l'attore non è una OPT autorizzata

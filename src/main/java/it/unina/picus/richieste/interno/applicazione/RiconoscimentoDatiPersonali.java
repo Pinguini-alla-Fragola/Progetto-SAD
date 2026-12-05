@@ -21,4 +21,15 @@ public interface RiconoscimentoDatiPersonali {
      * @throws OscuramentoNonDisponibileException se il riconoscimento non risponde in tempo o in modo valido
      */
     List<FrammentoDescrizione> scomponi(String descrizione);
+
+    /**
+     * Dice se il riconoscimento può rispondere adesso, per esempio prima di mostrare il campo della descrizione.
+     * L'invio resta comunque rifiutato se il servizio smette di rispondere dopo il controllo.
+     *
+     * @return {@code true} se un invio con descrizione può essere oscurato; i soli controlli sui formati, senza
+     *         servizio esterno, lo sono sempre
+     */
+    default boolean disponibile() {
+        return true;
+    }
 }
