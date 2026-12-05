@@ -12,8 +12,9 @@ import org.springframework.stereotype.Component;
  * Password delle impostazioni del Banco, letta all'avvio da {@code PICUS_IMPOSTAZIONI_PASSWORD}. Il valore non sta mai
  * nel codice né nel database: all'avvio se ne conserva solo l'impronta BCrypt, con cui si confrontano i tentativi.
  *
- * <p>Senza la variabile la protezione delle impostazioni resta spenta e l'avvio lo segnala nel log. Una password
- * troppo corta o oltre i 72 byte che BCrypt considera ferma l'avvio, come le altre configurazioni non valide.</p>
+ * <p>Senza la variabile, o con la variabile vuota, la protezione delle impostazioni resta spenta e l'avvio lo segnala
+ * nel log. Una password fatta solo di spazi, troppo corta o oltre i 72 byte UTF-8 che BCrypt considera ferma l'avvio,
+ * come le altre configurazioni non valide.</p>
  */
 @Component
 class PasswordImpostazioni {
@@ -29,11 +30,14 @@ class PasswordImpostazioni {
     PasswordImpostazioni(PasswordEncoder encoder,
             @Value("${picus.utenze.impostazioni-banco.password}") String password) {
         this.encoder = encoder;
-        if (password.isBlank()) {
+        if (password.isEmpty()) {
             LOG.warn("PICUS_IMPOSTAZIONI_PASSWORD non impostata: le impostazioni del Banco si aprono senza password. "
                     + "In esercizio impostare la password delle impostazioni.");
             this.impronta = null;
             return;
+        }
+        if (password.isBlank()) {
+            throw new IllegalStateException("PICUS_IMPOSTAZIONI_PASSWORD non può contenere solo spazi");
         }
         if (password.codePointCount(0, password.length()) < LUNGHEZZA_MIN) {
             throw new IllegalStateException(
@@ -41,7 +45,7 @@ class PasswordImpostazioni {
         }
         if (troppoLunga(password)) {
             throw new IllegalStateException(
-                    "PICUS_IMPOSTAZIONI_PASSWORD non può superare " + LUNGHEZZA_MAX_BYTE + " byte");
+                    "PICUS_IMPOSTAZIONI_PASSWORD non può superare " + LUNGHEZZA_MAX_BYTE + " byte in UTF-8");
         }
         this.impronta = encoder.encode(password);
     }

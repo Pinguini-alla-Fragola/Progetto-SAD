@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
+import org.springframework.web.util.WebUtils;
 
 import it.unina.picus.shared.SbloccoImpostazioni;
 
@@ -23,6 +24,9 @@ import jakarta.servlet.http.HttpSession;
  * Lo sblocco vale per l'account che l'ha ottenuto e si richiude dopo {@code picus.utenze.impostazioni-banco.inattivita}
  * senza richieste alle impostazioni, con il pulsante «Blocca» o con la fine della sessione. Ogni sblocco cambia
  * l'identificativo della sessione, come l'accesso.</p>
+ *
+ * <p>Controllo e rinnovo, sblocco e blocco della stessa sessione avvengono sotto il mutex della sessione: un rinnovo
+ * già iniziato non può rimettere lo sblocco dopo che «Blocca» l'ha tolto e il server ha risposto.</p>
  */
 @Component
 class SbloccoImpostazioniBanco implements SbloccoImpostazioni {
@@ -54,9 +58,12 @@ class SbloccoImpostazioniBanco implements SbloccoImpostazioni {
      * @param protezioneAttiva se le impostazioni chiedono la conferma d'identità
      * @param sbloccate se la sessione può usare le impostazioni adesso
      * @param scadenza istante in cui lo sblocco scade senza altre richieste, {@code null} se bloccate o senza protezione
+     * @param secondiRimanenti secondi alla scadenza secondo l'orologio del server, 0 se bloccate o senza protezione:
+     *                         l'interfaccia richiude la vista allo scadere senza dipendere dall'orologio del dispositivo
      * @param minutiInattivita minuti senza richieste dopo cui le impostazioni si richiudono
      */
-    record StatoSblocco(boolean protezioneAttiva, boolean sbloccate, Instant scadenza, long minutiInattivita) {
+    record StatoSblocco(boolean protezioneAttiva, boolean sbloccate, Instant scadenza, long secondiRimanenti,
+            long minutiInattivita) {
     }
 
     boolean protezioneAttiva() {
@@ -74,11 +81,16 @@ class SbloccoImpostazioniBanco implements SbloccoImpostazioni {
         }
         Optional<String> account = accountAutenticato();
         HttpSession sessione = richiesta.getSession(false);
-        if (account.isEmpty() || sessione == null || valido(sessione, account.get()).isEmpty()) {
+        if (account.isEmpty() || sessione == null) {
             return false;
         }
-        sessione.setAttribute(ATTRIBUTO, new Sblocco(account.get(), clock.instant().plus(inattivita)));
-        return true;
+        synchronized (WebUtils.getSessionMutex(sessione)) {
+            if (valido(sessione, account.get()).isEmpty()) {
+                return false;
+            }
+            sessione.setAttribute(ATTRIBUTO, new Sblocco(account.get(), clock.instant().plus(inattivita)));
+            return true;
+        }
     }
 
     /**
@@ -90,7 +102,10 @@ class SbloccoImpostazioniBanco implements SbloccoImpostazioni {
     StatoSblocco stato(HttpServletRequest richiesta) {
         boolean attiva = protezioneAttiva();
         Instant scadenza = attiva ? scadenza(richiesta).orElse(null) : null;
-        return new StatoSblocco(attiva, !attiva || scadenza != null, scadenza, inattivita.toMinutes());
+        long secondiRimanenti = scadenza == null ? 0
+                : Math.max(0, Duration.between(clock.instant(), scadenza).toSeconds());
+        return new StatoSblocco(attiva, !attiva || scadenza != null, scadenza, secondiRimanenti,
+                inattivita.toMinutes());
     }
 
     /**
@@ -120,9 +135,12 @@ class SbloccoImpostazioniBanco implements SbloccoImpostazioni {
         // Il livello di accesso cambia: nuovo identificativo di sessione, gli attributi restano.
         richiesta.getSession();
         richiesta.changeSessionId();
-        Instant scadenza = clock.instant().plus(inattivita);
-        richiesta.getSession().setAttribute(ATTRIBUTO, new Sblocco(account, scadenza));
-        return scadenza;
+        HttpSession sessione = richiesta.getSession();
+        synchronized (WebUtils.getSessionMutex(sessione)) {
+            Instant scadenza = clock.instant().plus(inattivita);
+            sessione.setAttribute(ATTRIBUTO, new Sblocco(account, scadenza));
+            return scadenza;
+        }
     }
 
     /**
@@ -133,7 +151,9 @@ class SbloccoImpostazioniBanco implements SbloccoImpostazioni {
     void blocca(HttpServletRequest richiesta) {
         HttpSession sessione = richiesta.getSession(false);
         if (sessione != null) {
-            sessione.removeAttribute(ATTRIBUTO);
+            synchronized (WebUtils.getSessionMutex(sessione)) {
+                sessione.removeAttribute(ATTRIBUTO);
+            }
         }
     }
 
