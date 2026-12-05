@@ -57,6 +57,24 @@ jobs:
           grep -q '"componenti"' stato.json
           curl --fail --silent --show-error --max-time 5 http://127.0.0.1:8090/stato/index.html | tee index.html
           grep -q 'data-accesso="https://picus.example.org/login"' index.html
+          # Con link anche nell'href: senza JavaScript la pagina non deve puntare al /login del servizio di stato.
+          grep -q 'href="https://picus.example.org/login" data-link-accesso' index.html
+
+      # Con set -e un `! comando` non fa fallire lo step: i controlli negativi usano if e codici HTTP.
+      - name: Verifica che nulla di interno sia esposto
+        shell: bash
+        run: |
+          base=http://127.0.0.1:8090
+          codice() { curl --silent --output /dev/null --write-out '%{http_code}' --max-time 5 "$@"; }
+          if grep -q -e '://' -e 'urlHealth' stato.json; then
+            echo "::error::stato.json contiene un indirizzo"; exit 1
+          fi
+          test "$(codice -X POST "$base/stato/stato.json")" = 403
+          test "$(codice "$base/logout")" = 403
+          test "$(codice "$base/error")" = 403
+          test "$(codice "$base/stato/inesistente.json")" = 404
+          test "$(codice -I "$base/stato/stato.json")" = 200
+          test "$(codice -I "$base/actuator/health")" = 200
 
       - name: Mostra i log in caso di errore
         if: failure()

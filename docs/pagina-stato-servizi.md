@@ -24,7 +24,8 @@ risponde, lo dice e, se li aveva, lascia visibili gli ultimi dati ricevuti.
 ## Servizio di stato
 
 `servizio-stato/` è un'applicazione Spring Boot separata da PICUS, con processo, immagine e configurazione propri
-(#298). Serve la pagina di questa cartella, presa dalla stessa sorgente di PICUS senza copie, e i dati pubblici:
+(#298). Serve la pagina di questa cartella, presa dalla stessa sorgente di PICUS (nel pacchetto non resta una copia
+statica: la pagina esce solo dal controller che inserisce il link di accesso configurato), e i dati pubblici:
 
 | Percorso | Contenuto |
 | --- | --- |
@@ -32,7 +33,9 @@ risponde, lo dice e, se li aveva, lascia visibili gli ultimi dati ricevuti.
 | `/stato/stato.json` | i dati pubblici, in sola lettura, leggibili anche da altri host (CORS) |
 | `/actuator/health` | solo lo stato di salute del servizio, per l'healthcheck di Docker |
 
-Ogni altra richiesta e ogni scrittura sono negate. Il servizio non usa sessioni né cookie.
+Le richieste `HEAD` agli stessi percorsi sono ammesse (servono ai monitor di disponibilità) e un file che non esiste
+risponde 404. Ogni altra richiesta e ogni scrittura sono negate. Il servizio non usa sessioni né cookie e non crea
+utenti: nel log non compare nessuna password.
 
 I servizi monitorati stanno in `stato.componenti` di `servizio-stato/src/main/resources/application.yml`: ogni voce
 ha `id`, `nome`, `url-health` (interno, mai pubblicato) ed `essenziale`. Aggiungere un servizio, come Rendicontazione
@@ -55,7 +58,8 @@ docker compose -f docker-compose.yml -f docker-compose.stato.yml up -d --build
 
 Il file principale resta com'è: non servono profili e `COMPOSE_PROFILES`, per esempio `oscuramento`, non cambia.
 Il servizio ascolta su `127.0.0.1:8090`, e il reverse proxy lo pubblica su un indirizzo proprio. Compose passa al
-servizio le variabili che trova nell'ambiente o nel file `.env`:
+servizio le variabili che trova nell'ambiente o nel file `.env`. Una variabile vuota vale quanto una variabile assente:
+si usa il predefinito.
 
 | Variabile | Significato | Predefinito |
 | --- | --- | --- |
@@ -71,7 +75,8 @@ servizio le variabili che trova nell'ambiente o nel file `.env`:
   momento di servirla, senza una seconda copia dei file.
 - **Da PICUS alla pagina.** La pagina di accesso mostra «Stato servizi». Si imposta `PICUS_STATO_URL`
   (`picus.stato-servizi.url`) all'indirizzo pubblico del servizio, per esempio `https://stato.example.org/stato/`; se è
-  vuoto il link porta a `/stato/index.html` dello stesso host. Accetta solo indirizzi http o https.
+  vuoto, o se non è un indirizzo http o https valido (nel log compare un avviso e PICUS parte comunque), il link porta a
+  `/stato/index.html` dello stesso host.
 
 ## Dati pubblici (`stato.json`)
 

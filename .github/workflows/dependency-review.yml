@@ -63,6 +63,11 @@ jobs:
             -DoutputFormat=json -DoutputName=bom -DincludeTestScope=false
           cp target/bom.json osv/sbom-pr.cdx.json
           cp target/bom.json analisi/bom.cdx.json
+          # Il servizio di stato ha un proprio pom.xml, fuori dal grafo di PICUS: il suo SBOM si analizza insieme.
+          bash ./mvnw --batch-mode --no-transfer-progress -f servizio-stato/pom.xml "$CYCLONEDX" \
+            -DoutputFormat=json -DoutputName=bom -DincludeTestScope=false
+          cp servizio-stato/target/bom.json osv/sbom-stato-pr.cdx.json
+          cp servizio-stato/target/bom.json analisi/bom-stato.cdx.json
 
       - name: Analizza lo SBOM della PR
         continue-on-error: true
@@ -74,6 +79,7 @@ jobs:
             --format=json
             --output-file=osv/osv-pr.json
             --lockfile=analisi/bom.cdx.json
+            --lockfile=analisi/bom-stato.cdx.json
 
       - name: Genera lo SBOM della base
         shell: bash
@@ -93,6 +99,18 @@ jobs:
           )
           cp "$base/target/bom.json" osv/sbom-base.cdx.json
           cp "$base/target/bom.json" analisi/bom.cdx.json
+          # Se la base non ha ancora il servizio di stato, tutte le sue dipendenze risultano introdotte dalla PR.
+          if [[ -f "$base/servizio-stato/pom.xml" ]]; then
+            (
+              cd "$base"
+              bash ./mvnw --batch-mode --no-transfer-progress -f servizio-stato/pom.xml "$CYCLONEDX" \
+                -DoutputFormat=json -DoutputName=bom -DincludeTestScope=false
+            )
+            cp "$base/servizio-stato/target/bom.json" analisi/bom-stato.cdx.json
+          else
+            echo '{"bomFormat":"CycloneDX","specVersion":"1.5","version":1,"components":[]}' > analisi/bom-stato.cdx.json
+          fi
+          cp analisi/bom-stato.cdx.json osv/sbom-stato-base.cdx.json
 
       - name: Analizza lo SBOM della base
         continue-on-error: true
@@ -104,6 +122,7 @@ jobs:
             --format=json
             --output-file=osv/osv-base.json
             --lockfile=analisi/bom.cdx.json
+            --lockfile=analisi/bom-stato.cdx.json
 
       - name: Riepiloga i componenti degli SBOM
         shell: bash
