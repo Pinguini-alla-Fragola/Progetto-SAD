@@ -17,7 +17,7 @@ PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,RecuperoPa
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,ConflittiAnagraficaOpt.Conflitto,0,12,0,0,0,1,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,DatiOperatoreNonValidiException,0,14,0,0,0,4,0,2,0,2
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,LinkRecuperoNonValidoException,0,4,0,0,0,2,0,1,0,1
-PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,AttivazioneUtenzaService.DatiInvioAttivazione,4,12,0,0,1,1,1,1,1,1
+PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,AttivazioneUtenzaService.DatiInvioAttivazione,0,16,0,0,0,2,0,2,0,2
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,TokenAttivazioneNonValidoException,0,4,0,0,0,2,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,NormalizzatoreDatiOperatore,15,74,2,10,2,19,2,9,0,5
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,ConfigurazioneRegoleOperatore,0,28,0,0,0,2,0,2,0,2
@@ -105,8 +105,8 @@ PICUS - Copertura dei test,it.unina.picus.shared,SecurityConfig.TokenCsrfDaIntes
 PICUS - Copertura dei test,it.unina.picus.shared,Errori,0,28,0,0,0,7,0,5,0,5
 PICUS - Copertura dei test,it.unina.picus.shared,AccessoNegatoException,0,4,0,0,0,2,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.shared,LoginJsonConfigurer,0,129,0,10,0,30,0,10,0,5
-PICUS - Copertura dei test,it.unina.picus.shared,EnumConNomeEsatto,0,8,0,0,0,2,0,2,0,2
 PICUS - Copertura dei test,it.unina.picus.shared,InvioEmailSmtpAdapter,0,131,0,2,0,30,0,7,0,6
+PICUS - Copertura dei test,it.unina.picus.shared,EnumConNomeEsatto,0,8,0,0,0,2,0,2,0,2
 PICUS - Copertura dei test,it.unina.picus.shared,ErroriLetturaJson,0,9,0,0,0,2,0,2,0,2
 PICUS - Copertura dei test,it.unina.picus.shared,ControlloAccesso,0,8,0,2,0,3,0,2,0,1
 PICUS - Copertura dei test,it.unina.picus.shared,LettoreJsonRigoroso,8,191,1,21,5,42,1,20,0,10
@@ -152,8 +152,8 @@ PICUS - Copertura dei test,it.unina.picus.catalogo.interno.dominio,DatiMisuraNon
 PICUS - Copertura dei test,it.unina.picus.catalogo.interno.dominio,OffertaNonTrovataException,0,4,0,0,0,2,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.comunicazioni.web,AvvisiOperativiController,0,11,0,0,0,4,0,2,0,2
 PICUS - Copertura dei test,it.unina.picus.comunicazioni.web,ConsultazioneComunicazioniController.PaginaJson,0,31,0,0,0,3,0,2,0,2
-PICUS - Copertura dei test,it.unina.picus.comunicazioni.web,ComunicazioniController.ComunicazioneInviataJson,0,33,0,0,0,3,0,2,0,2
 PICUS - Copertura dei test,it.unina.picus.comunicazioni.web,ComunicazioniController,7,106,2,8,2,22,2,11,0,8
+PICUS - Copertura dei test,it.unina.picus.comunicazioni.web,ComunicazioniController.ComunicazioneInviataJson,0,33,0,0,0,3,0,2,0,2
 PICUS - Copertura dei test,it.unina.picus.comunicazioni.web,ConfermaRicezioneController,0,12,0,0,0,4,0,2,0,2
 PICUS - Copertura dei test,it.unina.picus.comunicazioni.web,ConsultazioneComunicazioniController,0,102,0,2,0,20,0,7,0,6
 PICUS - Copertura dei test,it.unina.picus.comunicazioni.web,ConsultazioneComunicazioniController.AllegatoJson,0,28,0,0,0,3,0,2,0,2
