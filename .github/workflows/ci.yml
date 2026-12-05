@@ -98,6 +98,25 @@ jobs:
           fi
           bash ./mvnw "${args[@]}" verify
 
+      - name: Configura Node.js 24 per la copertura JavaScript
+        if: env.SONAR_ANALYSIS == 'true' && steps.maven.outcome == 'success'
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      # Serve solo il report lcov per Sonar: un test JavaScript che fallisce lo segnala già JavaScript CI.
+      - name: Misura la copertura JavaScript
+        if: env.SONAR_ANALYSIS == 'true' && steps.maven.outcome == 'success'
+        continue-on-error: true
+        run: >-
+          node --test --experimental-test-coverage
+          --test-coverage-include='src/main/resources/static/js/**'
+          --test-coverage-exclude='src/main/resources/static/js/vendor/**'
+          --test-reporter=dot --test-reporter-destination=stdout
+          --test-reporter=lcov --test-reporter-destination=target/lcov.info
+          src/test/js/*.test.mjs
+
       # Il job sonar riceve solo i risultati della build: i test della PR non girano con id-token.
       - name: Conserva la build per l'analisi Sonar
         id: sonar-build
@@ -110,6 +129,7 @@ jobs:
             target/test-classes/**/*.class
             target/surefire-reports/
             target/site/jacoco/jacoco.xml
+            target/lcov.info
           if-no-files-found: error
           retention-days: 1
 
@@ -147,7 +167,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Recupera classi, report dei test e copertura
+      - name: Recupera classi, report dei test e copertura Java e JavaScript
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: build-sonar
@@ -185,7 +205,8 @@ jobs:
             "-Dsonar.sources=pom.xml,src/main/java,src/main/resources" \
             "-Dsonar.exclusions=src/main/resources/static/js/vendor/**,src/main/resources/static/dati/**" \
             "-Dsonar.cpd.exclusions=src/main/resources/db/migration/**" \
-            "-Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml"
+            "-Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml" \
+            "-Dsonar.javascript.lcov.reportPaths=target/lcov.info"
 
       - name: Riepiloga gli errori di SonarQube Cloud
         if: steps.sonar-auth.outcome == 'failure' || steps.sonar.outcome == 'failure'
