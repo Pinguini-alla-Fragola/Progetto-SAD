@@ -125,11 +125,12 @@ quali passaggi registrare. [#67](https://github.com/Pinguini-alla-Fragola/Proget
 
 ## Q-19 Erogatore senza risposta
 
-Il contesto non fissa una scadenza automatica. In attesa del committente il
-team ha adottato questa regola: il Banco può ritirare in ogni momento un
-contatto in attesa, l’erogatore riceve un avviso e una sua risposta successiva
-viene respinta. Per la stessa richiesta quell’erogatore non viene più proposto.
-L’annullamento della richiesta ritira allo stesso modo i contatti rimasti aperti.
+La #66 ha chiarito che il Banco ritira con un comando il contatto in attesa,
+senza scadenza automatica, e la richiesta resta Presa in carico. L’erogatore
+riceve un avviso di ritiro. Se prova a rispondere dopo, la risposta è respinta
+e riceve un avviso di risposta tardiva. Per la stessa richiesta quell’erogatore
+non viene più proposto né assegnato. L’annullamento della richiesta ritira allo
+stesso modo i contatti rimasti aperti.
 [#66](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/66)
 
 ## Q-20 Catalogo ritirato e attività pregresse

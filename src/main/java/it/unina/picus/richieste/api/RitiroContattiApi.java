@@ -11,7 +11,8 @@ public interface RitiroContattiApi {
     /**
      * Ritira un contatto ancora in attesa lasciando la richiesta Presa in carico. Il contatto passa a
      * RITIRATO e il destinatario riceve un avviso CONTATTO_RITIRATO; una sua risposta successiva
-     * riceve un conflitto. Un ritento restituisce il contatto già ritirato.
+     * riceve un conflitto e un avviso RISPOSTA_TARDIVA (#66). Un ritento restituisce il contatto
+     * già ritirato.
      *
      * <p>L'erogatore ritirato è escluso dai candidati, dai nuovi contatti e dalle assegnazioni
      * della stessa pratica.</p>

@@ -22,8 +22,9 @@ import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.PostgresqlDiProva;
 
 /**
- * V37 (BUG-003, BUG-004): ammette l'esito RITIRATO e l'avviso CONTATTO_RITIRATO e ritira i contatti rimasti
- * in attesa su pratiche già uscite dalla ricerca, senza toccare quelli delle pratiche Prese in carico.
+ * V37 (BUG-003, BUG-004): ammette l'esito RITIRATO e gli avvisi CONTATTO_RITIRATO e RISPOSTA_TARDIVA e
+ * ritira i contatti rimasti in attesa su pratiche già uscite dalla ricerca, senza toccare quelli delle
+ * pratiche Prese in carico.
  */
 @Testcontainers
 @DisplayName("Migrazione V37 del ritiro dei contatti su database PostgreSQL esistente")
@@ -63,7 +64,7 @@ class MigrazioneRitiroContattiTest {
     }
 
     @Test
-    @DisplayName("l'avviso di ritiro è legato al contatto come quello di disponibilità")
+    @DisplayName("gli avvisi di ritiro e di risposta tardiva sono legati al contatto come quello di disponibilità")
     void avvisoDiRitiroLegatoAlContatto() {
         String url = databaseVuoto();
         JdbcTemplate jdbc = new JdbcTemplate(sorgente(url));
@@ -75,11 +76,14 @@ class MigrazioneRitiroContattiTest {
         UUID contatto = contatto(jdbc, richiesta, erogatore, "RITIRATO");
 
         avviso(jdbc, richiesta, contatto, erogatore, "CONTATTO_RITIRATO");
+        avviso(jdbc, richiesta, contatto, erogatore, "RISPOSTA_TARDIVA");
 
         assertThatThrownBy(() -> avviso(jdbc, richiesta, null, erogatore, "CONTATTO_RITIRATO"))
                 .isInstanceOf(DataIntegrityViolationException.class);
         assertThatThrownBy(() -> avviso(jdbc, richiesta, contatto, titolare, "CONTATTO_RITIRATO"))
                 .as("solo al destinatario del contatto").isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> avviso(jdbc, richiesta, null, erogatore, "RISPOSTA_TARDIVA"))
+                .isInstanceOf(DataIntegrityViolationException.class);
     }
 
     private static UUID contatto(JdbcTemplate jdbc, UUID richiesta, UUID erogatore, String esito) {

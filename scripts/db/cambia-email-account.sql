@@ -12,7 +12,10 @@ select set_config('picus.account_id', :'account_id', true),
 do $$
 declare
     v_id uuid := current_setting('picus.account_id')::uuid;
-    v_email text := lower(btrim(current_setting('picus.nuova_email')));
+    v_digitato text := btrim(current_setting('picus.nuova_email'), E' \t\n\r\f\x0B');
+    v_email text;
+    v_chiocciola integer;
+    v_punto integer;
     v_account record;
     v_attivazione bigint := 0;
     v_recupero bigint := 0;
@@ -22,8 +25,19 @@ begin
     if not found then
         raise exception 'Account % non trovato.', v_id;
     end if;
-    if v_email !~ '^[^@[:space:]]+@[^@[:space:]]+$' then
-        raise exception 'Il nuovo indirizzo non è un indirizzo email valido.';
+    -- Solo ASCII: così minuscole e lunghezza coincidono con FormatoEmail.chiave dell'applicazione.
+    if v_digitato ~ '[^\x01-\x7F]' then
+        raise exception 'Il nuovo indirizzo contiene caratteri non ASCII: lo script accetta solo indirizzi ASCII (docs/aggiornamento-database.md).';
+    end if;
+    v_email := lower(v_digitato);
+    -- Stessa forma di base di FormatoEmail.haFormatoBase, che recupero password e reinvio del link richiedono:
+    -- al massimo 254 caratteri, una sola chiocciola non iniziale, un punto interno al dominio, nessuno spazio
+    -- né carattere di controllo.
+    v_chiocciola := strpos(v_email, '@');
+    v_punto := strpos(substr(v_email, v_chiocciola + 2), '.');
+    if length(v_email) > 254 or v_chiocciola < 2 or strpos(substr(v_email, v_chiocciola + 1), '@') > 0
+            or v_punto = 0 or v_chiocciola + 1 + v_punto >= length(v_email) or v_email ~ '[^!-~]' then
+        raise exception 'Il nuovo indirizzo non ha la forma accettata da PICUS: una sola @, un punto nel dominio, niente spazi, al massimo 254 caratteri.';
     end if;
     if lower(v_account.email) = v_email then
         raise exception 'Il nuovo indirizzo coincide con quello attuale dell''account %.', v_id;

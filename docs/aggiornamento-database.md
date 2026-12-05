@@ -106,6 +106,11 @@ controllo fallisce non cambia nulla. Per un account in attesa di attivazione,
 dopo l'aggiornamento il Banco usa "Reinvia invito" nella gestione utenze: il
 nuovo link arriva all'indirizzo verificato, quello vecchio non funziona più.
 Un account attivo accede subito con il nuovo indirizzo e la password di sempre.
+Lo script accetta solo indirizzi ASCII nella forma che l'applicazione accetta
+(una sola `@`, un punto nel dominio, niente spazi, al massimo 254 caratteri):
+per questi la minuscola calcolata dal database coincide con quella
+dell'applicazione. Se il titolare può usare solo un indirizzo con altri
+caratteri, rinviare l'upgrade e coinvolgere il PO.
 
 Se un account non serve più, il Banco lo revoca dall'applicazione dopo
 l'aggiornamento: la revoca conserva i riferimenti. Se per un account non si

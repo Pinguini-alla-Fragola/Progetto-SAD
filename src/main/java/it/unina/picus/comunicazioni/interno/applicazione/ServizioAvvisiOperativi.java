@@ -44,6 +44,14 @@ class ServizioAvvisiOperativi implements AvvisiOperativiApi, AvvisiAnnullamentoA
         archivio.registraRitiro(richiestaId, contattoId, destinatarioId, clock.instant());
     }
 
+    /** {@inheritDoc} */
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void avvisaRispostaTardiva(UUID richiestaId, UUID contattoId, UUID destinatarioId) {
+        verificaRiferimenti(richiestaId, contattoId, destinatarioId);
+        archivio.registraRispostaTardiva(richiestaId, contattoId, destinatarioId, clock.instant());
+    }
+
     /** Un avviso legato a un contatto va al solo destinatario di quel contatto. */
     private void verificaRiferimenti(UUID richiestaId, UUID contattoId, UUID destinatarioId) {
         if (richiestaId == null || contattoId == null || destinatarioId == null) {
