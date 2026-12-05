@@ -29,7 +29,7 @@ class ConfigurazioneCompose:
         if self.demo:
             comando += ["-f", "docker-compose.demo.yml", "-p", "picus-demo-coordinamento"]
         if self.mailpit:
-            comando += ["-f", "docker-compose.mailpit.yml", "--profile", "mailpit"]
+            comando += ["-f", "docker-compose.mailpit.yml"]
         if self.oscuramento:
             comando += ["--profile", "oscuramento"]
         return comando

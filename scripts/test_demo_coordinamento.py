@@ -35,7 +35,7 @@ class FileCompose(unittest.TestCase):
         self.assertEqual(
             file_compose(comando), ["docker-compose.yml", "docker-compose.demo.yml", "docker-compose.mailpit.yml"])
         profili = [comando[i + 1] for i, parola in enumerate(comando) if parola == "--profile"]
-        self.assertEqual(profili, ["mailpit", "oscuramento"])
+        self.assertEqual(profili, ["oscuramento"])
 
     def test_progetto_compose_dedicato(self):
         comando = self.comando(demo=True)
@@ -62,15 +62,17 @@ class FileCompose(unittest.TestCase):
 
 class Avvio(unittest.TestCase):
     def test_menu_consente_di_attivare_le_opzioni_della_demo(self):
-        with mock.patch("builtins.input", side_effect=["3", "1", "", "s", "s"]), redirect_stdout(StringIO()):
+        with mock.patch("builtins.input", side_effect=["3", "1", "s", "s"]), redirect_stdout(StringIO()) as uscita:
             configurazione, dati_fittizi = demo.menu()
-        self.assertEqual(configurazione, doctor.ConfigurazioneCompose(demo=True, mailpit=True, oscuramento=True))
+        self.assertEqual(configurazione, doctor.ConfigurazioneCompose(demo=True, mailpit=True))
+        self.assertIn("  PICUS  |  Avvio locale", uscita.getvalue())
+        self.assertNotIn("RizzoPII", uscita.getvalue())
         self.assertTrue(dati_fittizi)
 
-    def test_menu_esercizio_chiede_solo_se_attivare_oscuramento(self):
-        with mock.patch("builtins.input", side_effect=["2", "n"]), redirect_stdout(StringIO()):
+    def test_menu_esercizio_non_chiede_opzioni_della_demo(self):
+        with mock.patch("builtins.input", side_effect=["2"]), redirect_stdout(StringIO()):
             configurazione, dati_fittizi = demo.menu()
-        self.assertEqual(configurazione, doctor.ConfigurazioneCompose(oscuramento=False))
+        self.assertEqual(configurazione, doctor.ConfigurazioneCompose())
         self.assertFalse(dati_fittizi)
 
     def test_preflight_fallito_impedisce_l_avvio(self):
@@ -79,6 +81,21 @@ class Avvio(unittest.TestCase):
             self.assertEqual(demo.main(["--mailpit", "--dati-fittizi"]), 1)
         controlla.assert_called_once_with(doctor.ConfigurazioneCompose(demo=True, mailpit=True), solo_avvio=True)
         compose.assert_not_called()
+
+    def test_errori_del_database_vengono_segnalati_senza_attendere(self):
+        configurazione = doctor.ConfigurazioneCompose(demo=True, mailpit=True)
+        esito = subprocess.CompletedProcess([], 0, stdout="exited\n")
+        errori = (
+            ('FATAL: password authentication failed for user "picus"', "PICUS_DB_PASSWORD"),
+            ("Migration checksum mismatch for migration version 37", "Flyway 37"),
+        )
+        for messaggio, diagnosi in errori:
+            log = subprocess.CompletedProcess([], 0, stdout="", stderr=messaggio)
+            with (self.subTest(diagnosi=diagnosi), mock.patch.object(demo, "login_disponibile", return_value=False),
+                  mock.patch.object(demo, "compose", side_effect=[esito, log]),
+                  mock.patch.object(demo, "sleep") as attendi, self.assertRaisesRegex(RuntimeError, diagnosi)):
+                demo.attendi_picus(configurazione)
+            attendi.assert_not_called()
 
     def test_esercizio_non_carica_fixture_demo(self):
         with (mock.patch.object(doctor, "controlla", return_value=0),

@@ -91,8 +91,8 @@ Il servizio parte con il profilo Compose `oscuramento`, già attivo nel `.env`
 copiato da `.env.example` (`COMPOSE_PROFILES=oscuramento`). La prima build
 richiede qualche minuto e circa 3 GB per l'immagine; il container usa al più
 2 CPU e 3 GB di memoria e serve circa un minuto e mezzo per caricare il
-modello. Un `--profile` sulla riga di comando, per esempio quello di
-Mailpit, sostituisce `COMPOSE_PROFILES`: aggiungere anche
+modello. Il launcher usa il profilo di `.env` anche se scegli Mailpit.
+Se passi i profili direttamente a Docker Compose con `--profile`, includi
 `--profile oscuramento`. `picus-webapp` non attende il servizio e si avvia
 anche senza: finché il modello non è pronto vale quanto detto sopra per il
 servizio non disponibile.

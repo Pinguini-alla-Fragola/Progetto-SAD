@@ -7,6 +7,7 @@ import csv
 from http.client import HTTPConnection, HTTPException
 from io import StringIO
 import json
+import re
 import subprocess
 import sys
 from time import monotonic, sleep
@@ -38,6 +39,32 @@ def login_disponibile():
             return False
 
 
+def verifica_webapp_avviata(configurazione):
+    stato = compose(
+        configurazione, "ps", "--all", "--format", "{{.State}}", "picus-webapp",
+        capture_output=True, text=True, timeout=10,
+    )
+    if stato.stdout.strip() not in ("exited", "dead"):
+        return
+
+    log = compose(
+        configurazione, "logs", "--no-color", "--tail", "200", "picus-webapp",
+        capture_output=True, encoding="utf-8", errors="replace", timeout=10,
+    )
+    if 'password authentication failed for user "picus"' in log.stdout + log.stderr:
+        raise RuntimeError(
+            "PostgreSQL rifiuta PICUS_DB_PASSWORD. Usa la password con cui è stato creato il volume "
+            "oppure segui la procedura nella guida docs/reviews/demo-coordinamento.md."
+        )
+    migrazione = re.search(r"Migration checksum mismatch for migration version ([\d.]+)", log.stdout + log.stderr)
+    if migrazione:
+        raise RuntimeError(
+            f"Il volume contiene una versione diversa della migrazione Flyway {migrazione[1]}. "
+            "Consulta docs/reviews/demo-coordinamento.md prima di riusare i dati."
+        )
+    raise RuntimeError("Il container picus-webapp si è fermato durante l’avvio.")
+
+
 def attendi_picus(configurazione):
     scadenza = monotonic() + 120
     while monotonic() < scadenza:
@@ -52,6 +79,8 @@ def attendi_picus(configurazione):
             )
             if esito.stdout.strip() == "t":
                 return
+        else:
+            verifica_webapp_avviata(configurazione)
         sleep(2)
     raise TimeoutError("PICUS non è pronto. Controlla i log di avvio.")
 
@@ -112,23 +141,29 @@ def scegli(domanda, predefinito, risposte):
         print(terminale.colora(f"Valori ammessi: {', '.join(risposte)}.", terminale.GIALLO))
 
 
-def scegli_si_no(domanda, *, predefinito=False):
-    default = "s" if predefinito else "n"
-    indicatori = terminale.colora("[S/n]" if predefinito else "[s/N]", terminale.AZZURRO)
-    return scegli(f"{domanda} {indicatori}", default, ("s", "n")) == "s"
+def scegli_si_no(domanda):
+    indicatori = terminale.colora("[s/N]", terminale.AZZURRO)
+    return scegli(f"  {domanda} {indicatori}", "n", ("s", "n")) == "s"
 
 
 def menu():
-    print(terminale.colora("PICUS | Avvio locale", terminale.AZZURRO))
-    print("-------------------")
-    print(f"  {terminale.colora('[1]', terminale.AZZURRO)} Demo di coordinamento (account e dati di prova)")
-    print(f"  {terminale.colora('[2]', terminale.AZZURRO)} Esercizio (database e posta configurati in .env)")
+    picus = terminale.colora("PICUS", terminale.AZZURRO)
+    print(f"\n  {picus}  |  Avvio locale")
+    linea = "──────────────────────────" if terminale.supporta_ansi(sys.stdout) else "--------------------------"
+    print("  " + terminale.colora(linea, terminale.AZZURRO))
+    print()
+    print(f"  {terminale.colora('[1]', terminale.AZZURRO)}  Demo di coordinamento")
+    print("       Account e dati di prova")
+    print()
+    print(f"  {terminale.colora('[2]', terminale.AZZURRO)}  Esercizio")
+    print("       Database e posta configurati in .env")
+    print()
     indicatori = terminale.colora("[1/2, Invio = 1]", terminale.AZZURRO)
-    demo = scegli(f"Scegli una modalità {indicatori}", "1", ("1", "2")) == "1"
-    oscuramento = scegli_si_no("Avvia il servizio di oscuramento (RizzoPII)?", predefinito=True)
+    demo = scegli(f"  Modalità {indicatori}", "1", ("1", "2")) == "1"
+    print()
     mailpit = demo and scegli_si_no("Avvia Mailpit per le email di prova?")
     dati_fittizi = demo and scegli_si_no("Carica anche la simulazione Campania?")
-    return ConfigurazioneCompose(demo, mailpit, oscuramento), dati_fittizi
+    return ConfigurazioneCompose(demo=demo, mailpit=mailpit), dati_fittizi
 
 
 def arresta_opzioni_disattivate(configurazione):
@@ -185,7 +220,7 @@ def main(argv=None):
             print("Carico la simulazione Campania con OPT, richieste, avvisi e monitoraggio...", flush=True)
             compose(configurazione, *PSQL, input=sql_simulazione, timeout=120)
             compose(configurazione, *PSQL, input=sql_profili, timeout=30)
-    except (OSError, subprocess.SubprocessError) as errore:
+    except (OSError, RuntimeError, subprocess.SubprocessError) as errore:
         titolo = terminale.colora("Avvio interrotto", terminale.ROSSO, flusso=sys.stderr)
         print(f"{titolo}: {errore}", file=sys.stderr)
         dettaglio = getattr(errore, "stderr", None)
@@ -193,7 +228,7 @@ def main(argv=None):
             if isinstance(dettaglio, bytes):
                 dettaglio = dettaglio.decode(errors="replace")
             print(dettaglio.rstrip(), file=sys.stderr)
-        print(f"Log: {' '.join(configurazione.comando)} logs picus-webapp", file=sys.stderr)
+        print(f"Log: {' '.join(configurazione.comando)} logs picus-db-credenziali picus-webapp", file=sys.stderr)
         return 1
 
     nome = terminale.colora("Demo pronta" if configurazione.demo else "PICUS pronto", terminale.VERDE)

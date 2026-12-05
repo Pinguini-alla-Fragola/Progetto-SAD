@@ -7,6 +7,7 @@ on:
       - '.dockerignore'
       - '.gitattributes'
       - 'docker-compose*.yml'
+      - 'scripts/db/allinea-password.sh'
       - 'mvnw'
       - '.mvn/**'
       - 'pom.xml'
@@ -73,6 +74,22 @@ jobs:
             --retry-delay 2 --connect-timeout 2 --max-time 5 --output /dev/null \
             --write-out '%{http_code}' http://127.0.0.1:8080/login)"
           test "$status" = 200
+
+      - name: Cambia la password sullo stesso volume e verifica il riavvio
+        shell: bash
+        run: |
+          docker compose --profile mailpit exec -T picus-db psql -X -U picus -d picus -v ON_ERROR_STOP=1 \
+            -c 'create table verifica_rotazione (valore integer); insert into verifica_rotazione values (42);'
+
+          nuova_password="$(openssl rand -hex 16)"
+          echo "::add-mask::$nuova_password"
+          export PICUS_DB_PASSWORD="$nuova_password"
+          docker compose --profile mailpit up --no-build --wait --wait-timeout 90
+
+          risultato="$(docker compose --profile mailpit exec -T picus-db psql -XAt -U picus -d picus \
+            -c 'select valore from verifica_rotazione;')"
+          test "$risultato" = 42
+          curl --fail --silent --show-error --max-time 5 http://127.0.0.1:8080/login >/dev/null
 
       - name: Mostra i log di avvio in caso di errore
         if: failure() && env.PICUS_DB_PASSWORD != ''

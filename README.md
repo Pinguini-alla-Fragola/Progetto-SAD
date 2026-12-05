@@ -92,8 +92,8 @@ Dalla radice del progetto, esegui:
 python scripts/demo_coordinamento.py
 ```
 
-Dal menu scegli tra esercizio e demo e decidi se avviare l’oscuramento dei dati
-(RizzoPII). In modalità demo puoi aggiungere Mailpit e la simulazione Campania.
+Dal menu scegli tra esercizio e demo. In modalità demo puoi aggiungere
+Mailpit e la simulazione Campania.
 Il comando stampa i controlli di Docker, della configurazione e delle porte prima
 di avviare PICUS su <http://localhost:8080>. Per eseguire solo i controlli dello
 stack di esercizio, usa `python scripts/doctor.py --solo-avvio`.

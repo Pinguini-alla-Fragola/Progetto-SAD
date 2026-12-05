@@ -12,9 +12,8 @@ Avvia Docker, copia [`.env.example`](../../.env.example) in `.env` e imposta
 python scripts/demo_coordinamento.py
 ```
 
-Scegli **Demo di coordinamento** nel menu. L’opzione RizzoPII avvia il
-servizio di oscuramento (la prima build scarica il modello). Puoi aggiungere
-Mailpit per provare le email e i dati della simulazione Campania. Il launcher
+Scegli **Demo di coordinamento** nel menu. Puoi aggiungere Mailpit per provare
+le email e caricare i dati della simulazione Campania. Il launcher
 stampa i controlli di avvio e si ferma se uno fallisce. Nel terminale mostra
 anche indicatori colorati e il progresso di Docker. Imposta la variabile
 d’ambiente `NO_COLOR=1` per usare l’output statico. L’output reindirizzato
@@ -42,20 +41,20 @@ usa `docker compose -f docker-compose.yml --profile "*" down`.
 Scegli Mailpit nel menu e apri <http://localhost:8025>. Le email di
 attivazione e recupero password della demo arrivano nella casella locale.
 
-Per avviare la demo senza menu, passa le opzioni da terminale. Per esempio,
-questo comando attiva sia Mailpit sia RizzoPII:
+Per avviare la demo con Mailpit senza passare dal menu, esegui:
 
 ```console
-python scripts/demo_coordinamento.py --mailpit --oscuramento
+python scripts/demo_coordinamento.py --mailpit
 ```
 
 Per eseguire soltanto i controlli per questa configurazione usa
-`python scripts/doctor.py --solo-avvio --mailpit --oscuramento`. L’elenco
+`python scripts/doctor.py --solo-avvio --mailpit`. L’elenco
 delle opzioni è disponibile con `--help`. Se il comando Python sul tuo
 sistema è `python3`, usalo al posto di `python`.
 
-Con l’oscuramento attivo nel Banco, le richieste con una descrizione richiedono
-che il servizio RizzoPII sia in esecuzione e abbia finito di caricare il modello.
+I servizi opzionali definiti da `COMPOSE_PROFILES` in `.env` si avviano anche
+con Mailpit. Vedi la [guida al trattamento dei dati](../esercizio-e-privacy.md#oscuramento-dei-dati-personali-nelle-descrizioni)
+per configurare l’oscuramento delle descrizioni.
 
 ### Simulare un anno di utilizzo
 
@@ -74,7 +73,7 @@ Il flag `--dati-fittizi` carica la [simulazione Campania](../../scripts/db/demo-
   conteggiate in altri periodi o su altre misure.
 
 ```console
-python scripts/demo_coordinamento.py --mailpit --oscuramento --dati-fittizi
+python scripts/demo_coordinamento.py --mailpit --dati-fittizi
 ```
 
 Usa la password `PICUS_DEMO_PASSWORD` per questi percorsi:
@@ -96,6 +95,21 @@ preservando gli account e i riferimenti esistenti.
 
 Al primo caricamento delle sedi e delle foto vengono compilati anche i profili dei
 volumi già popolati. Sedi e foto già presenti vengono conservate.
+
+## Password del database e volumi esistenti
+
+Per cambiare la password del database, aggiorna `PICUS_DB_PASSWORD` in `.env`
+e rilancia lo script. Se usi Compose direttamente, esegui di nuovo
+`docker compose up -d` con gli stessi file Compose. Il controllo delle
+credenziali aggiorna PostgreSQL prima di avviare la webapp e conserva i dati.
+Usa una password su una sola riga. `docker compose restart` riavvia i
+container con le variabili già caricate.
+
+Se Flyway segnala una differenza nel checksum di una migrazione, il volume
+contiene una versione diversa di quel file. Per riusare i dati, fai una
+copia del volume e confronta la migrazione applicata con quella del ramo
+prima di riallineare lo schema. Vedi la
+[guida all’aggiornamento del database](../aggiornamento-database.md).
 
 ## Riprodurre il percorso
 
