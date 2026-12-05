@@ -23,6 +23,8 @@ form.addEventListener('reset', () => queueMicrotask(mostraNucleo));
 mostraNucleo();
 const ERRORE_NUCLEO = 'Indica un numero intero di persone, almeno 1';
 const MASSIMO_INTERO = 2_147_483_647;
+/** Codice del 503 che certifica il rifiuto prima della scrittura (#313): solo con questo la richiesta non esiste. */
+const RICHIESTA_NON_REGISTRATA = 'RICHIESTA_NON_REGISTRATA';
 // Stessa regola e stesso testo del server: un valore non intero o minore di 1 non parte.
 const conteggioNonValido = () => {
     if (!personeNucleo || personeNucleo.disabled) return false;
@@ -152,13 +154,14 @@ form.addEventListener('submit', async event => {
         errore.textContent = causa.stato ? causa.message : 'Connessione interrotta. Riprova per verificare l’invio senza creare duplicati.';
         // Il backend restituisce un precedente invio prima dei controlli di catalogo:
         // un 400 con gli stessi dati certifica quindi che non è stato registrato.
-        // Un 503 con il messaggio del server dice lo stesso: il controllo della descrizione non ha risposto e la
-        // richiesta non è stata creata, quindi il modulo resta compilato e modificabile per riprovare.
+        // Un 503 con il codice concordato col back-end dice lo stesso: il controllo della descrizione non ha risposto
+        // e la richiesta non è stata creata, quindi il modulo resta compilato e modificabile. Ogni altro 503 può
+        // arrivare anche dopo il salvataggio: la chiave si conserva e il nuovo tentativo verifica lo stesso invio.
         sessioneDaRicaricare = [401, 403].includes(causa.stato);
         if (sessioneDaRicaricare) {
             errore.textContent = 'La sessione potrebbe essere cambiata. Ricarica la pagina o accedi di nuovo prima di inviare.';
         }
-        const nonRegistrata = causa.stato === 400 || (causa.stato === 503 && causa.messaggioServer);
+        const nonRegistrata = causa.stato === 400 || (causa.stato === 503 && causa.codice === RICHIESTA_NON_REGISTRATA);
         if (nonRegistrata || (!invio.incerto && [401, 403, 429].includes(causa.stato))) {
             salvaRiferimenti(invio.altri);
             precedenti.hidden = invio.altri.length === 0;
