@@ -8,6 +8,7 @@ import { caricaAvvisiAnnullamento, collegaContatoreAvvisi } from './avvisi-annul
 import { segnalaFunzioniInattive } from './funzioni-inattive.js';
 import { initConteggiOpt } from './conteggi-opt.js';
 import { initImpostazioniMonitoraggioBanco } from './impostazioni-monitoraggio.js';
+import { initPrivacyBanco } from './impostazioni-privacy.js';
 import { initImportazioneOpt } from './importazione-opt.js';
 import { initOfferteOpt } from './offerte-opt.js';
 import { initSchedeOperatore } from './schede-operatore.js';
@@ -77,6 +78,7 @@ export function avviaDashboard() {
         lavori.push(
             ['conteggi', perRendicontazione('riepilogo-opt', () => initConteggiOpt(area))],
             ['impostazioni del monitoraggio', initImpostazioniMonitoraggioBanco],
+            ['privacy dei dati', initPrivacyBanco],
             ['richieste', () => caricaRichieste(area)],
             ['catalogo', () => import('./catalogo-banco.js').then(({ initCatalogoBanco }) => initCatalogoBanco())],
             ['importazione', () => initImportazioneOpt({ onMutazioneConfermata: () => aggiornaAccountBanco() })],

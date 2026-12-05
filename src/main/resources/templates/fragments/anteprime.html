@@ -8,6 +8,7 @@
         <button type="button" role="tab" id="impostazioni-tab-categorie" aria-controls="impostazioni-categorie" aria-selected="true" tabindex="0">Categorie</button>
         <button type="button" role="tab" id="impostazioni-tab-rettifiche" aria-controls="impostazioni-rettifiche" aria-selected="false" tabindex="-1">Rettifiche</button>
         <span class="tab-gruppo" role="presentation">Sicurezza</span>
+        <button type="button" role="tab" id="impostazioni-tab-privacy" aria-controls="impostazioni-privacy" aria-selected="false" tabindex="-1">Privacy dei dati</button>
         <button type="button" role="tab" id="impostazioni-tab-sicurezza" aria-controls="impostazioni-sicurezza" aria-selected="false" tabindex="-1">Accesso all’account</button>
     </div>
     <section id="impostazioni-categorie" class="impostazioni-categorie" role="tabpanel" aria-labelledby="impostazioni-tab-categorie" tabindex="0">
@@ -94,6 +95,24 @@
             </div>
         </form>
         <p class="picus-esito" id="config-correzioni-esito" role="status"></p>
+    </section>
+    <section id="impostazioni-privacy" role="tabpanel" aria-labelledby="impostazioni-tab-privacy" tabindex="0" hidden>
+        <header class="impostazioni-intro">
+            <h2>Privacy dei dati</h2>
+            <p>Con l’oscuramento attivo, prima di salvare la descrizione di una richiesta PICUS sostituisce nomi, indirizzi, recapiti e codici con segnaposto come «Persona 1». Vale per le richieste inviate da quel momento.</p>
+        </header>
+        <div class="stato-rettifiche" id="riquadro-privacy" data-stato="">
+            <span class="stato-rettifiche-segno" aria-hidden="true"><svg class="icon"><use href="/img/icons.svg#shield"></use></svg></span>
+            <div class="stato-rettifiche-testo">
+                <strong id="titolo-privacy">Oscuramento dei dati personali</strong>
+                <p id="stato-privacy" role="status"></p>
+            </div>
+            <div class="picus-actions">
+                <button type="button" class="btn btn-primary" id="cambia-privacy" hidden>Attiva l’oscuramento</button>
+                <button type="button" class="btn btn-secondary" id="riprova-privacy" hidden>Riprova il caricamento</button>
+            </div>
+        </div>
+        <p class="picus-esito" id="privacy-esito" role="status"></p>
     </section>
     <section id="impostazioni-sicurezza" role="tabpanel" aria-labelledby="impostazioni-tab-sicurezza" tabindex="0" hidden>
         <header class="vista-testata"><h2>Accesso all’account</h2></header>
