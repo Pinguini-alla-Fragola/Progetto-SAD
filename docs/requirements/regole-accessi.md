@@ -26,6 +26,22 @@ Stati ammessi per l’utenza sono In attesa di attivazione, Attivo e Revocato. #
 
 Account in attesa usano il reinvio attivazione, non il recupero. Link scaduti/usati o associati a un revocato non cambiano la password né attivano l’account. Non si inviano password temporanee. Durata complessiva delle sessioni e ulteriori dettagli tecnici da definire.
 
+## Passkey
+
+Un account attivo può accedere anche con una passkey (WebAuthn), senza email né password. Il login con email e password e il recupero della password restano invariati (#259, #316).
+
+| Aspetto | Regola |
+| --- | --- |
+| Registrazione | Da sessione aperta, ripetendo la password dell’account a ogni richiesta, con qualunque metodo sia stata aperta la sessione. Una cerimonia annullata o fallita non aggiunge nulla |
+| Numero | Al massimo 10 passkey per account |
+| Sfida | Valida 5 minuti e monouso, anche se la verifica fallisce |
+| Accesso | Apre la sessione con il ruolo dell’account. Passkey non valida, sfida scaduta o account revocato: stesso 401 generico, nessuna sessione e nessuna indicazione sullo stato dell’account |
+| Rimozione | Stessa conferma con la password. Le altre sessioni dell’account si chiudono, comprese quelle aperte con la passkey tolta; resta aperta quella di chi l’ha rimossa |
+| Password di conferma errata | Errore di validazione (400) sul campo password; 429 oltre 10 conferme in 5 minuti per account |
+| Revoca dell’account | Le passkey dell’account vengono eliminate, come sessioni e link |
+| Recupero della password | Alla conferma si eliminano tutte le passkey dell’account (proposta da confermare con il PO) |
+| Dati conservati | Solo identificativo e chiave pubblica della credenziale, contatore delle firme, nome scelto e date; un identificativo casuale per account. Nessuna chiave privata, dato biometrico o risposta completa del dispositivo, né nei log |
+
 ## Dati e import CSV
 
 Campi proposti per la OPT sono codice struttura, nome, comune, codice fiscale ed email. Per l’operatore sono nome/cognome, email, telefono, codice fiscale, tipologia (interno del Banco o esterno pagato dal Banco), misure e territorio. Elenco completo e obbligatorietà restano da validare.
