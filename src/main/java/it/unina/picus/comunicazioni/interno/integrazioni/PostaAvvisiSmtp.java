@@ -10,6 +10,7 @@ import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 
 import it.unina.picus.comunicazioni.interno.dominio.PostaAvvisi;
+import it.unina.picus.shared.ModelloEmailLink.Contenuto;
 import it.unina.picus.utenze.api.RecapitiAccountApi.Recapito;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
@@ -48,8 +49,7 @@ final class PostaAvvisiSmtp implements PostaAvvisi {
 
     @Override
     public EsitoSpedizione spedisci(Recapito destinatario) {
-        ModelloEmailAvviso.Contenuto contenuto =
-                ModelloEmailAvviso.nuovaComunicazione(destinatario.nomeVisualizzato(), link);
+        Contenuto contenuto = ModelloEmailAvviso.nuovaComunicazione(destinatario.nomeVisualizzato(), link);
         try {
             MimeMessage messaggio = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(messaggio, true, StandardCharsets.UTF_8.name());
