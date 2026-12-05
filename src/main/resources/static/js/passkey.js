@@ -62,12 +62,22 @@ export function credenzialeJson(credenziale) {
     return { ...comune, response: { clientDataJSON: aBase64Url(risposta.clientDataJSON), ...datiRisposta } };
 }
 
+/** Il server ha rifiutato la passkey presentata per l'accesso: non è una sessione scaduta. */
+export class PasskeyNonRiconosciuta extends Error {
+    name = 'PasskeyNonRiconosciuta';
+}
+
+// Sessione terminata e troppi tentativi hanno già un testo chiaro per stato; per il resto vale quello del server.
+const STATI_CON_TESTO_PROPRIO = new Set([401, 429]);
+
 /** Messaggio da mostrare per un errore del browser o del server durante una cerimonia passkey. */
 export function messaggioPasskey(causa) {
     if (causa?.name === 'NotAllowedError' || causa?.name === 'AbortError') return MESSAGGI.annullata;
     if (causa?.name === 'InvalidStateError') return MESSAGGI.giaPresente;
-    if (causa instanceof ErroreHttp && causa.stato === 401) return MESSAGGI.nonRiconosciuta;
-    if (causa instanceof ErroreHttp) return causa.messaggioServer || causa.message;
+    if (causa instanceof PasskeyNonRiconosciuta) return MESSAGGI.nonRiconosciuta;
+    if (causa instanceof ErroreHttp) {
+        return STATI_CON_TESTO_PROPRIO.has(causa.stato) ? causa.message : causa.messaggioServer || MESSAGGI.generico;
+    }
     return MESSAGGI.generico;
 }
 
@@ -78,8 +88,12 @@ export const destinazioneSicura = indirizzo => typeof indirizzo === 'string' && 
 export async function accediConPasskey() {
     const opzioni = await api('/webauthn/authenticate/options', { method: 'POST' });
     const credenziale = await navigator.credentials.get({ publicKey: opzioniAccesso(opzioni) });
-    const esito = await api('/login/webauthn', { method: 'POST', body: credenzialeJson(credenziale) });
-    return destinazioneSicura(esito?.redirectUrl);
+    try {
+        const esito = await api('/login/webauthn', { method: 'POST', body: credenzialeJson(credenziale) });
+        return destinazioneSicura(esito?.redirectUrl);
+    } catch (causa) {
+        throw causa instanceof ErroreHttp && causa.stato === 401 ? new PasskeyNonRiconosciuta(causa.message, { cause: causa }) : causa;
+    }
 }
 
 /** Registra una nuova passkey per l'account corrente con il nome scelto. */

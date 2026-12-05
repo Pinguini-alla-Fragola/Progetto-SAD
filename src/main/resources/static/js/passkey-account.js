@@ -89,13 +89,17 @@ export function collegaPasskeyAccount(sezione) {
         const nome = etichetta.value.trim();
         if (!nome) {
             etichetta.setAttribute('aria-invalid', 'true');
+            etichetta.setAttribute('aria-describedby', esito.id);
             mostraEsito(esito, 'Dai un nome alla passkey, per riconoscerla in questo elenco.', { errore: true });
             etichetta.focus();
             return;
         }
         if (await esegui('Conferma con il dispositivo…', () => registraPasskey(nome), 'Passkey aggiunta.')) form.reset();
     });
-    etichetta.addEventListener('input', () => etichetta.removeAttribute('aria-invalid'));
+    etichetta.addEventListener('input', () => {
+        etichetta.removeAttribute('aria-invalid');
+        etichetta.removeAttribute('aria-describedby');
+    });
 
     if (!passkeySupportate()) {
         aggiungi.disabled = true;
