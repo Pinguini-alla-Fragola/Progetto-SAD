@@ -287,3 +287,78 @@ test('cambiando pagina, la comunicazione aperta con avvisi in coda non si rilegg
     await new Promise(setImmediate);
     assert.equal(lettureAvvisi(), 2, 'la scheda tolta dalla pagina non rilegge gli avvisi');
 });
+
+test('una lettura partita prima della ripetizione non ne sovrascrive l’esito e le letture continuano fino al nuovo esito', async t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    let rispondiVecchia;
+    const letture = [
+        () => Response.json([avviso('a', 'IN_CODA', 1), avviso('b', 'NON_RIUSCITO', 3)]),
+        // La lettura del polling vede entrambi non riusciti e resta in volo mentre il Banco ripete l'invio.
+        () => new Promise(risolvi => {
+            rispondiVecchia = () => risolvi(Response.json([avviso('a', 'NON_RIUSCITO', 3), avviso('b', 'NON_RIUSCITO', 3)]));
+        }),
+        () => Response.json([avviso('a', 'INVIATO', 4), avviso('b', 'INVIATO', 4)])
+    ];
+    const { chiamate } = prepara(t, (url, opzioni) => opzioni.method === 'POST'
+        ? Response.json({ rimessiInCoda: 2, avvisi: [avviso('a', 'IN_CODA', 3), avviso('b', 'IN_CODA', 3)] })
+        : letture.shift()());
+    const controllo = avvisiEmail('c', { aperto: () => true });
+    let ridisegni = 0;
+    controllo.alCambio = () => ridisegni++;
+    await controllo.carica();
+    const { riepilogo, ripeti, esito } = parti(controllo);
+
+    t.mock.timers.tick(4000);
+    await new Promise(setImmediate);
+    assert.equal(typeof rispondiVecchia, 'function', 'la lettura del polling è partita');
+
+    await ripeti.dispatch('click');
+    assert.equal(esito.textContent, '2 avvisi rimessi in coda.');
+    assert.deepEqual(riepilogo.children.map(c => c.textContent), ['2 in invio']);
+
+    rispondiVecchia();
+    await new Promise(setImmediate);
+    assert.deepEqual(riepilogo.children.map(c => c.textContent), ['2 in invio'], 'la risposta vecchia si scarta');
+    assert.equal(ripeti.hidden, true);
+    assert.equal(controllo.avvisoDi('a').stato, 'IN_CODA');
+    assert.equal(ridisegni, 1);
+
+    t.mock.timers.tick(4000);
+    await new Promise(setImmediate);
+    assert.deepEqual(riepilogo.children.map(c => c.textContent), ['2 inviati'], 'le letture continuano fino al nuovo esito');
+    assert.equal(ridisegni, 2);
+    assert.equal(chiamate.filter(({ url }) => url === '/api/comunicazioni/c/avvisi-email').length, 3);
+});
+
+test('se la ripetizione non riesce, vale la lettura già partita e gli avvisi in coda si rileggono ancora', async t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    let rispondiInVolo;
+    const letture = [
+        () => Response.json([avviso('a', 'IN_CODA', 1), avviso('b', 'NON_RIUSCITO', 3)]),
+        () => new Promise(risolvi => {
+            rispondiInVolo = () => risolvi(Response.json([avviso('a', 'IN_CODA', 2), avviso('b', 'NON_RIUSCITO', 3)]));
+        }),
+        () => Response.json([avviso('a', 'INVIATO', 3), avviso('b', 'NON_RIUSCITO', 3)])
+    ];
+    prepara(t, (url, opzioni) => opzioni.method === 'POST'
+        ? Response.json({ codice: 'SERVICE_UNAVAILABLE', messaggio: 'Servizio non disponibile', campi: {} }, { status: 503 })
+        : letture.shift()());
+    const controllo = avvisiEmail('c', { aperto: () => true });
+    await controllo.carica();
+    const { riepilogo, ripeti, esito } = parti(controllo);
+
+    t.mock.timers.tick(4000);
+    await new Promise(setImmediate);
+    await ripeti.dispatch('click');
+    assert.ok(esito.classList.contains('picus-errore'));
+
+    rispondiInVolo();
+    await new Promise(setImmediate);
+    assert.equal(controllo.avvisoDi('a').tentativi, 2, 'la lettura in volo si mostra');
+
+    t.mock.timers.tick(4000);
+    await new Promise(setImmediate);
+    assert.equal(controllo.avvisoDi('a').stato, 'INVIATO', 'le letture continuano');
+    assert.deepEqual(riepilogo.children.map(c => c.textContent), ['1 non inviato', '1 inviato']);
+    assert.equal(ripeti.hidden, false);
+});
