@@ -10,6 +10,14 @@ public interface ImpostazioniPrivacyRepository {
     ImpostazioniPrivacy leggi();
 
     /**
+     * Rilegge l'impostazione sotto lock condiviso fino al termine della transazione: una modifica concorrente aspetta
+     * il commit di chi registra, e una già confermata si vede.
+     *
+     * @return impostazione corrente
+     */
+    ImpostazioniPrivacy bloccaPerRegistrazione();
+
+    /**
      * Modifica l'impostazione solo se è ancora alla revisione letta dal Banco.
      *
      * @param oscuramentoAttivo nuovo valore

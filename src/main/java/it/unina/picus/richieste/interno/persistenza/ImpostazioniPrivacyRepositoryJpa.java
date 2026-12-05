@@ -7,8 +7,10 @@ import org.springframework.stereotype.Repository;
 
 import it.unina.picus.richieste.interno.dominio.ImpostazioniPrivacy;
 import it.unina.picus.richieste.interno.dominio.ImpostazioniPrivacyRepository;
+import it.unina.picus.shared.LetturaConLock;
 
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 
 /** Persistenza JPA dell'impostazione sulla privacy delle descrizioni, sull'unica riga creata dalla migrazione V51. */
 @Repository
@@ -22,6 +24,12 @@ public class ImpostazioniPrivacyRepositoryJpa implements ImpostazioniPrivacyRepo
     @Override
     public ImpostazioniPrivacy leggi() {
         return entityManager.find(ImpostazioniPrivacyJpa.class, ImpostazioniPrivacyJpa.RIGA).comeDominio();
+    }
+
+    @Override
+    public ImpostazioniPrivacy bloccaPerRegistrazione() {
+        return LetturaConLock.blocca(entityManager, ImpostazioniPrivacyJpa.class, ImpostazioniPrivacyJpa.RIGA,
+                LockModeType.PESSIMISTIC_READ).orElseThrow().comeDominio();
     }
 
     @Override

@@ -41,9 +41,11 @@ dati» (`GET` e `PUT /api/richieste/privacy`). Un'installazione nuova, e una
 aggiornata con la migrazione V51, parte con l'oscuramento attivo. Con
 l'oscuramento disattivato PICUS salva le descrizioni come le scrive l'OPT e
 non interroga il servizio; le richieste già salvate restano come sono. La
-modifica vale per gli invii successivi e il log di `picus-webapp` riporta
-l'account che l'ha fatta. Se due account Banco la cambiano insieme, il secondo
-riceve `409` e rilegge l'impostazione.
+modifica vale per ogni descrizione non ancora salvata: se il Banco riattiva
+l'oscuramento mentre un invio sta per salvarne una in chiaro, PICUS la oscura
+prima di salvarla. Il log di `picus-webapp` riporta l'account che ha fatto la
+modifica. Se due account Banco la cambiano insieme, il secondo riceve `409`
+e rilegge l'impostazione.
 
 L'impostazione mostra anche se il servizio risponde in quel momento
 (`servizioDisponibile`). Con l'oscuramento attivo e il servizio non
@@ -99,7 +101,9 @@ della descrizione originale: un HMAC-SHA256 di OPT, chiave di idempotenza e
 testo, con la chiave `PICUS_OSCURAMENTO_CHIAVE_IMPRONTE` (almeno 32 caratteri,
 per esempio da `openssl rand -base64 32`). La salva anche con l'oscuramento
 disattivato, così il ritento resta riconosciuto se nel frattempo il Banco
-cambia l'impostazione. La chiave sta nel `.env`, non nel database: dalle
+cambia l'impostazione. Le richieste salvate prima della V50 non hanno
+impronta: il loro ritento si confronta con la descrizione scritta dall'OPT,
+non con quella oscurata. La chiave sta nel `.env`, non nel database: dalle
 impronte salvate non si risale al testo. Senza chiave PICUS ne
 genera una casuale a ogni avvio e lo segnala nel log; il ritento di un invio
 fatto prima del riavvio risulta allora in conflitto (`409`).

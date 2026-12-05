@@ -4,6 +4,8 @@ import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Service;
 
@@ -30,11 +32,14 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
  *
  * <p>Se il Banco ha disattivato l'oscuramento ({@link ServizioPrivacyDescrizioni}), la descrizione si salva come
  * scritta dalla OPT, con la stessa impronta: un ritento resta riconosciuto anche se l'impostazione cambia tra due
- * tentativi.</p>
+ * tentativi. Se il Banco riattiva l'oscuramento prima che la descrizione in chiaro sia inserita, la registrazione si
+ * annulla e la descrizione si oscura, sempre fuori dalla transazione, prima di registrarla di nuovo.</p>
  */
 @Service
 @Primary
 class InvioConOscuramento implements InvioRichiesteApi {
+    private static final Logger LOG = LoggerFactory.getLogger(InvioConOscuramento.class);
+
     private final ServizioInvioRichieste servizio;
     private final RiconoscimentoDatiPersonali riconoscimento;
     private final ImpronteDescrizioni impronte;
@@ -60,8 +65,8 @@ class InvioConOscuramento implements InvioRichiesteApi {
      * {@inheritDoc}
      *
      * <p>Accesso e forma dei dati sono controllati prima del riconoscimento: un invio non ammesso non arriva mai al
-     * servizio. La descrizione salvata è quella oscurata, o quella scritta se il Banco ha disattivato l'oscuramento;
-     * un ritento si confronta con l'impronta dell'originale.</p>
+     * servizio. La descrizione salvata è quella oscurata, o quella scritta se l'oscuramento è ancora disattivato al
+     * momento dell'inserimento; un ritento si confronta con l'impronta dell'originale.</p>
      *
      * @throws RichiestaNonRegistrataException se la descrizione non può essere oscurata e il riferimento di invio non
      *                                         appartiene a una richiesta, che ora non potrà più registrare
@@ -72,21 +77,29 @@ class InvioConOscuramento implements InvioRichiesteApi {
     public RichiestaSintesi invia(IdentitaAutenticata attore, DatiInvio dati, UUID riferimentoInvio) {
         RegoleAccessoRichiesta.verificaOpt(attore);
         DatiInvio validati = ValidazioneInvio.normalizza(dati);
-        DatiInvio daRegistrare;
+        String testo = validati.description();
+        var impronta = impronte.di(attore.accountId(), riferimentoInvio, testo);
+        if (testo != null && !privacy.oscuramentoAttivo()) {
+            try {
+                return servizio.registra(attore, validati, new DescrizioneScritta(testo, impronta, true),
+                        riferimentoInvio);
+            } catch (OscuramentoRiattivatoException e) {
+                LOG.info("Oscuramento riattivato durante un invio: la descrizione viene oscurata prima di registrarla");
+            }
+        }
+        return servizio.registra(attore, oscurati(attore, validati, riferimentoInvio),
+                new DescrizioneScritta(testo, impronta, false), riferimentoInvio);
+    }
+
+    private DatiInvio oscurati(IdentitaAutenticata attore, DatiInvio dati, UUID riferimentoInvio) {
+        if (dati.description() == null) {
+            return dati;
+        }
         try {
-            daRegistrare = conDescrizioneDaSalvare(validati);
+            return dati.conDescrizione(DescrizioneOscurata.componi(riconoscimento.scomponi(dati.description())));
         } catch (OscuramentoNonDisponibileException e) {
             throw servizio.rifiutaInvio(attore, riferimentoInvio) ? new RichiestaNonRegistrataException() : e;
         }
-        var impronta = impronte.di(attore.accountId(), riferimentoInvio, validati.description());
-        return servizio.registra(attore, daRegistrare, impronta, riferimentoInvio);
-    }
-
-    private DatiInvio conDescrizioneDaSalvare(DatiInvio dati) {
-        if (dati.description() == null || !privacy.oscuramentoAttivo()) {
-            return dati;
-        }
-        return dati.conDescrizione(DescrizioneOscurata.componi(riconoscimento.scomponi(dati.description())));
     }
 
     @Override

@@ -19,7 +19,9 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
  * OPT sa prima di compilare il modulo se può scrivere una descrizione.
  *
  * <p>Con l'oscuramento attivo una descrizione si accetta solo se il servizio che la oscura risponde; spento, le
- * descrizioni nuove si salvano come le ha scritte la OPT. Le richieste già registrate non cambiano.</p>
+ * descrizioni nuove si salvano come le ha scritte la OPT. Le richieste già registrate non cambiano, mentre una
+ * descrizione in chiaro non ancora inserita quando l'oscuramento torna attivo viene oscurata
+ * ({@link ServizioInvioRichieste#registra}).</p>
  */
 @Service
 public class ServizioPrivacyDescrizioni {
