@@ -1,5 +1,7 @@
 package it.unina.picus.stato.sicurezza;
 
+import jakarta.servlet.DispatcherType;
+
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -16,6 +18,7 @@ import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWrite
  */
 @Configuration(proxyBeanMethods = false)
 class ConfigurazioneSicurezza {
+    private static final String[] PUBBLICI = {"/stato/**", "/fonts/**", "/actuator/health/**"};
     private static final String POLITICA_CONTENUTI =
             "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
 
@@ -30,7 +33,12 @@ class ConfigurazioneSicurezza {
                         .contentSecurityPolicy(csp -> csp.policyDirectives(POLITICA_CONTENUTI))
                         .referrerPolicy(r -> r.policy(ReferrerPolicy.NO_REFERRER)))
                 .authorizeHttpRequests(a -> a
-                        .requestMatchers(HttpMethod.GET, "/stato/**", "/fonts/**", "/actuator/health/**").permitAll()
+                        // Gli errori (404 di un file mancante, 500) mantengono il loro codice invece di diventare 403;
+                        // /error chiamato direttamente resta negato perché non è un dispatch d'errore.
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                        // HEAD serve ai monitor di disponibilità: Spring MVC lo gestisce già sui metodi GET.
+                        .requestMatchers(HttpMethod.GET, PUBBLICI).permitAll()
+                        .requestMatchers(HttpMethod.HEAD, PUBBLICI).permitAll()
                         .anyRequest().denyAll());
         return http.build();
     }
