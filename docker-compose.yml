@@ -46,6 +46,8 @@ services:
       PICUS_OSCURAMENTO_URL: http://picus-oscuramento:5005
       PICUS_OSCURAMENTO_TIMEOUT:
       PICUS_OSCURAMENTO_CHIAVE_IMPRONTE:
+      # Indirizzo pubblico della pagina di stato (servizio indipendente) per il link nella pagina di accesso.
+      PICUS_STATO_URL:
     networks:
       - default
       - oscuramento
@@ -73,28 +75,6 @@ services:
         limits:
           cpus: "2"
           memory: 3G
-
-  # Pagina pubblica sullo stato dei servizi (#293): processo e dati propri, così resta raggiungibile con PICUS fermo.
-  # Si attiva con COMPOSE_PROFILES=stato in .env; il reverse proxy lo pubblica su un proprio indirizzo.
-  picus-stato:
-    profiles: [stato]
-    build:
-      context: .
-      dockerfile: servizio-stato/Dockerfile
-    ports:
-      - "127.0.0.1:8090:8090"
-    environment:
-      STATO_VALIDITA:
-      STATO_PICUS_URL:
-      STATO_RENDICONTAZIONE_URL:
-      STATO_RIZZOPII_URL:
-    read_only: true
-    tmpfs:
-      - /tmp
-    cap_drop: [ALL]
-    security_opt:
-      - no-new-privileges:true
-    restart: unless-stopped
 
 networks:
   # Rete senza uscita verso internet: le descrizioni restano tra picus-webapp e picus-oscuramento.

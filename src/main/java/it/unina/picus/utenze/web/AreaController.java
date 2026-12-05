@@ -1,11 +1,13 @@
 package it.unina.picus.utenze.web;
 
+import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.env.Environment;
 import org.springframework.core.env.Profiles;
 import org.springframework.security.access.AccessDeniedException;
@@ -30,13 +32,15 @@ class AreaController {
     private final AmministrazioneUtenze amministrazione;
     private final RiferimentiCatalogo catalogo;
     private final Environment ambiente;
+    private final String urlStatoServizi;
 
     AreaController(UtenzeApi utenze, AmministrazioneUtenze amministrazione, RiferimentiCatalogo catalogo,
-            Environment ambiente) {
+            Environment ambiente, @Value("${picus.stato-servizi.url:}") String urlStatoServizi) {
         this.utenze = utenze;
         this.amministrazione = amministrazione;
         this.catalogo = catalogo;
         this.ambiente = ambiente;
+        this.urlStatoServizi = indirizzoAmmesso(urlStatoServizi);
     }
 
     @GetMapping("/login")
@@ -45,7 +49,25 @@ class AreaController {
             return "redirect:/";
         }
         modello.addAttribute("demo", ambiente.acceptsProfiles(Profiles.of("demo")));
+        modello.addAttribute("urlStatoServizi", urlStatoServizi);
         return "login";
+    }
+
+    /** Solo indirizzi http o https: un valore diverso, come uno schema {@code javascript:}, non diventa un link. */
+    private static String indirizzoAmmesso(String indirizzo) {
+        if (indirizzo == null || indirizzo.isBlank()) {
+            return null;
+        }
+        try {
+            URI uri = URI.create(indirizzo.strip());
+            boolean web = "http".equals(uri.getScheme()) || "https".equals(uri.getScheme());
+            if (uri.getHost() == null || !web) {
+                throw new IllegalStateException("PICUS_STATO_URL deve essere un indirizzo http o https");
+            }
+            return uri.toString();
+        } catch (IllegalArgumentException e) {
+            throw new IllegalStateException("PICUS_STATO_URL non è un indirizzo valido", e);
+        }
     }
 
     @GetMapping({"/", "/dashboard"})
