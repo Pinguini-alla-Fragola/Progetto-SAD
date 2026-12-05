@@ -105,12 +105,15 @@ export function collegaElencoAccountBanco(
         if (!dentro) dettaglio.close();
     });
 
+    const pulsanteDettaglio = riga => (riga && !riga.hidden ? riga.querySelector('button[data-dettaglio-account]') : null);
+    // Restano al loro posto quando cambiano le righe: la ricerca, se è visibile, altrimenti il titolo dell'elenco.
+    const controlloStabile = () => (elenco.strumenti.hidden ? null : elenco.ricerca)
+        ?? document.getElementById('account-titolo');
+
     dettaglio?.addEventListener('close', () => {
-        const riga = trovaRigaPerId(idProfilo);
-        const ritorno = riga && !riga.hidden ? riga.querySelector('button[data-dettaglio-account]') : null;
+        const ritorno = pulsanteDettaglio(trovaRigaPerId(idProfilo));
         idProfilo = null;
-        const ricerca = elenco.strumenti.hidden ? null : elenco.ricerca;
-        (ritorno ?? ricerca ?? document.getElementById('account-titolo'))?.focus();
+        (ritorno ?? controlloStabile())?.focus();
     });
 
     const mostraEsitoRiga = riga => {
@@ -191,9 +194,13 @@ export function collegaElencoAccountBanco(
         },
         // Righe e conteggi cambiano solo con la pagina mostrata: una risposta superata non li tocca.
         primaDiMostrare: ({ righe, conteggi = {} }) => {
+            const conFocus = document.activeElement;
+            const rigaConFocus = righeUtenti.find(riga => riga.contains(conFocus));
             Object.assign(utenti.dataset, conteggi);
             righeUtenti = righe;
             aggiornaLista();
+            // Le righe vecchie escono dal documento subito dopo: il focus si controlla a pagina sostituita.
+            if (rigaConFocus) queueMicrotask(() => ripristinaFocus(conFocus, rigaConFocus.dataset.id));
         },
         cercaEtichetta: 'Cerca account',
         segnaposto: 'Nome, codice, email o comune',
@@ -204,14 +211,18 @@ export function collegaElencoAccountBanco(
         vuoto: 'Nessun account registrato.'
     });
 
+    // Agisce solo se la pagina nuova ha tolto dal documento l'elemento che aveva il focus: il focus passa alla stessa
+    // riga ricaricata o, se la ricerca o un filtro la escludono, a un controllo stabile. Un focus spostato altrove resta.
+    const ripristinaFocus = (elemento, id) => {
+        const attivo = document.activeElement;
+        const perso = !attivo || attivo === document.body || attivo === elemento;
+        if (!perso || utenti.contains(elemento)) return;
+        (pulsanteDettaglio(trovaRigaPerId(id)) ?? controlloStabile())?.focus();
+    };
+
     /** Ricarica la pagina mostrata con la ricerca attuale, poi l'elenco delle OPT nelle offerte. */
     const aggiornaAccountBanco = async () => {
-        const rigaConFocus = document.activeElement?.closest?.('.account-row')?.dataset?.id;
         await elenco.carica();
-        // Il focus su una riga sostituita dalla rilettura passa alla stessa riga ricaricata, se è ancora nella pagina.
-        if (rigaConFocus && !utenti.contains(document.activeElement)) {
-            trovaRigaPerId(rigaConFocus)?.querySelector('button[data-dettaglio-account]')?.focus();
-        }
         await Promise.resolve(aggiornaOfferte?.()).catch(() => {});
     };
 
