@@ -34,8 +34,8 @@ public interface CodaAvvisiEmail {
     int chiudiEsauriti(Instant ora, int massimoTentativi);
 
     /**
-     * Registra l'esito del tentativo solo se l'avviso è ancora quello riservato: un esito arrivato dopo la fine
-     * della riserva, quando l'avviso è stato ripreso da altri, non lo sovrascrive.
+     * Registra l'esito del tentativo solo se l'avviso ha ancora la stessa prenotazione: un esito arrivato dopo la
+     * fine della riserva, quando l'avviso è stato ripreso da altri o rimesso in coda dal Banco, non lo sovrascrive.
      *
      * @param avviso avviso riservato
      * @param esito nuovo stato e, se resta in coda, il prossimo tentativo
@@ -66,11 +66,12 @@ public interface CodaAvvisiEmail {
     /**
      * Avviso riservato per un tentativo.
      *
+     * @param prenotazioneId identificativo di questa riserva, mai riusato, neppure dopo un nuovo giro di tentativi
      * @param comunicazioneId comunicazione da segnalare
      * @param destinatarioId account da avvisare
      * @param tentativo numero di questo tentativo nel giro corrente, da 1
      */
-    record AvvisoPrenotato(UUID comunicazioneId, UUID destinatarioId, int tentativo) {}
+    record AvvisoPrenotato(UUID prenotazioneId, UUID comunicazioneId, UUID destinatarioId, int tentativo) {}
 
     /**
      * Stato dell'avviso di un destinatario.

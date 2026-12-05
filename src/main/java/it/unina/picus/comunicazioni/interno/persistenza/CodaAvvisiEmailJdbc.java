@@ -58,7 +58,8 @@ class CodaAvvisiEmailJdbc implements CodaAvvisiEmail {
     public Optional<AvvisoPrenotato> prenota(Instant ora, Instant fineRiserva, int massimoTentativi) {
         return jdbc.sql("""
                 update comunicazioni_avvisi_email a
-                   set tentativi = a.tentativi + 1, disponibile_dal = :fineRiserva, aggiornato_il = :ora
+                   set tentativi = a.tentativi + 1, prenotazione_id = gen_random_uuid(), disponibile_dal = :fineRiserva,
+                       aggiornato_il = :ora
                  where (a.comunicazione_id, a.destinatario_id) = (
                         select d.comunicazione_id, d.destinatario_id
                           from comunicazioni_avvisi_email d
@@ -66,13 +67,14 @@ class CodaAvvisiEmailJdbc implements CodaAvvisiEmail {
                          order by d.disponibile_dal, d.comunicazione_id, d.destinatario_id
                          fetch first 1 row only
                            for update skip locked)
-                returning a.comunicazione_id, a.destinatario_id, a.tentativi
+                returning a.prenotazione_id, a.comunicazione_id, a.destinatario_id, a.tentativi
                 """)
                 .param("ora", istante(ora), Types.TIMESTAMP_WITH_TIMEZONE)
                 .param("fineRiserva", istante(fineRiserva), Types.TIMESTAMP_WITH_TIMEZONE)
                 .param("massimo", massimoTentativi)
-                .query((riga, numero) -> new AvvisoPrenotato(riga.getObject("comunicazione_id", UUID.class),
-                        riga.getObject("destinatario_id", UUID.class), riga.getInt("tentativi")))
+                .query((riga, numero) -> new AvvisoPrenotato(riga.getObject("prenotazione_id", UUID.class),
+                        riga.getObject("comunicazione_id", UUID.class), riga.getObject("destinatario_id", UUID.class),
+                        riga.getInt("tentativi")))
                 .optional();
     }
 
@@ -96,14 +98,14 @@ class CodaAvvisiEmailJdbc implements CodaAvvisiEmail {
                 update comunicazioni_avvisi_email
                    set stato = :stato, disponibile_dal = :prossimo, aggiornato_il = :ora
                  where comunicazione_id = :comunicazione and destinatario_id = :destinatario
-                   and stato = 'IN_CODA' and tentativi = :tentativo
+                   and prenotazione_id = :prenotazione and stato = 'IN_CODA'
                 """)
                 .param("stato", esito.stato().name())
                 .param("prossimo", istante(esito.prossimoTentativo()), Types.TIMESTAMP_WITH_TIMEZONE)
                 .param("ora", istante(ora), Types.TIMESTAMP_WITH_TIMEZONE)
                 .param("comunicazione", avviso.comunicazioneId())
                 .param("destinatario", avviso.destinatarioId())
-                .param("tentativo", avviso.tentativo())
+                .param("prenotazione", avviso.prenotazioneId())
                 .update() == 1;
     }
 

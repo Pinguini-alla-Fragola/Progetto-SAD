@@ -8,6 +8,8 @@ create table comunicazioni_avvisi_email (
     tentativi integer not null default 0,
     -- solo per un avviso in coda: da quando spedirlo o riprovarlo
     disponibile_dal timestamp with time zone,
+    -- ultima riserva per un tentativo: l'esito si registra solo con questa, anche dopo un nuovo giro chiesto dal Banco
+    prenotazione_id uuid,
     aggiornato_il timestamp with time zone not null,
     primary key (comunicazione_id, destinatario_id),
     constraint fk_comunicazioni_avvisi_email_destinatario foreign key (comunicazione_id, destinatario_id)
