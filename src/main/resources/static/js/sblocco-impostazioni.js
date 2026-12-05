@@ -108,7 +108,8 @@ export function collegaSbloccoImpostazioni(documento = globalThis.document) {
     let ultimaPrimaDelloSblocco = 0;
     // Scadenza più lontana confermata dal server nel giro attuale, sul suo orologio. Lo sblocco si rinnova e non si
     // accorcia, ma il server può elaborare le richieste, e le risposte possono arrivare, in un ordine diverso da quello
-    // di partenza: uno stato con una scadenza più vicina è più vecchio e non anticipa il controllo.
+    // di partenza: uno stato con una scadenza più vicina è più vecchio e non anticipa il controllo. Con la stessa
+    // scadenza resta il termine già calcolato: i secondi di una risposta arrivata dopo possono essere più vecchi.
     let scadenzaServer = Number.NEGATIVE_INFINITY;
     // Messaggio del 403 che ha richiuso le impostazioni e controllo su cui si stava lavorando, da riprendere.
     let messaggioRichiuse = '';
@@ -133,15 +134,15 @@ export function collegaSbloccoImpostazioni(documento = globalThis.document) {
     };
 
     /**
-     * Il controllo parte quando il server dice che lo sblocco scade; altre richieste possono averlo rinnovato. Uno stato
-     * con una scadenza più vicina di quella già confermata non la sposta, ma il controllo resta armato.
+     * Il controllo parte quando il server dice che lo sblocco scade; altre richieste possono averlo rinnovato. Solo uno
+     * stato con una scadenza più lontana di quella già confermata la sposta, ma il controllo resta sempre armato.
      */
     const programmaControlloScadenza = stato => {
         fermaControlloScadenza();
         if (!stato?.protezioneAttiva || !stato.sbloccate || contenuto.hidden) return;
         const istante = istanteScadenza(stato);
         const conIstante = Number.isFinite(istante);
-        if (!conIstante || istante >= scadenzaServer) {
+        if (!conIstante || istante > scadenzaServer) {
             if (conIstante) scadenzaServer = istante;
             scadenzaConfermata = Date.now() + millisecondiRimanenti(stato);
         }
