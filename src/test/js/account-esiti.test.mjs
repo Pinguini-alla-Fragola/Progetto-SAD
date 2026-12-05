@@ -203,7 +203,7 @@ test('reinvio fallito: errore del server sotto la riga, pulsante di nuovo attivo
             tentativi++;
             return Response.json({ messaggio: 'Invio email di attivazione non riuscito. Verifica la configurazione SMTP e riprova.' }, { status: 502 });
         }
-        if (url === '/banco/dashboard/account') return new Response(ui.registraSnapshot('snap', [{ id: 'opt-1' }]));
+        if (url.startsWith('/banco/dashboard/account?')) return new Response(ui.registraSnapshot('snap', [{ id: 'opt-1' }]));
         throw new Error('URL imprevisto: ' + url);
     });
     await ui.accountBox.dispatch('click', { target: ui.rigaCorrente().querySelector('button[data-reinvia-invito]') });
@@ -222,8 +222,14 @@ test('revoca: la conferma descrive l’account, l’annullamento non invia nulla
     const richieste = [];
     const conferme = [];
     let risposta = false;
+    let letture = 0;
     const ui = await setupBancoAccount(t, async (url, init) => {
         if (url === '/api/auth/csrf') return csrf();
+        // Dopo la revoca la pagina mostrata si rilegge dal server, che la riporta già revocata.
+        if (url.startsWith('/banco/dashboard/account?')) {
+            letture++;
+            return new Response(ui.registraSnapshot('revocato', [{ id: 'op-1', nome: 'Mario Bianchi', ruolo: 'OPERATORE', stato: 'REVOCATO' }]));
+        }
         richieste.push([url, init?.method]);
         if (url === '/api/operatori/op-1/revoca') return Response.json({ messaggio: 'Accesso revocato' });
         throw new Error('URL imprevisto: ' + url);
@@ -244,6 +250,12 @@ test('revoca: la conferma descrive l’account, l’annullamento non invia nulla
     assert.equal(finale.dataset.stato, 'REVOCATO');
     assert.equal(esitoDi(finale).dataset.esito, 'ok');
     assert.equal(document.activeElement, finale.querySelector('button[data-dettaglio-account]'), 'il focus non va perso');
+
+    await new Promise(resolve => setImmediate(resolve));
+    const riletta = ui.rigaCorrente('op-1');
+    assert.equal(letture, 1, 'la pagina mostrata si rilegge una volta');
+    assert.equal(esitoDi(riletta).dataset.esito, 'ok', 'la riga riletta conserva l’esito');
+    assert.equal(document.activeElement, riletta.querySelector('button[data-dettaglio-account]'), 'il focus passa alla riga riletta');
 });
 
 test('revoca fallita: errore accanto all’azione, riga ancora attiva e revoca di nuovo possibile', async t => {
