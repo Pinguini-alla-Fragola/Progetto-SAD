@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DatiDellaCarta.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.richieste.interno.dominio</a> &gt; <span class="el_source">DatiDellaCarta.java</span></div><h1>DatiDellaCarta.java</h1><pre class="source lang-java linenums">package it.unina.picus.richieste.interno.dominio;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import it.unina.picus.richieste.interno.dominio.FrammentoDescrizione.DatoPersonale;
+import it.unina.picus.richieste.interno.dominio.FrammentoDescrizione.Testo;
+
+/**
+ * Codice di sicurezza e scadenza di una carta di pagamento. Il modello riconosce il numero della carta ma non ha un
+ * tipo per questi due dati, e una scadenza come «12/30» al più la legge come data, che resta in chiaro. Sono numeri
+ * brevi, uguali a tanti altri, quindi si sostituiscono solo nel loro contesto:
+ * &lt;ul&gt;
+ * &lt;li&gt;il codice di sicurezza, di 3 o 4 cifre, dopo il suo nome: CVV, CVC, CVV2, CVC2, «codice di sicurezza», anche
+ * con la lunghezza indicata prima del valore, come in «CVV (3 cifre): 987»;&lt;/li&gt;
+ * &lt;li&gt;la scadenza, mese e anno come «12/30» o «12/2030», dopo parole come «scadenza», «valida fino al» o «exp»,
+ * solo se la descrizione parla di una carta;&lt;/li&gt;
+ * &lt;li&gt;la scadenza scritta subito dopo il numero della carta, anche seguita dal codice di sicurezza, come in
+ * «12/30 987» o «12/30-987».&lt;/li&gt;
+ * &lt;/ul&gt;
+ * Il nome del dato resta leggibile («cvc [Codice di sicurezza 1]»); le date complete e gli importi restano in chiaro.
+ *
+ * &lt;p&gt;Tra il nome e il valore, e tra la lunghezza e il valore, sono ammessi al più
+ * {@value #MASSIMO_TRA_NOME_E_VALORE} caratteri senza cifre: le espressioni non hanno quantificatori illimitati e il
+ * tempo resta lineare nella lunghezza del testo.&lt;/p&gt;
+ */
+final class DatiDellaCarta {
+
+    static final int MASSIMO_TRA_NOME_E_VALORE = 15;
+
+    private static final int OPZIONI = Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE;
+    private static final String INIZIO_PAROLA = &quot;(?&lt;![\\p{L}\\p{N}])&quot;;
+    private static final String FINE_NOME = &quot;(?!\\p{L})&quot;;
+    private static final String TRA_NOME_E_VALORE = &quot;[^\\p{N};!?]{0,&quot; + MASSIMO_TRA_NOME_E_VALORE + &quot;}?&quot;;
+    private static final String NOME_CODICE = &quot;(?:cvv2?|cvc2?|cvn2?|codice\\s+(?:di\\s+)?(?:sicurezza|verifica)&quot;
+            + &quot;|security\\s+code|card\\s+verification\\s+(?:code|value))&quot;;
+    private static final String NOME_SCADENZA = &quot;(?:scadenza|scadr[àa]|scade|scad\\.?&quot;
+            + &quot;|valid[ao]\\s+(?:fino|sino)|valid\\s+(?:thru|through|until)|good\\s+thru&quot;
+            + &quot;|expiry|expiration|expires|exp\\.?)&quot;;
+    /** Lunghezza del codice scritta prima del valore: «(3 cifre)», «(3 o 4 cifre sul retro)», «di 3 cifre». */
+    private static final String LUNGHEZZA = &quot;(?:\\(\\s?[34](?:\\s?[o/\\-]\\s?[34])?(?:\\s[\\p{L}\\s]{0,20})?\\)&quot;
+            + &quot;|(?&lt;!\\p{L})(?:a|di|da)\\s[34](?:\\s?[o/\\-]\\s?[34])?\\s(?:cifre|numeri|caratteri|digits))&quot;;
+    private static final String CODICE = &quot;(?&lt;codice&gt;\\d{3,4})(?!\\p{N})(?![/.,:\\-]\\p{N})&quot;;
+    /** Data completa valida: giorno, mese e anno con lo stesso separatore, come «12/10/2026» o «05-12-26». */
+    private static final String DATA_COMPLETA = &quot;(?:0?[1-9]|[12]\\d|3[01])\\s?(?&lt;separatoredata&gt;[/\\-])\\s?&quot;
+            + &quot;(?:0?[1-9]|1[0-2])\\s?\\k&lt;separatoredata&gt;\\s?(?:(?:19|20)\\d{2}|\\d{2})(?!\\p{N})&quot;;
+    /**
+     * Mese da 1 a 12 e anno di due o quattro cifre, se non è l'inizio di una data completa valida e non continua con
+     * un punto e altre cifre. «12/30/9876» non è una data: 30 non è un mese.
+     */
+    private static final String SCADENZA = &quot;(?&lt;!\\p{N})(?!&quot; + DATA_COMPLETA + &quot;)&quot;
+            + &quot;(?&lt;scadenza&gt;(?:0?[1-9]|1[0-2])\\s?[/\\-]\\s?(?:20)?\\d{2})(?!\\p{N})(?!\\s?\\.\\s?\\p{N})&quot;;
+
+    /** Nome del codice, lunghezza facoltativa e valore: prima e dopo la lunghezza vale lo stesso limite. */
+    private static final String CODICE_CON_NOME = INIZIO_PAROLA + NOME_CODICE + FINE_NOME + TRA_NOME_E_VALORE
+            + &quot;(?:&quot; + LUNGHEZZA + TRA_NOME_E_VALORE + &quot;)?&quot; + CODICE;
+
+<span class="fc" id="L60">    private static final Pattern SOLO_CODICE = Pattern.compile(CODICE_CON_NOME, OPZIONI);</span>
+<span class="fc" id="L61">    private static final Pattern CODICE_O_SCADENZA = Pattern.compile(CODICE_CON_NOME</span>
+            + &quot;|&quot; + INIZIO_PAROLA + NOME_SCADENZA + FINE_NOME + TRA_NOME_E_VALORE + SCADENZA, OPZIONI);
+    /**
+     * Scadenza, ed eventualmente codice, all'inizio del testo che segue il numero della carta. Qui tre o quattro cifre
+     * dopo la scadenza sono il codice, anche dopo un trattino o una barra, a meno che la sequenza sia una data
+     * completa valida.
+     */
+<span class="fc" id="L68">    private static final Pattern DOPO_IL_NUMERO = Pattern.compile(</span>
+            &quot;[\\s,;:\\-]{0,3}&quot; + SCADENZA + &quot;(?:[\\s,;:/\\-]{1,3}&quot; + CODICE + &quot;)?&quot;, OPZIONI);
+    /** Parole che dicono che la descrizione parla di una carta di pagamento. */
+<span class="fc" id="L71">    private static final Pattern CARTA = Pattern.compile(INIZIO_PAROLA + &quot;(?:&quot; + NOME_CODICE</span>
+            + &quot;|carta\\s+(?:di\\s+)?(?:credito|debito|pagamento)|(?:carta\\s+)?prepagata|bancomat|postepay&quot;
+            + &quot;|visa|mastercard|american\\s+express|amex|(?:credit|debit)\\s+card)&quot; + FINE_NOME, OPZIONI);
+
+    private DatiDellaCarta() {
+    }
+
+    /**
+     * Sostituisce codice di sicurezza e scadenza nelle parti di testo della descrizione.
+     *
+     * @param frammenti descrizione scomposta, senza parti di testo consecutive
+     * @return frammenti nell'ordine del testo, con i dati della carta separati dal testo intorno
+     */
+    static List&lt;FrammentoDescrizione&gt; scomponi(List&lt;? extends FrammentoDescrizione&gt; frammenti) {
+<span class="fc" id="L85">        boolean parlaDiUnaCarta = frammenti.stream().anyMatch(DatiDellaCarta::parlaDiUnaCarta);</span>
+<span class="fc" id="L86">        List&lt;FrammentoDescrizione&gt; risultato = new ArrayList&lt;&gt;(frammenti.size());</span>
+<span class="fc" id="L87">        FrammentoDescrizione precedente = null;</span>
+<span class="fc bfc" id="L88" title="All 2 branches covered.">        for (FrammentoDescrizione frammento : frammenti) {</span>
+<span class="fc bfc" id="L89" title="All 2 branches covered.">            if (frammento instanceof Testo testo) {</span>
+<span class="fc" id="L90">                risultato.addAll(scomponi(testo.valore(), parlaDiUnaCarta, numeroDellaCarta(precedente)));</span>
+            } else {
+<span class="fc" id="L92">                risultato.add(frammento);</span>
+            }
+<span class="fc" id="L94">            precedente = frammento;</span>
+<span class="fc" id="L95">        }</span>
+<span class="fc" id="L96">        return risultato;</span>
+    }
+
+    private static boolean parlaDiUnaCarta(FrammentoDescrizione frammento) {
+<span class="fc bfc" id="L100" title="All 2 branches covered.">        return switch (frammento) {</span>
+<span class="fc" id="L101">            case Testo testo -&gt; CARTA.matcher(testo.valore()).find();</span>
+<span class="fc" id="L102">            case DatoPersonale _ -&gt; numeroDellaCarta(frammento);</span>
+        };
+    }
+
+    private static boolean numeroDellaCarta(FrammentoDescrizione frammento) {
+<span class="fc bfc" id="L107" title="All 4 branches covered.">        return frammento instanceof DatoPersonale dato &amp;&amp; dato.categoria() == CategoriaDatoPersonale.CARTA_DI_PAGAMENTO;</span>
+    }
+
+    private static List&lt;FrammentoDescrizione&gt; scomponi(String testo, boolean parlaDiUnaCarta, boolean dopoIlNumero) {
+<span class="fc" id="L111">        var parti = new Parti(testo);</span>
+<span class="fc bfc" id="L112" title="All 2 branches covered.">        if (dopoIlNumero) {</span>
+<span class="fc" id="L113">            Matcher seguito = DOPO_IL_NUMERO.matcher(testo);</span>
+<span class="fc bfc" id="L114" title="All 2 branches covered.">            if (seguito.lookingAt()) {</span>
+<span class="fc" id="L115">                parti.sostituisci(seguito);</span>
+            }
+        }
+<span class="fc bfc" id="L118" title="All 2 branches covered.">        Matcher dato = (parlaDiUnaCarta ? CODICE_O_SCADENZA : SOLO_CODICE).matcher(testo)</span>
+<span class="fc" id="L119">                .region(parti.cursore(), testo.length())</span>
+<span class="fc" id="L120">                .useTransparentBounds(true)</span>
+<span class="fc" id="L121">                .useAnchoringBounds(false);</span>
+<span class="fc bfc" id="L122" title="All 2 branches covered.">        while (dato.find()) {</span>
+<span class="fc" id="L123">            parti.sostituisci(dato);</span>
+        }
+<span class="fc" id="L125">        return parti.chiudi();</span>
+    }
+
+    /** Divide il testo in parti in chiaro e valori da sostituire, nell'ordine. */
+    private static final class Parti {
+        private final String testo;
+<span class="fc" id="L131">        private final List&lt;FrammentoDescrizione&gt; frammenti = new ArrayList&lt;&gt;();</span>
+        private int cursore;
+
+<span class="fc" id="L134">        Parti(String testo) {</span>
+<span class="fc" id="L135">            this.testo = testo;</span>
+<span class="fc" id="L136">        }</span>
+
+        int cursore() {
+<span class="fc" id="L139">            return cursore;</span>
+        }
+
+        /** Sostituisce i gruppi {@code scadenza} e {@code codice} trovati, se ci sono, nell'ordine del testo. */
+        void sostituisci(Matcher trovato) {
+<span class="fc" id="L144">            valore(trovato, &quot;scadenza&quot;, CategoriaDatoPersonale.SCADENZA_CARTA);</span>
+<span class="fc" id="L145">            valore(trovato, &quot;codice&quot;, CategoriaDatoPersonale.CODICE_SICUREZZA);</span>
+<span class="fc" id="L146">        }</span>
+
+        private void valore(Matcher trovato, String gruppo, CategoriaDatoPersonale categoria) {
+<span class="pc bpc" id="L149" title="1 of 4 branches missed.">            if (!trovato.namedGroups().containsKey(gruppo) || trovato.start(gruppo) &lt; 0) {</span>
+<span class="fc" id="L150">                return;</span>
+            }
+<span class="fc" id="L152">            int inizio = trovato.start(gruppo);</span>
+<span class="pc bpc" id="L153" title="1 of 2 branches missed.">            if (inizio &gt; cursore) {</span>
+<span class="fc" id="L154">                frammenti.add(new Testo(testo.substring(cursore, inizio)));</span>
+            }
+<span class="fc" id="L156">            String cifre = trovato.group(gruppo).replaceAll(&quot;\\D&quot;, &quot;&quot;);</span>
+<span class="fc" id="L157">            frammenti.add(new DatoPersonale(categoria, &quot;formato:&quot; + cifre));</span>
+<span class="fc" id="L158">            cursore = trovato.end(gruppo);</span>
+<span class="fc" id="L159">        }</span>
+
+        List&lt;FrammentoDescrizione&gt; chiudi() {
+<span class="fc bfc" id="L162" title="All 2 branches covered.">            if (cursore &lt; testo.length()) {</span>
+<span class="fc" id="L163">                frammenti.add(new Testo(testo.substring(cursore)));</span>
+            }
+<span class="fc" id="L165">            return frammenti;</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

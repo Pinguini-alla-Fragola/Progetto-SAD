@@ -71,6 +71,8 @@ loadScripts(document, 'script');</script>
 <li><a href="#DOCUMENTO" tabindex="0">DOCUMENTO</a></li>
 <li><a href="#IBAN" tabindex="0">IBAN</a></li>
 <li><a href="#CARTA_DI_PAGAMENTO" tabindex="0">CARTA_DI_PAGAMENTO</a></li>
+<li><a href="#SCADENZA_CARTA" tabindex="0">SCADENZA_CARTA</a></li>
+<li><a href="#CODICE_SICUREZZA" tabindex="0">CODICE_SICUREZZA</a></li>
 <li><a href="#TARGA" tabindex="0">TARGA</a></li>
 <li><a href="#ALTRO" tabindex="0">ALTRO</a></li>
 </ol>
@@ -139,29 +141,37 @@ leggibili perché danno al Banco il contesto del bisogno.</div>
 <div class="col-last even-row-color">
 <div class="block">Codice fiscale di una persona.</div>
 </div>
-<div class="col-first odd-row-color"><code><a href="#DOCUMENTO" class="member-name-link">DOCUMENTO</a></code></div>
+<div class="col-first odd-row-color"><code><a href="#CODICE_SICUREZZA" class="member-name-link">CODICE_SICUREZZA</a></code></div>
 <div class="col-last odd-row-color">
+<div class="block">Codice di sicurezza di una carta di pagamento (CVV, CVC).</div>
+</div>
+<div class="col-first even-row-color"><code><a href="#DOCUMENTO" class="member-name-link">DOCUMENTO</a></code></div>
+<div class="col-last even-row-color">
 <div class="block">Numero di un documento di identità, di un passaporto o di una patente.</div>
 </div>
-<div class="col-first even-row-color"><code><a href="#EMAIL" class="member-name-link">EMAIL</a></code></div>
-<div class="col-last even-row-color">
+<div class="col-first odd-row-color"><code><a href="#EMAIL" class="member-name-link">EMAIL</a></code></div>
+<div class="col-last odd-row-color">
 <div class="block">Indirizzo email, anche PEC.</div>
 </div>
-<div class="col-first odd-row-color"><code><a href="#IBAN" class="member-name-link">IBAN</a></code></div>
-<div class="col-last odd-row-color">
+<div class="col-first even-row-color"><code><a href="#IBAN" class="member-name-link">IBAN</a></code></div>
+<div class="col-last even-row-color">
 <div class="block">IBAN o numero di conto.</div>
 </div>
-<div class="col-first even-row-color"><code><a href="#INDIRIZZO" class="member-name-link">INDIRIZZO</a></code></div>
-<div class="col-last even-row-color">
+<div class="col-first odd-row-color"><code><a href="#INDIRIZZO" class="member-name-link">INDIRIZZO</a></code></div>
+<div class="col-last odd-row-color">
 <div class="block">Via o piazza.</div>
 </div>
-<div class="col-first odd-row-color"><code><a href="#PARTITA_IVA" class="member-name-link">PARTITA_IVA</a></code></div>
-<div class="col-last odd-row-color">
+<div class="col-first even-row-color"><code><a href="#PARTITA_IVA" class="member-name-link">PARTITA_IVA</a></code></div>
+<div class="col-last even-row-color">
 <div class="block">Partita IVA.</div>
 </div>
-<div class="col-first even-row-color"><code><a href="#PERSONA" class="member-name-link">PERSONA</a></code></div>
-<div class="col-last even-row-color">
+<div class="col-first odd-row-color"><code><a href="#PERSONA" class="member-name-link">PERSONA</a></code></div>
+<div class="col-last odd-row-color">
 <div class="block">Nome e cognome.</div>
+</div>
+<div class="col-first even-row-color"><code><a href="#SCADENZA_CARTA" class="member-name-link">SCADENZA_CARTA</a></code></div>
+<div class="col-last even-row-color">
+<div class="block">Scadenza di una carta di pagamento, mese e anno.</div>
 </div>
 <div class="col-first odd-row-color"><code><a href="#TARGA" class="member-name-link">TARGA</a></code></div>
 <div class="col-last odd-row-color">
@@ -299,6 +309,24 @@ the order they are declared.</div>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public static final</span>&nbsp;<span class="return-type"><a href="CategoriaDatoPersonale.html" title="enum class in it.unina.picus.richieste.interno.dominio">CategoriaDatoPersonale</a></span>&nbsp;<span class="element-name">CARTA_DI_PAGAMENTO</span></div>
 <div class="block">Numero di una carta di pagamento.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="SCADENZA_CARTA">
+<h3>SCADENZA_CARTA</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static final</span>&nbsp;<span class="return-type"><a href="CategoriaDatoPersonale.html" title="enum class in it.unina.picus.richieste.interno.dominio">CategoriaDatoPersonale</a></span>&nbsp;<span class="element-name">SCADENZA_CARTA</span></div>
+<div class="block">Scadenza di una carta di pagamento, mese e anno.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="CODICE_SICUREZZA">
+<h3>CODICE_SICUREZZA</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static final</span>&nbsp;<span class="return-type"><a href="CategoriaDatoPersonale.html" title="enum class in it.unina.picus.richieste.interno.dominio">CategoriaDatoPersonale</a></span>&nbsp;<span class="element-name">CODICE_SICUREZZA</span></div>
+<div class="block">Codice di sicurezza di una carta di pagamento (CVV, CVC).</div>
 </div>
 </section>
 </li>

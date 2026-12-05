@@ -24,16 +24,20 @@
 <span class="fc" id="L24">    IBAN(&quot;IBAN&quot;),</span>
     /** Numero di una carta di pagamento. */
 <span class="fc" id="L26">    CARTA_DI_PAGAMENTO(&quot;Carta di pagamento&quot;),</span>
+    /** Scadenza di una carta di pagamento, mese e anno. */
+<span class="fc" id="L28">    SCADENZA_CARTA(&quot;Scadenza carta&quot;),</span>
+    /** Codice di sicurezza di una carta di pagamento (CVV, CVC). */
+<span class="fc" id="L30">    CODICE_SICUREZZA(&quot;Codice di sicurezza&quot;),</span>
     /** Targa di un veicolo. */
-<span class="fc" id="L28">    TARGA(&quot;Targa&quot;),</span>
+<span class="fc" id="L32">    TARGA(&quot;Targa&quot;),</span>
     /** Dato personale di un tipo che PICUS non distingue: si sostituisce comunque. */
-<span class="fc" id="L30">    ALTRO(&quot;Dato personale&quot;);</span>
+<span class="fc" id="L34">    ALTRO(&quot;Dato personale&quot;);</span>
 
     private final String nome;
 
-<span class="fc" id="L34">    CategoriaDatoPersonale(String nome) {</span>
-<span class="fc" id="L35">        this.nome = nome;</span>
-<span class="fc" id="L36">    }</span>
+<span class="fc" id="L38">    CategoriaDatoPersonale(String nome) {</span>
+<span class="fc" id="L39">        this.nome = nome;</span>
+<span class="fc" id="L40">    }</span>
 
     /**
      * Segnaposto di un valore della categoria.
@@ -42,7 +46,7 @@
      * @return segnaposto leggibile, per esempio {@code [Persona 1]}
      */
     public String segnaposto(int numero) {
-<span class="fc" id="L45">        return &quot;[&quot; + nome + &quot; &quot; + numero + &quot;]&quot;;</span>
+<span class="fc" id="L49">        return &quot;[&quot; + nome + &quot; &quot; + numero + &quot;]&quot;;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DescrizioneOscurata.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.richieste.interno.dominio</a> &gt; <span class="el_source">DescrizioneOscurata.java</span></div><h1>DescrizioneOscurata.java</h1><pre class="source lang-java linenums">package it.unina.picus.richieste.interno.dominio;
 
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
@@ -12,7 +13,7 @@ import it.unina.picus.richieste.interno.dominio.FrammentoDescrizione.Testo;
 /**
  * Descrizione da salvare al posto di quella scritta dalla OPT (#257): i dati personali diventano segnaposto numerati
  * per categoria nell'ordine in cui compaiono, lo stesso valore riceve sempre lo stesso numero e il testo intorno resta
- * invariato. Il testo lasciato in chiaro dal riconoscimento passa anche dai controlli di
+ * invariato. Il testo lasciato in chiaro dal riconoscimento passa anche dai controlli di {@link DatiDellaCarta} e di
  * {@link FormatiIdentificativi}.
  */
 public final class DescrizioneOscurata {
@@ -27,15 +28,15 @@ public final class DescrizioneOscurata {
      * @return descrizione con i segnaposto, per esempio {@code La misura serve a [Persona 1] per il trasporto}
      */
     public static String componi(List&lt;? extends FrammentoDescrizione&gt; frammenti) {
-<span class="fc" id="L30">        var segnaposti = new Segnaposti();</span>
-<span class="fc" id="L31">        var descrizione = new StringBuilder();</span>
-<span class="fc" id="L32">        frammenti.stream()</span>
-<span class="fc" id="L33">                .flatMap(DescrizioneOscurata::conControlliSuiFormati)</span>
-<span class="fc bfc" id="L34" title="All 2 branches covered.">                .forEach(frammento -&gt; descrizione.append(switch (frammento) {</span>
-<span class="fc" id="L35">                    case Testo testo -&gt; testo.valore();</span>
-<span class="fc" id="L36">                    case DatoPersonale dato -&gt; segnaposti.di(dato);</span>
+<span class="fc" id="L31">        var segnaposti = new Segnaposti();</span>
+<span class="fc" id="L32">        var descrizione = new StringBuilder();</span>
+<span class="fc" id="L33">        DatiDellaCarta.scomponi(conTestiUniti(frammenti)).stream()</span>
+<span class="fc" id="L34">                .flatMap(DescrizioneOscurata::conControlliSuiFormati)</span>
+<span class="fc bfc" id="L35" title="All 2 branches covered.">                .forEach(frammento -&gt; descrizione.append(switch (frammento) {</span>
+<span class="fc" id="L36">                    case Testo testo -&gt; testo.valore();</span>
+<span class="fc" id="L37">                    case DatoPersonale dato -&gt; segnaposti.di(dato);</span>
                 }));
-<span class="fc" id="L38">        return descrizione.toString();</span>
+<span class="fc" id="L39">        return descrizione.toString();</span>
     }
 
     /**
@@ -48,30 +49,43 @@ public final class DescrizioneOscurata {
      * @return {@code true} se la scomposizione è coerente con il testo
      */
     public static boolean conservaIlTesto(String originale, List&lt;? extends FrammentoDescrizione&gt; frammenti) {
-<span class="fc" id="L51">        var copertura = new Copertura(originale);</span>
-<span class="fc bfc" id="L52" title="All 2 branches covered.">        for (FrammentoDescrizione frammento : frammenti) {</span>
-<span class="fc bfc" id="L53" title="All 2 branches covered.">            if (!copertura.avanza(frammento)) {</span>
-<span class="fc" id="L54">                return false;</span>
+<span class="fc" id="L52">        var copertura = new Copertura(originale);</span>
+<span class="fc bfc" id="L53" title="All 2 branches covered.">        for (FrammentoDescrizione frammento : frammenti) {</span>
+<span class="fc bfc" id="L54" title="All 2 branches covered.">            if (!copertura.avanza(frammento)) {</span>
+<span class="fc" id="L55">                return false;</span>
             }
-<span class="fc" id="L56">        }</span>
-<span class="fc" id="L57">        return copertura.completa();</span>
+<span class="fc" id="L57">        }</span>
+<span class="fc" id="L58">        return copertura.completa();</span>
+    }
+
+    /** Unisce le parti di testo consecutive, così un controllo vede il nome di un dato e il valore che lo segue. */
+    private static List&lt;FrammentoDescrizione&gt; conTestiUniti(List&lt;? extends FrammentoDescrizione&gt; frammenti) {
+<span class="fc" id="L63">        List&lt;FrammentoDescrizione&gt; uniti = new ArrayList&lt;&gt;(frammenti.size());</span>
+<span class="fc bfc" id="L64" title="All 2 branches covered.">        for (FrammentoDescrizione frammento : frammenti) {</span>
+<span class="fc bfc" id="L65" title="All 6 branches covered.">            if (frammento instanceof Testo testo &amp;&amp; !uniti.isEmpty() &amp;&amp; uniti.getLast() instanceof Testo prima) {</span>
+<span class="fc" id="L66">                uniti.set(uniti.size() - 1, new Testo(prima.valore() + testo.valore()));</span>
+            } else {
+<span class="fc" id="L68">                uniti.add(frammento);</span>
+            }
+<span class="fc" id="L70">        }</span>
+<span class="fc" id="L71">        return uniti;</span>
     }
 
     private static Stream&lt;FrammentoDescrizione&gt; conControlliSuiFormati(FrammentoDescrizione frammento) {
-<span class="fc bfc" id="L61" title="All 2 branches covered.">        return frammento instanceof Testo testo</span>
-<span class="fc" id="L62">                ? FormatiIdentificativi.scomponi(testo.valore()).stream()</span>
-<span class="fc" id="L63">                : Stream.of(frammento);</span>
+<span class="fc bfc" id="L75" title="All 2 branches covered.">        return frammento instanceof Testo testo</span>
+<span class="fc" id="L76">                ? FormatiIdentificativi.scomponi(testo.valore()).stream()</span>
+<span class="fc" id="L77">                : Stream.of(frammento);</span>
     }
 
     /** Numera i valori distinti di ogni categoria nell'ordine in cui compaiono. */
-<span class="fc" id="L67">    private static final class Segnaposti {</span>
-<span class="fc" id="L68">        private final Map&lt;CategoriaDatoPersonale, Map&lt;String, Integer&gt;&gt; numeri =</span>
+<span class="fc" id="L81">    private static final class Segnaposti {</span>
+<span class="fc" id="L82">        private final Map&lt;CategoriaDatoPersonale, Map&lt;String, Integer&gt;&gt; numeri =</span>
                 new EnumMap&lt;&gt;(CategoriaDatoPersonale.class);
 
         String di(DatoPersonale dato) {
-<span class="fc" id="L72">            Map&lt;String, Integer&gt; categoria = numeri.computeIfAbsent(dato.categoria(), nuova -&gt; new HashMap&lt;&gt;());</span>
-<span class="fc" id="L73">            int numero = categoria.computeIfAbsent(dato.riferimento(), nuovo -&gt; categoria.size() + 1);</span>
-<span class="fc" id="L74">            return dato.categoria().segnaposto(numero);</span>
+<span class="fc" id="L86">            Map&lt;String, Integer&gt; categoria = numeri.computeIfAbsent(dato.categoria(), nuova -&gt; new HashMap&lt;&gt;());</span>
+<span class="fc" id="L87">            int numero = categoria.computeIfAbsent(dato.riferimento(), nuovo -&gt; categoria.size() + 1);</span>
+<span class="fc" id="L88">            return dato.categoria().segnaposto(numero);</span>
         }
     }
 
@@ -83,45 +97,45 @@ public final class DescrizioneOscurata {
      */
     private static final class Copertura {
         private final String originale;
-<span class="fc" id="L86">        private final StringBuilder tratto = new StringBuilder();</span>
+<span class="fc" id="L100">        private final StringBuilder tratto = new StringBuilder();</span>
         private int cursore;
         private int datiPrima;
 
-<span class="fc" id="L90">        Copertura(String originale) {</span>
-<span class="fc" id="L91">            this.originale = originale;</span>
-<span class="fc" id="L92">        }</span>
+<span class="fc" id="L104">        Copertura(String originale) {</span>
+<span class="fc" id="L105">            this.originale = originale;</span>
+<span class="fc" id="L106">        }</span>
 
         boolean avanza(FrammentoDescrizione frammento) {
-<span class="fc bfc" id="L95" title="All 2 branches covered.">            return switch (frammento) {</span>
-<span class="fc" id="L96">                case Testo testo -&gt; {</span>
-<span class="fc" id="L97">                    tratto.append(testo.valore());</span>
-<span class="fc" id="L98">                    yield true;</span>
+<span class="fc bfc" id="L109" title="All 2 branches covered.">            return switch (frammento) {</span>
+<span class="fc" id="L110">                case Testo testo -&gt; {</span>
+<span class="fc" id="L111">                    tratto.append(testo.valore());</span>
+<span class="fc" id="L112">                    yield true;</span>
                 }
                 case DatoPersonale _ -&gt; {
-<span class="fc bfc" id="L101" title="All 4 branches covered.">                    boolean collocato = tratto.isEmpty() || colloca(inMezzo());</span>
-<span class="fc" id="L102">                    datiPrima++;</span>
-<span class="fc" id="L103">                    yield collocato;</span>
+<span class="fc bfc" id="L115" title="All 4 branches covered.">                    boolean collocato = tratto.isEmpty() || colloca(inMezzo());</span>
+<span class="fc" id="L116">                    datiPrima++;</span>
+<span class="fc" id="L117">                    yield collocato;</span>
                 }
             };
         }
 
         boolean completa() {
-<span class="fc bfc" id="L109" title="All 2 branches covered.">            int posizione = datiPrima == 0 ? cursore : originale.length() - tratto.length();</span>
-<span class="fc bfc" id="L110" title="All 4 branches covered.">            return colloca(posizione) &amp;&amp; cursore == originale.length();</span>
+<span class="fc bfc" id="L123" title="All 2 branches covered.">            int posizione = datiPrima == 0 ? cursore : originale.length() - tratto.length();</span>
+<span class="fc bfc" id="L124" title="All 4 branches covered.">            return colloca(posizione) &amp;&amp; cursore == originale.length();</span>
         }
 
         private int inMezzo() {
-<span class="fc bfc" id="L114" title="All 2 branches covered.">            return datiPrima == 0 ? cursore : originale.indexOf(tratto.toString(), cursore + datiPrima);</span>
+<span class="fc bfc" id="L128" title="All 2 branches covered.">            return datiPrima == 0 ? cursore : originale.indexOf(tratto.toString(), cursore + datiPrima);</span>
         }
 
         private boolean colloca(int posizione) {
-<span class="fc bfc" id="L118" title="All 4 branches covered.">            if (posizione &lt; cursore + datiPrima || !originale.startsWith(tratto.toString(), posizione)) {</span>
-<span class="fc" id="L119">                return false;</span>
+<span class="fc bfc" id="L132" title="All 4 branches covered.">            if (posizione &lt; cursore + datiPrima || !originale.startsWith(tratto.toString(), posizione)) {</span>
+<span class="fc" id="L133">                return false;</span>
             }
-<span class="fc" id="L121">            cursore = posizione + tratto.length();</span>
-<span class="fc" id="L122">            datiPrima = 0;</span>
-<span class="fc" id="L123">            tratto.setLength(0);</span>
-<span class="fc" id="L124">            return true;</span>
+<span class="fc" id="L135">            cursore = posizione + tratto.length();</span>
+<span class="fc" id="L136">            datiPrima = 0;</span>
+<span class="fc" id="L137">            tratto.setLength(0);</span>
+<span class="fc" id="L138">            return true;</span>
         }
     }
 }
