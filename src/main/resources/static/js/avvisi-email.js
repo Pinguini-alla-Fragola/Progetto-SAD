@@ -89,10 +89,12 @@ export function avvisiEmail(id, { aperto }) {
         ripeti.hidden = !avvisi?.some(avviso => avviso.stato === 'NON_RIUSCITO');
         if (avvisi?.length) riepilogo.replaceChildren(...conteggi(avvisi));
         else riepilogo.textContent = avvisi ? 'Nessun avviso email per questa comunicazione.' : 'Stato degli avvisi non disponibile.';
+        pianifica(avvisi?.some(avviso => avviso.stato === 'IN_CODA'));
+    }
+
+    function pianifica(inCoda) {
         clearTimeout(timer);
-        if (avvisi?.some(avviso => avviso.stato === 'IN_CODA')) {
-            timer = setTimeout(aggiorna, aggiornamenti < AGGIORNAMENTI_RAPIDI ? ATTESA_AGGIORNAMENTO_MS : ATTESA_AGGIORNAMENTO_LENTO_MS);
-        }
+        if (inCoda) timer = setTimeout(aggiorna, aggiornamenti < AGGIORNAMENTI_RAPIDI ? ATTESA_AGGIORNAMENTO_MS : ATTESA_AGGIORNAMENTO_LENTO_MS);
     }
 
     async function leggi() {
@@ -107,7 +109,13 @@ export function avvisiEmail(id, { aperto }) {
     async function aggiorna() {
         if (!aperto()) return;
         aggiornamenti++;
-        mostra(await leggi());
+        const avvisi = await leggi();
+        // Una lettura non riuscita non cancella gli ultimi esiti: restano in coda e si riprova al giro successivo.
+        if (!avvisi) {
+            pianifica(true);
+            return;
+        }
+        mostra(avvisi);
         controllo.alCambio();
     }
 
