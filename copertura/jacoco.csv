@@ -1,5 +1,5 @@
 GROUP,PACKAGE,CLASS,INSTRUCTION_MISSED,INSTRUCTION_COVERED,BRANCH_MISSED,BRANCH_COVERED,LINE_MISSED,LINE_COVERED,COMPLEXITY_MISSED,COMPLEXITY_COVERED,METHOD_MISSED,METHOD_COVERED
-PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,CodaRichiesteAnonime,27,98,4,0,9,22,3,7,1,7
+PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,CodaRichiesteAnonime,9,116,2,2,4,27,2,8,0,8
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,ReinvioLinkSuRichiesta,0,102,0,4,0,24,0,11,0,9
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,ConsegnaInvitiImportazioneOpt,0,63,0,8,0,18,0,7,0,3
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,AutenticazioneUtenze.AccessoVerificato,0,9,0,0,0,1,0,1,0,1
@@ -17,7 +17,7 @@ PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,RecuperoPa
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,ConflittiAnagraficaOpt.Conflitto,0,12,0,0,0,1,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,DatiOperatoreNonValidiException,0,14,0,0,0,4,0,2,0,2
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,LinkRecuperoNonValidoException,0,4,0,0,0,2,0,1,0,1
-PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,AttivazioneUtenzaService.DatiInvioAttivazione,4,12,0,0,1,1,1,1,1,1
+PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,AttivazioneUtenzaService.DatiInvioAttivazione,0,16,0,0,0,2,0,2,0,2
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,TokenAttivazioneNonValidoException,0,4,0,0,0,2,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,NormalizzatoreDatiOperatore,15,74,2,10,2,19,2,9,0,5
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,ElencoAccountBanco.RicercaAccount,2,41,1,3,0,7,1,3,0,2
@@ -37,7 +37,7 @@ PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,ConflittiA
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,LettoreVirgoletteCsv.Stato,0,27,0,0,0,2,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,SediOptService,23,409,11,23,2,65,13,32,2,26
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,AmministrazioneUtenze.AccountAmministrativo,0,24,0,0,0,1,0,1,0,1
-PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,RichiestaRecuperoPassword,11,97,0,2,5,23,1,10,1,9
+PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,RichiestaRecuperoPassword,7,101,0,2,3,25,0,11,0,10
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,ValidazioneAnagraficaOpt.RegolaTesto,0,53,0,6,0,7,0,5,0,2
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,ServizioRecapitiAccount,0,31,0,0,0,8,0,3,0,3
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,ReportImportazioneOpt.RisultatoRiga,0,15,0,0,0,3,0,1,0,1
@@ -354,6 +354,7 @@ PICUS - Copertura dei test,it.unina.picus.utenze.interno.persistenza,ElencoAccou
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.persistenza,TokenAttivazioneJpa,0,23,0,0,0,8,0,4,0,4
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.persistenza,ProfiloOperatoreJpa,6,36,0,0,2,14,2,6,2,6
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.persistenza,FotoOptJpa,3,39,0,0,1,11,1,5,1,5
+PICUS - Copertura dei test,it.unina.picus.utenze.interno.persistenza,UtenzeDemo.Credenziali,0,9,0,0,0,1,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.persistenza,ElencoAccountJpa.Condizioni,0,145,0,6,0,29,0,7,0,4
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.persistenza,OperatoreMisuraJpa.Chiave,0,9,0,0,0,1,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.persistenza,ElencoAccountJpa,0,218,0,2,0,37,0,9,0,8
@@ -363,7 +364,7 @@ PICUS - Copertura dei test,it.unina.picus.utenze.interno.persistenza,TokenRecupe
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.persistenza,AccountJpa,12,140,3,11,2,37,3,22,0,18
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.persistenza,TokenMonousoJpa,11,74,1,5,3,18,3,11,2,9
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.persistenza,RegistroOperatoriJpa,8,150,5,11,4,29,5,10,0,7
-PICUS - Copertura dei test,it.unina.picus.utenze.interno.persistenza,UtenzeDemo,0,111,0,0,0,18,0,4,0,4
+PICUS - Copertura dei test,it.unina.picus.utenze.interno.persistenza,UtenzeDemo,0,275,2,16,0,41,2,15,0,8
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.persistenza,OperatoreMisuraJpa,0,13,0,0,0,4,0,2,0,2
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.persistenza,ElencoAccountJpa.ParolaAccount,0,24,0,0,0,5,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.richieste.interno.persistenza,AccordoJpa,7,102,2,7,2,22,2,6,0,3
@@ -394,7 +395,7 @@ PICUS - Copertura dei test,it.unina.picus.catalogo.interno.persistenza,MisuraJpa
 PICUS - Copertura dei test,it.unina.picus.catalogo.interno.persistenza,FasceOffertaJpa,0,114,0,2,0,21,0,10,0,9
 PICUS - Copertura dei test,it.unina.picus.catalogo.interno.persistenza,ComuneJpa,0,19,0,0,0,3,0,2,0,2
 PICUS - Copertura dei test,it.unina.picus.richieste.interno.integrazioni,RiconoscimentoRizzoPii.Bordi,11,115,5,17,1,18,6,10,1,4
-PICUS - Copertura dei test,it.unina.picus.richieste.interno.integrazioni,RiconoscimentoRizzoPii,20,360,1,17,8,71,1,22,0,14
+PICUS - Copertura dei test,it.unina.picus.richieste.interno.integrazioni,RiconoscimentoRizzoPii,12,368,2,16,6,73,2,21,0,14
 PICUS - Copertura dei test,it.unina.picus.richieste.interno.integrazioni,RiconoscimentoRizzoPii.RichiestaAnalisi,5,12,0,0,1,1,1,1,1,1
 PICUS - Copertura dei test,it.unina.picus.richieste.interno.integrazioni,RiconoscimentoRizzoPii.RispostaAnalisi,0,55,1,9,0,11,1,6,0,2
 PICUS - Copertura dei test,it.unina.picus.richieste.interno.integrazioni,ConfigurazioneOscuramento,17,69,5,9,4,15,5,9,0,7
