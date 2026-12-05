@@ -163,6 +163,7 @@
 
             <section id="registra-accordo" class="accordo" th:if="${azioni.contains('CONFERMA')}" aria-labelledby="titolo-accordo" tabindex="-1">
                 <h2 class="sr-only" id="titolo-accordo">Registra l’accordo</h2>
+                <th:block th:if="${erogatoreOpt}"><section th:replace="~{fragments/fasce :: fasceAccordo}"></section></th:block>
                 <form id="form-accordo">
                     <fieldset class="accordo-griglia">
                         <legend class="sr-only">Dettagli dell’appuntamento</legend>
@@ -225,7 +226,6 @@
                 </form>
                 <details class="pratica-arrivo">
                     <summary>Proposte di appuntamento <span class="badge-anteprima">In arrivo</span></summary>
-                    <div th:if="${erogatoreOpt}"><section th:replace="~{fragments/anteprime :: calendarioBanco}"></section></div>
                     <section th:replace="~{fragments/anteprime :: proposteAppuntamento(true)}"></section>
                 </details>
             </section>

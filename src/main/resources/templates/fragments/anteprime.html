@@ -186,38 +186,6 @@
     </div>
 </section>
 
-<section th:fragment="calendarioOpt" class="funzione-panel anteprima" data-funzione-inattiva>
-    <h3>Fasce di disponibilità <span class="badge-anteprima">In arrivo</span></h3>
-    <div class="report-table-wrap">
-        <table class="report-table">
-            <thead><tr><th scope="col">Giorno</th><th scope="col">Orario</th><th scope="col">Cadenza</th><th scope="col">Modalità</th></tr></thead>
-            <tbody><tr><td colspan="4">Nessuna fascia.</td></tr></tbody>
-        </table>
-    </div>
-    <h3>Aggiungi fascia</h3>
-    <div class="funzione-griglia funzione-pianificazione">
-        <label class="campo">Cadenza<select class="form-control" name="cadenza" disabled>
-            <option value="giornaliera">Giornaliera</option><option value="settimanale" selected>Settimanale</option>
-            <option value="mensile">Mensile</option><option value="trimestrale">Trimestrale</option>
-        </select></label>
-        <label class="campo" data-giorno-settimanale>Giorno<select class="form-control" name="giorno" disabled>
-            <option value="">Seleziona</option><option value="1">Lunedì</option><option value="2">Martedì</option>
-            <option value="3">Mercoledì</option><option value="4">Giovedì</option>
-            <option value="5">Venerdì</option><option value="6">Sabato</option><option value="7">Domenica</option>
-        </select></label>
-        <label class="campo" data-data-ricorrenza>Dal giorno<input class="form-control" type="date" name="dataInizio" disabled></label>
-        <label class="campo">Dalle<input class="form-control" type="time" name="inizio" disabled></label>
-        <label class="campo">Alle<input class="form-control" type="time" name="fine" disabled></label>
-        <label class="campo">Modalità<select class="form-control" name="modalita" disabled><option value="IN_PRESENZA">In presenza</option></select></label>
-    </div>
-    <div class="funzione-azioni"><button class="btn btn-primary" type="button" disabled>Salva fascia</button></div>
-</section>
-
-<section th:fragment="calendarioBanco" class="funzione-panel anteprima" data-funzione-inattiva>
-    <h4>Disponibilità dell’OPT <span class="badge-anteprima">In arrivo</span></h4>
-    <p class="form-text">Inserisci data e ora qui sotto.</p>
-</section>
-
 <section th:fragment="proposteAppuntamento(banco)" class="funzione-panel anteprima" data-funzione-inattiva>
     <h3>Proposte di appuntamento <span class="badge-anteprima">In arrivo</span></h3>
     <div th:if="${banco}" class="funzione-griglia">

@@ -6,6 +6,7 @@ import { confermaOperazione } from './conferma.js';
 import { el } from './dom.js';
 import { mostraEsito, pulisciErroriForm } from './esiti-form.js';
 import { mostraErroriForm, descrizioneModalita, risolviEtichettaMisura, risolviMisureSconosciute } from './offerte-comune.js';
+import { collegaFasceOpt } from './fasce-opt.js';
 
 export function initOfferteLatoOpt() {
     const optId = document.body?.dataset?.utente;
@@ -13,7 +14,7 @@ export function initOfferteLatoOpt() {
     const esitoLista = document.getElementById('offerta-opt-esito');
     const btnAggiorna = document.getElementById('offerta-opt-aggiorna');
     const form = document.getElementById('dichiara-offerta');
-    const modelloCalendario = document.getElementById('anteprima-calendario-offerta');
+    const modelloFasce = document.getElementById('modello-fasce-offerta');
     const vistaElenco = document.getElementById('offerta-opt-elenco');
     const vistaDisponibilita = document.getElementById('offerta-opt-disponibilita');
     const titoloDisponibilita = document.getElementById('offerta-opt-disponibilita-titolo');
@@ -45,7 +46,7 @@ export function initOfferteLatoOpt() {
     const mostraDisponibilita = (id, titolo) => {
         misuraDisponibilita = id;
         titoloDisponibilita.textContent = `Disponibilità · ${titolo}`;
-        contenutoDisponibilita.replaceChildren(modelloCalendario.content.cloneNode(true));
+        collegaFasceOpt(contenutoDisponibilita, modelloFasce, { optId, misuraId: id });
         vistaElenco.hidden = true;
         vistaDisponibilita.hidden = false;
         titoloDisponibilita.focus();
@@ -62,7 +63,6 @@ export function initOfferteLatoOpt() {
     };
 
     document.getElementById('offerta-opt-indietro')?.addEventListener('click', () => tornaAllElenco(true));
-    contenutoDisponibilita?.addEventListener('submit', event => event.preventDefault());
 
     const sincronizzaModalitaForm = () => {
         if (!selectMisura || !selectMod) return;
@@ -128,7 +128,7 @@ export function initOfferteLatoOpt() {
         };
 
         if (info.attiva) {
-            if (modelloCalendario?.content && vistaDisponibilita) {
+            if (modelloFasce?.content && vistaDisponibilita) {
                 const disponibilita = el('button', 'Disponibilità', 'btn btn-secondary btn-sm');
                 disponibilita.type = 'button';
                 disponibilita.dataset.disponibilitaOfferta = id;

@@ -1,6 +1,7 @@
 import { api } from './area-client.js';
 import { avviaCoordinamento } from './richieste-area.js';
 import { avviaEsitoRichiesta } from './accordo.js';
+import { collegaFasceAccordo } from './fasce-accordo.js';
 import { confermaOperazione } from './conferma.js';
 import { segnalaFunzioniInattive } from './funzioni-inattive.js';
 
@@ -127,6 +128,7 @@ if (typeof document !== 'undefined') {
     if (contenuto) {
         segnalaFunzioniInattive();
         avviaEsitoRichiesta(contenuto);
+        void collegaFasceAccordo(document.getElementById('fasce-accordo'), document.getElementById('form-accordo'), contenuto.dataset.richiestaId);
         void avviaCoordinamento(contenuto);
         avviaAnnullamentoRichiesta(contenuto);
     }
