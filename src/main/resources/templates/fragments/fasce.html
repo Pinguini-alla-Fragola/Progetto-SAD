@@ -11,6 +11,9 @@
         <h3 id="fasce-elenco-titolo" tabindex="-1" data-fasce-elenco-titolo>Fasce pubblicate</h3>
         <ul class="fasce-elenco" aria-labelledby="fasce-elenco-titolo" aria-busy="true" data-fasce-elenco></ul>
         <p class="picus-meta" data-fasce-vuoto hidden>Nessuna fascia: il Banco inserirà data e ora a mano.</p>
+        <button class="btn btn-secondary btn-sm fasce-nuova" type="button" data-fasce-nuova hidden>
+            <svg class="icon" aria-hidden="true"><use href="/img/icons.svg#plus"></use></svg>Aggiungi una fascia
+        </button>
     </div>
 
     <form class="fasce-sezione fasce-form" novalidate aria-labelledby="fasce-form-titolo" data-fasce-form>
@@ -21,8 +24,8 @@
                 <fieldset class="campo campo-esteso fasce-gruppo" aria-describedby="fascia-errore-ricorrenza">
                     <legend>Cadenza</legend>
                     <div class="scelte fasce-cadenze">
-                        <label class="scelta"><input type="radio" name="ricorrenza" value="SETTIMANALE" checked><span class="scelta-testo"><strong>Settimanale</strong></span></label>
                         <label class="scelta"><input type="radio" name="ricorrenza" value="GIORNALIERA"><span class="scelta-testo"><strong>Giornaliera</strong></span></label>
+                        <label class="scelta"><input type="radio" name="ricorrenza" value="SETTIMANALE" checked><span class="scelta-testo"><strong>Settimanale</strong></span></label>
                         <label class="scelta"><input type="radio" name="ricorrenza" value="MENSILE"><span class="scelta-testo"><strong>Mensile</strong></span></label>
                         <label class="scelta"><input type="radio" name="ricorrenza" value="TRIMESTRALE"><span class="scelta-testo"><strong>Trimestrale</strong></span></label>
                     </div>
@@ -51,9 +54,10 @@
                 </label>
                 <label class="campo">Dal giorno
                     <input class="form-control" type="date" name="dal" required aria-describedby="fascia-giorno-mese fascia-errore-dal">
+                    <span id="fascia-giorno-mese" class="form-text" data-fasce-giorno-mese hidden>Si ripete in questo giorno del mese.</span>
                     <span id="fascia-errore-dal" class="form-text picus-errore" data-errore-campo="dal"></span>
                 </label>
-                <label class="campo">Fino al <span class="field-optional">Facoltativo</span>
+                <label class="campo"><span>Fino al <span class="field-optional">Facoltativo</span></span>
                     <input class="form-control" type="date" name="al" aria-describedby="fascia-errore-al">
                     <span id="fascia-errore-al" class="form-text picus-errore" data-errore-campo="al"></span>
                 </label>
@@ -64,11 +68,10 @@
                     <span class="form-text picus-errore" data-errore-campo="modalita"></span>
                 </div>
             </div>
-            <p id="fascia-giorno-mese" class="form-text" data-fasce-giorno-mese hidden>Si ripete nello stesso giorno del mese di «Dal giorno».</p>
             <div class="form-submit">
                 <button class="btn btn-primary" type="submit" data-fasce-salva>Aggiungi fascia</button>
-                <button class="btn btn-secondary" type="button" data-fasce-annulla hidden>Annulla modifica</button>
-                <p class="picus-esito" role="status" data-fasce-form-esito></p>
+                <button class="btn btn-secondary" type="button" data-fasce-annulla hidden>Annulla</button>
+                <p class="picus-esito" role="status" tabindex="-1" data-fasce-form-esito></p>
             </div>
         </fieldset>
     </form>

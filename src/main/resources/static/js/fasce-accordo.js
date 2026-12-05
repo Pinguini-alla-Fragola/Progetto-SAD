@@ -1,15 +1,19 @@
 /**
- * Fasce dell'erogatore OPT in «Registra l'accordo» (#264): il Banco le consulta e, scegliendone una, imposta
- * modalità, data e ora del modulo. L'inserimento a mano resta sempre possibile e solo il Banco conferma.
+ * Fasce dell'erogatore OPT in «Registra l'accordo» (#264): il Banco ne sceglie una e il modulo riceve modalità, data
+ * e ora. Le fasce sono una scelta singola, quindi radio native: frecce, Tab e lettori di schermo funzionano come ovunque.
+ * L'inserimento a mano resta sempre possibile e solo il Banco conferma.
  */
 import { api } from './area-client.js';
 import { el } from './dom.js';
-import { MODALITA_FASCIA, disegnaAgenda, giornoAgenda, orario } from './fasce.js';
+import { MODALITA_FASCIA, disegnaOccorrenze, giornoAgenda, modalitaUnica, occorrenzeDi, testoOccorrenza } from './fasce.js';
+
+/** Fasce mostrate subito: le successive si aprono con «Mostra tutte», per non spingere giù il modulo. */
+const FASCE_VISIBILI = 6;
 
 const MESSAGGI = {
     vuoto: 'Nessuna fascia nelle prossime settimane: inserisci data e ora a mano.',
     errore: 'Fasce non disponibili: inserisci data e ora a mano.',
-    scegli: 'Scegli una fascia per impostare data e ora, oppure inseriscile a mano.'
+    scegli: 'Sceglile qui o inserisci data e ora a mano.'
 };
 
 /** Valore del campo datetime-local corrispondente all'inizio della fascia, nell'ora di Roma dell'occorrenza. */
@@ -23,18 +27,16 @@ export async function collegaFasceAccordo(pannello, form, richiestaId) {
     let scelta = null;
 
     const deseleziona = () => {
-        for (const pulsante of agenda.querySelectorAll('[aria-pressed="true"]')) pulsante.setAttribute('aria-pressed', 'false');
+        for (const radio of agenda.querySelectorAll('input[type="radio"]')) radio.checked = false;
     };
 
-    const usa = (occorrenza, pulsante) => {
+    const usa = occorrenza => {
         modalita.value = occorrenza.modalita;
         modalita.dispatchEvent(new Event('scelte:aggiorna'));
         modalita.dispatchEvent(new Event('change', { bubbles: true }));
         scelta = valoreDataOra(occorrenza);
         dataOra.value = scelta;
         dataOra.dispatchEvent(new Event('input', { bubbles: true }));
-        deseleziona();
-        pulsante.setAttribute('aria-pressed', 'true');
         stato.textContent = `Impostato ${giornoAgenda(occorrenza.data)} alle ${occorrenza.oraInizio}. Completa i dettagli qui sotto.`;
     };
 
@@ -48,24 +50,24 @@ export async function collegaFasceAccordo(pannello, form, richiestaId) {
 
     let occorrenze;
     try {
-        occorrenze = await api(`/api/richieste/${encodeURIComponent(richiestaId)}/fasce-accordo`);
+        occorrenze = occorrenzeDi(await api(`/api/richieste/${encodeURIComponent(richiestaId)}/fasce-accordo`));
     } catch {
         stato.textContent = MESSAGGI.errore;
         return;
     }
-    if (!Array.isArray(occorrenze) || occorrenze.length === 0) {
+    if (occorrenze.length === 0) {
         stato.textContent = MESSAGGI.vuoto;
         return;
     }
-    stato.textContent = MESSAGGI.scegli;
-    disegnaAgenda(agenda, occorrenze, occorrenza => {
-        const pulsante = el('button', null, 'fascia-scelta');
-        pulsante.type = 'button';
-        pulsante.setAttribute('aria-pressed', 'false');
-        const modo = MODALITA_FASCIA[occorrenza.modalita] ?? occorrenza.modalita;
-        pulsante.setAttribute('aria-label', `Usa ${giornoAgenda(occorrenza.data)}, ${orario(occorrenza)}, ${modo.toLowerCase()}`);
-        pulsante.append(el('strong', orario(occorrenza)), el('span', modo));
-        pulsante.addEventListener('click', () => usa(occorrenza, pulsante));
-        return pulsante;
-    });
+    const unica = modalitaUnica(occorrenze);
+    stato.textContent = unica ? `${MODALITA_FASCIA[unica] ?? unica}. ${MESSAGGI.scegli}` : MESSAGGI.scegli;
+    disegnaOccorrenze(agenda, occorrenze, occorrenza => {
+        const voce = el('label', null, 'fascia-scelta');
+        const radio = el('input');
+        radio.type = 'radio';
+        radio.name = 'fascia-accordo';
+        radio.addEventListener('change', () => usa(occorrenza));
+        voce.append(radio, testoOccorrenza(occorrenza, !unica));
+        return voce;
+    }, { limite: FASCE_VISIBILI, attributi: { role: 'radiogroup', 'aria-labelledby': 'fasce-accordo-titolo' } });
 }

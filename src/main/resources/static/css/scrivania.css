@@ -710,26 +710,33 @@ textarea.testo-messaggio { max-height: 24rem; }
 .fasce-modalita > span { color: var(--color-deep); }
 .fasce-modalita p { display: flex; align-items: center; gap: .5rem; margin: 0; color: var(--color-slate-700); font-weight: 400; }
 .fasce-form .form-submit { margin-top: 1.25rem; }
-.fasce-agenda { display: grid; gap: .75rem; margin: 0; padding: 0; list-style: none; }
-.fasce-giorno { display: grid; grid-template-columns: 11rem minmax(0, 1fr); align-items: start; gap: .5rem 1rem; padding-bottom: .75rem; border-bottom: 1px solid var(--color-line); }
-.fasce-giorno-titolo { margin: 0; padding-top: .375rem; font-size: .9375rem; font-weight: 650; }
-.fasce-giorno-titolo::first-letter { text-transform: uppercase; }
-.fasce-voci { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0; padding: 0; list-style: none; }
-.fascia-voce, .fascia-scelta { display: inline-flex; align-items: baseline; gap: .5rem; font-variant-numeric: tabular-nums; }
-.fascia-voce { padding: .375rem .625rem; border-radius: var(--radius-sm); background: var(--color-mist); }
-.fascia-voce span, .fascia-scelta span { color: var(--color-slate-700); font-size: .875rem; }
-.fascia-scelta { min-height: 2.75rem; padding: .5rem .875rem; border: 1px solid var(--color-slate-300); border-radius: var(--radius-sm); background: var(--color-white); color: var(--color-deep); font: inherit; cursor: pointer; transition: background-color .15s ease-out, border-color .15s ease-out; }
+.fasce-chip { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.fascia-voce, .fascia-scelta { display: inline-flex; align-items: center; min-height: 2.75rem; padding: .375rem .75rem; border-radius: var(--radius-sm); font-variant-numeric: tabular-nums; }
+.fascia-voce { background: var(--color-mist); }
+.fascia-testo-voce { display: inline-flex; align-items: baseline; flex-wrap: wrap; gap: 0 .5rem; }
+.fascia-testo-voce strong { font-weight: 650; }
+.fascia-testo-voce span { color: var(--color-slate-700); font-size: .875rem; }
+.fascia-scelta { position: relative; border: 1px solid var(--color-slate-300); background: var(--color-white); color: var(--color-deep); cursor: pointer; transition: background-color .15s ease-out, border-color .15s ease-out; }
+.fascia-scelta input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
 .fascia-scelta:hover { border-color: var(--color-primary); background: var(--color-ground); }
-.fascia-scelta[aria-pressed="true"] { border-color: var(--color-primary); background: var(--color-primary); color: var(--color-white); }
-.fascia-scelta[aria-pressed="true"] span { color: var(--color-on-blue); }
+.fascia-scelta:has(input:checked) { border-color: var(--color-primary); background: var(--color-primary); color: var(--color-white); }
+.fascia-scelta:has(input:checked) span { color: var(--color-on-blue); }
+.fascia-scelta:has(input:focus-visible) { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.fasce-tutte { margin-top: .75rem; }
+.fasce-nuova { margin-top: 1rem; }
+.fascia-riga[aria-current="true"] { margin-inline: -.75rem; padding-inline: .75rem; background: var(--color-mist); }
 .fasce-accordo { margin-bottom: 1.5rem; padding: 1.25rem; border: 1px solid var(--color-line); border-radius: var(--radius-panel); background: var(--color-white); }
 .fasce-accordo > h3 { margin: 0 0 .25rem; font-size: 1rem; font-weight: 650; }
 .fasce-accordo > [role="status"] { margin: 0; }
-.fasce-accordo [data-fasce-accordo-agenda]:not(:empty) { margin-top: 1rem; }
+.fasce-accordo [data-fasce-accordo-agenda]:not(:empty) { margin-top: .875rem; }
+@media (max-width: 480px) {
+    /* Sul telefono due voci per riga, con l'orario sotto il giorno: l'elenco resta corto. */
+    .fasce-chip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .fascia-voce, .fascia-scelta { width: 100%; }
+}
 @media (max-width: 660px) {
-    .fasce-campi, .fasce-giorno { grid-template-columns: minmax(0, 1fr); }
+    .fasce-campi { grid-template-columns: minmax(0, 1fr); }
     .fasce-cadenze { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .fasce-giorno-titolo { padding-top: 0; }
     .fasce-form, .fasce-accordo { padding: 1rem; }
 }
 @media (prefers-reduced-motion: reduce) {
