@@ -4,8 +4,6 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -23,15 +21,15 @@ import it.unina.picus.monitoraggio.api.MonitoraggioApi.ConteggioOpt;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.VoceMisura;
 import it.unina.picus.monitoraggio.interno.dominio.CategorieOptRendicontabili;
+import it.unina.picus.monitoraggio.interno.dominio.FinestraCorrezioni;
 import it.unina.picus.monitoraggio.interno.dominio.ConfigurazioneTrimestreAssenteException;
-import it.unina.picus.monitoraggio.interno.dominio.ConflittoMonitoraggioException;
 import it.unina.picus.monitoraggio.interno.dominio.PeriodoRendicontazione;
+import it.unina.picus.monitoraggio.interno.dominio.RegolaVociConteggi;
 import it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoConteggi;
 import it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio;
 import it.unina.picus.monitoraggio.interno.dominio.VersioneCategorie;
 import it.unina.picus.monitoraggio.interno.dominio.VersioniProvvisorie;
 import it.unina.picus.monitoraggio.interno.dominio.VoceCategoriaVersione;
-import it.unina.picus.monitoraggio.interno.persistenza.ConfigurazioneMonitoraggioJpa;
 import it.unina.picus.monitoraggio.interno.persistenza.ConfigurazioneMonitoraggioRepository;
 import it.unina.picus.monitoraggio.interno.persistenza.ConteggioOptJpa;
 import it.unina.picus.monitoraggio.interno.persistenza.ConteggioOptRepository;
@@ -98,64 +96,37 @@ public class MonitoraggioOptService implements ConteggiOptApi, ConsultazioneCont
         // La pubblicazione usa il lock esclusivo sulla stessa riga. I codici restano validi fino al commit.
         var configurazione = configRepo.bloccaPerRegistrazione()
                 .orElseThrow(ConfigurazioneMonitoraggioRepository::assente);
-        Set<String> categorieAmmesse = codiciAmmessiPer(trimestre);
+        Map<Long, Boolean> misureNote = new HashMap<>();
+        new RegolaVociConteggi(codiciAmmessiPer(trimestre), id -> misuraEsiste(id, misureNote)).verifica(conteggi);
 
-        Map<String, String> errori = new LinkedHashMap<>();
-        Set<String> chiaviNelBatch = new HashSet<>();
-        Map<Long, Boolean> misureCache = new HashMap<>();
-
-        for (int i = 0; i < conteggi.size(); i++) {
-            VoceMisura item = conteggi.get(i);
-            if (item == null) {
-                errori.put("voci[" + i + "]", "Voce non valida.");
-                continue;
-            }
-            if (item.misuraId() <= 0 || !misuraEsiste(item.misuraId(), misureCache)) {
-                errori.put("misuraId", "La misura selezionata non è valida.");
-            }
-            String codiceVoce = item.voce() == null ? "" : item.voce().trim();
-            if (codiceVoce.isEmpty() || !categorieAmmesse.contains(codiceVoce)) {
-                errori.put("voci[" + i + "].voce", "Voce del tracciato non valida o non attiva.");
-            }
-            if (item.valore() < 0) {
-                errori.put("voci[" + i + "].valore", "Il conteggio non può essere negativo (usa 0 per dichiarare zero).");
-            }
-            String chiaveDuplicato = item.misuraId() + "::" + codiceVoce;
-            if (!chiaviNelBatch.add(chiaveDuplicato)) {
-                errori.put("voci[" + i + "].voce", "Voce duplicata per la stessa misura nel medesimo invio.");
-            }
-        }
-
-        if (!errori.isEmpty()) {
-            throw new DatiConteggiNonValidiException("Controlla i campi dei conteggi trimestrali.", errori);
-        }
-
+        var correzioni = new FinestraCorrezioni(
+                configurazione.isCorrezioniAbilitate(), configurazione.getScadenzaCorrezioni());
         Instant adesso = Instant.now(clock);
-        UUID optId = attore.accountId();
-
         // Invii equivalenti acquisiscono i lock delle voci nello stesso ordine.
-        var vociOrdinate = conteggi.stream()
-                .sorted(Comparator.comparingLong(VoceMisura::misuraId).thenComparing(voce -> voce.voce().trim()))
-                .toList();
-        for (VoceMisura item : vociOrdinate) {
-            String voce = item.voce().trim();
-            int inseriti = conteggiRepo.inserisciSeAssente(
-                    UUID.randomUUID(), optId, trimestre.anno(), trimestre.numero(),
-                    item.misuraId(), voce, item.valore(), adesso);
+        conteggi.stream()
+                .sorted(Comparator.comparingLong(VoceMisura::misuraId).thenComparing(RegolaVociConteggi::codice))
+                .forEach(voce -> salva(attore.accountId(), trimestre, voce, correzioni, adesso));
+    }
 
-            if (inseriti == 0) {
-                ConteggioOptJpa esistente = conteggiRepo
-                        .findByOptIdAndAnnoAndTrimestreAndMisuraIdAndVoce(
-                                optId, trimestre.anno(), trimestre.numero(), item.misuraId(), voce)
-                        .orElseThrow(() -> new IllegalStateException("Conflitto concorrente durante la lettura del conteggio."));
-
-                if (esistente.getValore() == item.valore()) {
-                    continue;
-                }
-                verificaCorrezioneConsentita(configurazione, adesso);
-                // La riga è letta con il lock nella transazione: la modifica si salva al commit.
-                esistente.aggiornaValore(item.valore(), adesso);
-            }
+    /**
+     * Inserisce il conteggio o, se la riga esiste già con un altro valore, lo corregge quando il Banco lo ammette.
+     */
+    private void salva(UUID optId, Trimestre trimestre, VoceMisura item, FinestraCorrezioni correzioni,
+            Instant adesso) {
+        String voce = RegolaVociConteggi.codice(item);
+        int inseriti = conteggiRepo.inserisciSeAssente(UUID.randomUUID(), optId, trimestre.anno(), trimestre.numero(),
+                item.misuraId(), voce, item.valore(), adesso);
+        if (inseriti > 0) {
+            return;
+        }
+        ConteggioOptJpa esistente = conteggiRepo
+                .findByOptIdAndAnnoAndTrimestreAndMisuraIdAndVoce(
+                        optId, trimestre.anno(), trimestre.numero(), item.misuraId(), voce)
+                .orElseThrow(() -> new IllegalStateException("Conflitto concorrente durante la lettura del conteggio."));
+        if (esistente.getValore() != item.valore()) {
+            correzioni.verifica(adesso);
+            // La riga è letta con il lock nella transazione: la modifica si salva al commit.
+            esistente.aggiornaValore(item.valore(), adesso);
         }
     }
 
@@ -225,16 +196,5 @@ public class MonitoraggioOptService implements ConteggiOptApi, ConsultazioneCont
 
     private boolean misuraEsiste(long misuraId, Map<Long, Boolean> cache) {
         return cache.computeIfAbsent(misuraId, id -> catalogo.cercaMisura(id).isPresent());
-    }
-
-    private static void verificaCorrezioneConsentita(ConfigurazioneMonitoraggioJpa config, Instant adesso) {
-        if (!config.isCorrezioniAbilitate()) {
-            throw new ConflittoMonitoraggioException(
-                    "I conteggi per questa voce risultano già registrati e le correzioni sono disattivate dal Banco.");
-        }
-        if (config.getScadenzaCorrezioni() != null && adesso.isAfter(config.getScadenzaCorrezioni())) {
-            throw new ConflittoMonitoraggioException(
-                    "Il termine fissato dal Banco per le correzioni dei conteggi è scaduto.");
-        }
     }
 }

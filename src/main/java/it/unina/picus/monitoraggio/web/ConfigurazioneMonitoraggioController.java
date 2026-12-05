@@ -10,8 +10,13 @@ import it.unina.picus.monitoraggio.interno.dominio.BozzaCategorie.VoceRichiesta;
 import it.unina.picus.monitoraggio.interno.dominio.PeriodoRendicontazione;
 import it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio;
 import it.unina.picus.monitoraggio.interno.dominio.VersioneCategorie;
+import it.unina.picus.shared.FormatoJson;
+import it.unina.picus.shared.JsonRigoroso;
 import it.unina.picus.shared.OraDiRoma;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
+
+import com.fasterxml.jackson.annotation.JsonSetter;
+import com.fasterxml.jackson.annotation.Nulls;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -38,6 +43,11 @@ import java.util.UUID;
 @RequestMapping(value = "/api/monitoraggio", produces = MediaType.APPLICATION_JSON_VALUE)
 class ConfigurazioneMonitoraggioController {
 
+    /** Messaggi per i valori del tipo sbagliato nei corpi della configurazione. */
+    private static final String TESTO = "Indica un testo.";
+    private static final String REVISIONE = "Indica una revisione non negativa.";
+    private static final String VOCI = "Indica le categorie come elenco.";
+
     private final ConfigurazioneOptService configurazione;
 
     ConfigurazioneMonitoraggioController(ConfigurazioneOptService configurazione) {
@@ -50,42 +60,25 @@ class ConfigurazioneMonitoraggioController {
     }
 
     @PutMapping(value = "/configurazione-opt", consumes = MediaType.APPLICATION_JSON_VALUE)
-    CorrezioniJson aggiornaCorrezioni(@RequestBody Map<String, Object> corpo, IdentitaAutenticata attore) {
-        if (corpo == null || !(corpo.get("correzioniAbilitate") instanceof Boolean abilitate)) {
+    CorrezioniJson aggiornaCorrezioni(@RequestBody RegoleCorrezioniJson corpo, IdentitaAutenticata attore) {
+        if (corpo.correzioniAbilitate() == null) {
             throw new DatiConteggiNonValidiException(
                 "Indica se le correzioni sono abilitate.",
-                Map.of("correzioniAbilitate", "Campo booleano obbligatorio."));
+                Map.of("correzioniAbilitate", RegoleCorrezioniJson.BOOLEANO));
         }
-        return CorrezioniJson.da(configurazione.aggiornaConfigurazioneCorrezioni(attore, abilitate,
-            scadenza(corpo.get("scadenzaCorrezioni")),
-            revisione(corpo.get("versioneRecord"), "Revisione delle regole non valida.")));
-    }
-
-    /**
-     * Legge la revisione così come è arrivata nel JSON: assente, e allora la rifiuta il caso d'uso, oppure un intero.
-     * Un numero con decimali o una stringa danno 400 invece di essere convertiti in un'altra revisione.
-     */
-    private static Long revisione(Object valore, String messaggio) {
-        if (valore == null) {
-            return null;
-        }
-        if (valore instanceof Integer || valore instanceof Long) {
-            return ((Number) valore).longValue();
-        }
-        throw new DatiConteggiNonValidiException(
-            messaggio,
-            Map.of("versioneRecord", "Indica una revisione non negativa."));
+        return CorrezioniJson.da(configurazione.aggiornaConfigurazioneCorrezioni(attore, corpo.correzioniAbilitate(),
+            scadenza(corpo.scadenzaCorrezioni()), corpo.versioneRecord()));
     }
 
     /** Legge la scadenza facoltativa delle correzioni: assente oppure data e ora ISO-8601, senza fuso in ora di Roma. */
-    private static Instant scadenza(Object valore) {
-        if (valore == null) {
+    private static Instant scadenza(String testo) {
+        if (testo == null) {
             return null;
         }
-        if (!(valore instanceof String testo) || testo.isBlank()) {
+        if (testo.isBlank()) {
             throw new DatiConteggiNonValidiException(
                 "Formato scadenza non valido.",
-                Map.of("scadenzaCorrezioni", "Usa un timestamp ISO-8601 valido oppure null."));
+                Map.of("scadenzaCorrezioni", RegoleCorrezioniJson.SCADENZA));
         }
         try {
             return OraDiRoma.leggi(testo);
@@ -133,8 +126,7 @@ class ConfigurazioneMonitoraggioController {
         @RequestBody AggiornaBozzaJson corpo,
         IdentitaAutenticata attore) {
         TracciatoMonitoraggio t = TracciatoMonitoraggio.daCodice(tracciato);
-        Long versioneAttesa = revisione(corpo.versioneRecord(), "Revisione della bozza non valida.");
-        return VersioneJson.da(configurazione.aggiornaBozza(attore, t, versioneId, versioneAttesa,
+        return VersioneJson.da(configurazione.aggiornaBozza(attore, t, versioneId, corpo.versioneRecord(),
             corpo.descrizione(), VoceBozzaJson.richieste(corpo.voci())));
     }
 
@@ -151,12 +143,40 @@ class ConfigurazioneMonitoraggioController {
                 Map.of("trimestre", "Anno e trimestre sono obbligatori per la pubblicazione."));
         }
         Trimestre trimestre = PeriodoRendicontazione.leggi(corpo.anno(), corpo.trimestre());
-        Long versioneAttesa = revisione(corpo.versioneRecord(), "Revisione della versione non valida.");
         return VersioneJson.da(
-                configurazione.pubblicaVersione(attore, t, versioneId, trimestre, versioneAttesa));
+                configurazione.pubblicaVersione(attore, t, versioneId, trimestre, corpo.versioneRecord()));
     }
 
-    record VoceBozzaJson(String codice, String descrizione, String definizione, Integer ordine) {
+    /**
+     * Regole delle correzioni dei conteggi OPT. La revisione è un intero: un numero con decimali o un testo danno
+     * 400 invece di essere convertiti in un'altra revisione.
+     *
+     * @param correzioniAbilitate correzioni ammesse
+     * @param scadenzaCorrezioni data e ora ISO-8601 (senza fuso, ora di Roma) oltre cui non si corregge; {@code null} se non c'è
+     * @param versioneRecord revisione da cui partono i valori; se manca la rifiuta il caso d'uso
+     */
+    @JsonRigoroso(campo = "regole", messaggio = "Usa solo i campi correzioniAbilitate, scadenzaCorrezioni e versioneRecord.")
+    record RegoleCorrezioniJson(
+            @FormatoJson(RegoleCorrezioniJson.BOOLEANO) Boolean correzioniAbilitate,
+            @FormatoJson(RegoleCorrezioniJson.SCADENZA) String scadenzaCorrezioni,
+            @FormatoJson(REVISIONE) Long versioneRecord) {
+
+        static final String BOOLEANO = "Campo booleano obbligatorio.";
+        static final String SCADENZA = "Usa un timestamp ISO-8601 valido oppure null.";
+    }
+
+    /**
+     * Categoria di una bozza.
+     *
+     * @param codice codice della categoria
+     * @param descrizione descrizione breve
+     * @param definizione regola di conteggio
+     * @param ordine posizione nel modulo
+     */
+    @JsonRigoroso(messaggio = "Indica soltanto codice, descrizione, definizione e ordine della categoria.")
+    record VoceBozzaJson(@FormatoJson(TESTO) String codice, @FormatoJson(TESTO) String descrizione,
+            @FormatoJson(TESTO) String definizione,
+            @FormatoJson("Indica l'ordine come numero intero.") Integer ordine) {
 
         /** Le voci come le riceve il caso d'uso; una voce {@code null} resta tale e viene segnalata con la riga. */
         static List<VoceRichiesta> richieste(List<VoceBozzaJson> voci) {
@@ -167,13 +187,39 @@ class ConfigurazioneMonitoraggioController {
         }
     }
 
-    record BozzaJson(String codiceVersione, String descrizione, List<VoceBozzaJson> voci) {}
+    /**
+     * Nuova bozza. Una categoria {@code null} arriva al caso d'uso, che la segnala con la riga insieme agli altri errori.
+     *
+     * @param codiceVersione codice della versione
+     * @param descrizione descrizione della versione
+     * @param voci categorie
+     */
+    @JsonRigoroso(campo = "bozza", messaggio = "Usa solo i campi codiceVersione, descrizione e voci.")
+    record BozzaJson(@FormatoJson(TESTO) String codiceVersione, @FormatoJson(TESTO) String descrizione,
+            @FormatoJson(VOCI) @JsonSetter(contentNulls = Nulls.SET) List<VoceBozzaJson> voci) {}
 
-    /** La revisione resta il valore JSON ricevuto: un {@code Long} accetterebbe 1.5 troncandolo a 1. */
-    record AggiornaBozzaJson(Object versioneRecord, String descrizione, List<VoceBozzaJson> voci) {}
+    /**
+     * Modifica di una bozza, con la revisione da cui parte.
+     *
+     * @param versioneRecord revisione della bozza letta
+     * @param descrizione descrizione della versione
+     * @param voci categorie; una {@code null} è segnalata con la riga dal caso d'uso
+     */
+    @JsonRigoroso(campo = "bozza", messaggio = "Usa solo i campi versioneRecord, descrizione e voci.")
+    record AggiornaBozzaJson(@FormatoJson(REVISIONE) Long versioneRecord, @FormatoJson(TESTO) String descrizione,
+            @FormatoJson(VOCI) @JsonSetter(contentNulls = Nulls.SET) List<VoceBozzaJson> voci) {}
 
-    /** La revisione resta il valore JSON ricevuto: un {@code Long} accetterebbe 1.5 troncandolo a 1. */
-    record PubblicaVersioneJson(Integer anno, Integer trimestre, Object versioneRecord) {}
+    /**
+     * Pubblicazione di una versione per un trimestre, con la revisione da cui parte.
+     *
+     * @param anno anno del trimestre
+     * @param trimestre numero del trimestre
+     * @param versioneRecord revisione della versione letta
+     */
+    @JsonRigoroso(campo = "trimestre", messaggio = "Usa solo i campi anno, trimestre e versioneRecord.")
+    record PubblicaVersioneJson(@FormatoJson("L'anno deve essere un numero intero.") Integer anno,
+            @FormatoJson("Il trimestre deve essere un numero intero tra 1 e 4.") Integer trimestre,
+            @FormatoJson(REVISIONE) Long versioneRecord) {}
 
     /** Stato delle correzioni dei conteggi OPT, con la revisione da rimandare al salvataggio. */
     record CorrezioniJson(boolean correzioniAbilitate, Instant scadenzaCorrezioni, long versioneRecord) {

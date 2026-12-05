@@ -18,15 +18,18 @@ import java.util.UUID;
  *
  * <p>È il contesto del pattern <em>State</em>: ogni comando è delegato allo stato concreto
  * ({@link StatoPratica}) che decide se la transizione è ammessa e quale pratica ne risulta.
+ *
+ * <p>Il numero di persone del nucleo ({@code personeNucleo}) è un dato dell'invio: nessuna transizione lo
+ * cambia.</p>
  */
 public record RichiestaDiMisura(
         UUID id, UUID titolareId, long misuraId, TipoDestinatario tipoDestinatario,
         String comuneCodice, String description, Instant inviataIl, StatoRichiesta stato,
         UUID erogatoreId, DettagliAccordo accordo, UUID riferimentoInvio, AmbitoErogazione erogatoreAmbito,
-        String motivoAnnullamento, StatoRichiesta statoPrimaAnnullamento) {
+        String motivoAnnullamento, StatoRichiesta statoPrimaAnnullamento, Integer personeNucleo) {
 
     /**
-     * Rappresenta una pratica priva di motivo di annullamento registrato.
+     * Rappresenta una pratica priva di motivo di annullamento registrato e di numero di persone del nucleo.
      *
      * @param id identificativo della pratica
      * @param titolareId account della OPT richiedente
@@ -45,13 +48,14 @@ public record RichiestaDiMisura(
             String comuneCodice, String description, Instant inviataIl, StatoRichiesta stato,
             UUID erogatoreId, DettagliAccordo accordo, UUID riferimentoInvio, AmbitoErogazione erogatoreAmbito) {
         this(id, titolareId, misuraId, tipoDestinatario, comuneCodice, description, inviataIl, stato,
-                erogatoreId, accordo, riferimentoInvio, erogatoreAmbito, null, null);
+                erogatoreId, accordo, riferimentoInvio, erogatoreAmbito, null, null, null);
     }
 
     /** Crea la pratica nel solo stato ammesso all'invio. */
     public static RichiestaDiMisura inviata(UUID titolareId, DatiInvio dati, Instant istante, UUID riferimento) {
         return new RichiestaDiMisura(UUID.randomUUID(), titolareId, dati.misuraId(), dati.tipoDestinatario(),
-                dati.comuneCodice(), dati.description(), istante, StatoRichiesta.CREATA, null, null, riferimento, null);
+                dati.comuneCodice(), dati.description(), istante, StatoRichiesta.CREATA, null, null, riferimento, null,
+                null, null, dati.personeNucleo());
     }
 
     /** {@return stato concreto che decide le transizioni ammesse dalla pratica} */
@@ -135,14 +139,14 @@ public record RichiestaDiMisura(
     RichiestaDiMisura transita(StatoRichiesta nuovoStato, UUID accountId,
             AmbitoErogazione ambito, DettagliAccordo dettagli) {
         return new RichiestaDiMisura(id, titolareId, misuraId, tipoDestinatario, comuneCodice, description,
-                inviataIl, nuovoStato, accountId, dettagli, riferimentoInvio, ambito);
+                inviataIl, nuovoStato, accountId, dettagli, riferimentoInvio, ambito, null, null, personeNucleo);
     }
 
     /** Crea la pratica Annullata con il motivo già validato e lo stato di partenza. */
     RichiestaDiMisura annullata(String motivoRegistrato) {
         return new RichiestaDiMisura(id, titolareId, misuraId, tipoDestinatario, comuneCodice, description,
                 inviataIl, StatoRichiesta.ANNULLATA, erogatoreId, accordo, riferimentoInvio, erogatoreAmbito,
-                motivoRegistrato, stato);
+                motivoRegistrato, stato, personeNucleo);
     }
 
     /**
@@ -165,6 +169,7 @@ public record RichiestaDiMisura(
     public boolean stessoInvio(DatiInvio dati) {
         return misuraId == dati.misuraId() && tipoDestinatario == dati.tipoDestinatario()
                 && Objects.equals(comuneCodice, dati.comuneCodice())
-                && Objects.equals(description, dati.description());
+                && Objects.equals(description, dati.description())
+                && Objects.equals(personeNucleo, dati.personeNucleo());
     }
 }

@@ -4,102 +4,104 @@ import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
 import it.unina.picus.richieste.api.RichiesteApi.AccordoADistanza;
 import it.unina.picus.richieste.api.RichiesteApi.AccordoInPresenza;
 import it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo;
+import it.unina.picus.shared.Errori;
+import it.unina.picus.shared.FormatoJson;
+import it.unina.picus.shared.JsonRigoroso;
 import it.unina.picus.shared.OraDiRoma;
 
 import java.net.URI;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
-import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.Set;
 
-/** Converte il corpo HTTP nelle due varianti immutabili dell'accordo. */
-final class AccordoJson {
-    private static final Set<String> CAMPI = Set.of("modalita", "dataOra", "luogo", "link",
-            "nomeReferente", "cognomeReferente", "telefonoReferente");
-    private static final Set<String> CAMPI_PRESENZA = Set.of("luogo", "nomeReferente", "cognomeReferente", "telefonoReferente");
+/**
+ * Corpo della conferma dell'accordo. Data e link restano testi fino alla lettura qui sotto, così un formato
+ * sbagliato ha un messaggio proprio, distinto da un valore che non è un testo.
+ *
+ * @param modalita {@code IN_PRESENZA} o {@code A_DISTANZA}
+ * @param dataOra data e ora ISO 8601; senza fuso valgono in ora di Roma
+ * @param luogo luogo dell'incontro, solo in presenza
+ * @param link link della videochiamata, solo a distanza
+ * @param nomeReferente nome del referente, solo in presenza
+ * @param cognomeReferente cognome del referente, solo in presenza
+ * @param telefonoReferente telefono del referente, solo in presenza
+ */
+@JsonRigoroso(campo = "accordo", messaggio = "Usa solo i campi della conferma")
+record AccordoJson(
+        @FormatoJson(AccordoJson.MODALITA) Modalita modalita,
+        @FormatoJson(AccordoJson.TESTO) String dataOra,
+        @FormatoJson(AccordoJson.TESTO) String luogo,
+        @FormatoJson(AccordoJson.TESTO) String link,
+        @FormatoJson(AccordoJson.TESTO) String nomeReferente,
+        @FormatoJson(AccordoJson.TESTO) String cognomeReferente,
+        @FormatoJson(AccordoJson.TESTO) String telefonoReferente) {
 
-    private AccordoJson() {}
+    static final String MODALITA = "Seleziona IN_PRESENZA o A_DISTANZA";
+    static final String TESTO = "Inserisci un valore testuale";
+    private static final String NON_PREVISTO = "Campo non previsto per la modalità scelta";
+
+    /** Modalità dell'incontro accettate nel corpo. */
+    enum Modalita { IN_PRESENZA, A_DISTANZA }
 
     /**
-     * Traduce il corpo e rifiuta proprietà estranee o significative per l'altra modalità.
+     * Dettagli tipizzati della modalità scelta, da validare nel dominio.
      *
-     * @param corpo proprietà JSON della conferma
-     * @return dettagli tipizzati, da validare nel dominio
-     * @throws DatiRichiestaNonValidiException se il formato o la modalità sono invalidi
+     * @return accordo in presenza o a distanza
+     * @throws DatiRichiestaNonValidiException se manca la modalità, se data o link non si leggono o se sono
+     *                                         compilati campi dell'altra modalità
      */
-    static DettagliAccordo leggi(Map<String, Object> corpo) {
-        if (corpo == null || !CAMPI.containsAll(corpo.keySet())) {
-            throw new DatiRichiestaNonValidiException(Map.of("accordo", "Usa solo i campi della conferma"));
+    DettagliAccordo dettagli() {
+        if (modalita == null) {
+            throw new DatiRichiestaNonValidiException(Map.of("modalita", MODALITA));
         }
-        if (!(corpo.get("modalita") instanceof String modalita)) {
-            throw modalitaNonValida();
-        }
-        Map<String, String> errori = new LinkedHashMap<>();
-        Instant data = dataOra(corpo, errori);
+        Errori errori = new Errori();
+        Instant data = data(errori);
         DettagliAccordo accordo = switch (modalita) {
-            case "IN_PRESENZA" -> {
-                verificaCampiInutilizzati(corpo, Set.of("link"), errori);
-                yield new AccordoInPresenza(data, testo(corpo, "luogo", errori), testo(corpo, "nomeReferente", errori),
-                        testo(corpo, "cognomeReferente", errori), testo(corpo, "telefonoReferente", errori));
+            case IN_PRESENZA -> {
+                nonPrevisto("link", link, errori);
+                yield new AccordoInPresenza(data, luogo, nomeReferente, cognomeReferente, telefonoReferente);
             }
-            case "A_DISTANZA" -> {
-                verificaCampiInutilizzati(corpo, CAMPI_PRESENZA, errori);
-                yield new AccordoADistanza(data, link(corpo, errori));
+            case A_DISTANZA -> {
+                nonPrevisto("luogo", luogo, errori);
+                nonPrevisto("nomeReferente", nomeReferente, errori);
+                nonPrevisto("cognomeReferente", cognomeReferente, errori);
+                nonPrevisto("telefonoReferente", telefonoReferente, errori);
+                yield new AccordoADistanza(data, indirizzo(errori));
             }
-            default -> throw modalitaNonValida();
         };
-        if (!errori.isEmpty()) {
-            throw new DatiRichiestaNonValidiException(errori);
+        if (!errori.vuoto()) {
+            throw new DatiRichiestaNonValidiException(errori.perCampo());
         }
         return accordo;
     }
 
-    private static void verificaCampiInutilizzati(Map<String, Object> corpo, Set<String> campi, Map<String, String> errori) {
-        for (String campo : campi) {
-            Object valore = corpo.get(campo);
-            if (valore != null && (!(valore instanceof String testo) || !testo.isBlank())) {
-                errori.put(campo, "Campo non previsto per la modalità scelta");
-            }
-        }
-    }
-
-    private static String testo(Map<String, Object> corpo, String campo, Map<String, String> errori) {
-        Object valore = corpo.get(campo);
-        if (valore == null || valore instanceof String) {
-            return (String) valore;
-        }
-        errori.put(campo, "Inserisci un valore testuale");
-        return null;
-    }
-
-    private static Instant dataOra(Map<String, Object> corpo, Map<String, String> errori) {
-        String valore = testo(corpo, "dataOra", errori);
-        if (valore == null || valore.isBlank()) {
+    private Instant data(Errori errori) {
+        if (dataOra == null || dataOra.isBlank()) {
             return null;
         }
         try {
-            return OraDiRoma.leggi(valore);
+            return OraDiRoma.leggi(dataOra);
         } catch (DateTimeParseException ex) {
-            errori.put("dataOra", "Indica una data e un orario esistenti, in ora di Roma");
+            errori.aggiungi("dataOra", "Indica una data e un orario esistenti, in ora di Roma");
             return null;
         }
     }
 
-    private static URI link(Map<String, Object> corpo, Map<String, String> errori) {
-        String valore = testo(corpo, "link", errori);
-        if (valore == null || valore.isBlank()) {
+    private URI indirizzo(Errori errori) {
+        if (link == null || link.isBlank()) {
             return null;
         }
         try {
-            return URI.create(valore.strip());
+            return URI.create(link.strip());
         } catch (IllegalArgumentException ex) {
-            errori.put("link", "Indica un link valido");
+            errori.aggiungi("link", "Indica un link valido");
             return null;
         }
     }
 
-    private static DatiRichiestaNonValidiException modalitaNonValida() {
-        return new DatiRichiestaNonValidiException(Map.of("modalita", "Seleziona IN_PRESENZA o A_DISTANZA"));
+    private static void nonPrevisto(String campo, String valore, Errori errori) {
+        if (valore != null && !valore.isBlank()) {
+            errori.aggiungi(campo, NON_PREVISTO);
+        }
     }
 }
