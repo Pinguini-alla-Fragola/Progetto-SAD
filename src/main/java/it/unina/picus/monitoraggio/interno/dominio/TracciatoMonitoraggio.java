@@ -3,6 +3,8 @@ package it.unina.picus.monitoraggio.interno.dominio;
 import java.util.Arrays;
 import java.util.Objects;
 
+import it.unina.picus.monitoraggio.api.DatiMonitoraggioNonValidiException;
+
 /** Tracciato di monitoraggio gestito con versioni immutabili per trimestre (#181, #41, #172). */
 public enum TracciatoMonitoraggio {
     /** Tracciato della scheda personale degli operatori del Banco. */
@@ -30,12 +32,12 @@ public enum TracciatoMonitoraggio {
      */
     public static TracciatoMonitoraggio daCodice(String codice) {
         if (codice == null) {
-            throw new IllegalArgumentException("Il tracciato è obbligatorio");
+            throw new DatiMonitoraggioNonValidiException("Il tracciato è obbligatorio");
         }
         String normalizzato = codice.trim();
         return Arrays.stream(values())
                 .filter(v -> Objects.equals(v.codice, normalizzato))
                 .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Tracciato non valido: " + normalizzato));
+                .orElseThrow(() -> new DatiMonitoraggioNonValidiException("Tracciato non valido: " + normalizzato));
     }
 }

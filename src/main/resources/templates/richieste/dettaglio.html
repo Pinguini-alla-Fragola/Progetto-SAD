@@ -5,15 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Dettaglio richiesta · PICUS</title>
     <link rel="icon" href="/img/picus.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="/css/picus.css">
-    <link rel="stylesheet" href="/css/integrazione-ui.css">
-    <link rel="stylesheet" href="/css/mappa-erogatori.css">
-    <link rel="stylesheet" th:href="@{/css/anteprime-ui.css}" href="/css/anteprime-ui.css">
-    <script src="/js/dettaglio-richiesta.js" type="module"></script>
-    <link rel="stylesheet" href="/css/scrivania.css">
-    <link rel="stylesheet" href="/css/pratica.css">
-    <script src="/js/scelte.js" type="module"></script>
-    <script src="/js/pratica.js" type="module"></script>
+    <link rel="stylesheet" th:href="@{/css/picus.css}">
+    <link rel="stylesheet" th:href="@{/css/integrazione-ui.css}">
+    <link rel="stylesheet" th:href="@{/css/mappa-erogatori.css}">
+    <link rel="stylesheet" th:href="@{/css/anteprime-ui.css}">
+    <script th:src="@{/js/pagina-richiesta.js}" type="module"></script>
+    <th:block th:replace="~{fragments/precarica :: richiesta}"></th:block>
+    <link rel="stylesheet" th:href="@{/css/scrivania.css}">
+    <link rel="stylesheet" th:href="@{/css/pratica.css}">
 </head>
 <body class="flow-page request-page">
 <a th:replace="~{fragments/layout :: skip}" href="#contenuto">Vai al contenuto</a>
@@ -177,6 +176,7 @@
                         <p id="errore-modalita" class="field-error picus-errore"></p>
                         <label class="campo" for="accordo-data">Data e ora dell’appuntamento
                             <input id="accordo-data" name="dataOra" class="form-control" type="datetime-local" min="0001-01-01T00:00" max="9999-12-31T23:59" aria-describedby="errore-dataOra" required>
+                            <span class="campo-aiuto">Ora di Roma.</span>
                         </label>
                         <p id="errore-dataOra" class="field-error picus-errore"></p>
                         <input type="hidden" name="istanteFascia">

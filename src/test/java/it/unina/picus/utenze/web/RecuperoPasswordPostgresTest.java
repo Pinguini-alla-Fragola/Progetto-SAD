@@ -68,7 +68,9 @@ import org.springframework.test.web.servlet.MvcResult;
 import com.jayway.jsonpath.JsonPath;
 
 import it.unina.picus.shared.InvioEmail;
-import it.unina.picus.utenze.api.UtenzeApi;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.RuoloUtente;
+import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze;
 import it.unina.picus.utenze.interno.applicazione.RichiestaRecuperoPassword;
 
 /*
@@ -113,6 +115,9 @@ class RecuperoPasswordPostgresTest extends IntegrazionePostgresBase {
 
     private static final String INVITO_NUOVA_RICHIESTA = "Richiedine uno nuovo";
 
+    /** Il Banco che registra e revoca: i servizi controllano solo il ruolo dell'attore. */
+    private static final IdentitaAutenticata BANCO = new IdentitaAutenticata(UUID.randomUUID(), RuoloUtente.BANCO);
+
     @Autowired
     private MockMvc mvc;
     @Autowired
@@ -128,7 +133,7 @@ class RecuperoPasswordPostgresTest extends IntegrazionePostgresBase {
     @Autowired
     private RichiestaRecuperoPassword richiestaRecupero;
     @Autowired
-    private UtenzeApi utenze;
+    private AmministrazioneUtenze amministrazione;
 
     private record Account(UUID id, String email, String nome) { }
 
@@ -428,7 +433,7 @@ class RecuperoPasswordPostgresTest extends IntegrazionePostgresBase {
         String hashPrima = hashDi(account);
         String token = richiediLinkValido(account);
 
-        utenze.revocaUtenzaOpt(account.id());
+        amministrazione.revocaUtenzaOpt(BANCO, account.id());
 
         assertEquals(410, conferma(token, PASSWORD_NUOVA).getResponse().getStatus());
         assertFalse(linkValido(token));
@@ -550,6 +555,8 @@ class RecuperoPasswordPostgresTest extends IntegrazionePostgresBase {
     */
 
     private static final String SCRIPT_RECUPERO = "/js/recupero.js";
+    /** Modulo d'ingresso della pagina: importa recupero.js e lo avvia. */
+    private static final String INGRESSO_RECUPERO = "/js/pagina-recupero.js";
     /** Elementi che recupero.js cerca per id nella pagina. */
     private static final List<String> ID_PAGINA =
             List.of("titolo-recupero", "descrizione-richiesta", "link-non-valido", "troppi-tentativi", "esito",
@@ -561,14 +568,16 @@ class RecuperoPasswordPostgresTest extends IntegrazionePostgresBase {
             "Il link di recupero non è valido, è scaduto oppure è già stato utilizzato.";
 
     @Test
-    @DisplayName("recupero.js è servito come JavaScript, come richiede il browser per un modulo")
+    @DisplayName("pagina-recupero.js e recupero.js sono serviti come JavaScript, come richiede il browser per un modulo")
     void scriptServitoComeJavaScript() throws Exception {
-        MvcResult esito = mvc.perform(get(SCRIPT_RECUPERO)).andReturn();
+        for (String script : List.of(INGRESSO_RECUPERO, SCRIPT_RECUPERO)) {
+            MvcResult esito = mvc.perform(get(script)).andReturn();
 
-        assertEquals(200, esito.getResponse().getStatus());
-        String tipo = esito.getResponse().getContentType();
-        assertNotNull(tipo);
-        assertTrue(tipo.contains("javascript"), tipo);
+            assertEquals(200, esito.getResponse().getStatus(), script);
+            String tipo = esito.getResponse().getContentType();
+            assertNotNull(tipo, script);
+            assertTrue(tipo.contains("javascript"), tipo);
+        }
     }
 
     @Test
@@ -817,10 +826,10 @@ class RecuperoPasswordPostgresTest extends IntegrazionePostgresBase {
 
     private static void assertCaricaLoScript(Document pagina) {
         List<Element> script = elementi(pagina, "script").stream()
-                .filter(e -> SCRIPT_RECUPERO.equals(e.getAttributeValue("src")))
+                .filter(e -> INGRESSO_RECUPERO.equals(e.getAttributeValue("src")))
                 .toList();
-        assertEquals(1, script.size(), "la pagina deve caricare " + SCRIPT_RECUPERO + " una volta");
-        assertEquals("module", script.get(0).getAttributeValue("type"), "recupero.js usa import: va caricato come modulo");
+        assertEquals(1, script.size(), "la pagina deve caricare " + INGRESSO_RECUPERO + " una volta");
+        assertEquals("module", script.get(0).getAttributeValue("type"), "pagina-recupero.js usa import: va caricato come modulo");
     }
 
     private static Element modulo(Document pagina, String id) {

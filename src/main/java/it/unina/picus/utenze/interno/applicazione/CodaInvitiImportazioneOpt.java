@@ -7,19 +7,16 @@ import java.time.ZoneOffset;
 import java.util.Optional;
 import java.util.UUID;
 
-import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
 import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService.DatiInvioAttivazione;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
 
 /** Conserva gli inviti CSV in attesa e prepara il link prima della consegna. */
 @Service
-@Profile("!skeleton")
 class CodaInvitiImportazioneOpt {
 
     private static final Duration DURATA_PRENOTAZIONE = Duration.ofMinutes(5);
@@ -58,7 +55,7 @@ class CodaInvitiImportazioneOpt {
 
         var invito = prossimo.orElseThrow();
         var account = accounts.findByIdForUpdate(invito.accountId()).orElseThrow();
-        if (!StatoUtenza.IN_ATTESA_DI_ATTIVAZIONE.name().equals(account.getStato())) {
+        if (!account.isInAttesaDiAttivazione()) {
             rimuovi(invito.accountId());
             return Optional.empty();
         }

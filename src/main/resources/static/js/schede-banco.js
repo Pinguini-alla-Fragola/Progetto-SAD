@@ -181,7 +181,3 @@ export function initSchedeBanco() {
         }
     });
 }
-
-if (typeof document !== 'undefined' && document.getElementById('riepilogo-schede')) {
-    initSchedeBanco();
-}

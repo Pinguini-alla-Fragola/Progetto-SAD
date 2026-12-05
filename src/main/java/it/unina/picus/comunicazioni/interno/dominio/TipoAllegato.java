@@ -9,6 +9,9 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 
+import it.unina.picus.shared.Testo;
+import it.unina.picus.shared.Testo.Impaginazione;
+
 /**
  * I tipi di file che si possono allegare: PDF, immagini PNG e JPEG, testo semplice. Sono quelli già indicati nel
  * modulo della pagina del Banco. Il tipo si riconosce dal contenuto del file, non dal nome né da quello che
@@ -79,8 +82,7 @@ public enum TipoAllegato {
                     .onMalformedInput(CodingErrorAction.REPORT)
                     .onUnmappableCharacter(CodingErrorAction.REPORT)
                     .decode(ByteBuffer.wrap(contenuto)).toString();
-            return testo.chars().noneMatch(carattere -> Character.isISOControl(carattere)
-                    && carattere != '\n' && carattere != '\r' && carattere != '\t');
+            return !Testo.contieneCaratteriDiControllo(testo, Impaginazione.AMMESSA);
         } catch (CharacterCodingException e) {
             return false;
         }

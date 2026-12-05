@@ -77,7 +77,8 @@ async function caricaPagina(t, elementi, rispondi, { indirizzo = {}, navigazioni
         chiamate.push({ url, ...opzioni, corpo: JSON.parse(opzioni.body) });
         return rispondi(url);
     });
-    await import(`../../main/resources/static/js/recupero.js?pagina=${++caricamenti}`);
+    const { avviaRecupero } = await import(`../../main/resources/static/js/recupero.js?pagina=${++caricamenti}`);
+    await avviaRecupero();
     return chiamate;
 }
 

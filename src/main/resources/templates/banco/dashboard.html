@@ -1,26 +1,20 @@
 <!doctype html>
 <html lang="it" xmlns:th="http://www.thymeleaf.org">
 <head>
-    <script src="/js/avvio-area.js"></script>
+    <script th:src="@{/js/avvio-area.js}"></script>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Area Banco · PICUS</title>
     <link rel="icon" href="/img/picus.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="/css/picus.css">
-    <script src="/js/area.js" type="module"></script>
-    <script src="/js/schede-banco.js" type="module"></script>
-    <script src="/js/operatori.js" type="module"></script>
-    <link rel="stylesheet" href="/css/integrazione-ui.css">
-    <link rel="stylesheet" th:href="@{/css/anteprime-ui.css}" href="/css/anteprime-ui.css">
-    <link rel="stylesheet" href="/css/scrivania.css">
-    <script src="/js/comunicazioni.js" type="module"></script>
-    <script src="/js/scelte.js" type="module"></script>
-    <script th:if="${passkeyAttive}" src="/js/passkey-account.js" type="module"></script>
-    <script src="/js/campo-comune.js" type="module"></script>
-    <script src="/js/ricerca-scelte.js" type="module"></script>
-    <script src="/js/area-banco.js" type="module"></script>
+    <link rel="stylesheet" th:href="@{/css/picus.css}">
+    <script th:src="@{/js/area.js}" type="module"></script>
+    <th:block th:replace="~{fragments/precarica :: dashboard}"></th:block>
+    <link rel="stylesheet" th:href="@{/css/integrazione-ui.css}">
+    <link rel="stylesheet" th:href="@{/css/anteprime-ui.css}">
+    <link rel="stylesheet" th:href="@{/css/scrivania.css}">
+    <script th:if="${passkeyAttive}" th:src="@{/js/passkey-account.js}" type="module"></script>
 </head>
-<body data-area="banco" th:attr="data-utente=${utente.id},data-skeleton=${skeleton ? 'true' : null}">
+<body data-area="banco" th:attr="data-utente=${utente.id}">
 <a th:replace="~{fragments/layout :: skip}" href="#contenuto">Vai al contenuto</a>
 <header class="picus-navbar workspace-navbar">
     <div class="nav-inner">
@@ -38,7 +32,7 @@
         <p class="workspace-mobile-role">Area Banco</p>
         <th:block th:replace="~{fragments/layout :: vociMenu('banco', '')}"></th:block>
     </nav>
-    <script src="/js/avvio-menu.js"></script>
+    <script th:src="@{/js/avvio-menu.js}"></script>
     <div class="area-content">
         <header class="area-intro"><h1 id="workspace-title">Richieste</h1></header>
         <p id="area-esito" class="picus-esito" role="status"></p>
@@ -401,7 +395,7 @@
         </section>
     </div>
 </main>
-<script src="/js/prima-vista.js"></script>
+<script th:src="@{/js/prima-vista.js}"></script>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>
 </html>

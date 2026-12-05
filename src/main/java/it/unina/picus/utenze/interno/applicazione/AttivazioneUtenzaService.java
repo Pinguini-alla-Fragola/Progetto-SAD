@@ -10,16 +10,14 @@ import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.context.annotation.Profile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import it.unina.picus.utenze.api.OperazioneUtenzaNonConsentitaException;
+import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzaNonTrovataException;
-import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
-import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
+import it.unina.picus.utenze.interno.dominio.FormatoEmail;
 import it.unina.picus.utenze.interno.persistenza.AccountJpa;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
 import it.unina.picus.utenze.interno.persistenza.TokenAttivazioneJpa;
@@ -31,14 +29,12 @@ import it.unina.picus.utenze.interno.persistenza.TokenAttivazioneRepository;
  * (regole degli accessi) e un nuovo link rende inutilizzabile il precedente.
  */
 @Service
-@Profile("!skeleton")
 @Transactional
 public class AttivazioneUtenzaService {
 
     private final AccountRepository accounts;
     private final TokenAttivazioneRepository tokens;
     private final PasswordEncoder passwordEncoder;
-    private final ApplicationEventPublisher eventPublisher;
     private final Duration durataValidita;
     private final Clock clock;
 
@@ -47,22 +43,19 @@ public class AttivazioneUtenzaService {
             AccountRepository accounts,
             TokenAttivazioneRepository tokens,
             PasswordEncoder passwordEncoder,
-            ApplicationEventPublisher eventPublisher,
             @Value("${picus.utenze.attivazione.validita:PT72H}") Duration durataValidita) {
-        this(accounts, tokens, passwordEncoder, eventPublisher, durataValidita, Clock.systemUTC());
+        this(accounts, tokens, passwordEncoder, durataValidita, Clock.systemUTC());
     }
 
     AttivazioneUtenzaService(
             AccountRepository accounts,
             TokenAttivazioneRepository tokens,
             PasswordEncoder passwordEncoder,
-            ApplicationEventPublisher eventPublisher,
             Duration durataValidita,
             Clock clock) {
         this.accounts = Objects.requireNonNull(accounts);
         this.tokens = Objects.requireNonNull(tokens);
         this.passwordEncoder = Objects.requireNonNull(passwordEncoder);
-        this.eventPublisher = Objects.requireNonNull(eventPublisher);
         this.durataValidita = Objects.requireNonNull(durataValidita);
         this.clock = Objects.requireNonNull(clock);
     }
@@ -83,13 +76,6 @@ public class AttivazioneUtenzaService {
      */
     public record LinkPreparato(UUID accountId, DatiInvioAttivazione dati) {}
 
-    public record LinkAttivazioneDaInviareEvent(String emailDestinatario, String nomeDestinatario, String tokenInChiaro) {
-        @Override
-        public String toString() {
-            return "LinkAttivazioneDaInviareEvent[emailDestinatario=" + emailDestinatario + ", token=***]";
-        }
-    }
-
     /**
      * Genera un nuovo token monouso per un account in attesa di attivazione,
      * invalida eventuali token precedenti ancora attivi sotto lock e restituisce
@@ -98,7 +84,7 @@ public class AttivazioneUtenzaService {
      */
     public DatiInvioAttivazione preparaTokenAttivazione(AccountJpa account) {
         Objects.requireNonNull(account, "account obbligatorio");
-        if (!StatoUtenza.IN_ATTESA_DI_ATTIVAZIONE.name().equals(account.getStato())) {
+        if (!account.isInAttesaDiAttivazione()) {
             throw new IllegalStateException("L'account non è in stato IN_ATTESA_DI_ATTIVAZIONE");
         }
 
@@ -118,7 +104,7 @@ public class AttivazioneUtenzaService {
      * Emette un token monouso per un account del ruolo atteso ancora in attesa di attivazione: vale sia per il
      * primo link, alla creazione, sia per i reinvii, che sostituiscono il link precedente.
      *
-     * <p>Mantiene lo stesso ordine dei lock di {@link #attivaAccount} e {@code UtenzeService.revocaAccount}
+     * <p>Mantiene lo stesso ordine dei lock di {@link #attivaAccount} e {@code ServizioAmministrazioneUtenze.revocaAccount}
      * (prima l'account, poi i token pendenti) e rilegge i token attivi dopo l'acquisizione del lock
      * sull'account per serializzare eventuali reinvii concorrenti ed evitare doppi token attivi.</p>
      */
@@ -138,11 +124,11 @@ public class AttivazioneUtenzaService {
                 .orElseThrow(() -> new UtenzaNonTrovataException("Account non trovato."));
 
         // 2. Verifica ruolo e stato sotto lock esclusivo dell'account
-        if (!ruoloAtteso.name().equals(account.getRuolo())) {
+        if (!account.haRuolo(ruoloAtteso)) {
             throw new OperazioneUtenzaNonConsentitaException(
                     "Il reinvio dell'invito è consentito solo per account con ruolo " + ruoloAtteso.name() + ".");
         }
-        if (!StatoUtenza.IN_ATTESA_DI_ATTIVAZIONE.name().equals(account.getStato())) {
+        if (!account.isInAttesaDiAttivazione()) {
             throw new OperazioneUtenzaNonConsentitaException("L'account non è in attesa di attivazione.");
         }
 
@@ -166,13 +152,13 @@ public class AttivazioneUtenzaService {
      * @return il link creato, oppure vuoto se l'indirizzo non è idoneo
      */
     public Optional<LinkPreparato> preparaTokenPerEmail(String email) {
-        String chiave = UtenzeService.normalizzaEmail(email);
+        String chiave = FormatoEmail.chiave(email);
         if (chiave == null) {
             return Optional.empty();
         }
         return accounts.findIdByEmailIgnoreCase(chiave)
                 .flatMap(accounts::findByIdForUpdate)
-                .filter(a -> StatoUtenza.IN_ATTESA_DI_ATTIVAZIONE.name().equals(a.getStato()))
+                .filter(AccountJpa::isInAttesaDiAttivazione)
                 .map(a -> new LinkPreparato(a.getId(), creaToken(a, Instant.now(clock), false)));
     }
 
@@ -192,15 +178,6 @@ public class AttivazioneUtenzaService {
     }
 
     /**
-     * Mantiene la compatibilità per i chiamanti interni che usano l'evento AFTER_COMMIT.
-     */
-    public void generaEInviaAttivazione(AccountJpa account) {
-        DatiInvioAttivazione dati = preparaTokenAttivazione(account);
-        eventPublisher.publishEvent(
-                new LinkAttivazioneDaInviareEvent(dati.emailDestinatario(), dati.nomeDestinatario(), dati.tokenInChiaro()));
-    }
-
-    /**
      * Verifica che un token esista, non sia scaduto e non sia già stato usato.
      */
     @Transactional(readOnly = true)
@@ -212,7 +189,7 @@ public class AttivazioneUtenzaService {
         return tokens.findByTokenHash(TokenMonouso.impronta(tokenInChiaro.strip()))
                 .filter(t -> !t.isUsato() && !t.isScaduto(ora))
                 .flatMap(t -> accounts.findById(t.getAccountId()))
-                .filter(a -> StatoUtenza.IN_ATTESA_DI_ATTIVAZIONE.name().equals(a.getStato()))
+                .filter(AccountJpa::isInAttesaDiAttivazione)
                 .isPresent();
     }
 
@@ -247,7 +224,7 @@ public class AttivazioneUtenzaService {
         Instant ora = Instant.now(clock);
 
         // 4. Verifica stato account, validità, scadenza e uso sotto lock
-        if (!StatoUtenza.IN_ATTESA_DI_ATTIVAZIONE.name().equals(account.getStato())) {
+        if (!account.isInAttesaDiAttivazione()) {
             throw new TokenAttivazioneNonValidoException("L'account non è più attivabile.");
         }
 
@@ -280,7 +257,7 @@ public class AttivazioneUtenzaService {
      */
     void concludeReinvio(UUID accountId, DatiInvioAttivazione dati, boolean riuscito) {
         var account = accounts.findByIdForUpdate(accountId);
-        if (account.isEmpty() || !StatoUtenza.IN_ATTESA_DI_ATTIVAZIONE.name().equals(account.get().getStato())) {
+        if (account.isEmpty() || !account.get().isInAttesaDiAttivazione()) {
             return;
         }
 

@@ -24,7 +24,7 @@ public interface ProfiloOptRepository extends JpaRepository<ProfiloOptJpa, UUID>
     @Query("""
             select p.accountId as accountId, a.nome as nome, p.comuneCodice as comuneCodice
             from ProfiloOptJpa p, AccountJpa a
-            where p.accountId = a.id and a.id in :ids and a.stato = 'ATTIVO' and a.ruolo = 'OPT'
+            where p.accountId = a.id and a.id in :ids and a.stato = ATTIVO and a.ruolo = OPT
             """)
     List<ProfiloAttivo> attive(@Param("ids") Set<UUID> ids);
 
@@ -32,7 +32,7 @@ public interface ProfiloOptRepository extends JpaRepository<ProfiloOptJpa, UUID>
             select p.accountId as accountId, a.nome as nome, p.comuneCodice as comuneCodice
             from ProfiloOptJpa p, AccountJpa a
             where p.accountId = a.id and a.id in :ids and p.comuneCodice in :comuni
-              and a.stato = 'ATTIVO' and a.ruolo = 'OPT'
+              and a.stato = ATTIVO and a.ruolo = OPT
             """)
     List<ProfiloAttivo> attiveNeiComuni(@Param("ids") Set<UUID> ids, @Param("comuni") Set<String> comuni);
 
@@ -46,7 +46,7 @@ public interface ProfiloOptRepository extends JpaRepository<ProfiloOptJpa, UUID>
             select p.accountId as accountId, p.sedeIndirizzo as indirizzo, p.sedeLatitudine as latitudine,
                    p.sedeLongitudine as longitudine, p.fotoVersione as fotoVersione
             from ProfiloOptJpa p, AccountJpa a
-            where p.accountId = a.id and a.id in :ids and a.stato = 'ATTIVO' and a.ruolo = 'OPT'
+            where p.accountId = a.id and a.id in :ids and a.stato = ATTIVO and a.ruolo = OPT
             """)
     List<SedeAttiva> sediAttive(@Param("ids") Set<UUID> ids);
 

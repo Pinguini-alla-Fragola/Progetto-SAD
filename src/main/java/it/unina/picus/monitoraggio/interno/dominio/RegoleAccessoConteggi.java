@@ -5,8 +5,8 @@ import java.util.UUID;
 import java.util.function.BiPredicate;
 
 import it.unina.picus.monitoraggio.api.ConteggiOptApi;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
-import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.RuoloUtente;
 
 import static it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoMonitoraggio.E_BANCO;
 import static it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoMonitoraggio.richiediRelazione;

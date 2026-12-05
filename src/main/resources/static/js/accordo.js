@@ -1,30 +1,23 @@
 import { api } from './area-client.js';
 import { confermaOperazione } from './conferma.js';
+import { descriviOraDiRoma, istanteDaOraDiRoma } from './fuso-roma.js';
 
-/** Una fascia scelta e non modificata porta il proprio istante, che non dipende dal fuso del dispositivo. */
+/**
+ * Data e ora partono come sono state scritte, in ora di Roma: le converte il server, qualunque sia il fuso del
+ * dispositivo. Una fascia scelta e non modificata porta invece il proprio istante esatto, che resta giusto anche
+ * nell'ora che si ripete al ritorno dell'ora solare. Il controllo evita di inviare date inesistenti, come il
+ * 30 febbraio o l'ora saltata dall'ora legale.
+ */
 export function preparaAccordo(dati) {
-    const corpo = { modalita: dati.modalita, dataOra: dati.istanteFascia || istanteScritto(dati.dataOra) };
+    if (!istanteDaOraDiRoma(dati.dataOra)) {
+        throw Object.assign(new Error('Controlla data e ora dell’appuntamento.'), {
+            campi: { dataOra: 'Inserisci una data e un orario esistenti, in ora di Roma.' }
+        });
+    }
+    const corpo = { modalita: dati.modalita, dataOra: dati.istanteFascia || dati.dataOra };
     const campi = dati.modalita === 'A_DISTANZA' ? ['link'] : ['luogo', 'nomeReferente', 'cognomeReferente', 'telefonoReferente'];
     for (const campo of campi) corpo[campo] = (dati[campo] || '').trim();
     return corpo;
-}
-
-/** Data e ora per la conferma come appaiono nel campo, anche quando lo ha riempito una fascia in ora di Roma. */
-export function dataOraDaConfermare(dati) {
-    return new Date(dati.dataOra).toLocaleString('it-IT', { dateStyle: 'long', timeStyle: 'short' });
-}
-
-/** Data scritta a mano: il controllo dei componenti evita di normalizzare silenziosamente date inesistenti. */
-function istanteScritto(dataOra) {
-    const data = new Date(dataOra);
-    const parti = (dataOra || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/);
-    const locali = [data.getFullYear(), data.getMonth() + 1, data.getDate(), data.getHours(), data.getMinutes()];
-    if (!parti || locali.some((v, i) => v !== Number(parti[i + 1]))) {
-        throw Object.assign(new Error('Controlla data e ora dell’appuntamento.'), {
-            campi: { dataOra: 'Inserisci una data e un orario esistenti nel fuso indicato.' }
-        });
-    }
-    return data.toISOString();
 }
 
 export function motivoBloccoRifiuto(contatti, candidati) {
@@ -119,7 +112,8 @@ export function avviaEsitoRichiesta(pagina) {
         try { corpo = preparaAccordo(dati); }
         catch (causa) { mostraErrore(causa); return; }
         blocca(true);
-        const quando = dataOraDaConfermare(dati);
+        // La conferma ripete l’ora di Roma scritta nel campo, anche quando parte l’istante esatto della fascia.
+        const quando = descriviOraDiRoma(dati.dataOra);
         const confermata = await confermaOperazione({
             titolo: 'Confermare l’accordo?', richiesta: quando + ' · ' + (corpo.modalita === 'A_DISTANZA' ? 'A distanza' : 'In presenza'),
             testo: 'I dettagli saranno visibili alla OPT richiedente e all’erogatore assegnato. Dopo la conferma l’accordo non potrà essere modificato.',

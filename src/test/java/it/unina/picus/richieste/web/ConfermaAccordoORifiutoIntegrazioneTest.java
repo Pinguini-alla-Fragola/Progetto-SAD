@@ -228,7 +228,7 @@ class ConfermaAccordoORifiutoIntegrazioneTest {
     static Stream<Arguments> accordiInPresenzaNonValidi() {
         return Stream.of(
                 Arguments.of("senza data e ora", senza(inPresenza(), "dataOra"), "dataOra"),
-                Arguments.of("con data senza fuso orario", con(inPresenza(), "dataOra", "2030-03-14T10:30:00"), "dataOra"),
+                Arguments.of("con un orario saltato dall'ora legale", con(inPresenza(), "dataOra", "2030-03-31T02:30"), "dataOra"),
                 Arguments.of("con data illeggibile", con(inPresenza(), "dataOra", "domani mattina"), "dataOra"),
                 Arguments.of("senza luogo", senza(inPresenza(), "luogo"), "luogo"),
                 Arguments.of("con luogo vuoto", con(inPresenza(), "luogo", "   "), "luogo"),
@@ -289,6 +289,26 @@ class ConfermaAccordoORifiutoIntegrazioneTest {
                 .andExpect(jsonPath("$.campi", hasKey("nomeReferente")))
                 .andExpect(jsonPath("$.campi", hasKey("cognomeReferente")))
                 .andExpect(jsonPath("$.campi", hasKey("telefonoReferente")));
+
+        assertInProgrammazioneSenzaAccordo(richiestaId, erogatrice);
+    }
+
+    @Test
+    @DisplayName("AC3 - una data senza fuso, come la invia l'interfaccia, si legge in ora di Roma")
+    void ac3_dataSenzaFusoInOraDiRoma() throws Exception {
+        UUID richiestaId = richiestaInProgrammazione(erogatrice);
+
+        assertConfermataInPresenza(conferma(richiestaId, json(con(inPresenza(), "dataOra", "2030-03-14T10:30"))), erogatrice);
+    }
+
+    @Test
+    @DisplayName("AC3 - un appuntamento già passato è rifiutato sulla data e la richiesta resta In programmazione")
+    void ac3_appuntamentoGiaPassato() throws Exception {
+        UUID richiestaId = richiestaInProgrammazione(erogatrice);
+
+        conferma(richiestaId, json(con(inPresenza(), "dataOra", "2020-03-14T10:30:00+01:00")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.campi.dataOra").value("Indica una data e un orario non ancora passati"));
 
         assertInProgrammazioneSenzaAccordo(richiestaId, erogatrice);
     }

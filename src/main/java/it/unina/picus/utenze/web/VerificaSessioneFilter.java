@@ -3,12 +3,9 @@ package it.unina.picus.utenze.web;
 import java.io.IOException;
 import java.time.Clock;
 import java.time.Duration;
-import java.util.List;
 
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.util.matcher.OrRequestMatcher;
@@ -18,7 +15,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import it.unina.picus.shared.ControlloSessione;
 import it.unina.picus.shared.RichiestaApi;
-import it.unina.picus.utenze.api.UtenzeApi;
+import it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -54,11 +51,11 @@ class VerificaSessioneFilter extends OncePerRequestFilter implements ControlloSe
     /** Attributo di sessione con l'istante, in millisecondi, della prima richiesta autenticata. */
     static final String INIZIO_SESSIONE = VerificaSessioneFilter.class.getName() + ".inizio";
 
-    private final UtenzeApi utenze;
+    private final AutenticazioneUtenze utenze;
     private final Clock clock;
     private final Duration durataMassima;
 
-    VerificaSessioneFilter(UtenzeApi utenze, Clock clock,
+    VerificaSessioneFilter(AutenticazioneUtenze utenze, Clock clock,
             @Value("${picus.utenze.sessione.durata-massima}") Duration durataMassima) {
         this.utenze = utenze;
         this.clock = clock;
@@ -92,10 +89,7 @@ class VerificaSessioneFilter extends OncePerRequestFilter implements ControlloSe
         var identita = corrente.orElseThrow();
         request.setAttribute(IdentitaResolver.ATTRIBUTO_IDENTITA, identita);
         // I matcher di sicurezza devono vedere il ruolo corrente prima del binding HTTP.
-        var aggiornata = UsernamePasswordAuthenticationToken.authenticated(
-                new PrincipalePicus(identita.accountId(), identita.ruolo(), principale.versioneCredenziali()), null,
-                List.of(new SimpleGrantedAuthority("ROLE_" + identita.ruolo().name())));
-        aggiornata.setDetails(auth.getDetails());
+        var aggiornata = PrincipalePicus.autenticazione(identita, principale.versioneCredenziali(), auth.getDetails());
         SecurityContextHolder.getContext().setAuthentication(aggiornata);
         chain.doFilter(request, response);
     }
@@ -116,7 +110,7 @@ class VerificaSessioneFilter extends OncePerRequestFilter implements ControlloSe
         if (sessione != null) {
             sessione.invalidate();
         }
-        if (RichiestaApi.e(request)) {
+        if (RichiestaApi.chiedeJson(request)) {
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED); // API: 401, nessun redirect
         } else {
             response.sendRedirect(request.getContextPath() + "/login?error");

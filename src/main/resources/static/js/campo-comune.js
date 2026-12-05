@@ -173,4 +173,7 @@ export function collegaCampoComune(select) {
     rileggi();
 }
 
-for (const select of document.querySelectorAll('select[data-campo-comune]')) collegaCampoComune(select);
+/** Trasforma ogni select[data-campo-comune] dentro la radice in un campo con ricerca. */
+export function collegaCampiComune(radice = document) {
+    for (const select of radice.querySelectorAll('select[data-campo-comune]')) collegaCampoComune(select);
+}

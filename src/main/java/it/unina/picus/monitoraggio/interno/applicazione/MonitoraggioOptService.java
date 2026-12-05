@@ -12,7 +12,6 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,6 +24,7 @@ import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.VoceMisura;
 import it.unina.picus.monitoraggio.interno.dominio.CategorieOptRendicontabili;
 import it.unina.picus.monitoraggio.interno.dominio.ConfigurazioneTrimestreAssenteException;
+import it.unina.picus.monitoraggio.interno.dominio.ConflittoMonitoraggioException;
 import it.unina.picus.monitoraggio.interno.dominio.PeriodoRendicontazione;
 import it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoConteggi;
 import it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio;
@@ -35,11 +35,10 @@ import it.unina.picus.monitoraggio.interno.persistenza.ConfigurazioneMonitoraggi
 import it.unina.picus.monitoraggio.interno.persistenza.ConfigurazioneMonitoraggioRepository;
 import it.unina.picus.monitoraggio.interno.persistenza.ConteggioOptJpa;
 import it.unina.picus.monitoraggio.interno.persistenza.ConteggioOptRepository;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.UtenzeApi;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
 
 @Service
-@Profile("!skeleton")
 public class MonitoraggioOptService implements ConteggiOptApi, ConsultazioneConteggiOpt {
 
     private final ConteggioOptRepository conteggiRepo;
@@ -230,11 +229,11 @@ public class MonitoraggioOptService implements ConteggiOptApi, ConsultazioneCont
 
     private static void verificaCorrezioneConsentita(ConfigurazioneMonitoraggioJpa config, Instant adesso) {
         if (!config.isCorrezioniAbilitate()) {
-            throw new IllegalStateException(
+            throw new ConflittoMonitoraggioException(
                     "I conteggi per questa voce risultano già registrati e le correzioni sono disattivate dal Banco.");
         }
         if (config.getScadenzaCorrezioni() != null && adesso.isAfter(config.getScadenzaCorrezioni())) {
-            throw new IllegalStateException(
+            throw new ConflittoMonitoraggioException(
                     "Il termine fissato dal Banco per le correzioni dei conteggi è scaduto.");
         }
     }

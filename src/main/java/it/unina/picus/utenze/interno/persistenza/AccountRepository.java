@@ -5,6 +5,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
+import it.unina.picus.utenze.api.RuoloUtente;
+import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -18,7 +20,13 @@ public interface AccountRepository extends JpaRepository<AccountJpa, UUID> {
     @Query("select a from AccountJpa a where a.id = :id")
     Optional<AccountJpa> findByIdForUpdate(@Param("id") UUID id);
 
-    Optional<AccountJpa> findByEmailIgnoreCase(String email);
+    /**
+     * Le ricerche per email confrontano {@code lower(email)}, l'espressione dell'indice unico
+     * {@code utenze_account_email_key}: i metodi derivati {@code IgnoreCase} userebbero {@code upper} e
+     * leggerebbero tutta la tabella.
+     */
+    @Query("select a from AccountJpa a where lower(a.email) = lower(:email)")
+    Optional<AccountJpa> findByEmailIgnoreCase(@Param("email") String email);
 
     /**
      * Cerca solo l'identificativo, senza caricare l'account nel contesto di persistenza. Serve a chi poi prende il
@@ -28,10 +36,11 @@ public interface AccountRepository extends JpaRepository<AccountJpa, UUID> {
     @Query("select a.id from AccountJpa a where lower(a.email) = lower(:email)")
     Optional<UUID> findIdByEmailIgnoreCase(@Param("email") String email);
 
-    boolean existsByEmailIgnoreCase(String email);
+    @Query("select count(a) > 0 from AccountJpa a where lower(a.email) = lower(:email)")
+    boolean existsByEmailIgnoreCase(@Param("email") String email);
 
-    List<AccountJpa> findByRuoloAndStato(String ruolo, String stato);
-    List<AccountJpa> findByRuolo(String ruolo);
+    List<AccountJpa> findByRuoloAndStato(RuoloUtente ruolo, StatoUtenza stato);
+    List<AccountJpa> findByRuolo(RuoloUtente ruolo);
 
     /**
      * Proietta i soli identificativi e nomi degli account richiesti, in qualsiasi stato.

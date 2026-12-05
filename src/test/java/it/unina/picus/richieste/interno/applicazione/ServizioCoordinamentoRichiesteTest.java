@@ -53,9 +53,9 @@ import it.unina.picus.richieste.interno.dominio.ContattiRepository;
 import it.unina.picus.richieste.interno.dominio.RichiestaDiMisura;
 import it.unina.picus.richieste.interno.dominio.RichiestaRepository;
 import it.unina.picus.shared.AccessoNegatoException;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
-import it.unina.picus.utenze.api.UtenzeApi.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
 
 /**
@@ -491,6 +491,32 @@ class ServizioCoordinamentoRichiesteTest {
             assertThatThrownBy(() -> servizio.confermaAccordo(banco, richiestaId, accordo))
                     .isInstanceOf(ConflittoRichiestaException.class);
             verify(richieste, never()).aggiorna(any(), any(), any());
+        }
+
+        @Test
+        @DisplayName("Un appuntamento già passato all'ora della conferma è rifiutato sulla data, senza aggiornare la pratica")
+        void appuntamentoPassato() {
+            when(richieste.cercaPerAggiornamento(richiestaId)).thenReturn(Optional.of(inProgrammazione()));
+            var passato = new AccordoInPresenza(ORA.minusSeconds(60), "Sede sintetica, Napoli", "Nome", "Referente",
+                    "0810000000");
+
+            assertThatThrownBy(() -> servizio.confermaAccordo(banco, richiestaId, passato))
+                    .isInstanceOfSatisfying(DatiRichiestaNonValidiException.class, errore -> assertThat(errore.campi())
+                            .containsEntry("dataOra", "Indica una data e un orario non ancora passati"));
+            verify(richieste, never()).aggiorna(any(), any(), any());
+        }
+
+        @Test
+        @DisplayName("Un appuntamento fissato proprio all'ora della conferma è ancora valido")
+        void appuntamentoAllOraDellaConferma() {
+            when(richieste.cercaPerAggiornamento(richiestaId)).thenReturn(Optional.of(inProgrammazione()));
+            when(utenze.bloccaAccountAttivo(locale)).thenReturn(true);
+            when(richieste.aggiorna(eq(StatoRichiesta.IN_PROGRAMMAZIONE), any(), any())).thenReturn(true);
+            when(misure.cercaMisura(MISURA)).thenReturn(Optional.of(misura()));
+            var adesso = new AccordoInPresenza(ORA, "Sede sintetica, Napoli", "Nome", "Referente", "0810000000");
+
+            assertThat(servizio.confermaAccordo(banco, richiestaId, adesso).richiesta().stato())
+                    .isEqualTo(StatoRichiesta.CONFERMATA);
         }
 
         private RichiestaDiMisura inProgrammazione() {

@@ -1,8 +1,8 @@
-import { api, ErroreHttp } from './area-client.js';
+import { api } from './area-client.js';
+import { messaggioErrore, mostraErroriForm, pulisciErroriForm } from './esiti-form.js';
 import { ElencoComunicazioni, ultimaRichiesta } from './elenco-comunicazioni.js';
 import { ultimoTrimestreConcluso } from './periodo-monitoraggio.js';
 
-const MESSAGGIO_RETE = 'Connessione non disponibile. Riprova tra poco.';
 const MASSIMO_ALLEGATI = 5;
 const DIMENSIONE_MASSIMA = 5 * 1024 * 1024;
 /** Scelta della pagina: all’invio diventa un normale gruppo di operatori. */
@@ -25,10 +25,6 @@ const PROMEMORIA = {
 };
 const FORMATO_SCADENZA = new Intl.DateTimeFormat('it-IT', { dateStyle: 'long', timeZone: 'UTC' });
 
-function messaggioErrore(causa) {
-    return causa instanceof ErroreHttp ? causa.message : MESSAGGIO_RETE;
-}
-
 function mostraProblema(contenitore, testo) {
     const paragrafo = document.createElement('p');
     paragrafo.className = 'picus-esito picus-errore';
@@ -37,29 +33,6 @@ function mostraProblema(contenitore, testo) {
 }
 
 /* ---------------------------------------------------------------- modulo di invio del Banco */
-
-function pulisciErrori(form) {
-    for (const nodo of form.querySelectorAll('.picus-errore')) nodo.remove();
-    for (const nodo of form.querySelectorAll('[aria-invalid]')) nodo.removeAttribute('aria-invalid');
-}
-
-/** Un gruppo di scelte si riconosce dall'attributo data-<nome>; gli altri campi dal nome. */
-function trovaControllo(form, nome) {
-    return form.querySelector('[data-' + nome + ']') ?? form.elements.namedItem(nome);
-}
-
-function mostraErrori(form, campi) {
-    for (const [nome, messaggio] of Object.entries(campi)) {
-        const controllo = trovaControllo(form, nome);
-        if (!controllo) continue;
-        const errore = document.createElement('span');
-        errore.className = 'picus-errore';
-        errore.setAttribute('role', 'alert');
-        errore.textContent = messaggio;
-        (controllo.closest('label, .campo') ?? controllo).append(errore);
-        if (controllo.matches('input, select, textarea')) controllo.setAttribute('aria-invalid', 'true');
-    }
-}
 
 /** Controllo anticipato sui file, per non caricare inutilmente allegati che il server rifiuterebbe. */
 function problemaAllegati(files) {
@@ -211,7 +184,7 @@ function datiModulo(form, messaggio, files, genere) {
 
 async function inviaComunicazione(form, { esito, campi, modello, aggiornaGruppo, elenco }) {
     if (campi.disabled) return;
-    pulisciErrori(form);
+    pulisciErroriForm(form);
     esito.textContent = '';
     const messaggio = modello ? modello.aggiornaMessaggio()
         : { titolo: form.elements.titolo.value, contenuto: form.elements.contenuto.value };
@@ -219,7 +192,7 @@ async function inviaComunicazione(form, { esito, campi, modello, aggiornaGruppo,
     const files = form.elements.files?.files ?? [];
     const problema = problemaAllegati(files);
     if (problema) {
-        mostraErrori(form, { files: problema });
+        mostraErroriForm(form, { files: problema });
         return;
     }
     const corpo = datiModulo(form, messaggio, files, modello ? 'PROMEMORIA' : 'COMUNICAZIONE');
@@ -237,7 +210,7 @@ async function inviaComunicazione(form, { esito, campi, modello, aggiornaGruppo,
         elenco.vaiA(0);
     } catch (causa) {
         esito.textContent = messaggioErrore(causa);
-        mostraErrori(form, causa.campi ?? {});
+        mostraErroriForm(form, causa.campi);
     } finally {
         campi.disabled = false;
     }
@@ -268,8 +241,9 @@ function avviaModulo(form, elenco, modello) {
 
 /* ---------------------------------------------------------------- avvio */
 
-const contenitore = document.getElementById('messaggi');
-if (contenitore) {
+/** Elenchi delle comunicazioni e dei promemoria e, per il Banco, i moduli per scriverne di nuovi. */
+export function avviaComunicazioni(contenitore = document.getElementById('messaggi')) {
+    if (!contenitore) return;
     const banco = document.body.dataset.area === 'banco';
     const elenco = new ElencoComunicazioni(contenitore, { banco, genere: banco ? 'comunicazioni' : '', avvisiEmail: banco });
     const contenitorePromemoria = document.getElementById('promemoria-inviati');

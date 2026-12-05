@@ -1,7 +1,7 @@
 package it.unina.picus.catalogo.api;
 
 import it.unina.picus.catalogo.api.CatalogoApi.OffertaOpt;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
 
 import java.util.List;
 import java.util.NoSuchElementException;

@@ -32,3 +32,10 @@ jobs:
 
       - name: Esegui la suite JavaScript
         run: node --test src/test/js/*.test.mjs
+
+      # d3-geo è vendorizzato senza bundler: il file deve restare quello generato dai pacchetti npm dichiarati.
+      - name: Verifica l'hash di d3-geo vendorizzato
+        run: sha256sum -c scripts/vendor/SHA256SUMS
+
+      - name: Verifica che d3-geo corrisponda ai pacchetti npm dichiarati
+        run: python3 scripts/genera_vendor_d3.py --verifica

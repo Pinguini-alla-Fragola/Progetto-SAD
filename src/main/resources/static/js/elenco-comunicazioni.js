@@ -1,9 +1,9 @@
 import { formattaDataOra } from './formato-data.js';
-import { api, ErroreHttp } from './area-client.js';
+import { api } from './area-client.js';
+import { messaggioErrore } from './esiti-form.js';
 import { communicationCards } from './communication-view.js';
 import { el } from './dom.js';
 
-const MESSAGGIO_RETE = 'Connessione non disponibile. Riprova tra poco.';
 const ATTESA_RICERCA_MS = 300;
 const DESTINATARI = [['TUTTI', 'Tutti'], ['TUTTE_LE_OPT', 'Tutte le OPT'], ['GRUPPO_OPT', 'Gruppo di OPT'],
     ['TUTTI_GLI_OPERATORI', 'Tutti gli operatori'], ['GRUPPO_OPERATORI', 'Gruppo di operatori']];
@@ -146,7 +146,7 @@ export class ElencoComunicazioni {
             const risposta = await api(indirizzo);
             if (attuale()) this.mostra(risposta);
         } catch (causa) {
-            if (attuale()) this.mostraProblema(causa instanceof ErroreHttp ? causa.message : MESSAGGIO_RETE);
+            if (attuale()) this.mostraProblema(messaggioErrore(causa));
         } finally {
             if (attuale()) this.contenitore.removeAttribute('aria-busy');
         }

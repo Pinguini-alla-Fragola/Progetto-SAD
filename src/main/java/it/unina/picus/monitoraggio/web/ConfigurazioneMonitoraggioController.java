@@ -10,8 +10,8 @@ import it.unina.picus.monitoraggio.interno.dominio.BozzaCategorie.VoceRichiesta;
 import it.unina.picus.monitoraggio.interno.dominio.PeriodoRendicontazione;
 import it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio;
 import it.unina.picus.monitoraggio.interno.dominio.VersioneCategorie;
-import it.unina.picus.utenze.api.UtenzeApi.IdentitaAutenticata;
-import org.springframework.context.annotation.Profile;
+import it.unina.picus.shared.OraDiRoma;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -35,7 +35,6 @@ import java.util.UUID;
  * - ciclo di bozze e pubblicazione per trimestre delle categorie di tracciato (TM-OPT-01 e TM-OP-01).
  */
 @RestController
-@Profile("!skeleton")
 @RequestMapping(value = "/api/monitoraggio", produces = MediaType.APPLICATION_JSON_VALUE)
 class ConfigurazioneMonitoraggioController {
 
@@ -78,7 +77,7 @@ class ConfigurazioneMonitoraggioController {
             Map.of("versioneRecord", "Indica una revisione non negativa."));
     }
 
-    /** Legge la scadenza facoltativa delle correzioni: assente oppure un istante ISO-8601. */
+    /** Legge la scadenza facoltativa delle correzioni: assente oppure data e ora ISO-8601, senza fuso in ora di Roma. */
     private static Instant scadenza(Object valore) {
         if (valore == null) {
             return null;
@@ -89,11 +88,11 @@ class ConfigurazioneMonitoraggioController {
                 Map.of("scadenzaCorrezioni", "Usa un timestamp ISO-8601 valido oppure null."));
         }
         try {
-            return Instant.parse(testo.trim());
+            return OraDiRoma.leggi(testo);
         } catch (DateTimeParseException ex) {
             throw new DatiConteggiNonValidiException(
                 "Formato scadenza non valido.",
-                Map.of("scadenzaCorrezioni", "Usa un timestamp ISO-8601 valido."));
+                Map.of("scadenzaCorrezioni", "Usa una data e un orario esistenti, in ora di Roma."));
         }
     }
 

@@ -65,7 +65,8 @@ async function setupDom(t, fetchHandler, extraOps = []) {
 
     const modUrl = new URL('../../main/resources/static/js/schede-banco.js', import.meta.url);
     modUrl.searchParams.set('test', String(Math.random()));
-    await import(modUrl);
+    const { initSchedeBanco } = await import(modUrl);
+    initSchedeBanco();
 
     return { form, annoIn, trimIn, submitBtn, lista, totali, esito, riprova };
 }

@@ -63,12 +63,6 @@
     text-align: left;
 }
 
-@media (max-width: 540px) {
-    .funzione-filtri > .campo:first-child {
-        flex-basis: 100%;
-    }
-}
-
 /* Sul telefono i filtri vanno su due colonne: ricerca e pulsante occupano tutta la riga, così nulla si sovrappone. */
 @media (max-width: 660px) {
     .funzione-filtri {

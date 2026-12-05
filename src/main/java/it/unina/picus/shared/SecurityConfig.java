@@ -77,7 +77,7 @@ class SecurityConfig {
      * senza redirect (vedi {@link RichiestaApi}).
      */
     private static final AuthenticationEntryPoint NON_AUTENTICATO = (request, response, eccezione) -> {
-        if (RichiestaApi.e(request)) {
+        if (RichiestaApi.chiedeJson(request)) {
             new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED).commence(request, response, eccezione);
         } else {
             new LoginUrlAuthenticationEntryPoint("/login").commence(request, response, eccezione);
@@ -93,7 +93,7 @@ class SecurityConfig {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         boolean senzaSessione = auth == null || auth instanceof AnonymousAuthenticationToken
                 || !auth.isAuthenticated();
-        if (RichiestaApi.e(request)) {
+        if (RichiestaApi.chiedeJson(request)) {
             response.setStatus((senzaSessione ? HttpStatus.UNAUTHORIZED : HttpStatus.FORBIDDEN).value());
         } else {
             new AccessDeniedHandlerImpl().handle(request, response, eccezione);

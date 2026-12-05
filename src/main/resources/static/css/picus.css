@@ -30,6 +30,32 @@
     --color-danger-bg: #faecee;
     --color-danger-border: #d9a9af;
     --color-focus: #116782;
+    --color-scrollbar: #789097;
+    --color-selection: #f9d99f;
+    --color-danger-hover: #f4d9dd;
+    --color-warning-tint: #fffcf6;
+    /* Cartografia della pratica: comuni per stato, strade e campioni della legenda. */
+    --mappa-fondo: #f2f6f7;
+    --mappa-comune: #eef2f0;
+    --mappa-comune-bordo: #b5c3c6;
+    --mappa-limitrofo: #cbe3ec;
+    --mappa-limitrofo-bordo: #1f5c73;
+    --mappa-limitrofo-cerca: #b5cbd3;
+    --mappa-non-disponibile: #eceae4;
+    --mappa-non-disponibile-bordo: #7b8487;
+    --mappa-richiesta: #f9d89c;
+    --mappa-richiesta-bordo: #944d00;
+    --mappa-richiesta-candidati: #f4b956;
+    --mappa-richiesta-candidati-bordo: #7a3e00;
+    --mappa-richiesta-cerca: #fbd79f;
+    --mappa-confermato: #cfe9d7;
+    --mappa-confermato-bordo: #175c43;
+    --mappa-confermato-cerca: #bfdcc6;
+    --mappa-strada-locale: #7f8d94;
+    --mappa-strada-urbana: #6e7d85;
+    --mappa-strada-principale: #5b6b73;
+    --mappa-confine-evidenziato: #243742;
+    --mappa-etichetta-strada: #526068;
     --font-ui: "Segoe UI", system-ui, sans-serif;
     --font-display: Newsreader, Georgia, serif;
     --font-mono: ui-monospace, Consolas, monospace;
@@ -37,12 +63,17 @@
     --radius-panel: .875rem;
     --content-width: 74rem;
     --gutter: clamp(1rem, 4vw, 2.5rem);
+    /*
+     * Le larghezze delle @media non possono usare custom property: sono queste, in tutti i fogli. 660px telefono,
+     * 800px tablet, 900px menu laterale sopra il contenuto (SCHERMO_STRETTO in navigazione.js), 1000px, 1100px e
+     * 1250px colonne della scrivania e della pratica. Le regole «da qui in su» partono dal pixel successivo.
+     */
 }
 
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 
-html { scrollbar-color: #789097 var(--color-ground); }
+html { scrollbar-color: var(--color-scrollbar) var(--color-ground); }
 body {
     display: flex;
     flex-direction: column;
@@ -66,7 +97,7 @@ button, input, select, textarea { font: inherit; }
 button { cursor: pointer; }
 code { font: .9em var(--font-mono); overflow-wrap: anywhere; }
 fieldset { min-inline-size: 0; margin: 0; padding: 0; border: 0; }
-::selection { background: #f9d99f; color: var(--color-deep); }
+::selection { background: var(--color-selection); color: var(--color-deep); }
 :focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
 main:focus, .area-panel:focus { outline: none; }
 
@@ -162,7 +193,7 @@ main:focus, .area-panel:focus { outline: none; }
 .btn-secondary { border-color: var(--color-slate-600); background: var(--color-white); color: var(--color-primary); }
 .btn-secondary:hover { border-color: var(--color-primary); background: var(--color-mist); }
 .btn-danger { border-color: var(--color-danger-border); background: var(--color-danger-bg); color: var(--color-danger); }
-.btn-danger:hover { background: #f4d9dd; }
+.btn-danger:hover { background: var(--color-danger-hover); }
 .btn-block { width: 100%; }
 .btn-sm { padding-inline: .75rem; font-size: .875rem; }
 .btn:disabled, .btn:disabled:hover { border-color: var(--color-line); background: var(--color-slate-100); color: var(--color-slate-600); cursor: not-allowed; }
@@ -262,7 +293,7 @@ body[data-area] { --sidebar-width: 15rem; --workspace-gutter: 2rem; background: 
 .area-nav a:hover { background: var(--color-mist); }
 .area-nav a[aria-current="location"] { background: var(--color-primary); color: var(--color-paper); }
 .area-nav a[aria-current="location"] .icon { color: var(--color-accent); }
-.sidebar-backdrop { position: fixed; inset: 4.25rem 0 0; z-index: 15; border: 0; background: rgb(25 44 58 / .4); }
+.sidebar-backdrop { position: fixed; inset: 4.25rem 0 0; z-index: 15; border: 0; background: color-mix(in srgb, var(--color-deep) 40%, transparent); }
 .area-content { min-width: 0; }
 .area-intro { margin-bottom: 1.5rem; }
 .area-intro h1 { font: 400 2rem/1.15 var(--font-display); letter-spacing: -.02em; overflow-wrap: anywhere; }
@@ -337,6 +368,7 @@ body[data-area] .picus-footer { background: var(--color-white); }
 .picus-dati dt { font-weight: 650; }
 .picus-dati dd { margin: 0; overflow-wrap: anywhere; }
 .picus-dialog { width: min(90vw, 42rem); max-height: 90dvh; padding: clamp(1rem, 4vw, 2rem); border: 0; border-radius: var(--radius-panel); color: var(--color-deep); }
+/* ::backdrop eredita le custom property solo da Chrome 122: il colore di --color-deep resta scritto. */
 .picus-dialog::backdrop { background: rgb(25 44 58 / .62); }
 
 /* Lists share filtering and pagination; records keep their own task structure. */
@@ -562,7 +594,7 @@ body[data-area] { background: var(--color-ground); }
 .area-nav a[aria-current="location"] { background: var(--color-paper); color: var(--color-deep); }
 .area-nav a[aria-current="location"] .icon { color: var(--color-primary); }
 /* Firma del marchio in fondo alla barra laterale, come nel pannello di accesso. */
-.area-nav-brand { display: grid; gap: .5rem; margin-top: auto; padding: 1.5rem .875rem .25rem; border-top: 1px solid rgb(199 215 220 / .2); }
+.area-nav-brand { display: grid; gap: .5rem; margin-top: auto; padding: 1.5rem .875rem .25rem; border-top: 1px solid color-mix(in srgb, var(--color-on-blue) 20%, transparent); }
 .area-nav-brand strong { color: var(--color-paper); font-size: .9375rem; font-weight: 750; letter-spacing: .12em; }
 .area-nav-brand strong::after { display: inline-block; width: .375rem; height: .375rem; margin-left: .375rem; border-radius: 50%; background: var(--color-accent); vertical-align: .2em; content: ""; }
 .area-nav-brand p { color: var(--color-on-blue); font: 400 .9375rem/1.4 var(--font-display); }
