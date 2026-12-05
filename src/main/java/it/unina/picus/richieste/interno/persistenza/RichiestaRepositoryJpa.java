@@ -237,7 +237,8 @@ public class RichiestaRepositoryJpa implements RichiestaRepository {
 
     /**
      * Condizioni di un elenco: il perimetro (titolare o coda) più stato e parole cercate. Ogni parola diventa un
-     * elenco di misure, OPT e comuni corrispondenti, quindi la ricerca usa gli stessi indici dell'elenco senza filtro.
+     * elenco di misure, OPT, comuni e stati corrispondenti, quindi la ricerca usa gli stessi indici dell'elenco senza
+     * filtro.
      */
     private static final class Condizioni {
         private final StringBuilder clausola;
@@ -258,6 +259,8 @@ public class RichiestaRepositoryJpa implements RichiestaRepository {
                         corrispondenze.titolari());
                 aggiungi(alternative, "r.comuneCodice in :comuni" + indice, "comuni" + indice,
                         corrispondenze.comuni());
+                aggiungi(alternative, "r.stato in :statiCercati" + indice, "statiCercati" + indice,
+                        corrispondenze.stati());
                 clausola.append(alternative.isEmpty() ? " and 1 = 0" : " and (" + String.join(" or ", alternative) + ")");
             }
         }

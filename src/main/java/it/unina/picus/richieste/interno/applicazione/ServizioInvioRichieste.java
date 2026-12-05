@@ -47,6 +47,12 @@ import java.util.stream.Collectors;
 @Service
 @Transactional(readOnly = true)
 public class ServizioInvioRichieste implements InvioRichiesteApi {
+    /** Etichette degli stati scritte negli elenchi delle richieste: la ricerca libera trova anche queste. */
+    private static final Map<StatoRichiesta, String> ETICHETTE_STATO = Map.of(
+            StatoRichiesta.CREATA, "Creata", StatoRichiesta.PRESA_IN_CARICO, "Presa in carico",
+            StatoRichiesta.IN_PROGRAMMAZIONE, "In programmazione", StatoRichiesta.CONFERMATA, "Confermata",
+            StatoRichiesta.RIFIUTATA, "Rifiutata", StatoRichiesta.ANNULLATA, "Annullata");
+
     private final RichiestaRepository repository;
     private final ConsultazioneCatalogoApi catalogo;
     private final SelezioneMisureApi selezioneMisure;
@@ -179,22 +185,30 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
     }
 
     /**
-     * Traduce ogni parola cercata negli identificativi che le tabelle delle richieste conoscono: misure per tutti gli
-     * elenchi, OPT e comuni solo per la coda del Banco, che li mostra. Dopo una parola senza corrispondenze le altre
-     * non servono: l'elenco è comunque vuoto.
+     * Traduce ogni parola cercata negli identificativi che le tabelle delle richieste conoscono: misure e stati per
+     * tutti gli elenchi, OPT e comuni solo per la coda del Banco, che li mostra. Dopo una parola senza corrispondenze
+     * le altre non servono: l'elenco è comunque vuoto.
      */
     private FiltroRichieste filtro(RicercaRichieste ricerca, boolean coda) {
         List<Corrispondenze> parole = new ArrayList<>();
         for (String parola : RicercaTestuale.termini(ricerca.testo())) {
             Corrispondenze corrispondenze = new Corrispondenze(catalogo.cercaMisurePerNome(parola),
                     coda ? nomiAccount.cercaPerNome(parola, RuoloUtente.OPT) : Set.of(),
-                    coda ? catalogo.cercaComuniPerNome(parola) : Set.of());
+                    coda ? catalogo.cercaComuniPerNome(parola) : Set.of(), statiPerEtichetta(parola));
             parole.add(corrispondenze);
             if (corrispondenze.nessuna()) {
                 break;
             }
         }
         return new FiltroRichieste(ricerca.stato(), parole, ricerca.piuRecentiPrima());
+    }
+
+    /** Stati la cui etichetta, scritta nella riga dell'elenco, contiene la parola cercata. */
+    private static Set<StatoRichiesta> statiPerEtichetta(String parola) {
+        return ETICHETTE_STATO.entrySet().stream()
+                .filter(voce -> RicercaTestuale.contieneParola(voce.getValue(), parola))
+                .map(Map.Entry::getKey)
+                .collect(Collectors.toUnmodifiableSet());
     }
 
     @Override
