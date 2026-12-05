@@ -204,6 +204,7 @@ main:focus, .area-panel:focus { outline: none; }
     font-weight: 400;
 }
 .form-control:hover { border-color: var(--color-slate-600); }
+.form-control[aria-invalid="true"] { border-color: var(--color-danger); }
 /* Su iOS i campi data hanno una larghezza propria che ignora il contenitore e li fa uscire dallo schermo. */
 .form-control:is([type="date"], [type="time"], [type="datetime-local"], [type="month"]) { min-width: 0; max-width: 100%; }
 @supports (-webkit-touch-callout: none) {
