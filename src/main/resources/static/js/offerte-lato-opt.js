@@ -46,7 +46,7 @@ export function initOfferteLatoOpt() {
     const mostraDisponibilita = (id, titolo) => {
         misuraDisponibilita = id;
         titoloDisponibilita.textContent = `Disponibilità · ${titolo}`;
-        collegaFasceOpt(contenutoDisponibilita, modelloFasce, { optId, misuraId: id });
+        void collegaFasceOpt(contenutoDisponibilita, modelloFasce, { optId, misuraId: id });
         vistaElenco.hidden = true;
         vistaDisponibilita.hidden = false;
         titoloDisponibilita.focus();
