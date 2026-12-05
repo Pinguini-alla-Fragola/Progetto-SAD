@@ -1,7 +1,8 @@
 /**
  * Sblocco delle impostazioni del Banco: modulo attivato solo dallo script, errori sul campo, sblocco, chiusura alla
- * scadenza indicata dal server anche senza interazioni, «Blocca ora» confermato dal server, 403 delle impostazioni
- * bloccate, segnali di attività e ritorno alla scheda del browser.
+ * scadenza indicata dal server anche senza interazioni e senza rete, sessione terminata, risposte tardive di uno
+ * sblocco precedente, «Blocca ora» confermato dal server, 403 delle impostazioni bloccate, segnali di attività e ritorno
+ * alla scheda del browser.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -17,6 +18,15 @@ const PASSWORD = 'impostazioni-di-prova-42';
 const RICHIUSE = /^Le impostazioni si sono richiuse dopo 15 minuti senza attività\. Quello che non hai salvato è ancora qui/;
 
 const attendi = () => new Promise(setImmediate);
+const sessioneScaduta = () => Response.json({ messaggio: 'Sessione scaduta' }, { status: 401 });
+const senzaRete = () => { throw new TypeError('Failed to fetch'); };
+
+/** Risposta che il test consegna quando vuole, per simulare una lettura lenta. */
+function rispostaInSospeso() {
+    let consegna;
+    const risposta = new Promise(risolvi => { consegna = risolvi; });
+    return { risposta, consegna };
+}
 
 /** Server dello sblocco: una sessione, la password delle impostazioni e risposte che il test può sostituire. */
 function serverSblocco({ sbloccate = false, secondi = 900 } = {}) {
@@ -65,6 +75,7 @@ function paginaSblocco(t, server, { sbloccate = false, visibilita = 'visible' } 
     const sezione = nodo('section', { id: 'impostazioni' });
     const pannello = nodo('section', { 'data-sblocco-impostazioni': '' }, { hidden: sbloccate });
     pannello.dataset.minuti = '15';
+    if (sbloccate) pannello.dataset.secondi = String(server.stato.secondi);
     pannello.closest = () => sezione;
     const titolo = nodo('h2', { id: 'sblocco-titolo' });
     const form = nodo('form', { 'data-sblocco-form': '', method: 'post' });
@@ -252,7 +263,7 @@ test('se altre richieste hanno rinnovato lo sblocco il controllo si riprogramma'
     assert.match(pagina.esito.textContent, RICHIUSE);
 });
 
-test('senza risposta dal server il controllo della scadenza riprova', async t => {
+test('senza risposta prima della scadenza il controllo riprova finché il server risponde', async t => {
     const server = serverSblocco();
     const pagina = paginaSblocco(t, server);
     pagina.collega();
@@ -260,12 +271,149 @@ test('senza risposta dal server il controllo della scadenza riprova', async t =>
     let guasto = true;
     server.risposte[`GET ${URL_SBLOCCO}`] = () => (guasto ? Response.json({ messaggio: 'Giù' }, { status: 502 }) : null);
 
-    await pagina.avanza(901_000);
-    assert.equal(pagina.sbloccoAperto(), true);
+    await pagina.avanza(100_000);
+    await pagina.evento('visibilitychange');
+    assert.equal(pagina.sbloccoAperto(), true, 'prima della scadenza un errore non chiude');
     guasto = false;
     server.stato.sbloccate = false;
     await pagina.avanza(30_000);
     assert.match(pagina.esito.textContent, RICHIUSE);
+});
+
+test('alla scadenza confermata dal server la vista si richiude anche senza rete e tiene i dati non salvati', async t => {
+    const server = serverSblocco({ secondi: 120 });
+    const pagina = paginaSblocco(t, server);
+    pagina.collega();
+    await pagina.sblocca();
+    pagina.salva.value = 'regola non salvata';
+    server.risposte[`GET ${URL_SBLOCCO}`] = senzaRete;
+
+    await pagina.avanza(100_000);
+    await pagina.evento('visibilitychange');
+    assert.equal(pagina.sbloccoAperto(), true);
+    await pagina.avanza(20_000);
+    assert.equal(pagina.sbloccoAperto(), true, 'il nuovo tentativo non va oltre la scadenza');
+    await pagina.avanza(1_000);
+    assert.equal(pagina.contenuto.hidden, true);
+    assert.match(pagina.esito.textContent, RICHIUSE);
+    assert.equal(pagina.salva.value, 'regola non salvata');
+
+    const letture = pagina.chiamate.length;
+    await pagina.avanza(1_000_000);
+    assert.equal(pagina.chiamate.length, letture, 'chiusa la vista non si riprova più');
+});
+
+test('impostazioni già sbloccate al caricamento senza rete: si richiudono alla scadenza scritta nella pagina', async t => {
+    const server = serverSblocco({ sbloccate: true, secondi: 60 });
+    server.risposte[`GET ${URL_SBLOCCO}`] = senzaRete;
+    const pagina = paginaSblocco(t, server, { sbloccate: true });
+    pagina.collega();
+    await attendi();
+    await attendi();
+    assert.equal(pagina.contenuto.hidden, false);
+    await pagina.avanza(30_000);
+    assert.equal(pagina.contenuto.hidden, false);
+    await pagina.avanza(31_000);
+    assert.equal(pagina.contenuto.hidden, true);
+    assert.match(pagina.esito.textContent, RICHIUSE);
+});
+
+test('con la sessione terminata il controllo della scadenza chiude e propone di accedere di nuovo', async t => {
+    const server = serverSblocco();
+    const pagina = paginaSblocco(t, server);
+    pagina.collega();
+    await pagina.sblocca();
+    server.risposte[`GET ${URL_SBLOCCO}`] = sessioneScaduta;
+
+    await pagina.evento('visibilitychange');
+    assert.equal(pagina.contenuto.hidden, true);
+    assert.match(pagina.esito.textContent, /^La sessione è terminata\. Accedi di nuovo per continuare\. Accedi di nuovo$/);
+    assert.equal(pagina.esito.classList.contains('picus-errore'), true);
+
+    const letture = pagina.chiamate.length;
+    await pagina.avanza(1_000_000);
+    assert.equal(pagina.chiamate.length, letture);
+});
+
+test('un segnale di attività con la sessione terminata chiude e propone di accedere di nuovo', async t => {
+    const server = serverSblocco();
+    const pagina = paginaSblocco(t, server);
+    pagina.collega();
+    await pagina.sblocca();
+    server.risposte[`POST ${URL_SBLOCCO}/attivita`] = sessioneScaduta;
+    await pagina.avanza(61_000);
+    await pagina.contenuto.dispatch('input');
+    await attendi();
+    await attendi();
+    assert.equal(pagina.contenuto.hidden, true);
+    assert.match(pagina.esito.textContent, /Accedi di nuovo$/);
+});
+
+test('una lettura dello stato partita prima di un nuovo sblocco non richiude la vista riaperta', async t => {
+    const server = serverSblocco();
+    const pagina = paginaSblocco(t, server);
+    pagina.collega();
+    await pagina.sblocca();
+    const lenta = rispostaInSospeso();
+    server.risposte[`GET ${URL_SBLOCCO}`] = () => lenta.risposta;
+    await pagina.evento('visibilitychange');
+
+    // Mentre la lettura è in viaggio le impostazioni si richiudono e vengono sbloccate di nuovo.
+    pubblica(EVENTI.IMPOSTAZIONI_BLOCCATE, { messaggio: 'Le impostazioni sono bloccate.' }, pagina.documento);
+    delete server.risposte[`GET ${URL_SBLOCCO}`];
+    await pagina.sblocca();
+    await pagina.evento('visibilitychange');
+    assert.equal(pagina.chiamate.filter(({ metodo }) => metodo === 'GET').length, 2,
+        'la lettura del nuovo sblocco è una richiesta sua, non si accoda a quella vecchia');
+
+    lenta.consegna(Response.json({ protezioneAttiva: true, sbloccate: false, secondiRimanenti: 0, minutiInattivita: 15 }));
+    await attendi();
+    await attendi();
+    assert.equal(pagina.sbloccoAperto(), true);
+    assert.equal(pagina.esito.textContent, '');
+});
+
+test('un segnale di attività partito prima di un nuovo sblocco non sposta il controllo della scadenza', async t => {
+    const server = serverSblocco();
+    const pagina = paginaSblocco(t, server);
+    pagina.collega();
+    await pagina.sblocca();
+    const lenta = rispostaInSospeso();
+    server.risposte[`POST ${URL_SBLOCCO}/attivita`] = () => lenta.risposta;
+    await pagina.avanza(61_000);
+    await pagina.contenuto.dispatch('input');
+    await pagina.blocca.dispatch('click');
+    await pagina.sblocca();
+    assert.equal(pagina.sbloccoAperto(), true);
+
+    // La risposta vecchia dice che mancano pochi secondi: valeva per lo sblocco chiuso, non per quello nuovo.
+    lenta.consegna(Response.json({ protezioneAttiva: true, sbloccate: true, secondiRimanenti: 5, minutiInattivita: 15 }));
+    await attendi();
+    await attendi();
+    const letture = () => pagina.chiamate.filter(({ metodo }) => metodo === 'GET').length;
+    const prima = letture();
+    await pagina.avanza(60_000);
+    assert.equal(letture(), prima, 'il controllo resta alla scadenza del nuovo sblocco');
+    server.stato.sbloccate = false;
+    await pagina.avanza(841_000);
+    assert.match(pagina.esito.textContent, RICHIUSE);
+});
+
+test('se la vista si richiude mentre «Blocca ora» aspetta il server resta il messaggio della chiusura', async t => {
+    const server = serverSblocco();
+    const pagina = paginaSblocco(t, server);
+    pagina.collega();
+    await pagina.sblocca();
+    const lenta = rispostaInSospeso();
+    server.risposte[`DELETE ${URL_SBLOCCO}`] = () => lenta.risposta;
+    const clic = pagina.blocca.dispatch('click');
+    await attendi();
+    pubblica(EVENTI.IMPOSTAZIONI_BLOCCATE, { messaggio: 'Le impostazioni sono bloccate.' }, pagina.documento);
+    lenta.consegna(new Response(null, { status: 204 }));
+    await clic;
+    await attendi();
+    assert.match(pagina.esito.textContent, RICHIUSE);
+    assert.equal(pagina.blocca.disabled, false);
 });
 
 test('«Blocca ora» confermato dal server richiude le impostazioni', async t => {
