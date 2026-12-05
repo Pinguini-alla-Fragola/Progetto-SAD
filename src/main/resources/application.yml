@@ -106,3 +106,7 @@ picus:
     url: "${PICUS_LOCALIZZAZIONE_URL:https://nominatim.openstreetmap.org/search}"
   mail:
     from: "${PICUS_MAIL_FROM:noreply@strawberrypenguin.it}"
+  comunicazioni:
+    avvisi-email:
+      # Ogni quanto si spediscono gli avvisi email delle comunicazioni rimasti in coda (#261).
+      intervallo: PT5S
