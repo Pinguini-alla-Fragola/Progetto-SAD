@@ -62,8 +62,8 @@ export function statoAvvisoDestinatario(avviso) {
 
 /**
  * Avvisi email di una comunicazione: la sezione per la colonna laterale e gli stati per destinatario. {@code aperto}
- * dice se la comunicazione è ancora aperta e mostrata nella pagina; {@code alCambio} viene chiamata quando gli avvisi cambiano dopo il primo
- * caricamento (ripetizione o aggiornamento), per ridisegnare l'elenco dei destinatari.
+ * dice se la comunicazione è ancora aperta e mostrata nella pagina; {@code alCambio} viene chiamata quando gli avvisi
+ * cambiano dopo il primo caricamento (ripetizione o aggiornamento), per ridisegnare l'elenco dei destinatari.
  */
 export function avvisiEmail(id, { aperto }) {
     const percorso = `/api/comunicazioni/${encodeURIComponent(id)}/avvisi-email`;
@@ -81,6 +81,8 @@ export function avvisiEmail(id, { aperto }) {
     let perDestinatario = new Map();
     let aggiornamenti = 0;
     let timer;
+    // Un caricamento o una ripetizione riuscita superano le letture già partite, che arrivate tardi si scartano.
+    let versione = 0;
     const controllo = { sezione, alCambio: () => {}, avvisoDi: destinatarioId => perDestinatario.get(destinatarioId) };
 
     function mostra(avvisi) {
@@ -109,9 +111,12 @@ export function avvisiEmail(id, { aperto }) {
     async function aggiorna() {
         if (!aperto()) return;
         aggiornamenti++;
+        const lettura = versione;
         const avvisi = await leggi();
         // Chiusa o tolta dall'elenco durante la lettura, la comunicazione non si aggiorna e non si rilegge più.
         if (!aperto()) return;
+        // Superata da un esito più recente, che ha già pianificato le letture successive.
+        if (lettura !== versione) return;
         // Una lettura non riuscita non cancella gli ultimi esiti: restano in coda e si riprova al giro successivo.
         if (!avvisi) {
             pianifica(true);
@@ -123,10 +128,13 @@ export function avvisiEmail(id, { aperto }) {
 
     /** Primo caricamento a ogni apertura: senza avvisi le ricezioni restano comunque visibili. */
     controllo.carica = async () => {
+        const lettura = ++versione;
+        clearTimeout(timer);
         aggiornamenti = 0;
         riepilogo.textContent = 'Caricamento degli avvisi…';
         esito.textContent = '';
-        mostra(await leggi());
+        const avvisi = await leggi();
+        if (lettura === versione) mostra(avvisi);
     };
 
     ripeti.addEventListener('click', async () => {
@@ -137,6 +145,7 @@ export function avvisiEmail(id, { aperto }) {
             const risposta = await api(`${percorso}/ripetizione`, { method: 'POST' });
             esito.textContent = testoRipetizione(risposta?.rimessiInCoda);
             if (Array.isArray(risposta?.avvisi)) {
+                versione++;
                 aggiornamenti = 0;
                 mostra(risposta.avvisi);
                 controllo.alCambio();
