@@ -62,6 +62,15 @@ public class RichiesteController {
         return richieste.codaBanco(attore, RicercaRichiesteJson.leggi(testo, stato, ordine, pagina, dimensione, false));
     }
 
+    /** Richieste nuove, non ancora prese in carico, per il contatore della voce «Richieste» del Banco. */
+    @GetMapping("/coda/nuove")
+    public RichiesteNuove contaRichiesteNuove(IdentitaAutenticata attore) {
+        return new RichiesteNuove(richieste.contaRichiesteNuove(attore));
+    }
+
+    /** @param nuove richieste nello stato Creata */
+    public record RichiesteNuove(long nuove) {}
+
     /** Più pratiche in una sola richiesta: le pratiche non consultabili sono omesse. */
     @GetMapping(params = "ids")
     public List<RichiestaDettaglio> consultaRichieste(IdentitaAutenticata attore, @RequestParam List<UUID> ids) {
