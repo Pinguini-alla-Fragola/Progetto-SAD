@@ -48,7 +48,8 @@ Attende un minuto prima del ciclo successivo. I servizi che condividono un endpo
   un’interruzione, quello di un servizio accessorio un guasto parziale. Un rallentamento produce degradazione.
   Prima della prima rilevazione i servizi sono sconosciuti.
 
-La pagina mostra il riepilogo globale, un filtro sui servizi e sugli eventi e 90 giorni di disponibilità.
+La pagina mostra il riepilogo globale, un filtro sui servizi e sugli eventi e 30 giorni di disponibilità.
+La finestra comprende oggi e i 29 giorni precedenti secondo il calendario italiano.
 Per ogni giorno civile in `Europe/Rome` il monitor conserva il peggior **campione osservato**.
 Le date prive di campioni sono tratteggiate. Si consulta una data con il puntatore, il tocco o i tasti
 freccia dopo aver portato il focus sulla barra del servizio. Gli eventi conclusi sono raggruppati per giorno.

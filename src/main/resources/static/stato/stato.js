@@ -191,7 +191,7 @@ function riempi(contenitore, schede, vuoto) {
 
 const piuRecenti = chiave => (a, b) => (Date.parse(b[chiave]) || 0) - (Date.parse(a[chiave]) || 0);
 
-const NUMERO_GIORNI = 90;
+const NUMERO_GIORNI = 30;
 const giornoItaliano = new Intl.DateTimeFormat('sv-SE', {
     timeZone: FUSO_PREDEFINITO, year: 'numeric', month: '2-digit', day: '2-digit'
 });
@@ -230,7 +230,7 @@ function andamento(componente, date) {
     cursore.setAttribute('aria-label', 'Disponibilità giornaliera · ' + componente.nome);
     const scala = el('div', null, 'scala');
     const dettaglio = el('span', null, 'dettaglio');
-    scala.append(el('span', '90 giorni'), dettaglio, el('span', 'Oggi'));
+    scala.append(el('span', `${date.length} giorni`), dettaglio, el('span', 'Oggi'));
 
     let evidenziata;
     function mostra(indice) {

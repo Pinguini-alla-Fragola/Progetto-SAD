@@ -78,7 +78,7 @@ main:focus { outline: none; }
 .servizio:first-child { padding-top: 0; }
 .servizio-nome { display: grid; font-size: .875rem; }
 .andamento { position: relative; margin-top: .5rem; }
-.giorni { display: grid; grid-template-columns: repeat(90, minmax(0, 1fr)); gap: clamp(1px, .26vw, 3px); }
+.giorni { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: clamp(1px, .26vw, 3px); }
 .giorno { height: 2.625rem; border-radius: .25rem; background: currentColor; }
 .giorno[data-tono="ignoto"] { background: repeating-linear-gradient(145deg, var(--linea) 0 3px, var(--neutro) 3px 6px); }
 .giorno[data-tono="manutenzione"] { color: var(--primario); }
