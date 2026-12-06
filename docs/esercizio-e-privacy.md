@@ -251,8 +251,9 @@ dell'account (migrazione V34). Una sessione aperta prima del cambio viene
 chiusa alla richiesta successiva, come dopo una revoca. La versione aumenta
 anche quando si rimuove una passkey: le altre sessioni dell'account si chiudono,
 comprese quelle aperte con la passkey tolta, e resta aperta solo quella di chi
-l'ha rimossa. Il cambio della password da una sessione aperta, invece, non
-elimina le passkey (regola confermata dal PO).
+l'ha rimossa, purché le sue credenziali siano ancora le ultime: altrimenti la
+rimozione non avviene e risponde 401. Il cambio della password da una sessione
+aperta, invece, non elimina le passkey (regola confermata dal PO).
 
 ## Impostazioni del Banco protette
 
