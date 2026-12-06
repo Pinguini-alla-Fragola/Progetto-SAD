@@ -1,4 +1,4 @@
-import { api } from './area-client.js';
+import { api, CODICE_IMPOSTAZIONI_BLOCCATE } from './area-client.js';
 import { confermaOperazione } from './conferma.js';
 import { EVENTI, ascolta } from './eventi-area.js';
 import { formattaDataOra } from './formato-data.js';
@@ -40,6 +40,8 @@ export function initPrivacyBanco() {
     const cambia = byId('cambia-privacy');
     const riprova = byId('riprova-privacy');
     const esito = byId('privacy-esito');
+    // Con la protezione attiva l'impostazione si legge solo dopo lo sblocco delle impostazioni.
+    const contenuto = pannello.closest?.('[data-impostazioni-contenuto]');
     // L'impostazione letta, con la versione che il server confronta al salvataggio.
     let impostazione = null;
     let inCorso = false;
@@ -75,6 +77,8 @@ export function initPrivacyBanco() {
         try {
             mostra(await api(ENDPOINT));
         } catch (errore) {
+            // Con le impostazioni richiuse la lettura si ripete da sola dopo lo sblocco.
+            if (errore.codice === CODICE_IMPOSTAZIONI_BLOCCATE) caricamentoTentato = false;
             nonLetta(errore.message);
         } finally {
             inCorso = false;
@@ -115,9 +119,11 @@ export function initPrivacyBanco() {
     riprova.addEventListener('click', carica);
 
     const caricaSeVisibile = () => {
-        if (caricamentoTentato || impostazioni.hidden || pannello.hidden) return;
+        if (caricamentoTentato || impostazioni.hidden || contenuto?.hidden || pannello.hidden) return;
         return carica();
     };
-    for (const evento of [EVENTI.SEZIONE_MOSTRATA, EVENTI.SCHEDA_MOSTRATA]) ascolta(evento, caricaSeVisibile);
+    for (const evento of [EVENTI.SEZIONE_MOSTRATA, EVENTI.SCHEDA_MOSTRATA, EVENTI.IMPOSTAZIONI_SBLOCCATE]) {
+        ascolta(evento, caricaSeVisibile);
+    }
     return caricaSeVisibile();
 }

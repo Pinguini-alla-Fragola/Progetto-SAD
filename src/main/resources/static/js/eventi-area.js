@@ -12,7 +12,11 @@ export const EVENTI = Object.freeze({
     /** Una sezione della dashboard è diventata visibile: il dettaglio porta il suo pannello. */
     SEZIONE_MOSTRATA: 'navigazione:sezione-mostrata',
     /** Una scheda di un gruppo di viste è diventata visibile: il dettaglio porta il suo pannello. */
-    SCHEDA_MOSTRATA: 'navigazione:scheda-mostrata'
+    SCHEDA_MOSTRATA: 'navigazione:scheda-mostrata',
+    /** Le impostazioni del Banco si possono usare: il dettaglio porta lo stato dello sblocco. */
+    IMPOSTAZIONI_SBLOCCATE: 'impostazioni:sbloccate',
+    /** Il server ha rifiutato una richiesta perché le impostazioni del Banco si sono richiuse. */
+    IMPOSTAZIONI_BLOCCATE: 'impostazioni:bloccate'
 });
 
 /** Ultimo valore di ogni evento, per documento. */

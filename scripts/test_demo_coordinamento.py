@@ -1,9 +1,18 @@
-"""File Compose scelti dal launcher della demo, senza avviare Docker."""
+"""Verifiche del launcher e del preflight, senza avviare Docker."""
+
+from contextlib import redirect_stdout
+from io import StringIO
+import os
+import re
+import socket
 import subprocess
+import sys
 import unittest
 from unittest import mock
 
 import demo_coordinamento as demo
+import doctor
+import terminale
 
 
 def file_compose(comando):
@@ -18,21 +27,191 @@ class FileCompose(unittest.TestCase):
         self.addCleanup(avvio.stop)
 
     def comando(self, **opzioni):
-        demo.compose("up", **opzioni)
+        demo.compose(doctor.ConfigurazioneCompose(**opzioni), "up")
         return self.run.call_args.args[0]
 
     def test_senza_mailpit_attiva_il_profilo_demo(self):
-        self.assertEqual(file_compose(self.comando()), ["docker-compose.yml", "docker-compose.demo.yml"])
+        self.assertEqual(file_compose(self.comando(demo=True)), ["docker-compose.yml", "docker-compose.demo.yml"])
 
     def test_con_mailpit_l_override_mailpit_segue_quello_demo(self):
-        comando = self.comando(mailpit=True)
+        comando = self.comando(demo=True, mailpit=True, oscuramento=True)
         self.assertEqual(
             file_compose(comando), ["docker-compose.yml", "docker-compose.demo.yml", "docker-compose.mailpit.yml"])
-        self.assertIn("--profile", comando)
+        profili = [comando[i + 1] for i, parola in enumerate(comando) if parola == "--profile"]
+        self.assertEqual(profili, ["oscuramento"])
 
     def test_progetto_compose_dedicato(self):
-        comando = self.comando()
+        comando = self.comando(demo=True)
         self.assertEqual(comando[comando.index("-p") + 1], "picus-demo-coordinamento")
+
+    def test_esercizio_si_avvia_senza_profilo_demo(self):
+        comando = self.comando(demo=False, oscuramento=False)
+        self.assertEqual(file_compose(comando), ["docker-compose.yml"])
+        self.assertNotIn("-p", comando)
+        self.assertEqual(self.run.call_args.kwargs["env"]["COMPOSE_PROFILES"], "")
+
+    def test_compose_usa_il_progresso_adatto_al_terminale(self):
+        for interattivo, ansi, progresso in [(True, "always", "tty"), (False, "never", "plain")]:
+            with self.subTest(interattivo=interattivo):
+                with mock.patch.object(terminale, "supporta_ansi", return_value=interattivo):
+                    comando = self.comando()
+                self.assertEqual(comando[-5:], ["--ansi", ansi, "--progress", progresso, "up"])
+
+    def test_disattivare_mailpit_e_oscuramento_ferma_le_istanze_precedenti(self):
+        demo.arresta_opzioni_disattivate(doctor.ConfigurazioneCompose(demo=True, oscuramento=False))
+        self.assertEqual([chiamata.args[0][-2:] for chiamata in self.run.call_args_list],
+                         [["stop", "mailpit"], ["stop", "picus-oscuramento"]])
+
+
+    def test_arresto_demo_include_tutti_i_profili_e_mailpit(self):
+        with redirect_stdout(StringIO()):
+            self.assertEqual(demo.arresta_picus(doctor.ConfigurazioneCompose(demo=True, oscuramento=False)), 0)
+        comando = self.run.call_args.args[0]
+        self.assertIn("docker-compose.mailpit.yml", file_compose(comando))
+        self.assertEqual(comando[-5:], ["--profile", "*", "down", "--timeout", "45"])
+        self.assertNotIn("--volumes", comando)
+
+class Avvio(unittest.TestCase):
+    def test_menu_consente_di_attivare_le_opzioni_della_demo(self):
+        with mock.patch("builtins.input", side_effect=["3", "1", "s", "s"]), redirect_stdout(StringIO()) as uscita:
+            configurazione, dati_fittizi = demo.menu()
+        self.assertEqual(configurazione, doctor.ConfigurazioneCompose(demo=True, mailpit=True))
+        self.assertIn("  PICUS  |  Avvio locale", uscita.getvalue())
+        self.assertNotIn("RizzoPII", uscita.getvalue())
+        self.assertTrue(dati_fittizi)
+
+    def test_menu_esercizio_non_chiede_opzioni_della_demo(self):
+        with mock.patch("builtins.input", side_effect=["2"]), redirect_stdout(StringIO()):
+            configurazione, dati_fittizi = demo.menu()
+        self.assertEqual(configurazione, doctor.ConfigurazioneCompose())
+        self.assertFalse(dati_fittizi)
+
+    def test_default_da_script_e_opzioni_demo(self):
+        with mock.patch.object(demo.sys, "stdin", StringIO()):
+            self.assertEqual(demo.leggi_scelte(["--detach"]).configurazione, doctor.ConfigurazioneCompose())
+            self.assertEqual(demo.leggi_scelte(["--mailpit"]).configurazione,
+                             doctor.ConfigurazioneCompose(demo=True, mailpit=True))
+            self.assertTrue(demo.leggi_scelte(["--dati-fittizi"]).configurazione.demo)
+
+    def test_attesa_usa_lo_stato_del_container(self):
+        esiti = [subprocess.CompletedProcess([], 0, stdout=f"running {stato}\n")
+                 for stato in ("starting", "healthy")]
+        with mock.patch.object(demo, "compose", side_effect=esiti) as compose, mock.patch.object(demo, "sleep"):
+            demo.attendi_picus(doctor.ConfigurazioneCompose())
+        self.assertEqual(compose.call_count, 2)
+        self.assertTrue(all(c.args[1] == "ps" for c in compose.call_args_list))
+
+    def test_preflight_fallito_impedisce_l_avvio(self):
+        with (mock.patch.object(doctor, "controlla", return_value=1) as controlla,
+              mock.patch.object(demo, "compose") as compose, redirect_stdout(StringIO())):
+            self.assertEqual(demo.main(["--mailpit", "--dati-fittizi"]), 1)
+        controlla.assert_called_once_with(doctor.ConfigurazioneCompose(demo=True, mailpit=True), solo_avvio=True)
+        compose.assert_not_called()
+
+    def test_errori_del_database_vengono_segnalati_senza_attendere(self):
+        configurazione = doctor.ConfigurazioneCompose(demo=True, mailpit=True)
+        esito = subprocess.CompletedProcess([], 0, stdout="exited\n")
+        errori = (
+            ('FATAL: password authentication failed for user "picus"', "PICUS_DB_PASSWORD"),
+            ("Migration checksum mismatch for migration version 37", "Flyway 37"),
+        )
+        for messaggio, diagnosi in errori:
+            log = subprocess.CompletedProcess([], 0, stdout="", stderr=messaggio)
+            with (self.subTest(diagnosi=diagnosi), mock.patch.object(demo, "compose", side_effect=[esito, log]),
+                  mock.patch.object(demo, "sleep") as attendi, self.assertRaisesRegex(RuntimeError, diagnosi)):
+                demo.attendi_picus(configurazione)
+            attendi.assert_not_called()
+
+    def test_esercizio_non_carica_fixture_demo(self):
+        with (mock.patch.object(doctor, "controlla", return_value=0),
+              mock.patch.object(demo, "compose") as compose, mock.patch.object(demo, "attendi_picus"),
+              redirect_stdout(StringIO())):
+            self.assertEqual(demo.main(["--esercizio"]), 0)
+        compose.assert_called_once_with(doctor.ConfigurazioneCompose(), "up", "--build", "--detach")
+
+
+    def test_terminal_attende_invio_per_arrestare_picus(self):
+        class TerminaleSimulato(StringIO):
+            def isatty(self):
+                return True
+
+        with (mock.patch.object(doctor, "controlla", return_value=0), mock.patch.object(demo, "compose"),
+              mock.patch.object(demo, "attendi_picus"), mock.patch.object(demo, "arresta_picus", return_value=0) as chiudi,
+              mock.patch.object(demo.sys, "stdin", TerminaleSimulato()), mock.patch("builtins.input") as chiedi,
+              mock.patch.dict(os.environ, {"NO_COLOR": "1"}), redirect_stdout(TerminaleSimulato()) as uscita):
+            self.assertEqual(demo.main(["--esercizio"]), 0)
+        chiedi.assert_called_once()
+        chiudi.assert_called_once_with(doctor.ConfigurazioneCompose())
+        self.assertIn("Avvio della webapp...\n", uscita.getvalue())
+        self.assertEqual(uscita.getvalue().count(" 1/1"), 1)
+        self.assertNotIn(" 0/1", uscita.getvalue())
+
+class Prerequisiti(unittest.TestCase):
+    @unittest.skipUnless(sys.platform.startswith("linux"), "regressione TIME_WAIT su Linux")
+    def test_la_porta_in_time_wait_si_puo_riusare(self):
+        with socket.socket() as server:
+            server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            server.bind(("127.0.0.1", 0))
+            server.listen()
+            indirizzo = server.getsockname()
+            self.assertFalse(doctor.porta_libera(indirizzo[1]))
+            with socket.create_connection(indirizzo) as client:
+                connessione, _ = server.accept()
+                connessione.close()
+                self.assertEqual(client.recv(1), b"")
+        self.assertTrue(doctor.porta_libera(indirizzo[1]))
+
+    def test_solo_avvio_ignora_java_e_node_e_accetta_la_porta_del_progetto(self):
+        configurazione = doctor.ConfigurazioneCompose(demo=True, mailpit=True)
+        with (mock.patch.object(doctor, "esegui", side_effect=["Compose", "Docker", "", "127.0.0.1:8080\n"]) as esegui,
+              mock.patch.object(doctor, "porta_libera", side_effect=[False, True]),
+              mock.patch.object(doctor, "versione") as versione, redirect_stdout(StringIO()) as uscita):
+            self.assertEqual(doctor.controlla(configurazione, solo_avvio=True), 0)
+
+        versione.assert_not_called()
+        esegui.assert_any_call(*configurazione.comando, "config", "--quiet", env=None)
+        self.assertIn("già usata da picus-webapp", uscita.getvalue())
+        self.assertIn("OK      Porta locale 8025", uscita.getvalue())
+
+    def test_solo_avvio_rifiuta_una_porta_occupata_da_un_altro_progetto(self):
+        with (mock.patch.object(doctor, "esegui", side_effect=["Compose", "Docker", "", None]),
+              mock.patch.object(doctor, "porta_libera", return_value=False), redirect_stdout(StringIO()) as uscita):
+            self.assertEqual(doctor.controlla(doctor.ConfigurazioneCompose(), solo_avvio=True), 1)
+        self.assertIn("ERRORE  Porta locale 8080", uscita.getvalue())
+
+
+class AspettoTerminale(unittest.TestCase):
+    def test_tutte_le_fasi_aggiornano_la_stessa_riga_anche_in_un_terminale_stretto(self):
+        for colonne in (36, 80):
+            with (self.subTest(colonne=colonne), mock.patch.object(terminale, "supporta_ansi", return_value=True),
+                  mock.patch.object(terminale, "get_terminal_size", return_value=os.terminal_size((colonne, 24))),
+                  mock.patch.object(demo, "attendi_picus"), mock.patch.object(demo, "compose"),
+                  redirect_stdout(StringIO()) as uscita):
+                demo.prepara_picus(doctor.ConfigurazioneCompose(demo=True), b"base", b"simulazione", b"profili")
+            testo = re.sub(r"\x1b\[[0-9;]*[Km]", "", uscita.getvalue())
+            self.assertEqual(testo.count("\n"), 1)
+            for fase in range(5):
+                self.assertIn(f" {fase}/4", testo)
+            self.assertTrue(all(len(riga.rstrip("\n")) < colonne for riga in testo.split("\r")))
+
+    def test_no_color_rende_statica_anche_l_attesa_in_un_terminale(self):
+        class TerminaleSimulato(StringIO):
+            def isatty(self):
+                return True
+
+        with mock.patch.dict(os.environ, {"NO_COLOR": "1"}), redirect_stdout(TerminaleSimulato()) as uscita:
+            self.assertEqual(terminale.colora("OK", terminale.VERDE), "OK")
+            with terminale.attivita("Attendo PICUS"):
+                pass
+        self.assertEqual(uscita.getvalue(), "Attendo PICUS...\n")
+
+    def test_l_animazione_ripulisce_la_riga_anche_in_caso_di_errore(self):
+        with mock.patch.object(terminale, "supporta_ansi", return_value=True), redirect_stdout(StringIO()) as uscita:
+            self.assertEqual(terminale.colora("OK", terminale.VERDE), "\x1b[1;32mOK\x1b[0m")
+            with self.assertRaises(TimeoutError), terminale.attivita("Attendo PICUS"):
+                raise TimeoutError
+        self.assertIn("Attendo PICUS...", uscita.getvalue())
+        self.assertTrue(uscita.getvalue().endswith("\r\x1b[2K"))
 
 
 if __name__ == "__main__":

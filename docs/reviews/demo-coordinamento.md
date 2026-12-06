@@ -5,49 +5,63 @@ dell’accordo con dati sintetici.
 
 ## Avviare l’ambiente di demo
 
-Avvia Docker, imposta in `.env` le due password `PICUS_DB_PASSWORD` e
-`PICUS_DEMO_PASSWORD` come indicato in
-[Demo con account di prova](../../README.md#demo-con-account-di-prova) e
-verifica che la porta 8080 sia libera prima del primo avvio. Dalla radice
-del repository, esegui:
+Avvia Docker, copia [`.env.example`](../../.env.example) in `.env` e imposta
+`PICUS_DB_PASSWORD` e `PICUS_DEMO_PASSWORD`. Dalla radice del repository lancia:
 
 ```console
 python scripts/demo_coordinamento.py
 ```
 
-Se Python 3 si avvia con `python3`, usa quel comando al posto di `python`.
-Lo script avvia il progetto Compose `picus-demo-coordinamento` con un volume
-proprio e aggiunge `docker-compose.demo.yml`, che attiva il profilo `demo` e i
-suoi account di prova. Attende PICUS e carica la [fixture SQL](../../scripts/db/demo-coordinamento.sql).
-La fixture abilita la OPT B per `M01` e l’operatore del Centro PICUS per
-`M01` e `M04`, che diventa disponibile anche a distanza.
+Scegli **Demo di coordinamento** nel menu. Puoi aggiungere Mailpit per provare
+le email e caricare i dati della simulazione Campania. Il launcher
+stampa i controlli di avvio e si ferma se uno fallisce. Nel terminale mostra
+il progresso di Docker e aggiorna la barra di preparazione sulla stessa
+riga. Per vedere le fasi come messaggi statici, imposta la variabile
+d’ambiente `NO_COLOR=1` o reindirizza l’output a un file o a una pipe.
 
-Quando compare **Demo pronta**, apri <http://localhost:8080>.
-Puoi ripetere il comando sullo stesso volume. A fine demo, arresta
-i servizi conservando i dati:
+Lo script avvia il progetto Compose `picus-demo-coordinamento` con un volume
+proprio e gli account di prova. Dopo l’avvio carica la
+[fixture SQL](../../scripts/db/demo-coordinamento.sql), che abilita la OPT B
+per `M01` e l’operatore del Centro PICUS per `M01` e `M04`. Quest’ultimo
+diventa disponibile anche a distanza.
+
+Quando compare **Demo pronta**, apri <http://localhost:8080>. Premi Invio nel
+terminale del launcher a fine prova. Il comando arresta i servizi del progetto,
+inclusi Mailpit e il servizio di oscuramento, e conserva i volumi. Lo stesso vale
+per la modalità **Esercizio**.
+
+Per avviare la demo in background con la modalità esplicita, usa
+`python scripts/demo_coordinamento.py --demo --detach`. Senza terminale,
+il launcher restituisce sempre il controllo e usa lo stack di esercizio
+se ometti la modalità e le opzioni della demo. Per arrestare la demo in
+background:
 
 ```console
-docker compose -p picus-demo-coordinamento down
+docker compose -f docker-compose.yml -f docker-compose.demo.yml -f docker-compose.mailpit.yml --profile "*" -p picus-demo-coordinamento down --timeout 45
 ```
+
+Per arrestare lo stack di esercizio usa
+`docker compose -f docker-compose.yml --profile "*" down --timeout 45`.
 
 ### Provare le email con Mailpit
 
-Per provare i link di attivazione e recupero password, avvia la demo con
-il profilo Mailpit e apri la casella locale su <http://localhost:8025>.
+Scegli Mailpit nel menu e apri <http://localhost:8025>. Le email di
+attivazione e recupero password della demo arrivano nella casella locale.
+
+Per avviare la demo con Mailpit senza passare dal menu, esegui:
 
 ```console
 python scripts/demo_coordinamento.py --mailpit
 ```
 
-Il profilo Mailpit sostituisce quello di `.env`, quindi il servizio di
-oscuramento non parte: invia le richieste di prova senza descrizione, perché
-quelle con una descrizione sono rifiutate.
+Per eseguire soltanto i controlli per questa configurazione usa
+`python scripts/doctor.py --solo-avvio --mailpit`. L’elenco
+delle opzioni è disponibile con `--help`. Se il comando Python sul tuo
+sistema è `python3`, usalo al posto di `python`.
 
-Al termine arresta anche Mailpit.
-
-```console
-docker compose -f docker-compose.yml -f docker-compose.demo.yml -f docker-compose.mailpit.yml --profile mailpit -p picus-demo-coordinamento down
-```
+I servizi opzionali definiti da `COMPOSE_PROFILES` in `.env` si avviano anche
+con Mailpit. Vedi la [guida al trattamento dei dati](../esercizio-e-privacy.md#oscuramento-dei-dati-personali-nelle-descrizioni)
+per configurare l’oscuramento delle descrizioni.
 
 ### Simulare un anno di utilizzo
 
@@ -88,6 +102,32 @@ preservando gli account e i riferimenti esistenti.
 
 Al primo caricamento delle sedi e delle foto vengono compilati anche i profili dei
 volumi già popolati. Sedi e foto già presenti vengono conservate.
+
+## Cambiare la password degli account demo
+
+Aggiorna `PICUS_DEMO_PASSWORD` in `.env` e rilancia lo script. La demo
+aggiorna gli account di prova usati per il login, inclusi quelli della
+simulazione già caricata. Restano gli stessi account e dati. Le sessioni
+e i link di recupero degli account con password aggiornata scadono.
+
+Le modifiche alla password fatte durante una prova restano valide ai riavvii
+finché il valore di `PICUS_DEMO_PASSWORD` resta lo stesso.
+
+## Password del database e volumi esistenti
+
+Nella demo, aggiorna `PICUS_DB_PASSWORD` in `.env` e rilancia lo script.
+Se usi Compose direttamente, includi `docker-compose.demo.yml` ed esegui
+di nuovo `docker compose up -d`. Il controllo delle credenziali della demo
+aggiorna PostgreSQL prima di avviare la webapp e conserva i dati.
+Usa una password su una sola riga. `docker compose restart` riavvia i
+container con le variabili già caricate. La
+[rotazione in esercizio](../esercizio-e-privacy.md#password-di-postgresql-in-esercizio) è manuale.
+
+Se Flyway segnala una differenza nel checksum di una migrazione, il volume
+contiene una versione diversa di quel file. Per riusare i dati, fai una
+copia del volume e confronta la migrazione applicata con quella del ramo
+prima di riallineare lo schema. Vedi la
+[guida all’aggiornamento del database](../aggiornamento-database.md).
 
 ## Riprodurre il percorso
 
