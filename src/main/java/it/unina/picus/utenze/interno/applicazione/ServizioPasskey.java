@@ -201,6 +201,11 @@ class ServizioPasskey implements GestionePasskey, AccessoPasskey {
         AccountJpa account = accountAttivo(identita);
         confermaIdentita(account, password);
         UUID accountId = account.getId();
+        // Prima l'account, poi le sue passkey, come revoca e recupero della password: con l'ordine opposto una
+        // rimozione e una revoca concorrenti si bloccherebbero a vicenda. Il lock arriva dopo BCrypt, quindi non
+        // resta preso durante la verifica della password. Lo stato non si rilegge: l'account è già nel contesto di
+        // persistenza, e una revoca confermata nel frattempo ha già eliminato le passkey, quindi qui non si
+        // rimuove nulla e la risposta è 404.
         accounts.findByIdForUpdate(accountId);
         if (passkeyId == null || passkey.rimuoviDellAccount(passkeyId, accountId) == 0) {
             throw new PasskeyException(Motivo.NON_TROVATA);
