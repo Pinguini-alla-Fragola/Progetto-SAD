@@ -14,6 +14,8 @@ import java.util.Map;
  * @param validoFinoA       oltre questo istante la rilevazione è scaduta, assente se non ce n'è ancora
  * @param componenti        stato di ogni servizio, nell'ordine di configurazione
  * @param incidenti         incidenti attivi e risolti
+ * @param incidentiDisponibili falso se l'archivio degli incidenti non è leggibile: in quel caso {@code incidenti} è
+ *                          vuoto perché sconosciuto, non perché non ce ne siano
  * @param manutenzioni      manutenzioni future, in corso e concluse
  */
 public record StatoPubblico(
@@ -22,7 +24,14 @@ public record StatoPubblico(
         Instant validoFinoA,
         List<StatoComponente> componenti,
         List<Incidente> incidenti,
+        boolean incidentiDisponibili,
         List<Manutenzione> manutenzioni) {
+
+    /** Dati con l'archivio degli incidenti leggibile, come prima dell'introduzione di {@code incidentiDisponibili}. */
+    public StatoPubblico(RiepilogoStato riepilogo, Instant ultimaRilevazione, Instant validoFinoA,
+                         List<StatoComponente> componenti, List<Incidente> incidenti, List<Manutenzione> manutenzioni) {
+        this(riepilogo, ultimaRilevazione, validoFinoA, componenti, incidenti, true, manutenzioni);
+    }
 
     /** Stato generale di PICUS. */
     public enum RiepilogoStato {

@@ -81,15 +81,15 @@ class StatoDaRegistro implements FonteStato {
     @Override
     public StatoPubblico corrente() {
         var dati = ultimo;
-        var pubblicati = incidenti.pubblici();
+        var elenco = incidenti.elenco();
         if (dati.validoFinoA() == null || !Instant.now().isAfter(dati.validoFinoA())) {
             return new StatoPubblico(dati.riepilogo(), dati.ultimaRilevazione(), dati.validoFinoA(),
-                    dati.componenti(), pubblicati, dati.manutenzioni());
+                    dati.componenti(), elenco.incidenti(), elenco.disponibile(), dati.manutenzioni());
         }
         var scaduti = dati.componenti().stream().map(c -> new StatoComponente(
                 c.id(), c.nome(), StatoServizio.SCONOSCIUTO, c.rilevatoIl(), c.giorni())).toList();
         return new StatoPubblico(RiepilogoStato.RILEVAZIONE_SCADUTA, dati.ultimaRilevazione(), dati.validoFinoA(),
-                scaduti, pubblicati, dati.manutenzioni());
+                scaduti, elenco.incidenti(), elenco.disponibile(), dati.manutenzioni());
     }
 
     private record Lettura(StatoServizio stato, Instant quando) {}

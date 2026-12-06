@@ -174,7 +174,7 @@ I testi sono una riga, senza caratteri di controllo: pubblicano solo descrizioni
 L'incidente compare in `stato.json` appena è salvato; i browser possono vederlo fino a 15 secondi dopo per la cache.
 Gli incidenti stanno in `incidenti.json`, nello stesso volume dello storico. Quelli risolti da oltre 90 giorni si eliminano al salvataggio successivo.
 Se il file degli incidenti non è leggibile il servizio resta attivo: pagina, rilevazioni e storico continuano a funzionare,
-la pagina non mostra incidenti e ogni scrittura riceve `503`. Il file originale non viene toccato, perché ripartire da un file
+la pagina non mostra incidenti e ogni scrittura riceve `503`; `stato.json` riporta `incidentiDisponibili: false`. Il file originale non viene toccato, perché ripartire da un file
 vuoto cancellerebbe gli incidenti al primo salvataggio. Il servizio registra un avviso con il percorso e riprova a leggerlo
 ogni minuto: appena il file è valido (ripristinato da una copia o corretto) la gestione riprende da sola.
 `STATO_ARCHIVIO` e `STATO_ARCHIVIO_INCIDENTI` devono indicare file diversi, anche per i file temporanei `.tmp`: altrimenti il servizio
@@ -201,6 +201,7 @@ chi produce il file.
       "aggiornamenti": [{ "pubblicatoIl": "2026-12-04T09:05:00Z", "testo": "Stiamo verificando." }]
     }
   ],
+  "incidentiDisponibili": true,
   "manutenzioni": [
     {
       "id": "man-1", "titolo": "Aggiornamento del database", "motivo": "Nuova versione",
@@ -216,6 +217,7 @@ chi produce il file.
 | `riepilogo` | `OPERATIVO`, `DEGRADATO`, `GUASTO_PARZIALE`, `INTERRUZIONE`, `MANUTENZIONE`, `RILEVAZIONE_SCADUTA` |
 | `componenti[].stato` | `OPERATIVO`, `DEGRADATO`, `NON_DISPONIBILE`, `IN_MANUTENZIONE`, `SCONOSCIUTO` |
 | `componenti[].giorni` | mappa facoltativa da data italiana `YYYY-MM-DD` a stato confermato. Se il produttore omette la mappa, la pagina usa il singolo campione datato disponibile. |
+| `incidentiDisponibili` | `true` se l'archivio degli incidenti è leggibile: `incidenti` vuoto vuol dire allora «nessun incidente». `false` se non lo è: `incidenti` è vuoto perché **sconosciuto**, e la pagina deve dire «Dati sugli incidenti temporaneamente non disponibili» invece di «Nessun incidente in corso». Torna `true` appena l'archivio è di nuovo valido. Se il campo manca (file di versioni precedenti) vale `true`. |
 | `incidenti[].impatto` | `MINORE`, `RILEVANTE`, `CRITICO`; un incidente con `risoltoIl` passa nello storico |
 | `manutenzioni[].stato` | `PROGRAMMATA`, `IN_CORSO`, `CONCLUSA`; le concluse passano nello storico |
 

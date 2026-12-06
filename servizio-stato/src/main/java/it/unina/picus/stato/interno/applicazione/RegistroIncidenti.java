@@ -62,10 +62,14 @@ class RegistroIncidenti implements GestioneIncidenti {
         if (incidenti != null) LOG.info("Archivio degli incidenti di nuovo leggibile");
     }
 
-    /** Incidenti nella forma pubblica, dal più recente. */
-    List<StatoPubblico.Incidente> pubblici() {
+    /** Una lettura coerente dell'elenco: con l'archivio illeggibile {@code incidenti} è vuoto perché sconosciuto. */
+    record ElencoPubblico(List<StatoPubblico.Incidente> incidenti, boolean disponibile) {}
+
+    /** Incidenti nella forma pubblica, dal più recente, e se l'archivio era leggibile in quell'istante. */
+    ElencoPubblico elenco() {
         var correnti = incidenti;
-        return correnti == null ? List.of() : correnti.stream().map(Incidente::pubblico).toList();
+        return correnti == null ? new ElencoPubblico(List.of(), false)
+                : new ElencoPubblico(correnti.stream().map(Incidente::pubblico).toList(), true);
     }
 
     @Override
@@ -74,7 +78,7 @@ class RegistroIncidenti implements GestioneIncidenti {
             throw new IllegalArgumentException("Uno dei servizi indicati non è monitorato");
         }
         var nuovo = Incidente.apri("inc-" + UUID.randomUUID(), titolo, impatto, componenti, orologio.instant());
-        conferma(Stream.concat(disponibili().stream(), Stream.of(nuovo)).toList());
+        conferma(Stream.concat(elencoModificabile().stream(), Stream.of(nuovo)).toList());
         LOG.info("Incidente {} aperto", nuovo.id());
         return nuovo.pubblico();
     }
@@ -91,7 +95,7 @@ class RegistroIncidenti implements GestioneIncidenti {
 
     /** Nel log va l'identificativo dell'incidente trovato, mai quello ricevuto nella richiesta. */
     private StatoPubblico.Incidente modifica(String id, UnaryOperator<Incidente> operazione, String esito) {
-        var elenco = disponibili();
+        var elenco = elencoModificabile();
         var attuale = elenco.stream().filter(i -> i.id().equals(id)).findFirst()
                 .orElseThrow(IncidenteNonTrovatoException::new);
         var modificato = operazione.apply(attuale);
@@ -110,7 +114,7 @@ class RegistroIncidenti implements GestioneIncidenti {
     }
 
     /** Elenco su cui scrivere. Prima di rifiutare prova a leggere di nuovo l'archivio. */
-    private List<Incidente> disponibili() {
+    private List<Incidente> elencoModificabile() {
         riprova();
         var correnti = incidenti;
         if (correnti == null) throw new IncidentiNonDisponibiliException();

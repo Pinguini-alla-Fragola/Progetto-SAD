@@ -53,7 +53,9 @@ class ArchivioIncidentiSuFile implements ArchivioIncidenti {
         try {
             List<Incidente> dati = json.readerFor(TIPO).with(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
                     .readValue(Files.readAllBytes(file));
-            if (dati == null) throw new IOException("Il file non contiene un elenco di incidenti");
+            if (dati == null || dati.contains(null)) {
+                throw new IOException("Il file non contiene un elenco di incidenti completo");
+            }
             return dati;
         } catch (IOException | JacksonException e) {
             // Ripartire da un archivio vuoto cancellerebbe gli incidenti al primo salvataggio.
