@@ -7,7 +7,10 @@ import org.springframework.stereotype.Component;
 
 import it.unina.picus.shared.RegoleHttpModulo;
 
-/** Ruoli richiesti dai percorsi delle comunicazioni: invio e riscontri del Banco, ricevute di OPT e Operatori. */
+/**
+ * Ruoli richiesti dai percorsi delle comunicazioni: invio e riscontri del Banco, ricevute di OPT e Operatori, centro
+ * notifiche di ogni account.
+ */
 @Component
 class RegoleHttpComunicazioni implements RegoleHttpModulo {
 
@@ -20,6 +23,7 @@ class RegoleHttpComunicazioni implements RegoleHttpModulo {
                         "/api/comunicazioni/destinatari",
                         "/api/comunicazioni/*/riscontri").hasRole("BANCO")
                 .requestMatchers(HttpMethod.GET, "/api/comunicazioni/ricevute").hasAnyRole("OPT", "OPERATORE")
-                .requestMatchers("/api/comunicazioni/*/avvisi-email/**").hasRole("BANCO");
+                .requestMatchers("/api/comunicazioni/*/avvisi-email/**").hasRole("BANCO")
+                .requestMatchers("/api/notifiche", "/api/notifiche/**").hasAnyRole("BANCO", "OPT", "OPERATORE");
     }
 }

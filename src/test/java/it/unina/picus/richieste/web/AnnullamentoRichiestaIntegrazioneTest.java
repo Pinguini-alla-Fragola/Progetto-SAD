@@ -522,8 +522,7 @@ class AnnullamentoRichiestaIntegrazioneTest {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.stato").value("ANNULLATA"));
             assertThat(dati.stato(id)).isEqualTo("ANNULLATA");
-            assertThat(destinatariAvvisati(id))
-                    .containsExactlyInAnyOrder(banco, secondoBanco, titolare, optErogatrice);
+            assertThat(destinatariAvvisati(id)).containsExactlyInAnyOrder(banco, secondoBanco, optErogatrice);
         }
 
         @Test
@@ -550,8 +549,7 @@ class AnnullamentoRichiestaIntegrazioneTest {
             assertAnnullata(annulla(operatore(operatoreInterno), id, conMotivo(MOTIVO)), id);
 
             assertThat(motivo(id)).isEqualTo(MOTIVO);
-            assertThat(destinatariAvvisati(id))
-                    .containsExactlyInAnyOrder(banco, secondoBanco, titolare, operatoreInterno);
+            assertThat(destinatariAvvisati(id)).containsExactlyInAnyOrder(banco, secondoBanco, titolare);
         }
     }
 
@@ -570,19 +568,19 @@ class AnnullamentoRichiestaIntegrazioneTest {
 
         @ParameterizedTest(name = "{0} annulla una pratica Creata")
         @ValueSource(strings = {"BANCO", "OPT_RICHIEDENTE"})
-        @DisplayName("Da Creata sono avvisati tutti gli account del Banco e la OPT richiedente, e nessun altro")
+        @DisplayName("Da Creata sono avvisati Banco e OPT richiedente tranne chi annulla, e nessun altro")
         void avvisiDaCreata(String chi) throws Exception {
             UUID id = richiesta(Partenza.CREATA, null);
             Attore attore = "BANCO".equals(chi) ? bancoAttore() : opt(titolare);
 
             assertAnnullata(annulla(attore, id, null), id);
 
-            assertThat(destinatariAvvisati(id)).containsExactlyInAnyOrder(banco, secondoBanco, titolare);
-            for (UUID destinatario : List.of(banco, secondoBanco)) {
-                assertAvvisoVisibile(new Attore(destinatario, "BANCO"), id);
+            List<Attore> avvisati = avvisatiDa(attore, bancoAttore(), new Attore(secondoBanco, "BANCO"), opt(titolare));
+            assertThat(destinatariAvvisati(id)).containsExactlyInAnyOrderElementsOf(ids(avvisati));
+            for (Attore destinatario : avvisati) {
+                assertAvvisoVisibile(destinatario, id);
             }
-            assertAvvisoVisibile(opt(titolare), id);
-            assertNessunAvvisoVisibile(id, opt(optEstranea), opt(optErogatrice), operatore(operatoreInterno),
+            assertNessunAvvisoVisibile(id, attore, opt(optEstranea), opt(optErogatrice), operatore(operatoreInterno),
                     operatore(operatoreEstraneo));
         }
 
@@ -593,7 +591,7 @@ class AnnullamentoRichiestaIntegrazioneTest {
 
         @ParameterizedTest(name = "{0} annulla con {1} assegnato")
         @MethodSource("annullatoreEErogatore")
-        @DisplayName("Con un erogatore assegnato sono avvisati Banco, OPT richiedente ed erogatore, chiunque annulli")
+        @DisplayName("Con un erogatore assegnato sono avvisati Banco, OPT richiedente ed erogatore, tranne chi annulla")
         void avvisiConErogatoreAssegnato(Annullatore annullatore, Erogatore tipo) throws Exception {
             Attore assegnato = erogatore(tipo);
             UUID id = richiesta(Partenza.IN_PROGRAMMAZIONE, assegnato.id());
@@ -605,13 +603,14 @@ class AnnullamentoRichiestaIntegrazioneTest {
 
             assertAnnullata(annulla(attore, id, conMotivo(MOTIVO)), id);
 
-            assertThat(destinatariAvvisati(id))
-                    .containsExactlyInAnyOrder(banco, secondoBanco, titolare, assegnato.id());
-            assertAvvisoVisibile(bancoAttore(), id);
-            assertAvvisoVisibile(new Attore(secondoBanco, "BANCO"), id);
-            assertAvvisoVisibile(opt(titolare), id);
-            assertAvvisoVisibile(assegnato, id);
-            List<Attore> nonCoinvolti = new ArrayList<>(List.of(opt(optEstranea), operatore(operatoreEstraneo)));
+            List<Attore> avvisati = avvisatiDa(attore, bancoAttore(), new Attore(secondoBanco, "BANCO"),
+                    opt(titolare), assegnato);
+            assertThat(destinatariAvvisati(id)).containsExactlyInAnyOrderElementsOf(ids(avvisati));
+            for (Attore destinatario : avvisati) {
+                assertAvvisoVisibile(destinatario, id);
+            }
+            List<Attore> nonCoinvolti =
+                    new ArrayList<>(List.of(attore, opt(optEstranea), operatore(operatoreEstraneo)));
             for (Erogatore altro : Erogatore.values()) {
                 if (altro != tipo) {
                     nonCoinvolti.add(erogatore(altro));
@@ -629,10 +628,9 @@ class AnnullamentoRichiestaIntegrazioneTest {
             assertAnnullata(annulla(bancoAttore(), id, conMotivo(MOTIVO)), id);
 
             if (partenza.assegnata) {
-                assertThat(destinatariAvvisati(id))
-                        .containsExactlyInAnyOrder(banco, secondoBanco, titolare, operatoreEsterno);
+                assertThat(destinatariAvvisati(id)).containsExactlyInAnyOrder(titolare, operatoreEsterno);
             } else {
-                assertThat(destinatariAvvisati(id)).containsExactlyInAnyOrder(banco, secondoBanco, titolare);
+                assertThat(destinatariAvvisati(id)).containsExactlyInAnyOrder(titolare);
                 assertNessunAvvisoVisibile(id, operatore(operatoreEsterno));
             }
         }
@@ -652,7 +650,7 @@ class AnnullamentoRichiestaIntegrazioneTest {
 
             assertAnnullata(annulla(opt(titolare), id, conMotivo(MOTIVO)), id);
 
-            assertThat(destinatariAvvisati(id)).containsExactlyInAnyOrder(banco, secondoBanco, titolare);
+            assertThat(destinatariAvvisati(id)).containsExactlyInAnyOrder(banco, secondoBanco);
             assertNessunAvvisoVisibile(id, opt(optErogatrice), operatore(operatoreInterno));
             assertThat(contatti(id)).isEqualTo(conEsito(contattiPrima, secondo, "RITIRATO"));
             assertThat(avvisiDisponibilita(id)).isEqualTo(avvisiDisponibilitaPrima);
@@ -700,7 +698,7 @@ class AnnullamentoRichiestaIntegrazioneTest {
             assertAnnullata(annulla(opt(titolare), id, conMotivo(MOTIVO)), id);
             Map<String, Object> dopoIlPrimo = riga(id);
             List<String> avvisiDopoIlPrimo = avvisiAnnullamento(id);
-            assertThat(avvisiDopoIlPrimo).hasSize(4);
+            assertThat(avvisiDopoIlPrimo).hasSize(3);
             Attore attore = switch (chi) {
                 case "BANCO" -> bancoAttore();
                 case "OPT_RICHIEDENTE" -> opt(titolare);
@@ -712,8 +710,9 @@ class AnnullamentoRichiestaIntegrazioneTest {
             assertThat(riga(id)).isEqualTo(dopoIlPrimo);
             assertThat(motivo(id)).isEqualTo(MOTIVO);
             assertThat(avvisiAnnullamento(id)).isEqualTo(avvisiDopoIlPrimo);
-            assertAvvisoVisibile(opt(titolare), id);
+            assertAvvisoVisibile(bancoAttore(), id);
             assertAvvisoVisibile(operatore(operatoreInterno), id);
+            assertNessunAvvisoVisibile(id, opt(titolare));
         }
 
         @Test
@@ -818,8 +817,7 @@ class AnnullamentoRichiestaIntegrazioneTest {
                 esecutore.shutdownNow();
             }
             assertThat(motivo(id)).isEqualTo(motivoPrimo);
-            assertThat(destinatariAvvisati(id))
-                    .containsExactlyInAnyOrder(banco, secondoBanco, titolare, optErogatrice);
+            assertThat(destinatariAvvisati(id)).containsExactlyInAnyOrder(titolare, optErogatrice);
         }
     }
 
@@ -846,6 +844,18 @@ class AnnullamentoRichiestaIntegrazioneTest {
 
     private Attore bancoAttore() {
         return new Attore(banco, "BANCO");
+    }
+
+    /** I coinvolti che ricevono l'avviso: non chi annulla e, se annulla il Banco, nessun account del Banco. */
+    private static List<Attore> avvisatiDa(Attore annullatore, Attore... coinvolti) {
+        return Stream.of(coinvolti)
+                .filter(coinvolto -> !coinvolto.id().equals(annullatore.id()))
+                .filter(coinvolto -> !("BANCO".equals(annullatore.ruolo()) && "BANCO".equals(coinvolto.ruolo())))
+                .toList();
+    }
+
+    private static List<UUID> ids(List<Attore> attori) {
+        return attori.stream().map(Attore::id).toList();
     }
 
     private static Attore opt(UUID id) {

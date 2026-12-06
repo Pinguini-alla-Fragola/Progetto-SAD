@@ -1,3 +1,4 @@
+import { comunicazioneDaAprire } from './apertura-comunicazione.js';
 import { api } from './area-client.js';
 import { messaggioErrore, mostraErroriForm, pulisciErroriForm } from './esiti-form.js';
 import { ElencoComunicazioni, ultimaRichiesta } from './elenco-comunicazioni.js';
@@ -247,11 +248,16 @@ function avviaModulo(form, elenco, modello) {
 
 /* ---------------------------------------------------------------- avvio */
 
-/** Elenchi delle comunicazioni e dei promemoria e, per il Banco, i moduli per scriverne di nuovi. */
+/**
+ * Elenchi delle comunicazioni e dei promemoria e, per il Banco, i moduli per scriverne di nuovi. Chi riceve apre
+ * la comunicazione indicata dall'indirizzo, come quella di una notifica.
+ */
 export function avviaComunicazioni(contenitore = document.getElementById('messaggi')) {
     if (!contenitore) return;
     const banco = document.body.dataset.area === 'banco';
     const elenco = new ElencoComunicazioni(contenitore, { banco, genere: banco ? 'comunicazioni' : '', avvisiEmail: banco });
+    const daAprire = banco ? null : comunicazioneDaAprire();
+    if (daAprire) elenco.apriAlCaricamento(daAprire);
     const contenitorePromemoria = document.getElementById('promemoria-inviati');
     const elencoPromemoria = contenitorePromemoria
         && new ElencoComunicazioni(contenitorePromemoria, { banco, genere: 'promemoria', avvisiEmail: banco });

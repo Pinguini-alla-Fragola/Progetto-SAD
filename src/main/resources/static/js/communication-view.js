@@ -151,6 +151,7 @@ export function communicationCards(messages, { banco, formatDate, onConfirm, con
     return messages.map(message => {
         const card = el('article', null, 'message-entry');
         card.setAttribute('role', 'listitem');
+        card.setAttribute('data-comunicazione', message.id);
         const header = el('header', null, 'message-heading');
         const identity = el('div', null, 'message-identity');
         const title = message.titolo || 'Comunicazione senza oggetto';
