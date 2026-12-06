@@ -4,6 +4,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.context.SecurityContextImpl;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
@@ -68,6 +69,9 @@ class AccessoPasskeyController {
         Authentication autenticazione = PrincipalePicus.autenticazione(verificato.identita(),
                 verificato.versioneCredenziali(), new WebAuthenticationDetailsSource().buildDetails(richiesta));
         SecurityContext contesto = new SecurityContextImpl(autenticazione);
+        // Come i filtri di login di Spring Security, anche nel contesto della richiesta in corso: il registro delle
+        // operazioni vi riconosce un accesso riuscito.
+        SecurityContextHolder.setContext(contesto);
         contesti.saveContext(contesto, richiesta, risposta);
     }
 }
