@@ -14,12 +14,14 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -38,6 +40,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.web.util.HtmlUtils;
 
 import com.jayway.jsonpath.JsonPath;
 
@@ -134,21 +137,34 @@ class SelezioneComuneOptTest {
         @Test
         @DisplayName("Il <select> del modulo ha un'opzione vuota più un'opzione per ogni comune, con codice di catalogo ed etichetta territoriale")
         void selectDelModuloConCodiceEdEtichetta() throws Exception {
-            String select = selectComuneNuovaOpt();
+            MvcResult dashboard = dashboardBanco();
+            List<OpzioneComune> opzioni = opzioniComune(selectComuneNuovaOpt(dashboard));
+            List<String> attesi = jdbc.queryForList("select codice from catalogo_comuni", String.class);
 
-            assertThat(conteggio(select, "<option"))
-                .isEqualTo(conta("select count(*) from catalogo_comuni") + 1)
-                .isGreaterThan(COMUNI_CAMPANI);
-            assertThat(select).contains("<option value=\"\">Seleziona un comune</option>");
+            assertThat(opzioni).first().isEqualTo(new OpzioneComune("", "Seleziona un comune"));
+            List<OpzioneComune> comuni = opzioni.subList(1, opzioni.size());
+            // Ogni codice del catalogo compare una e una sola volta: un comune omesso e sostituito da un duplicato
+            // cambierebbe l'insieme dei valori pur lasciando invariato il numero delle opzioni.
+            assertThat(comuni).extracting(OpzioneComune::valore)
+                .doesNotHaveDuplicates()
+                .doesNotContain("")
+                .containsExactlyInAnyOrderElementsOf(attesi)
+                .hasSizeGreaterThan(COMUNI_CAMPANI);
+            // Ogni opzione mostra l'etichetta del proprio comune, non quella di un altro.
+            Map<String, String> etichette = comuni.stream()
+                .collect(Collectors.toMap(OpzioneComune::valore, OpzioneComune::etichetta));
+            Map<String, String> etichetteAttese = comuniDi(dashboard).stream()
+                .collect(Collectors.toMap(ComuneSelezionabile::codice, ComuneSelezionabile::etichettaCompleta));
+            assertThat(etichette).isEqualTo(etichetteAttese);
             // Omonimi parziali: la ricerca «San Nicola» restituisce tre comuni di province diverse.
-            assertThat(select)
-                .containsPattern(opzione("064085", "San Nicola Baronia — Provincia di Avellino (AV)"))
-                .containsPattern(opzione("061078", "San Nicola la Strada — Provincia di Caserta (CE)"))
-                .containsPattern(opzione("062067", "San Nicola Manfredi — Provincia di Benevento (BN)"))
+            assertThat(etichette)
+                .containsEntry("064085", "San Nicola Baronia — Provincia di Avellino (AV)")
+                .containsEntry("061078", "San Nicola la Strada — Provincia di Caserta (CE)")
+                .containsEntry("062067", "San Nicola Manfredi — Provincia di Benevento (BN)")
                 // I tre comuni storici restano con il codice interno usato dai profili già registrati.
-                .containsPattern(opzione("napoli", "Napoli — Città metropolitana di Napoli (NA)"))
-                .containsPattern(opzione("063061", "Procida — Città metropolitana di Napoli (NA)"));
-            assertThat(select).doesNotContain("value=\"063049\"");
+                .containsEntry("napoli", "Napoli — Città metropolitana di Napoli (NA)")
+                .containsEntry("063061", "Procida — Città metropolitana di Napoli (NA)")
+                .doesNotContainKey("063049");
         }
 
         @Test
@@ -438,53 +454,83 @@ class SelezioneComuneOptTest {
         return UUID.fromString(JsonPath.read(risposta, "$.accountId"));
     }
 
-    @SuppressWarnings("unchecked")
-    private List<ComuneSelezionabile> comuniDellaDashboard() throws Exception {
+    private MvcResult dashboardBanco() throws Exception {
         MvcResult esito = mvc.perform(get("/banco/dashboard").session(banco))
             .andExpect(status().isOk())
             .andReturn();
         assertThat(esito.getModelAndView()).isNotNull();
-        return (List<ComuneSelezionabile>) esito.getModelAndView().getModel().get("comuni");
+        return esito;
     }
 
-    private String selectComuneNuovaOpt() throws Exception {
-        String html = mvc.perform(get("/banco/dashboard").session(banco))
-            .andExpect(status().isOk())
-            .andReturn().getResponse().getContentAsString();
+    private List<ComuneSelezionabile> comuniDellaDashboard() throws Exception {
+        return comuniDi(dashboardBanco());
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<ComuneSelezionabile> comuniDi(MvcResult dashboard) {
+        return (List<ComuneSelezionabile>) dashboard.getModelAndView().getModel().get("comuni");
+    }
+
+    private static String selectComuneNuovaOpt(MvcResult dashboard) throws Exception {
+        String html = dashboard.getResponse().getContentAsString();
         Matcher select = Pattern.compile("<select id=\"nuova-opt-comune\".*?</select>", Pattern.DOTALL).matcher(html);
         assertThat(select.find()).as("select del comune nel modulo Nuova OPT").isTrue();
         return select.group();
     }
 
-    /** Opzione con il codice indicato come valore e l'etichetta come testo visibile. */
-    private static Pattern opzione(String codice, String etichetta) {
-        return Pattern.compile("<option[^>]*\\svalue=\"" + Pattern.quote(codice) + "\"[^>]*>"
-            + Pattern.quote(etichetta) + "</option>");
+    /* Valore inviato e testo visibile di un'opzione del selettore. */
+    private record OpzioneComune(String valore, String etichetta) {}
+
+    /** Tutte le opzioni del {@code <select>}, nell'ordine del documento, con il testo già decodificato. */
+    private static List<OpzioneComune> opzioniComune(String select) {
+        Matcher opzione = Pattern.compile("<option\\b([^>]*)>([^<]*)</option>").matcher(select);
+        List<OpzioneComune> opzioni = new ArrayList<>();
+        while (opzione.find()) {
+            Matcher valore = Pattern.compile("\\svalue=\"([^\"]*)\"").matcher(opzione.group(1));
+            assertThat(valore.find()).as("attributo value in <option%s>", opzione.group(1)).isTrue();
+            opzioni.add(new OpzioneComune(HtmlUtils.htmlUnescape(valore.group(1)),
+                HtmlUtils.htmlUnescape(opzione.group(2).strip())));
+        }
+        assertThat(conteggio(select, "<option")).as("opzioni riconosciute nel select").isEqualTo(opzioni.size());
+        return opzioni;
     }
 
-    /** Valore della colonna Comune dell'account nel frammento aggiornato dell'elenco del Banco. */
+    /**
+     * Comune mostrato per l'account nel frammento aggiornato dell'elenco del Banco: la cella Comune e l'attributo
+     * {@code data-comune} sono letti solo dentro l'{@code <article>} di quell'account.
+     */
     private String comuneNellElencoAccount(UUID id) throws Exception {
         String frammento = mvc.perform(get("/banco/dashboard/account").session(banco))
             .andExpect(status().isOk())
             .andReturn().getResponse().getContentAsString();
         String riga = rigaAccount(frammento, id);
         String comune = attributo(riga, "data-comune");
-        assertThat(frammento).as("cella Comune della riga di %s", id)
-            .containsPattern(Pattern.compile("data-id=\"" + id + "\".*?<span class=\"cell-label\">Comune</span><span>"
-                + Pattern.quote(comune) + "</span>", Pattern.DOTALL));
+        Matcher cella = Pattern.compile("<span class=\"cell-label\">Comune</span>\\s*<span>([^<]*)</span>")
+            .matcher(riga);
+        assertThat(cella.find()).as("cella Comune nella riga di %s", id).isTrue();
+        assertThat(HtmlUtils.htmlUnescape(cella.group(1).strip())).as("cella Comune nella riga di %s", id)
+            .isEqualTo(comune);
+        assertThat(cella.find()).as("una sola cella Comune nella riga di %s", id).isFalse();
         return comune;
     }
 
+    /** L'intero {@code <article>} dell'account, dall'apertura alla sua chiusura; deve comparire una sola volta. */
     private static String rigaAccount(String html, UUID id) {
-        Matcher riga = Pattern.compile("<article class=\"account-row\"[^>]*data-id=\"" + id + "\"[^>]*>").matcher(html);
+        Matcher riga = Pattern.compile("<article class=\"account-row\"[^>]*\\sdata-id=\"" + id + "\"[^>]*>.*?</article>",
+            Pattern.DOTALL).matcher(html);
         assertThat(riga.find()).as("riga dell'account %s nell'elenco", id).isTrue();
-        return riga.group();
+        String trovata = riga.group();
+        assertThat(riga.find()).as("una sola riga per l'account %s", id).isFalse();
+        assertThat(trovata.indexOf("<article", 1)).as("riga dell'account %s senza article annidati", id).isNegative();
+        return trovata;
     }
 
-    private static String attributo(String tag, String nome) {
-        Matcher valore = Pattern.compile(nome + "=\"([^\"]*)\"").matcher(tag);
-        assertThat(valore.find()).as("attributo %s in %s", nome, tag).isTrue();
-        return valore.group(1);
+    /** Attributo letto dal solo tag di apertura dell'elemento. */
+    private static String attributo(String elemento, String nome) {
+        String apertura = elemento.substring(0, elemento.indexOf('>') + 1);
+        Matcher valore = Pattern.compile("\\s" + Pattern.quote(nome) + "=\"([^\"]*)\"").matcher(apertura);
+        assertThat(valore.find()).as("attributo %s in %s", nome, apertura).isTrue();
+        return HtmlUtils.htmlUnescape(valore.group(1));
     }
 
     private static int conteggio(String testo, String cercato) {
