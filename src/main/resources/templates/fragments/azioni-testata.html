@@ -11,11 +11,13 @@
     <th:block th:replace="~{fragments/centro-notifiche :: campanella}"></th:block>
     <button type="button" class="testata-pulsante account-cerchio" popovertarget="menu-account" aria-haspopup="dialog"
             th:aria-label="|Menu dell’account ${account.nome}|" aria-label="Menu dell’account">
-        <span aria-hidden="true" th:text="${account.iniziali}">BD</span>
+        <th:block th:replace="~{fragments/azioni-testata :: avatar(${account})}"></th:block>
     </button>
     <div class="pannello-testata menu-account" id="menu-account" popover role="dialog" aria-label="Menu dell’account">
         <p class="menu-account-chi">
-            <span class="account-cerchio" aria-hidden="true" th:text="${account.iniziali}">BD</span>
+            <span class="account-cerchio" aria-hidden="true">
+                <th:block th:replace="~{fragments/azioni-testata :: avatar(${account})}"></th:block>
+            </span>
             <span><strong th:text="${account.nome}">Banco Demo</strong><span th:text="${account.ruolo}">Banco</span></span>
         </p>
         <a class="menu-account-voce" th:href="${account.sezione.indirizzo}" data-sezione autofocus>
@@ -47,5 +49,10 @@
     </div>
     <script th:src="@{/js/avvio-menu-account.js}" type="module"></script>
 </div>
+<th:block th:fragment="avatar(account)">
+    <span aria-hidden="true" th:text="${account.iniziali}">BD</span>
+    <img th:if="${account.area == 'opt'}" data-foto-account alt=""
+         th:src="${account.urlFoto != null} ? @{${account.urlFoto}} : _" th:hidden="${account.urlFoto == null}">
+</th:block>
 </body>
 </html>

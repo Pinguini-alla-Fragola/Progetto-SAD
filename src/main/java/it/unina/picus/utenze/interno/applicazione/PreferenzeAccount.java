@@ -12,7 +12,7 @@ import it.unina.picus.utenze.interno.dominio.TemaInterfaccia;
 public interface PreferenzeAccount {
 
     /**
-     * Legge nome, ruolo e tema dell'account.
+     * Legge nome, ruolo, tema e versione dell'eventuale foto dell'account.
      *
      * @param accountId account della sessione
      * @return i dati della testata, oppure vuoto se l'account non esiste più
@@ -32,11 +32,13 @@ public interface PreferenzeAccount {
     /**
      * Dati della testata.
      *
+     * @param accountId identificativo dell'account della sessione
      * @param nome nome visualizzato
      * @param ruolo ruolo dell'account
      * @param tema tema scelto
+     * @param fotoVersione versione della foto dell'OPT, oppure {@code null} se assente
      */
-    record Intestazione(String nome, RuoloUtente ruolo, TemaInterfaccia tema) {
+    record Intestazione(UUID accountId, String nome, RuoloUtente ruolo, TemaInterfaccia tema, Long fotoVersione) {
 
         /** @return iniziali del nome per il cerchio del menu */
         public String iniziali() {
