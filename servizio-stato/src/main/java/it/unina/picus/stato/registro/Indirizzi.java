@@ -24,7 +24,7 @@ final class Indirizzi {
             return false;
         }
         try {
-            // URI rifiuta il backslash, le tabulazioni, gli a capo e gli spazi: i browser li togliono o li leggono come «/».
+            // URI rifiuta il backslash, le tabulazioni, gli a capo e gli spazi: i browser li tolgono o li leggono come «/».
             URI uri = URI.create(indirizzo);
             return indirizzo.startsWith("/") || web(uri);
         } catch (IllegalArgumentException e) {
