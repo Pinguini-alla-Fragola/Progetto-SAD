@@ -56,14 +56,15 @@ class StatoDaRegistro implements FonteStato {
         var rilevati = new ArrayList<Rilevato>();
         var attivi = proprieta.componenti().stream().map(ComponenteMonitorato::id).toList();
         archivio.limita(Instant.now().atZone(Manutenzione.FUSO).toLocalDate(), attivi);
-        var inManutenzione = manutenzioni.elenco(Instant.now()).inCorso();
         for (var servizio : proprieta.componenti()) {
             Lettura lettura = letture.get(servizio.urlHealth());
             if (lettura == null) {
                 lettura = new Lettura(sonda.misura(servizio.urlHealth()), Instant.now());
                 letture.put(servizio.urlHealth(), lettura);
             }
-            // Il fermo previsto di una manutenzione non entra nello storico come disservizio.
+            // Le finestre si leggono all'istante della misura, completata la sonda: una manutenzione pubblicata
+            // mentre si attendeva la risposta vale per il campione. Il fermo previsto non è un disservizio.
+            var inManutenzione = manutenzioni.elenco(lettura.quando()).inCorso();
             var campione = inManutenzione.contains(servizio.id()) ? StatoServizio.IN_MANUTENZIONE : lettura.stato();
             var conferma = conferme.computeIfAbsent(servizio.id(), id -> new ConfermaDisservizi());
             var giorni = archivio.registra(servizio.id(), lettura.quando().atZone(Manutenzione.FUSO).toLocalDate(),
