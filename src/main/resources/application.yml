@@ -108,6 +108,13 @@ picus:
       password: "${PICUS_IMPOSTAZIONI_PASSWORD:}"
       # Le impostazioni sbloccate si richiudono dopo questo tempo senza richieste alle impostazioni.
       inattivita: PT15M
+    passkey:
+      # Tempo tra l'avvio e la conclusione di una registrazione o di un accesso con passkey.
+      durata-sfida: PT5M
+      # Passkey registrabili da ogni account.
+      massimo-per-account: 10
+      # Identificativo (rp-id) e origine WebAuthn derivano da picus.app.base-url; si possono forzare con
+      # picus.utenze.passkey.rp-id e picus.utenze.passkey.origin.
   app:
     base-url: "${PICUS_APP_BASE_URL:http://localhost:8080}"
   stato-servizi:
