@@ -51,11 +51,11 @@ class OperatoriController {
             @FormatoJson(NuovoOperatoreJson.TESTO) String telefono,
             @FormatoJson(value = NuovoOperatoreJson.TESTO, campo = CampoOperatore.COMUNE) String comuneCodice,
             @FormatoJson(value = NuovoOperatoreJson.TESTO, campo = CampoOperatore.TIPOLOGIA) String tipologia,
-            @FormatoJson(NuovoOperatoreJson.MISURE) List<Long> misure,
+            @FormatoJson(NuovoOperatoreJson.MESSAGGIO_MISURE) List<Long> misure,
             @FormatoJson(NuovoOperatoreJson.SCELTA) Boolean centroPicus) {
 
         static final String TESTO = "Il campo deve contenere un testo";
-        static final String MISURE = "Seleziona le misure tramite il loro identificativo numerico";
+        static final String MESSAGGIO_MISURE = "Seleziona le misure tramite il loro identificativo numerico";
         static final String SCELTA = "Il campo deve valere vero o falso";
 
         ComandoCreaOperatore comando() {

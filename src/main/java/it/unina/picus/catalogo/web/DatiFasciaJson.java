@@ -33,18 +33,18 @@ import java.util.regex.Pattern;
  */
 @JsonRigoroso(campo = "fascia", messaggio = "Usa soltanto i campi della fascia")
 record DatiFasciaJson(
-        @FormatoJson(DatiFasciaJson.RICORRENZA) Ricorrenza ricorrenza,
-        @FormatoJson(DatiFasciaJson.GIORNI) List<String> giorni,
+        @FormatoJson(DatiFasciaJson.MESSAGGIO_RICORRENZA) Ricorrenza ricorrenza,
+        @FormatoJson(DatiFasciaJson.MESSAGGIO_GIORNI) List<String> giorni,
         @FormatoJson(DatiFasciaJson.ORARIO) String oraInizio,
         @FormatoJson(DatiFasciaJson.ORARIO) String oraFine,
-        @FormatoJson(DatiFasciaJson.MODALITA) Modalita modalita,
+        @FormatoJson(DatiFasciaJson.MESSAGGIO_MODALITA) Modalita modalita,
         @FormatoJson(DatiFasciaJson.DATA) String dal,
         @FormatoJson(DatiFasciaJson.DATA) String al) {
 
-    static final String RICORRENZA = "Scegli GIORNALIERA, SETTIMANALE, MENSILE o TRIMESTRALE";
-    static final String GIORNI = "Indica i giorni da LUNEDI a DOMENICA, senza ripetizioni";
+    static final String MESSAGGIO_RICORRENZA = "Scegli GIORNALIERA, SETTIMANALE, MENSILE o TRIMESTRALE";
+    static final String MESSAGGIO_GIORNI = "Indica i giorni da LUNEDI a DOMENICA, senza ripetizioni";
     static final String ORARIO = "Indica un orario nel formato HH:mm";
-    static final String MODALITA = "Scegli IN_PRESENZA o A_DISTANZA";
+    static final String MESSAGGIO_MODALITA = "Scegli IN_PRESENZA o A_DISTANZA";
     static final String DATA = "Indica una data esistente nel formato AAAA-MM-GG";
 
     private static final Pattern FORMATO_ORARIO = Pattern.compile("([01]\\d|2[0-3]):[0-5]\\d");
@@ -74,7 +74,7 @@ record DatiFasciaJson(
         for (String nome : giorni) {
             Optional<DayOfWeek> giorno = FasciaJson.giorno(nome);
             if (giorno.isEmpty() || !scelti.add(giorno.get())) {
-                errori.aggiungi("giorni", GIORNI);
+                errori.aggiungi("giorni", MESSAGGIO_GIORNI);
                 return scelti;
             }
         }

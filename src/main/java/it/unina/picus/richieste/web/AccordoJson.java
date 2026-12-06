@@ -28,7 +28,7 @@ import java.util.Map;
  */
 @JsonRigoroso(campo = "accordo", messaggio = "Usa solo i campi della conferma")
 record AccordoJson(
-        @FormatoJson(AccordoJson.MODALITA) Modalita modalita,
+        @FormatoJson(AccordoJson.MESSAGGIO_MODALITA) Modalita modalita,
         @FormatoJson(AccordoJson.TESTO) String dataOra,
         @FormatoJson(AccordoJson.TESTO) String luogo,
         @FormatoJson(AccordoJson.TESTO) String link,
@@ -36,7 +36,7 @@ record AccordoJson(
         @FormatoJson(AccordoJson.TESTO) String cognomeReferente,
         @FormatoJson(AccordoJson.TESTO) String telefonoReferente) {
 
-    static final String MODALITA = "Seleziona IN_PRESENZA o A_DISTANZA";
+    static final String MESSAGGIO_MODALITA = "Seleziona IN_PRESENZA o A_DISTANZA";
     static final String TESTO = "Inserisci un valore testuale";
     private static final String NON_PREVISTO = "Campo non previsto per la modalità scelta";
 
@@ -52,7 +52,7 @@ record AccordoJson(
      */
     DettagliAccordo dettagli() {
         if (modalita == null) {
-            throw new DatiRichiestaNonValidiException(Map.of("modalita", MODALITA));
+            throw new DatiRichiestaNonValidiException(Map.of("modalita", MESSAGGIO_MODALITA));
         }
         Errori errori = new Errori();
         Instant data = data(errori);
