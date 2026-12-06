@@ -11,10 +11,10 @@ import org.springframework.web.bind.annotation.RestController;
 /** Punto di pubblicazione della pagina di stato. */
 @RestController
 class PaginaStatoController {
-    private final PaginaStato pagina;
+    private final PaginaStato paginaStato;
 
-    PaginaStatoController(PaginaStato pagina) {
-        this.pagina = pagina;
+    PaginaStatoController(PaginaStato paginaStato) {
+        this.paginaStato = paginaStato;
     }
 
     /** La barra finale conserva la base relativa di script, stile e dati anche dietro un prefisso del proxy. */
@@ -24,7 +24,7 @@ class PaginaStatoController {
     }
 
     @GetMapping(path = {"/stato/", "/stato/index.html"}, produces = MediaType.TEXT_HTML_VALUE)
-    ResponseEntity<String> pagina() {
-        return ResponseEntity.ok().cacheControl(CacheControl.noCache()).body(pagina.html());
+    ResponseEntity<String> mostra() {
+        return ResponseEntity.ok().cacheControl(CacheControl.noCache()).body(paginaStato.html());
     }
 }
