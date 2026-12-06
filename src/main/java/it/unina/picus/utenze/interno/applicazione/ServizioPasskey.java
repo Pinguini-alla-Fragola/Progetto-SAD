@@ -197,22 +197,24 @@ class ServizioPasskey implements GestionePasskey, AccessoPasskey {
 
     @Override
     @Transactional
-    public long rimuovi(IdentitaAutenticata identita, UUID passkeyId, String password) {
+    public long rimuovi(IdentitaAutenticata identita, UUID passkeyId, String password, long versioneSessione) {
         AccountJpa account = accountAttivo(identita);
         confermaIdentita(account, password);
         UUID accountId = account.getId();
         // Prima l'account, poi le sue passkey, come revoca e recupero della password: con l'ordine opposto una
-        // rimozione e una revoca concorrenti si bloccherebbero a vicenda. Il lock arriva dopo BCrypt, quindi non
-        // resta preso durante la verifica della password. Lo stato non si rilegge: l'account è già nel contesto di
-        // persistenza, e una revoca confermata nel frattempo ha già eliminato le passkey, quindi qui non si
-        // rimuove nulla e la risposta è 404.
-        accounts.findByIdForUpdate(accountId);
+        // rimozione e una revoca concorrenti si bloccherebbero a vicenda. L'aggiornamento della versione blocca la
+        // riga dell'account dopo BCrypt e riesce solo se le credenziali sono ancora quelle della sessione: se nel
+        // frattempo sono cambiate (password, recupero, un'altra rimozione), la sessione non va riallineata.
+        if (accounts.incrementaVersioneCredenzialiSeInvariata(accountId, versioneSessione) != 1) {
+            throw new PasskeyException(Motivo.SESSIONE_NON_VALIDA);
+        }
+        // L'eccezione annulla anche l'aumento della versione. Una revoca confermata nel frattempo ha già eliminato
+        // le passkey: qui non si rimuove nulla e la risposta è 404.
         if (passkeyId == null || passkey.rimuoviDellAccount(passkeyId, accountId) == 0) {
             throw new PasskeyException(Motivo.NON_TROVATA);
         }
-        // Chiude le sessioni aperte con le credenziali di prima, comprese quelle aperte con la passkey tolta.
-        accounts.incrementaVersioneCredenziali(accountId);
-        return accounts.findById(accountId).map(AccountJpa::getVersioneCredenziali).orElseThrow();
+        // Le sessioni aperte con la versione di prima si chiudono, comprese quelle aperte con la passkey tolta.
+        return versioneSessione + 1;
     }
 
     // ---------- accesso, senza sessione ----------

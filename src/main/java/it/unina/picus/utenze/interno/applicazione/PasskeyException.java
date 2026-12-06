@@ -24,6 +24,8 @@ public class PasskeyException extends RuntimeException {
         LIMITE_RAGGIUNTO,
         /** La passkey non esiste o non appartiene all'account. */
         NON_TROVATA,
+        /** Le credenziali dell'account sono cambiate dopo l'apertura della sessione, che non è più valida. */
+        SESSIONE_NON_VALIDA,
         /** Troppe conferme con la password in poco tempo. */
         TROPPI_TENTATIVI
     }

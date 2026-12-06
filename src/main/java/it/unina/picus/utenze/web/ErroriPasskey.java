@@ -30,6 +30,7 @@ class ErroriPasskey {
     static final String LIMITE_RAGGIUNTO =
             "Hai già registrato il numero massimo di passkey. Rimuovine una per aggiungerne un'altra.";
     static final String NON_TROVATA = "Passkey non trovata.";
+    static final String SESSIONE_NON_VALIDA = "La sessione non è più valida. Accedi di nuovo.";
     static final String TROPPI_TENTATIVI = "Hai fatto troppi tentativi. Riprova tra qualche minuto.";
 
     @ExceptionHandler(PasskeyException.class)
@@ -44,6 +45,7 @@ class ErroriPasskey {
                     Map.of("etichetta", ETICHETTA_NON_VALIDA));
             case LIMITE_RAGGIUNTO -> ErroreApi.risposta(HttpStatus.CONFLICT, LIMITE_RAGGIUNTO);
             case NON_TROVATA -> ErroreApi.risposta(HttpStatus.NOT_FOUND, NON_TROVATA);
+            case SESSIONE_NON_VALIDA -> ErroreApi.risposta(HttpStatus.UNAUTHORIZED, SESSIONE_NON_VALIDA);
             case TROPPI_TENTATIVI -> ErroreApi.risposta(HttpStatus.TOO_MANY_REQUESTS, TROPPI_TENTATIVI);
         };
     }

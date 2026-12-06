@@ -104,9 +104,22 @@ class PasskeyController {
     @PostMapping(value = "/{id}/rimozione", consumes = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity<Void> rimuovi(IdentitaAutenticata identita, @PathVariable UUID id,
             @RequestBody ConfermaPasswordJson corpo, HttpServletRequest richiesta, HttpServletResponse risposta) {
-        long versione = limitata(identita, () -> passkey.rimuovi(identita, id, corpo.password()));
+        long versioneSessione = versioneSessione();
+        long versione = limitata(identita, () -> passkey.rimuovi(identita, id, corpo.password(), versioneSessione));
         mantieniSessioneCorrente(identita, versione, richiesta, risposta);
         return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * Versione delle credenziali della sessione corrente, già confrontata con quella dell'account da
+     * {@code VerificaSessioneFilter} all'inizio della richiesta.
+     */
+    private static long versioneSessione() {
+        Authentication corrente = SecurityContextHolder.getContext().getAuthentication();
+        if (corrente != null && corrente.getPrincipal() instanceof PrincipalePicus principale) {
+            return principale.versioneCredenziali();
+        }
+        throw new PasskeyException(Motivo.SESSIONE_NON_VALIDA);
     }
 
     /**

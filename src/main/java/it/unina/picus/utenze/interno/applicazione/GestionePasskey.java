@@ -48,15 +48,18 @@ public interface GestionePasskey {
     /**
      * Rimuove una passkey dell'account dopo aver verificato la password. Le sessioni aperte restano valide solo
      * se il chiamante le riallinea alla versione restituita: chi toglie una passkey lo fa spesso perché un
-     * dispositivo è andato perso.
+     * dispositivo è andato perso. Se le credenziali sono cambiate dopo l'apertura della sessione che rimuove, non
+     * si rimuove nulla e anche quella sessione va chiusa.
      *
      * @param identita identità ricavata dal server
      * @param passkeyId passkey da rimuovere
      * @param password password dell'account
+     * @param versioneSessione versione delle credenziali della sessione che chiede la rimozione
      * @return nuova versione delle credenziali dell'account, da salvare nella sessione corrente
-     * @throws PasskeyException se la password non è corretta o la passkey non è dell'account
+     * @throws PasskeyException se la password non è corretta, la passkey non è dell'account o le credenziali sono
+     *         cambiate dopo l'apertura della sessione
      */
-    long rimuovi(IdentitaAutenticata identita, UUID passkeyId, String password);
+    long rimuovi(IdentitaAutenticata identita, UUID passkeyId, String password, long versioneSessione);
 
     /**
      * Passkey mostrata all'utente: nessun dato della credenziale.
