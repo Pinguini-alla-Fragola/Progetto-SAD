@@ -19,5 +19,35 @@
 }
 
 demo.picus.strawberrypenguin.it {
+	# Il controllo di rilascio usa il JSON sull'interfaccia di loopback.
+	@stato_precedente {
+		path /stato /stato/*
+		not {
+			path /stato/stato.json
+			remote_ip 127.0.0.1 ::1
+		}
+	}
+	redir @stato_precedente https://status.strawberrypenguin.it/ 308
+
 	import /usr/local/lib/picus-demo-invites/Caddyfile.routes
+}
+
+status.strawberrypenguin.it {
+	@stato_precedente path /stato /stato/*
+	redir @stato_precedente / 308
+
+	handle / {
+		rewrite * /stato/
+		reverse_proxy 127.0.0.1:8090
+	}
+
+	@risorse path /stato.css /stato.js /stato.json /picus.svg
+	handle @risorse {
+		rewrite * /stato{path}
+		reverse_proxy 127.0.0.1:8090
+	}
+
+	handle {
+		respond 404
+	}
 }

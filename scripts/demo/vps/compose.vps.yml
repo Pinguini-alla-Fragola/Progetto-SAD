@@ -37,6 +37,7 @@ services:
       PICUS_MAIL_PORT: "25"
       PICUS_MAIL_FROM: noreply@mail.picus.strawberrypenguin.it
       PICUS_APP_BASE_URL: https://demo.picus.strawberrypenguin.it
+      PICUS_STATO_URL: "${PICUS_STATO_URL:-https://status.strawberrypenguin.it/}"
       SPRING_APPLICATION_JSON: '{"spring":{"mail":{"properties":{"mail.smtp.auth":"false","mail.smtp.starttls.enable":"false"}}}}'
     networks:
       - default
@@ -69,6 +70,7 @@ services:
   picus-stato:
     image: picus-demo/stato:${PICUS_RELEASE:?Imposta PICUS_RELEASE}
     environment:
+      STATO_URL_ACCESSO: "${STATO_URL_ACCESSO:-https://demo.picus.strawberrypenguin.it/login}"
       STATO_OSCURATORE_URL: ${STATO_OSCURATORE_URL:-http://picus-oscuramento:5005/health}
       STATO_POSTA_URL: ${STATO_POSTA_URL:-smtp://picus-smtp:25}
     logging: *demo-logging
