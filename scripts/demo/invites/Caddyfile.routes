@@ -13,12 +13,19 @@ handle @invito {
 	}
 	reverse_proxy 127.0.0.1:8787 {
 		header_up X-Picus-Client-IP {client_ip}
+		transport http {
+			max_conns_per_host 4
+		}
 	}
 }
 
 handle {
 	forward_auth 127.0.0.1:8787 {
 		uri /verifica
+		# Otto verifiche e quattro connessioni per gli inviti condividono i dodici worker.
+		transport http {
+			max_conns_per_host 8
+		}
 	}
 	@allegati {
 		method POST

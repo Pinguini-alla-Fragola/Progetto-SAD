@@ -472,6 +472,9 @@ class RedemptionLimit:
 
 
 class Gateway(ThreadingHTTPServer):
+    # Una pagina può aprire decine di connessioni per verificare la sessione dei suoi asset.
+    request_queue_size = 128
+
     def __init__(self, address, path, deliver=send_otp):
         self.database_path = path
         self.redemption_limit = RedemptionLimit()
@@ -481,9 +484,7 @@ class Gateway(ThreadingHTTPServer):
         super().__init__(address, InviteRequest)
 
     def process_request(self, request, client_address):
-        if not self.workers.acquire(blocking=False):
-            self.shutdown_request(request)
-            return
+        self.workers.acquire()
         try:
             super().process_request(request, client_address)
         except BaseException:

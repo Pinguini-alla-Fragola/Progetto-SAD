@@ -1,8 +1,9 @@
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from threading import BoundedSemaphore
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import gateway
 
@@ -167,6 +168,23 @@ class InvitiTest(unittest.TestCase):
         self.assertEqual(row["attiva_entro"], deadline)
         self.assertEqual(gateway.invite_status(row, deadline - 1), "da attivare")
         self.assertEqual(gateway.invite_status(row, deadline), "scaduto")
+
+
+class GatewayTest(unittest.TestCase):
+    def test_richiesta_in_attesa_servita_quando_si_libera_un_worker(self):
+        with gateway.Gateway(("127.0.0.1", 0), None) as server:
+            server.workers = BoundedSemaphore(1)
+            richiesta = Mock()
+            client = ("127.0.0.1", 12345)
+            with patch.object(gateway.ThreadingHTTPServer, "process_request") as servi:
+                with ThreadPoolExecutor(max_workers=1) as pool:
+                    with server.workers:
+                        attesa = pool.submit(server.process_request, richiesta, client)
+                        with self.assertRaises(TimeoutError):
+                            attesa.result(timeout=0.1)
+                    attesa.result(timeout=2)
+                servi.assert_called_once_with(richiesta, client)
+                richiesta.close.assert_not_called()
 
 
 class LimiteRiscattoTest(unittest.TestCase):
