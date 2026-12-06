@@ -116,7 +116,7 @@ picus:
       # Conferme con password non riuscite (registrazione o rimozione) ammesse ogni 5 minuti per account; oltre: 429.
       max-conferme: 10
       # Identificativo (rp-id) e origine WebAuthn derivano da picus.app.base-url; si possono forzare con
-      # picus.utenze.passkey.rp-id e picus.utenze.passkey.origin.
+      # picus.utenze.passkey.rp-id e picus.utenze.passkey.origin, ma l'rp-id deve restare l'host dell'origine.
   app:
     base-url: "${PICUS_APP_BASE_URL:http://localhost:8080}"
   stato-servizi:

@@ -284,10 +284,10 @@ derivano da quell'indirizzo e si possono forzare con
 `picus.utenze.passkey.rp-id` e `picus.utenze.passkey.origin`. All'avvio si
 controlla l'origine effettiva (derivata o forzata): HTTPS obbligatorio, HTTP
 solo su localhost, solo schema, host e porta, senza percorso. L'identificativo
-deve essere l'host dell'origine o un suo dominio superiore, e un dominio
-superiore non può essere di primo livello (per esempio `it`); non si controlla
-se è un suffisso pubblico, quindi va scelto con cura. Cambiare il dominio
-invalida tutte le passkey già registrate; in locale vale `http://localhost`.
+deve essere proprio l'host dell'origine: un dominio superiore non è ammesso,
+perché senza la lista dei suffissi pubblici non si distingue un dominio
+registrabile da un suffisso come `gov.it`. Cambiare il dominio invalida tutte
+le passkey già registrate; in locale vale `http://localhost`.
 
 Nel database restano solo identificativo e chiave pubblica della credenziale,
 contatore delle firme, nome scelto, date e un identificativo casuale per account
