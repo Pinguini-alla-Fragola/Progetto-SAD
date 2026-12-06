@@ -1,0 +1,76 @@
+# Collaudo delle passkey
+
+Collaudo della User Story #259 (accesso con passkey), task #318. Il backend
+collaudato è quello della PR #349 (`/api/auth/passkey/*` e
+`/api/utenze/passkey/*`).
+
+## Test automatici con autenticatore virtuale
+
+I test di regressione usano `AutenticatoreVirtuale`, un autenticatore software
+che fa la parte del dispositivo: crea passkey ES256 rilevabili con attestazione
+`none` e firma le sfide, come l'autenticatore virtuale di Chrome. Le risposte
+passano dalla libreria WebAuthn del server senza scorciatoie, con PostgreSQL e
+la catena di Spring Security reali. Tutti i dati sono sintetici.
+
+| Criterio della #259 | Casi | Classe |
+| --- | --- | --- |
+| CA-1 Registrazione con password verificata; annullata o fallita non aggiunge nulla | tre ruoli, nome predefinito, password errata o vuota, annullamento, verifica utente assente, origine o dominio diversi, sfida superata o ripetuta, passkey già registrata, CSRF | `PasskeyRegistrazioneRimozionePostgresTest` |
+| CA-2 Accesso con passkey e area del ruolo | tre ruoli, sessione nuova, accessi ripetuti e contatore | `PasskeyAccessoPostgresTest` |
+| CA-3 Passkey non valida o account revocato | passkey sconosciuta, firma alterata, verifica utente assente, origine o dominio diversi, user handle altrui, sfida monouso, copia con contatore indietro, corpo non valido, account revocato, revoca del Banco | `PasskeyAccessoPostgresTest` |
+| CA-4 Ritorno a email e password | cerimonia annullata, passkey respinta, login con password e richiesta di recupero | `PasskeyAccessoPostgresTest` |
+| CA-5 Rimozione | passkey persa rimossa da una sessione con password, rimozione dalla sessione della stessa passkey, password errata, passkey altrui o inesistente | `PasskeyRegistrazioneRimozionePostgresTest` |
+| CA-6 Solo la credenziale pubblica | colonne della tabella, chiave privata e risposte del dispositivo assenti da database, risposte e log | `PasskeyAccessoPostgresTest` |
+
+Esecuzione, con Docker avviato:
+
+```bash
+bash ./mvnw test -Dtest='Passkey*PostgresTest'
+```
+
+Su Windows, in PowerShell: `.\mvnw.cmd test "-Dtest=Passkey*PostgresTest"`.
+
+### Segnalazioni aperte
+
+- Un corpo senza l'oggetto `credenziale` su `POST /api/auth/passkey/accesso`
+  riceve 400 «Formato dei dati non valido», mentre il contratto della PR #349
+  indica 401 generico per qualsiasi errore. Non rivela lo stato dell'account.
+  Da decidere con il backend.
+- Il front-end su `main` (#345) chiama ancora gli endpoint `/webauthn/*` della
+  bozza: finché la #317 non lo riallinea a `/api/auth/passkey/*`, la prova su
+  dispositivo dall'interfaccia non si può eseguire.
+
+## Prova reale su dispositivo
+
+La #259 chiede almeno un percorso reale con verifica dell'utente sul
+dispositivo. Si esegue quando la #317 è integrata.
+
+**Prerequisiti.** PICUS avviato in locale su `http://localhost:8080`
+(`localhost` è un contesto sicuro per WebAuthn) oppure nell'ambiente pilota in
+HTTPS con `PICUS_APP_BASE_URL` impostato sul dominio pubblico. Un account
+sintetico per ruolo. Un dispositivo con verifica dell'utente: Windows Hello,
+Touch ID, Face ID, impronta Android o chiave di sicurezza con PIN.
+
+**Passi.**
+
+1. Accedere con email e password, aprire le impostazioni dell'account e
+   scegliere «Aggiungi una passkey». Inserire la password e completare la
+   verifica sul dispositivo. La passkey compare nell'elenco.
+2. Ripetere il punto 1 annullando la verifica sul dispositivo: l'elenco non
+   cambia.
+3. Uscire, scegliere «Accedi con passkey» e completare la verifica: si apre
+   l'area del ruolo.
+4. Ripetere il punto 3 annullando la verifica: resta possibile accedere con
+   email e password.
+5. Da una sessione aperta con email e password rimuovere la passkey,
+   confermando con la password. Riprovare il punto 3: l'accesso è negato con il
+   messaggio generico.
+6. Facoltativo, con il Banco: revocare un account di prova con passkey e
+   verificare che l'accesso con passkey sia negato con lo stesso messaggio.
+
+Non allegare foto o video del dispositivo che mostrino impronte o volti.
+
+**Esito.**
+
+| Data | Chi | Ambiente e indirizzo | Dispositivo e sistema | Browser | Metodo di verifica | Ruolo | Passi superati | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| | | | | | | | | |
