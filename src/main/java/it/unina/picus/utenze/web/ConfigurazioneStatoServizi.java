@@ -2,6 +2,7 @@ package it.unina.picus.utenze.web;
 
 import java.net.URI;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.Set;
 
 import org.slf4j.Logger;
@@ -29,21 +30,24 @@ class ConfigurazioneStatoServizi {
         if (indirizzo.isBlank()) {
             return new LinkStatoServizi(PAGINA_LOCALE);
         }
-        URI uri = analizza(indirizzo.strip());
-        if (uri == null || uri.getHost() == null || !SCHEMI.contains(uri.getScheme().toLowerCase(Locale.ROOT))) {
-            LOG.warn("PICUS_STATO_URL non è un indirizzo http o https valido: il link «Stato servizi» resta {}.",
-                    PAGINA_LOCALE);
-            return new LinkStatoServizi(PAGINA_LOCALE);
-        }
-        return new LinkStatoServizi(uri.toString());
+        return indirizzoWeb(indirizzo.strip())
+                .map(uri -> new LinkStatoServizi(uri.toString()))
+                .orElseGet(this::linkLocale);
     }
 
-    private static URI analizza(String indirizzo) {
+    private LinkStatoServizi linkLocale() {
+        LOG.warn("PICUS_STATO_URL non è un indirizzo http o https valido: il link «Stato servizi» resta {}.",
+                PAGINA_LOCALE);
+        return new LinkStatoServizi(PAGINA_LOCALE);
+    }
+
+    private static Optional<URI> indirizzoWeb(String indirizzo) {
         try {
-            URI uri = URI.create(indirizzo);
-            return uri.getScheme() == null ? null : uri;
+            return Optional.of(URI.create(indirizzo))
+                    .filter(uri -> uri.getHost() != null && uri.getScheme() != null)
+                    .filter(uri -> SCHEMI.contains(uri.getScheme().toLowerCase(Locale.ROOT)));
         } catch (IllegalArgumentException e) {
-            return null;
+            return Optional.empty();
         }
     }
 }
