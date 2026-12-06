@@ -166,7 +166,7 @@ public class RecuperoPasswordService {
         tokens.saveAndFlush(link);
         accounts.aggiornaHash(accountId, passwordEncoder.encode(nuovaPassword));
         tokens.invalidaTokenAttiviPerAccount(accountId, ora);
-        // Il recupero si usa soprattutto quando qualcuno ha preso l account, e puo aver registrato una sua
+        // Il recupero si usa soprattutto quando qualcuno ha preso l'account, e può aver registrato una sua
         // passkey: si eliminano tutte, nella stessa transazione. Registrarne una nuova richiede pochi secondi.
         passkey.rimuoviTutteDellAccount(accountId);
     }

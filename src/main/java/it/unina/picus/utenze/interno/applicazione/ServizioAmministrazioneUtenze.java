@@ -151,7 +151,7 @@ class ServizioAmministrazioneUtenze implements AmministrazioneUtenze {
         tokensAttivazione.invalidaTokenAttiviPerAccount(accountId, ora);
         // Anche un eventuale link di recupero password ancora valido non deve sopravvivere alla revoca.
         tokensRecupero.invalidaTokenAttiviPerAccount(accountId, ora);
-        // Anche le passkey sono credenziali: si eliminano come i link, cosi un account riattivato in futuro non
+        // Anche le passkey sono credenziali: si eliminano come i link, così un account riattivato in futuro non
         // ritrova passkey vecchie ancora valide. Resta solo lo user handle, casuale e senza dati personali.
         passkey.rimuoviTutteDellAccount(accountId);
         // 4. Chi ascolta registra qui il proprio lavoro e lo svolge dopo il commit,
