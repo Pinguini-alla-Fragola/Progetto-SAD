@@ -1,10 +1,12 @@
 package it.unina.picus.richieste.interno.applicazione;
 
 import it.unina.picus.comunicazioni.api.DestinatariAvvisi;
+import it.unina.picus.comunicazioni.api.RiferimentoPratica;
 import it.unina.picus.richieste.interno.dominio.ContattiRepository;
-import java.util.UUID;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import java.util.Optional;
+import java.util.UUID;
 
 /** Fornisce a Comunicazioni i soli riferimenti necessari alla consegna. */
 @Component
@@ -17,8 +19,10 @@ class DestinatariDisponibilita implements DestinatariAvvisi {
     }
 
     @Override
-    public boolean corrisponde(UUID richiestaId, UUID contattoId, UUID destinatarioId) {
-        return contatti.cerca(contattoId).filter(c -> c.richiestaId().equals(richiestaId)
-                && c.erogatoreId().equals(destinatarioId)).isPresent();
+    public Optional<RiferimentoPratica> riferimento(UUID richiestaId, UUID contattoId, UUID destinatarioId) {
+        return contatti.cercaDettaglio(contattoId)
+                .filter(d -> d.contatto().richiestaId().equals(richiestaId)
+                        && d.contatto().erogatoreId().equals(destinatarioId))
+                .map(d -> new RiferimentoPratica(richiestaId, d.nomeMisura(), d.comuneCodice()));
     }
 }
