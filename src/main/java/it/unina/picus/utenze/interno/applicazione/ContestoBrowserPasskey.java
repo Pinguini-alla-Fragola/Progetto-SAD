@@ -18,7 +18,10 @@ final class ContestoBrowserPasskey {
     private ContestoBrowserPasskey() {
     }
 
-    /** @return {@code true} se {@code crossOrigin} manca o è {@code false} e {@code topOrigin} manca. */
+    /**
+     * @return {@code true} se {@code crossOrigin} manca o è il booleano {@code false} e {@code topOrigin} manca;
+     *         un {@code crossOrigin} nullo o di altro tipo è rifiutato
+     */
     static boolean primoLivello(ByteArray clientDataJson) {
         try {
             JsonNode dati = JSON.readTree(clientDataJson.getBytes());
@@ -26,9 +29,8 @@ final class ContestoBrowserPasskey {
                 return false;
             }
             JsonNode crossOrigin = dati.get("crossOrigin");
-            boolean crossOrigineAssente = crossOrigin == null || crossOrigin.isNull()
-                    || (crossOrigin.isBoolean() && !crossOrigin.booleanValue());
-            return crossOrigineAssente && !dati.has("topOrigin");
+            boolean stessaOrigine = crossOrigin == null || (crossOrigin.isBoolean() && !crossOrigin.booleanValue());
+            return stessaOrigine && !dati.has("topOrigin");
         } catch (JacksonException e) {
             return false;
         }
