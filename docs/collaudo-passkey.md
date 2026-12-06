@@ -16,11 +16,11 @@ la catena di Spring Security reali. Tutti i dati sono sintetici.
 | --- | --- | --- |
 | CA-1 Registrazione con password verificata; annullata o fallita non aggiunge nulla | tre ruoli, nome predefinito, password errata o vuota, annullamento, verifica utente assente, origine o dominio diversi, sfida superata o ripetuta, passkey già registrata, CSRF | `PasskeyRegistrazioneRimozionePostgresTest` |
 | CA-2 Accesso con passkey e area del ruolo | tre ruoli, sessione nuova, accessi ripetuti e contatore | `PasskeyAccessoPostgresTest` |
-| CA-3 Passkey non valida o account revocato | passkey sconosciuta, firma alterata, verifica utente assente, origine o dominio diversi, user handle altrui, sfida monouso, copia con contatore indietro, richieste non valide divise per esito (corpo non JSON: 400 di formato; JSON senza oggetto `credenziale`: 400 su `campi.credenziale`, difforme dalla #349; credenziale non valida: 401 generico)| CA-4 Ritorno a email e password | cerimonia annullata, passkey respinta, login con password e richiesta di recupero | `PasskeyAccessoPostgresTest` |
-, account revocato, revoca del Banco | `PasskeyAccessoPostgresTest` |
+| CA-3 Passkey non valida o account revocato | passkey sconosciuta, firma alterata, verifica utente assente, origine o dominio diversi, user handle altrui, sfida monouso, copia con contatore indietro, richieste non valide divise per esito (corpo non JSON: 400 di formato; JSON senza oggetto `credenziale`: 400 su `campi.credenziale`, difforme dalla #349; credenziale non valida: 401 generico), account revocato, revoca del Banco | `PasskeyAccessoPostgresTest` |
 | CA-4 Ritorno a email e password | cerimonia annullata, passkey respinta, login con password e richiesta di recupero | `PasskeyAccessoPostgresTest` |
 | CA-5 Rimozione | passkey persa rimossa da una sessione con password, rimozione dalla sessione della stessa passkey, password errata, passkey altrui o inesistente | `PasskeyRegistrazioneRimozionePostgresTest` |
-| CA-6 Solo la credenziale pubblica | colonne della tabella; chiave privata e risposte del dispositivo assenti dal database, dai log e dai corpi di tutte le risposte HTTP della prova (opzioni, conferme, accessi, elenco); conferma ed elenco con i soli campi `id`, `etichetta`, `creataIl`, `ultimoUsoIl` | `PasskeyAccessoPostgresTest` |
+| CA-6 Solo la credenziale pubblica | colonne della tabella, compresi i flag di backup BE e BS; chiave privata e risposte del dispositivo assenti dal database, dai log e dai corpi di tutte le risposte HTTP della prova (opzioni, conferme, accessi, elenco); conferma ed elenco con i soli campi `id`, `etichetta`, `creataIl`, `ultimoUsoIl` | `PasskeyAccessoPostgresTest` |
+
 Esecuzione, con Docker avviato:
 
 ```bash
@@ -28,13 +28,18 @@ bash ./mvnw test -Dtest='Passkey*PostgresTest'
 ```
 
 Su Windows, in PowerShell: `.\mvnw.cmd test "-Dtest=Passkey*PostgresTest"`.
+Il filtro comprende anche `PasskeyPostgresTest` della #316.
 
 ### Segnalazioni aperte
 
-- Un corpo senza l'oggetto `credenziale` su `POST /api/auth/passkey/accesso`
-  riceve 400 «Formato dei dati non valido», mentre il contratto della PR #349
-  indica 401 generico per qualsiasi errore. Non rivela lo stato dell'account.
-  Da decidere con il backend.
+- Su `POST /api/auth/passkey/accesso` un oggetto JSON senza l'oggetto
+  `credenziale` riceve 400 «Formato dei dati non valido» con l'errore su
+  `campi.credenziale`, mentre il contratto della PR #349 indica 401 generico
+  per qualsiasi errore. Non rivela lo stato dell'account, perché arriva prima
+  di ogni verifica. Da concordare con il backend: il test
+  `credenzialeNonOggetto` fissa l'esito attuale e va aggiornato se si sceglie
+  il 401. Un corpo che non è un oggetto JSON riceve invece il 400 di formato
+  comune a tutte le API.
 - Il front-end su `main` (#345) chiama ancora gli endpoint `/webauthn/*` della
   bozza: finché la #317 non lo riallinea a `/api/auth/passkey/*`, la prova su
   dispositivo dall'interfaccia non si può eseguire.

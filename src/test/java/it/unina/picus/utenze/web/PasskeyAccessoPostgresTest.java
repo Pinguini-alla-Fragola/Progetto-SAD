@@ -1,8 +1,12 @@
 package it.unina.picus.utenze.web;
 
 import static it.unina.picus.utenze.web.ClientPasskey.AREE;
+import static it.unina.picus.utenze.web.ClientPasskey.MESSAGGIO_CREDENZIALE_NON_OGGETTO;
+import static it.unina.picus.utenze.web.ClientPasskey.MESSAGGIO_FORMATO_NON_VALIDO;
+import static it.unina.picus.utenze.web.ClientPasskey.MESSAGGIO_REGISTRAZIONE_NON_RIUSCITA;
 import static it.unina.picus.utenze.web.ClientPasskey.PASSWORD;
 import static it.unina.picus.utenze.web.ClientPasskey.assertAccessoNegato;
+import static it.unina.picus.utenze.web.ClientPasskey.assertErrore;
 import static it.unina.picus.utenze.web.ClientPasskey.autenticata;
 import static it.unina.picus.utenze.web.ClientPasskey.sessione;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -12,13 +16,9 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static it.unina.picus.utenze.web.ClientPasskey.MESSAGGIO_CREDENZIALE_NON_OGGETTO;
-import static it.unina.picus.utenze.web.ClientPasskey.MESSAGGIO_FORMATO_NON_VALIDO;
-import static it.unina.picus.utenze.web.ClientPasskey.assertErrore;
-import static it.unina.picus.utenze.web.ClientPasskey.MESSAGGIO_REGISTRAZIONE_NON_RIUSCITA;
-import java.util.LinkedHashMap;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -287,6 +287,7 @@ class PasskeyAccessoPostgresTest extends IntegrazionePostgresBase {
         client.opzioniAccessoValide(sessione);
         return client.accedi(sessione, corpo);
     }
+
     // account revocato
 
     @Test
@@ -429,10 +430,15 @@ class PasskeyAccessoPostgresTest extends IntegrazionePostgresBase {
         }
 
         assertEquals(Set.of("id", "account_id", "credential_id", "chiave_pubblica", "contatore_firme", "etichetta",
-                "creata_il", "ultimo_uso_il"),
+                "creata_il", "ultimo_uso_il", "backup_idoneo", "backup_attivo"),
             Set.copyOf(jdbc.queryForList("select column_name from information_schema.columns "
                 + "where table_name = 'utenze_passkey'", String.class)),
             "la tabella conserva solo i dati pubblici previsti");
+        // Flag BE e BS dell'autenticatore (WebAuthn Level 3): metadati pubblici. Questo dispositivo non li alza.
+        Map<String, Object> flagBackup = jdbc.queryForMap(
+            "select backup_idoneo, backup_attivo from utenze_passkey where account_id = ?", account.id());
+        assertEquals(Boolean.FALSE, flagBackup.get("backup_idoneo"));
+        assertEquals(Boolean.FALSE, flagBackup.get("backup_attivo"));
         String riga = jdbc.queryForObject("select row_to_json(p)::text from utenze_passkey p where account_id = ?",
             String.class, account.id());
         String handle = jdbc.queryForObject("select user_handle from utenze_passkey_utente where account_id = ?",
@@ -471,6 +477,4 @@ class PasskeyAccessoPostgresTest extends IntegrazionePostgresBase {
                 || elenco.contains(dispositivo.userHandle()),
             "l'elenco non espone i dati della credenziale");
     }
-
-    ;
 }
