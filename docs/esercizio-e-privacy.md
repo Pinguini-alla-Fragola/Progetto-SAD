@@ -279,7 +279,7 @@ non parte mai senza JavaScript.
 
 ## Passkey
 
-L'accesso con passkey (WebAuthn, migrazione V52) richiede HTTPS e
+L'accesso con passkey (WebAuthn, migrazione V56) richiede HTTPS e
 `PICUS_APP_BASE_URL` con il dominio pubblico: identificativo (`rp-id`) e origine
 derivano da quell'indirizzo e si possono forzare con
 `picus.utenze.passkey.rp-id` e `picus.utenze.passkey.origin`. All'avvio si
