@@ -14,30 +14,27 @@ import java.util.UUID;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import it.unina.picus.stato.api.StatoPubblico.StatoServizio;
+import it.unina.picus.stato.interno.dominio.DisponibilitaGiornaliera;
 import tools.jackson.core.JacksonException;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 
-/** Archivio locale a singolo scrittore. Conserva il peggior campione del giorno, anche dopo un riavvio del monitor. */
+/** Archivio locale a singolo scrittore. Conserva il peggior stato confermato del giorno anche dopo un riavvio. */
 @Component
 class ArchivioGiornaliero {
     private static final Logger LOG = LoggerFactory.getLogger(ArchivioGiornaliero.class);
-    private static final List<StatoServizio> GRAVITA = List.of(StatoServizio.SCONOSCIUTO, StatoServizio.OPERATIVO,
-            StatoServizio.IN_MANUTENZIONE, StatoServizio.DEGRADATO, StatoServizio.NON_DISPONIBILE);
     private final Path file;
     private final JsonMapper json;
     private final Map<String, Map<LocalDate, StatoServizio>> servizi;
     private boolean modificato;
     private boolean originaleDaConservare;
 
-    ArchivioGiornaliero(@Value("${stato.archivio:${user.home}/.picus/stato/giorni.json}") Path file,
-                        JsonMapper json) {
-        this.file = file.toAbsolutePath();
+    ArchivioGiornaliero(ProprietaStato proprieta, JsonMapper json) {
+        this.file = proprieta.archivio();
         this.json = json;
         servizi = carica();
     }
@@ -89,7 +86,8 @@ class ArchivioGiornaliero {
     /** Restituisce una copia immutabile che il controller può leggere mentre arriva il campione successivo. */
     Map<LocalDate, StatoServizio> registra(String id, LocalDate data, StatoServizio stato) {
         var giorni = servizi.computeIfAbsent(id, k -> new HashMap<>());
-        if (!giorni.containsKey(data) || GRAVITA.indexOf(stato) > GRAVITA.indexOf(giorni.get(data))) {
+        var precedente = giorni.get(data);
+        if (precedente == null || DisponibilitaGiornaliera.piuGrave(stato, precedente)) {
             giorni.put(data, stato);
             modificato = true;
         }

@@ -34,7 +34,7 @@ public record StatoPubblico(
         OPERATIVO, DEGRADATO, NON_DISPONIBILE, IN_MANUTENZIONE, SCONOSCIUTO
     }
 
-    /** Stato attuale e peggior stato osservato per giorno civile italiano, per un massimo di 90 giorni. */
+    /** Stato attuale e peggior stato confermato per giorno civile italiano, per un massimo di 90 giorni. */
     public record StatoComponente(String id, String nome, StatoServizio stato, Instant rilevatoIl,
                                   Map<LocalDate, StatoServizio> giorni) {
         /** Componente per cui non è stato pubblicato uno storico. */

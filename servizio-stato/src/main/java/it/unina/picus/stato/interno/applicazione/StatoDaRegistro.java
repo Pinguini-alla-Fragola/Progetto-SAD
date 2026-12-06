@@ -6,6 +6,7 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 import org.springframework.scheduling.annotation.Scheduled;
@@ -17,6 +18,7 @@ import it.unina.picus.stato.api.StatoPubblico.RiepilogoStato;
 import it.unina.picus.stato.api.StatoPubblico.StatoComponente;
 import it.unina.picus.stato.api.StatoPubblico.StatoServizio;
 import it.unina.picus.stato.interno.dominio.ComponenteMonitorato;
+import it.unina.picus.stato.interno.dominio.DisponibilitaGiornaliera;
 
 /** Pubblica l'ultimo ciclo completo. Le richieste dei visitatori non aprono connessioni ai servizi monitorati. */
 @Component
@@ -25,6 +27,7 @@ class StatoDaRegistro implements FonteStato {
     private final ProprietaStato proprieta;
     private final SondaDisponibilita sonda;
     private final ArchivioGiornaliero archivio;
+    private final Map<String, DisponibilitaGiornaliera> conferme = new HashMap<>();
     private volatile StatoPubblico ultimo;
 
     StatoDaRegistro(ProprietaStato proprieta, SondaDisponibilita sonda, ArchivioGiornaliero archivio) {
@@ -50,7 +53,9 @@ class StatoDaRegistro implements FonteStato {
                 lettura = new Lettura(sonda.misura(servizio.urlHealth()), Instant.now());
                 letture.put(servizio.urlHealth(), lettura);
             }
-            var giorni = archivio.registra(servizio.id(), lettura.quando().atZone(ZONA).toLocalDate(), lettura.stato());
+            var conferma = conferme.computeIfAbsent(servizio.id(), id -> new DisponibilitaGiornaliera());
+            var giorni = archivio.registra(servizio.id(), lettura.quando().atZone(ZONA).toLocalDate(),
+                    conferma.osserva(lettura.stato()));
             componenti.add(new StatoComponente(servizio.id(), servizio.nome(), lettura.stato(), lettura.quando(), giorni));
             riepilogo = aggrega(riepilogo, lettura.stato(), servizio.essenziale());
         }
