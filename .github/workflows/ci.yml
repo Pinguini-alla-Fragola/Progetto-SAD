@@ -239,7 +239,8 @@ jobs:
             "-Dsonar.organization=$SONAR_ORGANIZATION" \
             "-Dsonar.projectKey=$SONAR_PROJECT_KEY" \
             "-Dsonar.java.jdkHome=$JAVA_HOME" \
-            "-Dsonar.sources=pom.xml,src/main/java,src/main/resources" \
+            "-Dsonar.sources=pom.xml,src/main/java,src/main/resources,servizio-stato/pom.xml,servizio-stato/src/main/java,servizio-stato/src/main/resources" \
+            "-Dsonar.java.binaries=target/classes,servizio-stato/target/classes" \
             "-Dsonar.exclusions=src/main/resources/static/js/vendor/**,src/main/resources/static/dati/**" \
             "-Dsonar.cpd.exclusions=src/main/resources/db/migration/**" \
             "-Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml" \
