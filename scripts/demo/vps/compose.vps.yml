@@ -9,10 +9,14 @@ services:
     restart: unless-stopped
     mem_limit: 1g
     cpus: "1.0"
+    environment:
+      PICUS_HEALTH_DATABASE: ${PICUS_VPS_DB_NAME:-picus}
+    healthcheck:
+      test: ["CMD-SHELL", "psql -X -w -v ON_ERROR_STOP=1 -U \"$$POSTGRES_USER\" -d \"$$PICUS_HEALTH_DATABASE\" -Atqc 'SELECT 1' > /dev/null"]
     logging: *demo-logging
 
   picus-webapp:
-    image: picus-demo/webapp:${PICUS_RELEASE:?Imposta PICUS_RELEASE}
+    image: picus-demo/webapp:${PICUS_WEBAPP_RELEASE:-${PICUS_RELEASE:?Imposta PICUS_RELEASE}}
     restart: unless-stopped
     mem_limit: 1536m
     cpus: "1.5"
@@ -23,6 +27,9 @@ services:
       JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=65.0"
       SERVER_FORWARD_HEADERS_STRATEGY: native
       PICUS_DB_URL: jdbc:postgresql://picus-db:5432/${PICUS_VPS_DB_NAME:-picus}
+      PICUS_DB_USER: picus_runtime
+      PICUS_DB_PASSWORD: ${PICUS_VPS_APP_PASSWORD:?Esegui prepara-ruoli.py}
+      SPRING_FLYWAY_ENABLED: "false"
       PICUS_MAIL_HOST: picus-smtp
       PICUS_MAIL_PORT: "25"
       PICUS_MAIL_FROM: noreply@mail.picus.strawberrypenguin.it
@@ -31,6 +38,30 @@ services:
     networks:
       - default
       - mail
+
+  # Eseguire il job per il DB selezionato prima di attivare la webapp di una release.
+  picus-migrazioni:
+    profiles: [migrazioni]
+    image: picus-demo/webapp:${PICUS_RELEASE:?Imposta PICUS_RELEASE}
+    entrypoint:
+      - java
+      - -Dloader.main=it.unina.picus.richieste.interno.persistenza.MigrazioniDemoVps
+      - -cp
+      - picus.jar
+      - org.springframework.boot.loader.launch.PropertiesLauncher
+    environment:
+      PICUS_DB_URL: jdbc:postgresql://picus-db:5432/${PICUS_VPS_DB_NAME:-picus}
+      PICUS_DB_PASSWORD: ${PICUS_VPS_MIGRATION_PASSWORD:?Esegui prepara-ruoli.py}
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      disable: true
+    networks:
+      - default
 
   picus-stato:
     image: picus-demo/stato:${PICUS_RELEASE:?Imposta PICUS_RELEASE}

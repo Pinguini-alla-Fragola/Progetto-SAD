@@ -145,6 +145,19 @@ L’oscuratore RizzoPII gira sulla rete Docker interna. Prepara l’immagine con
 
 ### Backup PostgreSQL
 
+Il controllo di salute del container apre una connessione al database selezionato da `PICUS_VPS_DB_NAME` ed esegue una lettura SQL. La webapp usa il ruolo `picus_runtime`. Le migrazioni usano un ruolo dedicato in un job di breve durata. Conserva `runtime.env` con permessi 0600 e insieme ai materiali riservati di recupero.
+
+Prepara le due immagini della release candidata e collauda prima il rilascio su una copia. Durante l'attivazione, con il database corrente già in esecuzione e un backup verificato, prepara i ruoli **prima** di validare la nuova configurazione Compose. Il nome passato al programma deve coincidere con il database scelto per l'applicazione. Esegui quindi il job della release candidata e verifica l'esito prima di avviare la webapp.
+
+```sh
+python3 /opt/picus-demo/source/scripts/demo/vps/prepara-ruoli.py --database "$database"
+/opt/picus-demo/compose run --rm --no-deps picus-migrazioni
+```
+
+Il job verifica e applica le migrazioni e assegna i permessi di esercizio alle tabelle. A servizio avviato verifica che le connessioni JDBC usino `picus_runtime` e collauda un accesso applicativo. Per documentare una finestra di manutenzione, salva atomicamente `manutenzioni.json` nel volume del servizio di stato, accanto a `giorni.json`. Il formato è un array di oggetti con `id`, `titolo`, `motivo`, `componenti`, `inizio` e `fine`. Usa gli identificativi dei componenti esposti e istanti ISO 8601 con offset. Il servizio rilegge il calendario a ogni ciclo di rilevazione.
+
+### Copia prima del rilascio
+
 I dump si trovano in `/opt/picus-demo/backups/`. Per una nuova copia del database prima di un aggiornamento, esegui sul VPS:
 
 ```sh
@@ -155,4 +168,20 @@ database=${database:-picus}
   > "/opt/picus-demo/backups/picus-$(date -u +%Y%m%dT%H%M%SZ).dump"
 ```
 
-Conserva il riferimento dell'immagine e la configurazione del rilascio precedente insieme al dump. Verifica il dump ripristinandolo in un database separato prima di usarlo per recuperare la demo. Se una migrazione rende lo schema incompatibile, il rollback richiede anche il ripristino del database.
+Conserva il riferimento dell'immagine e la configurazione del rilascio precedente insieme al dump. Verifica il dump ripristinandolo in un database separato prima di usarlo per recuperare la demo.
+
+### Tornare alla webapp precedente dopo la riapertura
+
+Dal momento della riapertura gli utenti possono avere già ricevuto conferma di nuove richieste. Il database attivo e le sue credenziali rimangono la fonte dei dati anche quando si torna alla webapp precedente. Riattivare un vecchio database o una copia di `runtime.env` può rendere invisibili quelle richieste.
+
+1. Identifica gli SHA completi delle due immagini webapp. Collauda la coppia in un progetto Compose isolato con le stesse migrazioni e dati sintetici. Avvia la release attuale, invia una richiesta e conserva il suo identificativo. Avvia la precedente sullo stesso database e rileggi identificativo, stato e dettagli. Controlla anche le funzioni che il team intende mantenere attive durante il rollback.
+2. Sul VPS esegui il controllo seguente con i due SHA. Verifica configurazione e ruolo del database corrente, disponibilità delle immagini, discendenza dei commit e uguaglianza di SQL e callback di preflight fra le due release. Una lettura amministrativa dello storico Flyway confronta tutte le versioni, i nomi degli script, i checksum e l’esito con il contenuto del commit.
+
+   ```sh
+   python3 /opt/picus-demo/source/scripts/demo/vps/rollback-webapp.py "$attuale" "$precedente" --check
+   ```
+
+3. Apri una breve finestra di manutenzione e ripeti il comando senza `--check`. Il programma prende il blocco `.release.lock`, salva atomicamente il solo riferimento `PICUS_WEBAPP_RELEASE` e ricrea la webapp. Attende il controllo di salute e verifica identità dell’immagine, connessione e container PostgreSQL. Se l’avvio fallisce riprova la release di partenza sul database corrente. Prima di chiudere la finestra, verificare l’accesso e rileggere una richiesta confermata dopo il rilascio. Se il processo viene interrotto, confrontare immagine in esecuzione e `runtime.env` e completare l’attivazione del riferimento scelto sul database corrente.
+4. Se il controllo SQL o il collaudo di compatibilità fallisce, mantieni i dati sul database corrente e prepara una correzione in avanti. Se una conversione è indispensabile, concorda il fermo delle scritture, acquisisci una copia a quel punto, collauda la conversione su un database separato e riconcilia richieste e storico fino all’ultima conferma. Solo dopo tale verifica si può cambiare il database di esercizio.
+
+La successiva promozione deve rimuovere l’eventuale override `PICUS_WEBAPP_RELEASE` quando aggiorna `PICUS_RELEASE`. Serializza promozioni e rollback con lo stesso blocco esclusivo. Servizio di stato, gateway, SMTP e PostgreSQL mantengono la loro versione durante il rollback della sola webapp.
