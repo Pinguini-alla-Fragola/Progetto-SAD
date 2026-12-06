@@ -17,6 +17,7 @@ import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -24,6 +25,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 
@@ -64,6 +66,26 @@ public class ArchivioSchedeJpa implements ArchivioSchedeOperatore, ArchivioSched
             }
             throw ex;
         }
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public void bloccaTrimestre(Trimestre trimestre) {
+        // Chiave derivata dal periodo: una collisione fa solo attendere l'invio di un altro trimestre.
+        long chiave = UUID.nameUUIDFromBytes(("monitoraggio.schede:" + trimestre.anno() + ":" + trimestre.numero())
+                .getBytes(StandardCharsets.UTF_8)).getMostSignificantBits();
+        entita.createNativeQuery("select 1 from pg_advisory_xact_lock(:chiave)", Integer.class)
+                .setParameter("chiave", chiave)
+                .getSingleResult();
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public Set<UUID> operatoriConScheda(Trimestre trimestre) {
+        return Set.copyOf(entita.createQuery("select s.operatoreId from SchedaOperatoreJpa s" + PER_PERIODO, UUID.class)
+                .setParameter("anno", trimestre.anno())
+                .setParameter("trimestre", trimestre.numero())
+                .getResultList());
     }
 
     /** {@inheritDoc} */

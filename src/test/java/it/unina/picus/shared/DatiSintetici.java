@@ -160,8 +160,11 @@ public final class DatiSintetici {
                 contatto);
     }
 
+    /** Avvisi dei contatti della pratica: le notifiche sull'esito della pratica non sono legate a un contatto. */
     public int avvisi(UUID richiesta) {
-        return conta("select count(*) from comunicazioni_avvisi_operativi where richiesta_id = ?", richiesta);
+        return conta("""
+                select count(*) from comunicazioni_avvisi_operativi where richiesta_id = ? and contatto_id is not null
+                """, richiesta);
     }
 
     /** Avvisi della pratica coerenti con il destinatario del contatto a cui si riferiscono. */

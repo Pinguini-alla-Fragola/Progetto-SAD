@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head><title>Centro notifiche</title></head>
+<body>
+<!--/*
+    Centro notifiche (#384), prima del menu dell'account nelle azioni della testata. Le notifiche, il loro stato di
+    lettura e il contatore vengono dal server (/api/notifiche); centro-notifiche.js riempie il pannello quando si apre.
+    I filtri seguono le notifiche che il ruolo può ricevere: il Banco non riceve comunicazioni, solo lui il monitoraggio.
+    L'annuncio per i lettori di schermo sta fuori dal pannello, così si sente anche a pannello chiuso.
+*/-->
+<th:block th:fragment="campanella">
+    <button type="button" class="testata-pulsante testata-campanella" popovertarget="centro-notifiche"
+            aria-haspopup="dialog" aria-label="Notifiche" data-campanella>
+        <svg class="icon" aria-hidden="true"><use href="/img/icons.svg#bell"></use></svg>
+        <span class="campanella-contatore" aria-hidden="true" data-contatore hidden></span>
+    </button>
+    <div class="pannello-testata centro-notifiche" id="centro-notifiche" popover role="dialog"
+         aria-labelledby="centro-notifiche-titolo" th:data-area="${account.area}" data-area="opt">
+        <div class="notifiche-comandi">
+            <div class="notifiche-testa">
+                <h2 id="centro-notifiche-titolo" tabindex="-1" autofocus>Notifiche</h2>
+                <button type="button" class="notifiche-tutte" data-tutte-lette hidden>Segna tutte come lette</button>
+            </div>
+            <fieldset class="notifiche-filtri" data-filtri>
+                <legend class="sr-only">Mostra le notifiche</legend>
+                <label class="notifiche-filtro"><input type="radio" name="categoria-notifiche" value="" checked><span>Tutte</span></label>
+                <label class="notifiche-filtro"><input type="radio" name="categoria-notifiche" value="richieste"><span>Richieste</span></label>
+                <label class="notifiche-filtro"><input type="radio" name="categoria-notifiche" value="disponibilita"><span>Disponibilità</span></label>
+                <label class="notifiche-filtro" th:unless="${account.area == 'banco'}"><input type="radio" name="categoria-notifiche" value="comunicazioni"><span>Comunicazioni</span></label>
+                <label class="notifiche-filtro" th:if="${account.area == 'banco'}"><input type="radio" name="categoria-notifiche" value="monitoraggio"><span>Monitoraggio</span></label>
+            </fieldset>
+            <label class="notifiche-solo"><input type="checkbox" data-solo-non-lette><span>Solo non lette</span></label>
+        </div>
+        <p class="notifiche-stato" data-stato-notifiche></p>
+        <button type="button" class="btn btn-secondary btn-sm notifiche-riprova" data-riprova hidden>Riprova</button>
+        <ol class="notifiche-elenco" aria-labelledby="centro-notifiche-titolo" data-elenco-notifiche></ol>
+        <button type="button" class="btn btn-ghost btn-sm notifiche-altre" data-altre-notifiche hidden>Mostra altre</button>
+    </div>
+    <p class="sr-only" role="status" data-annuncio-notifiche></p>
+    <script th:src="@{/js/avvio-centro-notifiche.js}" type="module"></script>
+</th:block>
+</body>
+</html>

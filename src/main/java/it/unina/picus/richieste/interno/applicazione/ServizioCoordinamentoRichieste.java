@@ -3,6 +3,7 @@ package it.unina.picus.richieste.interno.applicazione;
 import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
 import it.unina.picus.catalogo.api.RicercaErogatoriApi;
 import it.unina.picus.comunicazioni.api.AvvisiOperativiApi;
+import it.unina.picus.comunicazioni.api.RiferimentoPratica;
 import it.unina.picus.richieste.api.ConflittoRichiestaException;
 import it.unina.picus.richieste.api.CoordinamentoRichiesteApi;
 import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
@@ -56,7 +57,7 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
      * @param contatti accesso alle richieste di disponibilità
      * @param catalogo ricerca di erogatori compatibili
      * @param misure nomi delle misure riportati nelle risposte e nei contatti
-     * @param avvisi registrazione degli avvisi operativi
+     * @param avvisi registrazione degli avvisi operativi e delle notifiche di rifiuto e accordo
      * @param utenze stato dell'account dell'erogatore assegnato
      * @param clock orologio dei contatti e dello storico dei cambi di stato
      */
@@ -161,7 +162,8 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
      *
      * <p>Ricontrolla sotto lock che l'account dell'erogatore assegnato sia ancora attivo: una revoca
      * avvenuta dopo l'assegnazione impedisce la conferma (#67). Misura disattivata, offerta ritirata
-     * o sede cambiata non la impediscono: la continuazione di queste pratiche resta a Q-20.
+     * o sede cambiata non la impediscono: la continuazione di queste pratiche resta a Q-20. La conferma è
+     * notificata alla OPT richiedente e all'erogatore nella stessa transazione (#383).
      *
      * @param attore identità verificata del Banco
      * @param richiestaId identificativo della richiesta in programmazione
@@ -189,14 +191,18 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
             throw new ConflittoRichiestaException("L'erogatore assegnato non è più disponibile");
         }
         var confermataIl = salva(attore, richiesta.stato(), confermata);
-        return proiezioni.dettaglio(attore, confermata, confermataIl);
+        var dettaglio = proiezioni.dettaglio(attore, confermata, confermataIl);
+        avvisi.avvisaAccordo(riferimento(confermata, dettaglio.richiesta().nomeMisura()), confermata.titolareId(),
+                confermata.erogatoreId());
+        return dettaglio;
     }
 
     /**
      * Registra il rifiuto dopo aver acquisito il lock della pratica.
      * Durante la ricerca il sistema verifica l'esito più recente di ogni opzione
      * compatibile, compresa quella a distanza. Dopo l'assegnazione il Banco valuta
-     * l'esito della trattativa tenuta fuori dal flusso dei contatti.
+     * l'esito della trattativa tenuta fuori dal flusso dei contatti. Il rifiuto è notificato alla OPT
+     * richiedente nella stessa transazione (#383).
      *
      * @param attore identità verificata del Banco
      * @param richiestaId identificativo della richiesta da rifiutare
@@ -218,7 +224,13 @@ public class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi
             verificaOpzioniEsaurite(richiesta, contatti.storico(richiestaId));
         }
         salva(attore, richiesta.stato(), rifiutata);
-        return proiezioni.sintesi(rifiutata);
+        var sintesi = proiezioni.sintesi(rifiutata);
+        avvisi.avvisaRifiuto(riferimento(rifiutata, sintesi.nomeMisura()), rifiutata.titolareId());
+        return sintesi;
+    }
+
+    private static RiferimentoPratica riferimento(RichiestaDiMisura richiesta, String nomeMisura) {
+        return new RiferimentoPratica(richiesta.id(), nomeMisura, richiesta.comuneCodice());
     }
 
     private void verificaOpzioniEsaurite(RichiestaDiMisura richiesta, List<ContattoDisponibilita> storico) {
