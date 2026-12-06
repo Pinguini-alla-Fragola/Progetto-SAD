@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -49,6 +50,7 @@ class ServizioPasskeyTest {
     private static final Instant ORA = Instant.parse("2026-12-05T10:00:00Z");
     private static final UUID ACCOUNT = UUID.fromString("00000000-0000-0000-0000-0000000000a1");
     private static final UUID ALTRO_ACCOUNT = UUID.fromString("00000000-0000-0000-0000-0000000000b2");
+    private static final long VERSIONE_SESSIONE = 7L;
 
     private final RelyingParty rp = mock(RelyingParty.class);
     private final AccountRepository accounts = mock(AccountRepository.class);
@@ -142,41 +144,53 @@ class ServizioPasskeyTest {
 
     @Test
     void laRimozioneConPasswordErrataNonCancellaNulla() {
-        assertMotivo(() -> servizio.rimuovi(identita, UUID.randomUUID(), "sbagliata"), Motivo.CONFERMA_IDENTITA);
+        assertMotivo(() -> servizio.rimuovi(identita, UUID.randomUUID(), "sbagliata", VERSIONE_SESSIONE),
+                Motivo.CONFERMA_IDENTITA);
         verify(passkey, never()).rimuoviDellAccount(any(), any());
-        verify(accounts, never()).incrementaVersioneCredenziali(any());
+        verify(accounts, never()).incrementaVersioneCredenzialiSeInvariata(any(), anyLong());
     }
 
     @Test
     void unaPasskeyAltruiNonSiRimuoveESembraInesistente() {
         UUID altrui = UUID.randomUUID();
+        when(accounts.incrementaVersioneCredenzialiSeInvariata(ACCOUNT, VERSIONE_SESSIONE)).thenReturn(1);
         when(passkey.rimuoviDellAccount(altrui, ACCOUNT)).thenReturn(0);
 
-        assertMotivo(() -> servizio.rimuovi(identita, altrui, "giusta"), Motivo.NON_TROVATA);
-        verify(accounts, never()).incrementaVersioneCredenziali(any());
+        // L'eccezione annulla la transazione, compreso l'aumento della versione.
+        assertMotivo(() -> servizio.rimuovi(identita, altrui, "giusta", VERSIONE_SESSIONE), Motivo.NON_TROVATA);
     }
 
     @Test
     void laRimozioneDiUnaPropriaPasskeyRiescEChiudeLeAltreSessioni() {
         UUID propria = UUID.randomUUID();
+        when(accounts.incrementaVersioneCredenzialiSeInvariata(ACCOUNT, VERSIONE_SESSIONE)).thenReturn(1);
         when(passkey.rimuoviDellAccount(propria, ACCOUNT)).thenReturn(1);
-        AccountJpa dopo = accountAttivo();
-        ReflectionTestUtils.setField(dopo, "versioneCredenziali", 8L);
-        when(accounts.findById(ACCOUNT)).thenReturn(Optional.of(accountAttivo()), Optional.of(dopo));
 
-        long versione = servizio.rimuovi(identita, propria, "giusta");
+        long versione = servizio.rimuovi(identita, propria, "giusta", VERSIONE_SESSIONE);
 
-        assertThat(versione).isEqualTo(8L);
+        assertThat(versione).isEqualTo(VERSIONE_SESSIONE + 1);
         verify(passkey).rimuoviDellAccount(propria, ACCOUNT);
-        verify(accounts).incrementaVersioneCredenziali(ACCOUNT);
+        verify(accounts).incrementaVersioneCredenzialiSeInvariata(ACCOUNT, VERSIONE_SESSIONE);
     }
 
     @Test
     void laRimozioneRiesceAnchePerUnaSolaChiamataSenzaErrori() {
         UUID propria = UUID.randomUUID();
+        when(accounts.incrementaVersioneCredenzialiSeInvariata(ACCOUNT, VERSIONE_SESSIONE)).thenReturn(1);
         when(passkey.rimuoviDellAccount(propria, ACCOUNT)).thenReturn(1);
 
-        assertThatCode(() -> servizio.rimuovi(identita, propria, "giusta")).doesNotThrowAnyException();
+        assertThatCode(() -> servizio.rimuovi(identita, propria, "giusta", VERSIONE_SESSIONE))
+                .doesNotThrowAnyException();
+    }
+
+    @Test
+    void conCredenzialiCambiateDopoL_accessoLaRimozioneNonAvvieneELaSessioneNonSiRiallinea() {
+        UUID propria = UUID.randomUUID();
+        when(accounts.incrementaVersioneCredenzialiSeInvariata(ACCOUNT, VERSIONE_SESSIONE)).thenReturn(0);
+
+        assertMotivo(() -> servizio.rimuovi(identita, propria, "giusta", VERSIONE_SESSIONE),
+                Motivo.SESSIONE_NON_VALIDA);
+        verify(passkey, never()).rimuoviDellAccount(any(), any());
     }
 
     @Test
