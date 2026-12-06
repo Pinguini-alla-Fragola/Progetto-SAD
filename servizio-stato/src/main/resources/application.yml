@@ -29,6 +29,12 @@ management:
 stato:
   # File dello storico giornaliero. Se vuoto si usa ~/.picus/stato/giorni.json.
   archivio: "${STATO_ARCHIVIO:}"
+  gestione:
+    # Segreto del team per pubblicare, aggiornare e risolvere gli incidenti (almeno 32 caratteri). Se vuoto la
+    # gestione è disattivata e ogni scrittura riceve 401. Va impostato solo come variabile d'ambiente.
+    token: "${STATO_GESTIONE_TOKEN:}"
+    # File degli incidenti. Se vuoto sta accanto allo storico giornaliero.
+    archivio-incidenti: "${STATO_ARCHIVIO_INCIDENTI:}"
   # Oltre questo tempo dall'ultima rilevazione la pagina tratta i dati come scaduti.
   validita: "${STATO_VALIDITA:PT5M}"
   # Dove porta il link «Accedi a PICUS»: /login se PICUS sta sullo stesso host, altrimenti il suo indirizzo pubblico
