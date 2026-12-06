@@ -1,7 +1,6 @@
 package it.unina.picus.utenze.interno.applicazione;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.SecureRandom;
 import java.time.Clock;
@@ -288,10 +287,7 @@ class ServizioPasskey implements GestionePasskey, AccessoPasskey {
     /** La password dell'account va ripetuta a ogni registrazione o rimozione: la sessione da sola non basta. */
     private void confermaIdentita(AccountJpa account, String password) {
         String hash = account.getPasswordHash();
-        boolean valida = password != null && !password.isEmpty() && hash != null
-                && password.getBytes(StandardCharsets.UTF_8).length <= PoliticaPassword.LUNGHEZZA_MAX_BYTE
-                && encoder.matches(password, hash);
-        if (!valida) {
+        if (!PoliticaPassword.confrontabile(password) || hash == null || !encoder.matches(password, hash)) {
             throw new PasskeyException(Motivo.CONFERMA_IDENTITA);
         }
     }

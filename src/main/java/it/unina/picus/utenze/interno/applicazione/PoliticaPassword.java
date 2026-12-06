@@ -40,4 +40,15 @@ final class PoliticaPassword {
             throw new PasswordNonValidaException("La password è troppo comune: scegline una meno prevedibile.");
         }
     }
+
+    /**
+     * Dice se una password digitata per accedere o per confermare l'identità va confrontata con l'hash: una
+     * password vuota o oltre i 72 byte non può corrispondere a nessun hash BCrypt.
+     *
+     * @param password valore inserito, può essere nullo
+     */
+    static boolean confrontabile(String password) {
+        return password != null && !password.isEmpty()
+                && password.getBytes(StandardCharsets.UTF_8).length <= LUNGHEZZA_MAX_BYTE;
+    }
 }
