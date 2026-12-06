@@ -165,9 +165,19 @@ function schedaIncidente(incidente, dati) {
     scheda.append(testata, fatti([
         ['Servizi', nomiServizi(dati, incidente.componenti)],
         ['Inizio', tempo(incidente.iniziatoIl)],
-        ['Risolto', risolto ? tempo(incidente.risoltoIl) : null]
+        ['Risolto', risolto ? tempo(incidente.risoltoIl) : null],
+        ['Durata tra le rilevazioni', durata(incidente.iniziatoIl, incidente.risoltoIl ?? dati.ultimaRilevazione)]
     ]), cronologia(incidente.aggiornamenti));
     return scheda;
+}
+
+function durata(inizio, fine) {
+    const secondi = Math.floor((Date.parse(fine) - Date.parse(inizio)) / 1000);
+    if (!Number.isFinite(secondi) || secondi < 0) return null;
+    if (secondi < 60) return secondi + ' s';
+    const minuti = Math.floor(secondi / 60);
+    if (minuti < 60) return minuti + ' min';
+    return Math.floor(minuti / 60) + ' h ' + (minuti % 60) + ' min';
 }
 
 function schedaManutenzione(manutenzione, dati) {

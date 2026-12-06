@@ -43,12 +43,12 @@ public record StatoPubblico(
         }
     }
 
-    /** Incidente pubblicato; sarà popolato con la gestione degli incidenti. */
+    /** Incidente rilevato, aperto fino al primo successivo campione operativo. */
     public record Incidente(String id, String titolo, String impatto, List<String> componenti, Instant iniziatoIl,
                             Instant risoltoIl, List<Aggiornamento> aggiornamenti) {
     }
 
-    /** Manutenzione programmata; sarà popolata con la gestione delle manutenzioni. */
+    /** Finestra annunciata dall'operatore. Lo stato dipende da inizio, fine e ora di rilevazione. */
     public record Manutenzione(String id, String titolo, String motivo, List<String> componenti, Instant inizio,
                                Instant fine, String fusoOrario, String stato, List<Aggiornamento> aggiornamenti) {
     }

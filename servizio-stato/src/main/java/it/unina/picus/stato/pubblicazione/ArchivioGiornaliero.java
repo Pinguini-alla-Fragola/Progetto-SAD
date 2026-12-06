@@ -1,16 +1,11 @@
 package it.unina.picus.stato.pubblicazione;
 
-import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -21,19 +16,17 @@ import tools.jackson.databind.json.JsonMapper;
 /** Archivio locale a singolo scrittore. Conserva il peggior campione del giorno, anche dopo un riavvio del monitor. */
 @Component
 class ArchivioGiornaliero {
-    private static final Logger LOG = LoggerFactory.getLogger(ArchivioGiornaliero.class);
     private static final List<StatoServizio> GRAVITA = List.of(StatoServizio.SCONOSCIUTO, StatoServizio.OPERATIVO,
             StatoServizio.IN_MANUTENZIONE, StatoServizio.DEGRADATO, StatoServizio.NON_DISPONIBILE);
-    private final Path file;
-    private final JsonMapper json;
+    private final FileStorico file;
     private final Map<String, Map<LocalDate, StatoServizio>> servizi;
     private boolean modificato;
 
     ArchivioGiornaliero(@Value("${stato.archivio:${user.home}/.picus/stato/giorni.json}") Path file,
-                        JsonMapper json) throws IOException {
-        this.file = file.toAbsolutePath();
-        this.json = json;
-        servizi = Files.exists(file) ? json.readValue(Files.readAllBytes(file), new TypeReference<>() {}) : new HashMap<>();
+                        JsonMapper json) {
+        this.file = new FileStorico(file, json);
+        servizi = this.file.carica(new TypeReference<>() {}, registro -> registro.values().stream().allMatch(
+                giorni -> giorni != null && !giorni.containsKey(null) && !giorni.containsValue(null)), HashMap::new);
     }
 
     /** Rimuove servizi dismessi e date fuori dalla finestra inclusiva di 90 giorni. */
@@ -57,15 +50,6 @@ class ArchivioGiornaliero {
 
     /** Sostituisce il file completo sullo stesso volume. In caso di errore mantiene i dati e ritenta al prossimo giro. */
     void salva() {
-        if (!modificato) return;
-        try {
-            Files.createDirectories(file.getParent());
-            Path temporaneo = file.resolveSibling(file.getFileName() + ".tmp");
-            Files.write(temporaneo, json.writeValueAsBytes(servizi));
-            Files.move(temporaneo, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-            modificato = false;
-        } catch (IOException e) {
-            LOG.warn("Salvataggio dello storico di disponibilità rinviato", e);
-        }
+        if (modificato && file.salva(servizi)) modificato = false;
     }
 }
