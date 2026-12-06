@@ -20,8 +20,7 @@ la catena di Spring Security reali. Tutti i dati sono sintetici.
 , account revocato, revoca del Banco | `PasskeyAccessoPostgresTest` |
 | CA-4 Ritorno a email e password | cerimonia annullata, passkey respinta, login con password e richiesta di recupero | `PasskeyAccessoPostgresTest` |
 | CA-5 Rimozione | passkey persa rimossa da una sessione con password, rimozione dalla sessione della stessa passkey, password errata, passkey altrui o inesistente | `PasskeyRegistrazioneRimozionePostgresTest` |
-| CA-6 Solo la credenziale pubblica | colonne della tabella, chiave privata e risposte del dispositivo assenti da database, risposte e log | `PasskeyAccessoPostgresTest` |
-
+| CA-6 Solo la credenziale pubblica | colonne della tabella; chiave privata e risposte del dispositivo assenti dal database, dai log e dai corpi di tutte le risposte HTTP della prova (opzioni, conferme, accessi, elenco); conferma ed elenco con i soli campi `id`, `etichetta`, `creataIl`, `ultimoUsoIl` | `PasskeyAccessoPostgresTest` |
 Esecuzione, con Docker avviato:
 
 ```bash

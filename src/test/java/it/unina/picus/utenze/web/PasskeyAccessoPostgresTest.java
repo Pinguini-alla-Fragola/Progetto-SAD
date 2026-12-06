@@ -15,7 +15,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static it.unina.picus.utenze.web.ClientPasskey.MESSAGGIO_CREDENZIALE_NON_OGGETTO;
 import static it.unina.picus.utenze.web.ClientPasskey.MESSAGGIO_FORMATO_NON_VALIDO;
 import static it.unina.picus.utenze.web.ClientPasskey.assertErrore;
-
+import static it.unina.picus.utenze.web.ClientPasskey.MESSAGGIO_REGISTRAZIONE_NON_RIUSCITA;
+import java.util.LinkedHashMap;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -136,16 +137,24 @@ class PasskeyAccessoPostgresTest extends IntegrazionePostgresBase {
 
     // credenziali non valide
 
-    /** Risposte del dispositivo da respingere, una per verifica del server. */
+    /**
+     * Risposte del dispositivo da respingere, una per verifica del server.
+     */
     enum AccessoNonValido {
-        /** Passkey mai registrata in PICUS. */
+        /**
+         * Passkey mai registrata in PICUS.
+         */
         SCONOSCIUTA((client, registrato) -> client.nuovoAutenticatore()),
         FIRMA_ALTERATA((client, registrato) -> registrato.clona().conFirmaAlterata()),
         SENZA_VERIFICA_UTENTE((client, registrato) -> registrato.clona().senzaVerificaUtente()),
-        /** Pagina di phishing che inoltra la sfida di PICUS. */
+        /**
+         * Pagina di phishing che inoltra la sfida di PICUS.
+         */
         ORIGINE_DIVERSA((client, registrato) -> registrato.clona().perOrigine("https://picus-falso.example")),
         DOMINIO_DIVERSO((client, registrato) -> registrato.clona().perDominio("picus-falso.example")),
-        /** Credenziale vera presentata con lo user handle di un altro account. */
+        /**
+         * Credenziale vera presentata con lo user handle di un altro account.
+         */
         USER_HANDLE_ALTRUI((client, registrato) -> {
             try {
                 AutenticatoreVirtuale altro = client.nuovoAutenticatore();
@@ -368,27 +377,48 @@ class PasskeyAccessoPostgresTest extends IntegrazionePostgresBase {
     // dati trattati
 
     @Test
-    @DisplayName("CA-6 · chiave privata e risposte del dispositivo restano fuori da database, risposte e log")
+    @DisplayName("CA-6 · chiave privata e risposte del dispositivo restano fuori da database, risposte HTTP e log")
     void soloLaPartePubblica(CapturedOutput log) throws Exception {
         Account account = client.nuovoAccount("OPT");
         MockHttpSession sessione = client.accediConPassword(account);
         AutenticatoreVirtuale dispositivo = client.nuovoAutenticatore();
         List<String> segreti = new ArrayList<>(List.of(dispositivo.chiavePrivataCodificata(), PASSWORD));
         List<String> risposteDispositivo = new ArrayList<>();
+        // Corpo di ogni risposta HTTP ricevuta dal browser durante le cerimonie.
+        Map<String, String> corpiHttp = new LinkedHashMap<>();
 
         // Registrazione fallita, poi riuscita.
-        String fallita = dispositivo.clona().senzaVerificaUtente().crea(client.opzioniRegistrazione(sessione, "Telefono"));
-        client.confermaRegistrazione(sessione, fallita);
-        String riuscita = dispositivo.crea(client.opzioniRegistrazione(sessione, "Telefono"));
+        String opzioniFallita = client.opzioniRegistrazione(sessione, "Telefono");
+        corpiHttp.put("opzioni della registrazione fallita", opzioniFallita);
+        String fallita = dispositivo.clona().senzaVerificaUtente().crea(opzioniFallita);
+        MvcResult confermaFallita = client.confermaRegistrazione(sessione, fallita);
+        assertErrore(confermaFallita, "BAD_REQUEST", MESSAGGIO_REGISTRAZIONE_NON_RIUSCITA, Map.of());
+        corpiHttp.put("conferma fallita", confermaFallita.getResponse().getContentAsString());
+        String opzioniRiuscita = client.opzioniRegistrazione(sessione, "Telefono");
+        corpiHttp.put("opzioni della registrazione riuscita", opzioniRiuscita);
+        String riuscita = dispositivo.crea(opzioniRiuscita);
         MvcResult conferma = client.confermaRegistrazione(sessione, riuscita);
         assertEquals(201, conferma.getResponse().getStatus());
+        corpiHttp.put("conferma riuscita", conferma.getResponse().getContentAsString());
         // Accesso respinto, poi riuscito.
         MockHttpSession anonima = new MockHttpSession();
-        String respinta = dispositivo.clona().conFirmaAlterata().firma(client.opzioniAccessoValide(anonima));
-        client.accedi(anonima, respinta);
+        String opzioniRespinta = client.opzioniAccessoValide(anonima);
+        corpiHttp.put("opzioni dell'accesso respinto", opzioniRespinta);
+        String respinta = dispositivo.clona().conFirmaAlterata().firma(opzioniRespinta);
+        MvcResult accessoRespinto = client.accedi(anonima, respinta);
+        assertAccessoNegato(accessoRespinto);
+        corpiHttp.put("accesso respinto", accessoRespinto.getResponse().getContentAsString());
         MockHttpSession altra = new MockHttpSession();
-        String accettata = dispositivo.firma(client.opzioniAccessoValide(altra));
-        assertEquals(204, client.accedi(altra, accettata).getResponse().getStatus());
+        String opzioniAccettata = client.opzioniAccessoValide(altra);
+        corpiHttp.put("opzioni dell'accesso riuscito", opzioniAccettata);
+        String accettata = dispositivo.firma(opzioniAccettata);
+        MvcResult accesso = client.accedi(altra, accettata);
+        assertEquals(204, accesso.getResponse().getStatus());
+        assertEquals("", accesso.getResponse().getContentAsString(), "l'accesso riuscito non ha corpo");
+        MvcResult elencoHttp = client.elenco(sessione(accesso));
+        assertEquals(200, elencoHttp.getResponse().getStatus());
+        String elenco = elencoHttp.getResponse().getContentAsString();
+        corpiHttp.put("elenco", elenco);
         for (String corpo : List.of(fallita, riuscita, respinta, accettata)) {
             Map<String, Object> risposta = JsonPath.read(corpo, "$.credenziale.response");
             for (String campo : List.of("clientDataJSON", "attestationObject", "authenticatorData", "signature")) {
@@ -410,18 +440,37 @@ class PasskeyAccessoPostgresTest extends IntegrazionePostgresBase {
         assertEquals(dispositivo.userHandle(), handle);
         assertFalse(handle.contains(account.email()) || handle.contains(account.id().toString()),
             "lo user handle non contiene dati dell'account");
-        String elenco = client.elenco(client.sessioneConPasskey(dispositivo)).getResponse().getContentAsString();
         String testoLog = log.getAll();
         for (String segreto : segreti) {
             assertFalse(riga.contains(segreto), "segreto nel database");
             assertFalse(testoLog.contains(segreto), "segreto nei log");
-            assertFalse(elenco.contains(segreto), "segreto nelle risposte");
         }
         for (String valore : risposteDispositivo) {
             assertFalse(riga.contains(valore), "risposta del dispositivo salvata nel database");
             assertFalse(testoLog.contains(valore), "risposta del dispositivo nei log");
         }
-        assertFalse(elenco.contains(dispositivo.credentialId()) || elenco.contains(dispositivo.chiavePubblicaCose()),
+        for (Map.Entry<String, String> corpoHttp : corpiHttp.entrySet()) {
+            for (String segreto : segreti) {
+                assertFalse(corpoHttp.getValue().contains(segreto), "segreto nella risposta: " + corpoHttp.getKey());
+            }
+            for (String valore : risposteDispositivo) {
+                assertFalse(corpoHttp.getValue().contains(valore),
+                    "risposta del dispositivo restituita al browser: " + corpoHttp.getKey());
+            }
+        }
+
+        // Contratto completo delle risposte che descrivono la passkey: soli quattro campi pubblici.
+        Set<String> campiPasskey = Set.of("id", "etichetta", "creataIl", "ultimoUsoIl");
+        Map<String, Object> registrata = JsonPath.read(conferma.getResponse().getContentAsString(), "$");
+        assertEquals(campiPasskey, registrata.keySet(), "campi della conferma");
+        List<Map<String, Object>> voci = JsonPath.read(elenco, "$");
+        assertEquals(1, voci.size());
+        assertEquals(campiPasskey, voci.get(0).keySet(), "campi di ogni voce dell'elenco");
+        assertEquals(registrata.get("id"), voci.get(0).get("id"));
+        assertFalse(elenco.contains(dispositivo.credentialId()) || elenco.contains(dispositivo.chiavePubblicaCose())
+                || elenco.contains(dispositivo.userHandle()),
             "l'elenco non espone i dati della credenziale");
     }
+
+    ;
 }
