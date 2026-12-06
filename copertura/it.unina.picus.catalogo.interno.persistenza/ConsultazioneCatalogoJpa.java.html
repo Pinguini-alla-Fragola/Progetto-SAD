@@ -59,7 +59,7 @@ public class ConsultazioneCatalogoJpa implements ConsultazioneCatalogoApi {
 <span class="fc bfc" id="L59" title="All 2 branches covered.">        if (diretto != null) {</span>
 <span class="fc" id="L60">            return Optional.of(diretto.aDto());</span>
         }
-<span class="pc bpc" id="L62" title="1 of 4 branches missed.">        if (pulito.length() == 6 &amp;&amp; pulito.chars().allMatch(Character::isDigit)) {</span>
+<span class="fc bfc" id="L62" title="All 4 branches covered.">        if (pulito.length() == 6 &amp;&amp; pulito.chars().allMatch(Character::isDigit)) {</span>
 <span class="fc" id="L63">            return entityManager.createQuery(</span>
                     &quot;select c from ComuneJpa c where c.codiceIstat = :codiceIstat&quot;, ComuneJpa.class)
 <span class="fc" id="L65">                    .setParameter(&quot;codiceIstat&quot;, pulito)</span>
