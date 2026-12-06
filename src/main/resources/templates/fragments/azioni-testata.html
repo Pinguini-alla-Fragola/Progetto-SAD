@@ -8,6 +8,7 @@
     focus al pulsante li gestisce il browser, e aprirne uno chiude l'altro. menu-account.js collega tema e uscita.
 */-->
 <div th:fragment="azioni" class="testata-azioni" th:if="${testataAccount != null}" th:with="account=${testataAccount}">
+    <th:block th:replace="~{fragments/centro-notifiche :: campanella}"></th:block>
     <button type="button" class="testata-pulsante account-cerchio" popovertarget="menu-account" aria-haspopup="dialog"
             th:aria-label="|Menu dell’account ${account.nome}|" aria-label="Menu dell’account">
         <span aria-hidden="true" th:text="${account.iniziali}">BD</span>
