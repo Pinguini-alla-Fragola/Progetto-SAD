@@ -12,6 +12,20 @@ const RICEZIONE = [['da-confermare', 'Da confermare'], ['confermata', 'Confermat
 
 const formatoData = formattaDataOra;
 
+/**
+ * Al caricamento il browser porta il focus sull'àncora dell'indirizzo, la sezione #comunicazioni, nel primo
+ * aggiornamento dello schermo dopo l'evento load: chi vuole il focus dentro la sezione aspetta quel momento.
+ */
+function dopoIlCaricamento(doc = globalThis.document) {
+    const finestra = doc?.defaultView;
+    if (!finestra) return Promise.resolve();
+    return new Promise(fine => {
+        const dopoLoSchermo = () => finestra.requestAnimationFrame(() => finestra.setTimeout(fine));
+        if (doc.readyState === 'complete') dopoLoSchermo();
+        else finestra.addEventListener('load', dopoLoSchermo, { once: true });
+    });
+}
+
 function pulsante(testo, azione) {
     const nodo = el('button', testo, 'btn btn-secondary btn-sm');
     nodo.type = 'button';
@@ -185,6 +199,8 @@ export class ElencoComunicazioni {
         }
         const interruttore = scheda.querySelector('.riga-toggle');
         if (interruttore.getAttribute('aria-expanded') !== 'true') interruttore.click();
+        await dopoIlCaricamento();
+        if (!attuale()) return;
         scheda.scrollIntoView({ block: 'start' });
         interruttore.focus({ preventScroll: true });
     }
