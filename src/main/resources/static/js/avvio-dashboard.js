@@ -3,7 +3,7 @@ import { renderList } from './list-view.js';
 import { ultimoTrimestreConcluso } from './periodo-monitoraggio.js';
 import { caricaRichieste } from './richieste-area.js';
 import { caricaAvvisi, avviaAggiornamentoDisponibilita } from './avvisi-disponibilita-area.js';
-import { caricaAvvisiAnnullamento, collegaContatoreAvvisi } from './avvisi-annullamento-area.js';
+import { caricaAvvisiAnnullamento } from './avvisi-annullamento-area.js';
 import { segnalaFunzioniInattive } from './funzioni-inattive.js';
 import { initConteggiOpt } from './conteggi-opt.js';
 import { initImpostazioniMonitoraggioBanco } from './impostazioni-monitoraggio.js';
@@ -62,7 +62,7 @@ export function avviaDashboard() {
     const formNuovaOpt = byId('nuova-opt');
     if (formNuovaOpt) collegaModuloNuovaOpt(formNuovaOpt, aggiornaAccountBanco);
 
-    const lavori = [['avvisi di annullamento', caricaAvvisiAnnullamento], ['contatore degli avvisi', collegaContatoreAvvisi]];
+    const lavori = [['avvisi di annullamento', caricaAvvisiAnnullamento]];
     // Avvio delle due sezioni che la Rendicontazione consulta da sola, per id del loro modulo di consultazione.
     const rendicontazione = new Map();
     const perRendicontazione = (idModulo, avvia) => () => {

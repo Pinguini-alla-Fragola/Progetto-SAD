@@ -1,42 +1,14 @@
 import { caricaLista, link, linkRichiesta, titoloApribile } from './richieste-area.js';
 import { el as elemento } from './dom.js';
 import { listRow } from './list-view.js';
-import { aggiornaBadgeRichieste, letturaAvvisiDashboard, nomeComune, oraAvviso } from './avvisi-operativi.js';
+import { letturaAvvisiDashboard, nomeComune, oraAvviso } from './avvisi-operativi.js';
 import { formattaDataOra as data } from './formato-data.js';
-import { EVENTI, ascolta } from './eventi-area.js';
 
-/** Avvisi di annullamento delle richieste, con il contatore di quelli non ancora visti. */
-const chiaveAvvisi = () => 'picus.avvisi-visti.' + document.body.dataset.utente;
-let avvisiRecenti = [];
-
-function aggiornaBadgeAvvisi() {
-    const badge = document.getElementById('contatore-avvisi');
-    if (!badge) return;
-    const scheda = document.getElementById('richieste-tab-avvisi');
-    const aperta = scheda?.getAttribute('aria-selected') === 'true' && !document.getElementById('richieste')?.hidden;
-    try {
-        if (aperta && avvisiRecenti.length) localStorage.setItem(chiaveAvvisi(), String(Math.max(...avvisiRecenti)));
-        const visti = Number(localStorage.getItem(chiaveAvvisi())) || 0;
-        const nuovi = avvisiRecenti.filter(istante => istante > visti).length;
-        badge.hidden = !nuovi;
-        badge.textContent = nuovi ? String(nuovi) : '';
-        badge.setAttribute('aria-label', nuovi === 1 ? '1 avviso nuovo' : nuovi + ' avvisi nuovi');
-    } catch { badge.hidden = true; }
-    aggiornaBadgeRichieste();
-}
-
-/** Aprire la scheda degli avvisi li segna come visti e aggiorna il contatore. */
-export function collegaContatoreAvvisi() {
-    ascolta(EVENTI.SCHEDA_MOSTRATA, ({ pannello }) => {
-        if (pannello?.id === 'richieste-view-avvisi') aggiornaBadgeAvvisi();
-    });
-}
-
+/**
+ * Storico degli avvisi di annullamento delle richieste. Quali sono ancora da leggere lo dice il centro notifiche,
+ * con lo stato salvato sul server (#384).
+ */
 const etichetteDestinatario = { PERSONA: 'Persona', NUCLEO: 'Nucleo familiare' };
-
-function avvisiGiaVisti() {
-    try { return Number(localStorage.getItem(chiaveAvvisi())) || 0; } catch { return Number.POSITIVE_INFINITY; }
-}
 
 function icona(nome) {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -49,10 +21,8 @@ function icona(nome) {
 }
 
 /** Avviso di annullamento: cosa è stato annullato, dove, e l'eventuale appuntamento che non vale più. */
-function rigaAnnullamento({ avviso, dettaglio, errore, differito }, comuni, visti) {
+function rigaAnnullamento({ avviso, dettaglio, errore, differito }, comuni) {
     const nodo = elemento('article', null, 'picus-list-row avviso-annullamento');
-    const nuovo = Date.parse(avviso.registratoIl) > visti;
-    if (nuovo) nodo.dataset.nuovo = 'true';
     const segno = elemento('span', null, 'avviso-segno');
     segno.append(icona('close'));
     const corpo = elemento('div', null, 'avviso-corpo');
@@ -61,7 +31,6 @@ function rigaAnnullamento({ avviso, dettaglio, errore, differito }, comuni, vist
     const titolo = dettaglio?.richiesta.nomeMisura || avviso.nomeMisura || 'Richiesta annullata';
     testa.append(dettaglio ? titoloApribile(titolo, linkRichiesta(avviso.richiestaId, 'avvisi')) : elemento('strong', titolo),
         elemento('span', 'Annullata', 'badge-stato badge-annullata'));
-    if (nuovo) testa.append(elemento('span', 'Nuovo', 'avviso-nuovo'));
     corpo.append(testa);
     const testi = [];
     if (dettaglio) {
@@ -102,7 +71,7 @@ function rigaAnnullamento({ avviso, dettaglio, errore, differito }, comuni, vist
             mostra.disabled = true;
             esito.textContent = 'Caricamento del dettaglio…';
             const letto = await letturaAvvisiDashboard().dettaglioAnnullamento(avviso);
-            const aggiornata = rigaAnnullamento(letto, comuni, visti);
+            const aggiornata = rigaAnnullamento(letto, comuni);
             nodo.replaceChildren(...aggiornata.childNodes);
             nodo.listText = aggiornata.listText;
         });
@@ -124,9 +93,6 @@ function rigaAnnullamento({ avviso, dettaglio, errore, differito }, comuni, vist
 export async function caricaAvvisiAnnullamento() {
     return caricaLista('avvisi-annullamento', async () => {
         const { avvisi, comuni } = await letturaAvvisiDashboard().annullamenti();
-        const visti = avvisiGiaVisti();
-        avvisiRecenti = avvisi.map(({ avviso }) => Date.parse(avviso.registratoIl));
-        aggiornaBadgeAvvisi();
-        return avvisi.map(dato => rigaAnnullamento(dato, comuni, visti));
+        return avvisi.map(dato => rigaAnnullamento(dato, comuni));
     }, 'Non hai ricevuto avvisi di annullamento.', [], { searchLabel: 'Cerca negli avvisi' });
 }

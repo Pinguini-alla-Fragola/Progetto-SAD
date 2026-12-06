@@ -1,6 +1,7 @@
 package it.unina.picus.utenze.web;
 
 import java.util.List;
+import java.util.Locale;
 
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.interno.applicazione.PreferenzeAccount.Intestazione;
@@ -12,17 +13,20 @@ import it.unina.picus.utenze.web.TemiDisponibili.TemaDisponibile;
  * @param nome nome visualizzato dell'account
  * @param iniziali iniziali del nome, per il cerchio
  * @param ruolo nome del ruolo mostrato sotto il nome
+ * @param area area di lavoro del ruolo ({@code banco}, {@code opt} o {@code operatore}): indirizzo della dashboard e
+ *        categorie del centro notifiche
  * @param sezione voce del menu verso le impostazioni del Banco o il profilo
  * @param tema codice del tema scelto, valore di {@code data-tema}
  * @param temi temi fra cui scegliere
  */
-record TestataAccount(String nome, String iniziali, String ruolo, SezioneAccount sezione, String tema,
-        List<TemaDisponibile> temi) {
+record TestataAccount(String nome, String iniziali, String ruolo, String area, SezioneAccount sezione,
+        String tema, List<TemaDisponibile> temi) {
 
     static TestataAccount di(Intestazione intestazione) {
         RuoloUtente ruolo = intestazione.ruolo();
         return new TestataAccount(intestazione.nome(), intestazione.iniziali(), nomeRuolo(ruolo),
-                SezioneAccount.di(ruolo), intestazione.tema().name(), TemiDisponibili.ELENCO);
+                ruolo.name().toLowerCase(Locale.ROOT), SezioneAccount.di(ruolo), intestazione.tema().name(),
+                TemiDisponibili.ELENCO);
     }
 
     private static String nomeRuolo(RuoloUtente ruolo) {

@@ -2,7 +2,7 @@ import { etichetta, link, mostraErroreLista, opzioniLista, riga, titoloApribile 
 import { el as elemento } from './dom.js';
 import { renderList, listRow } from './list-view.js';
 import {
-    aggiornaBadgeRichieste, avviaPollingDisponibilita, contattoRispondibile, letturaAvvisiDashboard, mostraContatoreDisponibilita,
+    avviaPollingDisponibilita, contattoRispondibile, letturaAvvisiDashboard, mostraContatoreDisponibilita,
     nomeComune, oraAvviso
 } from './avvisi-operativi.js';
 import { formattaDataOra as data } from './formato-data.js';
@@ -76,7 +76,6 @@ async function aggiornaDisponibilita(box) {
         const { contatti, comuni, inAttesa, incompleta } = await letturaAvvisiDashboard().disponibilita();
         const badge = document.getElementById('contatore-disponibilita');
         if (badge) mostraContatoreDisponibilita(badge, document.getElementById('attesa-disponibilita'), inAttesa);
-        if (badge) aggiornaBadgeRichieste();
         const avvertimento = incompleta ? 'Alcuni contatti non sono aggiornati. Puoi riprovare con «Aggiorna».' : '';
         if (stato.textContent !== avvertimento) stato.textContent = avvertimento;
         const firma = JSON.stringify(contatti.map(dato => [dato, comuni.get(dato.dettaglio?.comuneCodice)]));
