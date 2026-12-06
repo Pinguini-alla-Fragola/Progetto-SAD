@@ -64,7 +64,7 @@ services:
       # Nessun dizionario di ripristino nelle risposte, qualunque cosa chieda il client.
       PII_MAPPING: "0"
       OMP_NUM_THREADS: "2"
-    # Nessuna porta pubblicata: lo raggiunge solo picus-webapp, sulla rete interna.
+    # La webapp e il monitor opzionale raggiungono il servizio sulla sola rete interna.
     networks:
       - oscuramento
     cap_drop: [ALL]

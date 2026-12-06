@@ -1,4 +1,4 @@
-package it.unina.picus.stato.pubblicazione;
+package it.unina.picus.stato.interno.applicazione;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;
@@ -12,7 +12,7 @@ import java.time.Duration;
 
 import org.springframework.stereotype.Component;
 
-import it.unina.picus.stato.pubblicazione.StatoPubblico.StatoServizio;
+import it.unina.picus.stato.api.StatoPubblico.StatoServizio;
 
 /** Controlla l'endpoint configurato dalla rete del monitor. La sonda SMTP legge soltanto il saluto del server. */
 @Component

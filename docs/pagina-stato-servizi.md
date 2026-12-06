@@ -1,15 +1,15 @@
 # Pagina pubblica sullo stato dei servizi
 
-La pagina sta in `src/main/resources/static/stato/` ed è autonoma: HTML, CSS e
-JavaScript non dipendono dal resto dell'applicazione. L'applicazione la serve
-in `/stato/index.html`, senza autenticazione, e la pagina di accesso la
-collega con «Stato servizi» (`urlStatoServizi` nel modello sostituisce il
-percorso predefinito).
+La pagina appartiene al servizio di stato e sta in `servizio-stato/src/main/resources/`: l'HTML in
+`pagina-stato/`, CSS, JavaScript e carattere in `static/`. PICUS non la ospita: la pagina di accesso la collega con
+«Stato servizi» (`urlStatoServizi` nel modello sostituisce il percorso predefinito `/stato/`, che il reverse proxy
+instrada al servizio).
 
 ## Pubblicazione indipendente
 
-Perché resti consultabile con PICUS fermo, si copiano i file della cartella
-`stato/` su un altro host statico insieme al file dei dati:
+Per pubblicare la pagina su un host statico, copiare `pagina-stato/index.html`,
+`static/stato/stato.css` e `static/stato/stato.js` da `servizio-stato/src/main/resources/`
+nella stessa directory di destinazione. La pagina cerca in quella directory anche `stato.json`.
 
 - `data-sorgente` sul `<body>` indica il file dei dati, `stato.json` nella
   stessa cartella se non cambiato;
@@ -23,8 +23,8 @@ risponde, lo dice e, se li aveva, lascia visibili gli ultimi dati ricevuti.
 ## Servizio di stato
 
 `servizio-stato/` è un'applicazione Spring Boot separata da PICUS, con processo, immagine e configurazione propri
-(#298). Serve la pagina di questa cartella, presa dalla stessa sorgente di PICUS (nel pacchetto non resta una copia
-statica: la pagina esce solo dal controller che inserisce il link di accesso configurato), e i dati pubblici:
+(#298). Contiene la pagina e la serve da solo, senza file di PICUS: nel pacchetto l'HTML non è una risorsa statica, esce solo
+dal controller che inserisce il link di accesso configurato. Serve anche i dati pubblici:
 
 | Percorso | Contenuto |
 | --- | --- |
@@ -49,9 +49,12 @@ Attende un minuto prima del ciclo successivo. I servizi che condividono un endpo
   Prima della prima rilevazione i servizi sono sconosciuti.
 
 La pagina mostra il riepilogo globale, un filtro sui servizi e sugli eventi e 90 giorni di disponibilità.
+La finestra comprende oggi e gli 89 giorni precedenti secondo il calendario italiano.
 Per ogni giorno civile in `Europe/Rome` il monitor conserva il peggior **campione osservato**.
-Le date prive di campioni sono tratteggiate. Si consulta una data con il puntatore, il tocco o i tasti
-freccia dopo aver portato il focus sulla barra del servizio. Gli eventi conclusi sono raggruppati per giorno.
+Le date prive di campioni sono tratteggiate. Un clic o un tocco su una barra apre la scheda del giorno
+con lo stato del servizio e gli eventuali incidenti o manutenzioni. La durata degli incidenti indica il tempo
+ricaduto in quel giorno italiano. Con la tastiera si entra nella riga con Tab, si sceglie la data con le
+frecce e si apre la scheda con Invio o Spazio. Esc la chiude. Gli eventi conclusi sono raggruppati per giorno.
 
 
 ### Avvio
@@ -67,7 +70,9 @@ docker compose -f docker-compose.stato.yml up -d --build
 docker compose -f docker-compose.yml -f docker-compose.stato.yml up -d --build
 ```
 
-Il file principale resta com'è: non servono profili e `COMPOSE_PROFILES`, per esempio `oscuramento`, non cambia.
+Il monitor parte anche da solo. Nella composizione integrata con il profilo `oscuramento`, raggiunge
+PICUS sulla rete predefinita e il controllo `/health` di RizzoPII sulla rete interna `oscuramento`.
+L'Oscuratore rimane collegato esclusivamente alla rete interna, senza porte pubblicate.
 Il servizio ascolta su `127.0.0.1:8090`, e il reverse proxy lo pubblica su un indirizzo proprio. Compose passa al
 servizio le variabili che trova nell'ambiente o nel file `.env`. Una variabile vuota vale quanto una variabile assente:
 si usa il predefinito.
@@ -84,16 +89,20 @@ Su un host di monitoraggio separato, configurare le destinazioni raggiungibili d
 `picus-smtp` si risolve nella rete Compose del VPS. Il volume dello storico deve essere associato a una sola
 istanza scrivente e conservato durante le ricreazioni del contenitore.
 
+Se il file dello storico è illeggibile, il monitor registra un avviso e pubblica i nuovi campioni in memoria.
+Al primo salvataggio conserva l'originale nello stesso volume con suffisso `.illeggibile-<UUID>` e crea
+un nuovo archivio. Se non riesce a conservare l'originale, ritenta al ciclo successivo.
+
 ### Collegamenti tra PICUS e la pagina
 
 - **Dalla pagina a PICUS.** Con la pagina sullo stesso host di PICUS (il reverse proxy instrada `/login` a PICUS)
   basta il predefinito `/login`. Con la pagina su un host autonomo si imposta `STATO_URL_ACCESSO` all'indirizzo
   pubblico completo, per esempio `https://picus.example.org/login`: il servizio lo scrive nel link della pagina al
-  momento di servirla, senza una seconda copia dei file.
+  momento di servirla.
 - **Da PICUS alla pagina.** La pagina di accesso mostra «Stato servizi». Si imposta `PICUS_STATO_URL`
   (`picus.stato-servizi.url`) all'indirizzo pubblico del servizio, per esempio `https://stato.example.org/stato/`; se è
   vuoto, o se non è un indirizzo http o https valido (nel log compare un avviso e PICUS parte comunque), il link porta a
-  `/stato/index.html` dello stesso host.
+  `/stato/` dello stesso host, che il reverse proxy instrada al servizio.
 
 ## Dati pubblici (`stato.json`)
 

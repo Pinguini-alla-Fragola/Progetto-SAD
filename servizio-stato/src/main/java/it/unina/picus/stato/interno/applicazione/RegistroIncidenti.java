@@ -1,4 +1,4 @@
-package it.unina.picus.stato.pubblicazione;
+package it.unina.picus.stato.interno.applicazione;
 
 import java.nio.file.Path;
 import java.time.Instant;
@@ -9,10 +9,10 @@ import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import it.unina.picus.stato.pubblicazione.StatoPubblico.Aggiornamento;
-import it.unina.picus.stato.pubblicazione.StatoPubblico.Incidente;
-import it.unina.picus.stato.pubblicazione.StatoPubblico.StatoServizio;
-import it.unina.picus.stato.registro.ComponenteMonitorato;
+import it.unina.picus.stato.api.StatoPubblico.Aggiornamento;
+import it.unina.picus.stato.api.StatoPubblico.Incidente;
+import it.unina.picus.stato.api.StatoPubblico.StatoServizio;
+import it.unina.picus.stato.interno.dominio.ComponenteMonitorato;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 

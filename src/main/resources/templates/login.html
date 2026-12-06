@@ -49,7 +49,7 @@
             <p>Primo accesso?</p>
             <a href="/attiva">Richiedi un link di attivazione</a>
         </div>
-        <p class="auth-stato"><a th:href="${urlStatoServizi ?: '/stato/index.html'}" href="/stato/index.html"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#check"></use></svg>Stato servizi</a></p>
+        <p class="auth-stato"><a th:href="${urlStatoServizi ?: '/stato/'}" href="/stato/"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#check"></use></svg>Stato servizi</a></p>
 
         <section class="demo-selector" aria-labelledby="titolo-demo" th:if="${demo}" th:data-password="${passwordDemo}">
             <h2 id="titolo-demo">Profili dimostrativi</h2>

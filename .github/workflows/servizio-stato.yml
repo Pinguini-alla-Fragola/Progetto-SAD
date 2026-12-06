@@ -4,9 +4,6 @@ on:
   pull_request:
     paths: &servizio_stato
       - 'servizio-stato/**'
-      # La pagina pubblica è quella di PICUS, che il servizio serve dalla stessa sorgente.
-      - 'src/main/resources/static/stato/**'
-      - 'src/main/resources/static/fonts/**'
       - 'mvnw'
       - '.mvn/**'
       - '.dockerignore'

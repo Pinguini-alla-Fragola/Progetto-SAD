@@ -1,4 +1,4 @@
-package it.unina.picus.stato.pubblicazione;
+package it.unina.picus.stato.api;
 
 import java.time.Instant;
 import java.time.LocalDate;

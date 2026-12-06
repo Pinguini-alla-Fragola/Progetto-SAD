@@ -1,8 +1,8 @@
-package it.unina.picus.stato.pubblicazione;
+package it.unina.picus.stato.interno.applicazione;
 
-import static it.unina.picus.stato.pubblicazione.StatoPubblico.StatoServizio.DEGRADATO;
-import static it.unina.picus.stato.pubblicazione.StatoPubblico.StatoServizio.NON_DISPONIBILE;
-import static it.unina.picus.stato.pubblicazione.StatoPubblico.StatoServizio.OPERATIVO;
+import static it.unina.picus.stato.api.StatoPubblico.StatoServizio.DEGRADATO;
+import static it.unina.picus.stato.api.StatoPubblico.StatoServizio.NON_DISPONIBILE;
+import static it.unina.picus.stato.api.StatoPubblico.StatoServizio.OPERATIVO;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.net.URI;
@@ -15,7 +15,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import it.unina.picus.stato.registro.ComponenteMonitorato;
+import it.unina.picus.stato.interno.dominio.ComponenteMonitorato;
 import tools.jackson.databind.json.JsonMapper;
 
 class RegistroIncidentiTest {

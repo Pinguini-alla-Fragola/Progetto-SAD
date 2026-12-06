@@ -1,4 +1,4 @@
-package it.unina.picus.stato.pubblicazione;
+package it.unina.picus.stato.interno.applicazione;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -50,7 +50,7 @@ final class FileStorico {
             Files.createDirectories(file.getParent());
             Path temporaneo = file.resolveSibling(file.getFileName() + ".tmp");
             Files.write(temporaneo, json.writeValueAsBytes(dati));
-            if (originaleDaConservare && Files.exists(file, LinkOption.NOFOLLOW_LINKS)) {
+            if (originaleDaConservare && !Files.notExists(file, LinkOption.NOFOLLOW_LINKS)) {
                 if (!Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)) throw new IOException("Storico non regolare");
                 Path copia = file.resolveSibling(file.getFileName() + ".illeggibile-" + UUID.randomUUID());
                 Files.move(file, copia);
