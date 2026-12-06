@@ -32,6 +32,15 @@ Account in attesa usano il reinvio attivazione, non il recupero. Link scaduti/us
 
 Campi proposti per la OPT sono codice struttura, nome, comune, codice fiscale ed email. Per l’operatore sono nome/cognome, email, telefono, codice fiscale, tipologia (interno del Banco o esterno pagato dal Banco), misure e territorio. Elenco completo e obbligatorietà restano da validare.
 
+### Anagrafica di nascita dell’Operatore (#361)
+
+Il Banco crea un Operatore con anche data di nascita, luogo di nascita (comune italiano, anche soppresso, o Stato estero, scelto dal catalogo) e sesso anagrafico. Il server verifica formato, carattere di controllo, unicità e coerenza del codice fiscale con nome, cognome, data, luogo e sesso, anche con l’omocodia. Ogni campo discordante riceve il suo errore e, se un controllo fallisce, l’account non nasce e l’invito non parte. La verifica di attribuzione presso l’Anagrafe tributaria è fuori perimetro (#260).
+
+- **Catalogo.** I codici catastali stanno in `src/main/resources/catasto/luoghi-nascita.csv`, ricavato dalle tabelle ANPR del Ministero dell’Interno. Fonte, data e modo di aggiornamento sono in `catasto/LEGGIMI.md`. Un luogo non presente nel catalogo, o un codice del luogo nel codice fiscale che il catalogo non risolve, ha un errore esplicito. Il Banco lo cerca con `GET /api/utenze/luoghi-nascita?q=`.
+- **Dati salvati.** Si salvano data e codice del luogo, per la scheda trimestrale. Il sesso serve solo al controllo e non si conserva: minimizzazione dei dati, art. 5 GDPR.
+- **Profili esistenti.** Restano validi e senza questi dati: nessun valore è dedotto e l’accesso non cambia. Il Banco li completa con `PUT /api/utenze/operatori/{id}/anagrafica` (nome, cognome, data, luogo, sesso), con lo stesso controllo sul codice fiscale già salvato. Un profilo senza codice fiscale non si può completare.
+- **Lettura.** `AnagraficaOperatoreApi` dà alla scheda codice fiscale, data e luogo di nascita, solo al Banco e all’Operatore stesso. Non espone sesso, email né telefono.
+
 CSV proposto UTF-8, intestazioni `codice_struttura`, `nome_opt`, `comune`, `codice_fiscale`, `email`:
 
 - File illeggibile o colonna mancante: nessuna riga importata.
