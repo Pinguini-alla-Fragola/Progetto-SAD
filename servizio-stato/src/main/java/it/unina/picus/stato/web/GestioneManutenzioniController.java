@@ -2,6 +2,7 @@ package it.unina.picus.stato.web;
 
 import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
@@ -16,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import it.unina.picus.stato.api.GestioneManutenzioni;
 import it.unina.picus.stato.api.StatoPubblico.Manutenzione;
+import tools.jackson.databind.JsonNode;
 
 /**
  * Operazioni del team sulle manutenzioni. L'accesso è deciso da {@code ConfigurazioneSicurezza}: qui arrivano solo
@@ -53,14 +55,27 @@ class GestioneManutenzioniController {
         return gestione.chiudi(id, richiesta == null ? null : richiesta.testo());
     }
 
-    record RichiestaManutenzione(String titolo, String motivo, List<String> componenti, OffsetDateTime inizio,
-                                 OffsetDateTime fine) {
+    /** Gli istanti restano JSON grezzo: un numero (secondi o millisecondi Unix) non deve passare per una data. */
+    record RichiestaManutenzione(String titolo, String motivo, List<String> componenti, JsonNode inizio,
+                                 JsonNode fine) {
         Instant istanteInizio() {
-            return inizio == null ? null : inizio.toInstant();
+            return istante("inizio", inizio);
         }
 
         Instant istanteFine() {
-            return fine == null ? null : fine.toInstant();
+            return istante("fine", fine);
+        }
+
+        private static Instant istante(String campo, JsonNode valore) {
+            if (valore == null || valore.isNull()) return null;
+            if (!valore.isString()) {
+                throw new IllegalArgumentException(campo + " deve essere una stringa ISO 8601 con offset");
+            }
+            try {
+                return OffsetDateTime.parse(valore.asString()).toInstant();
+            } catch (DateTimeParseException e) {
+                throw new IllegalArgumentException(campo + " non è una data ISO 8601 con offset", e);
+            }
         }
     }
 }
