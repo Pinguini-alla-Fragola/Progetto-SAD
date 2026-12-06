@@ -6,6 +6,8 @@ import java.util.UUID;
 
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
+import it.unina.picus.utenze.interno.dominio.TemaInterfaccia;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -28,6 +30,8 @@ public class AccountJpa {
     @Enumerated(EnumType.STRING)
     private StatoUtenza stato;
     private long versioneCredenziali;
+    @Convert(converter = TemaInterfacciaJpa.class)
+    private TemaInterfaccia tema = TemaInterfaccia.PREDEFINITO;
 
     protected AccountJpa() {
     }
