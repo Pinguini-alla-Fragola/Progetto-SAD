@@ -11,6 +11,8 @@ import java.util.UUID;
 public interface AnagraficaOperatoreApi {
 
     /**
+     * Legge i dati di nascita verificati di un Operatore.
+     *
      * @param attore chi legge, ricavato dal server
      * @param operatoreId account personale dell'Operatore
      * @return i dati, oppure vuoto se per quell'Operatore data e luogo di nascita non sono ancora stati completati
@@ -19,6 +21,8 @@ public interface AnagraficaOperatoreApi {
     Optional<AnagraficaOperatore> anagraficaPerScheda(IdentitaAutenticata attore, UUID operatoreId);
 
     /**
+     * Dati anagrafici utili alla scheda trimestrale.
+     *
      * @param codiceFiscale codice fiscale verificato
      * @param dataNascita data di nascita
      * @param luogoNascita nome del comune o dello Stato di nascita
