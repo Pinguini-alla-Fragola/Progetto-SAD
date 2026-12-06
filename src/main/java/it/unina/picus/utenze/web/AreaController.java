@@ -43,15 +43,18 @@ class AreaController {
     private final RiferimentiCatalogo catalogo;
     private final Environment ambiente;
     private final SbloccoImpostazioniBanco sbloccoImpostazioni;
+    private final LinkStatoServizi linkStatoServizi;
 
     AreaController(UtenzeApi utenze, AmministrazioneUtenze amministrazione, ElencoAccountBanco elencoAccount,
-            RiferimentiCatalogo catalogo, Environment ambiente, SbloccoImpostazioniBanco sbloccoImpostazioni) {
+            RiferimentiCatalogo catalogo, Environment ambiente, SbloccoImpostazioniBanco sbloccoImpostazioni,
+            LinkStatoServizi linkStatoServizi) {
         this.utenze = utenze;
         this.amministrazione = amministrazione;
         this.elencoAccount = elencoAccount;
         this.catalogo = catalogo;
         this.ambiente = ambiente;
         this.sbloccoImpostazioni = sbloccoImpostazioni;
+        this.linkStatoServizi = linkStatoServizi;
     }
 
     @GetMapping("/login")
@@ -60,6 +63,7 @@ class AreaController {
             return "redirect:/";
         }
         modello.addAttribute("demo", ambiente.acceptsProfiles(Profiles.of("demo")));
+        modello.addAttribute("urlStatoServizi", linkStatoServizi.indirizzo());
         return "login";
     }
 

@@ -98,6 +98,12 @@ jobs:
           fi
           bash ./mvnw "${args[@]}" verify
 
+      # Il servizio di stato ha una build propria: qui si compila solo per l'analisi Sonar, che ne legge sorgenti e classi.
+      - name: Compila il servizio di stato per Sonar
+        if: env.SONAR_ANALYSIS == 'true' && steps.maven.outcome == 'success'
+        shell: bash
+        run: bash ./mvnw --batch-mode --no-transfer-progress -f servizio-stato/pom.xml compile
+
       - name: Configura Node.js 24 per la copertura JavaScript
         if: env.SONAR_ANALYSIS == 'true' && steps.maven.outcome == 'success'
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
@@ -112,11 +118,11 @@ jobs:
         run: >-
           node --test --experimental-test-coverage
           --test-coverage-include='src/main/resources/static/js/**'
-          --test-coverage-include='src/main/resources/static/stato/**'
+          --test-coverage-include='servizio-stato/src/main/resources/static/stato/**'
           --test-coverage-exclude='src/main/resources/static/js/vendor/**'
           --test-reporter=dot --test-reporter-destination=stdout
           --test-reporter=lcov --test-reporter-destination=target/lcov.info
-          src/test/js/*.test.mjs
+          src/test/js/*.test.mjs servizio-stato/src/test/js/*.test.mjs
 
       # Un errore del reporter non deve passare inosservato: senza il report Sonar tornerebbe a vedere solo JaCoCo.
       - name: Verifica il report di copertura JavaScript
@@ -132,6 +138,15 @@ jobs:
             exit 1
           fi
           echo "Report lcov con $sorgenti sorgenti JavaScript."
+
+      - name: Conserva le classi del servizio di stato per Sonar
+        if: env.SONAR_ANALYSIS == 'true' && steps.maven.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: build-sonar-stato
+          path: servizio-stato/target/classes/**/*.class
+          if-no-files-found: error
+          retention-days: 1
 
       # Il job sonar riceve solo i risultati della build: i test della PR non girano con id-token.
       - name: Conserva la build per l'analisi Sonar
@@ -189,6 +204,12 @@ jobs:
           name: build-sonar
           path: target
 
+      - name: Recupera le classi del servizio di stato
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: build-sonar-stato
+          path: servizio-stato/target/classes
+
       - name: Configura Java 25
         uses: ./.github/actions/setup-java-picus
 
@@ -218,7 +239,8 @@ jobs:
             "-Dsonar.organization=$SONAR_ORGANIZATION" \
             "-Dsonar.projectKey=$SONAR_PROJECT_KEY" \
             "-Dsonar.java.jdkHome=$JAVA_HOME" \
-            "-Dsonar.sources=pom.xml,src/main/java,src/main/resources" \
+            "-Dsonar.sources=pom.xml,src/main/java,src/main/resources,servizio-stato/pom.xml,servizio-stato/src/main/java,servizio-stato/src/main/resources" \
+            "-Dsonar.java.binaries=target/classes,servizio-stato/target/classes" \
             "-Dsonar.exclusions=src/main/resources/static/js/vendor/**,src/main/resources/static/dati/**" \
             "-Dsonar.cpd.exclusions=src/main/resources/db/migration/**" \
             "-Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml" \

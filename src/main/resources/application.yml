@@ -110,6 +110,10 @@ picus:
       inattivita: PT15M
   app:
     base-url: "${PICUS_APP_BASE_URL:http://localhost:8080}"
+  stato-servizi:
+    # Indirizzo pubblico della pagina di stato, quello del servizio indipendente (#298), per il link nella pagina di
+    # accesso. Vuoto: il link porta a /stato/ di questo host, che il reverse proxy instrada al servizio di stato.
+    url: "${PICUS_STATO_URL:}"
   oscuramento:
     # Servizio RizzoPII che sostituisce i dati personali nelle descrizioni delle richieste (container picus-oscuramento,
     # vedi docs/esercizio-e-privacy.md). Docker Compose lo imposta sempre; vuoto il servizio risulta non disponibile.

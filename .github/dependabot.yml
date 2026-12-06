@@ -27,6 +27,23 @@ updates:
       timezone: Europe/Rome
     open-pull-requests-limit: 0
 
+  # Servizio di stato (#298): ha un proprio pom.xml e un proprio Dockerfile, che la directory / non vede.
+  - package-ecosystem: maven
+    directory: /servizio-stato
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Europe/Rome
+    open-pull-requests-limit: 0
+
+  - package-ecosystem: docker
+    directory: /servizio-stato
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Europe/Rome
+    open-pull-requests-limit: 0
+
   - package-ecosystem: docker-compose
     directory: /
     schedule:

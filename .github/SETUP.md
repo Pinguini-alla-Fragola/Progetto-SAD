@@ -121,7 +121,7 @@ dalle duplicazioni sono indicati nel workflow.
 di GitHub Actions, avvia lo stack Compose con un database vuoto e verifica
 `/login` quando cambiano il codice in `src/main`, la build o i file Docker.
 
-[JavaScript CI](workflows/javascript.yml) esegue `node --test src/test/js/*.test.mjs`
+[JavaScript CI](workflows/javascript.yml) esegue `node --test src/test/js/*.test.mjs servizio-stato/src/test/js/*.test.mjs`
 con Node.js 24 sulle pull request, sui push a `main` e `develop` e su avvio manuale.
 
 [Verifica diagrammi](workflows/diagrams.yml) rigenera i sorgenti Mermaid, PlantUML

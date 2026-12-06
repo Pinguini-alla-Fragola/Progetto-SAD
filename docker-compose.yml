@@ -47,6 +47,8 @@ services:
       PICUS_OSCURAMENTO_URL: http://picus-oscuramento:5005
       PICUS_OSCURAMENTO_TIMEOUT:
       PICUS_OSCURAMENTO_CHIAVE_IMPRONTE:
+      # Indirizzo pubblico della pagina di stato (servizio indipendente) per il link nella pagina di accesso.
+      PICUS_STATO_URL:
     networks:
       - default
       - oscuramento

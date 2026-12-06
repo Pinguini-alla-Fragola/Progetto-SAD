@@ -1,0 +1,93 @@
+name: Servizio di stato
+
+on:
+  pull_request:
+    paths: &servizio_stato
+      - 'servizio-stato/**'
+      - 'mvnw'
+      - '.mvn/**'
+      - '.dockerignore'
+      - 'docker-compose.stato.yml'
+      - '.github/workflows/servizio-stato.yml'
+  push:
+    branches: [main, develop]
+    paths: *servizio_stato
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: servizio-stato-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build e test del servizio di stato
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Configura Java 25
+        uses: ./.github/actions/setup-java-picus
+
+      - name: Build e test con Maven Wrapper
+        shell: bash
+        run: bash ./mvnw --batch-mode --no-transfer-progress -f servizio-stato/pom.xml verify
+
+      # Il file autonomo deve partire senza PICUS_DB_PASSWORD né altre variabili di PICUS: è il caso di un host di stato.
+      - name: Avvia il servizio con il file Compose autonomo
+        env:
+          COMPOSE_FILE: docker-compose.stato.yml
+          COMPOSE_PROJECT_NAME: picus-stato-prova
+          STATO_URL_ACCESSO: https://picus.example.org/login
+        run: docker compose up --build --detach --wait --wait-timeout 90
+
+      - name: Leggi dati e pagina pubblici
+        shell: bash
+        run: |
+          curl --fail --silent --show-error --max-time 5 http://127.0.0.1:8090/stato/stato.json | tee stato.json
+          grep -q '"componenti"' stato.json
+          curl --fail --silent --show-error --max-time 5 http://127.0.0.1:8090/stato/index.html | tee index.html
+          grep -q 'data-accesso="https://picus.example.org/login"' index.html
+          # Con link anche nell'href: senza JavaScript la pagina non deve puntare al /login del servizio di stato.
+          grep -q 'href="https://picus.example.org/login" data-link-accesso' index.html
+          # Tutto ciò che la pagina carica è del servizio e sta sotto /stato/.
+          for risorsa in stato/stato.css stato/stato.js stato/fonts/newsreader-latin-400-normal.woff2; do
+            curl --fail --silent --show-error --max-time 5 --output /dev/null "http://127.0.0.1:8090/$risorsa"
+          done
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:8090/stato)" = 308
+
+      # Con set -e un `! comando` non fa fallire lo step: i controlli negativi usano if e codici HTTP.
+      - name: Verifica che nulla di interno sia esposto
+        shell: bash
+        run: |
+          base=http://127.0.0.1:8090
+          codice() { curl --silent --output /dev/null --write-out '%{http_code}' --max-time 5 "$@"; }
+          if grep -q -e '://' -e 'urlHealth' stato.json; then
+            echo "::error::stato.json contiene un indirizzo"; exit 1
+          fi
+          test "$(codice -X POST "$base/stato/stato.json")" = 403
+          test "$(codice "$base/logout")" = 403
+          test "$(codice "$base/error")" = 403
+          test "$(codice "$base/stato/inesistente.json")" = 404
+          test "$(codice -I "$base/stato/stato.json")" = 200
+          test "$(codice -I "$base/actuator/health")" = 200
+
+      - name: Mostra i log in caso di errore
+        if: failure()
+        env:
+          COMPOSE_FILE: docker-compose.stato.yml
+          COMPOSE_PROJECT_NAME: picus-stato-prova
+        run: docker compose logs --no-color
+
+      - name: Rimuovi il progetto temporaneo
+        if: always()
+        env:
+          COMPOSE_FILE: docker-compose.stato.yml
+          COMPOSE_PROJECT_NAME: picus-stato-prova
+        run: docker compose down --volumes
