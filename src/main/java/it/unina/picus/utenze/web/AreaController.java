@@ -31,6 +31,8 @@ import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze.AccountA
 import it.unina.picus.utenze.interno.applicazione.ElencoAccountBanco;
 import it.unina.picus.utenze.interno.applicazione.ElencoAccountBanco.RicercaAccount;
 
+import jakarta.servlet.http.HttpServletRequest;
+
 /** Adattatore MVC per il login e le aree riservate dei tre ruoli. */
 @Controller
 class AreaController {
@@ -40,14 +42,16 @@ class AreaController {
     private final ElencoAccountBanco elencoAccount;
     private final RiferimentiCatalogo catalogo;
     private final Environment ambiente;
+    private final SbloccoImpostazioniBanco sbloccoImpostazioni;
 
     AreaController(UtenzeApi utenze, AmministrazioneUtenze amministrazione, ElencoAccountBanco elencoAccount,
-            RiferimentiCatalogo catalogo, Environment ambiente) {
+            RiferimentiCatalogo catalogo, Environment ambiente, SbloccoImpostazioniBanco sbloccoImpostazioni) {
         this.utenze = utenze;
         this.amministrazione = amministrazione;
         this.elencoAccount = elencoAccount;
         this.catalogo = catalogo;
         this.ambiente = ambiente;
+        this.sbloccoImpostazioni = sbloccoImpostazioni;
     }
 
     @GetMapping("/login")
@@ -65,7 +69,7 @@ class AreaController {
     }
 
     @GetMapping({"/banco/dashboard", "/opt/dashboard", "/operatore/dashboard"})
-    String dashboard(IdentitaAutenticata identita, Model modello) {
+    String dashboard(IdentitaAutenticata identita, Model modello, HttpServletRequest richiesta) {
         var account = utenze.cercaAccount(identita.accountId())
                 .orElseThrow(() -> new AccessDeniedException("Account non disponibile"));
         modello.addAttribute("utente", account);
@@ -77,6 +81,7 @@ class AreaController {
                     .collect(Collectors.toMap(ComuneSelezionabile::codice, ComuneSelezionabile::nome)));
             aggiungiElencoAccount(modello, RicercaAccount.PRIMA_PAGINA);
             modello.addAttribute("optElenco", amministrazione.elencoAccountPerRuolo(RuoloUtente.OPT));
+            modello.addAttribute("sbloccoImpostazioni", sbloccoImpostazioni.stato(richiesta));
         } else if (identita.ruolo() == RuoloUtente.OPT) {
             amministrazione.consultaPropriaOpt(identita).ifPresent(profilo -> {
                 modello.addAttribute("profiloOpt", profilo);
