@@ -92,23 +92,23 @@ final class ContrattoStatoPubblico {
     }
 
     /**
-     * {@code giorni} è facoltativo: se c'è, è una mappa da data italiana {@code YYYY-MM-DD} a uno stato ammesso per
-     * il componente, al massimo 90 date dentro la finestra dello storico. Il limite inferiore tollera un giorno in
-     * più perché i dati possono essere stati prodotti prima della mezzanotte e letti dopo.
+     * {@code giorni} è facoltativo: la chiave può mancare, ma se c'è il valore è una mappa, mai {@code null}, da data
+     * italiana {@code YYYY-MM-DD} a uno stato ammesso per il componente. Le date stanno nella finestra dello storico,
+     * oggi e gli 89 giorni precedenti in {@code Europe/Rome}, come la potatura dell'archivio: al massimo 90 date.
      */
     @SuppressWarnings("unchecked")
     private static void giorniOAssenti(Map<String, Object> componente) {
-        Object valore = componente.get("giorni");
-        if (valore == null) {
+        if (!componente.containsKey("giorni")) {
             return;
         }
         String id = String.valueOf(componente.get("id"));
-        assertThat(valore).as("giorni di " + id + " deve essere una mappa").isInstanceOf(Map.class);
+        Object valore = componente.get("giorni");
+        assertThat(valore).as("giorni di " + id + ", se presente, deve essere una mappa").isInstanceOf(Map.class);
         Map<String, Object> giorni = (Map<String, Object>) valore;
         assertThat(giorni).as("date nello storico di " + id).hasSizeLessThanOrEqualTo(GIORNI_STORICO);
 
         LocalDate oggi = LocalDate.now(CALENDARIO);
-        LocalDate primo = oggi.minusDays(GIORNI_STORICO);
+        LocalDate primo = oggi.minusDays(GIORNI_STORICO - 1L);
         giorni.forEach((data, stato) -> {
             assertThat(data).as("data nello storico di " + id).matches(FORMATO_DATA);
             LocalDate giorno;
