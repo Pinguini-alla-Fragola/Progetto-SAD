@@ -1,5 +1,6 @@
 package it.unina.picus.shared;
 
+import java.util.Map;
 import java.util.Objects;
 import java.util.regex.Pattern;
 
@@ -11,8 +12,8 @@ import org.springframework.http.HttpMethod;
  * con {@link OperazioniTracciate}; più comandi possono avere lo stesso codice, per esempio il login da modulo e quello
  * JSON.
  *
- * <p>La risorsa si indica solo per variabili che contengono identificativi: un token o un link monouso nel percorso
- * non va mai indicato.</p>
+ * <p>La risorsa si indica solo per variabili che contengono identificativi, con la loro forma: un token o un link
+ * monouso nel percorso non va mai indicato.</p>
  *
  * @param gruppo gruppo in cui l'operazione compare nel registro
  * @param codice codice stabile dell'operazione, in maiuscolo con trattini bassi
@@ -20,10 +21,10 @@ import org.springframework.http.HttpMethod;
  * @param metodo metodo HTTP del comando
  * @param percorso modello del percorso, per esempio {@code /api/richieste/{id}/annullamento}
  * @param tracciamento quando e per chi la voce si scrive
- * @param risorsa nome della variabile del percorso da annotare come risorsa; {@code null} per nessuna
+ * @param risorsa variabile del percorso da annotare come risorsa, con la sua forma; {@code null} per nessuna
  */
 public record OperazioneTracciata(GruppoOperazioni gruppo, String codice, String etichetta, HttpMethod metodo,
-        String percorso, Tracciamento tracciamento, String risorsa) {
+        String percorso, Tracciamento tracciamento, Risorsa risorsa) {
 
     private static final Pattern FORMA_CODICE = Pattern.compile("[A-Z][A-Z_]{1,59}");
 
@@ -36,8 +37,9 @@ public record OperazioneTracciata(GruppoOperazioni gruppo, String codice, String
         if (codice == null || !FORMA_CODICE.matcher(codice).matches()) {
             throw new IllegalArgumentException("Codice dell'operazione non valido: " + codice);
         }
-        if (risorsa != null && !percorso.contains("{" + risorsa + "}")) {
-            throw new IllegalArgumentException("La variabile " + risorsa + " non è nel percorso " + percorso);
+        if (risorsa != null && !percorso.contains("{" + risorsa.variabile() + "}")) {
+            throw new IllegalArgumentException(
+                    "La variabile " + risorsa.variabile() + " non è nel percorso " + percorso);
         }
     }
 
@@ -60,10 +62,23 @@ public record OperazioneTracciata(GruppoOperazioni gruppo, String codice, String
      * La stessa operazione con l'identificativo della risorsa letto dal percorso.
      *
      * @param variabile nome della variabile del percorso, che deve contenere solo un identificativo
+     * @param forma forma dell'identificativo, la stessa che il controller accetta
      * @return copia dell'operazione con la risorsa
      */
-    public OperazioneTracciata conRisorsa(String variabile) {
-        return new OperazioneTracciata(gruppo, codice, etichetta, metodo, percorso, tracciamento, variabile);
+    public OperazioneTracciata conRisorsa(String variabile, FormaRisorsa forma) {
+        return new OperazioneTracciata(gruppo, codice, etichetta, metodo, percorso, tracciamento,
+                new Risorsa(variabile, forma));
+    }
+
+    /**
+     * Identificativo della risorsa coinvolta, letto dalle variabili del percorso.
+     *
+     * @param variabili variabili del percorso della richiesta
+     * @return identificativo in forma canonica; {@code null} se l'operazione non indica risorse o se il valore non ha
+     *         la forma dichiarata
+     */
+    public String risorsaDa(Map<String, String> variabili) {
+        return risorsa == null ? null : risorsa.forma().normalizza(variabili.get(risorsa.variabile()));
     }
 
     /**
@@ -86,6 +101,20 @@ public record OperazioneTracciata(GruppoOperazioni gruppo, String codice, String
      */
     public OperazioneTracciata accesso() {
         return new OperazioneTracciata(gruppo, codice, etichetta, metodo, percorso, Tracciamento.ACCESSO, risorsa);
+    }
+
+    /**
+     * Variabile del percorso che contiene l'identificativo della risorsa.
+     *
+     * @param variabile nome della variabile
+     * @param forma forma dell'identificativo
+     */
+    public record Risorsa(String variabile, FormaRisorsa forma) {
+
+        public Risorsa {
+            Objects.requireNonNull(variabile, "variabile");
+            Objects.requireNonNull(forma, "forma");
+        }
     }
 
     /** Quando si scrive la voce e quale account indica. */

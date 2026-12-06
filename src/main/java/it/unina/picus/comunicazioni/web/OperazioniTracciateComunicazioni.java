@@ -1,5 +1,6 @@
 package it.unina.picus.comunicazioni.web;
 
+import static it.unina.picus.shared.FormaRisorsa.uuid;
 import static it.unina.picus.shared.GruppoOperazioni.COMUNICAZIONI;
 import static it.unina.picus.shared.OperazioneTracciata.comando;
 import static org.springframework.http.HttpMethod.POST;
@@ -26,8 +27,8 @@ class OperazioniTracciateComunicazioni implements OperazioniTracciate {
                 comando(COMUNICAZIONI, "COMUNICAZIONE_INVIO", "Invio di una comunicazione", POST,
                         "/api/comunicazioni"),
                 comando(COMUNICAZIONI, "COMUNICAZIONE_RICEZIONE", "Conferma di ricezione", POST,
-                        "/api/comunicazioni/{comunicazioneId}/ricezione").conRisorsa(RISORSA),
+                        "/api/comunicazioni/{comunicazioneId}/ricezione").conRisorsa(RISORSA, uuid()),
                 comando(COMUNICAZIONI, "COMUNICAZIONE_AVVISI_EMAIL", "Nuovo invio degli avvisi email", POST,
-                        "/api/comunicazioni/{comunicazioneId}/avvisi-email/ripetizione").conRisorsa(RISORSA));
+                        "/api/comunicazioni/{comunicazioneId}/avvisi-email/ripetizione").conRisorsa(RISORSA, uuid()));
     }
 }

@@ -78,8 +78,7 @@ class PercorsiTracciati {
             MatchResult esito = percorso.confronto().matcher(request);
             if (esito.isMatch()) {
                 OperazioneTracciata operazione = percorso.operazione();
-                String risorsa = operazione.risorsa() == null ? null : esito.getVariables().get(operazione.risorsa());
-                return Optional.of(new ComandoRiconosciuto(operazione, risorsa));
+                return Optional.of(new ComandoRiconosciuto(operazione, operazione.risorsaDa(esito.getVariables())));
             }
         }
         return Optional.empty();
@@ -127,7 +126,7 @@ class PercorsiTracciati {
      * Richiesta riconosciuta come comando tracciato.
      *
      * @param operazione operazione dichiarata
-     * @param risorsa identificativo della risorsa letto dal percorso; {@code null} se non previsto
+     * @param risorsa identificativo della risorsa letto dal percorso; {@code null} se non previsto o non valido
      */
     record ComandoRiconosciuto(OperazioneTracciata operazione, String risorsa) {
     }

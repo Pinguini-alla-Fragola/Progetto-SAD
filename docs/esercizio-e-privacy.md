@@ -274,8 +274,10 @@ letture non si annotano.
 
 Il registro non contiene mai dati degli assistiti, descrizioni, testi,
 password, token, link monouso né l'email digitata in un login non riuscito:
-in quel caso la voce resta senza account. L'indirizzo IP e la risorsa si
-conservano solo se hanno la forma attesa. L'indirizzo è quello visto da
+in quel caso la voce resta senza account. L'indirizzo IP si conserva solo se
+ha la forma di un indirizzo; la risorsa solo se è un identificativo valido per
+il tipo dichiarato dal comando (UUID, numero o codice di tracciato), altrimenti
+la voce resta senza risorsa. L'indirizzo è quello visto da
 Tomcat, quindi quello indicato dal proxy fidato con
 `PICUS_FORWARD_HEADERS=native` (vedi [Reverse proxy](#reverse-proxy)). Le
 richieste fermate dal limite per IP e i comandi tentati senza sessione non si

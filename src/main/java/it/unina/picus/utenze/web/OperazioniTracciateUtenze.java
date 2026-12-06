@@ -1,5 +1,6 @@
 package it.unina.picus.utenze.web;
 
+import static it.unina.picus.shared.FormaRisorsa.uuid;
 import static it.unina.picus.shared.GruppoOperazioni.ACCESSI;
 import static it.unina.picus.shared.GruppoOperazioni.IMPOSTAZIONI;
 import static it.unina.picus.shared.GruppoOperazioni.UTENZE;
@@ -42,13 +43,14 @@ class OperazioniTracciateUtenze implements OperazioniTracciate {
                 comando(UTENZE, "OPT_CREAZIONE", "Creazione di un'OPT", POST, "/api/opt"),
                 comando(UTENZE, "OPT_IMPORTAZIONE", "Importazione delle OPT da CSV", POST, "/api/opt/importazioni"),
                 comando(UTENZE, "OPT_REINVIO_INVITO", "Nuovo invito a un'OPT", POST, "/api/opt/{id}/reinvia-invito")
-                        .conRisorsa(RISORSA),
-                comando(UTENZE, "OPT_REVOCA", "Revoca di un'OPT", POST, "/api/opt/{id}/revoca").conRisorsa(RISORSA),
+                        .conRisorsa(RISORSA, uuid()),
+                comando(UTENZE, "OPT_REVOCA", "Revoca di un'OPT", POST, "/api/opt/{id}/revoca")
+                        .conRisorsa(RISORSA, uuid()),
                 comando(UTENZE, "OPERATORE_CREAZIONE", "Creazione di un operatore", POST, "/api/utenze/operatori"),
                 comando(UTENZE, "OPERATORE_REINVIO_INVITO", "Nuovo invito a un operatore", POST,
-                        "/api/operatori/{id}/reinvia-invito").conRisorsa(RISORSA),
+                        "/api/operatori/{id}/reinvia-invito").conRisorsa(RISORSA, uuid()),
                 comando(UTENZE, "OPERATORE_REVOCA", "Revoca di un operatore", POST, "/api/operatori/{id}/revoca")
-                        .conRisorsa(RISORSA),
+                        .conRisorsa(RISORSA, uuid()),
                 comando(UTENZE, "OPT_SEDE", "Modifica della sede dell'OPT", PUT, "/api/opt/profilo/sede"),
                 comando(UTENZE, MODIFICA_FOTO, ETICHETTA_FOTO, PUT, FOTO),
                 comando(UTENZE, MODIFICA_FOTO, ETICHETTA_FOTO, DELETE, FOTO),
