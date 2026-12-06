@@ -12,14 +12,47 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  allinea:
+    name: Integra main nel branch demo
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    outputs:
+      release: ${{ steps.merge.outputs.release }}
+    steps:
+      - name: Allinea e identifica la release
+        id: merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          repo="repos/$GITHUB_REPOSITORY"
+          main=$(gh api "$repo/git/ref/heads/main" --jq .object.sha)
+          if ! release=$(gh api --method POST "$repo/merges" \
+            -f base=ops/demo-vps -f head="$main" \
+            -f commit_message='merge(vps): allinea ops/demo-vps a main prima del deploy' --jq .sha); then
+            echo "::error::Allineamento a main fallito. Risolvi eventuali conflitti in ops/demo-vps e rilancia il workflow."
+            exit 1
+          fi
+          if [[ -z "$release" ]]; then
+            release=$(gh api "$repo/git/ref/heads/ops/demo-vps" --jq .object.sha)
+          fi
+          [[ "$release" =~ ^[0-9a-f]{40}$ ]]
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+          printf 'Main integrato: `%s`\n\nCommit da collaudare e approvare: `%s`\n' \
+            "$main" "$release" >> "$GITHUB_STEP_SUMMARY"
+
   collaudo:
     name: Build e test
+    needs: allinea
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.allinea.outputs.release }}
           persist-credentials: false
       - name: Configura Java 25
         uses: ./.github/actions/setup-java-picus
@@ -43,8 +76,8 @@ jobs:
           sh -n scripts/demo/vps/deploy-ssh
 
   deploy:
-    name: Pubblica sul VPS
-    needs: collaudo
+    name: Pubblica sul VPS (${{ needs.allinea.outputs.release }})
+    needs: [allinea, collaudo]
     if: github.ref == 'refs/heads/ops/demo-vps'
     runs-on: ubuntu-latest
     timeout-minutes: 35
@@ -55,12 +88,14 @@ jobs:
     steps:
       - name: Promuovi il commit approvato
         env:
+          RELEASE: ${{ needs.allinea.outputs.release }}
           VPS_HOST: ${{ vars.DEMO_VPS_HOST }}
           VPS_KNOWN_HOSTS: ${{ vars.DEMO_VPS_KNOWN_HOSTS }}
           VPS_KEY: ${{ secrets.DEMO_VPS_SSH_KEY }}
         shell: bash
         run: |
           : "${VPS_KEY:?Chiave SSH mancante}" "${VPS_HOST:?Host SSH mancante}" "${VPS_KNOWN_HOSTS:?Chiave host mancante}"
+          [[ "$RELEASE" =~ ^[0-9a-f]{40}$ ]]
           umask 077
           ssh_dir=$(mktemp -d)
           trap 'rm -f -- "$ssh_dir/key" "$ssh_dir/known_hosts"; rmdir -- "$ssh_dir"' EXIT
@@ -69,4 +104,4 @@ jobs:
           ssh -T -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
             -o ConnectTimeout=15 -o ServerAliveInterval=20 -o ServerAliveCountMax=5 \
             -o UserKnownHostsFile="$ssh_dir/known_hosts" -i "$ssh_dir/key" \
-            -- "picus-deploy@$VPS_HOST" "deploy $GITHUB_SHA"
+            -- "picus-deploy@$VPS_HOST" "deploy $RELEASE"

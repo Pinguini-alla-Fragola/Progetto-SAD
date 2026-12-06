@@ -27,13 +27,18 @@ class StatoDaRegistro implements FonteStato {
     private final ProprietaStato proprieta;
     private final SondaDisponibilita sonda;
     private final ArchivioGiornaliero archivio;
+    private final RegistroIncidenti incidenti;
+    private final CalendarioManutenzioni manutenzioni;
     private final Map<String, ConfermaDisservizi> conferme = new HashMap<>();
     private volatile StatoPubblico ultimo;
 
-    StatoDaRegistro(ProprietaStato proprieta, SondaDisponibilita sonda, ArchivioGiornaliero archivio) {
+    StatoDaRegistro(ProprietaStato proprieta, SondaDisponibilita sonda, ArchivioGiornaliero archivio,
+                    RegistroIncidenti incidenti, CalendarioManutenzioni manutenzioni) {
         this.proprieta = proprieta;
         this.sonda = sonda;
         this.archivio = archivio;
+        this.incidenti = incidenti;
+        this.manutenzioni = manutenzioni;
         var iniziali = proprieta.componenti().stream()
                 .map(c -> new StatoComponente(c.id(), c.nome(), StatoServizio.SCONOSCIUTO, null)).toList();
         ultimo = new StatoPubblico(RiepilogoStato.RILEVAZIONE_SCADUTA, null, null, iniziali, List.of(), List.of());
@@ -54,14 +59,16 @@ class StatoDaRegistro implements FonteStato {
                 letture.put(servizio.urlHealth(), lettura);
             }
             var conferma = conferme.computeIfAbsent(servizio.id(), id -> new ConfermaDisservizi());
-            var giorni = archivio.registra(servizio.id(), lettura.quando().atZone(ZONA).toLocalDate(),
-                    conferma.osserva(lettura.stato()));
+            var statoConfermato = conferma.osserva(lettura.stato());
+            var giorni = archivio.registra(servizio.id(), lettura.quando().atZone(ZONA).toLocalDate(), statoConfermato);
+            incidenti.rileva(servizio, statoConfermato, lettura.quando());
             componenti.add(new StatoComponente(servizio.id(), servizio.nome(), lettura.stato(), lettura.quando(), giorni));
             riepilogo = aggrega(riepilogo, lettura.stato(), servizio.essenziale());
         }
         Instant fine = Instant.now();
+        Instant dal = fine.atZone(ZONA).toLocalDate().minusDays(89).atStartOfDay(ZONA).toInstant();
         ultimo = new StatoPubblico(riepilogo, fine, fine.plus(proprieta.validita()), List.copyOf(componenti),
-                List.of(), List.of());
+                incidenti.pubblica(dal, attivi), manutenzioni.pubblica(fine, dal, attivi));
         archivio.salva();
     }
 

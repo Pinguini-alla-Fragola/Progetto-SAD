@@ -67,6 +67,11 @@ ricaduto in quel giorno italiano. Con la tastiera si entra nella riga con Tab, s
 frecce e si apre la scheda con Invio o Spazio. Esc la chiude. Su schermi piccoli e dispositivi touch la scheda
 offre anche i pulsanti «Giorno precedente» e «Giorno successivo». Gli eventi conclusi sono raggruppati per giorno.
 
+Il monitor apre un incidente al primo campione di disservizio confermato e lo chiude alla successiva rilevazione
+operativa. Registra gli incidenti in `giorni.json.incidenti.json`, accanto allo storico giornaliero. Le finestre
+programmate si importano da `manutenzioni.json`, nello stesso volume. Il formato è un array di oggetti con
+`id`, `titolo`, `motivo`, `componenti`, `inizio` e `fine`. Il servizio rilegge il calendario a ogni ciclo
+e calcola lo stato di ciascuna finestra.
 
 ### Avvio
 

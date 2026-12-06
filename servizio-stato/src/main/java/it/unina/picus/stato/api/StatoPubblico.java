@@ -43,12 +43,12 @@ public record StatoPubblico(
         }
     }
 
-    /** Incidente pubblicato; sarà popolato con la gestione degli incidenti. */
+    /** Incidente rilevato dal monitor, eventualmente già risolto. */
     public record Incidente(String id, String titolo, String impatto, List<String> componenti, Instant iniziatoIl,
                             Instant risoltoIl, List<Aggiornamento> aggiornamenti) {
     }
 
-    /** Manutenzione programmata; sarà popolata con la gestione delle manutenzioni. */
+    /** Finestra di manutenzione pubblicata nel calendario del monitor. */
     public record Manutenzione(String id, String titolo, String motivo, List<String> componenti, Instant inizio,
                                Instant fine, String fusoOrario, String stato, List<Aggiornamento> aggiornamenti) {
     }

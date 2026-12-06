@@ -88,9 +88,15 @@ class Release:
         return self.run(*GIT, *args)
 
     def require_branch_tip(self):
-        self.git("fetch", "--no-tags", "origin", "refs/heads/ops/demo-vps")
-        if self.git("rev-parse", "FETCH_HEAD") != self.release:
+        self.git("fetch", "--no-tags", "origin",
+                 "refs/heads/ops/demo-vps:refs/remotes/origin/ops/demo-vps",
+                 "refs/heads/main:refs/remotes/origin/main")
+        if self.git("rev-parse", "refs/remotes/origin/ops/demo-vps") != self.release:
             raise RuntimeError("Il commit approvato non è più la testa di ops/demo-vps")
+        try:
+            self.git("merge-base", "--is-ancestor", "refs/remotes/origin/main", self.release)
+        except RuntimeError as error:
+            raise RuntimeError("Il commit approvato non contiene main. Rilanciare tutti i job.") from error
 
     def compose(self, *args, runtime):
         source = self.candidate
