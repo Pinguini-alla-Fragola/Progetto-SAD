@@ -228,7 +228,8 @@ function andamento(componente, date) {
     const rilevazione = istante(componente.rilevatoIl);
     const giornoCampione = rilevazione && giornoItaliano.format(rilevazione);
     for (const giorno of date) {
-        const stato = componente.giorni?.[giorno.chiave] ?? (giorno.chiave === giornoCampione ? componente.stato : null);
+        const stato = componente.giorni == null && giorno.chiave === giornoCampione
+            ? componente.stato : componente.giorni?.[giorno.chiave];
         const [testo, tono] = statoDi(SERVIZIO, stato ?? 'SCONOSCIUTO');
         const barra = el('button', null, 'giorno');
         barra.type = 'button';
@@ -281,7 +282,8 @@ function contenutoGiorno(scheda, barra, giorno, componente, dati, adesso) {
         if (ms > 0) aggiungi(incidente.titolo, durata(ms));
     }
     for (const intervento of (dati.manutenzioni ?? []).filter(pertinente)) {
-        if (millisecondiNelGiorno(intervento.inizio, Date.parse(intervento.fine), giorno) > 0) {
+        const fine = intervento.stato === 'IN_CORSO' && !intervento.fine ? adesso : Date.parse(intervento.fine);
+        if (millisecondiNelGiorno(intervento.inizio, fine, giorno) > 0) {
             aggiungi(intervento.titolo, 'Manutenzione');
         }
     }
@@ -291,6 +293,18 @@ function contenutoGiorno(scheda, barra, giorno, componente, dati, adesso) {
     } else if (stato === 'OPERATIVO') {
         scheda.append(el('p', 'Nessun problema segnalato in questo giorno.'));
     }
+    const navigazione = el('div', null, 'navigazione-giorni');
+    for (const [verso, testo, vicina] of [
+        ['precedente', 'Giorno precedente', barra.previousElementSibling],
+        ['successivo', 'Giorno successivo', barra.nextElementSibling]
+    ]) {
+        const pulsante = el('button', testo);
+        pulsante.type = 'button';
+        pulsante.dataset.verso = verso;
+        pulsante.disabled = !vicina;
+        navigazione.append(pulsante);
+    }
+    scheda.append(navigazione);
 }
 
 function chiudiGiorno(pagina) {
@@ -326,9 +340,29 @@ function focalizzaBarra(barra) {
     barra.focus({ preventScroll: true });
 }
 
+/** Dopo la navigazione o un aggiornamento ripristina il focus sul comando utilizzato, se ancora disponibile. */
+function focalizzaComando(pagina, verso) {
+    if (!verso) return;
+    const comandi = pagina.giornoAperto.scheda.querySelectorAll('[data-verso]');
+    const destinazione = [...comandi].find(c => c.dataset.verso === verso && !c.disabled)
+        ?? [...comandi].find(c => !c.disabled);
+    destinazione?.focus({ preventScroll: true });
+}
+
 /** Gli ascoltatori risiedono sul contenitore stabile, anche quando il monitor aggiorna tutti i campioni. */
 function collegaGiorni(pagina, documento) {
     pagina.servizi.addEventListener('click', evento => {
+        const verso = evento.target.closest('[data-verso]')?.dataset.verso;
+        if (verso && pagina.giornoAperto) {
+            const attuale = pagina.giornoAperto.barra;
+            const vicina = verso === 'precedente' ? attuale.previousElementSibling : attuale.nextElementSibling;
+            if (vicina) {
+                focalizzaBarra(vicina);
+                apriGiorno(pagina, vicina);
+                focalizzaComando(pagina, verso);
+            }
+            return;
+        }
         const barra = evento.target.closest('.giorno');
         if (!barra) return;
         focalizzaBarra(barra);
@@ -369,7 +403,7 @@ function rigaServizio(componente, dati, scaduta, date) {
     const testata = el('div', null, 'servizio-testata');
     const nome = el('div', null, 'servizio-nome');
     nome.append(el('strong', componente.nome));
-    if (componente.rilevatoIl && dataOra(componente.rilevatoIl) !== dataOra(dati.ultimaRilevazione)) {
+    if (Date.parse(dati.ultimaRilevazione) - Date.parse(componente.rilevatoIl) > 2 * AGGIORNAMENTO_MS) {
         nome.append(el('span', `Rilevato: ${dataOra(componente.rilevatoIl)}`, 'meta'));
     }
     testata.append(nome, etichetta(scaduta ? SERVIZIO.SCONOSCIUTO : statoDi(SERVIZIO, componente.stato)));
@@ -469,7 +503,11 @@ export function disegna(pagina, dati, adesso = Date.now()) {
         const focus = ritrova(attivo);
         if (focus) focalizzaBarra(focus);
         const selezionata = ritrova(aperto);
-        if (selezionata) apriGiorno(pagina, selezionata);
+        if (selezionata) {
+            if (attivo?.dataset.verso) focalizzaBarra(selezionata);
+            apriGiorno(pagina, selezionata);
+            focalizzaComando(pagina, attivo?.dataset.verso);
+        }
     }
     mostraEventi(pagina, dati);
     for (const sezione of pagina.sezioni ?? []) sezione.hidden = false;

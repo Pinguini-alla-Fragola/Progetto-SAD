@@ -103,6 +103,15 @@ main:focus { outline: none; }
 .scheda-giorno .etichetta[data-tono="attenzione"] { background: var(--attenzione-bg); }
 .scheda-giorno .etichetta[data-tono="guasto"] { background: var(--guasto-bg); }
 .scheda-giorno p { margin-top: .75rem; }
+.navigazione-giorni { display: none; }
+@media (max-width: 36rem), (any-pointer: coarse) {
+    .navigazione-giorni { display: flex; gap: .5rem; margin-top: .75rem; }
+    .navigazione-giorni button {
+        flex: 1; min-width: 44px; min-height: 44px; padding: .25rem .5rem; font: inherit;
+        color: var(--testo); background: var(--pannello); border: 1px solid var(--linea); border-radius: .45rem;
+    }
+    .navigazione-giorni button:disabled { color: var(--secondario); background: var(--neutro); }
+}
 .eventi-giorno { list-style: none; padding: 0; }
 .eventi-giorno li { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; margin-top: .375rem; }
 .eventi-giorno small { flex: none; }
