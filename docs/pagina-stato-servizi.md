@@ -13,6 +13,7 @@ nella directory `stato/` dell'host e aggiungere il file dei dati.
 | Sorgente | Destinazione |
 | --- | --- |
 | `pagina-stato/index.html` | `stato/index.html` |
+| `static/stato/picus.svg` | `stato/picus.svg` |
 | `static/stato/stato.css` | `stato/stato.css` |
 | `static/stato/stato.js` | `stato/stato.js` |
 | il file dei dati | `stato/stato.json` |
