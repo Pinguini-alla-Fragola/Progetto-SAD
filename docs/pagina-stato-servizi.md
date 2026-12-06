@@ -180,6 +180,26 @@ ogni minuto: appena il file è valido (ripristinato da una copia o corretto) la 
 `STATO_ARCHIVIO` e `STATO_ARCHIVIO_INCIDENTI` devono indicare file diversi, anche per i file temporanei `.tmp`: altrimenti il servizio
 non parte e segnala la configurazione errata.
 
+### Messa in esercizio della gestione
+
+Finché `STATO_GESTIONE_TOKEN` è vuoto la gestione è disattivata. Per attivarla sul VPS:
+
+1. **Genera il token** sul VPS con `openssl rand -hex 32`: sono 64 caratteri esadecimali, cioè 256 bit casuali. Da PowerShell 7 si ottiene lo stesso con
+   `[Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))`. Non si sceglie a mano e non si riusa
+   la password di un altro servizio.
+2. **Conservalo** nel gestore dei segreti del team e condividilo solo con chi può pubblicare. Non va nel repository, nelle issue,
+   nelle chat né nei log.
+3. **Impostalo** nel file `.env` del VPS come `STATO_GESTIONE_TOKEN=<valore>`, leggibile solo dall'utente che avvia Compose
+   (`chmod 600 .env`), e ricrea il servizio con `docker compose -f docker-compose.stato.yml up -d`: la variabile si legge all'avvio.
+4. **Esponi `/gestione/`** dal reverse proxy solo su HTTPS: il token viaggia in un'intestazione e su HTTP in chiaro
+   chiunque sulla rete potrebbe leggerlo. Il resto del servizio non cambia.
+5. **Verifica**: una richiesta a `/gestione/incidenti` senza token deve rispondere `401`, e con il token il comando di esempio sopra
+   deve rispondere `201`. Quell'incidente di prova va poi risolto con l'operazione di risoluzione.
+
+**Rotazione.** Si cambia il token quando qualcuno lascia il team o quando il valore è stato esposto: si genera un valore nuovo, si
+aggiorna `.env` e si ricrea il servizio. Il vecchio smette di funzionare subito. Con un token condiviso i membri del team
+vanno avvisati del nuovo valore.
+
 ## Dati pubblici (`stato.json`)
 
 Solo informazioni sintetiche: niente log, dettagli interni o dati delle
