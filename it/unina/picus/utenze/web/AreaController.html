@@ -61,14 +61,14 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.utenze.api.UtenzeApi,it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze,it.unina.picus.utenze.interno.applicazione.ElencoAccountBanco,it.unina.picus.utenze.api.RiferimentiCatalogo,org.springframework.core.env.Environment)" tabindex="0">AreaController(UtenzeApi, AmministrazioneUtenze, ElencoAccountBanco, RiferimentiCatalogo, Environment)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.utenze.api.UtenzeApi,it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze,it.unina.picus.utenze.interno.applicazione.ElencoAccountBanco,it.unina.picus.utenze.api.RiferimentiCatalogo,org.springframework.core.env.Environment,it.unina.picus.utenze.web.SbloccoImpostazioniBanco)" tabindex="0">AreaController(UtenzeApi, AmministrazioneUtenze, ElencoAccountBanco, RiferimentiCatalogo, Environment, SbloccoImpostazioniBanco)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#login(it.unina.picus.utenze.web.PrincipalePicus,org.springframework.ui.Model)" tabindex="0">login(PrincipalePicus, Model)</a></li>
 <li><a href="#home(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">home(IdentitaAutenticata)</a></li>
-<li><a href="#dashboard(it.unina.picus.utenze.api.IdentitaAutenticata,org.springframework.ui.Model)" tabindex="0">dashboard(IdentitaAutenticata, Model)</a></li>
+<li><a href="#dashboard(it.unina.picus.utenze.api.IdentitaAutenticata,org.springframework.ui.Model,jakarta.servlet.http.HttpServletRequest)" tabindex="0">dashboard(IdentitaAutenticata, Model, HttpServletRequest)</a></li>
 <li><a href="#elencoAccount(org.springframework.ui.Model,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String)" tabindex="0">elencoAccount(Model, String, String, String, String, String)</a></li>
 <li><a href="#parametriElencoNonValidi(it.unina.picus.shared.ParametriElencoNonValidiException)" tabindex="0">parametriElencoNonValidi(ParametriElencoNonValidiException)</a></li>
 </ol>
@@ -102,11 +102,12 @@ loadScripts(document, 'script');</script>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.api.UtenzeApi,it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze,it.unina.picus.utenze.interno.applicazione.ElencoAccountBanco,it.unina.picus.utenze.api.RiferimentiCatalogo,org.springframework.core.env.Environment)" class="member-name-link">AreaController</a><wbr>(<a href="../api/UtenzeApi.html" title="interface in it.unina.picus.utenze.api">UtenzeApi</a>&nbsp;utenze,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.api.UtenzeApi,it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze,it.unina.picus.utenze.interno.applicazione.ElencoAccountBanco,it.unina.picus.utenze.api.RiferimentiCatalogo,org.springframework.core.env.Environment,it.unina.picus.utenze.web.SbloccoImpostazioniBanco)" class="member-name-link">AreaController</a><wbr>(<a href="../api/UtenzeApi.html" title="interface in it.unina.picus.utenze.api">UtenzeApi</a>&nbsp;utenze,
  <a href="../interno/applicazione/AmministrazioneUtenze.html" title="interface in it.unina.picus.utenze.interno.applicazione">AmministrazioneUtenze</a>&nbsp;amministrazione,
  <a href="../interno/applicazione/ElencoAccountBanco.html" title="interface in it.unina.picus.utenze.interno.applicazione">ElencoAccountBanco</a>&nbsp;elencoAccount,
  <a href="../api/RiferimentiCatalogo.html" title="interface in it.unina.picus.utenze.api">RiferimentiCatalogo</a>&nbsp;catalogo,
- org.springframework.core.env.Environment&nbsp;ambiente)</code></div>
+ org.springframework.core.env.Environment&nbsp;ambiente,
+ <a href="SbloccoImpostazioniBanco.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniBanco</a>&nbsp;sbloccoImpostazioni)</code></div>
 <div class="col-last even-row-color">&nbsp;</div>
 </div>
 </section>
@@ -123,8 +124,9 @@ loadScripts(document, 'script');</script>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#dashboard(it.unina.picus.utenze.api.IdentitaAutenticata,org.springframework.ui.Model)" class="member-name-link">dashboard</a><wbr>(<a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;identita,
- org.springframework.ui.Model&nbsp;modello)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#dashboard(it.unina.picus.utenze.api.IdentitaAutenticata,org.springframework.ui.Model,jakarta.servlet.http.HttpServletRequest)" class="member-name-link">dashboard</a><wbr>(<a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;identita,
+ org.springframework.ui.Model&nbsp;modello,
+ jakarta.servlet.http.HttpServletRequest&nbsp;richiesta)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elencoAccount(org.springframework.ui.Model,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">elencoAccount</a><wbr>(org.springframework.ui.Model&nbsp;modello,
@@ -165,14 +167,15 @@ ricerca non ricaricano l'intera dashboard ne' l'elenco completo dei comuni.</div
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.api.UtenzeApi,it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze,it.unina.picus.utenze.interno.applicazione.ElencoAccountBanco,it.unina.picus.utenze.api.RiferimentiCatalogo,org.springframework.core.env.Environment)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.api.UtenzeApi,it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze,it.unina.picus.utenze.interno.applicazione.ElencoAccountBanco,it.unina.picus.utenze.api.RiferimentiCatalogo,org.springframework.core.env.Environment,it.unina.picus.utenze.web.SbloccoImpostazioniBanco)">
 <h3>AreaController</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="element-name">AreaController</span><wbr><span class="parameters">(<a href="../api/UtenzeApi.html" title="interface in it.unina.picus.utenze.api">UtenzeApi</a>&nbsp;utenze,
  <a href="../interno/applicazione/AmministrazioneUtenze.html" title="interface in it.unina.picus.utenze.interno.applicazione">AmministrazioneUtenze</a>&nbsp;amministrazione,
  <a href="../interno/applicazione/ElencoAccountBanco.html" title="interface in it.unina.picus.utenze.interno.applicazione">ElencoAccountBanco</a>&nbsp;elencoAccount,
  <a href="../api/RiferimentiCatalogo.html" title="interface in it.unina.picus.utenze.api">RiferimentiCatalogo</a>&nbsp;catalogo,
- org.springframework.core.env.Environment&nbsp;ambiente)</span></div>
+ org.springframework.core.env.Environment&nbsp;ambiente,
+ <a href="SbloccoImpostazioniBanco.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniBanco</a>&nbsp;sbloccoImpostazioni)</span></div>
 </div>
 </section>
 </li>
@@ -205,12 +208,13 @@ ricerca non ricaricano l'intera dashboard ne' l'elenco completo dei comuni.</div
 </section>
 </li>
 <li>
-<section class="detail" id="dashboard(it.unina.picus.utenze.api.IdentitaAutenticata,org.springframework.ui.Model)">
+<section class="detail" id="dashboard(it.unina.picus.utenze.api.IdentitaAutenticata,org.springframework.ui.Model,jakarta.servlet.http.HttpServletRequest)">
 <h3>dashboard</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@GetMapping({"/banco/dashboard","/opt/dashboard","/operatore/dashboard"})
 </span><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">dashboard</span><wbr><span class="parameters">(<a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;identita,
- org.springframework.ui.Model&nbsp;modello)</span></div>
+ org.springframework.ui.Model&nbsp;modello,
+ jakarta.servlet.http.HttpServletRequest&nbsp;richiesta)</span></div>
 </div>
 </section>
 </li>

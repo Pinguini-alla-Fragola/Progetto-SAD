@@ -57,8 +57,14 @@ loadScripts(document, 'script');</script>
 <div class="toc-header">Contents&nbsp;<input type="text" class="filter-input" disabled placeholder="Filter contents (type .)" aria-label="Filter table of contents" autocomplete="off" spellcheck="false"><input type="reset" class="reset-filter" disabled tabindex="-1" value="Reset"></div>
 <ol class="toc-list" tabindex="-1">
 <li><a href="#" tabindex="0">Description</a></li>
+<li><a href="#field-summary" tabindex="0">Field Summary</a></li>
 <li><a href="#constructor-summary" tabindex="0">Constructor Summary</a></li>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
+<li><a href="#field-detail" tabindex="0">Field Details</a>
+<ol class="toc-list">
+<li><a href="#IMPOSTAZIONI_BANCO" tabindex="0">IMPOSTAZIONI_BANCO</a></li>
+</ol>
+</li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
 <li><a href="#%3Cinit%3E()" tabindex="0">SecurityConfig()</a></li>
@@ -67,7 +73,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#controlloSessioneSoloNellaCatena(it.unina.picus.shared.ControlloSessione)" tabindex="0">controlloSessioneSoloNellaCatena(ControlloSessione)</a></li>
-<li><a href="#securityFilterChain(org.springframework.security.config.annotation.web.builders.HttpSecurity,it.unina.picus.shared.ControlloSessione,tools.jackson.databind.json.JsonMapper,org.springframework.beans.factory.ObjectProvider)" tabindex="0">securityFilterChain(HttpSecurity, ControlloSessione, JsonMapper, ObjectProvider)</a></li>
+<li><a href="#securityFilterChain(org.springframework.security.config.annotation.web.builders.HttpSecurity,it.unina.picus.shared.ControlloSessione,it.unina.picus.shared.SbloccoImpostazioni,tools.jackson.databind.json.JsonMapper,org.springframework.beans.factory.ObjectProvider)" tabindex="0">securityFilterChain(HttpSecurity, ControlloSessione, SbloccoImpostazioni, JsonMapper, ObjectProvider)</a></li>
 <li><a href="#passwordEncoder()" tabindex="0">passwordEncoder()</a></li>
 </ol>
 </li>
@@ -95,6 +101,24 @@ percorsi di ogni modulo arrivano dalle sue <a href="RegoleHttpModulo.html" title
 </section>
 <section class="summary">
 <ul class="summary-list">
+<!-- =========== FIELD SUMMARY =========== -->
+<li>
+<section class="field-summary" id="field-summary">
+<h2>Field Summary</h2>
+<div class="caption"><span>Fields</span></div>
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Field</div>
+<div class="table-header col-last">Description</div>
+<div class="col-first even-row-color"><code>(package private) static final org.springframework.security.web.util.matcher.RequestMatcher</code></div>
+<div class="col-second even-row-color"><code><a href="#IMPOSTAZIONI_BANCO" class="member-name-link">IMPOSTAZIONI_BANCO</a></code></div>
+<div class="col-last even-row-color">
+<div class="block">Impostazioni del Banco: si leggono e si cambiano solo dopo lo sblocco con la password delle impostazioni
+(<a href="SbloccoImpostazioni.html" title="interface in it.unina.picus.shared"><code>SbloccoImpostazioni</code></a>).</div>
+</div>
+</div>
+</section>
+</li>
 <!-- ======== CONSTRUCTOR SUMMARY ======== -->
 <li>
 <section class="constructor-summary" id="constructor-summary">
@@ -128,8 +152,9 @@ percorsi di ogni modulo arrivano dalle sue <a href="RegoleHttpModulo.html" title
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#passwordEncoder()" class="member-name-link">passwordEncoder</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.security.web.SecurityFilterChain</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#securityFilterChain(org.springframework.security.config.annotation.web.builders.HttpSecurity,it.unina.picus.shared.ControlloSessione,tools.jackson.databind.json.JsonMapper,org.springframework.beans.factory.ObjectProvider)" class="member-name-link">securityFilterChain</a><wbr>(org.springframework.security.config.annotation.web.builders.HttpSecurity&nbsp;http,
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#securityFilterChain(org.springframework.security.config.annotation.web.builders.HttpSecurity,it.unina.picus.shared.ControlloSessione,it.unina.picus.shared.SbloccoImpostazioni,tools.jackson.databind.json.JsonMapper,org.springframework.beans.factory.ObjectProvider)" class="member-name-link">securityFilterChain</a><wbr>(org.springframework.security.config.annotation.web.builders.HttpSecurity&nbsp;http,
  <a href="ControlloSessione.html" title="interface in it.unina.picus.shared">ControlloSessione</a>&nbsp;controlloSessione,
+ <a href="SbloccoImpostazioni.html" title="interface in it.unina.picus.shared">SbloccoImpostazioni</a>&nbsp;sbloccoImpostazioni,
  tools.jackson.databind.json.JsonMapper&nbsp;json,
  org.springframework.beans.factory.ObjectProvider&lt;<a href="RegoleHttpModulo.html" title="interface in it.unina.picus.shared">RegoleHttpModulo</a>&gt;&nbsp;moduli)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
@@ -145,6 +170,25 @@ percorsi di ogni modulo arrivano dalle sue <a href="RegoleHttpModulo.html" title
 </section>
 <section class="details">
 <ul class="details-list">
+<!-- ============ FIELD DETAIL =========== -->
+<li>
+<section class="field-details" id="field-detail">
+<h2>Field Details</h2>
+<ul class="member-list">
+<li>
+<section class="detail" id="IMPOSTAZIONI_BANCO">
+<h3>IMPOSTAZIONI_BANCO</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type">org.springframework.security.web.util.matcher.RequestMatcher</span>&nbsp;<span class="element-name">IMPOSTAZIONI_BANCO</span></div>
+<div class="block">Impostazioni del Banco: si leggono e si cambiano solo dopo lo sblocco con la password delle impostazioni
+(<a href="SbloccoImpostazioni.html" title="interface in it.unina.picus.shared"><code>SbloccoImpostazioni</code></a>). L'ultima voce non legge nulla: segnala che il Banco sta lavorando e rinnova lo
+sblocco come ogni altra.</div>
+</div>
+</section>
+</li>
+</ul>
+</section>
+</li>
 <!-- ========= CONSTRUCTOR DETAIL ======== -->
 <li>
 <section class="constructor-details" id="constructor-detail">
@@ -177,12 +221,13 @@ percorsi di ogni modulo arrivano dalle sue <a href="RegoleHttpModulo.html" title
 </section>
 </li>
 <li>
-<section class="detail" id="securityFilterChain(org.springframework.security.config.annotation.web.builders.HttpSecurity,it.unina.picus.shared.ControlloSessione,tools.jackson.databind.json.JsonMapper,org.springframework.beans.factory.ObjectProvider)">
+<section class="detail" id="securityFilterChain(org.springframework.security.config.annotation.web.builders.HttpSecurity,it.unina.picus.shared.ControlloSessione,it.unina.picus.shared.SbloccoImpostazioni,tools.jackson.databind.json.JsonMapper,org.springframework.beans.factory.ObjectProvider)">
 <h3>securityFilterChain</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Bean
 </span><span class="return-type">org.springframework.security.web.SecurityFilterChain</span>&nbsp;<span class="element-name">securityFilterChain</span><wbr><span class="parameters">(org.springframework.security.config.annotation.web.builders.HttpSecurity&nbsp;http,
  <a href="ControlloSessione.html" title="interface in it.unina.picus.shared">ControlloSessione</a>&nbsp;controlloSessione,
+ <a href="SbloccoImpostazioni.html" title="interface in it.unina.picus.shared">SbloccoImpostazioni</a>&nbsp;sbloccoImpostazioni,
  tools.jackson.databind.json.JsonMapper&nbsp;json,
  org.springframework.beans.factory.ObjectProvider&lt;<a href="RegoleHttpModulo.html" title="interface in it.unina.picus.shared">RegoleHttpModulo</a>&gt;&nbsp;moduli)</span>
                                                                   throws <span class="exceptions"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Exception.html" title="class or interface in java.lang" class="external-link">Exception</a></span></div>
