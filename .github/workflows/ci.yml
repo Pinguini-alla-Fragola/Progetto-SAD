@@ -98,6 +98,12 @@ jobs:
           fi
           bash ./mvnw "${args[@]}" verify
 
+      # Il servizio di stato ha una build propria: qui si compila solo per l'analisi Sonar, che ne legge sorgenti e classi.
+      - name: Compila il servizio di stato per Sonar
+        if: env.SONAR_ANALYSIS == 'true' && steps.maven.outcome == 'success'
+        shell: bash
+        run: bash ./mvnw --batch-mode --no-transfer-progress -f servizio-stato/pom.xml compile
+
       - name: Configura Node.js 24 per la copertura JavaScript
         if: env.SONAR_ANALYSIS == 'true' && steps.maven.outcome == 'success'
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
@@ -132,6 +138,15 @@ jobs:
             exit 1
           fi
           echo "Report lcov con $sorgenti sorgenti JavaScript."
+
+      - name: Conserva le classi del servizio di stato per Sonar
+        if: env.SONAR_ANALYSIS == 'true' && steps.maven.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: build-sonar-stato
+          path: servizio-stato/target/classes/**/*.class
+          if-no-files-found: error
+          retention-days: 1
 
       # Il job sonar riceve solo i risultati della build: i test della PR non girano con id-token.
       - name: Conserva la build per l'analisi Sonar
@@ -188,6 +203,12 @@ jobs:
         with:
           name: build-sonar
           path: target
+
+      - name: Recupera le classi del servizio di stato
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: build-sonar-stato
+          path: servizio-stato/target/classes
 
       - name: Configura Java 25
         uses: ./.github/actions/setup-java-picus
