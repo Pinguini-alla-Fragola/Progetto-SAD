@@ -20,7 +20,7 @@ import org.springframework.context.annotation.Configuration;
  */
 @Configuration(proxyBeanMethods = false)
 class ConfigurazioneStatoServizi {
-    static final String PAGINA_LOCALE = "/stato/index.html";
+    static final String PAGINA_LOCALE = "/stato/";
 
     private static final Logger LOG = LoggerFactory.getLogger(ConfigurazioneStatoServizi.class);
     private static final Set<String> SCHEMI = Set.of("http", "https");

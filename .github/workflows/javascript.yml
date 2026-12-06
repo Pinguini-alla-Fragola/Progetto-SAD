@@ -31,7 +31,7 @@ jobs:
           package-manager-cache: false
 
       - name: Esegui la suite JavaScript
-        run: node --test src/test/js/*.test.mjs
+        run: node --test src/test/js/*.test.mjs servizio-stato/src/test/js/*.test.mjs
 
       # d3-geo è vendorizzato senza bundler: il file deve restare quello generato dai pacchetti npm dichiarati.
       - name: Verifica l'hash di d3-geo vendorizzato

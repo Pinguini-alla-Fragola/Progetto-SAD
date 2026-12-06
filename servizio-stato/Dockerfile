@@ -1,4 +1,4 @@
-# Si costruisce dalla radice del repository, perché serve la pagina di stato di PICUS e il wrapper Maven:
+# Si costruisce dalla radice del repository solo per il wrapper Maven: pagina e sorgenti sono tutti in servizio-stato/.
 #   docker build -f servizio-stato/Dockerfile .
 FROM eclipse-temurin:25-jdk@sha256:eb239215d8ac266fa3bee3a79b24274dcfb53ce7e762d24d2147685435b1aaec AS build
 WORKDIR /build
@@ -8,8 +8,6 @@ COPY servizio-stato/pom.xml servizio-stato/pom.xml
 # Dipendenze in un layer a parte: si riscaricano solo quando cambiano pom.xml o il wrapper.
 RUN sed -i 's/\r$//' mvnw && bash ./mvnw --batch-mode --no-transfer-progress -f servizio-stato/pom.xml dependency:go-offline
 COPY servizio-stato/src servizio-stato/src
-COPY src/main/resources/static/stato src/main/resources/static/stato
-COPY src/main/resources/static/fonts src/main/resources/static/fonts
 RUN bash ./mvnw --batch-mode --no-transfer-progress -f servizio-stato/pom.xml -DskipTests package
 
 FROM eclipse-temurin:25-jre@sha256:9d77fb5aea608a432ba5d27f56955e785b8f7f2f646672f702d1c662d4de556c
