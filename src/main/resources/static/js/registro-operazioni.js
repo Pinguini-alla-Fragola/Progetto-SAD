@@ -268,14 +268,22 @@ export function initRegistroOperazioni() {
     nodi.successiva.addEventListener('click', () => carica(pagina + 1, true));
     byId('registro-aggiorna').addEventListener('click', () => carica());
 
+    const visibileOra = () => !impostazioni.hidden && !contenuto?.hidden && !pannello.hidden;
     const caricaSeAppenaVisibile = () => {
-        const ora = !impostazioni.hidden && !contenuto?.hidden && !pannello.hidden;
+        const ora = visibileOra();
         const appena = ora && !visibile;
         visibile = ora;
         return appena ? carica() : undefined;
     };
-    for (const evento of [EVENTI.SEZIONE_MOSTRATA, EVENTI.SCHEDA_MOSTRATA, EVENTI.IMPOSTAZIONI_SBLOCCATE]) {
+    // La chiusura delle impostazioni nasconde la scheda senza avvisarla: a ogni sblocco, se è in vista, si rilegge
+    // con gli stessi filtri, perché chiusura e sblocco hanno appena aggiunto voci.
+    const rileggiDopoLoSblocco = () => {
+        visibile = visibileOra();
+        return visibile ? carica() : undefined;
+    };
+    for (const evento of [EVENTI.SEZIONE_MOSTRATA, EVENTI.SCHEDA_MOSTRATA]) {
         ascolta(evento, caricaSeAppenaVisibile);
     }
+    ascolta(EVENTI.IMPOSTAZIONI_SBLOCCATE, rileggiDopoLoSblocco);
     return caricaSeAppenaVisibile();
 }
