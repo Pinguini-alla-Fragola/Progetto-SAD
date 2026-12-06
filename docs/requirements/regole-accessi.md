@@ -32,7 +32,7 @@ Un account attivo può accedere anche con una passkey (WebAuthn), senza email n�
 
 | Aspetto | Regola |
 | --- | --- |
-| Registrazione | Da sessione aperta, ripetendo la password dell’account a ogni richiesta, con qualunque metodo sia stata aperta la sessione. Una cerimonia annullata o fallita non aggiunge nulla |
+| Registrazione | Da sessione aperta, ripetendo la password dell’account a ogni richiesta, con qualunque metodo sia stata aperta la sessione. Una cerimonia annullata o fallita non aggiunge nulla. Se tra le opzioni e la conferma le credenziali cambiano (recupero o cambio della password), la conferma risponde 400 e non salva la passkey: si riparte dalle opzioni |
 | Numero | Al massimo 10 passkey per account |
 | Sfida | Valida 5 minuti e monouso, anche se la verifica fallisce. Una sola per tipo di cerimonia (registrazione o accesso) in ogni sessione: avviarne una seconda dello stesso tipo sostituisce la sfida della prima, la cui conferma fallisce e consuma anche la nuova sfida. Il client annulla la cerimonia in corso prima di avviarne un’altra |
 | Origine e contesto | Il server accetta solo l'origine HTTPS dell'applicazione (HTTP solo su localhost) e solo cerimonie partite da una pagina di primo livello: quelle da un frame di altra origine sono rifiutate (400 in registrazione, 401 in accesso) |
