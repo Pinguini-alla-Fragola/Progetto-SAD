@@ -27,27 +27,27 @@ import org.springframework.context.annotation.Configuration;
 
     @Bean
     LinkStatoServizi linkStatoServizi(@Value(&quot;${picus.stato-servizi.url:}&quot;) String indirizzo) {
-<span class="pc bpc" id="L30" title="1 of 2 branches missed.">        if (indirizzo.isBlank()) {</span>
+<span class="fc bfc" id="L30" title="All 2 branches covered.">        if (indirizzo.isBlank()) {</span>
 <span class="fc" id="L31">            return new LinkStatoServizi(PAGINA_LOCALE);</span>
         }
-<span class="nc" id="L33">        return indirizzoWeb(indirizzo.strip())</span>
-<span class="nc" id="L34">                .map(uri -&gt; new LinkStatoServizi(uri.toString()))</span>
-<span class="nc" id="L35">                .orElseGet(this::linkLocale);</span>
+<span class="fc" id="L33">        return indirizzoWeb(indirizzo.strip())</span>
+<span class="fc" id="L34">                .map(uri -&gt; new LinkStatoServizi(uri.toString()))</span>
+<span class="fc" id="L35">                .orElseGet(this::linkLocale);</span>
     }
 
     private LinkStatoServizi linkLocale() {
-<span class="nc" id="L39">        LOG.warn(&quot;PICUS_STATO_URL non è un indirizzo http o https valido: il link «Stato servizi» resta {}.&quot;,</span>
+<span class="fc" id="L39">        LOG.warn(&quot;PICUS_STATO_URL non è un indirizzo http o https valido: il link «Stato servizi» resta {}.&quot;,</span>
                 PAGINA_LOCALE);
-<span class="nc" id="L41">        return new LinkStatoServizi(PAGINA_LOCALE);</span>
+<span class="fc" id="L41">        return new LinkStatoServizi(PAGINA_LOCALE);</span>
     }
 
     private static Optional&lt;URI&gt; indirizzoWeb(String indirizzo) {
         try {
-<span class="nc" id="L46">            return Optional.of(URI.create(indirizzo))</span>
-<span class="nc bnc" id="L47" title="All 4 branches missed.">                    .filter(uri -&gt; uri.getHost() != null &amp;&amp; uri.getScheme() != null)</span>
-<span class="nc" id="L48">                    .filter(uri -&gt; SCHEMI.contains(uri.getScheme().toLowerCase(Locale.ROOT)));</span>
-<span class="nc" id="L49">        } catch (IllegalArgumentException e) {</span>
-<span class="nc" id="L50">            return Optional.empty();</span>
+<span class="fc" id="L46">            return Optional.of(URI.create(indirizzo))</span>
+<span class="fc bfc" id="L47" title="All 4 branches covered.">                    .filter(uri -&gt; uri.getHost() != null &amp;&amp; uri.getScheme() != null)</span>
+<span class="fc" id="L48">                    .filter(uri -&gt; SCHEMI.contains(uri.getScheme().toLowerCase(Locale.ROOT)));</span>
+<span class="fc" id="L49">        } catch (IllegalArgumentException e) {</span>
+<span class="fc" id="L50">            return Optional.empty();</span>
         }
     }
 }
