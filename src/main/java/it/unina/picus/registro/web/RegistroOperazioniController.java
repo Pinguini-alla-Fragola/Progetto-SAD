@@ -35,6 +35,8 @@ class RegistroOperazioniController {
 
     private static final Map<RuoloUtente, String> RUOLI =
             Map.of(RuoloUtente.BANCO, "Banco", RuoloUtente.OPT, "OPT", RuoloUtente.OPERATORE, "Operatore");
+    /** Nome di una voce storica il cui codice non è più nel catalogo: il Banco non vede mai codici tecnici. */
+    private static final String OPERAZIONE_RITIRATA = "Operazione non più prevista";
 
     private final ConsultazioneRegistro registro;
     private final PercorsiTracciati percorsi;
@@ -95,7 +97,7 @@ class RegistroOperazioniController {
 
     private VoceJson voce(VoceConsultata voce) {
         String etichetta = percorsi.operazione(voce.operazione()).map(OperazioneTracciata::etichetta)
-                .orElse(voce.operazione());
+                .orElse(OPERAZIONE_RITIRATA);
         AccountJson account = voce.accountId() == null ? null : new AccountJson(voce.accountId(), voce.nomeAccount());
         return new VoceJson(voce.id(), voce.istante(), voce.operazione(), etichetta, voce.esito().name(),
                 voce.esito().etichetta(), account, voce.ruolo() == null ? null : voce.ruolo().name(),
@@ -108,7 +110,7 @@ class RegistroOperazioniController {
      * @param id identificativo progressivo della voce
      * @param istante istante dell'operazione
      * @param operazione codice dell'operazione
-     * @param etichettaOperazione nome dell'operazione
+     * @param etichettaOperazione nome dell'operazione; per un codice tolto dal catalogo, un nome di ripiego
      * @param esito codice dell'esito
      * @param etichettaEsito nome dell'esito
      * @param account account che ha eseguito l'operazione; {@code null} se non noto
