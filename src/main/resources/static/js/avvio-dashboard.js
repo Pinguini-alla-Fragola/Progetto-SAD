@@ -76,6 +76,8 @@ export function avviaDashboard() {
             ['sblocco delle impostazioni', () => collegaSbloccoImpostazioni()],
             ['impostazioni del monitoraggio', initImpostazioniMonitoraggioBanco],
             ['privacy dei dati', initPrivacyBanco],
+            ['registro delle operazioni', () => import('./registro-operazioni.js')
+                .then(({ initRegistroOperazioni }) => initRegistroOperazioni())],
             ['richieste', () => caricaRichieste(area)],
             ['catalogo', () => import('./catalogo-banco.js').then(({ initCatalogoBanco }) => initCatalogoBanco())],
             ['importazione', () => initImportazioneOpt({ onMutazioneConfermata: () => aggiornaAccountBanco() })],
