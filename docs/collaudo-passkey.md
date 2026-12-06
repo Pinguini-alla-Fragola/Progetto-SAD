@@ -16,7 +16,8 @@ la catena di Spring Security reali. Tutti i dati sono sintetici.
 | --- | --- | --- |
 | CA-1 Registrazione con password verificata; annullata o fallita non aggiunge nulla | tre ruoli, nome predefinito, password errata o vuota, annullamento, verifica utente assente, origine o dominio diversi, sfida superata o ripetuta, passkey già registrata, CSRF | `PasskeyRegistrazioneRimozionePostgresTest` |
 | CA-2 Accesso con passkey e area del ruolo | tre ruoli, sessione nuova, accessi ripetuti e contatore | `PasskeyAccessoPostgresTest` |
-| CA-3 Passkey non valida o account revocato | passkey sconosciuta, firma alterata, verifica utente assente, origine o dominio diversi, user handle altrui, sfida monouso, copia con contatore indietro, corpo non valido, account revocato, revoca del Banco | `PasskeyAccessoPostgresTest` |
+| CA-3 Passkey non valida o account revocato | passkey sconosciuta, firma alterata, verifica utente assente, origine o dominio diversi, user handle altrui, sfida monouso, copia con contatore indietro, richieste non valide divise per esito (corpo non JSON: 400 di formato; JSON senza oggetto `credenziale`: 400 su `campi.credenziale`, difforme dalla #349; credenziale non valida: 401 generico)| CA-4 Ritorno a email e password | cerimonia annullata, passkey respinta, login con password e richiesta di recupero | `PasskeyAccessoPostgresTest` |
+, account revocato, revoca del Banco | `PasskeyAccessoPostgresTest` |
 | CA-4 Ritorno a email e password | cerimonia annullata, passkey respinta, login con password e richiesta di recupero | `PasskeyAccessoPostgresTest` |
 | CA-5 Rimozione | passkey persa rimossa da una sessione con password, rimozione dalla sessione della stessa passkey, password errata, passkey altrui o inesistente | `PasskeyRegistrazioneRimozionePostgresTest` |
 | CA-6 Solo la credenziale pubblica | colonne della tabella, chiave privata e risposte del dispositivo assenti da database, risposte e log | `PasskeyAccessoPostgresTest` |

@@ -12,6 +12,10 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static it.unina.picus.utenze.web.ClientPasskey.MESSAGGIO_CREDENZIALE_NON_OGGETTO;
+import static it.unina.picus.utenze.web.ClientPasskey.MESSAGGIO_FORMATO_NON_VALIDO;
+import static it.unina.picus.utenze.web.ClientPasskey.assertErrore;
+
 
 import java.util.ArrayList;
 import java.util.List;
@@ -224,25 +228,56 @@ class PasskeyAccessoPostgresTest extends IntegrazionePostgresBase {
     }
 
     /*
-    Il contratto della PR #349 promette 401 generico «per qualsiasi errore» dell'accesso. Oggi un corpo senza
-    l'oggetto credenziale riceve invece 400 «Formato dei dati non valido» dalla validazione JSON, prima di qualsiasi
-    verifica: non rivela nulla sull'account, ma differisce dal contratto. Segnalato al backend; finché non si decide,
-    il test accetta entrambi gli esiti e verifica solo che nessuna sessione si apra e che non ci sia un 500.
+    Richieste di accesso non valide, divise in tre classi con esito e corpo esatti:
+    1. corpo che non è un oggetto JSON: errore di formato comune a tutte le API (400, campi vuoti);
+    2. oggetto JSON senza l'oggetto credenziale: errore di formato del controller (400 su campi.credenziale).
+       DIFFORME dal contratto della PR #349, che promette 401 generico «per qualsiasi errore» dell'accesso: non
+       rivela nulla sull'account, perché arriva prima di ogni verifica, ma l'esito va concordato con il backend.
+       Il test fissa il comportamento attuale: se il backend passa al 401, va aggiornato insieme;
+    3. oggetto credenziale presente ma non valido: errore di autenticazione, 401 generico come ogni altra passkey
+       respinta.
+    In tutti i casi la sessione resta anonima.
     */
-    @ParameterizedTest(name = "CA-3 · corpo non valido [{0}]: accesso negato senza sessione, mai 500")
-    @ValueSource(strings = {"{}", "{\"credenziale\":null}", "{\"credenziale\":\"testo\"}", "{\"credenziale\":{}}",
-        "{\"credenziale\":{\"id\":\"x\",\"type\":\"public-key\",\"response\":{}}}"})
-    void corpoNonValido(String corpo) throws Exception {
-        MockHttpSession sessione = new MockHttpSession();
-        client.opzioniAccessoValide(sessione);
 
-        MvcResult esito = client.accedi(sessione, corpo);
+    @ParameterizedTest(name = "CA-3 · formato · corpo non JSON o non oggetto [{0}]: 400 di formato, nessuna sessione")
+    @ValueSource(strings = {"", "{", "[]", "null", "\"testo\""})
+    void corpoNonLeggibile(String corpo) throws Exception {
+        MvcResult esito = accessoConCorpo(corpo);
 
-        int stato = esito.getResponse().getStatus();
-        assertTrue(stato == 400 || stato == 401, "atteso un rifiuto 400 o 401, ricevuto " + stato);
+        assertEquals(400, esito.getResponse().getStatus());
+        assertErrore(esito, "BAD_REQUEST", MESSAGGIO_FORMATO_NON_VALIDO, Map.of());
         assertFalse(autenticata(sessione(esito)));
     }
 
+    @ParameterizedTest(name = "CA-3 · formato · difforme dalla #349 · senza oggetto credenziale [{0}]: 400 su campi.credenziale")
+    @ValueSource(strings = {"{}", "{\"altro\":{}}", "{\"credenziale\":null}", "{\"credenziale\":\"testo\"}",
+        "{\"credenziale\":[]}", "{\"credenziale\":42}"})
+    void credenzialeNonOggetto(String corpo) throws Exception {
+        MvcResult esito = accessoConCorpo(corpo);
+
+        assertEquals(400, esito.getResponse().getStatus(), "esito attuale; il contratto della #349 indica 401");
+        assertErrore(esito, "BAD_REQUEST", MESSAGGIO_FORMATO_NON_VALIDO,
+            Map.of("credenziale", MESSAGGIO_CREDENZIALE_NON_OGGETTO));
+        assertFalse(autenticata(sessione(esito)));
+    }
+
+    @ParameterizedTest(name = "CA-3 · autenticazione · credenziale non valida [{0}]: 401 generico, nessuna sessione")
+    @ValueSource(strings = {
+        "{\"credenziale\":{}}",
+        "{\"credenziale\":{\"id\":\"x\",\"type\":\"public-key\",\"response\":{}}}",
+        "{\"credenziale\":{\"id\":\"AAAA\",\"rawId\":\"AAAA\",\"type\":\"public-key\",\"response\":"
+            + "{\"clientDataJSON\":\"!!\",\"authenticatorData\":\"!!\",\"signature\":\"!!\"},\"clientExtensionResults\":{}}}",
+        "{\"credenziale\":{\"id\":\"AAAA\",\"rawId\":\"AAAA\",\"type\":\"password\",\"response\":"
+            + "{\"clientDataJSON\":\"e30\",\"authenticatorData\":\"AAAA\",\"signature\":\"AAAA\"},\"clientExtensionResults\":{}}}"})
+    void credenzialeNonValida(String corpo) throws Exception {
+        assertAccessoNegato(accessoConCorpo(corpo));
+    }
+
+    private MvcResult accessoConCorpo(String corpo) throws Exception {
+        MockHttpSession sessione = new MockHttpSession();
+        client.opzioniAccessoValide(sessione);
+        return client.accedi(sessione, corpo);
+    }
     // account revocato
 
     @Test
