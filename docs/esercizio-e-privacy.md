@@ -239,8 +239,11 @@ e un client non può dichiarare un indirizzo diverso dal proprio.
 
 Ogni cambio di password incrementa la versione delle credenziali
 dell'account (migrazione V34). Una sessione aperta prima del cambio viene
-<<<<<<< HEAD
-chiusa alla richiesta successiva, come dopo una revoca.
+chiusa alla richiesta successiva, come dopo una revoca. La versione aumenta
+anche quando si rimuove una passkey: le altre sessioni dell'account si chiudono,
+comprese quelle aperte con la passkey tolta, e resta aperta solo quella di chi
+l'ha rimossa. Il cambio della password da una sessione aperta, invece, non
+elimina le passkey (regola da confermare con il PO).
 
 ## Impostazioni del Banco protette
 
@@ -263,11 +266,6 @@ la sessione terminata propone di accedere di nuovo. Scrivere nelle
 impostazioni conta come attività anche senza salvare. Il modulo di sblocco
 resta disattivato finché lo script della pagina non è pronto, così la password
 non parte mai senza JavaScript.
-=======
-chiusa alla richiesta successiva, come dopo una revoca. La versione aumenta
-anche quando si rimuove una passkey: le altre sessioni dell'account si chiudono,
-comprese quelle aperte con la passkey tolta, e resta aperta solo quella di chi
-l'ha rimossa.
 
 ## Passkey
 
@@ -275,21 +273,26 @@ L'accesso con passkey (WebAuthn, migrazione V52) richiede HTTPS e
 `PICUS_APP_BASE_URL` con il dominio pubblico: identificativo (`rp-id`) e origine
 derivano da quell'indirizzo e si possono forzare con
 `picus.utenze.passkey.rp-id` e `picus.utenze.passkey.origin`. All'avvio si
-controlla che l'identificativo sia l'host dell'origine o un suo dominio
-superiore. Cambiare il dominio invalida tutte le passkey già registrate; in
-locale vale `http://localhost`.
+controlla l'origine effettiva (derivata o forzata): HTTPS obbligatorio, HTTP
+solo su localhost, solo schema, host e porta, senza percorso. L'identificativo
+deve essere l'host dell'origine o un suo dominio superiore, e un dominio
+superiore non può essere di primo livello (per esempio `it`); non si controlla
+se è un suffisso pubblico, quindi va scelto con cura. Cambiare il dominio
+invalida tutte le passkey già registrate; in locale vale `http://localhost`.
 
 Nel database restano solo identificativo e chiave pubblica della credenziale,
 contatore delle firme, nome scelto, date e un identificativo casuale per account
-(user handle, senza dati personali). Chiavi private, dati biometrici e risposte
-complete del dispositivo non vengono salvati né registrati nei log: i log
-riportano solo il tipo dell'errore.
+(user handle, senza dati personali), più i flag di backup della credenziale (BE
+e BS, vuoti per quelle registrate prima che si conservassero). Chiavi private,
+dati biometrici e risposte complete del dispositivo non vengono salvati né
+registrati nei log: i log riportano solo il tipo dell'errore.
 
 Le sfide temporanee stanno nella sessione HTTP, quindi l'architettura vale per
 una sola istanza, come i limitatori. Con più istanze serve una sessione
 condivisa. Parametri: `picus.utenze.passkey.durata-sfida` (5 minuti),
 `massimo-per-account` (10) e `max-conferme` (10 conferme con password ogni 5
 minuti per account); le richieste di accesso rientrano nel limite per indirizzo
-IP. Le passkey di un account si eliminano alla revoca e al recupero della
-password.
->>>>>>> 731f73d3 (docs(utenze): passkey in regole-accessi ed esercizio-e-privacy (#316))
+IP. Il corpo delle richieste passkey è limitato a 32 KB (413 oltre il limite).
+Le cerimonie partite da un frame di altra origine sono rifiutate. Le passkey di
+un account si eliminano alla revoca e al recupero della password; il cambio della
+password da una sessione aperta non le elimina (regola da confermare con il PO).
