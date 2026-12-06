@@ -219,15 +219,13 @@ import jakarta.servlet.http.HttpServletResponse;
         // Stato di salute per l'healthcheck di Docker: solo UP/DOWN, senza dettagli (application.yml).
 <span class="fc" id="L220">        auth.requestMatchers(HttpMethod.GET, &quot;/actuator/health&quot;).permitAll()</span>
 <span class="fc" id="L221">                .requestMatchers(HttpMethod.POST, &quot;/api/auth/login&quot;).permitAll()</span>
-                // Pagina pubblica sullo stato dei servizi: consultabile senza sessione.
-<span class="fc" id="L223">                .requestMatchers(HttpMethod.GET, &quot;/stato/**&quot;).permitAll()</span>
-<span class="fc" id="L224">                .requestMatchers(&quot;/login&quot;, &quot;/error&quot;, &quot;/css/**&quot;, &quot;/js/**&quot;, &quot;/img/**&quot;, &quot;/fonts/**&quot;, &quot;/favicon.ico&quot;)</span>
-<span class="fc" id="L225">                .permitAll();</span>
-<span class="fc" id="L226">    }</span>
+<span class="fc" id="L222">                .requestMatchers(&quot;/login&quot;, &quot;/error&quot;, &quot;/css/**&quot;, &quot;/js/**&quot;, &quot;/img/**&quot;, &quot;/fonts/**&quot;, &quot;/favicon.ico&quot;)</span>
+<span class="fc" id="L223">                .permitAll();</span>
+<span class="fc" id="L224">    }</span>
 
     @Bean
     PasswordEncoder passwordEncoder() {
-<span class="fc" id="L230">        return new BCryptPasswordEncoder(12);</span>
+<span class="fc" id="L228">        return new BCryptPasswordEncoder(12);</span>
     }
 
     /**
@@ -235,28 +233,28 @@ import jakarta.servlet.http.HttpServletResponse;
      * Tomcat tutte le parti, fino a 26 MB, prima di respingere una richiesta senza sessione. I moduli multipart
      * dell'interfaccia inviano già il token nell'header (area-client.js); per il resto vale il gestore predefinito.
      */
-<span class="fc" id="L238">    private static final class TokenCsrfDaIntestazioneNeiMultipart implements CsrfTokenRequestHandler {</span>
+<span class="fc" id="L236">    private static final class TokenCsrfDaIntestazioneNeiMultipart implements CsrfTokenRequestHandler {</span>
 
         private static final String MULTIPART = &quot;multipart/&quot;;
 
-<span class="fc" id="L242">        private final XorCsrfTokenRequestAttributeHandler predefinito = new XorCsrfTokenRequestAttributeHandler();</span>
+<span class="fc" id="L240">        private final XorCsrfTokenRequestAttributeHandler predefinito = new XorCsrfTokenRequestAttributeHandler();</span>
 
         @Override
         public void handle(HttpServletRequest request, HttpServletResponse response, Supplier&lt;CsrfToken&gt; token) {
-<span class="fc" id="L246">            predefinito.handle(request, response, token);</span>
-<span class="fc" id="L247">        }</span>
+<span class="fc" id="L244">            predefinito.handle(request, response, token);</span>
+<span class="fc" id="L245">        }</span>
 
         @Override
         public String resolveCsrfTokenValue(HttpServletRequest request, CsrfToken token) {
-<span class="fc bfc" id="L251" title="All 4 branches covered.">            if (multipart(request) &amp;&amp; request.getHeader(token.getHeaderName()) == null) {</span>
-<span class="fc" id="L252">                return null;</span>
+<span class="fc bfc" id="L249" title="All 4 branches covered.">            if (multipart(request) &amp;&amp; request.getHeader(token.getHeaderName()) == null) {</span>
+<span class="fc" id="L250">                return null;</span>
             }
-<span class="fc" id="L254">            return predefinito.resolveCsrfTokenValue(request, token);</span>
+<span class="fc" id="L252">            return predefinito.resolveCsrfTokenValue(request, token);</span>
         }
 
         private static boolean multipart(HttpServletRequest request) {
-<span class="fc" id="L258">            String tipo = request.getContentType();</span>
-<span class="fc bfc" id="L259" title="All 4 branches covered.">            return tipo != null &amp;&amp; tipo.regionMatches(true, 0, MULTIPART, 0, MULTIPART.length());</span>
+<span class="fc" id="L256">            String tipo = request.getContentType();</span>
+<span class="fc bfc" id="L257" title="All 4 branches covered.">            return tipo != null &amp;&amp; tipo.regionMatches(true, 0, MULTIPART, 0, MULTIPART.length());</span>
         }
     }
 }

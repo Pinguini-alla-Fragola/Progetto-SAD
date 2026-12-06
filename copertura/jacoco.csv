@@ -116,7 +116,7 @@ PICUS - Copertura dei test,it.unina.picus.shared,ConfigurazioneRisorseStatiche,0
 PICUS - Copertura dei test,it.unina.picus.shared,ComandoSenzaCampiJson,0,3,0,0,0,1,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.shared,FunzioniRicercaTestuale,0,16,0,0,0,4,0,2,0,2
 PICUS - Copertura dei test,it.unina.picus.shared,InvioEmailLogAdapter,6,18,0,0,2,7,1,4,1,4
-PICUS - Copertura dei test,it.unina.picus.shared,SecurityConfig,0,543,4,30,0,87,4,40,0,27
+PICUS - Copertura dei test,it.unina.picus.shared,SecurityConfig,0,533,4,30,0,86,4,40,0,27
 PICUS - Copertura dei test,it.unina.picus.shared,CampoJson.Nodo,7,190,5,17,1,25,5,15,0,9
 PICUS - Copertura dei test,it.unina.picus.shared,ConfigurazioneInvioEmail,0,16,0,0,0,3,0,3,0,3
 PICUS - Copertura dei test,it.unina.picus.shared,ModelloEmailLink.Testi,0,24,0,0,0,3,0,1,0,1
@@ -383,7 +383,7 @@ PICUS - Copertura dei test,it.unina.picus.comunicazioni.api,ComunicazioniApi.Ris
 PICUS - Copertura dei test,it.unina.picus.comunicazioni.api,ComunicazioniApi.TipoAvviso,0,33,0,0,0,6,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.comunicazioni.api,ComunicazioniApi.TipoDestinatari,0,27,0,0,0,5,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.localizzazione,GeocodificatoreNominatim.new LinkedHashMap() {...},2,18,1,1,0,2,1,2,0,2
-PICUS - Copertura dei test,it.unina.picus.utenze.interno.localizzazione,GeocodificatoreNominatim,12,381,4,20,4,82,4,21,0,13
+PICUS - Copertura dei test,it.unina.picus.utenze.interno.localizzazione,GeocodificatoreNominatim,12,381,5,19,4,82,5,20,0,13
 PICUS - Copertura dei test,it.unina.picus.catalogo.interno.persistenza,MisuraRepositoryJpa,21,155,8,14,6,41,8,13,0,10
 PICUS - Copertura dei test,it.unina.picus.catalogo.interno.persistenza,AdiacenzaJpa,0,3,0,0,0,2,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.catalogo.interno.persistenza,OffertaOptJpa.Chiave,0,9,0,0,0,1,0,1,0,1
@@ -539,15 +539,17 @@ PICUS - Copertura dei test,it.unina.picus.utenze.web,AttivazioneController.Richi
 PICUS - Copertura dei test,it.unina.picus.utenze.web,EsitoReinvioJson,0,44,0,4,0,6,0,4,0,2
 PICUS - Copertura dei test,it.unina.picus.utenze.web,LimitatoreAccessi,0,220,0,30,0,47,0,26,0,11
 PICUS - Copertura dei test,it.unina.picus.utenze.web,AttivazioneViewController,0,21,0,0,0,5,0,2,0,2
+PICUS - Copertura dei test,it.unina.picus.utenze.web,ConfigurazioneStatoServizi,53,19,5,1,10,5,8,3,5,3
 PICUS - Copertura dei test,it.unina.picus.utenze.web,SedeOptController.CorpoSede,0,6,0,0,0,1,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.utenze.web,SbloccoImpostazioniBanco.StatoSblocco,0,18,0,0,0,1,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.utenze.web,SedeOptController.TroppiCaricamentiException,0,7,0,0,0,2,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.utenze.web,AttivazioneController,0,65,1,7,0,13,1,6,0,3
 PICUS - Copertura dei test,it.unina.picus.utenze.web,RubricaBancoController.VoceRubricaJson,0,28,0,0,0,3,0,2,0,2
+PICUS - Copertura dei test,it.unina.picus.utenze.web,LinkStatoServizi,0,6,0,0,0,1,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.utenze.web,SedeOptController,31,98,1,5,7,21,3,11,2,9
 PICUS - Copertura dei test,it.unina.picus.utenze.web,EmailDigitata,0,17,0,4,0,4,0,3,0,1
 PICUS - Copertura dei test,it.unina.picus.utenze.web,ConfigurazioneLimitatori,0,94,0,0,0,17,0,10,0,10
-PICUS - Copertura dei test,it.unina.picus.utenze.web,AreaController,7,218,1,5,1,44,2,12,1,10
+PICUS - Copertura dei test,it.unina.picus.utenze.web,AreaController,7,228,1,5,1,46,2,12,1,10
 PICUS - Copertura dei test,it.unina.picus.utenze.web,RecuperoPasswordController.RichiestaCambioPassword,2,9,0,0,1,1,1,1,1,1
 PICUS - Copertura dei test,it.unina.picus.utenze.web,PosizioniErogatoriController,2,94,3,7,0,17,3,7,0,5
 PICUS - Copertura dei test,it.unina.picus.utenze.web,ReinvioAttivazioneController,23,38,3,3,6,11,4,2,1,2
