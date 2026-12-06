@@ -193,8 +193,18 @@ Finché `STATO_GESTIONE_TOKEN` è vuoto la gestione è disattivata. Per attivarl
    (`chmod 600 .env`), e ricrea il servizio con `docker compose -f docker-compose.stato.yml up -d`: la variabile si legge all'avvio.
 4. **Esponi `/gestione/`** dal reverse proxy solo su HTTPS: il token viaggia in un'intestazione e su HTTP in chiaro
    chiunque sulla rete potrebbe leggerlo. Il resto del servizio non cambia.
-5. **Verifica**: una richiesta a `/gestione/incidenti` senza token deve rispondere `401`, e con il token il comando di esempio sopra
-   deve rispondere `201`. Quell'incidente di prova va poi risolto con l'operazione di risoluzione.
+5. **Verifica senza pubblicare nulla.** Invia a `/gestione/incidenti` un corpo vuoto `{}`. Senza credenziali la risposta deve essere `401`;
+   con il token deve essere `400`: il servizio ha riconosciuto il token e rifiuta i dati incompleti, quindi non crea alcun incidente.
+   Il comando gira sul client (per esempio sul VPS stesso) e la variabile `STATO_GESTIONE_TOKEN` deve essere disponibile nella sua
+   shell: il `.env` di Compose lo legge soltanto il servizio.
+
+   ```bash
+   curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{}' http://127.0.0.1:8090/gestione/incidenti; echo
+   curl -s -o /dev/null -w '%{http_code}' -X POST -H "Authorization: Bearer $STATO_GESTIONE_TOKEN" -H 'Content-Type: application/json' -d '{}' http://127.0.0.1:8090/gestione/incidenti; echo
+   ```
+
+   La prova completa (apertura `201`, aggiornamento e risoluzione) si fa su un'istanza di collaudo con un volume separato. Sul servizio
+   reale un incidente resta nello storico per 90 giorni anche se è risolto subito, quindi non va usato per provare.
 
 **Rotazione.** Si cambia il token quando qualcuno lascia il team o quando il valore è stato esposto: si genera un valore nuovo, si
 aggiorna `.env` e si ricrea il servizio. Il vecchio smette di funzionare subito. Con un token condiviso i membri del team
