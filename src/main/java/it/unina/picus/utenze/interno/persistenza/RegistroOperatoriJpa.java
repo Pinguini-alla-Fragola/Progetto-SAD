@@ -1,6 +1,8 @@
 package it.unina.picus.utenze.interno.persistenza;
 
+import java.time.LocalDate;
 import java.util.Optional;
+import java.util.UUID;
 
 import org.hibernate.exception.ConstraintViolationException;
 import org.hibernate.exception.ConstraintViolationException.ConstraintKind;
@@ -9,6 +11,7 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 import it.unina.picus.utenze.api.RuoloUtente;
+import it.unina.picus.utenze.api.UtenzaNonTrovataException;
 import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
 import it.unina.picus.utenze.interno.dominio.CampoOperatore;
 import it.unina.picus.utenze.interno.dominio.DatiOperatore;
@@ -53,13 +56,27 @@ class RegistroOperatoriJpa implements RegistroOperatori {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public Optional<ProfiloAnagrafico> profiloAnagrafico(UUID operatoreId) {
+        return profili.findById(operatoreId).map(profilo -> new ProfiloAnagrafico(profilo.getCodiceFiscale(),
+                profilo.getDataNascita(), profilo.getLuogoNascitaCodice()));
+    }
+
+    @Override
+    public void salvaNascita(UUID operatoreId, LocalDate dataNascita, String luogoNascitaCodice) {
+        profili.findById(operatoreId).orElseThrow(() -> new UtenzaNonTrovataException("Operatore non trovato"))
+                .registraNascita(dataNascita, luogoNascitaCodice);
+    }
+
+    @Override
     public OperatoreRegistrato registra(DatiOperatore dati, String hashPassword) {
         try {
             AccountJpa account = accounts.saveAndFlush(new AccountJpa(dati.email(), hashPassword,
                     dati.nomeVisualizzato(), RuoloUtente.OPERATORE,
                     StatoUtenza.IN_ATTESA_DI_ATTIVAZIONE));
             profili.saveAndFlush(new ProfiloOperatoreJpa(account.getId(), dati.tipologia(), dati.comuneCodice(),
-                    dati.centroPicus(), dati.telefono(), dati.codiceFiscale()));
+                    dati.centroPicus(), dati.telefono(), dati.codiceFiscale(), dati.data(),
+                    dati.luogoNascitaCodice()));
             misure.saveAllAndFlush(dati.misure().stream()
                     .map(misuraId -> new OperatoreMisuraJpa(account.getId(), misuraId)).toList());
             return new OperatoreRegistrato(account.getId(), dati.nomeVisualizzato(), dati.email());

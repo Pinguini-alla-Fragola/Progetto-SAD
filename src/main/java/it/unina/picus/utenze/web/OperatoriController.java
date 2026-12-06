@@ -35,6 +35,9 @@ class OperatoriController {
      * @param nome nome dell'operatore
      * @param cognome cognome dell'operatore
      * @param codiceFiscale codice fiscale
+     * @param dataNascita data di nascita, nel formato {@code AAAA-MM-GG}
+     * @param luogoNascitaCodice codice catastale del comune o dello Stato di nascita, dal catalogo dei luoghi
+     * @param sesso sesso anagrafico, {@code M} o {@code F}: serve solo a verificare il codice fiscale e non si salva
      * @param email email personale
      * @param telefono telefono
      * @param comuneCodice codice del comune del catalogo
@@ -47,6 +50,10 @@ class OperatoriController {
             @FormatoJson(NuovoOperatoreJson.MESSAGGIO_TESTO) String nome,
             @FormatoJson(NuovoOperatoreJson.MESSAGGIO_TESTO) String cognome,
             @FormatoJson(NuovoOperatoreJson.MESSAGGIO_TESTO) String codiceFiscale,
+            @FormatoJson(NuovoOperatoreJson.MESSAGGIO_TESTO) String dataNascita,
+            @FormatoJson(value = NuovoOperatoreJson.MESSAGGIO_TESTO, campo = CampoOperatore.LUOGO_NASCITA)
+            String luogoNascitaCodice,
+            @FormatoJson(NuovoOperatoreJson.MESSAGGIO_TESTO) String sesso,
             @FormatoJson(NuovoOperatoreJson.MESSAGGIO_TESTO) String email,
             @FormatoJson(NuovoOperatoreJson.MESSAGGIO_TESTO) String telefono,
             @FormatoJson(value = NuovoOperatoreJson.MESSAGGIO_TESTO, campo = CampoOperatore.COMUNE) String comuneCodice,
@@ -59,8 +66,8 @@ class OperatoriController {
         static final String MESSAGGIO_SCELTA = "Il campo deve valere vero o falso";
 
         ComandoCreaOperatore comando() {
-            return new ComandoCreaOperatore(nome, cognome, codiceFiscale, email, telefono, comuneCodice, tipologia,
-                    misure == null ? List.of() : misure, Boolean.TRUE.equals(centroPicus));
+            return new ComandoCreaOperatore(nome, cognome, codiceFiscale, dataNascita, luogoNascitaCodice, sesso,
+                    email, telefono, comuneCodice, tipologia, misure == null ? List.of() : misure, Boolean.TRUE.equals(centroPicus));
         }
     }
 
