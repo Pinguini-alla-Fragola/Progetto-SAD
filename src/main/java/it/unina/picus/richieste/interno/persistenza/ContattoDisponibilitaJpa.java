@@ -1,6 +1,7 @@
 package it.unina.picus.richieste.interno.persistenza;
 
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
 import it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto;
@@ -64,7 +65,8 @@ public class ContattoDisponibilitaJpa {
         contatto.erogatoreId = erogatoreId;
         contatto.ambito = ambito.name();
         contatto.nomeMisura = nomeMisura;
-        contatto.inviatoIl = istante;
+        // La colonna conserva i microsecondi: la risposta all'invio riporta lo stesso istante delle letture successive.
+        contatto.inviatoIl = istante.truncatedTo(ChronoUnit.MICROS);
         contatto.esito = EsitoContatto.IN_ATTESA.name();
         return contatto;
     }
@@ -92,6 +94,11 @@ public class ContattoDisponibilitaJpa {
     /** {@return nome della misura registrato nel contatto} */
     public String getNomeMisura() {
         return nomeMisura;
+    }
+
+    /** {@return istante in cui il contatto è stato inviato all'erogatore} */
+    public Instant getInviatoIl() {
+        return inviatoIl;
     }
 
     /** {@return esito corrente del contatto} */

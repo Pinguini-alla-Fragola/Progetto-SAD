@@ -537,7 +537,8 @@ class ServizioCoordinamentoRichiesteTest {
     }
 
     private ContattoDisponibilita contatto(UUID erogatore, AmbitoContatto ambito, EsitoContatto esito) {
-        return new ContattoDisponibilita(UUID.randomUUID(), richiestaId, erogatore, ambito, esito);
+        return new ContattoDisponibilita(UUID.randomUUID(), richiestaId, erogatore, ambito, esito,
+                Instant.parse("2026-11-02T09:00:00Z"));
     }
 
     private static ErogatoreCompatibile opzione(UUID account, TipoErogatore tipo, AmbitoContatto ambito) {

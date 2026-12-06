@@ -160,9 +160,10 @@ public final class RichiesteApi {
      * @param erogatoreId account interpellato
      * @param ambito opzione per cui è stato interpellato
      * @param esito esito del contatto, distinto dallo stato della richiesta
+     * @param inviatoIl istante in cui il contatto è stato inviato all'erogatore
      */
     public record ContattoDisponibilita(
-        UUID id, UUID richiestaId, UUID erogatoreId, AmbitoContatto ambito, EsitoContatto esito) {}
+        UUID id, UUID richiestaId, UUID erogatoreId, AmbitoContatto ambito, EsitoContatto esito, Instant inviatoIl) {}
 
     /**
      * Proiezione minima della richiesta per verificare la disponibilità.
