@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<html lang="it" xmlns:th="http://www.thymeleaf.org" th:data-tema="${testataAccount?.tema}">
 <head>
     <script th:src="@{/js/avvio-area.js}"></script>
     <meta charset="utf-8">
@@ -23,7 +23,7 @@
             <a th:replace="~{fragments/layout :: brand}" href="/">PICUS</a>
             <span class="workspace-role">Organizzazione partner</span>
         </div>
-        <div class="workspace-account"><span class="workspace-user" th:text="${utente.nomeVisualizzato}">Utente</span><button type="button" class="btn btn-secondary btn-sm" id="logout"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#logout"></use></svg><span>Esci</span></button></div>
+        <div th:replace="~{fragments/azioni-testata :: azioni}"></div>
     </div>
 </header>
 <button class="sidebar-backdrop" type="button" aria-label="Chiudi menu di navigazione" tabindex="-1" hidden></button>

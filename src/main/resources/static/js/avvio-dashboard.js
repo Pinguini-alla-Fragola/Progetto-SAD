@@ -1,4 +1,3 @@
-import { esci } from './area-client.js';
 import { setupWorkspace } from './workspace.js';
 import { renderList } from './list-view.js';
 import { ultimoTrimestreConcluso } from './periodo-monitoraggio.js';
@@ -34,10 +33,6 @@ export function avviaDashboard() {
     const byId = id => document.getElementById(id);
     const area = document.body.dataset.area;
 
-    byId('logout').addEventListener('click', async () => {
-        try { await esci(); }
-        catch (causa) { byId('area-esito').textContent = causa.message; }
-    });
     const periodo = ultimoTrimestreConcluso();
     for (const input of document.querySelectorAll('[data-anno]')) {
         input.value = periodo.anno;

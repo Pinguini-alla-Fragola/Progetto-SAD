@@ -7,33 +7,50 @@
 }
 
 :root {
+    /*
+     * Temi dell'interfaccia (#378): data-tema su <html> sceglie color-scheme, e ogni colore è light-dark(chiaro, scuro).
+     * Senza data-tema, come nelle pagine prima dell'accesso, vale il tema Chiaro. Un tema che non è né chiaro né scuro
+     * si aggiunge con un blocco :root[data-tema="..."] che ridefinisce questi token.
+     */
     color-scheme: light;
-    --color-primary: #253f4c;
-    --color-deep: #192c3a;
+    --color-primary: light-dark(#253f4c, #8ccbe0);
+    --color-deep: light-dark(#192c3a, #e6eef0);
     --color-accent: #f8ad48;
-    --color-paper: #fff9ef;
-    --color-ground: #f5f3ed;
-    --color-white: #fff;
-    --color-mist: #e6eef0;
-    --color-line: #d5ddda;
-    --color-slate-100: #edf1ef;
+    --color-paper: light-dark(#fff9ef, #13232c);
+    --color-ground: light-dark(#f5f3ed, #0d181f);
+    --color-white: light-dark(#fff, #172a34);
+    /* Pannelli che si aprono sopra la pagina, come il menu dell'account: nel tema scuro più chiari delle sezioni. */
+    --color-raised: light-dark(#fff, #1f3641);
+    --color-mist: light-dark(#e6eef0, #203a46);
+    --color-line: light-dark(#d5ddda, #2e4855);
+    --color-slate-100: light-dark(#edf1ef, #1b303b);
     --color-slate-200: var(--color-line);
-    --color-slate-300: #a8b9bd;
-    --color-slate-600: #536971;
-    --color-slate-700: #3a545e;
+    --color-slate-300: light-dark(#a8b9bd, #5b7782);
+    --color-slate-600: light-dark(#536971, #a5b8be);
+    --color-slate-700: light-dark(#3a545e, #c4d2d6);
     --color-on-blue: #c7d7dc;
-    --color-success: #246149;
-    --color-success-bg: #e8f2e9;
-    --color-warning: #795117;
-    --color-warning-bg: #fbedd6;
-    --color-danger: #9c3844;
-    --color-danger-bg: #faecee;
-    --color-danger-border: #d9a9af;
-    --color-focus: #116782;
-    --color-scrollbar: #789097;
-    --color-selection: #f9d99f;
-    --color-danger-hover: #f4d9dd;
-    --color-warning-tint: #fffcf6;
+    --color-success: light-dark(#246149, #8bd3ac);
+    --color-success-bg: light-dark(#e8f2e9, #173a2c);
+    --color-warning: light-dark(#795117, #f2c37c);
+    --color-warning-bg: light-dark(#fbedd6, #3b2c13);
+    --color-danger: light-dark(#9c3844, #f3a6b0);
+    --color-danger-bg: light-dark(#faecee, #3f1e25);
+    --color-danger-border: light-dark(#d9a9af, #8b4a54);
+    --color-focus: light-dark(#116782, #7cc8e3);
+    --color-scrollbar: light-dark(#789097, #5f7a84);
+    --color-selection: light-dark(#f9d99f, #5c4a22);
+    --color-danger-hover: light-dark(#f4d9dd, #522832);
+    --color-warning-tint: light-dark(#fffcf6, #211b10);
+    /* Ombre e velature: blu scuro sul tema chiaro, nero sul tema scuro, dove un'ombra chiara sembrerebbe un alone. */
+    --color-shadow: light-dark(#192c3a, #000);
+    /* Superfici del marchio, blu scuro in ogni tema: menu laterale, prossimo passo della pratica, biglietto. */
+    --color-chrome: #192c3a;
+    --color-chrome-primary: #253f4c;
+    --color-chrome-raised: #3a545e;
+    --color-chrome-muted: #536971;
+    --color-chrome-success: #246149;
+    --color-on-chrome: #fff9ef;
+    --color-on-accent: #192c3a;
     /* Cartografia della pratica: comuni per stato, strade e campioni della legenda. */
     --mappa-fondo: #f2f6f7;
     --mappa-comune: #eef2f0;
@@ -69,6 +86,9 @@
      * 1250px colonne della scrivania e della pratica. Le regole «da qui in su» partono dal pixel successivo.
      */
 }
+
+:root[data-tema="SCURO"] { color-scheme: dark; }
+:root[data-tema="DISPOSITIVO"] { color-scheme: light dark; }
 
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -279,8 +299,7 @@ input[type="radio"], input[type="checkbox"] { flex: none; width: 1rem; height: 1
 body[data-area] { --sidebar-width: 15rem; --workspace-gutter: 2rem; background: var(--color-white); }
 .workspace-navbar { position: fixed; inset: 0 0 auto; z-index: 30; background: var(--color-white); color: var(--color-primary); }
 .workspace-navbar .nav-inner { width: auto; min-height: 4.25rem; margin-inline: 1.25rem; padding-block: .5rem; }
-.workspace-identity, .workspace-account { display: flex; align-items: center; gap: 1rem; min-width: 0; }
-.workspace-user { max-width: 22rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .875rem; color: var(--color-slate-600); }
+.workspace-identity { display: flex; align-items: center; gap: 1rem; min-width: 0; }
 .workspace-role { padding-left: 1rem; border-left: 1px solid var(--color-line); color: var(--color-slate-600); font-size: .875rem; line-height: 1.25; }
 .workspace-mobile-role { display: none; }
 .sidebar-toggle { display: grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--color-primary); }
@@ -293,7 +312,7 @@ body[data-area] { --sidebar-width: 15rem; --workspace-gutter: 2rem; background: 
 .area-nav a:hover { background: var(--color-mist); }
 .area-nav a[aria-current="location"] { background: var(--color-primary); color: var(--color-paper); }
 .area-nav a[aria-current="location"] .icon { color: var(--color-accent); }
-.sidebar-backdrop { position: fixed; inset: 4.25rem 0 0; z-index: 15; border: 0; background: color-mix(in srgb, var(--color-deep) 40%, transparent); }
+.sidebar-backdrop { position: fixed; inset: 4.25rem 0 0; z-index: 15; border: 0; background: color-mix(in srgb, var(--color-shadow) 40%, transparent); }
 .area-content { min-width: 0; }
 .area-intro { margin-bottom: 1.5rem; }
 .area-intro h1 { font: 400 2rem/1.15 var(--font-display); letter-spacing: -.02em; overflow-wrap: anywhere; }
@@ -369,7 +388,7 @@ body[data-area] .picus-footer { background: var(--color-white); }
 .picus-dati dd { margin: 0; overflow-wrap: anywhere; }
 .picus-dialog { width: min(90vw, 42rem); max-height: 90dvh; padding: clamp(1rem, 4vw, 2rem); border: 0; border-radius: var(--radius-panel); color: var(--color-deep); }
 /* ::backdrop eredita le custom property solo da Chrome 122: il colore di --color-deep resta scritto. */
-.picus-dialog::backdrop { background: rgb(25 44 58 / .62); }
+.picus-dialog::backdrop { background: color-mix(in srgb, var(--color-shadow) 62%, transparent); }
 
 /* Lists share filtering and pagination; records keep their own task structure. */
 .list-view, .picus-choices.list-view, .form-section .picus-choices.list-view { display: block; max-height: none; overflow: visible; }
@@ -538,7 +557,6 @@ body[data-area] .picus-footer { background: var(--color-white); }
 
 @media (max-width: 1100px) {
     .fields-three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .workspace-user { max-width: 12rem; }
     .form-section > legend { width: 9.5rem; }
     .form-section-content { margin-left: 9.5rem; }
 }
@@ -549,7 +567,6 @@ body[data-area] .picus-footer { background: var(--color-white); }
     body.sidebar-open { overflow: hidden; }
     .area-nav { width: min(19rem, calc(100vw - 3rem)); }
     .workspace-role { border: 0; padding: 0; }
-    .workspace-user { max-width: min(27vw, 11rem); }
 }
 
 @media (max-width: 660px) {
@@ -558,7 +575,7 @@ body[data-area] .picus-footer { background: var(--color-white); }
     .area { padding-top: 1.5rem; }
     .area-intro { margin-bottom: 1rem; }
     .workspace-navbar .nav-inner { margin-inline: .5rem; gap: .5rem; }
-    .workspace-identity, .workspace-account { gap: .5rem; }
+    .workspace-identity { gap: .5rem; }
     .workspace-role { display: none; }
     .workspace-mobile-role { display: block; padding: .25rem .875rem .75rem; color: var(--color-on-blue); font-size: .875rem; }
     .workspace-navbar .btn { gap: .375rem; padding-inline: .625rem; }
@@ -588,17 +605,17 @@ body[data-area] .picus-footer { background: var(--color-white); }
 .error-content .picus-actions > form .btn { width: 100%; }
 body[data-area] { background: var(--color-ground); }
 .workspace-navbar { background: var(--color-paper); }
-.area-nav { background: var(--color-primary); border-right: 0; }
+.area-nav { background: var(--color-chrome-primary); border-right: 0; }
 .area-nav a { color: var(--color-on-blue); }
-.area-nav a:hover { background: var(--color-slate-700); color: var(--color-white); }
-.area-nav a[aria-current="location"] { background: var(--color-paper); color: var(--color-deep); }
-.area-nav a[aria-current="location"] .icon { color: var(--color-primary); }
+.area-nav a:hover { background: var(--color-chrome-raised); color: var(--color-on-chrome); }
+.area-nav a[aria-current="location"] { background: var(--color-on-chrome); color: var(--color-chrome); }
+.area-nav a[aria-current="location"] .icon { color: var(--color-chrome-primary); }
 /* Firma del marchio in fondo alla barra laterale, come nel pannello di accesso. */
 .area-nav-brand { display: grid; gap: .5rem; margin-top: auto; padding: 1.5rem .875rem .25rem; border-top: 1px solid color-mix(in srgb, var(--color-on-blue) 20%, transparent); }
-.area-nav-brand strong { color: var(--color-paper); font-size: .9375rem; font-weight: 750; letter-spacing: .12em; }
+.area-nav-brand strong { color: var(--color-on-chrome); font-size: .9375rem; font-weight: 750; letter-spacing: .12em; }
 .area-nav-brand strong::after { display: inline-block; width: .375rem; height: .375rem; margin-left: .375rem; border-radius: 50%; background: var(--color-accent); vertical-align: .2em; content: ""; }
 .area-nav-brand p { color: var(--color-on-blue); font: 400 .9375rem/1.4 var(--font-display); }
-.area-nav a:focus-visible { outline-color: var(--color-white); }
+.area-nav a:focus-visible { outline-color: var(--color-on-chrome); }
 .area-panel { padding: clamp(1rem, 2.5vw, 1.75rem); border: 1px solid var(--color-line); border-radius: var(--radius-panel); background: var(--color-white); }
 body[data-area] .picus-footer { background: var(--color-ground); }
 .list-tools { padding: 1rem; border-radius: var(--radius-sm); background: var(--color-mist); }

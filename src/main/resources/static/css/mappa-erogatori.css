@@ -17,7 +17,9 @@
     color: var(--color-white);
 }
 
+/* La cartografia resta chiara in ogni tema: i suoi colori sono pensati per un fondo chiaro. */
 .mappa-quadro {
+    color-scheme: light;
     position: relative;
     overflow: hidden;
     border: 1px solid var(--color-line);
