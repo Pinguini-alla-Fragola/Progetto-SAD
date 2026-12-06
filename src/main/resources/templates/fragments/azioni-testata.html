@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head><title>Azioni della testata</title></head>
+<body>
+<!--/*
+    Azioni a destra della testata di ogni pagina dell'area riservata (#378). Il pulsante del centro notifiche va
+    prima del menu dell'account. Ogni pannello è un popover aperto dal suo pulsante: Esc, clic fuori e ritorno del
+    focus al pulsante li gestisce il browser, e aprirne uno chiude l'altro. menu-account.js collega tema e uscita.
+*/-->
+<div th:fragment="azioni" class="testata-azioni" th:if="${testataAccount != null}" th:with="account=${testataAccount}">
+    <button type="button" class="testata-pulsante account-cerchio" popovertarget="menu-account" aria-haspopup="dialog"
+            th:aria-label="|Menu dell’account ${account.nome}|" aria-label="Menu dell’account">
+        <span aria-hidden="true" th:text="${account.iniziali}">BD</span>
+    </button>
+    <div class="pannello-testata menu-account" id="menu-account" popover role="dialog" aria-label="Menu dell’account">
+        <p class="menu-account-chi">
+            <span class="account-cerchio" aria-hidden="true" th:text="${account.iniziali}">BD</span>
+            <span><strong th:text="${account.nome}">Banco Demo</strong><span th:text="${account.ruolo}">Banco</span></span>
+        </p>
+        <a class="menu-account-voce" th:href="${account.sezione.indirizzo}" data-sezione autofocus>
+            <svg class="icon" aria-hidden="true"><use th:href="|/img/icons.svg#${account.sezione.icona}|"></use></svg><span th:text="${account.sezione.etichetta}">Impostazioni</span>
+        </a>
+        <fieldset class="menu-account-temi" data-temi>
+            <legend>Tema</legend>
+            <label class="menu-account-tema" th:each="tema : ${account.temi}">
+                <input type="radio" name="tema-interfaccia" th:value="${tema.codice}" th:checked="${tema.codice == account.tema}">
+                <span th:text="${tema.etichetta}">Chiaro</span>
+                <span class="tema-campione" th:data-campione="${tema.codice}" aria-hidden="true"></span>
+            </label>
+        </fieldset>
+        <details class="menu-account-aiuto">
+            <summary class="menu-account-voce">
+                <svg class="icon" aria-hidden="true"><use href="/img/icons.svg#help"></use></svg><span>Aiuto</span>
+                <svg class="icon menu-account-freccia" aria-hidden="true"><use href="/img/icons.svg#chevron"></use></svg>
+            </summary>
+            <ul>
+                <li>Manuale d’uso <span class="badge-anteprima">In arrivo</span></li>
+                <li>Cookie policy <span class="badge-anteprima">In arrivo</span></li>
+                <li>Privacy policy <span class="badge-anteprima">In arrivo</span></li>
+            </ul>
+        </details>
+        <button type="button" class="menu-account-voce" data-esci>
+            <svg class="icon" aria-hidden="true"><use href="/img/icons.svg#logout"></use></svg><span>Esci</span>
+        </button>
+        <p class="menu-account-esito" role="status" data-esito-menu></p>
+    </div>
+    <script th:src="@{/js/avvio-menu-account.js}" type="module"></script>
+</div>
+</body>
+</html>

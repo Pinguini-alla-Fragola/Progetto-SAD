@@ -27,13 +27,15 @@ function mostraTitolo(doc, voce) {
 
 /**
  * Navigazione tra le sezioni della dashboard: mostra il pannello dell'hash corrente con il suo titolo, aggiorna la
- * cronologia ai clic sul menu laterale e porta il focus sul pannello aperto.
+ * cronologia ai clic sul menu laterale e sulla voce Impostazioni o Profilo del menu dell'account, e porta il focus
+ * sul pannello aperto.
  */
 export function collegaNavigazioneSezioni(doc = document) {
     const byId = id => doc.getElementById(id);
-    const sezioni = Array.from(doc.querySelectorAll('.area-nav a'), link => ({
-        link, pannello: byId(link.hash.slice(1))
-    }));
+    // Prima le voci del menu laterale, la prima è la sezione predefinita; poi le sezioni personali, che si aprono dal
+    // menu dell'account.
+    const voci = [...doc.querySelectorAll('.area-nav a'), ...doc.querySelectorAll('a[data-sezione]')];
+    const sezioni = voci.map(link => ({ link, pannello: byId(link.hash.slice(1)) }));
     function selezionaSezione(hash) {
         const attiva = sezioni.find(sezione => sezione.link.hash === hash) || sezioni[0];
         for (const sezione of sezioni) {

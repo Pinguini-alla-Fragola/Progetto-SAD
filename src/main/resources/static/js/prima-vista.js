@@ -1,7 +1,7 @@
 // Subito dopo il contenuto: mostra la sezione e la vista indicate dall’indirizzo prima che si vedano.
 // Le interazioni restano in area.js e workspace.js, che partono più tardi e confermano lo stesso stato.
 (() => {
-    const voci = [...document.querySelectorAll('#workspace-sidebar a')];
+    const voci = [...document.querySelectorAll('#workspace-sidebar a'), ...document.querySelectorAll('a[data-sezione]')];
     const attiva = voci.find(voce => voce.hasAttribute('aria-current')) ?? voci[0];
     for (const voce of voci) document.getElementById(voce.hash.slice(1)).hidden = voce !== attiva;
     // Come titoloSezione in navigazione.js: conta solo la prima etichetta della voce.
