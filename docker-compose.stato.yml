@@ -21,6 +21,9 @@ services:
       STATO_OSCURATORE_URL: ${STATO_OSCURATORE_URL:-http://picus-oscuramento:5005/health}
       STATO_POSTA_URL:
       STATO_ARCHIVIO: /var/lib/picus-stato/giorni.json
+      STATO_ARCHIVIO_INCIDENTI: /var/lib/picus-stato/incidenti.json
+      # Token del team per gestire gli incidenti; vuoto = gestione disattivata.
+      STATO_GESTIONE_TOKEN:
     volumes:
       - storico-stato:/var/lib/picus-stato
     networks:

@@ -160,7 +160,9 @@ Il job verifica e applica le migrazioni e assegna i permessi di esercizio alle t
 
 ### Copia prima del rilascio
 
-Il workflow **Deploy demo VPS** parte a ogni push su `ops/demo-vps`. Prima integra la testa di `main` nel branch demo, poi esegue build e test sullo SHA risultante. Se il merge incontra un conflitto, il workflow si ferma prima della pubblicazione. Il job **Pubblica sul VPS** indica lo SHA da approvare nell’ambiente GitHub `demo-vps`. Apri l’esecuzione, scegli **Review deployments**, seleziona `demo-vps` e conferma con **Approve and deploy**. GitHub rende disponibile la chiave SSH dopo l’approvazione.
+Il workflow **Deploy demo VPS** parte a ogni push su `ops/demo-vps`. Anche un push su `main`, incluso un merge di una pull request, avvia una nuova esecuzione su `ops/demo-vps`. Questa esecuzione integra la testa di `main` nel branch demo, poi esegue build e test sullo SHA risultante. Se il merge incontra un conflitto, il workflow si ferma prima della pubblicazione.
+
+Il job **Pubblica sul VPS** indica lo SHA da approvare nell’ambiente GitHub `demo-vps`. Apri l’esecuzione su `ops/demo-vps`, scegli **Review deployments**, seleziona `demo-vps` e conferma con **Approve and deploy**. GitHub rende disponibile la chiave SSH dopo l’approvazione.
 
 Il VPS accetta il comando `deploy SHA` con la chiave dedicata e verifica che lo SHA sia la testa di `ops/demo-vps` e contenga il `main` corrente. Se uno dei riferimenti è avanzato dopo il collaudo, usa **Re-run all jobs** per ripetere allineamento e test. Il VPS costruisce le immagini, prova la release su una copia PostgreSQL a posta disattivata e apre una breve manutenzione per il backup finale. Promuove il database copiato a scritture ferme e verifica l’accesso Banco prima della riapertura. Il blocco `.release.lock` è condiviso con il rollback. Le credenziali applicative restano in `runtime.env` sul VPS e i log operativi sono consultabili localmente da root.
 

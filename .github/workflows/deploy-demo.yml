@@ -2,20 +2,35 @@ name: Deploy demo VPS
 
 on:
   push:
-    branches: [ops/demo-vps]
+    branches: [main, ops/demo-vps]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
-concurrency:
-  group: deploy-demo-vps
-  cancel-in-progress: false
-
 jobs:
-  allinea:
-    name: Integra main nel branch demo
+  richiedi:
+    name: Avvia il rilascio sul branch demo
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Avvia il workflow su ops/demo-vps
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --method POST "repos/$GITHUB_REPOSITORY/actions/workflows/deploy-demo.yml/dispatches" -f ref=ops/demo-vps
+
+  allinea:
+    name: Integra main nel branch demo
+    if: github.ref == 'refs/heads/ops/demo-vps'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency:
+      group: allinea-demo-vps
+      queue: max
     permissions:
       contents: write
     outputs:

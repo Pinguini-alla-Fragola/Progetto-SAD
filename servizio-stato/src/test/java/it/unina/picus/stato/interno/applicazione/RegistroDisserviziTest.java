@@ -12,18 +12,21 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import it.unina.picus.stato.api.StatoPubblico.Impatto;
 import it.unina.picus.stato.api.StatoPubblico.StatoServizio;
 import it.unina.picus.stato.interno.dominio.ComponenteMonitorato;
 import tools.jackson.databind.json.JsonMapper;
 
-class RegistroIncidentiTest {
+class RegistroDisserviziTest {
     @TempDir Path volume;
     private final JsonMapper json = JsonMapper.builder().build();
     private final Instant inizio = Instant.parse("2026-12-06T09:00:00Z");
@@ -41,12 +44,12 @@ class RegistroIncidentiTest {
         Files.writeString(file, "{\"picus\":{\"2026-12-05\":\"OPERATIVO\"}}");
         var giornaliero = new ArchivioGiornaliero(proprieta(), json);
         assertEquals(2, giornaliero.registra("picus", LocalDate.parse("2026-12-06"), NON_DISPONIBILE).size());
-        var registro = new RegistroIncidenti(proprieta(), json);
+        var registro = new RegistroDisservizi(proprieta(), json);
         registro.rileva(servizio, DEGRADATO, inizio);
         var aperto = registro.pubblica(inizio, attivi).getFirst();
         assertNull(aperto.risoltoIl());
 
-        registro = new RegistroIncidenti(proprieta(), json);
+        registro = new RegistroDisservizi(proprieta(), json);
         registro.rileva(servizio, NON_DISPONIBILE, inizio.plusSeconds(60));
         registro.rileva(servizio, NON_DISPONIBILE, inizio.plusSeconds(120));
         registro.rileva(servizio, OPERATIVO, inizio.plusSeconds(180));
@@ -63,7 +66,7 @@ class RegistroIncidentiTest {
         assertEquals(inizio.plusSeconds(300), eventi.getLast().iniziatoIl());
         assertEquals(inizio.plusSeconds(360), eventi.getLast().risoltoIl());
         assertNotEquals(primo.id(), eventi.getLast().id());
-        assertTrue(new RegistroIncidenti(proprieta(), json).pubblica(inizio.plusSeconds(361), attivi).isEmpty());
+        assertTrue(new RegistroDisservizi(proprieta(), json).pubblica(inizio.plusSeconds(361), attivi).isEmpty());
     }
 
     @Test
@@ -81,7 +84,7 @@ class RegistroIncidentiTest {
     }
 
     @Test
-    void ilMonitorPubblicaIlCalendarioEsistenteEGliIncidentiConfermati() throws Exception {
+    void ilMonitorPubblicaIlCalendarioESommaGliIncidentiAutomaticiAQuelliDelTeam() throws Exception {
         var proprieta = proprieta();
         Instant ora = Instant.now();
         Files.writeString(volume.resolve("manutenzioni.json"), """
@@ -95,8 +98,10 @@ class RegistroIncidentiTest {
                 return letture.next();
             }
         };
-        var monitor = new StatoDaRegistro(proprieta, sonda, new ArchivioGiornaliero(proprieta, json),
-                new RegistroIncidenti(proprieta, json), new CalendarioManutenzioni(proprieta, json));
+        var archivioTeam = new ArchivioIncidentiSuFile(proprieta, new ProprietaGestione(null, null), json);
+        var registroTeam = new RegistroIncidenti(archivioTeam, proprieta, Clock.fixed(ora.plusSeconds(1), ZoneOffset.UTC));
+        var monitor = new StatoDaRegistro(proprieta, sonda, new ArchivioGiornaliero(proprieta, json), registroTeam,
+                new RegistroDisservizi(proprieta, json), new CalendarioManutenzioni(proprieta, json));
 
         monitor.aggiorna();
         monitor.aggiorna();
@@ -106,8 +111,15 @@ class RegistroIncidentiTest {
         assertEquals("CRITICO", monitor.corrente().incidenti().getFirst().impatto());
         assertNull(monitor.corrente().incidenti().getFirst().risoltoIl());
         monitor.aggiorna();
-        var recuperato = new RegistroIncidenti(proprieta, json).pubblica(ora.minusSeconds(3600), attivi);
+        var recuperato = new RegistroDisservizi(proprieta, json).pubblica(ora.minusSeconds(3600), attivi);
         assertNotNull(monitor.corrente().incidenti().getFirst().risoltoIl());
         assertEquals(monitor.corrente().incidenti(), recuperato);
+
+        var manuale = registroTeam.apri("Verifica del team", Impatto.MINORE, attivi);
+        assertEquals(2, monitor.corrente().incidenti().size());
+        assertTrue(monitor.corrente().incidenti().containsAll(recuperato));
+        assertTrue(monitor.corrente().incidenti().contains(manuale));
+        assertTrue(monitor.corrente().incidentiDisponibili());
+        assertEquals(List.of(manuale), new RegistroIncidenti(archivioTeam, proprieta, Clock.systemUTC()).elenco().incidenti());
     }
 }

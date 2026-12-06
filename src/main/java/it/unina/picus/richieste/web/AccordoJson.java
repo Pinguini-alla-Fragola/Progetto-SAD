@@ -28,17 +28,17 @@ import java.util.Map;
  */
 @JsonRigoroso(campo = "accordo", messaggio = "Usa solo i campi della conferma")
 record AccordoJson(
-        @FormatoJson(AccordoJson.MODALITA) Modalita modalita,
-        @FormatoJson(AccordoJson.TESTO) String dataOra,
-        @FormatoJson(AccordoJson.TESTO) String luogo,
-        @FormatoJson(AccordoJson.TESTO) String link,
-        @FormatoJson(AccordoJson.TESTO) String nomeReferente,
-        @FormatoJson(AccordoJson.TESTO) String cognomeReferente,
-        @FormatoJson(AccordoJson.TESTO) String telefonoReferente) {
+        @FormatoJson(AccordoJson.MESSAGGIO_MODALITA) Modalita modalita,
+        @FormatoJson(AccordoJson.MESSAGGIO_TESTO) String dataOra,
+        @FormatoJson(AccordoJson.MESSAGGIO_TESTO) String luogo,
+        @FormatoJson(AccordoJson.MESSAGGIO_TESTO) String link,
+        @FormatoJson(AccordoJson.MESSAGGIO_TESTO) String nomeReferente,
+        @FormatoJson(AccordoJson.MESSAGGIO_TESTO) String cognomeReferente,
+        @FormatoJson(AccordoJson.MESSAGGIO_TESTO) String telefonoReferente) {
 
-    static final String MODALITA = "Seleziona IN_PRESENZA o A_DISTANZA";
-    static final String TESTO = "Inserisci un valore testuale";
-    private static final String NON_PREVISTO = "Campo non previsto per la modalità scelta";
+    static final String MESSAGGIO_MODALITA = "Seleziona IN_PRESENZA o A_DISTANZA";
+    static final String MESSAGGIO_TESTO = "Inserisci un valore testuale";
+    private static final String MESSAGGIO_NON_PREVISTO = "Campo non previsto per la modalità scelta";
 
     /** Modalità dell'incontro accettate nel corpo. */
     enum Modalita { IN_PRESENZA, A_DISTANZA }
@@ -52,7 +52,7 @@ record AccordoJson(
      */
     DettagliAccordo dettagli() {
         if (modalita == null) {
-            throw new DatiRichiestaNonValidiException(Map.of("modalita", MODALITA));
+            throw new DatiRichiestaNonValidiException(Map.of("modalita", MESSAGGIO_MODALITA));
         }
         Errori errori = new Errori();
         Instant data = data(errori);
@@ -101,7 +101,7 @@ record AccordoJson(
 
     private static void nonPrevisto(String campo, String valore, Errori errori) {
         if (valore != null && !valore.isBlank()) {
-            errori.aggiungi(campo, NON_PREVISTO);
+            errori.aggiungi(campo, MESSAGGIO_NON_PREVISTO);
         }
     }
 }

@@ -14,6 +14,8 @@ import java.util.Map;
  * @param validoFinoA       oltre questo istante la rilevazione è scaduta, assente se non ce n'è ancora
  * @param componenti        stato di ogni servizio, nell'ordine di configurazione
  * @param incidenti         incidenti attivi e risolti
+ * @param incidentiDisponibili falso se l'archivio degli incidenti non è leggibile: in quel caso {@code incidenti} è
+ *                          vuoto perché sconosciuto, non perché non ce ne siano
  * @param manutenzioni      manutenzioni future, in corso e concluse
  */
 public record StatoPubblico(
@@ -22,11 +24,23 @@ public record StatoPubblico(
         Instant validoFinoA,
         List<StatoComponente> componenti,
         List<Incidente> incidenti,
+        boolean incidentiDisponibili,
         List<Manutenzione> manutenzioni) {
+
+    /** Dati con l'archivio degli incidenti leggibile, come prima dell'introduzione di {@code incidentiDisponibili}. */
+    public StatoPubblico(RiepilogoStato riepilogo, Instant ultimaRilevazione, Instant validoFinoA,
+                         List<StatoComponente> componenti, List<Incidente> incidenti, List<Manutenzione> manutenzioni) {
+        this(riepilogo, ultimaRilevazione, validoFinoA, componenti, incidenti, true, manutenzioni);
+    }
 
     /** Stato generale di PICUS. */
     public enum RiepilogoStato {
         OPERATIVO, DEGRADATO, GUASTO_PARZIALE, INTERRUZIONE, MANUTENZIONE, RILEVAZIONE_SCADUTA
+    }
+
+    /** Gravità di un incidente, dichiarata dal team che lo pubblica. */
+    public enum Impatto {
+        MINORE, RILEVANTE, CRITICO
     }
 
     /** Stato di un singolo servizio. */
@@ -43,12 +57,12 @@ public record StatoPubblico(
         }
     }
 
-    /** Incidente rilevato dal monitor, eventualmente già risolto. */
+    /** Incidente pubblicato dal team; {@code impatto} è uno dei valori di {@link Impatto}. */
     public record Incidente(String id, String titolo, String impatto, List<String> componenti, Instant iniziatoIl,
                             Instant risoltoIl, List<Aggiornamento> aggiornamenti) {
     }
 
-    /** Finestra di manutenzione pubblicata nel calendario del monitor. */
+    /** Manutenzione programmata; sarà popolata con la gestione delle manutenzioni. */
     public record Manutenzione(String id, String titolo, String motivo, List<String> componenti, Instant inizio,
                                Instant fine, String fusoOrario, String stato, List<Aggiornamento> aggiornamenti) {
     }
