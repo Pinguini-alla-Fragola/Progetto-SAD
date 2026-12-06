@@ -19,12 +19,14 @@ final class Indirizzi {
 
     /** Percorso sullo stesso host ({@code /login}) oppure indirizzo web assoluto. */
     static boolean percorsoOWeb(String indirizzo) {
-        if (indirizzo.startsWith("/")) {
-            // «//host» e «/\host» sono letti dai browser come un altro host.
-            return !indirizzo.startsWith("//") && indirizzo.indexOf('\\') < 0;
+        if (indirizzo.startsWith("//")) {
+            // «//host» e «///host» portano a un altro host, anche se URI non vi riconosce un'autorità.
+            return false;
         }
         try {
-            return web(URI.create(indirizzo));
+            // URI rifiuta il backslash, le tabulazioni, gli a capo e gli spazi: i browser li togliono o li leggono come «/».
+            URI uri = URI.create(indirizzo);
+            return indirizzo.startsWith("/") || web(uri);
         } catch (IllegalArgumentException e) {
             return false;
         }
