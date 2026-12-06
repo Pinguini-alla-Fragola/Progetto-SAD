@@ -6,10 +6,8 @@ import java.sql.Types;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 
@@ -27,13 +25,25 @@ import it.unina.picus.utenze.api.RuoloUtente;
  * Registro delle operazioni su PostgreSQL con SQL esplicito: una voce è una sola {@code insert}, senza Hibernate. La
  * tabella non si aggiorna mai (un trigger lo impedisce, V52); le voci si eliminano solo alla scadenza.
  *
- * <p>Le condizioni della ricerca sono frammenti scritti qui; i valori scelti dal Banco arrivano solo come parametri.
+ * <p>Il testo delle query di ricerca è costante e i valori scelti dal Banco arrivano solo come parametri. Un criterio
+ * assente vale {@code null} e rende vera la sua condizione: PostgreSQL elimina queste condizioni quando pianifica la
+ * query con i valori ricevuti, quindi gli indici si usano come con una clausola costruita su misura.
  */
 @Repository
 class ArchivioRegistroJdbc implements ArchivioRegistro {
 
-    private static final String COLONNE =
-            "select id, istante, operazione, esito, account_id, ruolo, indirizzo_ip, risorsa from registro_operazioni";
+    private static final String CRITERI = """
+             where (cast(:dal as timestamptz) is null or istante >= :dal)
+               and (cast(:al as timestamptz) is null or istante < :al)
+               and (cast(:operazioni as text[]) is null or operazione = any(cast(:operazioni as text[])))
+               and (cast(:esiti as text[]) is null or esito = any(cast(:esiti as text[])))
+               and (cast(:ruolo as text) is null or ruolo = :ruolo)
+               and (cast(:account as uuid) is null or account_id = :account)
+            """;
+    private static final String CERCA =
+            "select id, istante, operazione, esito, account_id, ruolo, indirizzo_ip, risorsa from registro_operazioni"
+            + CRITERI + " order by istante desc, id desc offset :primo limit :dimensione";
+    private static final String CONTA = "select count(*) from registro_operazioni" + CRITERI;
 
     private final JdbcClient jdbc;
 
@@ -60,9 +70,7 @@ class ArchivioRegistroJdbc implements ArchivioRegistro {
 
     @Override
     public List<VoceArchiviata> cerca(FiltroRegistro filtro, Paginazione pagina) {
-        Condizioni condizioni = new Condizioni(filtro);
-        return condizioni.parametri(jdbc.sql(COLONNE + condizioni.clausola()
-                        + " order by istante desc, id desc offset :primo limit :dimensione"))
+        return criteri(jdbc.sql(CERCA), filtro)
                 .param("primo", pagina.primo())
                 .param("dimensione", pagina.dimensione())
                 .query(ArchivioRegistroJdbc::voce)
@@ -71,10 +79,7 @@ class ArchivioRegistroJdbc implements ArchivioRegistro {
 
     @Override
     public long conta(FiltroRegistro filtro) {
-        Condizioni condizioni = new Condizioni(filtro);
-        return condizioni.parametri(jdbc.sql("select count(*) from registro_operazioni" + condizioni.clausola()))
-                .query(Long.class)
-                .single();
+        return criteri(jdbc.sql(CONTA), filtro).query(Long.class).single();
     }
 
     @Override
@@ -107,42 +112,18 @@ class ArchivioRegistroJdbc implements ArchivioRegistro {
         return istante.atOffset(ZoneOffset.UTC);
     }
 
-    /** Clausola {@code where} con i soli criteri indicati e i relativi parametri. */
-    private static final class Condizioni {
+    /** I criteri come parametri, ciascuno con il proprio tipo anche quando vale {@code null}. */
+    private static JdbcClient.StatementSpec criteri(JdbcClient.StatementSpec istruzione, FiltroRegistro filtro) {
+        return istruzione
+                .param("dal", filtro.dal() == null ? null : istante(filtro.dal()), Types.TIMESTAMP_WITH_TIMEZONE)
+                .param("al", filtro.al() == null ? null : istante(filtro.al()), Types.TIMESTAMP_WITH_TIMEZONE)
+                .param("operazioni", testi(filtro.operazioni(), Function.identity()), Types.ARRAY)
+                .param("esiti", testi(filtro.esiti(), EsitoOperazione::name), Types.ARRAY)
+                .param("ruolo", filtro.ruolo() == null ? null : filtro.ruolo().name(), Types.VARCHAR)
+                .param("account", filtro.accountId(), Types.OTHER);
+    }
 
-        private final List<String> clausole = new ArrayList<>();
-        private final Map<String, Object> valori = new LinkedHashMap<>();
-
-        Condizioni(FiltroRegistro filtro) {
-            aggiungi(filtro.dal(), "istante >= :dal", "dal", ArchivioRegistroJdbc::istante);
-            aggiungi(filtro.al(), "istante < :al", "al", ArchivioRegistroJdbc::istante);
-            aggiungi(filtro.operazioni(), "operazione in (:operazioni)", "operazioni", List::copyOf);
-            aggiungi(filtro.esiti(), "esito in (:esiti)", "esiti",
-                    esiti -> esiti.stream().map(Enum::name).toList());
-            aggiungi(filtro.ruolo(), "ruolo = :ruolo", "ruolo", Enum::name);
-            aggiungi(filtro.accountId(), "account_id = :account", "account", account -> account);
-        }
-
-        private <T> void aggiungi(T criterio, String clausola, String parametro,
-                Function<T, Object> valore) {
-            if (criterio != null) {
-                clausole.add(clausola);
-                valori.put(parametro, valore.apply(criterio));
-            }
-        }
-
-        String clausola() {
-            return clausole.isEmpty() ? "" : " where " + String.join(" and ", clausole);
-        }
-
-        JdbcClient.StatementSpec parametri(JdbcClient.StatementSpec istruzione) {
-            JdbcClient.StatementSpec conParametri = istruzione;
-            for (Map.Entry<String, Object> valore : valori.entrySet()) {
-                conParametri = valore.getValue() instanceof OffsetDateTime istante
-                        ? conParametri.param(valore.getKey(), istante, Types.TIMESTAMP_WITH_TIMEZONE)
-                        : conParametri.param(valore.getKey(), valore.getValue());
-            }
-            return conParametri;
-        }
+    private static <T> String[] testi(Set<T> valori, Function<T, String> testo) {
+        return valori == null ? null : valori.stream().map(testo).sorted().toArray(String[]::new);
     }
 }
