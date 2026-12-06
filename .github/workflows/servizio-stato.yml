@@ -73,6 +73,10 @@ jobs:
           fi
           test "$(codice -X POST "$base/stato/stato.json")" = 403
           test "$(codice "$base/logout")" = 403
+          # Gestione degli incidenti: senza token, o con un token sbagliato, nessuna scrittura (qui è anche disattivata).
+          test "$(codice -X POST -H 'Content-Type: application/json' -d '{}' "$base/gestione/incidenti")" = 401
+          test "$(codice -X POST -H 'Authorization: Bearer sbagliato' -H 'Content-Type: application/json' -d '{}' "$base/gestione/incidenti")" = 401
+          test "$(codice "$base/gestione/incidenti")" = 401
           test "$(codice "$base/error")" = 403
           test "$(codice "$base/stato/inesistente.json")" = 404
           test "$(codice -I "$base/stato/stato.json")" = 200
