@@ -53,7 +53,7 @@ class ConfigurazioneSicurezza {
                 .logout(AbstractHttpConfigurer::disable)
                 // La gestione si autentica con un'intestazione Authorization e non usa cookie: non c'è una sessione
                 // da sfruttare con una richiesta tra siti, quindi il token CSRF non aggiunge protezione.
-                .csrf(c -> c.ignoringRequestMatchers(GESTIONE_INCIDENTI))
+                .csrf(c -> c.ignoringRequestMatchers(GESTIONE_INCIDENTI)) // NOSONAR java:S4502: nessun cookie né sessione, l'accesso è un token in intestazione
                 .addFilterBefore(new FiltroChiaveGestione(gestione.token()), AuthorizationFilter.class)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .headers(h -> h

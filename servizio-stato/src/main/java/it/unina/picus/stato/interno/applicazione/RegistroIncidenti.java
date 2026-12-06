@@ -64,23 +64,21 @@ class RegistroIncidenti implements GestioneIncidenti {
 
     @Override
     public synchronized StatoPubblico.Incidente aggiorna(String id, String testo) {
-        var modificato = modifica(id, i -> i.aggiorna(testo, orologio.instant()));
-        LOG.info("Incidente {} aggiornato", id);
-        return modificato;
+        return modifica(id, i -> i.aggiorna(testo, orologio.instant()), "aggiornato");
     }
 
     @Override
     public synchronized StatoPubblico.Incidente risolvi(String id, String testo) {
-        var modificato = modifica(id, i -> i.risolvi(testo, orologio.instant()));
-        LOG.info("Incidente {} risolto", id);
-        return modificato;
+        return modifica(id, i -> i.risolvi(testo, orologio.instant()), "risolto");
     }
 
-    private StatoPubblico.Incidente modifica(String id, UnaryOperator<Incidente> operazione) {
+    /** Nel log va l'identificativo dell'incidente trovato, mai quello ricevuto nella richiesta. */
+    private StatoPubblico.Incidente modifica(String id, UnaryOperator<Incidente> operazione, String esito) {
         var attuale = incidenti.stream().filter(i -> i.id().equals(id)).findFirst()
                 .orElseThrow(IncidenteNonTrovatoException::new);
         var modificato = operazione.apply(attuale);
         conferma(incidenti.stream().map(i -> i == attuale ? modificato : i).toList());
+        LOG.info("Incidente {} {}", attuale.id(), esito);
         return modificato.pubblico();
     }
 
