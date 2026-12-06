@@ -1,3 +1,6 @@
+# Su main gira solo richiedi. I job che usano gli script del VPS girano su ops/demo-vps.
+# Modificare questo file su main e integrarlo nel branch demo con allinea.
+# Modifiche indipendenti sui due branch possono causare un conflitto e fermare allinea.
 name: Deploy demo VPS
 
 on:
@@ -11,11 +14,11 @@ permissions:
 jobs:
   richiedi:
     name: Avvia il rilascio sul branch demo
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
-      actions: write
+      actions: write # Avvia questo workflow su ops/demo-vps tramite workflow_dispatch.
     steps:
       - name: Avvia il workflow su ops/demo-vps
         env:
@@ -32,7 +35,7 @@ jobs:
       group: allinea-demo-vps
       queue: max
     permissions:
-      contents: write
+      contents: write # Aggiorna ops/demo-vps con il merge di main tramite l'API GitHub.
     outputs:
       release: ${{ steps.merge.outputs.release }}
     steps:
@@ -57,6 +60,8 @@ jobs:
           echo "release=$release" >> "$GITHUB_OUTPUT"
           printf 'Main integrato: `%s`\n\nCommit da collaudare e approvare: `%s`\n' \
             "$main" "$release" >> "$GITHUB_STEP_SUMMARY"
+          printf '\nApprova il rilascio più recente il cui SHA coincide con la testa di `ops/demo-vps`. Annulla le run superate se sono ancora in attesa di approvazione.\n' \
+            >> "$GITHUB_STEP_SUMMARY"
 
   collaudo:
     name: Build e test
