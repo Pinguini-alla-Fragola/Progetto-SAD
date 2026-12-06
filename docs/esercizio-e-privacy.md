@@ -252,7 +252,7 @@ chiusa alla richiesta successiva, come dopo una revoca. La versione aumenta
 anche quando si rimuove una passkey: le altre sessioni dell'account si chiudono,
 comprese quelle aperte con la passkey tolta, e resta aperta solo quella di chi
 l'ha rimossa. Il cambio della password da una sessione aperta, invece, non
-elimina le passkey (regola da confermare con il PO).
+elimina le passkey (regola confermata dal PO).
 
 ## Impostazioni del Banco protette
 
@@ -304,4 +304,4 @@ minuti per account); le richieste di accesso rientrano nel limite per indirizzo
 IP. Il corpo delle richieste passkey è limitato a 32 KB (413 oltre il limite).
 Le cerimonie partite da un frame di altra origine sono rifiutate. Le passkey di
 un account si eliminano alla revoca e al recupero della password; il cambio della
-password da una sessione aperta non le elimina (regola da confermare con il PO).
+password da una sessione aperta non le elimina (regole confermate dal PO).

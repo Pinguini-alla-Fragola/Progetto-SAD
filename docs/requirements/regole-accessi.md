@@ -41,7 +41,8 @@ Un account attivo può accedere anche con una passkey (WebAuthn), senza email n�
 | Rimozione | Stessa conferma con la password. Le altre sessioni dell’account si chiudono, comprese quelle aperte con la passkey tolta; resta aperta quella di chi l’ha rimossa |
 | Password di conferma errata | Errore di validazione (400) sul campo password; 429 oltre 10 conferme in 5 minuti per account |
 | Revoca dell’account | Le passkey dell’account vengono eliminate, come sessioni e link |
-| Recupero della password | Alla conferma si eliminano tutte le passkey dell’account (proposta da confermare con il PO). Il cambio della password da una sessione aperta non le elimina: l'accesso con passkey resta possibile (da confermare con il PO) |
+| Recupero della password | Alla conferma della nuova password si eliminano tutte le passkey dell’account (confermato dal PO). Prima della conferma il modulo di recupero avvisa sempre l’utente: «Confermando la nuova password, tutte le passkey del tuo account verranno eliminate. Per accedere di nuovo con una passkey, dovrai registrarne una nuova» |
+| Cambio della password | Da una sessione aperta non elimina le passkey: l’accesso con passkey resta possibile (confermato dal PO) |
 | Dati conservati | Solo identificativo e chiave pubblica della credenziale, contatore delle firme, nome scelto, date e flag di backup della credenziale (BE e BS, vuoti per le credenziali registrate prima che si conservassero); un identificativo casuale per account. Nessuna chiave privata, dato biometrico o risposta completa del dispositivo, né nei log |
 
 ## Dati e import CSV
