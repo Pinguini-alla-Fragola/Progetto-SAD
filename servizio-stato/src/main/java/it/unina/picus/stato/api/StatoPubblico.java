@@ -29,6 +29,11 @@ public record StatoPubblico(
         OPERATIVO, DEGRADATO, GUASTO_PARZIALE, INTERRUZIONE, MANUTENZIONE, RILEVAZIONE_SCADUTA
     }
 
+    /** Gravità di un incidente, dichiarata dal team che lo pubblica. */
+    public enum Impatto {
+        MINORE, RILEVANTE, CRITICO
+    }
+
     /** Stato di un singolo servizio. */
     public enum StatoServizio {
         OPERATIVO, DEGRADATO, NON_DISPONIBILE, IN_MANUTENZIONE, SCONOSCIUTO
@@ -43,7 +48,7 @@ public record StatoPubblico(
         }
     }
 
-    /** Incidente pubblicato; sarà popolato con la gestione degli incidenti. */
+    /** Incidente pubblicato dal team; {@code impatto} è uno dei valori di {@link Impatto}. */
     public record Incidente(String id, String titolo, String impatto, List<String> componenti, Instant iniziatoIl,
                             Instant risoltoIl, List<Aggiornamento> aggiornamenti) {
     }
