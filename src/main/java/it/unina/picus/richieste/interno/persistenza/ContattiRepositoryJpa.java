@@ -85,6 +85,6 @@ public class ContattiRepositoryJpa implements ContattiRepository {
 
     private static ContattoDisponibilita aDto(ContattoDisponibilitaJpa contatto) {
         return new ContattoDisponibilita(contatto.getId(), contatto.getRichiesta().getId(),
-                contatto.getErogatoreId(), contatto.getAmbito(), contatto.getEsito());
+                contatto.getErogatoreId(), contatto.getAmbito(), contatto.getEsito(), contatto.getInviatoIl());
     }
 }

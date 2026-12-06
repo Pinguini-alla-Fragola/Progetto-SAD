@@ -103,7 +103,7 @@ class ContattiDisponibilitaAccessiTest extends AccessiBlackBoxTest {
         Map<String, Object> datiContatto = JsonPath.read(json, "$.contatto");
         assertEquals(Set.of("contatto", "misuraId", "nomeMisura", "tipoDestinatario", "comuneCodice", "rispondibile"), corpo.keySet(),
                 "solo i campi consentiti");
-        assertEquals(Set.of("id", "richiestaId", "erogatoreId", "ambito", "esito"), datiContatto.keySet(),
+        assertEquals(Set.of("id", "richiestaId", "erogatoreId", "ambito", "esito", "inviatoIl"), datiContatto.keySet(),
                 "solo i campi consentiti del contatto");
         assertEquals(contatto.contattoId().toString(), datiContatto.get("id"));
         assertEquals(destinatario.id().toString(), datiContatto.get("erogatoreId"));

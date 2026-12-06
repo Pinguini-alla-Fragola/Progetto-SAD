@@ -2,6 +2,7 @@ import { istanteDaOraDiRoma } from './fuso-roma.js';
 import { registraErrore } from './registro-errori.js';
 import { api } from './area-client.js';
 import { leggiRubrica } from './rubrica-banco.js';
+import { etichettaDiAttesa } from './attesa-contatto.js';
 
 const ESITI = { IN_ATTESA: 'In attesa di risposta', DISPONIBILE: 'Disponibile', NON_DISPONIBILE: 'Non disponibile' };
 
@@ -62,7 +63,7 @@ function collegaBiglietto(form) {
     aggiorna();
 }
 
-/* Storico: gli erogatori contattati con il loro nome, dal più recente. */
+/* Storico: gli erogatori contattati con il loro nome, dal più recente; il contatto in attesa dice da quanto. */
 function mostraStorico(storico, pagina) {
     if (!storico || pagina.dataset.stato === 'CREATA') return;
     const id = encodeURIComponent(pagina.dataset.richiestaId);
@@ -78,7 +79,7 @@ function mostraStorico(storico, pagina) {
             const esito = document.createElement('span');
             esito.className = 'badge-stato';
             esito.dataset.esito = contatto.esito;
-            esito.textContent = ESITI[contatto.esito] ?? contatto.esito;
+            esito.textContent = etichettaDiAttesa(contatto) || (ESITI[contatto.esito] ?? contatto.esito);
             riga.append(nome, esito);
             return riga;
         }));
