@@ -94,8 +94,9 @@ si usa il predefinito.
 | `STATO_VALIDITA` | oltre questo tempo i dati sono considerati scaduti | `PT5M` |
 | `STATO_PICUS_URL`, `STATO_RENDICONTAZIONE_URL`, `STATO_OSCURATORE_URL` | indirizzi interni di health dei servizi | health di PICUS e dell'oscuratore (RizzoPII) sulla rete Compose |
 | `STATO_POSTA_URL` | destinazione SMTP vista dal monitor, nella forma `smtp://host:porta` | vuoto, la posta è esclusa dal monitoraggio e dal riepilogo |
-| `STATO_GESTIONE_TOKEN` | token del team per gestire gli incidenti (almeno 32 caratteri); vuoto disattiva la gestione | assente |
+| `STATO_GESTIONE_TOKEN` | token del team per gestire incidenti e manutenzioni (almeno 32 caratteri); vuoto disattiva la gestione | assente |
 | `STATO_ARCHIVIO_INCIDENTI` | percorso scrivibile del file degli incidenti | `incidenti.json` accanto allo storico giornaliero |
+| `STATO_ARCHIVIO_MANUTENZIONI` | percorso scrivibile del file delle manutenzioni | `manutenzioni.json` accanto allo storico giornaliero |
 | `STATO_ARCHIVIO` | percorso scrivibile dello storico giornaliero | `/var/lib/picus-stato/giorni.json` nel volume Compose `storico-stato`, `~/.picus/stato/giorni.json` con il JAR |
 
 Per monitorare la posta, impostare `STATO_POSTA_URL` nel `.env` a una destinazione raggiungibile da
@@ -177,7 +178,7 @@ Se il file degli incidenti non è leggibile il servizio resta attivo: pagina, ri
 la pagina non mostra incidenti e ogni scrittura riceve `503`; `stato.json` riporta `incidentiDisponibili: false`. Il file originale non viene toccato, perché ripartire da un file
 vuoto cancellerebbe gli incidenti al primo salvataggio. Il servizio registra un avviso con il percorso e riprova a leggerlo
 ogni minuto: appena il file è valido (ripristinato da una copia o corretto) la gestione riprende da sola.
-`STATO_ARCHIVIO` e `STATO_ARCHIVIO_INCIDENTI` devono indicare file diversi, anche per i file temporanei `.tmp`: altrimenti il servizio
+`STATO_ARCHIVIO`, `STATO_ARCHIVIO_INCIDENTI` e `STATO_ARCHIVIO_MANUTENZIONI` devono indicare file diversi, anche per i file temporanei `.tmp`: altrimenti il servizio
 non parte e segnala la configurazione errata.
 
 ### Messa in esercizio della gestione
@@ -210,6 +211,50 @@ Finché `STATO_GESTIONE_TOKEN` è vuoto la gestione è disattivata. Per attivarl
 aggiorna `.env` e si ricrea il servizio. Il vecchio smette di funzionare subito. Con un token condiviso i membri del team
 vanno avvisati del nuovo valore.
 
+## Gestione delle manutenzioni
+
+Le manutenzioni programmate si gestiscono come gli incidenti: stesso token, stesso servizio indipendente da PICUS, stessa
+sola lettura per il pubblico. Le operazioni sono quattro e rispondono con la manutenzione nella stessa forma di
+`manutenzioni[]` in `stato.json`.
+
+| Operazione | Richiesta | Corpo JSON | Esito |
+| --- | --- | --- | --- |
+| Pubblicare | `POST /gestione/manutenzioni` | `titolo`, `motivo`, `componenti`, `inizio`, `fine` | `201` e la manutenzione |
+| Modificare | `PUT /gestione/manutenzioni/{id}` | gli stessi campi | `200` e la manutenzione |
+| Aggiornare | `POST /gestione/manutenzioni/{id}/aggiornamenti` | `testo` | `200` e la manutenzione |
+| Chiudere | `POST /gestione/manutenzioni/{id}/chiusura` | `testo` facoltativo, ultimo messaggio | `200` e la manutenzione |
+
+```bash
+curl -X POST http://127.0.0.1:8090/gestione/manutenzioni -H "Authorization: Bearer $STATO_GESTIONE_TOKEN" -H "Content-Type: application/json" -d '{"titolo": "Aggiornamento del database", "motivo": "Nuova versione", "componenti": ["picus"], "inizio": "2026-12-07T21:00:00+01:00", "fine": "2026-12-07T22:00:00+01:00"}'
+```
+
+**Date.** `inizio` e `fine` sono istanti ISO 8601 con l'offset (`+01:00` oppure `Z`): una data senza offset è rifiutata con `400`. La
+finestra è comunicata nel fuso `Europe/Rome`, indicato nel campo `fusoOrario`.
+
+**Stato.** Lo stato non si imposta: il servizio lo ricava dall'ora a ogni lettura. È `PROGRAMMATA` prima dell'inizio, `IN_CORSO`
+fra inizio e fine, `CONCLUSA` dopo la fine. Una manutenzione inizia e finisce all'ora prevista anche se nessuno scrive.
+
+**Servizi in manutenzione.** Mentre una manutenzione è in corso i servizi interessati risultano `IN_MANUTENZIONE`, anche se la
+sonda li vede fermi: il fermo previsto non è un guasto e nello storico dei 90 giorni compare come manutenzione. Il riepilogo
+diventa `MANUTENZIONE` se non c'è nulla di peggio. Un guasto di un servizio non interessato continua a contare come prima.
+
+**Regole.**
+
+- La pubblicazione richiede una fine successiva all'inizio, una durata massima di 7 giorni e un inizio non nel passato, con una
+  tolleranza di 5 minuti per annunciare un intervento che sta partendo. Altrimenti `400`.
+- Prima dell'inizio si può cambiare tutto con `PUT`: titolo, motivo, servizi e finestra.
+- Durante la manutenzione con `PUT` si può cambiare solo la fine, per allungare o accorciare, che deve essere successiva a questo
+  momento. Cambiare altro dà `409`.
+- Dopo la fine non si modifica più nulla (`409`): lo storico resta così com'è. Si può solo leggere.
+- La chiusura imposta la fine a «adesso». Chiudere una manutenzione non ancora iniziata equivale ad annullarla: diventa subito
+  conclusa, senza durata, e resta nello storico.
+- Come per gli incidenti: titolo fino a 120 caratteri, motivo fino a 500, messaggi fino a 1000 su una riga, al massimo 100 messaggi,
+  solo servizi monitorati (`400`), manutenzione inesistente `404`, archivio non leggibile `503`.
+
+Le manutenzioni stanno in `manutenzioni.json`, nello stesso volume dello storico. Quelle concluse da oltre 90 giorni si eliminano al
+salvataggio successivo. Con l'archivio illeggibile il servizio resta attivo, il file non viene toccato, le scritture ricevono `503`,
+`manutenzioniDisponibili` vale `false` e la gestione riprende da sola appena il file è valido, come per gli incidenti.
+
 ## Dati pubblici (`stato.json`)
 
 Solo informazioni sintetiche: niente log, dettagli interni o dati delle
@@ -238,7 +283,8 @@ chi produce il file.
       "componenti": ["picus"], "inizio": "2026-12-06T21:00:00Z", "fine": "2026-12-06T22:00:00Z",
       "fusoOrario": "Europe/Rome", "stato": "PROGRAMMATA", "aggiornamenti": []
     }
-  ]
+  ],
+  "manutenzioniDisponibili": true
 }
 ```
 
@@ -249,7 +295,8 @@ chi produce il file.
 | `componenti[].giorni` | mappa facoltativa da data italiana `YYYY-MM-DD` a stato confermato. Se il produttore omette la mappa, la pagina usa il singolo campione datato disponibile. |
 | `incidentiDisponibili` | `true` se l'archivio degli incidenti è leggibile: `incidenti` vuoto vuol dire allora «nessun incidente». `false` se non lo è: `incidenti` è vuoto perché **sconosciuto**, e la pagina deve dire «Dati sugli incidenti temporaneamente non disponibili» invece di «Nessun incidente in corso». Torna `true` appena l'archivio è di nuovo valido. Se il campo manca (file di versioni precedenti) vale `true`. |
 | `incidenti[].impatto` | `MINORE`, `RILEVANTE`, `CRITICO`; un incidente con `risoltoIl` passa nello storico |
-| `manutenzioni[].stato` | `PROGRAMMATA`, `IN_CORSO`, `CONCLUSA`; le concluse passano nello storico |
+| `manutenzioniDisponibili` | come `incidentiDisponibili`, per l'archivio delle manutenzioni: `false` vuol dire che `manutenzioni` è vuoto perché **sconosciuto**. Se manca vale `true`. |
+| `manutenzioni[].stato` | `PROGRAMMATA`, `IN_CORSO`, `CONCLUSA`, calcolato dal servizio dalla finestra; le concluse passano nello storico |
 
 Oltre `validoFinoA` la pagina tratta la rilevazione come scaduta, anche se il
 file non viene più aggiornato.
