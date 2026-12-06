@@ -1,4 +1,4 @@
-package it.unina.picus.stato.registro;
+package it.unina.picus.stato.interno.applicazione;
 
 import java.time.Duration;
 import java.util.HashSet;
@@ -6,6 +6,9 @@ import java.util.List;
 import java.util.Set;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
+
+import it.unina.picus.stato.interno.dominio.ComponenteMonitorato;
+import it.unina.picus.stato.interno.dominio.Indirizzi;
 
 /**
  * Configurazione {@code stato}: i componenti monitorati e quanto a lungo un dato pubblicato resta valido.

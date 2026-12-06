@@ -1,13 +1,14 @@
-package it.unina.picus.stato.pubblicazione;
+package it.unina.picus.stato.interno.applicazione;
 
 import java.util.List;
 
 import org.springframework.stereotype.Component;
 
-import it.unina.picus.stato.pubblicazione.StatoPubblico.RiepilogoStato;
-import it.unina.picus.stato.pubblicazione.StatoPubblico.StatoComponente;
-import it.unina.picus.stato.pubblicazione.StatoPubblico.StatoServizio;
-import it.unina.picus.stato.registro.ProprietaStato;
+import it.unina.picus.stato.api.FonteStato;
+import it.unina.picus.stato.api.StatoPubblico;
+import it.unina.picus.stato.api.StatoPubblico.RiepilogoStato;
+import it.unina.picus.stato.api.StatoPubblico.StatoComponente;
+import it.unina.picus.stato.api.StatoPubblico.StatoServizio;
 
 /**
  * Stato di partenza: elenca i componenti del registro senza alcuna rilevazione, quindi tutti sconosciuti e il

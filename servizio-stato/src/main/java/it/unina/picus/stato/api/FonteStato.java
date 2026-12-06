@@ -1,4 +1,4 @@
-package it.unina.picus.stato.pubblicazione;
+package it.unina.picus.stato.api;
 
 /**
  * Da dove arrivano i dati pubblici. Il punto di pubblicazione dipende solo da questa interfaccia: rilevazione,
