@@ -36,7 +36,7 @@ final class ContrattoStatoPubblico {
     static final Set<String> IMPATTI = Set.of("MINORE", "RILEVANTE", "CRITICO");
     static final Set<String> STATI_MANUTENZIONE = Set.of("PROGRAMMATA", "IN_CORSO", "CONCLUSA");
 
-    /** Lo storico copre oggi e gli 89 giorni precedenti secondo il calendario italiano. */
+    /** Lo storico copre il giorno italiano del campione e gli 89 giorni precedenti. */
     static final int GIORNI_STORICO = 90;
     private static final ZoneId CALENDARIO = ZoneId.of("Europe/Rome");
     private static final String FORMATO_DATA = "\\d{4}-\\d{2}-\\d{2}";
@@ -93,8 +93,10 @@ final class ContrattoStatoPubblico {
 
     /**
      * {@code giorni} è facoltativo: la chiave può mancare, ma se c'è il valore è una mappa, mai {@code null}, da data
-     * italiana {@code YYYY-MM-DD} a uno stato ammesso per il componente. Le date stanno nella finestra dello storico,
-     * oggi e gli 89 giorni precedenti in {@code Europe/Rome}, come la potatura dell'archivio: al massimo 90 date.
+     * italiana {@code YYYY-MM-DD} a uno stato ammesso per il componente. Lo storico è datato dal campione: le date
+     * stanno nella finestra che termina nel giorno italiano di {@code rilevatoIl} e comprende gli 89 giorni
+     * precedenti, come la potatura dell'archivio, quindi al massimo 90 date. La finestra non dipende dal giorno in
+     * cui si legge la risposta. Uno storico non vuoto richiede {@code rilevatoIl}.
      */
     @SuppressWarnings("unchecked")
     private static void giorniOAssenti(Map<String, Object> componente) {
@@ -107,8 +109,12 @@ final class ContrattoStatoPubblico {
         Map<String, Object> giorni = (Map<String, Object>) valore;
         assertThat(giorni).as("date nello storico di " + id).hasSizeLessThanOrEqualTo(GIORNI_STORICO);
 
-        LocalDate oggi = LocalDate.now(CALENDARIO);
-        LocalDate primo = oggi.minusDays(GIORNI_STORICO - 1L);
+        if (giorni.isEmpty()) {
+            return;
+        }
+
+        LocalDate ultimo = giornoDelCampione(componente, id);
+        LocalDate primo = ultimo.minusDays(GIORNI_STORICO - 1L);
         giorni.forEach((data, stato) -> {
             assertThat(data).as("data nello storico di " + id).matches(FORMATO_DATA);
             LocalDate giorno;
@@ -117,9 +123,21 @@ final class ContrattoStatoPubblico {
             } catch (DateTimeParseException e) {
                 throw new AssertionError("Data non valida nello storico di " + id + ": " + data, e);
             }
-            assertThat(giorno).as("data %s nello storico di %s", data, id).isBetween(primo, oggi);
+            assertThat(giorno).as("data %s nello storico di %s, campione del %s", data, id, ultimo)
+                .isBetween(primo, ultimo);
             assertThat(stato).as("stato del %s nello storico di %s", data, id).isIn(STATI_COMPONENTE);
         });
+    }
+
+    /** Giorno civile italiano di {@code rilevatoIl}: l'ultimo giorno a cui lo storico del componente può arrivare. */
+    private static LocalDate giornoDelCampione(Map<String, Object> componente, String id) {
+        Object rilevato = componente.get("rilevatoIl");
+        assertThat(rilevato).as("rilevatoIl di %s, che data lo storico", id).isInstanceOf(String.class);
+        try {
+            return Instant.parse((String) rilevato).atZone(CALENDARIO).toLocalDate();
+        } catch (DateTimeParseException e) {
+            throw new AssertionError("rilevatoIl non valido per " + id + ": " + rilevato, e);
+        }
     }
 
     private static void istanteOAssente(Map<String, Object> oggetto, String campo) {
