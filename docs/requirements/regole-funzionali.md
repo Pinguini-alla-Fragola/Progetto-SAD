@@ -35,6 +35,7 @@ La rinuncia dell’erogatore già assegnato porta ad Annullata. Il rifiuto final
 | Fasce di disponibilità dell’offerta | OPT titolare e Banco autorizzato | Pubblicazione, modifica e rimozione della sola OPT titolare, per misure attive con offerta corrente. Il Banco consulta le fasce di ogni OPT e quelle dell’erogatore assegnato per l’accordo. |
 | Conteggi OPT | OPT titolare e Banco autorizzato | Viste aggregate del monitoraggio al Banco; estensione ad altre OPT non definita |
 | Comunicazione e riscontro | Destinatario e Banco autorizzato | Ogni destinatario conferma soltanto per sé |
+| Registro delle operazioni | Banco autorizzato, con le impostazioni sbloccate | Sola consultazione: nessuno modifica o elimina le voci, che scadono da sole dopo il periodo di conservazione |
 
 Il server ricava identità, ruolo, organizzazione, titolarità e assegnazione da sessione e dati persistiti. I parametri del client identificano la risorsa richiesta e non determinano i permessi.
 
