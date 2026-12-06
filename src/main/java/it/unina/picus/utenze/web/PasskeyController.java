@@ -33,7 +33,7 @@ import jakarta.servlet.http.HttpServletResponse;
 
 /**
  * Passkey dell'account autenticato, per tutti e tre i ruoli. Registrare e rimuovere richiedono la password
- * dell'account nel corpo della richiesta, verificata dal server; le conferme non riuscite sono limitate per account.
+ * dell'account nel corpo della richiesta, verificata dal server; le password errate sono limitate per account.
  */
 @RestController
 @RequestMapping(value = "/api/utenze/passkey", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -126,14 +126,22 @@ class PasskeyController {
 
     /**
      * Esegue un'operazione confermata con la password dentro il limite dell'account. Il limite conta solo le
-     * conferme non riuscite: una riuscita restituisce il suo posto, così chi gestisce le proprie passkey non viene
-     * bloccato, mentre chi prova password a caso sì.
+     * password errate: ogni altro esito, riuscito o no (per esempio una passkey già rimossa), restituisce il suo
+     * posto, così chi gestisce le proprie passkey non viene bloccato, mentre chi prova password a caso sì.
      */
     private <T> T limitata(IdentitaAutenticata identita, Supplier<T> operazione) {
         LimitatoreRichieste.Ammissione ammissione = limitatore.ammetti(identita.accountId().toString())
                 .orElseThrow(() -> new PasskeyException(Motivo.TROPPI_TENTATIVI));
-        T esito = operazione.get();
-        limitatore.rilascia(ammissione);
-        return esito;
+        boolean passwordErrata = false;
+        try {
+            return operazione.get();
+        } catch (PasskeyException e) {
+            passwordErrata = e.motivo() == Motivo.CONFERMA_IDENTITA;
+            throw e;
+        } finally {
+            if (!passwordErrata) {
+                limitatore.rilascia(ammissione);
+            }
+        }
     }
 }

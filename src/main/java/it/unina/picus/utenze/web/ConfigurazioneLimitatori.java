@@ -106,9 +106,9 @@ class ConfigurazioneLimitatori {
     }
 
     /**
-     * Registrazione e rimozione di una passkey: al massimo {@code maxRichieste} conferme non riuscite ogni 5 minuti
-     * per account, perché ogni richiesta verifica di nuovo la password dell'account. Una conferma riuscita
-     * restituisce il suo posto ({@code PasskeyController}).
+     * Registrazione e rimozione di una passkey: al massimo {@code maxRichieste} conferme con password errata ogni 5
+     * minuti per account, perché ogni richiesta verifica di nuovo la password dell'account. Gli altri esiti
+     * restituiscono il loro posto ({@code PasskeyController}).
      */
     @Bean(GESTIONE_PASSKEY)
     LimitatoreRichieste limitatoreGestionePasskey(Clock clock,
