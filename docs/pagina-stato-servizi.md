@@ -70,7 +70,9 @@ docker compose -f docker-compose.stato.yml up -d --build
 docker compose -f docker-compose.yml -f docker-compose.stato.yml up -d --build
 ```
 
-Il file principale resta com'è: non servono profili e `COMPOSE_PROFILES`, per esempio `oscuramento`, non cambia.
+Il monitor parte anche da solo. Nella composizione integrata con il profilo `oscuramento`, raggiunge
+PICUS sulla rete predefinita e il controllo `/health` di RizzoPII sulla rete interna `oscuramento`.
+L'Oscuratore rimane collegato esclusivamente alla rete interna, senza porte pubblicate.
 Il servizio ascolta su `127.0.0.1:8090`, e il reverse proxy lo pubblica su un indirizzo proprio. Compose passa al
 servizio le variabili che trova nell'ambiente o nel file `.env`. Una variabile vuota vale quanto una variabile assente:
 si usa il predefinito.
@@ -86,6 +88,10 @@ si usa il predefinito.
 Su un host di monitoraggio separato, configurare le destinazioni raggiungibili dalla sua rete. Il nome
 `picus-smtp` si risolve nella rete Compose del VPS. Il volume dello storico deve essere associato a una sola
 istanza scrivente e conservato durante le ricreazioni del contenitore.
+
+Se il file dello storico è illeggibile, il monitor registra un avviso e pubblica i nuovi campioni in memoria.
+Al primo salvataggio conserva l'originale nello stesso volume con suffisso `.illeggibile-<UUID>` e crea
+un nuovo archivio. Se non riesce a conservare l'originale, ritenta al ciclo successivo.
 
 ### Collegamenti tra PICUS e la pagina
 

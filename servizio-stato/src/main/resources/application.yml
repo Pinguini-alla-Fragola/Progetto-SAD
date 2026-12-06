@@ -45,7 +45,7 @@ stato:
       essenziale: false
     - id: oscuratore
       nome: Oscuratore
-      url-health: "${STATO_OSCURATORE_URL:http://picus-oscuramento:5005/}"
+      url-health: "${STATO_OSCURATORE_URL:http://picus-oscuramento:5005/health}"
       essenziale: false
     - id: posta
       nome: Server di posta del VPS
