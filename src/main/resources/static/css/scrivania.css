@@ -180,6 +180,12 @@ body[data-area] { --sidebar-width: 14rem; --workspace-gutter: 1.5rem; }
 @media (max-width: 660px) {
     .testata-destra { gap: .25rem; }
     .testata-destra > .nav-link span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    /* Sul telefono i comandi del pannello sono alti 44 px come le voci del menu dell'account. I filtri restano su una
+       riga che scorre fino al bordo, così la parte fissa non cresce; il margine lascia spazio all'anello del focus. */
+    .notifiche-filtri { flex-wrap: nowrap; margin: -.3125rem -1rem; padding: .3125rem 1rem; overflow-x: auto; scroll-padding-inline: 1rem; scrollbar-width: none; }
+    .notifiche-filtro { flex: none; }
+    .notifiche-filtro, .notifiche-solo, .notifiche-tutte { min-height: 2.75rem; }
+    .notifica-leggi { width: 2.75rem; height: 2.75rem; margin: .125rem 0 0; }
 }
 
 /* ---------------------------------------------------------------- 4 elenchi e stati */

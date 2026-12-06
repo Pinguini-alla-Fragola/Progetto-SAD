@@ -98,6 +98,11 @@ export function indirizzoPagina({ categoria, soloNonLette }, numero) {
     return API_NOTIFICHE + '?' + parametri;
 }
 
+/** {@return motivo di un errore: il testo del server per una risposta HTTP, altrimenti la connessione} */
+export function motivoErrore(causa) {
+    return causa?.stato ? causa.message : 'Controlla la connessione e riprova.';
+}
+
 /** {@return testo dell'elenco vuoto per i filtri scelti} */
 export function testoVuoto({ categoria, etichetta, soloNonLette }) {
     const quali = soloNonLette ? 'Nessuna notifica non letta' : 'Nessuna notifica';
@@ -147,6 +152,7 @@ export function rigaNotifica(notifica, { area, comuni, apri, segna }) {
 class CentroNotifiche {
     nonLette = null;
     mostrate = [];
+    totale = 0;
     pagina = 0;
     letturaElenco = 0;
     aperto = false;
@@ -192,6 +198,9 @@ class CentroNotifiche {
             void this.carica(0);
         });
         parti.filtri.addEventListener('change', () => this.carica(0));
+        // Sul telefono i filtri scorrono in una riga: quello raggiunto da tastiera entra in vista.
+        parti.filtri.addEventListener('focusin', evento =>
+            evento.target.closest('label')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
         parti.solo.addEventListener('change', () => this.carica(0));
         parti.riprova.addEventListener('click', () => this.carica(0));
         parti.altre.addEventListener('click', () => {
@@ -217,8 +226,18 @@ class CentroNotifiche {
         parti.contatore.hidden = !numero;
         parti.contatore.textContent = numero ? numeroMostrato(numero) : '';
         parti.pulsante.setAttribute('aria-label', testoCampanella(numero));
-        parti.tutte.hidden = !numero || !this.mostrate.length;
+        this.aggiornaSegnaTutte();
         if (precedente !== null && numero > precedente) this.annuncia(testoNuove(numero - precedente));
+    }
+
+    /**
+     * «Segna tutte come lette» compare solo se il filtro scelto può avere notifiche non lette: con una categoria,
+     * se l'elenco ne mostra almeno una o non è ancora caricato tutto.
+     */
+    aggiornaSegnaTutte() {
+        const possibili = !this.filtro().categoria || this.mostrate.length < this.totale
+            || this.mostrate.some(notifica => !notifica.lettaIl);
+        this.parti.tutte.hidden = !this.nonLette || !this.mostrate.length || !possibili;
     }
 
     filtro() {
@@ -268,6 +287,7 @@ class CentroNotifiche {
     mostraPagina({ elementi, totale }, comuni, numero) {
         const { parti } = this;
         this.pagina = numero;
+        this.totale = totale;
         this.mostrate = numero === 0 ? elementi : this.mostrate.concat(elementi);
         const righe = elementi.map(notifica => rigaNotifica(notifica, { ...this.azioniRiga, comuni }));
         if (numero === 0) parti.elenco.replaceChildren(...righe);
@@ -276,7 +296,7 @@ class CentroNotifiche {
         parti.altre.removeAttribute('aria-disabled');
         parti.altre.hidden = this.mostrate.length >= totale;
         parti.riprova.hidden = true;
-        parti.tutte.hidden = !this.nonLette || !this.mostrate.length;
+        this.aggiornaSegnaTutte();
         parti.stato.textContent = this.mostrate.length ? '' : testoVuoto(this.filtro());
         if (!this.mostrate.length) this.annuncia(parti.stato.textContent);
         // Dopo «Mostra altre» il focus va alla prima notifica aggiunta, perché il pulsante può sparire.
@@ -288,7 +308,7 @@ class CentroNotifiche {
         registraErrore('Notifiche non disponibili', causa);
         parti.elenco.removeAttribute('aria-busy');
         parti.altre.removeAttribute('aria-disabled');
-        parti.stato.textContent = 'Non è stato possibile caricare le notifiche. ' + causa.message;
+        parti.stato.textContent = 'Non è stato possibile caricare le notifiche. ' + motivoErrore(causa);
         parti.riprova.hidden = false;
         this.annuncia(parti.stato.textContent);
     }
@@ -325,7 +345,7 @@ class CentroNotifiche {
             collegamento.focus();
         } catch (causa) {
             pulsante.removeAttribute('aria-disabled');
-            this.annuncia('Notifica non segnata come letta. ' + causa.message);
+            this.annuncia('Notifica non segnata come letta. ' + motivoErrore(causa));
         }
     }
 
@@ -341,7 +361,7 @@ class CentroNotifiche {
             await Promise.all([this.aggiornaContatore(), this.carica(0)]);
             if (!this.pannello.contains(this.doc.activeElement)) this.parti.titolo.focus();
         } catch (causa) {
-            this.annuncia('Notifiche non segnate come lette. ' + causa.message);
+            this.annuncia('Notifiche non segnate come lette. ' + motivoErrore(causa));
         }
     }
 }
