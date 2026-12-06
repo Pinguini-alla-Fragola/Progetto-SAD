@@ -19,17 +19,17 @@ import tools.jackson.databind.annotation.JsonDeserialize;
  * @param trimestre numero del trimestre, da 1 a 4
  * @param voci conteggi per misura e voce
  */
-@JsonRigoroso(campo = &quot;voci&quot;, messaggio = RegistrazioneConteggiJson.STRUTTURA)
+@JsonRigoroso(campo = &quot;voci&quot;, messaggio = RegistrazioneConteggiJson.MESSAGGIO_STRUTTURA)
 <span class="fc" id="L23">record RegistrazioneConteggiJson(</span>
-        @FormatoJson(RegistrazioneConteggiJson.ANNO) Integer anno,
-        @FormatoJson(RegistrazioneConteggiJson.TRIMESTRE) Integer trimestre,
-        @FormatoJson(RegistrazioneConteggiJson.VOCI) List&lt;VoceJson&gt; voci) {
+        @FormatoJson(RegistrazioneConteggiJson.MESSAGGIO_ANNO) Integer anno,
+        @FormatoJson(RegistrazioneConteggiJson.MESSAGGIO_TRIMESTRE) Integer trimestre,
+        @FormatoJson(RegistrazioneConteggiJson.MESSAGGIO_VOCI) List&lt;VoceJson&gt; voci) {
 
-    static final String STRUTTURA = &quot;Sono ammessi solo i campi anno, trimestre e voci.&quot;;
-    static final String ANNO = &quot;L'anno deve essere un numero intero.&quot;;
-    static final String TRIMESTRE = &quot;Il trimestre deve essere un numero intero tra 1 e 4.&quot;;
-    static final String VOCI = &quot;Inserisci almeno una voce valida.&quot;;
-    private static final String CONTROLLA = &quot;Controlla i campi dei conteggi trimestrali.&quot;;
+    static final String MESSAGGIO_STRUTTURA = &quot;Sono ammessi solo i campi anno, trimestre e voci.&quot;;
+    static final String MESSAGGIO_ANNO = &quot;L'anno deve essere un numero intero.&quot;;
+    static final String MESSAGGIO_TRIMESTRE = &quot;Il trimestre deve essere un numero intero tra 1 e 4.&quot;;
+    static final String MESSAGGIO_VOCI = &quot;Inserisci almeno una voce valida.&quot;;
+    private static final String MESSAGGIO_CONTROLLA = &quot;Controlla i campi dei conteggi trimestrali.&quot;;
 
     /**
      * Richiesta pronta per il servizio.
@@ -46,26 +46,26 @@ import tools.jackson.databind.annotation.JsonDeserialize;
      * @param voce codice della voce
      * @param valore conteggio; come testo solo oltre {@value LettoreConteggio#MASSIMO_INTERO_SICURO_JS}
      */
-    @JsonRigoroso(messaggio = VoceJson.STRUTTURA)
+    @JsonRigoroso(messaggio = VoceJson.MESSAGGIO_STRUTTURA)
 <span class="fc" id="L50">    record VoceJson(</span>
-            @FormatoJson(VoceJson.MISURA) Long misuraId,
-            @FormatoJson(VoceJson.VOCE) String voce,
-            @FormatoJson(VoceJson.VALORE) @JsonDeserialize(using = LettoreConteggio.class) Long valore) {
+            @FormatoJson(VoceJson.MESSAGGIO_MISURA) Long misuraId,
+            @FormatoJson(VoceJson.MESSAGGIO_VOCE) String voce,
+            @FormatoJson(VoceJson.MESSAGGIO_VALORE) @JsonDeserialize(using = LettoreConteggio.class) Long valore) {
 
-        static final String STRUTTURA = &quot;Struttura della voce non valida.&quot;;
-        static final String MISURA = &quot;L'identificativo della misura deve essere un numero intero.&quot;;
-        static final String VOCE = &quot;Indica il codice della voce.&quot;;
-        static final String VALORE = &quot;Il conteggio deve essere un numero intero non negativo.&quot;;
+        static final String MESSAGGIO_STRUTTURA = &quot;Struttura della voce non valida.&quot;;
+        static final String MESSAGGIO_MISURA = &quot;L'identificativo della misura deve essere un numero intero.&quot;;
+        static final String MESSAGGIO_VOCE = &quot;Indica il codice della voce.&quot;;
+        static final String MESSAGGIO_VALORE = &quot;Il conteggio deve essere un numero intero non negativo.&quot;;
 
         private void verifica(String percorso, Errori errori) {
 <span class="fc bfc" id="L61" title="All 2 branches covered.">            if (misuraId == null) {</span>
-<span class="fc" id="L62">                errori.aggiungi(percorso + &quot;.misuraId&quot;, MISURA);</span>
+<span class="fc" id="L62">                errori.aggiungi(percorso + &quot;.misuraId&quot;, MESSAGGIO_MISURA);</span>
             }
 <span class="fc bfc" id="L64" title="All 2 branches covered.">            if (voce == null) {</span>
-<span class="fc" id="L65">                errori.aggiungi(percorso + &quot;.voce&quot;, VOCE);</span>
+<span class="fc" id="L65">                errori.aggiungi(percorso + &quot;.voce&quot;, MESSAGGIO_VOCE);</span>
             }
 <span class="fc bfc" id="L67" title="All 2 branches covered.">            if (valore == null) {</span>
-<span class="fc" id="L68">                errori.aggiungi(percorso + &quot;.valore&quot;, VALORE);</span>
+<span class="fc" id="L68">                errori.aggiungi(percorso + &quot;.valore&quot;, MESSAGGIO_VALORE);</span>
             }
 <span class="fc" id="L70">        }</span>
 
@@ -83,20 +83,20 @@ import tools.jackson.databind.annotation.JsonDeserialize;
     RichiestaLetta richiesta() {
 <span class="fc" id="L84">        Errori errori = new Errori();</span>
 <span class="fc bfc" id="L85" title="All 2 branches covered.">        if (anno == null) {</span>
-<span class="fc" id="L86">            errori.aggiungi(&quot;anno&quot;, ANNO);</span>
+<span class="fc" id="L86">            errori.aggiungi(&quot;anno&quot;, MESSAGGIO_ANNO);</span>
         }
 <span class="fc bfc" id="L88" title="All 2 branches covered.">        if (trimestre == null) {</span>
-<span class="fc" id="L89">            errori.aggiungi(&quot;trimestre&quot;, TRIMESTRE);</span>
+<span class="fc" id="L89">            errori.aggiungi(&quot;trimestre&quot;, MESSAGGIO_TRIMESTRE);</span>
         }
 <span class="fc bfc" id="L91" title="All 4 branches covered.">        if (voci == null || voci.isEmpty()) {</span>
-<span class="fc" id="L92">            errori.aggiungi(&quot;voci&quot;, VOCI);</span>
+<span class="fc" id="L92">            errori.aggiungi(&quot;voci&quot;, MESSAGGIO_VOCI);</span>
         } else {
 <span class="fc bfc" id="L94" title="All 2 branches covered.">            for (int i = 0; i &lt; voci.size(); i++) {</span>
 <span class="fc" id="L95">                voci.get(i).verifica(&quot;voci[&quot; + i + &quot;]&quot;, errori);</span>
             }
         }
 <span class="fc bfc" id="L98" title="All 2 branches covered.">        if (!errori.vuoto()) {</span>
-<span class="fc" id="L99">            throw new DatiConteggiNonValidiException(CONTROLLA, errori.perCampo());</span>
+<span class="fc" id="L99">            throw new DatiConteggiNonValidiException(MESSAGGIO_CONTROLLA, errori.perCampo());</span>
         }
 <span class="fc" id="L101">        return new RichiestaLetta(PeriodoRendicontazione.leggi(anno, trimestre),</span>
 <span class="fc" id="L102">                voci.stream().map(VoceJson::letta).toList());</span>

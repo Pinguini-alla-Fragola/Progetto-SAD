@@ -6,6 +6,8 @@ import java.util.UUID;
 
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
+import it.unina.picus.utenze.interno.dominio.TemaInterfaccia;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -28,26 +30,28 @@ public class AccountJpa {
     @Enumerated(EnumType.STRING)
     private StatoUtenza stato;
     private long versioneCredenziali;
+<span class="fc" id="L33">    @Convert(converter = TemaInterfacciaJpa.class)</span>
+    private TemaInterfaccia tema = TemaInterfaccia.PREDEFINITO;
 
-<span class="fc" id="L32">    protected AccountJpa() {</span>
-<span class="fc" id="L33">    }</span>
+<span class="fc" id="L36">    protected AccountJpa() {</span>
+<span class="fc" id="L37">    }</span>
 
-<span class="fc" id="L35">    AccountJpa(String email, String passwordHash, String nome, RuoloUtente ruolo, StatoUtenza stato) {</span>
-<span class="fc" id="L36">        this.email = chiaveEmail(email);</span>
-<span class="fc" id="L37">        this.passwordHash = passwordHash;</span>
-<span class="fc" id="L38">        this.nome = nome;</span>
-<span class="fc" id="L39">        this.ruolo = ruolo;</span>
-<span class="fc" id="L40">        this.stato = stato;</span>
-<span class="fc" id="L41">    }</span>
+<span class="fc" id="L39">    AccountJpa(String email, String passwordHash, String nome, RuoloUtente ruolo, StatoUtenza stato) {</span>
+<span class="fc" id="L40">        this.email = chiaveEmail(email);</span>
+<span class="fc" id="L41">        this.passwordHash = passwordHash;</span>
+<span class="fc" id="L42">        this.nome = nome;</span>
+<span class="fc" id="L43">        this.ruolo = ruolo;</span>
+<span class="fc" id="L44">        this.stato = stato;</span>
+<span class="fc" id="L45">    }</span>
 
     public static AccountJpa inAttesaDiAttivazione(String email, String nome, RuoloUtente ruolo) {
-<span class="fc" id="L44">        AccountJpa account = new AccountJpa();</span>
-<span class="fc" id="L45">        account.email = chiaveEmail(Objects.requireNonNull(email, &quot;email obbligatoria&quot;));</span>
-<span class="fc" id="L46">        account.nome = Objects.requireNonNull(nome, &quot;nome obbligatorio&quot;);</span>
-<span class="fc" id="L47">        account.ruolo = Objects.requireNonNull(ruolo, &quot;ruolo obbligatorio&quot;);</span>
-<span class="fc" id="L48">        account.stato = StatoUtenza.IN_ATTESA_DI_ATTIVAZIONE;</span>
-<span class="fc" id="L49">        account.passwordHash = null;</span>
-<span class="fc" id="L50">        return account;</span>
+<span class="fc" id="L48">        AccountJpa account = new AccountJpa();</span>
+<span class="fc" id="L49">        account.email = chiaveEmail(Objects.requireNonNull(email, &quot;email obbligatoria&quot;));</span>
+<span class="fc" id="L50">        account.nome = Objects.requireNonNull(nome, &quot;nome obbligatorio&quot;);</span>
+<span class="fc" id="L51">        account.ruolo = Objects.requireNonNull(ruolo, &quot;ruolo obbligatorio&quot;);</span>
+<span class="fc" id="L52">        account.stato = StatoUtenza.IN_ATTESA_DI_ATTIVAZIONE;</span>
+<span class="fc" id="L53">        account.passwordHash = null;</span>
+<span class="fc" id="L54">        return account;</span>
     }
 
     /**
@@ -55,22 +59,22 @@ public class AccountJpa {
      * {@code utenze_account_email_key} su {@code lower(email)}.
      */
     private static String chiaveEmail(String email) {
-<span class="pc bpc" id="L58" title="1 of 2 branches missed.">        return email == null ? null : email.strip().toLowerCase(Locale.ROOT);</span>
+<span class="pc bpc" id="L62" title="1 of 2 branches missed.">        return email == null ? null : email.strip().toLowerCase(Locale.ROOT);</span>
     }
 
     public void revoca() {
-<span class="pc bpc" id="L62" title="1 of 2 branches missed.">        if (isRevocato()) {</span>
-<span class="nc" id="L63">            throw new IllegalStateException(&quot;L'account è già stato revocato&quot;);</span>
+<span class="pc bpc" id="L66" title="1 of 2 branches missed.">        if (isRevocato()) {</span>
+<span class="nc" id="L67">            throw new IllegalStateException(&quot;L'account è già stato revocato&quot;);</span>
         }
-<span class="fc" id="L65">        this.stato = StatoUtenza.REVOCATO;</span>
-<span class="fc" id="L66">    }</span>
+<span class="fc" id="L69">        this.stato = StatoUtenza.REVOCATO;</span>
+<span class="fc" id="L70">    }</span>
     public void attivaConPassword(String nuovoPasswordHash) {
-<span class="pc bpc" id="L68" title="1 of 2 branches missed.">        if (!isInAttesaDiAttivazione()) {</span>
-<span class="nc" id="L69">            throw new IllegalStateException(&quot;Solo un account in attesa di attivazione può essere attivato&quot;);</span>
+<span class="pc bpc" id="L72" title="1 of 2 branches missed.">        if (!isInAttesaDiAttivazione()) {</span>
+<span class="nc" id="L73">            throw new IllegalStateException(&quot;Solo un account in attesa di attivazione può essere attivato&quot;);</span>
         }
-<span class="fc" id="L71">        this.passwordHash = Objects.requireNonNull(nuovoPasswordHash, &quot;passwordHash obbligatorio&quot;);</span>
-<span class="fc" id="L72">        this.stato = StatoUtenza.ATTIVO;</span>
-<span class="fc" id="L73">    }</span>
+<span class="fc" id="L75">        this.passwordHash = Objects.requireNonNull(nuovoPasswordHash, &quot;passwordHash obbligatorio&quot;);</span>
+<span class="fc" id="L76">        this.stato = StatoUtenza.ATTIVO;</span>
+<span class="fc" id="L77">    }</span>
 
     /**
      * Cambia il nome visualizzato dell'account.
@@ -78,30 +82,30 @@ public class AccountJpa {
      * @param nuovoNome nome già validato
      */
     public void rinomina(String nuovoNome) {
-<span class="fc" id="L81">        this.nome = Objects.requireNonNull(nuovoNome, &quot;nome obbligatorio&quot;);</span>
-<span class="fc" id="L82">    }</span>
+<span class="fc" id="L85">        this.nome = Objects.requireNonNull(nuovoNome, &quot;nome obbligatorio&quot;);</span>
+<span class="fc" id="L86">    }</span>
 
-<span class="fc" id="L84">    public UUID getId() { return id; }</span>
-<span class="fc" id="L85">    public String getEmail() { return email; }</span>
-<span class="fc" id="L86">    public String getPasswordHash() { return passwordHash; }</span>
-<span class="fc" id="L87">    public String getNome() { return nome; }</span>
-<span class="fc" id="L88">    public RuoloUtente getRuolo() { return ruolo; }</span>
-<span class="fc" id="L89">    public StatoUtenza getStato() { return stato; }</span>
-<span class="fc" id="L90">    public long getVersioneCredenziali() { return versioneCredenziali; }</span>
+<span class="fc" id="L88">    public UUID getId() { return id; }</span>
+<span class="fc" id="L89">    public String getEmail() { return email; }</span>
+<span class="fc" id="L90">    public String getPasswordHash() { return passwordHash; }</span>
+<span class="fc" id="L91">    public String getNome() { return nome; }</span>
+<span class="fc" id="L92">    public RuoloUtente getRuolo() { return ruolo; }</span>
+<span class="fc" id="L93">    public StatoUtenza getStato() { return stato; }</span>
+<span class="fc" id="L94">    public long getVersioneCredenziali() { return versioneCredenziali; }</span>
 
     /** @return vero se l'account può accedere */
     public boolean isAttivo() {
-<span class="fc bfc" id="L94" title="All 2 branches covered.">        return stato == StatoUtenza.ATTIVO;</span>
+<span class="fc bfc" id="L98" title="All 2 branches covered.">        return stato == StatoUtenza.ATTIVO;</span>
     }
 
     /** @return vero se l'account aspetta ancora di scegliere la password */
     public boolean isInAttesaDiAttivazione() {
-<span class="fc bfc" id="L99" title="All 2 branches covered.">        return stato == StatoUtenza.IN_ATTESA_DI_ATTIVAZIONE;</span>
+<span class="fc bfc" id="L103" title="All 2 branches covered.">        return stato == StatoUtenza.IN_ATTESA_DI_ATTIVAZIONE;</span>
     }
 
     /** @return vero se l'account è stato revocato e non può più accedere */
     public boolean isRevocato() {
-<span class="fc bfc" id="L104" title="All 2 branches covered.">        return stato == StatoUtenza.REVOCATO;</span>
+<span class="fc bfc" id="L108" title="All 2 branches covered.">        return stato == StatoUtenza.REVOCATO;</span>
     }
 
     /**
@@ -109,7 +113,7 @@ public class AccountJpa {
      * @return vero se l'account ha il ruolo indicato
      */
     public boolean haRuolo(RuoloUtente atteso) {
-<span class="fc bfc" id="L112" title="All 2 branches covered.">        return ruolo == atteso;</span>
+<span class="fc bfc" id="L116" title="All 2 branches covered.">        return ruolo == atteso;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

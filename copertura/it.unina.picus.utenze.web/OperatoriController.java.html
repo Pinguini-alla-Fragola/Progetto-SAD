@@ -44,19 +44,19 @@ class OperatoriController {
      */
     @JsonRigoroso(campo = &quot;operatore&quot;, messaggio = &quot;Sono ammessi solo i campi del modulo&quot;)
 <span class="fc" id="L46">    public record NuovoOperatoreJson(</span>
-            @FormatoJson(NuovoOperatoreJson.TESTO) String nome,
-            @FormatoJson(NuovoOperatoreJson.TESTO) String cognome,
-            @FormatoJson(NuovoOperatoreJson.TESTO) String codiceFiscale,
-            @FormatoJson(NuovoOperatoreJson.TESTO) String email,
-            @FormatoJson(NuovoOperatoreJson.TESTO) String telefono,
-            @FormatoJson(value = NuovoOperatoreJson.TESTO, campo = CampoOperatore.COMUNE) String comuneCodice,
-            @FormatoJson(value = NuovoOperatoreJson.TESTO, campo = CampoOperatore.TIPOLOGIA) String tipologia,
-            @FormatoJson(NuovoOperatoreJson.MISURE) List&lt;Long&gt; misure,
-            @FormatoJson(NuovoOperatoreJson.SCELTA) Boolean centroPicus) {
+            @FormatoJson(NuovoOperatoreJson.MESSAGGIO_TESTO) String nome,
+            @FormatoJson(NuovoOperatoreJson.MESSAGGIO_TESTO) String cognome,
+            @FormatoJson(NuovoOperatoreJson.MESSAGGIO_TESTO) String codiceFiscale,
+            @FormatoJson(NuovoOperatoreJson.MESSAGGIO_TESTO) String email,
+            @FormatoJson(NuovoOperatoreJson.MESSAGGIO_TESTO) String telefono,
+            @FormatoJson(value = NuovoOperatoreJson.MESSAGGIO_TESTO, campo = CampoOperatore.COMUNE) String comuneCodice,
+            @FormatoJson(value = NuovoOperatoreJson.MESSAGGIO_TESTO, campo = CampoOperatore.TIPOLOGIA) String tipologia,
+            @FormatoJson(NuovoOperatoreJson.MESSAGGIO_MISURE) List&lt;Long&gt; misure,
+            @FormatoJson(NuovoOperatoreJson.MESSAGGIO_SCELTA) Boolean centroPicus) {
 
-        static final String TESTO = &quot;Il campo deve contenere un testo&quot;;
-        static final String MISURE = &quot;Seleziona le misure tramite il loro identificativo numerico&quot;;
-        static final String SCELTA = &quot;Il campo deve valere vero o falso&quot;;
+        static final String MESSAGGIO_TESTO = &quot;Il campo deve contenere un testo&quot;;
+        static final String MESSAGGIO_MISURE = &quot;Seleziona le misure tramite il loro identificativo numerico&quot;;
+        static final String MESSAGGIO_SCELTA = &quot;Il campo deve valere vero o falso&quot;;
 
         ComandoCreaOperatore comando() {
 <span class="fc" id="L62">            return new ComandoCreaOperatore(nome, cognome, codiceFiscale, email, telefono, comuneCodice, tipologia,</span>

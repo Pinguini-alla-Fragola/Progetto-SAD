@@ -33,19 +33,19 @@ import java.util.regex.Pattern;
  */
 @JsonRigoroso(campo = &quot;fascia&quot;, messaggio = &quot;Usa soltanto i campi della fascia&quot;)
 <span class="fc" id="L35">record DatiFasciaJson(</span>
-        @FormatoJson(DatiFasciaJson.RICORRENZA) Ricorrenza ricorrenza,
-        @FormatoJson(DatiFasciaJson.GIORNI) List&lt;String&gt; giorni,
-        @FormatoJson(DatiFasciaJson.ORARIO) String oraInizio,
-        @FormatoJson(DatiFasciaJson.ORARIO) String oraFine,
-        @FormatoJson(DatiFasciaJson.MODALITA) Modalita modalita,
-        @FormatoJson(DatiFasciaJson.DATA) String dal,
-        @FormatoJson(DatiFasciaJson.DATA) String al) {
+        @FormatoJson(DatiFasciaJson.MESSAGGIO_RICORRENZA) Ricorrenza ricorrenza,
+        @FormatoJson(DatiFasciaJson.MESSAGGIO_GIORNI) List&lt;String&gt; giorni,
+        @FormatoJson(DatiFasciaJson.MESSAGGIO_ORARIO) String oraInizio,
+        @FormatoJson(DatiFasciaJson.MESSAGGIO_ORARIO) String oraFine,
+        @FormatoJson(DatiFasciaJson.MESSAGGIO_MODALITA) Modalita modalita,
+        @FormatoJson(DatiFasciaJson.MESSAGGIO_DATA) String dal,
+        @FormatoJson(DatiFasciaJson.MESSAGGIO_DATA) String al) {
 
-    static final String RICORRENZA = &quot;Scegli GIORNALIERA, SETTIMANALE, MENSILE o TRIMESTRALE&quot;;
-    static final String GIORNI = &quot;Indica i giorni da LUNEDI a DOMENICA, senza ripetizioni&quot;;
-    static final String ORARIO = &quot;Indica un orario nel formato HH:mm&quot;;
-    static final String MODALITA = &quot;Scegli IN_PRESENZA o A_DISTANZA&quot;;
-    static final String DATA = &quot;Indica una data esistente nel formato AAAA-MM-GG&quot;;
+    static final String MESSAGGIO_RICORRENZA = &quot;Scegli GIORNALIERA, SETTIMANALE, MENSILE o TRIMESTRALE&quot;;
+    static final String MESSAGGIO_GIORNI = &quot;Indica i giorni da LUNEDI a DOMENICA, senza ripetizioni&quot;;
+    static final String MESSAGGIO_ORARIO = &quot;Indica un orario nel formato HH:mm&quot;;
+    static final String MESSAGGIO_MODALITA = &quot;Scegli IN_PRESENZA o A_DISTANZA&quot;;
+    static final String MESSAGGIO_DATA = &quot;Indica una data esistente nel formato AAAA-MM-GG&quot;;
 
 <span class="fc" id="L50">    private static final Pattern FORMATO_ORARIO = Pattern.compile(&quot;([01]\\d|2[0-3]):[0-5]\\d&quot;);</span>
 <span class="fc" id="L51">    private static final Pattern FORMATO_DATA = Pattern.compile(&quot;\\d{4}-\\d{2}-\\d{2}&quot;);</span>
@@ -74,7 +74,7 @@ import java.util.regex.Pattern;
 <span class="fc bfc" id="L74" title="All 2 branches covered.">        for (String nome : giorni) {</span>
 <span class="fc" id="L75">            Optional&lt;DayOfWeek&gt; giorno = FasciaJson.giorno(nome);</span>
 <span class="fc bfc" id="L76" title="All 4 branches covered.">            if (giorno.isEmpty() || !scelti.add(giorno.get())) {</span>
-<span class="fc" id="L77">                errori.aggiungi(&quot;giorni&quot;, GIORNI);</span>
+<span class="fc" id="L77">                errori.aggiungi(&quot;giorni&quot;, MESSAGGIO_GIORNI);</span>
 <span class="fc" id="L78">                return scelti;</span>
             }
 <span class="fc" id="L80">        }</span>
@@ -86,7 +86,7 @@ import java.util.regex.Pattern;
 <span class="nc" id="L86">            return null;</span>
         }
 <span class="fc bfc" id="L88" title="All 2 branches covered.">        if (!FORMATO_ORARIO.matcher(valore).matches()) {</span>
-<span class="fc" id="L89">            errori.aggiungi(campo, ORARIO);</span>
+<span class="fc" id="L89">            errori.aggiungi(campo, MESSAGGIO_ORARIO);</span>
 <span class="fc" id="L90">            return null;</span>
         }
 <span class="fc" id="L92">        return LocalTime.parse(valore, FasciaJson.ORARIO);</span>
@@ -98,7 +98,7 @@ import java.util.regex.Pattern;
         }
 <span class="fc bfc" id="L99" title="All 2 branches covered.">        Optional&lt;LocalDate&gt; data = FORMATO_DATA.matcher(valore).matches() ? esistente(valore) : Optional.empty();</span>
 <span class="fc bfc" id="L100" title="All 2 branches covered.">        if (data.isEmpty()) {</span>
-<span class="fc" id="L101">            errori.aggiungi(campo, DATA);</span>
+<span class="fc" id="L101">            errori.aggiungi(campo, MESSAGGIO_DATA);</span>
         }
 <span class="fc" id="L103">        return data.orElse(null);</span>
     }

@@ -224,7 +224,7 @@ password.</div>
 </div>
 <div class="col-first even-row-color class-summary class-summary-tab2"><a href="RegoleHttpUtenze.html" title="class in it.unina.picus.utenze.web">RegoleHttpUtenze</a></div>
 <div class="col-last even-row-color class-summary class-summary-tab2">
-<div class="block">Ruoli richiesti dai percorsi di utenze: attivazione, recupero password, account, rubrica e sedi delle OPT.</div>
+<div class="block">Ruoli richiesti dai percorsi di utenze: attivazione, recupero password, account, tema, rubrica e sedi delle OPT.</div>
 </div>
 <div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ReinvioAttivazioneController.html" title="class in it.unina.picus.utenze.web">ReinvioAttivazioneController</a></div>
 <div class="col-last odd-row-color class-summary class-summary-tab2">
@@ -289,12 +289,50 @@ omettendo recapiti email e altri dati personali superflui per le consultazioni.<
 <div class="col-last even-row-color class-summary class-summary-tab5">
 <div class="block">Salvataggi della sede oltre il limite per account.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="TokenCsrfController.html" title="class in it.unina.picus.utenze.web">TokenCsrfController</a></div>
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="TemaAccountController.html" title="class in it.unina.picus.utenze.web">TemaAccountController</a></div>
 <div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="block">Tema dell'interfaccia dell'account autenticato.</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="TemaAccountController.CorpoTema.html" title="class in it.unina.picus.utenze.web">TemaAccountController.CorpoTema</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab4">
+<div class="block">Corpo della modifica: un numero, un booleano o un campo in più non diventano un tema.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="TemaAccountController.TemaAccount.html" title="class in it.unina.picus.utenze.web">TemaAccountController.TemaAccount</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab4">
+<div class="block">Tema dell'account e temi fra cui può scegliere.</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab5"><a href="TemaAccountController.TemaNonDisponibileException.html" title="class in it.unina.picus.utenze.web">TemaAccountController.TemaNonDisponibileException</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab5">
+<div class="block">Codice assente o fuori dall'elenco dei temi.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="TemiDisponibili.html" title="class in it.unina.picus.utenze.web">TemiDisponibili</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="block">Elenco dei temi come lo leggono l'API e la testata delle pagine: codice e nome di ogni tema, nell'ordine
+dell'enum.</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="TemiDisponibili.TemaDisponibile.html" title="class in it.unina.picus.utenze.web">TemiDisponibili.TemaDisponibile</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab4">
+<div class="block">Un tema dell'elenco.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="TestataAccount.html" title="class in it.unina.picus.utenze.web">TestataAccount</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab4">
+<div class="block">Dati del menu dell'account nella testata di ogni pagina dell'area riservata, e tema da applicare già nell'HTML.</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="TestataAccount.SezioneAccount.html" title="class in it.unina.picus.utenze.web">TestataAccount.SezioneAccount</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab4">
+<div class="block">Sezione personale della dashboard del ruolo, raggiunta dal menu dell'account.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="TestataAccountInterceptor.html" title="class in it.unina.picus.utenze.web">TestataAccountInterceptor</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="block">Aggiunge a ogni pagina HTML di un account autenticato i dati del menu dell'account, compreso il tema: la pagina
+arriva già con i colori scelti, senza mostrare prima quelli predefiniti.</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="TokenCsrfController.html" title="class in it.unina.picus.utenze.web">TokenCsrfController</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
 <div class="block">Fornisce al client il token CSRF associato alla sessione per le operazioni mutative.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="VerificaSessioneFilter.html" title="class in it.unina.picus.utenze.web">VerificaSessioneFilter</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="VerificaSessioneFilter.html" title="class in it.unina.picus.utenze.web">VerificaSessioneFilter</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
 <div class="block">A ogni richiesta conferma che l'account della sessione esista ancora, sia attivo e abbia la stessa password
 dell'accesso: una revoca o un cambio di password chiude la sessione alla richiesta successiva (302 al login per le pagine HTML, 401 per le API,
 come in <a href="../../shared/RichiestaApi.html" title="class in it.unina.picus.shared"><code>RichiestaApi</code></a>).</div>

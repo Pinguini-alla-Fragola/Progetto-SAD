@@ -28,17 +28,17 @@ import java.util.Map;
  */
 @JsonRigoroso(campo = &quot;accordo&quot;, messaggio = &quot;Usa solo i campi della conferma&quot;)
 <span class="fc" id="L30">record AccordoJson(</span>
-        @FormatoJson(AccordoJson.MODALITA) Modalita modalita,
-        @FormatoJson(AccordoJson.TESTO) String dataOra,
-        @FormatoJson(AccordoJson.TESTO) String luogo,
-        @FormatoJson(AccordoJson.TESTO) String link,
-        @FormatoJson(AccordoJson.TESTO) String nomeReferente,
-        @FormatoJson(AccordoJson.TESTO) String cognomeReferente,
-        @FormatoJson(AccordoJson.TESTO) String telefonoReferente) {
+        @FormatoJson(AccordoJson.MESSAGGIO_MODALITA) Modalita modalita,
+        @FormatoJson(AccordoJson.MESSAGGIO_TESTO) String dataOra,
+        @FormatoJson(AccordoJson.MESSAGGIO_TESTO) String luogo,
+        @FormatoJson(AccordoJson.MESSAGGIO_TESTO) String link,
+        @FormatoJson(AccordoJson.MESSAGGIO_TESTO) String nomeReferente,
+        @FormatoJson(AccordoJson.MESSAGGIO_TESTO) String cognomeReferente,
+        @FormatoJson(AccordoJson.MESSAGGIO_TESTO) String telefonoReferente) {
 
-    static final String MODALITA = &quot;Seleziona IN_PRESENZA o A_DISTANZA&quot;;
-    static final String TESTO = &quot;Inserisci un valore testuale&quot;;
-    private static final String NON_PREVISTO = &quot;Campo non previsto per la modalità scelta&quot;;
+    static final String MESSAGGIO_MODALITA = &quot;Seleziona IN_PRESENZA o A_DISTANZA&quot;;
+    static final String MESSAGGIO_TESTO = &quot;Inserisci un valore testuale&quot;;
+    private static final String MESSAGGIO_NON_PREVISTO = &quot;Campo non previsto per la modalità scelta&quot;;
 
     /** Modalità dell'incontro accettate nel corpo. */
 <span class="fc" id="L44">    enum Modalita { IN_PRESENZA, A_DISTANZA }</span>
@@ -52,7 +52,7 @@ import java.util.Map;
      */
     DettagliAccordo dettagli() {
 <span class="fc bfc" id="L54" title="All 2 branches covered.">        if (modalita == null) {</span>
-<span class="fc" id="L55">            throw new DatiRichiestaNonValidiException(Map.of(&quot;modalita&quot;, MODALITA));</span>
+<span class="fc" id="L55">            throw new DatiRichiestaNonValidiException(Map.of(&quot;modalita&quot;, MESSAGGIO_MODALITA));</span>
         }
 <span class="fc" id="L57">        Errori errori = new Errori();</span>
 <span class="fc" id="L58">        Instant data = data(errori);</span>
@@ -101,7 +101,7 @@ import java.util.Map;
 
     private static void nonPrevisto(String campo, String valore, Errori errori) {
 <span class="pc bpc" id="L103" title="1 of 4 branches missed.">        if (valore != null &amp;&amp; !valore.isBlank()) {</span>
-<span class="fc" id="L104">            errori.aggiungi(campo, NON_PREVISTO);</span>
+<span class="fc" id="L104">            errori.aggiungi(campo, MESSAGGIO_NON_PREVISTO);</span>
         }
 <span class="fc" id="L106">    }</span>
 }

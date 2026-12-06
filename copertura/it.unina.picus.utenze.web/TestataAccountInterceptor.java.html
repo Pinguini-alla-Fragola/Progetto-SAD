@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>TestataAccountInterceptor.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.utenze.web</a> &gt; <span class="el_source">TestataAccountInterceptor.java</span></div><h1>TestataAccountInterceptor.java</h1><pre class="source lang-java linenums">package it.unina.picus.utenze.web;
+
+import java.util.Optional;
+
+import org.springframework.context.annotation.Configuration;
+import org.springframework.web.servlet.HandlerInterceptor;
+import org.springframework.web.servlet.ModelAndView;
+import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
+import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.interno.applicazione.PreferenzeAccount;
+
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+
+/**
+ * Aggiunge a ogni pagina HTML di un account autenticato i dati del menu dell'account, compreso il tema: la pagina
+ * arriva già con i colori scelti, senza mostrare prima quelli predefiniti. Vale per le pagine di tutti i moduli e non
+ * per le API, i redirect e i frammenti, che non hanno testata.
+ */
+@Configuration
+class TestataAccountInterceptor implements WebMvcConfigurer, HandlerInterceptor {
+
+    /** Nome del modello letto dal frammento {@code fragments/azioni-testata :: azioni}. */
+    static final String ATTRIBUTO = &quot;testataAccount&quot;;
+
+    private final PreferenzeAccount preferenze;
+
+<span class="fc" id="L30">    TestataAccountInterceptor(PreferenzeAccount preferenze) {</span>
+<span class="fc" id="L31">        this.preferenze = preferenze;</span>
+<span class="fc" id="L32">    }</span>
+
+    @Override
+    public void addInterceptors(InterceptorRegistry registro) {
+<span class="fc" id="L36">        registro.addInterceptor(this);</span>
+<span class="fc" id="L37">    }</span>
+
+    @Override
+    public void postHandle(HttpServletRequest richiesta, HttpServletResponse risposta, Object gestore,
+            ModelAndView vista) {
+<span class="fc bfc" id="L42" title="All 4 branches covered.">        if (vista == null || !paginaIntera(vista.getViewName())) {</span>
+<span class="fc" id="L43">            return;</span>
+        }
+<span class="fc" id="L45">        accountVerificato(richiesta).flatMap(identita -&gt; preferenze.intestazione(identita.accountId()))</span>
+<span class="fc" id="L46">                .ifPresent(intestazione -&gt; vista.addObject(ATTRIBUTO, TestataAccount.di(intestazione)));</span>
+<span class="fc" id="L47">    }</span>
+
+    /** I frammenti ({@code vista :: frammento}) e i redirect non hanno una testata da riempire. */
+    private static boolean paginaIntera(String nomeVista) {
+<span class="pc bpc" id="L51" title="1 of 6 branches missed.">        return nomeVista != null &amp;&amp; !nomeVista.startsWith(&quot;redirect:&quot;) &amp;&amp; !nomeVista.contains(&quot;::&quot;);</span>
+    }
+
+    /** Account che il controllo della sessione ha appena verificato per questa richiesta. */
+    private static Optional&lt;IdentitaAutenticata&gt; accountVerificato(HttpServletRequest richiesta) {
+<span class="fc bfc" id="L56" title="All 2 branches covered.">        return richiesta.getAttribute(IdentitaResolver.ATTRIBUTO_IDENTITA) instanceof IdentitaAutenticata identita</span>
+<span class="fc" id="L57">                ? Optional.of(identita)</span>
+<span class="fc" id="L58">                : Optional.empty();</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

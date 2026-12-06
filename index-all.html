@@ -219,8 +219,14 @@ solo finché il Banco non ha pubblicato alcuna versione per il tracciato.</div>
 <dd>
 <div class="block">Creates an instance of a <code>AccountJson</code> record class.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/web/TemaAccountController.html#accountNonTrovato(it.unina.picus.utenze.api.UtenzaNonTrovataException)" class="member-name-link">accountNonTrovato(UtenzaNonTrovataException)</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/TemaAccountController.html" title="class in it.unina.picus.utenze.web">TemaAccountController</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/interno/persistenza/AccountRepository.html" class="type-name-link" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository</a> - Interface in <a href="it/unina/picus/utenze/interno/persistenza/package-summary.html">it.unina.picus.utenze.interno.persistenza</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/AccountRepository.IntestazioneAccount.html" class="type-name-link" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository.IntestazioneAccount</a> - Interface in <a href="it/unina/picus/utenze/interno/persistenza/package-summary.html">it.unina.picus.utenze.interno.persistenza</a></dt>
+<dd>
+<div class="block">Proiezione per la testata delle pagine e per il tema dell'account.</div>
+</dd>
 <dt><a href="it/unina/picus/utenze/interno/persistenza/AccountRepository.NomeAccount.html" class="type-name-link" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository.NomeAccount</a> - Interface in <a href="it/unina/picus/utenze/interno/persistenza/package-summary.html">it.unina.picus.utenze.interno.persistenza</a></dt>
 <dd>
 <div class="block">Proiezione usata per risolvere i nomi negli storici degli altri moduli.</div>
@@ -238,6 +244,8 @@ solo finché il Banco non ha pubblicato alcuna versione per il tracciato.</div>
 <div class="block">Creates an instance of a <code>AccountSintetico</code> record class.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/web/IdentitaResolver.html#addArgumentResolvers(java.util.List)" class="member-name-link">addArgumentResolvers(List)</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/IdentitaResolver.html" title="class in it.unina.picus.utenze.web">IdentitaResolver</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/web/TestataAccountInterceptor.html#addInterceptors(org.springframework.web.servlet.config.annotation.InterceptorRegistry)" class="member-name-link">addInterceptors(InterceptorRegistry)</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/TestataAccountInterceptor.html" title="class in it.unina.picus.utenze.web">TestataAccountInterceptor</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/shared/ConfigurazioneRisorseStatiche.html#addResourceHandlers(org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry)" class="member-name-link">addResourceHandlers(ResourceHandlerRegistry)</a> - Method in class it.unina.picus.shared.<a href="it/unina/picus/shared/ConfigurazioneRisorseStatiche.html" title="class in it.unina.picus.shared">ConfigurazioneRisorseStatiche</a></dt>
 <dd>&nbsp;</dd>
@@ -401,6 +409,10 @@ salvato è ancora quello da cui la transizione è partita, e la aggiunge allo st
 <dt><a href="it/unina/picus/richieste/web/PrivacyDescrizioniController.PrivacyJson.html#aggiornataIl()" class="member-name-link">aggiornataIl()</a> - Method in record class it.unina.picus.richieste.web.<a href="it/unina/picus/richieste/web/PrivacyDescrizioniController.PrivacyJson.html" title="class in it.unina.picus.richieste.web">PrivacyDescrizioniController.PrivacyJson</a></dt>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/richieste/web/PrivacyDescrizioniController.PrivacyJson.html#param-aggiornataIl"><code>aggiornataIl</code></a> record component.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/AccountRepository.html#aggiornaTema(java.util.UUID,it.unina.picus.utenze.interno.dominio.TemaInterfaccia)" class="member-name-link">aggiornaTema(UUID, TemaInterfaccia)</a> - Method in interface it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/AccountRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository</a></dt>
+<dd>
+<div class="block">Salva il tema scelto con un solo aggiornamento: fra due scelte quasi contemporanee resta l'ultima.</div>
 </dd>
 <dt><a href="it/unina/picus/comunicazioni/interno/applicazione/AvvisiEmailComunicazioni.AvvisoEmail.html#aggiornatoIl()" class="member-name-link">aggiornatoIl()</a> - Method in record class it.unina.picus.comunicazioni.interno.applicazione.<a href="it/unina/picus/comunicazioni/interno/applicazione/AvvisiEmailComunicazioni.AvvisoEmail.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">AvvisiEmailComunicazioni.AvvisoEmail</a></dt>
 <dd>
@@ -604,8 +616,6 @@ salvato è ancora quello da cui la transizione è partita, e la aggiunge allo st
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/monitoraggio/web/RegistrazioneConteggiJson.html#param-anno"><code>anno</code></a> record component.</div>
 </dd>
-<dt><a href="it/unina/picus/monitoraggio/web/RegistrazioneConteggiJson.html#ANNO" class="member-name-link">ANNO</a> - Static variable in record class it.unina.picus.monitoraggio.web.<a href="it/unina/picus/monitoraggio/web/RegistrazioneConteggiJson.html" title="class in it.unina.picus.monitoraggio.web">RegistrazioneConteggiJson</a></dt>
-<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/monitoraggio/interno/dominio/PeriodoRendicontazione.html#ANNO_MASSIMO" class="member-name-link">ANNO_MASSIMO</a> - Static variable in class it.unina.picus.monitoraggio.interno.dominio.<a href="it/unina/picus/monitoraggio/interno/dominio/PeriodoRendicontazione.html" title="class in it.unina.picus.monitoraggio.interno.dominio">PeriodoRendicontazione</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/monitoraggio/interno/dominio/PeriodoRendicontazione.html#ANNO_MINIMO" class="member-name-link">ANNO_MINIMO</a> - Static variable in class it.unina.picus.monitoraggio.interno.dominio.<a href="it/unina/picus/monitoraggio/interno/dominio/PeriodoRendicontazione.html" title="class in it.unina.picus.monitoraggio.interno.dominio">PeriodoRendicontazione</a></dt>
@@ -947,6 +957,10 @@ l'impostazione iniziale della password (Task #147).</div>
 <dt><a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.html#ATTRIBUTO" class="member-name-link">ATTRIBUTO</a> - Static variable in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniBanco</a></dt>
 <dd>
 <div class="block">Attributo di sessione con account e scadenza dello sblocco.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/TestataAccountInterceptor.html#ATTRIBUTO" class="member-name-link">ATTRIBUTO</a> - Static variable in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/TestataAccountInterceptor.html" title="class in it.unina.picus.utenze.web">TestataAccountInterceptor</a></dt>
+<dd>
+<div class="block">Nome del modello letto dal frammento <code>fragments/azioni-testata :: azioni</code>.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/web/IdentitaResolver.html#ATTRIBUTO_IDENTITA" class="member-name-link">ATTRIBUTO_IDENTITA</a> - Static variable in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/IdentitaResolver.html" title="class in it.unina.picus.utenze.web">IdentitaResolver</a></dt>
 <dd>&nbsp;</dd>
@@ -1391,6 +1405,8 @@ impedisce che una revoca concorrente li superi prima del commit.</div>
 <dd>
 <div class="block">Nome del campo del modulo, usato anche negli errori.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/web/TemaAccountController.html#CAMPO" class="member-name-link">CAMPO</a> - Static variable in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/TemaAccountController.html" title="class in it.unina.picus.utenze.web">TemaAccountController</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/comunicazioni/interno/applicazione/NormalizzatoreFiltro.html#CAMPO_ALLEGATI" class="member-name-link">CAMPO_ALLEGATI</a> - Static variable in class it.unina.picus.comunicazioni.interno.applicazione.<a href="it/unina/picus/comunicazioni/interno/applicazione/NormalizzatoreFiltro.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">NormalizzatoreFiltro</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/comunicazioni/interno/applicazione/NormalizzatoreFiltro.html#CAMPO_DESTINATARI" class="member-name-link">CAMPO_DESTINATARI</a> - Static variable in class it.unina.picus.comunicazioni.interno.applicazione.<a href="it/unina/picus/comunicazioni/interno/applicazione/NormalizzatoreFiltro.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">NormalizzatoreFiltro</a></dt>
@@ -1741,6 +1757,10 @@ distinguere maiuscole e accenti: serve agli elenchi degli altri moduli che regis
 <dd>
 <div class="block">Legge i riferimenti necessari per verificare il destinatario e bloccare la richiesta.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/interno/dominio/TemaInterfaccia.html#CHIARO" class="member-name-link">CHIARO</a> - Enum constant in enum class it.unina.picus.utenze.interno.dominio.<a href="it/unina/picus/utenze/interno/dominio/TemaInterfaccia.html" title="enum class in it.unina.picus.utenze.interno.dominio">TemaInterfaccia</a></dt>
+<dd>
+<div class="block">Tema predefinito, l'aspetto storico di PICUS.</div>
+</dd>
 <dt><a href="it/unina/picus/shared/CampoJson.html#chiave()" class="member-name-link">chiave()</a> - Method in record class it.unina.picus.shared.<a href="it/unina/picus/shared/CampoJson.html" title="class in it.unina.picus.shared">CampoJson</a></dt>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/shared/CampoJson.html#param-chiave"><code>chiave</code></a> record component.</div>
@@ -1971,6 +1991,10 @@ password, nuovo link di attivazione).</div>
 <dt><a href="it/unina/picus/utenze/api/RiferimentiCatalogo.ComuneSelezionabile.html#codice()" class="member-name-link">codice()</a> - Method in record class it.unina.picus.utenze.api.<a href="it/unina/picus/utenze/api/RiferimentiCatalogo.ComuneSelezionabile.html" title="class in it.unina.picus.utenze.api">RiferimentiCatalogo.ComuneSelezionabile</a></dt>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/utenze/api/RiferimentiCatalogo.ComuneSelezionabile.html#param-codice"><code>codice</code></a> record component.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/TemiDisponibili.TemaDisponibile.html#codice()" class="member-name-link">codice()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/TemiDisponibili.TemaDisponibile.html" title="class in it.unina.picus.utenze.web">TemiDisponibili.TemaDisponibile</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/utenze/web/TemiDisponibili.TemaDisponibile.html#param-codice"><code>codice</code></a> record component.</div>
 </dd>
 <dt><a href="it/unina/picus/monitoraggio/interno/dominio/RegolaVociConteggi.html#codice(it.unina.picus.monitoraggio.api.MonitoraggioApi.VoceMisura)" class="member-name-link">codice(MonitoraggioApi.VoceMisura)</a> - Static method in class it.unina.picus.monitoraggio.interno.dominio.<a href="it/unina/picus/monitoraggio/interno/dominio/RegolaVociConteggi.html" title="class in it.unina.picus.monitoraggio.interno.dominio">RegolaVociConteggi</a></dt>
 <dd>
@@ -2495,6 +2519,10 @@ possiede l'indirizzo: registra l'esito dell'invio.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/ConclusioneReinvio.html#%3Cinit%3E(it.unina.picus.utenze.interno.applicazione.CodaInvitiImportazioneOpt,it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService)" class="member-name-link">ConclusioneReinvio(CodaInvitiImportazioneOpt, AttivazioneUtenzaService)</a> - Constructor for class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ConclusioneReinvio.html" title="class in it.unina.picus.utenze.interno.applicazione">ConclusioneReinvio</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/dominio/TemaInterfaccia.html#conCodice(java.lang.String)" class="member-name-link">conCodice(String)</a> - Static method in enum class it.unina.picus.utenze.interno.dominio.<a href="it/unina/picus/utenze/interno/dominio/TemaInterfaccia.html" title="enum class in it.unina.picus.utenze.interno.dominio">TemaInterfaccia</a></dt>
+<dd>
+<div class="block">Tema con questo codice esatto: maiuscole e minuscole contano, come per gli altri codici delle API.</div>
+</dd>
 <dt><a href="it/unina/picus/richieste/api/RichiesteApi.DatiInvio.html#conComune(java.lang.String)" class="member-name-link">conComune(String)</a> - Method in record class it.unina.picus.richieste.api.<a href="it/unina/picus/richieste/api/RichiesteApi.DatiInvio.html" title="class in it.unina.picus.richieste.api">RichiesteApi.DatiInvio</a></dt>
 <dd>
 <div class="block">Stessi dati con un altro codice del comune, per esempio nella forma del catalogo.</div>
@@ -3420,6 +3448,10 @@ sia da <code>@RequestBody</code> sia da <code>@RequestPart</code>.</div>
 </dd>
 <dt><a href="it/unina/picus/shared/ConvertitoreJsonRigoroso.html#%3Cinit%3E(it.unina.picus.shared.LettoreJsonRigoroso)" class="member-name-link">ConvertitoreJsonRigoroso(LettoreJsonRigoroso)</a> - Constructor for class it.unina.picus.shared.<a href="it/unina/picus/shared/ConvertitoreJsonRigoroso.html" title="class in it.unina.picus.shared">ConvertitoreJsonRigoroso</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/TemaInterfacciaJpa.html#convertToDatabaseColumn(it.unina.picus.utenze.interno.dominio.TemaInterfaccia)" class="member-name-link">convertToDatabaseColumn(TemaInterfaccia)</a> - Method in class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/TemaInterfacciaJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">TemaInterfacciaJpa</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/TemaInterfacciaJpa.html#convertToEntityAttribute(java.lang.String)" class="member-name-link">convertToEntityAttribute(String)</a> - Method in class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/TemaInterfacciaJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">TemaInterfacciaJpa</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/richieste/api/CoordinamentoRichiesteApi.html" class="type-name-link" title="interface in it.unina.picus.richieste.api">CoordinamentoRichiesteApi</a> - Interface in <a href="it/unina/picus/richieste/api/package-summary.html">it.unina.picus.richieste.api</a></dt>
 <dd>
 <div class="block">Capacità del Banco per coordinare le richieste e registrarne l'esito.</div>
@@ -3443,6 +3475,10 @@ sia da <code>@RequestBody</code> sia da <code>@RequestPart</code>.</div>
 <dt><a href="it/unina/picus/utenze/web/SedeOptController.CorpoSede.html#%3Cinit%3E(java.lang.String)" class="member-name-link">CorpoSede(String)</a> - Constructor for record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/SedeOptController.CorpoSede.html" title="class in it.unina.picus.utenze.web">SedeOptController.CorpoSede</a></dt>
 <dd>
 <div class="block">Creates an instance of a <code>CorpoSede</code> record class.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/TemaAccountController.CorpoTema.html#%3Cinit%3E(java.lang.String)" class="member-name-link">CorpoTema(String)</a> - Constructor for record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/TemaAccountController.CorpoTema.html" title="class in it.unina.picus.utenze.web">TemaAccountController.CorpoTema</a></dt>
+<dd>
+<div class="block">Creates an instance of a <code>CorpoTema</code> record class.</div>
 </dd>
 <dt><a href="it/unina/picus/monitoraggio/interno/applicazione/ConfigurazioneOptService.StatoCorrezioniOpt.html#correzioniAbilitate()" class="member-name-link">correzioniAbilitate()</a> - Method in record class it.unina.picus.monitoraggio.interno.applicazione.<a href="it/unina/picus/monitoraggio/interno/applicazione/ConfigurazioneOptService.StatoCorrezioniOpt.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">ConfigurazioneOptService.StatoCorrezioniOpt</a></dt>
 <dd>
@@ -3643,8 +3679,6 @@ attivazione.</div>
 <div class="block">Returns the value of the <a href="./it/unina/picus/richieste/interno/applicazione/DescrizioneScritta.html#param-daRicontrollare"><code>daRicontrollare</code></a> record component.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/web/AreaController.html#dashboard(it.unina.picus.utenze.api.IdentitaAutenticata,org.springframework.ui.Model,jakarta.servlet.http.HttpServletRequest)" class="member-name-link">dashboard(IdentitaAutenticata, Model, HttpServletRequest)</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/AreaController.html" title="class in it.unina.picus.utenze.web">AreaController</a></dt>
-<dd>&nbsp;</dd>
-<dt><a href="it/unina/picus/catalogo/web/DatiFasciaJson.html#DATA" class="member-name-link">DATA</a> - Static variable in record class it.unina.picus.catalogo.web.<a href="it/unina/picus/catalogo/web/DatiFasciaJson.html" title="class in it.unina.picus.catalogo.web">DatiFasciaJson</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/monitoraggio/api/MonitoraggioApi.DatiSchedaOperatore.html#dataNascita()" class="member-name-link">dataNascita()</a> - Method in record class it.unina.picus.monitoraggio.api.<a href="it/unina/picus/monitoraggio/api/MonitoraggioApi.DatiSchedaOperatore.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.DatiSchedaOperatore</a></dt>
 <dd>
@@ -4161,8 +4195,18 @@ invariato.</div>
 <dd>
 <div class="block">Restituisce lo stato concreto del valore persistito.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/web/TestataAccount.SezioneAccount.html#di(it.unina.picus.utenze.api.RuoloUtente)" class="member-name-link">di(RuoloUtente)</a> - Static method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/TestataAccount.SezioneAccount.html" title="class in it.unina.picus.utenze.web">TestataAccount.SezioneAccount</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/web/TestataAccount.html#di(it.unina.picus.utenze.interno.applicazione.PreferenzeAccount.Intestazione)" class="member-name-link">di(PreferenzeAccount.Intestazione)</a> - Static method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/TestataAccount.html" title="class in it.unina.picus.utenze.web">TestataAccount</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/web/TemaAccountController.TemaAccount.html#di(it.unina.picus.utenze.interno.dominio.TemaInterfaccia)" class="member-name-link">di(TemaInterfaccia)</a> - Static method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/TemaAccountController.TemaAccount.html" title="class in it.unina.picus.utenze.web">TemaAccountController.TemaAccount</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/richieste/interno/integrazioni/RiconoscimentoRizzoPii.Bordi.html#di(java.lang.String)" class="member-name-link">di(String)</a> - Static method in record class it.unina.picus.richieste.interno.integrazioni.<a href="it/unina/picus/richieste/interno/integrazioni/RiconoscimentoRizzoPii.Bordi.html" title="class in it.unina.picus.richieste.interno.integrazioni">RiconoscimentoRizzoPii.Bordi</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/dominio/InizialiAccount.html#di(java.lang.String)" class="member-name-link">di(String)</a> - Static method in class it.unina.picus.utenze.interno.dominio.<a href="it/unina/picus/utenze/interno/dominio/InizialiAccount.html" title="class in it.unina.picus.utenze.interno.dominio">InizialiAccount</a></dt>
+<dd>
+<div class="block">Iniziale della prima e dell'ultima parola del nome, oppure dell'unica parola.</div>
+</dd>
 <dt><a href="it/unina/picus/monitoraggio/interno/applicazione/ConsultazioneConteggiOpt.RiepilogoEsatto.html#di(java.util.List)" class="member-name-link">di(List)</a> - Static method in record class it.unina.picus.monitoraggio.interno.applicazione.<a href="it/unina/picus/monitoraggio/interno/applicazione/ConsultazioneConteggiOpt.RiepilogoEsatto.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">ConsultazioneConteggiOpt.RiepilogoEsatto</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/monitoraggio/web/VoceCategoriaJson.html#di(java.util.List)" class="member-name-link">di(List)</a> - Static method in record class it.unina.picus.monitoraggio.web.<a href="it/unina/picus/monitoraggio/web/VoceCategoriaJson.html" title="class in it.unina.picus.monitoraggio.web">VoceCategoriaJson</a></dt>
@@ -4295,6 +4339,10 @@ invariato.</div>
 <dd>
 <div class="block">Costruisce il servizio con i repository usati dai casi d'uso di disponibilità.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/interno/dominio/TemaInterfaccia.html#DISPOSITIVO" class="member-name-link">DISPOSITIVO</a> - Enum constant in enum class it.unina.picus.utenze.interno.dominio.<a href="it/unina/picus/utenze/interno/dominio/TemaInterfaccia.html" title="enum class in it.unina.picus.utenze.interno.dominio">TemaInterfaccia</a></dt>
+<dd>
+<div class="block">Chiaro o scuro secondo l'impostazione del dispositivo.</div>
+</dd>
 <dt><a href="index.html#documentazione-java-di-picus-heading" class="search-tag-link">Documentazione Java di PICUS</a> - Section in Overview</dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/richieste/interno/dominio/CategoriaDatoPersonale.html#DOCUMENTO" class="member-name-link">DOCUMENTO</a> - Enum constant in enum class it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/CategoriaDatoPersonale.html" title="enum class in it.unina.picus.richieste.interno.dominio">CategoriaDatoPersonale</a></dt>
@@ -4420,6 +4468,10 @@ inclusi gli account revocati o in attesa, ordinati per nome.</div>
 <dt><a href="it/unina/picus/catalogo/web/FasceOptController.html#elenco(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,java.lang.Long)" class="member-name-link">elenco(IdentitaAutenticata, UUID, Long)</a> - Method in class it.unina.picus.catalogo.web.<a href="it/unina/picus/catalogo/web/FasceOptController.html" title="class in it.unina.picus.catalogo.web">FasceOptController</a></dt>
 <dd>
 <div class="block">Elenca le fasce della OPT per le offerte correnti di misure attive.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/TemiDisponibili.html#ELENCO" class="member-name-link">ELENCO</a> - Static variable in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/TemiDisponibili.html" title="class in it.unina.picus.utenze.web">TemiDisponibili</a></dt>
+<dd>
+<div class="block">Temi offerti a ogni account.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/web/AreaController.html#elencoAccount(org.springframework.ui.Model,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">elencoAccount(Model, String, String, String, String, String)</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/AreaController.html" title="class in it.unina.picus.utenze.web">AreaController</a></dt>
 <dd>
@@ -5405,6 +5457,10 @@ costante, come con <a href="https://docs.oracle.com/en/java/javase/25/docs/api/j
 <dd>
 <div class="block">Indicates whether some other object is "equal to" this one.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/PreferenzeAccount.Intestazione.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/PreferenzeAccount.Intestazione.html" title="class in it.unina.picus.utenze.interno.applicazione">PreferenzeAccount.Intestazione</a></dt>
+<dd>
+<div class="block">Indicates whether some other object is "equal to" this one.</div>
+</dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/RecuperoPasswordService.DatiInvioRecupero.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/RecuperoPasswordService.DatiInvioRecupero.html" title="class in it.unina.picus.utenze.interno.applicazione">RecuperoPasswordService.DatiInvioRecupero</a></dt>
 <dd>
 <div class="block">Indicates whether some other object is "equal to" this one.</div>
@@ -5526,6 +5582,26 @@ costante, come con <a href="https://docs.oracle.com/en/java/javase/25/docs/api/j
 <div class="block">Indicates whether some other object is "equal to" this one.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/web/SedeOptController.CorpoSede.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/SedeOptController.CorpoSede.html" title="class in it.unina.picus.utenze.web">SedeOptController.CorpoSede</a></dt>
+<dd>
+<div class="block">Indicates whether some other object is "equal to" this one.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/TemaAccountController.CorpoTema.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/TemaAccountController.CorpoTema.html" title="class in it.unina.picus.utenze.web">TemaAccountController.CorpoTema</a></dt>
+<dd>
+<div class="block">Indicates whether some other object is "equal to" this one.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/TemaAccountController.TemaAccount.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/TemaAccountController.TemaAccount.html" title="class in it.unina.picus.utenze.web">TemaAccountController.TemaAccount</a></dt>
+<dd>
+<div class="block">Indicates whether some other object is "equal to" this one.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/TemiDisponibili.TemaDisponibile.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/TemiDisponibili.TemaDisponibile.html" title="class in it.unina.picus.utenze.web">TemiDisponibili.TemaDisponibile</a></dt>
+<dd>
+<div class="block">Indicates whether some other object is "equal to" this one.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/TestataAccount.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/TestataAccount.html" title="class in it.unina.picus.utenze.web">TestataAccount</a></dt>
+<dd>
+<div class="block">Indicates whether some other object is "equal to" this one.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/TestataAccount.SezioneAccount.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/TestataAccount.SezioneAccount.html" title="class in it.unina.picus.utenze.web">TestataAccount.SezioneAccount</a></dt>
 <dd>
 <div class="block">Indicates whether some other object is "equal to" this one.</div>
 </dd>
@@ -5745,6 +5821,16 @@ l'email o in modalità simulata, <code>502</code> se l'invio è fallito.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/interno/dominio/TipologiaOperatore.html#ESTERNO_PAGATO_BANCO" class="member-name-link">ESTERNO_PAGATO_BANCO</a> - Enum constant in enum class it.unina.picus.utenze.interno.dominio.<a href="it/unina/picus/utenze/interno/dominio/TipologiaOperatore.html" title="enum class in it.unina.picus.utenze.interno.dominio">TipologiaOperatore</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/dominio/TemaInterfaccia.html#etichetta()" class="member-name-link">etichetta()</a> - Method in enum class it.unina.picus.utenze.interno.dominio.<a href="it/unina/picus/utenze/interno/dominio/TemaInterfaccia.html" title="enum class in it.unina.picus.utenze.interno.dominio">TemaInterfaccia</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/web/TemiDisponibili.TemaDisponibile.html#etichetta()" class="member-name-link">etichetta()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/TemiDisponibili.TemaDisponibile.html" title="class in it.unina.picus.utenze.web">TemiDisponibili.TemaDisponibile</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/utenze/web/TemiDisponibili.TemaDisponibile.html#param-etichetta"><code>etichetta</code></a> record component.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/TestataAccount.SezioneAccount.html#etichetta()" class="member-name-link">etichetta()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/TestataAccount.SezioneAccount.html" title="class in it.unina.picus.utenze.web">TestataAccount.SezioneAccount</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/utenze/web/TestataAccount.SezioneAccount.html#param-etichetta"><code>etichetta</code></a> record component.</div>
+</dd>
 <dt><a href="it/unina/picus/catalogo/api/CatalogoApi.Comune.html#etichettaCompleta()" class="member-name-link">etichettaCompleta()</a> - Method in record class it.unina.picus.catalogo.api.<a href="it/unina/picus/catalogo/api/CatalogoApi.Comune.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.Comune</a></dt>
 <dd>
 <div class="block">Restituisce la denominazione completa del comune affiancata dal riferimento provinciale.</div>
@@ -5978,6 +6064,10 @@ leggerebbero tutta la tabella.</div>
 <dt><a href="it/unina/picus/utenze/interno/persistenza/AccountRepository.html#findIdByEmailIgnoreCase(java.lang.String)" class="member-name-link">findIdByEmailIgnoreCase(String)</a> - Method in interface it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/AccountRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository</a></dt>
 <dd>
 <div class="block">Cerca solo l'identificativo, senza caricare l'account nel contesto di persistenza.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/AccountRepository.html#findIntestazioneById(java.util.UUID)" class="member-name-link">findIntestazioneById(UUID)</a> - Method in interface it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/AccountRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository</a></dt>
+<dd>
+<div class="block">Legge solo nome, ruolo e tema dell'account, i dati della testata delle pagine.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/interno/persistenza/AccountRepository.html#findNomiByIdIn(java.util.Set)" class="member-name-link">findNomiByIdIn(Set)</a> - Method in interface it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/AccountRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository</a></dt>
 <dd>
@@ -6302,6 +6392,8 @@ toglie i segni diacritici, come fa <a href="it/unina/picus/shared/RicercaTestual
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/interno/persistenza/AccountJpa.html#getNome()" class="member-name-link">getNome()</a> - Method in class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/AccountJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">AccountJpa</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/AccountRepository.IntestazioneAccount.html#getNome()" class="member-name-link">getNome()</a> - Method in interface it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/AccountRepository.IntestazioneAccount.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository.IntestazioneAccount</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/interno/persistenza/AccountRepository.NomeAccount.html#getNome()" class="member-name-link">getNome()</a> - Method in interface it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/AccountRepository.NomeAccount.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository.NomeAccount</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/interno/persistenza/ProfiloOperatoreRepository.ProfiloCompatibile.html#getNome()" class="member-name-link">getNome()</a> - Method in interface it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/ProfiloOperatoreRepository.ProfiloCompatibile.html" title="interface in it.unina.picus.utenze.interno.persistenza">ProfiloOperatoreRepository.ProfiloCompatibile</a></dt>
@@ -6332,6 +6424,8 @@ toglie i segni diacritici, come fa <a href="it/unina/picus/shared/RicercaTestual
 </dd>
 <dt><a href="it/unina/picus/utenze/interno/persistenza/AccountJpa.html#getRuolo()" class="member-name-link">getRuolo()</a> - Method in class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/AccountJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">AccountJpa</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/AccountRepository.IntestazioneAccount.html#getRuolo()" class="member-name-link">getRuolo()</a> - Method in interface it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/AccountRepository.IntestazioneAccount.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository.IntestazioneAccount</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/interno/persistenza/TokenMonousoJpa.html#getScadenza()" class="member-name-link">getScadenza()</a> - Method in class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/TokenMonousoJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">TokenMonousoJpa</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/monitoraggio/interno/persistenza/ConfigurazioneMonitoraggioJpa.html#getScadenzaCorrezioni()" class="member-name-link">getScadenzaCorrezioni()</a> - Method in class it.unina.picus.monitoraggio.interno.persistenza.<a href="it/unina/picus/monitoraggio/interno/persistenza/ConfigurazioneMonitoraggioJpa.html" title="class in it.unina.picus.monitoraggio.interno.persistenza">ConfigurazioneMonitoraggioJpa</a></dt>
@@ -6347,6 +6441,8 @@ toglie i segni diacritici, come fa <a href="it/unina/picus/shared/RicercaTestual
 <dt><a href="it/unina/picus/utenze/interno/persistenza/AccountJpa.html#getStato()" class="member-name-link">getStato()</a> - Method in class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/AccountJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">AccountJpa</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/interno/persistenza/ProfiloOperatoreJpa.html#getTelefono()" class="member-name-link">getTelefono()</a> - Method in class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/ProfiloOperatoreJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">ProfiloOperatoreJpa</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/AccountRepository.IntestazioneAccount.html#getTema()" class="member-name-link">getTema()</a> - Method in interface it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/AccountRepository.IntestazioneAccount.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository.IntestazioneAccount</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/comunicazioni/interno/persistenza/ComunicazioneJpa.html#getTesto()" class="member-name-link">getTesto()</a> - Method in class it.unina.picus.comunicazioni.interno.persistenza.<a href="it/unina/picus/comunicazioni/interno/persistenza/ComunicazioneJpa.html" title="class in it.unina.picus.comunicazioni.interno.persistenza">ComunicazioneJpa</a></dt>
 <dd>&nbsp;</dd>
@@ -6406,8 +6502,6 @@ toglie i segni diacritici, come fa <a href="it/unina/picus/shared/RicercaTestual
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/catalogo/web/FasciaJson.html#param-giorni"><code>giorni</code></a> record component.</div>
 </dd>
-<dt><a href="it/unina/picus/catalogo/web/DatiFasciaJson.html#GIORNI" class="member-name-link">GIORNI</a> - Static variable in record class it.unina.picus.catalogo.web.<a href="it/unina/picus/catalogo/web/DatiFasciaJson.html" title="class in it.unina.picus.catalogo.web">DatiFasciaJson</a></dt>
-<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/catalogo/api/FasceOpt.Periodo.html#GIORNI_PREDEFINITI" class="member-name-link">GIORNI_PREDEFINITI</a> - Static variable in record class it.unina.picus.catalogo.api.<a href="it/unina/picus/catalogo/api/FasceOpt.Periodo.html" title="class in it.unina.picus.catalogo.api">FasceOpt.Periodo</a></dt>
 <dd>
 <div class="block">Giorni del periodo predefinito, a partire dal primo: quattro settimane.</div>
@@ -7140,6 +7234,10 @@ rispettando il limite di lunghezza ed escludendo gli spazi ASCII.</div>
 <dd>
 <div class="block">Returns a hash code value for this object.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/PreferenzeAccount.Intestazione.html#hashCode()" class="member-name-link">hashCode()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/PreferenzeAccount.Intestazione.html" title="class in it.unina.picus.utenze.interno.applicazione">PreferenzeAccount.Intestazione</a></dt>
+<dd>
+<div class="block">Returns a hash code value for this object.</div>
+</dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/RecuperoPasswordService.DatiInvioRecupero.html#hashCode()" class="member-name-link">hashCode()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/RecuperoPasswordService.DatiInvioRecupero.html" title="class in it.unina.picus.utenze.interno.applicazione">RecuperoPasswordService.DatiInvioRecupero</a></dt>
 <dd>
 <div class="block">Returns a hash code value for this object.</div>
@@ -7264,6 +7362,26 @@ rispettando il limite di lunghezza ed escludendo gli spazi ASCII.</div>
 <dd>
 <div class="block">Returns a hash code value for this object.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/web/TemaAccountController.CorpoTema.html#hashCode()" class="member-name-link">hashCode()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/TemaAccountController.CorpoTema.html" title="class in it.unina.picus.utenze.web">TemaAccountController.CorpoTema</a></dt>
+<dd>
+<div class="block">Returns a hash code value for this object.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/TemaAccountController.TemaAccount.html#hashCode()" class="member-name-link">hashCode()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/TemaAccountController.TemaAccount.html" title="class in it.unina.picus.utenze.web">TemaAccountController.TemaAccount</a></dt>
+<dd>
+<div class="block">Returns a hash code value for this object.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/TemiDisponibili.TemaDisponibile.html#hashCode()" class="member-name-link">hashCode()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/TemiDisponibili.TemaDisponibile.html" title="class in it.unina.picus.utenze.web">TemiDisponibili.TemaDisponibile</a></dt>
+<dd>
+<div class="block">Returns a hash code value for this object.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/TestataAccount.html#hashCode()" class="member-name-link">hashCode()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/TestataAccount.html" title="class in it.unina.picus.utenze.web">TestataAccount</a></dt>
+<dd>
+<div class="block">Returns a hash code value for this object.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/TestataAccount.SezioneAccount.html#hashCode()" class="member-name-link">hashCode()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/TestataAccount.SezioneAccount.html" title="class in it.unina.picus.utenze.web">TestataAccount.SezioneAccount</a></dt>
+<dd>
+<div class="block">Returns a hash code value for this object.</div>
+</dd>
 <dt><a href="it/unina/picus/utenze/web/AreaController.html#home(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">home(IdentitaAutenticata)</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/AreaController.html" title="class in it.unina.picus.utenze.web">AreaController</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/shared/ModelloEmailLink.Contenuto.html#html()" class="member-name-link">html()</a> - Method in record class it.unina.picus.shared.<a href="it/unina/picus/shared/ModelloEmailLink.Contenuto.html" title="class in it.unina.picus.shared">ModelloEmailLink.Contenuto</a></dt>
@@ -7276,6 +7394,10 @@ rispettando il limite di lunghezza ed escludendo gli spazi ASCII.</div>
 <dt><a href="it/unina/picus/richieste/interno/dominio/CategoriaDatoPersonale.html#IBAN" class="member-name-link">IBAN</a> - Enum constant in enum class it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/CategoriaDatoPersonale.html" title="enum class in it.unina.picus.richieste.interno.dominio">CategoriaDatoPersonale</a></dt>
 <dd>
 <div class="block">IBAN o numero di conto.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/TestataAccount.SezioneAccount.html#icona()" class="member-name-link">icona()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/TestataAccount.SezioneAccount.html" title="class in it.unina.picus.utenze.web">TestataAccount.SezioneAccount</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/utenze/web/TestataAccount.SezioneAccount.html#param-icona"><code>icona</code></a> record component.</div>
 </dd>
 <dt><a href="it/unina/picus/catalogo/api/CatalogoApi.Misura.html#id()" class="member-name-link">id()</a> - Method in record class it.unina.picus.catalogo.api.<a href="it/unina/picus/catalogo/api/CatalogoApi.Misura.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.Misura</a></dt>
 <dd>
@@ -7602,6 +7724,10 @@ stesso invio anche quando due descrizioni diverse danno lo stesso testo oscurato
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/utenze/web/SedeOptController.CorpoSede.html#param-indirizzo"><code>indirizzo</code></a> record component.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/web/TestataAccount.SezioneAccount.html#indirizzo()" class="member-name-link">indirizzo()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/TestataAccount.SezioneAccount.html" title="class in it.unina.picus.utenze.web">TestataAccount.SezioneAccount</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/utenze/web/TestataAccount.SezioneAccount.html#param-indirizzo"><code>indirizzo</code></a> record component.</div>
+</dd>
 <dt><a href="it/unina/picus/richieste/interno/dominio/CategoriaDatoPersonale.html#INDIRIZZO" class="member-name-link">INDIRIZZO</a> - Enum constant in enum class it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/CategoriaDatoPersonale.html" title="enum class in it.unina.picus.richieste.interno.dominio">CategoriaDatoPersonale</a></dt>
 <dd>
 <div class="block">Via o piazza.</div>
@@ -7622,6 +7748,16 @@ stesso invio anche quando due descrizioni diverse danno lo stesso testo oscurato
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/web/ConfigurazioneLimitatori.html#INGRESSI_PER_IP" class="member-name-link">INGRESSI_PER_IP</a> - Static variable in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/ConfigurazioneLimitatori.html" title="class in it.unina.picus.utenze.web">ConfigurazioneLimitatori</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/PreferenzeAccount.Intestazione.html#iniziali()" class="member-name-link">iniziali()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/PreferenzeAccount.Intestazione.html" title="class in it.unina.picus.utenze.interno.applicazione">PreferenzeAccount.Intestazione</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/web/TestataAccount.html#iniziali()" class="member-name-link">iniziali()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/TestataAccount.html" title="class in it.unina.picus.utenze.web">TestataAccount</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/utenze/web/TestataAccount.html#param-iniziali"><code>iniziali</code></a> record component.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/dominio/InizialiAccount.html" class="type-name-link" title="class in it.unina.picus.utenze.interno.dominio">InizialiAccount</a> - Class in <a href="it/unina/picus/utenze/interno/dominio/package-summary.html">it.unina.picus.utenze.interno.dominio</a></dt>
+<dd>
+<div class="block">Iniziali del nome di un account, mostrate nel cerchio del menu dell'account.</div>
+</dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/PrimoAccountBanco.html#inizializza(java.lang.String)" class="member-name-link">inizializza(String)</a> - Method in class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/PrimoAccountBanco.html" title="class in it.unina.picus.utenze.interno.applicazione">PrimoAccountBanco</a></dt>
 <dd>
 <div class="block">Crea il primo Banco e gli consegna il link di attivazione, dopo il commit.</div>
@@ -7673,6 +7809,16 @@ stesso invio anche quando due descrizioni diverse danno lo stesso testo oscurato
 <dt><a href="it/unina/picus/richieste/web/InterpelloJson.html#%3Cinit%3E(java.lang.String,it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto)" class="member-name-link">InterpelloJson(String, RichiesteApi.AmbitoContatto)</a> - Constructor for record class it.unina.picus.richieste.web.<a href="it/unina/picus/richieste/web/InterpelloJson.html" title="class in it.unina.picus.richieste.web">InterpelloJson</a></dt>
 <dd>
 <div class="block">Creates an instance of a <code>InterpelloJson</code> record class.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/PreferenzeAccount.html#intestazione(java.util.UUID)" class="member-name-link">intestazione(UUID)</a> - Method in interface it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/PreferenzeAccount.html" title="interface in it.unina.picus.utenze.interno.applicazione">PreferenzeAccount</a></dt>
+<dd>
+<div class="block">Legge nome, ruolo e tema dell'account.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/ServizioPreferenzeAccount.html#intestazione(java.util.UUID)" class="member-name-link">intestazione(UUID)</a> - Method in class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ServizioPreferenzeAccount.html" title="class in it.unina.picus.utenze.interno.applicazione">ServizioPreferenzeAccount</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/PreferenzeAccount.Intestazione.html#%3Cinit%3E(java.lang.String,it.unina.picus.utenze.api.RuoloUtente,it.unina.picus.utenze.interno.dominio.TemaInterfaccia)" class="member-name-link">Intestazione(String, RuoloUtente, TemaInterfaccia)</a> - Constructor for record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/PreferenzeAccount.Intestazione.html" title="class in it.unina.picus.utenze.interno.applicazione">PreferenzeAccount.Intestazione</a></dt>
+<dd>
+<div class="block">Creates an instance of a <code>Intestazione</code> record class.</div>
 </dd>
 <dt><a href="it/unina/picus/richieste/interno/integrazioni/RiconoscimentoRizzoPii.Bordi.html#intorno(java.util.List)" class="member-name-link">intorno(List)</a> - Method in record class it.unina.picus.richieste.interno.integrazioni.<a href="it/unina/picus/richieste/interno/integrazioni/RiconoscimentoRizzoPii.Bordi.html" title="class in it.unina.picus.richieste.interno.integrazioni">RiconoscimentoRizzoPii.Bordi</a></dt>
 <dd>&nbsp;</dd>
@@ -8115,6 +8261,8 @@ conversioni silenziose.</div>
 <div class="block">Legge l'impostazione e la disponibilità del servizio.</div>
 </dd>
 <dt><a href="it/unina/picus/richieste/web/PrivacyDescrizioniController.html#leggi(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">leggi(IdentitaAutenticata)</a> - Method in class it.unina.picus.richieste.web.<a href="it/unina/picus/richieste/web/PrivacyDescrizioniController.html" title="class in it.unina.picus.richieste.web">PrivacyDescrizioniController</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/web/TemaAccountController.html#leggi(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">leggi(IdentitaAutenticata)</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/TemaAccountController.html" title="class in it.unina.picus.utenze.web">TemaAccountController</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/monitoraggio/web/LettoreSchedaJson.html#leggi(java.io.InputStream)" class="member-name-link">leggi(InputStream)</a> - Method in class it.unina.picus.monitoraggio.web.<a href="it/unina/picus/monitoraggio/web/LettoreSchedaJson.html" title="class in it.unina.picus.monitoraggio.web">LettoreSchedaJson</a></dt>
 <dd>
@@ -8587,11 +8735,17 @@ con migliaia di misure appesantirebbe il database.</div>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/comunicazioni/interno/dominio/RegolaAllegati.html#MESSAGGIO_ALLEGATO_TROPPO_GRANDE" class="member-name-link">MESSAGGIO_ALLEGATO_TROPPO_GRANDE</a> - Static variable in class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/RegolaAllegati.html" title="class in it.unina.picus.comunicazioni.interno.dominio">RegolaAllegati</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/monitoraggio/web/RegistrazioneConteggiJson.html#MESSAGGIO_ANNO" class="member-name-link">MESSAGGIO_ANNO</a> - Static variable in record class it.unina.picus.monitoraggio.web.<a href="it/unina/picus/monitoraggio/web/RegistrazioneConteggiJson.html" title="class in it.unina.picus.monitoraggio.web">RegistrazioneConteggiJson</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/web/RecuperoPasswordController.html#MESSAGGIO_CONFERMA" class="member-name-link">MESSAGGIO_CONFERMA</a> - Static variable in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/RecuperoPasswordController.html" title="class in it.unina.picus.utenze.web">RecuperoPasswordController</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/web/ReinvioAttivazioneController.html#MESSAGGIO_CONFERMA" class="member-name-link">MESSAGGIO_CONFERMA</a> - Static variable in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/ReinvioAttivazioneController.html" title="class in it.unina.picus.utenze.web">ReinvioAttivazioneController</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/catalogo/web/DatiFasciaJson.html#MESSAGGIO_DATA" class="member-name-link">MESSAGGIO_DATA</a> - Static variable in record class it.unina.picus.catalogo.web.<a href="it/unina/picus/catalogo/web/DatiFasciaJson.html" title="class in it.unina.picus.catalogo.web">DatiFasciaJson</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/web/SbloccoImpostazioniController.html#MESSAGGIO_ERRATA" class="member-name-link">MESSAGGIO_ERRATA</a> - Static variable in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/SbloccoImpostazioniController.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniController</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/catalogo/web/DatiFasciaJson.html#MESSAGGIO_GIORNI" class="member-name-link">MESSAGGIO_GIORNI</a> - Static variable in record class it.unina.picus.catalogo.web.<a href="it/unina/picus/catalogo/web/DatiFasciaJson.html" title="class in it.unina.picus.catalogo.web">DatiFasciaJson</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/comunicazioni/interno/dominio/RegolaDestinatari.html#MESSAGGIO_GRUPPO_ILLEGGIBILE" class="member-name-link">MESSAGGIO_GRUPPO_ILLEGGIBILE</a> - Static variable in class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/RegolaDestinatari.html" title="class in it.unina.picus.comunicazioni.interno.dominio">RegolaDestinatari</a></dt>
 <dd>&nbsp;</dd>
@@ -8599,11 +8753,25 @@ con migliaia di misure appesantirebbe il database.</div>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/web/RecuperoPasswordController.html#MESSAGGIO_INSERISCI_PASSWORD" class="member-name-link">MESSAGGIO_INSERISCI_PASSWORD</a> - Static variable in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/RecuperoPasswordController.html" title="class in it.unina.picus.utenze.web">RecuperoPasswordController</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/monitoraggio/web/RegistrazioneConteggiJson.VoceJson.html#MESSAGGIO_MISURA" class="member-name-link">MESSAGGIO_MISURA</a> - Static variable in record class it.unina.picus.monitoraggio.web.<a href="it/unina/picus/monitoraggio/web/RegistrazioneConteggiJson.VoceJson.html" title="class in it.unina.picus.monitoraggio.web">RegistrazioneConteggiJson.VoceJson</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/web/OperatoriController.NuovoOperatoreJson.html#MESSAGGIO_MISURE" class="member-name-link">MESSAGGIO_MISURE</a> - Static variable in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/OperatoriController.NuovoOperatoreJson.html" title="class in it.unina.picus.utenze.web">OperatoriController.NuovoOperatoreJson</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/catalogo/web/DatiFasciaJson.html#MESSAGGIO_MODALITA" class="member-name-link">MESSAGGIO_MODALITA</a> - Static variable in record class it.unina.picus.catalogo.web.<a href="it/unina/picus/catalogo/web/DatiFasciaJson.html" title="class in it.unina.picus.catalogo.web">DatiFasciaJson</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/richieste/web/AccordoJson.html#MESSAGGIO_MODALITA" class="member-name-link">MESSAGGIO_MODALITA</a> - Static variable in record class it.unina.picus.richieste.web.<a href="it/unina/picus/richieste/web/AccordoJson.html" title="class in it.unina.picus.richieste.web">AccordoJson</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/web/EmailDigitata.html#MESSAGGIO_NON_VALIDA" class="member-name-link">MESSAGGIO_NON_VALIDA</a> - Static variable in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/EmailDigitata.html" title="class in it.unina.picus.utenze.web">EmailDigitata</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/catalogo/web/DatiFasciaJson.html#MESSAGGIO_ORARIO" class="member-name-link">MESSAGGIO_ORARIO</a> - Static variable in record class it.unina.picus.catalogo.web.<a href="it/unina/picus/catalogo/web/DatiFasciaJson.html" title="class in it.unina.picus.catalogo.web">DatiFasciaJson</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/web/AttivazioneController.html#MESSAGGIO_PASSWORD" class="member-name-link">MESSAGGIO_PASSWORD</a> - Static variable in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/AttivazioneController.html" title="class in it.unina.picus.utenze.web">AttivazioneController</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/web/RecuperoPasswordController.html#MESSAGGIO_PASSWORD_CAMBIATA" class="member-name-link">MESSAGGIO_PASSWORD_CAMBIATA</a> - Static variable in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/RecuperoPasswordController.html" title="class in it.unina.picus.utenze.web">RecuperoPasswordController</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/catalogo/web/DatiFasciaJson.html#MESSAGGIO_RICORRENZA" class="member-name-link">MESSAGGIO_RICORRENZA</a> - Static variable in record class it.unina.picus.catalogo.web.<a href="it/unina/picus/catalogo/web/DatiFasciaJson.html" title="class in it.unina.picus.catalogo.web">DatiFasciaJson</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/web/OperatoriController.NuovoOperatoreJson.html#MESSAGGIO_SCELTA" class="member-name-link">MESSAGGIO_SCELTA</a> - Static variable in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/OperatoriController.NuovoOperatoreJson.html" title="class in it.unina.picus.utenze.web">OperatoriController.NuovoOperatoreJson</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/web/RecuperoPasswordController.html#MESSAGGIO_SERVIZIO_OCCUPATO" class="member-name-link">MESSAGGIO_SERVIZIO_OCCUPATO</a> - Static variable in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/RecuperoPasswordController.html" title="class in it.unina.picus.utenze.web">RecuperoPasswordController</a></dt>
 <dd>&nbsp;</dd>
@@ -8611,9 +8779,21 @@ con migliaia di misure appesantirebbe il database.</div>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/web/SbloccoImpostazioniController.html#MESSAGGIO_SPENTA" class="member-name-link">MESSAGGIO_SPENTA</a> - Static variable in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/SbloccoImpostazioniController.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniController</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/monitoraggio/web/RegistrazioneConteggiJson.html#MESSAGGIO_STRUTTURA" class="member-name-link">MESSAGGIO_STRUTTURA</a> - Static variable in record class it.unina.picus.monitoraggio.web.<a href="it/unina/picus/monitoraggio/web/RegistrazioneConteggiJson.html" title="class in it.unina.picus.monitoraggio.web">RegistrazioneConteggiJson</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/monitoraggio/web/RegistrazioneConteggiJson.VoceJson.html#MESSAGGIO_STRUTTURA" class="member-name-link">MESSAGGIO_STRUTTURA</a> - Static variable in record class it.unina.picus.monitoraggio.web.<a href="it/unina/picus/monitoraggio/web/RegistrazioneConteggiJson.VoceJson.html" title="class in it.unina.picus.monitoraggio.web">RegistrazioneConteggiJson.VoceJson</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/web/TemaAccountController.html#MESSAGGIO_TEMA" class="member-name-link">MESSAGGIO_TEMA</a> - Static variable in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/TemaAccountController.html" title="class in it.unina.picus.utenze.web">TemaAccountController</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/richieste/web/AccordoJson.html#MESSAGGIO_TESTO" class="member-name-link">MESSAGGIO_TESTO</a> - Static variable in record class it.unina.picus.richieste.web.<a href="it/unina/picus/richieste/web/AccordoJson.html" title="class in it.unina.picus.richieste.web">AccordoJson</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/web/OperatoriController.NuovoOperatoreJson.html#MESSAGGIO_TESTO" class="member-name-link">MESSAGGIO_TESTO</a> - Static variable in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/OperatoriController.NuovoOperatoreJson.html" title="class in it.unina.picus.utenze.web">OperatoriController.NuovoOperatoreJson</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/web/AttivazioneController.html#MESSAGGIO_TOKEN" class="member-name-link">MESSAGGIO_TOKEN</a> - Static variable in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/AttivazioneController.html" title="class in it.unina.picus.utenze.web">AttivazioneController</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/web/RecuperoPasswordController.html#MESSAGGIO_TOKEN" class="member-name-link">MESSAGGIO_TOKEN</a> - Static variable in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/RecuperoPasswordController.html" title="class in it.unina.picus.utenze.web">RecuperoPasswordController</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/monitoraggio/web/RegistrazioneConteggiJson.html#MESSAGGIO_TRIMESTRE" class="member-name-link">MESSAGGIO_TRIMESTRE</a> - Static variable in record class it.unina.picus.monitoraggio.web.<a href="it/unina/picus/monitoraggio/web/RegistrazioneConteggiJson.html" title="class in it.unina.picus.monitoraggio.web">RegistrazioneConteggiJson</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/web/LimitatoreIngressiFilter.html#MESSAGGIO_TROPPE_RICHIESTE" class="member-name-link">MESSAGGIO_TROPPE_RICHIESTE</a> - Static variable in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/LimitatoreIngressiFilter.html" title="class in it.unina.picus.utenze.web">LimitatoreIngressiFilter</a></dt>
 <dd>&nbsp;</dd>
@@ -8637,6 +8817,12 @@ con migliaia di misure appesantirebbe il database.</div>
 <dd>
 <div class="block">Messaggio per un'immagine oltre <a href="it/unina/picus/utenze/interno/dominio/FotoProfiloOpt.html#MASSIMO_BYTE"><code>FotoProfiloOpt.MASSIMO_BYTE</code></a>.</div>
 </dd>
+<dt><a href="it/unina/picus/monitoraggio/web/RegistrazioneConteggiJson.VoceJson.html#MESSAGGIO_VALORE" class="member-name-link">MESSAGGIO_VALORE</a> - Static variable in record class it.unina.picus.monitoraggio.web.<a href="it/unina/picus/monitoraggio/web/RegistrazioneConteggiJson.VoceJson.html" title="class in it.unina.picus.monitoraggio.web">RegistrazioneConteggiJson.VoceJson</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/monitoraggio/web/RegistrazioneConteggiJson.VoceJson.html#MESSAGGIO_VOCE" class="member-name-link">MESSAGGIO_VOCE</a> - Static variable in record class it.unina.picus.monitoraggio.web.<a href="it/unina/picus/monitoraggio/web/RegistrazioneConteggiJson.VoceJson.html" title="class in it.unina.picus.monitoraggio.web">RegistrazioneConteggiJson.VoceJson</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/monitoraggio/web/RegistrazioneConteggiJson.html#MESSAGGIO_VOCI" class="member-name-link">MESSAGGIO_VOCI</a> - Static variable in record class it.unina.picus.monitoraggio.web.<a href="it/unina/picus/monitoraggio/web/RegistrazioneConteggiJson.html" title="class in it.unina.picus.monitoraggio.web">RegistrazioneConteggiJson</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/web/SbloccoImpostazioniController.html#MESSAGGIO_VUOTA" class="member-name-link">MESSAGGIO_VUOTA</a> - Static variable in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/SbloccoImpostazioniController.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniController</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/interno/dominio/RegolaUnicita.html#messaggioDuplicato(java.lang.String)" class="member-name-link">messaggioDuplicato(String)</a> - Static method in class it.unina.picus.utenze.interno.dominio.<a href="it/unina/picus/utenze/interno/dominio/RegolaUnicita.html" title="class in it.unina.picus.utenze.interno.dominio">RegolaUnicita</a></dt>
@@ -8656,8 +8842,6 @@ nel filtro.</div>
 <dd>
 <div class="block">Creates an instance of a <code>Misura</code> record class.</div>
 </dd>
-<dt><a href="it/unina/picus/monitoraggio/web/RegistrazioneConteggiJson.VoceJson.html#MISURA" class="member-name-link">MISURA</a> - Static variable in record class it.unina.picus.monitoraggio.web.<a href="it/unina/picus/monitoraggio/web/RegistrazioneConteggiJson.VoceJson.html" title="class in it.unina.picus.monitoraggio.web">RegistrazioneConteggiJson.VoceJson</a></dt>
-<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/richieste/web/InvioRichiestaJson.html#MISURA" class="member-name-link">MISURA</a> - Static variable in record class it.unina.picus.richieste.web.<a href="it/unina/picus/richieste/web/InvioRichiestaJson.html" title="class in it.unina.picus.richieste.web">InvioRichiestaJson</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/richieste/interno/applicazione/ProiezioniRichiesta.html#MISURA_NON_DISPONIBILE" class="member-name-link">MISURA_NON_DISPONIBILE</a> - Static variable in class it.unina.picus.richieste.interno.applicazione.<a href="it/unina/picus/richieste/interno/applicazione/ProiezioniRichiesta.html" title="class in it.unina.picus.richieste.interno.applicazione">ProiezioniRichiesta</a></dt>
@@ -8818,8 +9002,6 @@ nel filtro.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/interno/dominio/CampoOperatore.html#MISURE" class="member-name-link">MISURE</a> - Static variable in class it.unina.picus.utenze.interno.dominio.<a href="it/unina/picus/utenze/interno/dominio/CampoOperatore.html" title="class in it.unina.picus.utenze.interno.dominio">CampoOperatore</a></dt>
 <dd>&nbsp;</dd>
-<dt><a href="it/unina/picus/utenze/web/OperatoriController.NuovoOperatoreJson.html#MISURE" class="member-name-link">MISURE</a> - Static variable in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/OperatoriController.NuovoOperatoreJson.html" title="class in it.unina.picus.utenze.web">OperatoriController.NuovoOperatoreJson</a></dt>
-<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/comunicazioni/interno/dominio/NuovaComunicazione.html#mittenteId()" class="member-name-link">mittenteId()</a> - Method in record class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/NuovaComunicazione.html" title="class in it.unina.picus.comunicazioni.interno.dominio">NuovaComunicazione</a></dt>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/comunicazioni/interno/dominio/NuovaComunicazione.html#param-mittenteId"><code>mittenteId</code></a> record component.</div>
@@ -8844,10 +9026,6 @@ nel filtro.</div>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/richieste/web/AccordoJson.html#param-modalita"><code>modalita</code></a> record component.</div>
 </dd>
-<dt><a href="it/unina/picus/catalogo/web/DatiFasciaJson.html#MODALITA" class="member-name-link">MODALITA</a> - Static variable in record class it.unina.picus.catalogo.web.<a href="it/unina/picus/catalogo/web/DatiFasciaJson.html" title="class in it.unina.picus.catalogo.web">DatiFasciaJson</a></dt>
-<dd>&nbsp;</dd>
-<dt><a href="it/unina/picus/richieste/web/AccordoJson.html#MODALITA" class="member-name-link">MODALITA</a> - Static variable in record class it.unina.picus.richieste.web.<a href="it/unina/picus/richieste/web/AccordoJson.html" title="class in it.unina.picus.richieste.web">AccordoJson</a></dt>
-<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/shared/RicercaTestuale.html#modello(java.lang.String)" class="member-name-link">modello(String)</a> - Static method in class it.unina.picus.shared.<a href="it/unina/picus/shared/RicercaTestuale.html" title="class in it.unina.picus.shared">RicercaTestuale</a></dt>
 <dd>
 <div class="block">Modello da confrontare con la condizione di <a href="it/unina/picus/shared/RicercaTestuale.html#contiene(java.lang.String,java.lang.String)"><code>RicercaTestuale.contiene(String, String)</code></a>.</div>
@@ -9065,6 +9243,10 @@ nel filtro.</div>
 <dd>
 <div class="block">Returns the value of the <code>nome</code> record component.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/PreferenzeAccount.Intestazione.html#nome()" class="member-name-link">nome()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/PreferenzeAccount.Intestazione.html" title="class in it.unina.picus.utenze.interno.applicazione">PreferenzeAccount.Intestazione</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/utenze/interno/applicazione/PreferenzeAccount.Intestazione.html#param-nome"><code>nome</code></a> record component.</div>
+</dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/RegistrazioneOptService.ComandoRegistrazioneOpt.html#nome()" class="member-name-link">nome()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/RegistrazioneOptService.ComandoRegistrazioneOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">RegistrazioneOptService.ComandoRegistrazioneOpt</a></dt>
 <dd>
 <div class="block">Returns the value of the <code>nome</code> record component.</div>
@@ -9092,6 +9274,10 @@ nel filtro.</div>
 <dt><a href="it/unina/picus/utenze/web/RubricaBancoController.VoceRubricaJson.html#nome()" class="member-name-link">nome()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/RubricaBancoController.VoceRubricaJson.html" title="class in it.unina.picus.utenze.web">RubricaBancoController.VoceRubricaJson</a></dt>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/utenze/web/RubricaBancoController.VoceRubricaJson.html#param-nome"><code>nome</code></a> record component.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/TestataAccount.html#nome()" class="member-name-link">nome()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/TestataAccount.html" title="class in it.unina.picus.utenze.web">TestataAccount</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/utenze/web/TestataAccount.html#param-nome"><code>nome</code></a> record component.</div>
 </dd>
 <dt><a href="it/unina/picus/catalogo/web/MisuraJson.html#NOME" class="member-name-link">NOME</a> - Static variable in class it.unina.picus.catalogo.web.<a href="it/unina/picus/catalogo/web/MisuraJson.html" title="class in it.unina.picus.catalogo.web">MisuraJson</a></dt>
 <dd>&nbsp;</dd>
@@ -9654,8 +9840,6 @@ server.</div>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/catalogo/web/FasciaJson.html#param-oraInizio"><code>oraInizio</code></a> record component.</div>
 </dd>
-<dt><a href="it/unina/picus/catalogo/web/DatiFasciaJson.html#ORARIO" class="member-name-link">ORARIO</a> - Static variable in record class it.unina.picus.catalogo.web.<a href="it/unina/picus/catalogo/web/DatiFasciaJson.html" title="class in it.unina.picus.catalogo.web">DatiFasciaJson</a></dt>
-<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/catalogo/web/FasciaJson.html#ORARIO" class="member-name-link">ORARIO</a> - Static variable in record class it.unina.picus.catalogo.web.<a href="it/unina/picus/catalogo/web/FasciaJson.html" title="class in it.unina.picus.catalogo.web">FasciaJson</a></dt>
 <dd>
 <div class="block">Formato degli orari nel corpo e nella risposta.</div>
@@ -10158,9 +10342,23 @@ caso non viene rifiutata nell'altro.</div>
 <dd>
 <div class="block">Crea l'adattatore con i valori della configurazione (<a href="it/unina/picus/comunicazioni/interno/integrazioni/ConfigurazionePostaAvvisi.html" title="class in it.unina.picus.comunicazioni.interno.integrazioni"><code>ConfigurazionePostaAvvisi</code></a>).</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/web/TestataAccountInterceptor.html#postHandle(jakarta.servlet.http.HttpServletRequest,jakarta.servlet.http.HttpServletResponse,java.lang.Object,org.springframework.web.servlet.ModelAndView)" class="member-name-link">postHandle(HttpServletRequest, HttpServletResponse, Object, ModelAndView)</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/TestataAccountInterceptor.html" title="class in it.unina.picus.utenze.web">TestataAccountInterceptor</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/monitoraggio/interno/dominio/LimitiScheda.html#PRECISIONE" class="member-name-link">PRECISIONE</a> - Static variable in class it.unina.picus.monitoraggio.interno.dominio.<a href="it/unina/picus/monitoraggio/interno/dominio/LimitiScheda.html" title="class in it.unina.picus.monitoraggio.interno.dominio">LimitiScheda</a></dt>
 <dd>
 <div class="block">Cifre totali di ore e costo orario: le colonne <code>numeric(19, 6)</code>.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/dominio/TemaInterfaccia.html#PREDEFINITO" class="member-name-link">PREDEFINITO</a> - Static variable in enum class it.unina.picus.utenze.interno.dominio.<a href="it/unina/picus/utenze/interno/dominio/TemaInterfaccia.html" title="enum class in it.unina.picus.utenze.interno.dominio">TemaInterfaccia</a></dt>
+<dd>
+<div class="block">Tema di chi non ne ha scelto uno.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/PreferenzeAccount.html" class="type-name-link" title="interface in it.unina.picus.utenze.interno.applicazione">PreferenzeAccount</a> - Interface in <a href="it/unina/picus/utenze/interno/applicazione/package-summary.html">it.unina.picus.utenze.interno.applicazione</a></dt>
+<dd>
+<div class="block">Dati personali dell'account mostrati nella testata delle pagine e tema dell'interfaccia che ha scelto.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/PreferenzeAccount.Intestazione.html" class="type-name-link" title="class in it.unina.picus.utenze.interno.applicazione">PreferenzeAccount.Intestazione</a> - Record Class in <a href="it/unina/picus/utenze/interno/applicazione/package-summary.html">it.unina.picus.utenze.interno.applicazione</a></dt>
+<dd>
+<div class="block">Dati della testata.</div>
 </dd>
 <dt><a href="it/unina/picus/shared/RichiestaApi.html#preferisceJson(java.lang.String)" class="member-name-link">preferisceJson(String)</a> - Static method in class it.unina.picus.shared.<a href="it/unina/picus/shared/RichiestaApi.html" title="class in it.unina.picus.shared">RichiestaApi</a></dt>
 <dd>&nbsp;</dd>
@@ -10856,7 +11054,7 @@ con la risorsa richiesta.</div>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/web/RegoleHttpUtenze.html" class="type-name-link" title="class in it.unina.picus.utenze.web">RegoleHttpUtenze</a> - Class in <a href="it/unina/picus/utenze/web/package-summary.html">it.unina.picus.utenze.web</a></dt>
 <dd>
-<div class="block">Ruoli richiesti dai percorsi di utenze: attivazione, recupero password, account, rubrica e sedi delle OPT.</div>
+<div class="block">Ruoli richiesti dai percorsi di utenze: attivazione, recupero password, account, tema, rubrica e sedi delle OPT.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/web/RegoleHttpUtenze.html#%3Cinit%3E()" class="member-name-link">RegoleHttpUtenze()</a> - Constructor for class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/RegoleHttpUtenze.html" title="class in it.unina.picus.utenze.web">RegoleHttpUtenze</a></dt>
 <dd>&nbsp;</dd>
@@ -11356,8 +11554,6 @@ container <code>picus-oscuramento</code> sulla rete interna di Docker Compose, c
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/catalogo/web/FasciaJson.html#param-ricorrenza"><code>ricorrenza</code></a> record component.</div>
 </dd>
-<dt><a href="it/unina/picus/catalogo/web/DatiFasciaJson.html#RICORRENZA" class="member-name-link">RICORRENZA</a> - Static variable in record class it.unina.picus.catalogo.web.<a href="it/unina/picus/catalogo/web/DatiFasciaJson.html" title="class in it.unina.picus.catalogo.web">DatiFasciaJson</a></dt>
-<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/catalogo/interno/dominio/MisuraDiCatalogo.html#ricostruita(long,java.lang.String,java.lang.String,java.lang.String,boolean,boolean)" class="member-name-link">ricostruita(long, String, String, String, boolean, boolean)</a> - Static method in record class it.unina.picus.catalogo.interno.dominio.<a href="it/unina/picus/catalogo/interno/dominio/MisuraDiCatalogo.html" title="class in it.unina.picus.catalogo.interno.dominio">MisuraDiCatalogo</a></dt>
 <dd>
 <div class="block">Ricostruisce una misura già persistita mantenendone l'identificativo stabile.</div>
@@ -11821,6 +12017,10 @@ omettendo recapiti email e altri dati personali superflui per le consultazioni.<
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/utenze/interno/applicazione/ElencoAccountBanco.RicercaAccount.html#param-ruolo"><code>ruolo</code></a> record component.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/PreferenzeAccount.Intestazione.html#ruolo()" class="member-name-link">ruolo()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/PreferenzeAccount.Intestazione.html" title="class in it.unina.picus.utenze.interno.applicazione">PreferenzeAccount.Intestazione</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/utenze/interno/applicazione/PreferenzeAccount.Intestazione.html#param-ruolo"><code>ruolo</code></a> record component.</div>
+</dd>
 <dt><a href="it/unina/picus/utenze/interno/persistenza/ElencoAccountJpa.RigaAccount.html#ruolo()" class="member-name-link">ruolo()</a> - Method in record class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/ElencoAccountJpa.RigaAccount.html" title="class in it.unina.picus.utenze.interno.persistenza">ElencoAccountJpa.RigaAccount</a></dt>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/utenze/interno/persistenza/ElencoAccountJpa.RigaAccount.html#param-ruolo"><code>ruolo</code></a> record component.</div>
@@ -11828,6 +12028,10 @@ omettendo recapiti email e altri dati personali superflui per le consultazioni.<
 <dt><a href="it/unina/picus/utenze/web/PrincipalePicus.html#ruolo()" class="member-name-link">ruolo()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/PrincipalePicus.html" title="class in it.unina.picus.utenze.web">PrincipalePicus</a></dt>
 <dd>
 <div class="block">Returns the value of the <code>ruolo</code> record component.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/TestataAccount.html#ruolo()" class="member-name-link">ruolo()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/TestataAccount.html" title="class in it.unina.picus.utenze.web">TestataAccount</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/utenze/web/TestataAccount.html#param-ruolo"><code>ruolo</code></a> record component.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/web/RubricaBancoController.html#ruoloNonValido()" class="member-name-link">ruoloNonValido()</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/RubricaBancoController.html" title="class in it.unina.picus.utenze.web">RubricaBancoController</a></dt>
 <dd>&nbsp;</dd>
@@ -11951,12 +12155,20 @@ quelli di prima, che l'utente può ancora usare.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/ReportImportazioneOpt.Esito.html#SCARTATA" class="member-name-link">SCARTATA</a> - Enum constant in enum class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ReportImportazioneOpt.Esito.html" title="enum class in it.unina.picus.utenze.interno.applicazione">ReportImportazioneOpt.Esito</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/web/TemaAccountController.html#scegli(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.utenze.web.TemaAccountController.CorpoTema)" class="member-name-link">scegli(IdentitaAutenticata, TemaAccountController.CorpoTema)</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/TemaAccountController.html" title="class in it.unina.picus.utenze.web">TemaAccountController</a></dt>
+<dd>
+<div class="block">Salva il tema scelto e restituisce lo stesso corpo della lettura.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/PreferenzeAccount.html#scegliTema(java.util.UUID,it.unina.picus.utenze.interno.dominio.TemaInterfaccia)" class="member-name-link">scegliTema(UUID, TemaInterfaccia)</a> - Method in interface it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/PreferenzeAccount.html" title="interface in it.unina.picus.utenze.interno.applicazione">PreferenzeAccount</a></dt>
+<dd>
+<div class="block">Salva il tema scelto dall'account.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/ServizioPreferenzeAccount.html#scegliTema(java.util.UUID,it.unina.picus.utenze.interno.dominio.TemaInterfaccia)" class="member-name-link">scegliTema(UUID, TemaInterfaccia)</a> - Method in class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ServizioPreferenzeAccount.html" title="class in it.unina.picus.utenze.interno.applicazione">ServizioPreferenzeAccount</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/shared/ParametriElenco.html#scelta(java.lang.String,java.lang.String,java.util.Map)" class="member-name-link">scelta(String, String, Map)</a> - Method in class it.unina.picus.shared.<a href="it/unina/picus/shared/ParametriElenco.html" title="class in it.unina.picus.shared">ParametriElenco</a></dt>
 <dd>
 <div class="block">Legge un filtro a scelta, senza distinguere maiuscole e minuscole.</div>
 </dd>
-<dt><a href="it/unina/picus/utenze/web/OperatoriController.NuovoOperatoreJson.html#SCELTA" class="member-name-link">SCELTA</a> - Static variable in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/OperatoriController.NuovoOperatoreJson.html" title="class in it.unina.picus.utenze.web">OperatoriController.NuovoOperatoreJson</a></dt>
-<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/monitoraggio/interno/dominio/SchedaGiaInviataException.html" class="type-name-link" title="class in it.unina.picus.monitoraggio.interno.dominio">SchedaGiaInviataException</a> - Exception Class in <a href="it/unina/picus/monitoraggio/interno/dominio/package-summary.html">it.unina.picus.monitoraggio.interno.dominio</a></dt>
 <dd>
 <div class="block">Esito del primo invio se l'account ha già registrato una scheda nello stesso periodo.</div>
@@ -12043,6 +12255,10 @@ JavaScript.</div>
 <dt><a href="it/unina/picus/richieste/interno/dominio/DatiDellaCarta.html#scomponi(java.util.List)" class="member-name-link">scomponi(List)</a> - Static method in class it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/DatiDellaCarta.html" title="class in it.unina.picus.richieste.interno.dominio">DatiDellaCarta</a></dt>
 <dd>
 <div class="block">Sostituisce codice di sicurezza e scadenza nelle parti di testo della descrizione.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/dominio/TemaInterfaccia.html#SCURO" class="member-name-link">SCURO</a> - Enum constant in enum class it.unina.picus.utenze.interno.dominio.<a href="it/unina/picus/utenze/interno/dominio/TemaInterfaccia.html" title="enum class in it.unina.picus.utenze.interno.dominio">TemaInterfaccia</a></dt>
+<dd>
+<div class="block">Superfici scure e testi chiari.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.StatoSblocco.html#secondiRimanenti()" class="member-name-link">secondiRimanenti()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.StatoSblocco.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniBanco.StatoSblocco</a></dt>
 <dd>
@@ -12159,6 +12375,10 @@ che i filtri delle pagine tolgono con <code>\p{Diacritic}</code>.</div>
 </dd>
 <dt><a href="it/unina/picus/comunicazioni/interno/dominio/FiltroComunicazioni.FiltroAllegati.html#SENZA" class="member-name-link">SENZA</a> - Enum constant in enum class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/FiltroComunicazioni.FiltroAllegati.html" title="enum class in it.unina.picus.comunicazioni.interno.dominio">FiltroComunicazioni.FiltroAllegati</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/dominio/InizialiAccount.html#SENZA_INIZIALI" class="member-name-link">SENZA_INIZIALI</a> - Static variable in class it.unina.picus.utenze.interno.dominio.<a href="it/unina/picus/utenze/interno/dominio/InizialiAccount.html" title="class in it.unina.picus.utenze.interno.dominio">InizialiAccount</a></dt>
+<dd>
+<div class="block">Segno mostrato quando il nome non contiene lettere né cifre.</div>
+</dd>
 <dt><a href="it/unina/picus/richieste/interno/dominio/FiltroRichieste.html#senzaRisultati()" class="member-name-link">senzaRisultati()</a> - Method in record class it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/FiltroRichieste.html" title="class in it.unina.picus.richieste.interno.dominio">FiltroRichieste</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/ServizioAmministrazioneUtenze.html" class="type-name-link" title="class in it.unina.picus.utenze.interno.applicazione">ServizioAmministrazioneUtenze</a> - Class in <a href="it/unina/picus/utenze/interno/applicazione/package-summary.html">it.unina.picus.utenze.interno.applicazione</a></dt>
@@ -12306,6 +12526,12 @@ salvare in chiaro passata a <a href="it/unina/picus/richieste/interno/applicazio
 <dd>
 <div class="block">Collega l'offerta ai dati di catalogo e alle identità organizzative.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/ServizioPreferenzeAccount.html" class="type-name-link" title="class in it.unina.picus.utenze.interno.applicazione">ServizioPreferenzeAccount</a> - Class in <a href="it/unina/picus/utenze/interno/applicazione/package-summary.html">it.unina.picus.utenze.interno.applicazione</a></dt>
+<dd>
+<div class="block">Legge la testata con una sola query per pagina e salva il tema con un solo aggiornamento.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/ServizioPreferenzeAccount.html#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccountRepository)" class="member-name-link">ServizioPreferenzeAccount(AccountRepository)</a> - Constructor for class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ServizioPreferenzeAccount.html" title="class in it.unina.picus.utenze.interno.applicazione">ServizioPreferenzeAccount</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/richieste/interno/applicazione/ServizioPrivacyDescrizioni.html" class="type-name-link" title="class in it.unina.picus.richieste.interno.applicazione">ServizioPrivacyDescrizioni</a> - Class in <a href="it/unina/picus/richieste/interno/applicazione/package-summary.html">it.unina.picus.richieste.interno.applicazione</a></dt>
 <dd>
 <div class="block">Privacy delle descrizioni delle richieste (#257): il Banco attiva o disattiva l'oscuramento dei dati personali, e la
@@ -12367,6 +12593,14 @@ tramite lock condiviso (<code>PESSIMISTIC_READ</code>) in contesa con la disatti
 <dt><a href="it/unina/picus/catalogo/api/FasceOpt.Ricorrenza.html#SETTIMANALE" class="member-name-link">SETTIMANALE</a> - Enum constant in enum class it.unina.picus.catalogo.api.<a href="it/unina/picus/catalogo/api/FasceOpt.Ricorrenza.html" title="enum class in it.unina.picus.catalogo.api">FasceOpt.Ricorrenza</a></dt>
 <dd>
 <div class="block">Nei giorni della settimana indicati.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/TestataAccount.html#sezione()" class="member-name-link">sezione()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/TestataAccount.html" title="class in it.unina.picus.utenze.web">TestataAccount</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/utenze/web/TestataAccount.html#param-sezione"><code>sezione</code></a> record component.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/TestataAccount.SezioneAccount.html#%3Cinit%3E(java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">SezioneAccount(String, String, String)</a> - Constructor for record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/TestataAccount.SezioneAccount.html" title="class in it.unina.picus.utenze.web">TestataAccount.SezioneAccount</a></dt>
+<dd>
+<div class="block">Creates an instance of a <code>SezioneAccount</code> record class.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/web/LimitatoreIngressiFilter.html#shouldNotFilter(jakarta.servlet.http.HttpServletRequest)" class="member-name-link">shouldNotFilter(HttpServletRequest)</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/LimitatoreIngressiFilter.html" title="class in it.unina.picus.utenze.web">LimitatoreIngressiFilter</a></dt>
 <dd>&nbsp;</dd>
@@ -12654,10 +12888,6 @@ tramite lock condiviso (<code>PESSIMISTIC_READ</code>) in contesa con la disatti
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/richieste/web/ContattiViewController.html#storico(java.util.UUID,org.springframework.ui.Model)" class="member-name-link">storico(UUID, Model)</a> - Method in class it.unina.picus.richieste.web.<a href="it/unina/picus/richieste/web/ContattiViewController.html" title="class in it.unina.picus.richieste.web">ContattiViewController</a></dt>
 <dd>&nbsp;</dd>
-<dt><a href="it/unina/picus/monitoraggio/web/RegistrazioneConteggiJson.html#STRUTTURA" class="member-name-link">STRUTTURA</a> - Static variable in record class it.unina.picus.monitoraggio.web.<a href="it/unina/picus/monitoraggio/web/RegistrazioneConteggiJson.html" title="class in it.unina.picus.monitoraggio.web">RegistrazioneConteggiJson</a></dt>
-<dd>&nbsp;</dd>
-<dt><a href="it/unina/picus/monitoraggio/web/RegistrazioneConteggiJson.VoceJson.html#STRUTTURA" class="member-name-link">STRUTTURA</a> - Static variable in record class it.unina.picus.monitoraggio.web.<a href="it/unina/picus/monitoraggio/web/RegistrazioneConteggiJson.VoceJson.html" title="class in it.unina.picus.monitoraggio.web">RegistrazioneConteggiJson.VoceJson</a></dt>
-<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/shared/ConvertitoreJsonRigoroso.html#supports(java.lang.Class)" class="member-name-link">supports(Class)</a> - Method in class it.unina.picus.shared.<a href="it/unina/picus/shared/ConvertitoreJsonRigoroso.html" title="class in it.unina.picus.shared">ConvertitoreJsonRigoroso</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/web/AutenticazionePicus.html#supports(java.lang.Class)" class="member-name-link">supports(Class)</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/AutenticazionePicus.html" title="class in it.unina.picus.utenze.web">AutenticazionePicus</a></dt>
@@ -12724,6 +12954,79 @@ lo stato corrente della pratica oppure quello registrato all'annullamento.</div>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/richieste/web/AccordoJson.html#param-telefonoReferente"><code>telefonoReferente</code></a> record component.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/PreferenzeAccount.Intestazione.html#tema()" class="member-name-link">tema()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/PreferenzeAccount.Intestazione.html" title="class in it.unina.picus.utenze.interno.applicazione">PreferenzeAccount.Intestazione</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/utenze/interno/applicazione/PreferenzeAccount.Intestazione.html#param-tema"><code>tema</code></a> record component.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/TemaAccountController.CorpoTema.html#tema()" class="member-name-link">tema()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/TemaAccountController.CorpoTema.html" title="class in it.unina.picus.utenze.web">TemaAccountController.CorpoTema</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/utenze/web/TemaAccountController.CorpoTema.html#param-tema"><code>tema</code></a> record component.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/TemaAccountController.TemaAccount.html#tema()" class="member-name-link">tema()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/TemaAccountController.TemaAccount.html" title="class in it.unina.picus.utenze.web">TemaAccountController.TemaAccount</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/utenze/web/TemaAccountController.TemaAccount.html#param-tema"><code>tema</code></a> record component.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/TestataAccount.html#tema()" class="member-name-link">tema()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/TestataAccount.html" title="class in it.unina.picus.utenze.web">TestataAccount</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/utenze/web/TestataAccount.html#param-tema"><code>tema</code></a> record component.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/TemaAccountController.TemaAccount.html#%3Cinit%3E(java.lang.String,java.util.List)" class="member-name-link">TemaAccount(String, List)</a> - Constructor for record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/TemaAccountController.TemaAccount.html" title="class in it.unina.picus.utenze.web">TemaAccountController.TemaAccount</a></dt>
+<dd>
+<div class="block">Creates an instance of a <code>TemaAccount</code> record class.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/TemaAccountController.html" class="type-name-link" title="class in it.unina.picus.utenze.web">TemaAccountController</a> - Class in <a href="it/unina/picus/utenze/web/package-summary.html">it.unina.picus.utenze.web</a></dt>
+<dd>
+<div class="block">Tema dell'interfaccia dell'account autenticato.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/TemaAccountController.html#%3Cinit%3E(it.unina.picus.utenze.interno.applicazione.PreferenzeAccount)" class="member-name-link">TemaAccountController(PreferenzeAccount)</a> - Constructor for class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/TemaAccountController.html" title="class in it.unina.picus.utenze.web">TemaAccountController</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/web/TemaAccountController.CorpoTema.html" class="type-name-link" title="class in it.unina.picus.utenze.web">TemaAccountController.CorpoTema</a> - Record Class in <a href="it/unina/picus/utenze/web/package-summary.html">it.unina.picus.utenze.web</a></dt>
+<dd>
+<div class="block">Corpo della modifica: un numero, un booleano o un campo in più non diventano un tema.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/TemaAccountController.TemaAccount.html" class="type-name-link" title="class in it.unina.picus.utenze.web">TemaAccountController.TemaAccount</a> - Record Class in <a href="it/unina/picus/utenze/web/package-summary.html">it.unina.picus.utenze.web</a></dt>
+<dd>
+<div class="block">Tema dell'account e temi fra cui può scegliere.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/TemaAccountController.TemaNonDisponibileException.html" class="type-name-link" title="class in it.unina.picus.utenze.web">TemaAccountController.TemaNonDisponibileException</a> - Exception Class in <a href="it/unina/picus/utenze/web/package-summary.html">it.unina.picus.utenze.web</a></dt>
+<dd>
+<div class="block">Codice assente o fuori dall'elenco dei temi.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/TemiDisponibili.TemaDisponibile.html#%3Cinit%3E(java.lang.String,java.lang.String)" class="member-name-link">TemaDisponibile(String, String)</a> - Constructor for record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/TemiDisponibili.TemaDisponibile.html" title="class in it.unina.picus.utenze.web">TemiDisponibili.TemaDisponibile</a></dt>
+<dd>
+<div class="block">Creates an instance of a <code>TemaDisponibile</code> record class.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/dominio/TemaInterfaccia.html" class="type-name-link" title="enum class in it.unina.picus.utenze.interno.dominio">TemaInterfaccia</a> - Enum Class in <a href="it/unina/picus/utenze/interno/dominio/package-summary.html">it.unina.picus.utenze.interno.dominio</a></dt>
+<dd>
+<div class="block">Temi dell'interfaccia che un account può scegliere.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/TemaInterfacciaJpa.html" class="type-name-link" title="class in it.unina.picus.utenze.interno.persistenza">TemaInterfacciaJpa</a> - Class in <a href="it/unina/picus/utenze/interno/persistenza/package-summary.html">it.unina.picus.utenze.interno.persistenza</a></dt>
+<dd>
+<div class="block">Salva il tema con il suo codice.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/TemaInterfacciaJpa.html#%3Cinit%3E()" class="member-name-link">TemaInterfacciaJpa()</a> - Constructor for class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/TemaInterfacciaJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">TemaInterfacciaJpa</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/web/TemaAccountController.html#temaNonDisponibile()" class="member-name-link">temaNonDisponibile()</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/TemaAccountController.html" title="class in it.unina.picus.utenze.web">TemaAccountController</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/web/TemaAccountController.TemaNonDisponibileException.html#%3Cinit%3E()" class="member-name-link">TemaNonDisponibileException()</a> - Constructor for exception class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/TemaAccountController.TemaNonDisponibileException.html" title="class in it.unina.picus.utenze.web">TemaAccountController.TemaNonDisponibileException</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/web/TemaAccountController.TemaAccount.html#temi()" class="member-name-link">temi()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/TemaAccountController.TemaAccount.html" title="class in it.unina.picus.utenze.web">TemaAccountController.TemaAccount</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/utenze/web/TemaAccountController.TemaAccount.html#param-temi"><code>temi</code></a> record component.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/TestataAccount.html#temi()" class="member-name-link">temi()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/TestataAccount.html" title="class in it.unina.picus.utenze.web">TestataAccount</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/utenze/web/TestataAccount.html#param-temi"><code>temi</code></a> record component.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/TemiDisponibili.html" class="type-name-link" title="class in it.unina.picus.utenze.web">TemiDisponibili</a> - Class in <a href="it/unina/picus/utenze/web/package-summary.html">it.unina.picus.utenze.web</a></dt>
+<dd>
+<div class="block">Elenco dei temi come lo leggono l'API e la testata delle pagine: codice e nome di ogni tema, nell'ordine
+dell'enum.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/TemiDisponibili.TemaDisponibile.html" class="type-name-link" title="class in it.unina.picus.utenze.web">TemiDisponibili.TemaDisponibile</a> - Record Class in <a href="it/unina/picus/utenze/web/package-summary.html">it.unina.picus.utenze.web</a></dt>
+<dd>
+<div class="block">Un tema dell'elenco.</div>
+</dd>
 <dt><a href="it/unina/picus/comunicazioni/interno/applicazione/AvvisiEmailComunicazioni.AvvisoEmail.html#tentativi()" class="member-name-link">tentativi()</a> - Method in record class it.unina.picus.comunicazioni.interno.applicazione.<a href="it/unina/picus/comunicazioni/interno/applicazione/AvvisiEmailComunicazioni.AvvisoEmail.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">AvvisiEmailComunicazioni.AvvisoEmail</a></dt>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/comunicazioni/interno/applicazione/AvvisiEmailComunicazioni.AvvisoEmail.html#param-tentativi"><code>tentativi</code></a> record component.</div>
@@ -12754,6 +13057,25 @@ lo stato corrente della pratica oppure quello registrato all'annullamento.</div>
 <dd>
 <div class="block">Parole da cercare, senza accenti e in minuscolo.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/web/TestataAccount.html" class="type-name-link" title="class in it.unina.picus.utenze.web">TestataAccount</a> - Record Class in <a href="it/unina/picus/utenze/web/package-summary.html">it.unina.picus.utenze.web</a></dt>
+<dd>
+<div class="block">Dati del menu dell'account nella testata di ogni pagina dell'area riservata, e tema da applicare già nell'HTML.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/TestataAccount.html#%3Cinit%3E(java.lang.String,java.lang.String,java.lang.String,it.unina.picus.utenze.web.TestataAccount.SezioneAccount,java.lang.String,java.util.List)" class="member-name-link">TestataAccount(String, String, String, TestataAccount.SezioneAccount, String, List)</a> - Constructor for record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/TestataAccount.html" title="class in it.unina.picus.utenze.web">TestataAccount</a></dt>
+<dd>
+<div class="block">Creates an instance of a <code>TestataAccount</code> record class.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/TestataAccount.SezioneAccount.html" class="type-name-link" title="class in it.unina.picus.utenze.web">TestataAccount.SezioneAccount</a> - Record Class in <a href="it/unina/picus/utenze/web/package-summary.html">it.unina.picus.utenze.web</a></dt>
+<dd>
+<div class="block">Sezione personale della dashboard del ruolo, raggiunta dal menu dell'account.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/TestataAccountInterceptor.html" class="type-name-link" title="class in it.unina.picus.utenze.web">TestataAccountInterceptor</a> - Class in <a href="it/unina/picus/utenze/web/package-summary.html">it.unina.picus.utenze.web</a></dt>
+<dd>
+<div class="block">Aggiunge a ogni pagina HTML di un account autenticato i dati del menu dell'account, compreso il tema: la pagina
+arriva già con i colori scelti, senza mostrare prima quelli predefiniti.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/TestataAccountInterceptor.html#%3Cinit%3E(it.unina.picus.utenze.interno.applicazione.PreferenzeAccount)" class="member-name-link">TestataAccountInterceptor(PreferenzeAccount)</a> - Constructor for class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/TestataAccountInterceptor.html" title="class in it.unina.picus.utenze.web">TestataAccountInterceptor</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/shared/ModelloEmailLink.Testi.html#%3Cinit%3E(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.util.List)" class="member-name-link">Testi(String, String, String, String, String, List)</a> - Constructor for record class it.unina.picus.shared.<a href="it/unina/picus/shared/ModelloEmailLink.Testi.html" title="class in it.unina.picus.shared">ModelloEmailLink.Testi</a></dt>
 <dd>
 <div class="block">Creates an instance of a <code>Testi</code> record class.</div>
@@ -12804,10 +13126,6 @@ e <a href="it/unina/picus/shared/RicercaTestuale.html#PAROLE_MASSIME">10</a> par
 <div class="block">Il testo non ha una firma: è l'ultima possibilità, se nessun formato binario corrisponde.</div>
 </dd>
 <dt><a href="it/unina/picus/comunicazioni/web/ComunicazioniController.NuovaComunicazioneJson.html#TESTO" class="member-name-link">TESTO</a> - Static variable in record class it.unina.picus.comunicazioni.web.<a href="it/unina/picus/comunicazioni/web/ComunicazioniController.NuovaComunicazioneJson.html" title="class in it.unina.picus.comunicazioni.web">ComunicazioniController.NuovaComunicazioneJson</a></dt>
-<dd>&nbsp;</dd>
-<dt><a href="it/unina/picus/richieste/web/AccordoJson.html#TESTO" class="member-name-link">TESTO</a> - Static variable in record class it.unina.picus.richieste.web.<a href="it/unina/picus/richieste/web/AccordoJson.html" title="class in it.unina.picus.richieste.web">AccordoJson</a></dt>
-<dd>&nbsp;</dd>
-<dt><a href="it/unina/picus/utenze/web/OperatoriController.NuovoOperatoreJson.html#TESTO" class="member-name-link">TESTO</a> - Static variable in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/OperatoriController.NuovoOperatoreJson.html" title="class in it.unina.picus.utenze.web">OperatoriController.NuovoOperatoreJson</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/web/RegistrazioneOptController.RichiestaCreazioneOpt.html#TESTO" class="member-name-link">TESTO</a> - Static variable in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/RegistrazioneOptController.RichiestaCreazioneOpt.html" title="class in it.unina.picus.utenze.web">RegistrazioneOptController.RichiestaCreazioneOpt</a></dt>
 <dd>&nbsp;</dd>
@@ -13784,6 +14102,10 @@ l'impronta del token, valida fino alla scadenza e utilizzabile una volta.</div>
 <dd>
 <div class="block">Returns a string representation of this record class.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/PreferenzeAccount.Intestazione.html#toString()" class="member-name-link">toString()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/PreferenzeAccount.Intestazione.html" title="class in it.unina.picus.utenze.interno.applicazione">PreferenzeAccount.Intestazione</a></dt>
+<dd>
+<div class="block">Returns a string representation of this record class.</div>
+</dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/RecuperoPasswordService.DatiInvioRecupero.html#toString()" class="member-name-link">toString()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/RecuperoPasswordService.DatiInvioRecupero.html" title="class in it.unina.picus.utenze.interno.applicazione">RecuperoPasswordService.DatiInvioRecupero</a></dt>
 <dd>
 <div class="block">Returns a string representation of this record class.</div>
@@ -13905,6 +14227,26 @@ l'impronta del token, valida fino alla scadenza e utilizzabile una volta.</div>
 <div class="block">Returns a string representation of this record class.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/web/SedeOptController.CorpoSede.html#toString()" class="member-name-link">toString()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/SedeOptController.CorpoSede.html" title="class in it.unina.picus.utenze.web">SedeOptController.CorpoSede</a></dt>
+<dd>
+<div class="block">Returns a string representation of this record class.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/TemaAccountController.CorpoTema.html#toString()" class="member-name-link">toString()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/TemaAccountController.CorpoTema.html" title="class in it.unina.picus.utenze.web">TemaAccountController.CorpoTema</a></dt>
+<dd>
+<div class="block">Returns a string representation of this record class.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/TemaAccountController.TemaAccount.html#toString()" class="member-name-link">toString()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/TemaAccountController.TemaAccount.html" title="class in it.unina.picus.utenze.web">TemaAccountController.TemaAccount</a></dt>
+<dd>
+<div class="block">Returns a string representation of this record class.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/TemiDisponibili.TemaDisponibile.html#toString()" class="member-name-link">toString()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/TemiDisponibili.TemaDisponibile.html" title="class in it.unina.picus.utenze.web">TemiDisponibili.TemaDisponibile</a></dt>
+<dd>
+<div class="block">Returns a string representation of this record class.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/TestataAccount.SezioneAccount.html#toString()" class="member-name-link">toString()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/TestataAccount.SezioneAccount.html" title="class in it.unina.picus.utenze.web">TestataAccount.SezioneAccount</a></dt>
+<dd>
+<div class="block">Returns a string representation of this record class.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/TestataAccount.html#toString()" class="member-name-link">toString()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/TestataAccount.html" title="class in it.unina.picus.utenze.web">TestataAccount</a></dt>
 <dd>
 <div class="block">Returns a string representation of this record class.</div>
 </dd>
@@ -14062,8 +14404,6 @@ l'impronta del token, valida fino alla scadenza e utilizzabile una volta.</div>
 <dd>
 <div class="block">Crea un riferimento a un trimestre.</div>
 </dd>
-<dt><a href="it/unina/picus/monitoraggio/web/RegistrazioneConteggiJson.html#TRIMESTRE" class="member-name-link">TRIMESTRE</a> - Static variable in record class it.unina.picus.monitoraggio.web.<a href="it/unina/picus/monitoraggio/web/RegistrazioneConteggiJson.html" title="class in it.unina.picus.monitoraggio.web">RegistrazioneConteggiJson</a></dt>
-<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/web/SedeOptController.html#troppiCaricamenti()" class="member-name-link">troppiCaricamenti()</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/SedeOptController.html" title="class in it.unina.picus.utenze.web">SedeOptController</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/web/SedeOptController.TroppiCaricamentiException.html#%3Cinit%3E()" class="member-name-link">TroppiCaricamentiException()</a> - Constructor for exception class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/SedeOptController.TroppiCaricamentiException.html" title="class in it.unina.picus.utenze.web">SedeOptController.TroppiCaricamentiException</a></dt>
@@ -14281,8 +14621,6 @@ con la cifra di controllo corretta, come quello di una partita IVA.</div>
 </dd>
 <dt><a href="it/unina/picus/richieste/web/ContattiDisponibilitaController.DatiRisposta.html#valore()" class="member-name-link">valore()</a> - Method in record class it.unina.picus.richieste.web.<a href="it/unina/picus/richieste/web/ContattiDisponibilitaController.DatiRisposta.html" title="class in it.unina.picus.richieste.web">ContattiDisponibilitaController.DatiRisposta</a></dt>
 <dd>&nbsp;</dd>
-<dt><a href="it/unina/picus/monitoraggio/web/RegistrazioneConteggiJson.VoceJson.html#VALORE" class="member-name-link">VALORE</a> - Static variable in record class it.unina.picus.monitoraggio.web.<a href="it/unina/picus/monitoraggio/web/RegistrazioneConteggiJson.VoceJson.html" title="class in it.unina.picus.monitoraggio.web">RegistrazioneConteggiJson.VoceJson</a></dt>
-<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/monitoraggio/interno/dominio/RegolaVociConteggi.html#VALORE_NEGATIVO" class="member-name-link">VALORE_NEGATIVO</a> - Static variable in class it.unina.picus.monitoraggio.interno.dominio.<a href="it/unina/picus/monitoraggio/interno/dominio/RegolaVociConteggi.html" title="class in it.unina.picus.monitoraggio.interno.dominio">RegolaVociConteggi</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/shared/FormatoJson.html#value()" class="member-name-link">value()</a> - Element in annotation interface it.unina.picus.shared.<a href="it/unina/picus/shared/FormatoJson.html" title="annotation interface in it.unina.picus.shared">FormatoJson</a></dt>
@@ -14398,6 +14736,10 @@ con la cifra di controllo corretta, come quello di una partita IVA.</div>
 <div class="block">Returns the enum constant of this class with the specified name.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/interno/dominio/DisponibilitaEmail.html#valueOf(java.lang.String)" class="member-name-link">valueOf(String)</a> - Static method in enum class it.unina.picus.utenze.interno.dominio.<a href="it/unina/picus/utenze/interno/dominio/DisponibilitaEmail.html" title="enum class in it.unina.picus.utenze.interno.dominio">DisponibilitaEmail</a></dt>
+<dd>
+<div class="block">Returns the enum constant of this class with the specified name.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/dominio/TemaInterfaccia.html#valueOf(java.lang.String)" class="member-name-link">valueOf(String)</a> - Static method in enum class it.unina.picus.utenze.interno.dominio.<a href="it/unina/picus/utenze/interno/dominio/TemaInterfaccia.html" title="enum class in it.unina.picus.utenze.interno.dominio">TemaInterfaccia</a></dt>
 <dd>
 <div class="block">Returns the enum constant of this class with the specified name.</div>
 </dd>
@@ -14541,6 +14883,11 @@ the order they are declared.</div>
 the order they are declared.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/interno/dominio/DisponibilitaEmail.html#values()" class="member-name-link">values()</a> - Static method in enum class it.unina.picus.utenze.interno.dominio.<a href="it/unina/picus/utenze/interno/dominio/DisponibilitaEmail.html" title="enum class in it.unina.picus.utenze.interno.dominio">DisponibilitaEmail</a></dt>
+<dd>
+<div class="block">Returns an array containing the constants of this enum class, in
+the order they are declared.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/dominio/TemaInterfaccia.html#values()" class="member-name-link">values()</a> - Static method in enum class it.unina.picus.utenze.interno.dominio.<a href="it/unina/picus/utenze/interno/dominio/TemaInterfaccia.html" title="enum class in it.unina.picus.utenze.interno.dominio">TemaInterfaccia</a></dt>
 <dd>
 <div class="block">Returns an array containing the constants of this enum class, in
 the order they are declared.</div>
@@ -14963,8 +15310,6 @@ transitorio, finché il Banco non pubblica la prima versione del tracciato (#43,
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/monitoraggio/web/RegistrazioneConteggiJson.VoceJson.html#param-voce"><code>voce</code></a> record component.</div>
 </dd>
-<dt><a href="it/unina/picus/monitoraggio/web/RegistrazioneConteggiJson.VoceJson.html#VOCE" class="member-name-link">VOCE</a> - Static variable in record class it.unina.picus.monitoraggio.web.<a href="it/unina/picus/monitoraggio/web/RegistrazioneConteggiJson.VoceJson.html" title="class in it.unina.picus.monitoraggio.web">RegistrazioneConteggiJson.VoceJson</a></dt>
-<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/monitoraggio/interno/dominio/RegolaVociConteggi.html#VOCE_DUPLICATA" class="member-name-link">VOCE_DUPLICATA</a> - Static variable in class it.unina.picus.monitoraggio.interno.dominio.<a href="it/unina/picus/monitoraggio/interno/dominio/RegolaVociConteggi.html" title="class in it.unina.picus.monitoraggio.interno.dominio">RegolaVociConteggi</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/monitoraggio/interno/dominio/RegolaVociConteggi.html#VOCE_NON_AMMESSA" class="member-name-link">VOCE_NON_AMMESSA</a> - Static variable in class it.unina.picus.monitoraggio.interno.dominio.<a href="it/unina/picus/monitoraggio/interno/dominio/RegolaVociConteggi.html" title="class in it.unina.picus.monitoraggio.interno.dominio">RegolaVociConteggi</a></dt>
@@ -15061,8 +15406,6 @@ transitorio, finché il Banco non pubblica la prima versione del tracciato (#43,
 <dd>
 <div class="block">Controlla le voci richieste e le completa con i valori predefiniti.</div>
 </dd>
-<dt><a href="it/unina/picus/monitoraggio/web/RegistrazioneConteggiJson.html#VOCI" class="member-name-link">VOCI</a> - Static variable in record class it.unina.picus.monitoraggio.web.<a href="it/unina/picus/monitoraggio/web/RegistrazioneConteggiJson.html" title="class in it.unina.picus.monitoraggio.web">RegistrazioneConteggiJson</a></dt>
-<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/richieste/interno/applicazione/ProiezioniRichiesta.html#vociCoda(java.util.List)" class="member-name-link">vociCoda(List)</a> - Method in class it.unina.picus.richieste.interno.applicazione.<a href="it/unina/picus/richieste/interno/applicazione/ProiezioniRichiesta.html" title="class in it.unina.picus.richieste.interno.applicazione">ProiezioniRichiesta</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/shared/Pagina.html#vuota(it.unina.picus.shared.Paginazione)" class="member-name-link">vuota(Paginazione)</a> - Static method in record class it.unina.picus.shared.<a href="it/unina/picus/shared/Pagina.html" title="class in it.unina.picus.shared">Pagina</a></dt>
