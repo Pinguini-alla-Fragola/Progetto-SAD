@@ -235,11 +235,25 @@ all'indirizzo del proxy. Il proxy deve sovrascrivere `X-Forwarded-For` o
 aggiungere in coda l'indirizzo del client. Senza proxy il valore resta `none`
 e un client non può dichiarare un indirizzo diverso dal proprio.
 
+Il limite del proxy sul corpo delle richieste deve essere almeno 32 KB per le
+POST delle passkey (`/api/auth/passkey/` e `/api/utenze/passkey/`), così ogni
+corpo valido arriva all'applicazione: con nginx, per esempio, il valore
+predefinito di `client_max_body_size` (1 MB) basta. Oltre i 32 KB risponde
+l'applicazione: 413 con il corpo JSON comune degli errori. Se il proxy ha un
+limite più basso e rifiuta per primo, il client riceve comunque 413, ma con un
+corpo scelto dal proxy (con nginx una pagina HTML): il client deve basarsi solo
+sul codice di stato e mostrare lo stesso messaggio nei due casi.
+
 ## Sessioni dopo il cambio della password
 
 Ogni cambio di password incrementa la versione delle credenziali
 dell'account (migrazione V34). Una sessione aperta prima del cambio viene
-chiusa alla richiesta successiva, come dopo una revoca.
+chiusa alla richiesta successiva, come dopo una revoca. La versione aumenta
+anche quando si rimuove una passkey: le altre sessioni dell'account si chiudono,
+comprese quelle aperte con la passkey tolta, e resta aperta solo quella di chi
+l'ha rimossa, purché le sue credenziali siano ancora le ultime: altrimenti la
+rimozione non avviene e risponde 401. Il cambio della password da una sessione
+aperta, invece, non elimina le passkey (regola confermata dal PO).
 
 ## Impostazioni del Banco protette
 
@@ -262,6 +276,37 @@ la sessione terminata propone di accedere di nuovo. Scrivere nelle
 impostazioni conta come attività anche senza salvare. Il modulo di sblocco
 resta disattivato finché lo script della pagina non è pronto, così la password
 non parte mai senza JavaScript.
+
+## Passkey
+
+L'accesso con passkey (WebAuthn, migrazione V56) richiede HTTPS e
+`PICUS_APP_BASE_URL` con il dominio pubblico: identificativo (`rp-id`) e origine
+derivano da quell'indirizzo e si possono forzare con
+`picus.utenze.passkey.rp-id` e `picus.utenze.passkey.origin`. All'avvio si
+controlla l'origine effettiva (derivata o forzata): HTTPS obbligatorio, HTTP
+solo su localhost, solo schema, host e porta, senza percorso. L'identificativo
+deve essere proprio l'host dell'origine: un dominio superiore non è ammesso,
+perché senza la lista dei suffissi pubblici non si distingue un dominio
+registrabile da un suffisso come `gov.it`. Cambiare il dominio invalida tutte
+le passkey già registrate; in locale vale `http://localhost`.
+
+Nel database restano solo identificativo e chiave pubblica della credenziale,
+contatore delle firme, nome scelto, date e un identificativo casuale per account
+(user handle, senza dati personali), più i flag di backup della credenziale (BE
+e BS, vuoti per quelle registrate prima che si conservassero). Chiavi private,
+dati biometrici e risposte complete del dispositivo non vengono salvati né
+registrati nei log: i log riportano solo il tipo dell'errore.
+
+Le sfide temporanee stanno nella sessione HTTP, quindi l'architettura vale per
+una sola istanza, come i limitatori. Con più istanze serve una sessione
+condivisa. Parametri: `picus.utenze.passkey.durata-sfida` (5 minuti),
+`massimo-per-account` (10) e `max-conferme` (10 password di conferma errate
+ogni 5 minuti per account: gli altri esiti, riusciti o no, non contano); le
+richieste di accesso rientrano nel limite per indirizzo
+IP. Il corpo delle richieste passkey è limitato a 32 KB (413 oltre il limite).
+Le cerimonie partite da un frame di altra origine sono rifiutate. Le passkey di
+un account si eliminano alla revoca e al recupero della password; il cambio della
+password da una sessione aperta non le elimina (regole confermate dal PO).
 
 ## Registro delle operazioni
 

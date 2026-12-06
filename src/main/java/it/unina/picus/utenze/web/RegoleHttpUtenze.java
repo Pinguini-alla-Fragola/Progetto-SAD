@@ -18,6 +18,9 @@ class RegoleHttpUtenze implements RegoleHttpModulo {
                 .requestMatchers(HttpMethod.GET, "/dati/modello-opt.csv").permitAll()
                 .requestMatchers(HttpMethod.POST, "/attiva", "/api/auth/attiva/**", "/api/auth/recupera",
                         "/api/auth/recupera/verifica", "/api/auth/recupera/conferma").permitAll()
+                // Accesso con passkey: avvio e completamento della cerimonia, senza sessione (#316)
+                .requestMatchers(HttpMethod.POST, "/api/auth/passkey/opzioni", "/api/auth/passkey/accesso")
+                .permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/opt", "/api/opt/*/revoca", "/api/opt/*/reinvia-invito",
                         "/api/operatori/*/revoca", "/api/operatori/*/reinvia-invito").hasRole("BANCO")
                 .requestMatchers(HttpMethod.POST, "/api/opt/importazioni").hasRole("BANCO")

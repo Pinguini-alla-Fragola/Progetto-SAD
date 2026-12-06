@@ -19,6 +19,7 @@ import it.unina.picus.utenze.api.RiferimentiCatalogo;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.ComandoRegistrazioneOpt;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
+import it.unina.picus.utenze.interno.persistenza.PasskeyRepository;
 import it.unina.picus.utenze.interno.persistenza.ProfiloOperatoreRepository;
 import it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository;
 import it.unina.picus.utenze.interno.persistenza.TokenAttivazioneRepository;
@@ -43,7 +44,7 @@ class AccessoBancoAmministrazioneTest {
     private final RiferimentiCatalogo catalogo = mock(RiferimentiCatalogo.class);
 
     private final ServizioAmministrazioneUtenze amministrazione = new ServizioAmministrazioneUtenze(
-            accounts, profiliOpt, profiliOperatore, tokensAttivazione, tokensRecupero, null);
+            accounts, profiliOpt, profiliOperatore, tokensAttivazione, tokensRecupero, mock(PasskeyRepository.class), null);
     private final RegistrazioneOptService registrazione =
             new RegistrazioneOptService(accounts, profiliOpt, attivazione, catalogo);
     private final ReinvioInvitoBanco reinvio = new ReinvioInvitoBanco(attivazione, consegna, conclusione);

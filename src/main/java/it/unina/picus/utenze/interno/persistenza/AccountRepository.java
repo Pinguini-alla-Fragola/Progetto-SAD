@@ -96,6 +96,18 @@ public interface AccountRepository extends JpaRepository<AccountJpa, UUID> {
     int aggiornaHash(@Param("id") UUID id, @Param("hash") String hash);
 
     /**
+     * Aumenta la versione delle credenziali senza toccare la password, solo se è ancora quella attesa: le sessioni
+     * aperte con la versione precedente vengono chiuse alla richiesta successiva (come dopo un cambio password).
+     * L'aggiornamento blocca la riga dell'account fino alla fine della transazione.
+     *
+     * @return 1 se l'account esiste e la versione era quella attesa, altrimenti 0
+     */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("update AccountJpa a set a.versioneCredenziali = a.versioneCredenziali + 1 "
+            + "where a.id = :id and a.versioneCredenziali = :attesa")
+    int incrementaVersioneCredenzialiSeInvariata(@Param("id") UUID id, @Param("attesa") long attesa);
+
+    /**
      * Sostituisce l'hash solo se è ancora quello che chi aggiorna ha letto e verificato. Serve all'aggiornamento
      * del costo dell'hash al login: se nel frattempo la password è stata cambiata, l'hash nuovo non va sovrascritto
      * con quello della password vecchia.

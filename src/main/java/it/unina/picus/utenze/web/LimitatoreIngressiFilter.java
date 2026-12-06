@@ -46,7 +46,8 @@ class LimitatoreIngressiFilter extends OncePerRequestFilter {
             PERCORSO.matcher(HttpMethod.POST, "/api/auth/login"),
             PERCORSO.matcher(HttpMethod.POST, "/api/auth/recupera"),
             PERCORSO.matcher(HttpMethod.POST, "/api/auth/recupera/**"),
-            PERCORSO.matcher(HttpMethod.POST, "/api/auth/attiva/**"));
+            PERCORSO.matcher(HttpMethod.POST, "/api/auth/attiva/**"),
+            PERCORSO.matcher(HttpMethod.POST, "/api/auth/passkey/**"));
 
     private final LimitatoreRichieste limitatore;
     private final JsonMapper json;
