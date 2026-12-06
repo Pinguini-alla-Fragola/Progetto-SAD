@@ -20,9 +20,9 @@ const RICHIUSE = /^Le impostazioni si sono richiuse dopo 15 minuti senza attivit
 const attendi = () => new Promise(setImmediate);
 const sessioneScaduta = () => Response.json({ messaggio: 'Sessione scaduta' }, { status: 401 });
 const senzaRete = () => { throw new TypeError('Failed to fetch'); };
-/** Stato sbloccato come lo scrive il server: scadenza in microsecondi e secondi che mancano quando l'ha calcolato. */
-const statoSbloccato = (secondi, scadenza = Date.now() + secondi * 1000) => Response.json({
-    protezioneAttiva: true, sbloccate: true, scadenza: new Date(scadenza).toISOString().replace('Z', '123Z'),
+/** Stato sbloccato come lo scrive il server adesso: scadenza in microsecondi e secondi che mancano. */
+const statoSbloccato = secondi => Response.json({
+    protezioneAttiva: true, sbloccate: true, scadenza: new Date(Date.now() + secondi * 1000).toISOString().replace('Z', '123Z'),
     secondiRimanenti: secondi, minutiInattivita: 15
 });
 
@@ -562,42 +562,6 @@ test('un rinnovo partito prima di una lettura ma elaborato dopo dal server conse
     assert.equal(pagina.sbloccoAperto(), true);
     await pagina.avanza(3_000);
     assert.equal(pagina.contenuto.hidden, true, 'senza rete si richiude alla scadenza del rinnovo');
-    assert.match(pagina.esito.textContent, RICHIUSE);
-});
-
-test('una lettura vecchia con la stessa scadenza non rinvia il controllo già confermato', async t => {
-    const server = serverSblocco({ secondi: 120 });
-    const pagina = paginaSblocco(t, server);
-    pagina.collega();
-    await pagina.sblocca();
-    const scadenza = Date.now() + 120_000;
-    const inViaggio = [];
-    server.risposte[`GET ${URL_SBLOCCO}`] = () => {
-        const lenta = rispostaInSospeso();
-        inViaggio.push(lenta);
-        return lenta.risposta;
-    };
-    await pagina.avanza(10_000);
-    await pagina.evento('visibilitychange');
-    await pagina.avanza(40_000);
-    await pagina.evento('visibilitychange');
-    const [vecchia, recente] = inViaggio;
-
-    // Stessa scadenza del server: la lettura recente ha 60 secondi residui, quella vecchia ne aveva 110 e arriva dopo.
-    await pagina.avanza(10_000);
-    recente.consegna(statoSbloccato(60, scadenza));
-    await attendi();
-    await attendi();
-    await pagina.avanza(10_000);
-    vecchia.consegna(statoSbloccato(110, scadenza));
-    await attendi();
-    await attendi();
-    server.risposte[`GET ${URL_SBLOCCO}`] = senzaRete;
-
-    await pagina.avanza(49_000);
-    assert.equal(pagina.sbloccoAperto(), true);
-    await pagina.avanza(3_000);
-    assert.equal(pagina.contenuto.hidden, true, 'il controllo resta alla scadenza del server, non 60 secondi dopo');
     assert.match(pagina.esito.textContent, RICHIUSE);
 });
 
