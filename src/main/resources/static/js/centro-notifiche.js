@@ -13,6 +13,9 @@ import { registraErrore } from './registro-errori.js';
  */
 export const API_NOTIFICHE = '/api/notifiche';
 const PER_PAGINA = 20;
+// L'elenco non si unisce a una lettura uguale già in corso: partita prima di una lettura, mostrerebbe la notifica
+// ancora da leggere.
+const LETTURA_ELENCO = Object.freeze({ condividi: false });
 
 /** Come chi riceve la notifica legge ciascun tipo. */
 const TITOLI = Object.freeze({
@@ -157,6 +160,8 @@ class CentroNotifiche {
     totale = 0;
     pagina = 0;
     letturaElenco = 0;
+    /** Ultima lettura dell'elenco arrivata in fondo; diversa da letturaElenco mentre una lettura è in corso. */
+    letturaConclusa = 0;
     aperto = false;
     nomiComuni = null;
     /** Filtro e notifica più recente dell'elenco mostrato; manca mentre si legge un altro elenco e dopo un errore. */
@@ -277,7 +282,7 @@ class CentroNotifiche {
         const filtro = this.filtro();
         this.mostraAttesa(numero);
         try {
-            const risposta = await this.leggi(indirizzoPagina(filtro, numero));
+            const risposta = await this.leggi(indirizzoPagina(filtro, numero), LETTURA_ELENCO);
             const comuni = await this.leggiComuni(risposta.elementi);
             if (lettura !== this.letturaElenco) return;
             const righe = this.mostraPagina(risposta, comuni, { filtro, pagina: numero, aggiungi: numero > 0 });
@@ -285,23 +290,32 @@ class CentroNotifiche {
             if (numero > 0) (righe[0] ?? this.parti.elenco.lastElementChild)?.querySelector('a')?.focus();
         } catch (causa) {
             if (lettura === this.letturaElenco) this.mostraErrore(causa, numero === 0);
+        } finally {
+            this.concludiLettura(lettura);
         }
     }
 
+    concludiLettura(lettura) {
+        if (lettura === this.letturaElenco) this.letturaConclusa = lettura;
+    }
+
     /**
-     * Con «Solo non lette» una notifica letta esce dall'elenco e le pagine del server scorrono di una posizione:
-     * prima di caricarne altre si rileggono le pagine già mostrate. Il focus va alla notifica che ha preso il posto
-     * di quella letta, o al titolo del pannello se l'elenco è vuoto.
+     * Rilegge l'elenco dopo una lettura singola. Con «Solo non lette» la notifica letta esce e le pagine del server
+     * scorrono di una posizione, quindi si rileggono le pagine già mostrate. Una lettura dell'elenco partita prima
+     * della lettura singola, ancora in corso o già mostrata, la farebbe tornare da leggere: si annulla e si rilegge la
+     * vista attuale, o la prima pagina del filtro scelto se un altro elenco era in arrivo. Il focus va alla notifica
+     * nella stessa posizione, o al titolo del pannello se l'elenco è vuoto.
      *
      * @param {number} posizione posizione nell'elenco della notifica letta
      */
     async ricaricaMostrate(posizione) {
         const lettura = ++this.letturaElenco;
-        const { parti, vista: filtro } = this;
+        const { parti, vista } = this;
+        const filtro = vista ?? this.filtro();
         parti.altre.setAttribute('aria-disabled', 'true');
         parti.elenco.setAttribute('aria-busy', 'true');
         try {
-            const pagine = await this.leggiPagine(filtro, this.pagina);
+            const pagine = await this.leggiPagine(filtro, vista ? this.pagina : 0);
             const comuni = await this.leggiComuni(pagine.elementi);
             if (lettura !== this.letturaElenco) return;
             const righe = this.mostraPagina(pagine, comuni, { filtro, pagina: pagine.pagina, aggiungi: false });
@@ -310,13 +324,15 @@ class CentroNotifiche {
             (voce?.querySelector('a') ?? parti.titolo).focus();
         } catch (causa) {
             if (lettura === this.letturaElenco) this.mostraErrore(causa, true);
+        } finally {
+            this.concludiLettura(lettura);
         }
     }
 
     /** {@return pagine dalla prima a quella indicata, lette insieme e unite in un solo elenco} */
     async leggiPagine(filtro, ultima) {
         const pagine = await Promise.all(Array.from({ length: ultima + 1 },
-            (_, pagina) => this.leggi(indirizzoPagina(filtro, pagina))));
+            (_, pagina) => this.leggi(indirizzoPagina(filtro, pagina), LETTURA_ELENCO)));
         return { elementi: pagine.flatMap(pagina => pagina.elementi), totale: pagine.at(-1).totale, pagina: ultima };
     }
 
@@ -417,8 +433,10 @@ class CentroNotifiche {
             this.annuncia('Notifica non segnata come letta. ' + motivoErrore(causa));
             return;
         }
-        if (this.vista?.soloNonLette) {
-            await this.ricaricaMostrate(this.mostrate.indexOf(notifica));
+        const daRileggere = this.vista?.soloNonLette || this.letturaConclusa !== this.letturaElenco
+            || !this.parti.elenco.contains(voce);
+        if (daRileggere) {
+            await this.ricaricaMostrate(Math.max(0, this.mostrate.findIndex(mostrata => mostrata.id === notifica.id)));
             return;
         }
         voce.dataset.letta = 'true';
