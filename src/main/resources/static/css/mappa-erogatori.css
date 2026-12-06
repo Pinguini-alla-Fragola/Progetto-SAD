@@ -17,9 +17,11 @@
     color: var(--color-white);
 }
 
-/* La cartografia resta chiara in ogni tema: i suoi colori sono pensati per un fondo chiaro. */
+/* La cartografia resta chiara in ogni tema: i suoi colori sono pensati per un fondo chiaro. Il colore del testo si
+   dichiara qui, perché quello ereditato dalla pagina sarebbe già quello del tema scuro. */
 .mappa-quadro {
     color-scheme: light;
+    color: var(--color-deep);
     position: relative;
     overflow: hidden;
     border: 1px solid var(--color-line);
@@ -352,7 +354,7 @@
 }
 
 .mappa-comune-btn[aria-pressed="true"] .picus-meta {
-    color: var(--color-on-blue);
+    color: var(--color-on-primary-muted);
 }
 
 .mappa-comune-titolo {

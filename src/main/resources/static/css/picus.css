@@ -51,6 +51,8 @@
     --color-chrome-success: #246149;
     --color-on-chrome: #fff9ef;
     --color-on-accent: #192c3a;
+    /* Testo secondario sulle superfici --color-primary, che nel tema scuro diventano chiare. */
+    --color-on-primary-muted: light-dark(#c7d7dc, #2a4654);
     /* Cartografia della pratica: comuni per stato, strade e campioni della legenda. */
     --mappa-fondo: #f2f6f7;
     --mappa-comune: #eef2f0;

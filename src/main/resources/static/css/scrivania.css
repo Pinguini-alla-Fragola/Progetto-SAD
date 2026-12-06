@@ -13,6 +13,17 @@
 .btn .icon { width: 1.125rem; height: 1.125rem; }
 .btn-ghost:hover { background: var(--color-mist); }
 .contatore-notifiche:empty { display: none; }
+/* Icone di campi e comandi: una maschera SVG colorata con un token, così seguono il tema. */
+.list-search, .list-filters .campo { position: relative; }
+.list-search::before, .list-filters .campo::after, .comune-box::after, .btn.riga-toggle::before {
+    --icona: url("/img/freccia-giu.svg");
+    flex: none; width: 1.25rem; height: 1.25rem; background: var(--color-slate-600); content: ""; pointer-events: none;
+    -webkit-mask: var(--icona) center / contain no-repeat; mask: var(--icona) center / contain no-repeat;
+}
+.list-search::before, .list-filters .campo::after, .comune-box::after { position: absolute; top: 50%; translate: 0 -50%; }
+.list-search::before { --icona: url("/img/cerca.svg"); left: .75rem; z-index: 1; }
+.list-filters .campo::after { right: .375rem; width: 1.125rem; height: 1.125rem; }
+.comune-box::after { right: .5rem; }
 
 /* ---------------------------------------------------------------- 2 struttura delle aree */
 body[data-area], body[data-area] .picus-footer, .workspace-navbar { background: var(--color-white); }
@@ -133,7 +144,7 @@ body[data-area] { --sidebar-width: 14rem; --workspace-gutter: 1.5rem; }
 /* La stessa barra di ricerca ovunque: campo con lente, filtri con il nome dentro, «Cancella filtri» solo quando serve. */
 .list-tools, .request-coordination .list-tools { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; margin: 0 0 .75rem; padding: 0; border-radius: 0; background: transparent; }
 .list-tools .list-search { display: block; flex: 1 1 16rem; }
-.list-search .form-control { min-height: 2.625rem; padding-left: 2.5rem; border-color: transparent; background: var(--color-ground) url("/img/cerca.svg") .75rem center / 1.25rem no-repeat; }
+.list-search .form-control { min-height: 2.625rem; padding-left: 2.5rem; border-color: transparent; background: var(--color-ground); }
 .list-search .form-control:hover { border-color: var(--color-slate-300); }
 .list-search .form-control:focus { border-color: var(--color-primary); background-color: var(--color-white); }
 .list-filters { align-items: center; gap: .5rem; width: auto; }
@@ -141,7 +152,7 @@ body[data-area] { --sidebar-width: 14rem; --workspace-gutter: 1.5rem; }
 .list-filters .campo:hover { border-color: var(--color-slate-600); }
 .list-filters .campo:focus-within { outline: 3px solid var(--color-focus); outline-offset: 1px; }
 .list-filters .campo:has(select[data-filter] option:checked:not([value=""]), select[data-filtro] option:checked:not([value=""])) { border-color: var(--color-primary); background: var(--color-mist); color: var(--color-primary); }
-.list-filters .form-control { width: auto; min-height: 2.5rem; padding: .25rem 1.875rem .25rem .375rem; border: 0; outline: 0; background: url("/img/freccia-giu.svg") right .375rem center / 1.125rem no-repeat; color: var(--color-deep); font-size: .875rem; font-weight: 650; appearance: none; cursor: pointer; }
+.list-filters .form-control { width: auto; min-height: 2.5rem; padding: .25rem 1.875rem .25rem .375rem; border: 0; outline: 0; background: none; color: var(--color-deep); font-size: .875rem; font-weight: 650; appearance: none; cursor: pointer; }
 .list-tools .btn-quiet { min-height: 2.5rem; }
 .list-state { display: contents; }
 .list-columns { padding: .5rem .75rem; border-bottom-color: var(--color-slate-300); font-weight: 600; }
@@ -156,7 +167,7 @@ body[data-area] { --sidebar-width: 14rem; --workspace-gutter: 1.5rem; }
 :is(.badge-confermata, .badge-stato[data-esito="DISPONIBILE"], [data-stato="ATTIVO"] .status-label, .status-label[data-attiva="true"], [data-ricezione="confermata"] .status-label) { --punto: var(--color-success); }
 :is(.badge-rifiutata, .badge-stato[data-esito="NON_DISPONIBILE"]) { --punto: var(--color-danger); }
 :is([data-stato="IN_ATTESA_DI_ATTIVAZIONE"] .status-label, [data-ricezione="da-confermare"] .status-label) { --punto: var(--color-accent); }
-.mobile-header .badge-stato { color: var(--color-paper) !important; }
+.mobile-header .badge-stato { color: var(--color-on-chrome) !important; }
 
 /* Righe */
 :is(.request-row, .account-row, .offerta-voce) { position: relative; padding: .625rem .75rem; }
@@ -272,7 +283,7 @@ textarea.testo-messaggio { max-height: 24rem; }
 
 /* Comune: si scrive e si sceglie nello stesso campo */
 .comune-box { position: relative; }
-.comune-box .form-control { padding-right: 2.25rem; background: var(--color-white) url("/img/freccia-giu.svg") right .5rem center / 1.25rem no-repeat; }
+.comune-box .form-control { padding-right: 2.25rem; background: var(--color-white); }
 .campo:has(> .comune-origine), .form-group:has(> .comune-origine) { position: relative; }
 .comune-origine { position: absolute; bottom: 0; left: 50%; width: 1px; height: 1px; min-height: 0; padding: 0; border: 0; opacity: 0; pointer-events: none; }
 .comune-elenco { position: absolute; z-index: 25; inset: calc(100% + .25rem) 0 auto; max-height: 17rem; margin: 0; padding: .25rem; overflow-y: auto; border-radius: .5rem; background: var(--color-white); box-shadow: 0 12px 32px color-mix(in srgb, var(--color-shadow) 20%, transparent); list-style: none; }
@@ -407,9 +418,10 @@ textarea.testo-messaggio { max-height: 24rem; }
 .message-files::before { width: 1rem; height: 1rem; background: currentColor; content: ""; -webkit-mask: url("/img/allegato.svg") center / contain no-repeat; mask: url("/img/allegato.svg") center / contain no-repeat; }
 .message-date { text-align: right; }
 /* Righe espandibili: la freccia indica lo stato, il suo overlay rende cliccabile tutta l'intestazione. */
-.btn.riga-toggle { flex: none; width: 1.5rem; min-width: 0; min-height: 1.5rem; padding: 0; border: 0; background: url("/img/freccia-giu.svg") center / 1.25rem no-repeat; color: transparent; font-size: 0; }
+.btn.riga-toggle { flex: none; gap: 0; width: 1.5rem; min-width: 0; min-height: 1.5rem; padding: 0; border: 0; background: none; color: transparent; font-size: 0; }
 .riga-toggle::after { position: absolute; inset: 0; content: ""; cursor: pointer; }
-.btn.riga-toggle[aria-expanded="true"] { transform: none; background-image: url("/img/freccia-su.svg"); }
+.btn.riga-toggle[aria-expanded="true"] { transform: none; }
+.btn.riga-toggle[aria-expanded="true"]::before { --icona: url("/img/freccia-su.svg"); }
 .riga-toggle:focus-visible { outline: none; }
 .riga-toggle:focus-visible::after { outline: 3px solid var(--color-focus); outline-offset: -3px; }
 .report-heading { position: relative; }
@@ -551,7 +563,7 @@ textarea.testo-messaggio { max-height: 24rem; }
 }
 
 /* ---------------------------------------------------------------- 7 pagine singole */
-.mobile-header { background: var(--color-chrome); }
+.mobile-header { background: var(--color-chrome); color: var(--color-on-chrome); }
 @media (min-width: 901px) {
     .request-create:has(> #invio-intestazione:not([hidden])) { display: grid; grid-template-columns: 16rem minmax(0, 1fr); gap: 2rem; width: min(70rem, calc(100% - 2 * var(--gutter))); }
     .mobile-wrapper:not(.credentials) { display: grid; grid-template-columns: 17rem minmax(0, 1fr); width: min(64rem, calc(100% - 2 * var(--gutter))); overflow: hidden; }
@@ -816,7 +828,7 @@ textarea.testo-messaggio { max-height: 24rem; }
 .fascia-scelta input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
 .fascia-scelta:hover { border-color: var(--color-primary); background: var(--color-ground); }
 .fascia-scelta:has(input:checked) { border-color: var(--color-primary); background: var(--color-primary); color: var(--color-white); }
-.fascia-scelta:has(input:checked) span { color: var(--color-on-blue); }
+.fascia-scelta:has(input:checked) span { color: var(--color-on-primary-muted); }
 .fascia-scelta:has(input:focus-visible) { outline: 3px solid var(--color-focus); outline-offset: 2px; }
 .fasce-tutte { margin-top: .75rem; }
 .fasce-nuova { margin-top: 1rem; }

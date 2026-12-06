@@ -51,7 +51,7 @@
 /* ---------------------------------------------------------------- ricerca dell’erogatore: mappa ed elenco insieme */
 .cerca { display: grid; grid-template-columns: minmax(0, 1fr) 23rem; gap: 0; height: calc(100dvh - 18.25rem); min-height: 24rem; border: 1px solid var(--color-line); border-radius: var(--radius-panel); background: var(--color-white); overflow: hidden; }
 .cerca[hidden] { display: none; }
-.cerca-mappa { color-scheme: light; position: relative; min-width: 0; min-height: 0; }
+.cerca-mappa { color-scheme: light; position: relative; color: var(--color-deep); min-width: 0; min-height: 0; }
 .cerca .mappa-quadro { height: 100%; border: 0; border-radius: 0; background: var(--color-mist); }
 .cerca .mappa-svg { width: 100%; height: 100%; aspect-ratio: auto; background: var(--color-mist); }
 .cerca .mappa-attribuzione { position: absolute; right: .5rem; bottom: .25rem; z-index: 1; max-width: 60%; margin: 0; overflow: hidden; color: var(--color-slate-600); font-size: .625rem; line-height: 1.4; text-align: right; text-overflow: ellipsis; white-space: nowrap; }
@@ -110,7 +110,7 @@
 .cerca-comuni .mappa-comune-btn:focus-visible { outline-offset: -2px; }
 .cerca-comuni .mappa-comune-titolo { font-weight: 600; }
 .mappa-comune-numero { color: var(--color-slate-600); font-variant-numeric: tabular-nums; }
-.mappa-comune-btn[aria-pressed="true"] .mappa-comune-numero { color: var(--color-on-blue); }
+.mappa-comune-btn[aria-pressed="true"] .mappa-comune-numero { color: var(--color-on-primary-muted); }
 .cerca .mappa-stato-vuoto { margin-top: .75rem; border: 0; background: var(--color-ground); }
 .cerca #candidati { display: block; flex: 1; min-height: 0; margin: 0; overflow-y: auto; }
 .cerca #candidati .list-tools { margin: .75rem 1.125rem; }
