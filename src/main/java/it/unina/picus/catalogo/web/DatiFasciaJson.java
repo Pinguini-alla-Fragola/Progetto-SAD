@@ -35,17 +35,17 @@ import java.util.regex.Pattern;
 record DatiFasciaJson(
         @FormatoJson(DatiFasciaJson.MESSAGGIO_RICORRENZA) Ricorrenza ricorrenza,
         @FormatoJson(DatiFasciaJson.MESSAGGIO_GIORNI) List<String> giorni,
-        @FormatoJson(DatiFasciaJson.ORARIO) String oraInizio,
-        @FormatoJson(DatiFasciaJson.ORARIO) String oraFine,
+        @FormatoJson(DatiFasciaJson.MESSAGGIO_ORARIO) String oraInizio,
+        @FormatoJson(DatiFasciaJson.MESSAGGIO_ORARIO) String oraFine,
         @FormatoJson(DatiFasciaJson.MESSAGGIO_MODALITA) Modalita modalita,
-        @FormatoJson(DatiFasciaJson.DATA) String dal,
-        @FormatoJson(DatiFasciaJson.DATA) String al) {
+        @FormatoJson(DatiFasciaJson.MESSAGGIO_DATA) String dal,
+        @FormatoJson(DatiFasciaJson.MESSAGGIO_DATA) String al) {
 
     static final String MESSAGGIO_RICORRENZA = "Scegli GIORNALIERA, SETTIMANALE, MENSILE o TRIMESTRALE";
     static final String MESSAGGIO_GIORNI = "Indica i giorni da LUNEDI a DOMENICA, senza ripetizioni";
-    static final String ORARIO = "Indica un orario nel formato HH:mm";
+    static final String MESSAGGIO_ORARIO = "Indica un orario nel formato HH:mm";
     static final String MESSAGGIO_MODALITA = "Scegli IN_PRESENZA o A_DISTANZA";
-    static final String DATA = "Indica una data esistente nel formato AAAA-MM-GG";
+    static final String MESSAGGIO_DATA = "Indica una data esistente nel formato AAAA-MM-GG";
 
     private static final Pattern FORMATO_ORARIO = Pattern.compile("([01]\\d|2[0-3]):[0-5]\\d");
     private static final Pattern FORMATO_DATA = Pattern.compile("\\d{4}-\\d{2}-\\d{2}");
@@ -86,7 +86,7 @@ record DatiFasciaJson(
             return null;
         }
         if (!FORMATO_ORARIO.matcher(valore).matches()) {
-            errori.aggiungi(campo, ORARIO);
+            errori.aggiungi(campo, MESSAGGIO_ORARIO);
             return null;
         }
         return LocalTime.parse(valore, FasciaJson.ORARIO);
@@ -98,7 +98,7 @@ record DatiFasciaJson(
         }
         Optional<LocalDate> data = FORMATO_DATA.matcher(valore).matches() ? esistente(valore) : Optional.empty();
         if (data.isEmpty()) {
-            errori.aggiungi(campo, DATA);
+            errori.aggiungi(campo, MESSAGGIO_DATA);
         }
         return data.orElse(null);
     }

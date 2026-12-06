@@ -19,17 +19,17 @@ import tools.jackson.databind.annotation.JsonDeserialize;
  * @param trimestre numero del trimestre, da 1 a 4
  * @param voci conteggi per misura e voce
  */
-@JsonRigoroso(campo = "voci", messaggio = RegistrazioneConteggiJson.STRUTTURA)
+@JsonRigoroso(campo = "voci", messaggio = RegistrazioneConteggiJson.MESSAGGIO_STRUTTURA)
 record RegistrazioneConteggiJson(
         @FormatoJson(RegistrazioneConteggiJson.MESSAGGIO_ANNO) Integer anno,
         @FormatoJson(RegistrazioneConteggiJson.MESSAGGIO_TRIMESTRE) Integer trimestre,
         @FormatoJson(RegistrazioneConteggiJson.MESSAGGIO_VOCI) List<VoceJson> voci) {
 
-    static final String STRUTTURA = "Sono ammessi solo i campi anno, trimestre e voci.";
+    static final String MESSAGGIO_STRUTTURA = "Sono ammessi solo i campi anno, trimestre e voci.";
     static final String MESSAGGIO_ANNO = "L'anno deve essere un numero intero.";
     static final String MESSAGGIO_TRIMESTRE = "Il trimestre deve essere un numero intero tra 1 e 4.";
     static final String MESSAGGIO_VOCI = "Inserisci almeno una voce valida.";
-    private static final String CONTROLLA = "Controlla i campi dei conteggi trimestrali.";
+    private static final String MESSAGGIO_CONTROLLA = "Controlla i campi dei conteggi trimestrali.";
 
     /**
      * Richiesta pronta per il servizio.
@@ -46,20 +46,20 @@ record RegistrazioneConteggiJson(
      * @param voce codice della voce
      * @param valore conteggio; come testo solo oltre {@value LettoreConteggio#MASSIMO_INTERO_SICURO_JS}
      */
-    @JsonRigoroso(messaggio = VoceJson.STRUTTURA)
+    @JsonRigoroso(messaggio = VoceJson.MESSAGGIO_STRUTTURA)
     record VoceJson(
-            @FormatoJson(VoceJson.MISURA) Long misuraId,
+            @FormatoJson(VoceJson.MESSAGGIO_MISURA) Long misuraId,
             @FormatoJson(VoceJson.MESSAGGIO_VOCE) String voce,
             @FormatoJson(VoceJson.MESSAGGIO_VALORE) @JsonDeserialize(using = LettoreConteggio.class) Long valore) {
 
-        static final String STRUTTURA = "Struttura della voce non valida.";
-        static final String MISURA = "L'identificativo della misura deve essere un numero intero.";
+        static final String MESSAGGIO_STRUTTURA = "Struttura della voce non valida.";
+        static final String MESSAGGIO_MISURA = "L'identificativo della misura deve essere un numero intero.";
         static final String MESSAGGIO_VOCE = "Indica il codice della voce.";
         static final String MESSAGGIO_VALORE = "Il conteggio deve essere un numero intero non negativo.";
 
         private void verifica(String percorso, Errori errori) {
             if (misuraId == null) {
-                errori.aggiungi(percorso + ".misuraId", MISURA);
+                errori.aggiungi(percorso + ".misuraId", MESSAGGIO_MISURA);
             }
             if (voce == null) {
                 errori.aggiungi(percorso + ".voce", MESSAGGIO_VOCE);
@@ -96,7 +96,7 @@ record RegistrazioneConteggiJson(
             }
         }
         if (!errori.vuoto()) {
-            throw new DatiConteggiNonValidiException(CONTROLLA, errori.perCampo());
+            throw new DatiConteggiNonValidiException(MESSAGGIO_CONTROLLA, errori.perCampo());
         }
         return new RichiestaLetta(PeriodoRendicontazione.leggi(anno, trimestre),
                 voci.stream().map(VoceJson::letta).toList());

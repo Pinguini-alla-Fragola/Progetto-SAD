@@ -62,7 +62,7 @@ class RegistrazioneConteggiJsonTest {
         var errore = catchThrowableOfType(DatiJsonNonValidiException.class,
                 () -> leggi("{\"anno\":2026,\"trimestre\":2,\"voci\":[],\"note\":\"x\"}"));
 
-        assertThat(errore.campi()).containsExactly(Map.entry("voci", RegistrazioneConteggiJson.STRUTTURA));
+        assertThat(errore.campi()).containsExactly(Map.entry("voci", RegistrazioneConteggiJson.MESSAGGIO_STRUTTURA));
     }
 
     @Test
@@ -76,7 +76,7 @@ class RegistrazioneConteggiJsonTest {
                 Map.entry("trimestre", RegistrazioneConteggiJson.MESSAGGIO_TRIMESTRE),
                 Map.entry("voci[0].voce", RegistrazioneConteggiJson.VoceJson.MESSAGGIO_VOCE),
                 Map.entry("voci[0].valore", RegistrazioneConteggiJson.VoceJson.MESSAGGIO_VALORE),
-                Map.entry("voci[1].misuraId", RegistrazioneConteggiJson.VoceJson.MISURA));
+                Map.entry("voci[1].misuraId", RegistrazioneConteggiJson.VoceJson.MESSAGGIO_MISURA));
     }
 
     @Test
