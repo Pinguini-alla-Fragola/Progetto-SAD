@@ -58,8 +58,9 @@ La pagina mostra il riepilogo globale, un filtro sui servizi e sugli eventi e 90
 La finestra comprende oggi e gli 89 giorni precedenti secondo il calendario italiano.
 Il riepilogo e lo stato corrente del servizio riflettono subito ogni rilevazione. Per ogni giorno civile in
 `Europe/Rome` lo storico conserva il peggior **stato confermato**. Un campione operativo vale subito.
-Un rallentamento o un guasto entra nello storico al terzo campione consecutivo dello stesso tipo per quel
-servizio. Un cambio di stato o un riavvio azzera il conteggio in corso. I giorni senza uno stato confermato
+Rallentamenti e guasti contano nella stessa sequenza per ciascun servizio. Dal terzo campione consecutivo
+di disservizio, ogni lettura entra nello storico con la propria gravità. Un campione operativo o un riavvio
+azzera il conteggio. I giorni senza uno stato confermato
 sono tratteggiati. Un clic o un tocco su una barra apre la scheda del giorno
 con lo stato del servizio e gli eventuali incidenti o manutenzioni. La durata degli incidenti indica il tempo
 ricaduto in quel giorno italiano. Con la tastiera si entra nella riga con Tab, si sceglie la data con le

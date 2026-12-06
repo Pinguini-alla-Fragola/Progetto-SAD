@@ -17,7 +17,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import it.unina.picus.stato.api.StatoPubblico.StatoServizio;
-import it.unina.picus.stato.interno.dominio.DisponibilitaGiornaliera;
+import it.unina.picus.stato.interno.dominio.ConfermaDisservizi;
 import tools.jackson.core.JacksonException;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.DeserializationFeature;
@@ -87,7 +87,7 @@ class ArchivioGiornaliero {
     Map<LocalDate, StatoServizio> registra(String id, LocalDate data, StatoServizio stato) {
         var giorni = servizi.computeIfAbsent(id, k -> new HashMap<>());
         var precedente = giorni.get(data);
-        if (precedente == null || DisponibilitaGiornaliera.piuGrave(stato, precedente)) {
+        if (precedente == null || ConfermaDisservizi.piuGrave(stato, precedente)) {
             giorni.put(data, stato);
             modificato = true;
         }
