@@ -20,8 +20,8 @@ import org.springframework.test.context.DynamicPropertySource;
 
 import com.jayway.jsonpath.JsonPath;
 
-import it.unina.picus.stato.registro.ComponenteMonitorato;
-import it.unina.picus.stato.registro.ProprietaStato;
+import it.unina.picus.stato.interno.applicazione.ProprietaStato;
+import it.unina.picus.stato.interno.dominio.ComponenteMonitorato;
 
 /**
  * #300, secondo criterio: la risposta pubblica espone solo i dati previsti dal contratto di
@@ -55,7 +55,7 @@ class DatiPubbliciPrevistiTest {
     /** Porta chiusa di {@code 127.0.0.1} con un percorso riconoscibile: se interrogata, rifiuta subito. */
     private static String indirizzoInterno(String servizio) {
         return PicusDiProva.indirizzoSenzaServizio().resolve("/" + MARCATORE_INTERNO + "/" + servizio + "/actuator/health")
-                .toString();
+            .toString();
     }
 
     @BeforeEach
@@ -70,7 +70,7 @@ class DatiPubbliciPrevistiTest {
 
         assertThat(risposta.statusCode()).isEqualTo(200);
         assertThat(risposta.headers().firstValue("Content-Type")).hasValueSatisfying(
-                tipo -> assertThat(tipo).startsWith("application/json"));
+            tipo -> assertThat(tipo).startsWith("application/json"));
         ContrattoStatoPubblico.verifica(risposta.body());
     }
 
@@ -80,11 +80,11 @@ class DatiPubbliciPrevistiTest {
         Map<String, Object> dati = ContrattoStatoPubblico.verifica(client.get("/stato/stato.json").body());
 
         List<String> pubblicati = ContrattoStatoPubblico.oggetti(dati, "componenti").stream()
-                .map(componente -> componente.get("id") + "=" + componente.get("nome"))
-                .toList();
+            .map(componente -> componente.get("id") + "=" + componente.get("nome"))
+            .toList();
         assertThat(pubblicati).isEqualTo(proprieta.componenti().stream()
-                .map(componente -> componente.id() + "=" + componente.nome())
-                .toList());
+            .map(componente -> componente.id() + "=" + componente.nome())
+            .toList());
     }
 
     @Test
@@ -93,20 +93,20 @@ class DatiPubbliciPrevistiTest {
         Map<String, Object> dati = ContrattoStatoPubblico.verifica(client.get("/stato/stato.json").body());
 
         assertThat(ContrattoStatoPubblico.oggetti(dati, "componenti"))
-                .allSatisfy(componente -> assertThat(componente.get("stato")).as("stato di " + componente.get("id"))
-                        .isIn("SCONOSCIUTO", "NON_DISPONIBILE"));
+            .allSatisfy(componente -> assertThat(componente.get("stato")).as("stato di " + componente.get("id"))
+                .isIn("SCONOSCIUTO", "NON_DISPONIBILE"));
         assertThat(dati.get("riepilogo")).isIn("RILEVAZIONE_SCADUTA", "INTERRUZIONE");
     }
 
     @ParameterizedTest(name = "GET {0}")
     @ValueSource(strings = {"/stato/stato.json", "/stato/", "/stato/index.html", "/stato/stato.js", "/actuator/health",
-            "/stato/inesistente.json", "/actuator/env", "/error"})
+        "/stato/inesistente.json", "/actuator/env", "/error"})
     @DisplayName("Indirizzi interni, porte e configurazione dei servizi non compaiono in nessuna risposta")
     void nessunIndirizzoInterno(String percorso) {
         String corpo = client.get(percorso).body();
 
         assertThat(corpo).doesNotContain(MARCATORE_INTERNO, "actuator/health", "urlHealth", "url-health",
-                "essenziale", "picus-webapp", "picus-oscuramento");
+            "essenziale", "picus-webapp", "picus-oscuramento");
         for (ComponenteMonitorato componente : proprieta.componenti()) {
             assertThat(corpo).doesNotContain(componente.urlHealth().getAuthority());
         }
@@ -130,8 +130,8 @@ class DatiPubbliciPrevistiTest {
 
     @ParameterizedTest(name = "GET {0}")
     @ValueSource(strings = {"/actuator", "/actuator/env", "/actuator/info", "/actuator/beans", "/actuator/configprops",
-            "/actuator/mappings", "/actuator/metrics", "/actuator/heapdump", "/actuator/health/diskSpace",
-            "/pagina-stato/index.html", "/application.yml", "/login", "/logout", "/error"})
+        "/actuator/mappings", "/actuator/metrics", "/actuator/heapdump", "/actuator/health/diskSpace",
+        "/pagina-stato/index.html", "/application.yml", "/login", "/logout", "/error"})
     @DisplayName("Nessun altro endpoint, file di configurazione o pagina interna è raggiungibile")
     void altriPercorsiNonRaggiungibili(String percorso) {
         assertThat(client.get(percorso).statusCode()).as("GET " + percorso).isIn(403, 404);
@@ -142,7 +142,7 @@ class DatiPubbliciPrevistiTest {
     @DisplayName("I dati pubblici sono in sola lettura")
     void scrittureNegate(String metodo) {
         assertThat(client.invia(metodo, "/stato/stato.json", "Content-Type", "application/json").statusCode())
-                .isEqualTo(403);
+            .isEqualTo(403);
         ContrattoStatoPubblico.verifica(client.get("/stato/stato.json").body());
     }
 
@@ -166,6 +166,6 @@ class DatiPubbliciPrevistiTest {
         assertThat(risposta.headers().firstValue("X-Content-Type-Options")).hasValue("nosniff");
         assertThat(risposta.headers().firstValue("Referrer-Policy")).hasValue("no-referrer");
         assertThat(risposta.headers().firstValue("Content-Security-Policy"))
-                .hasValueSatisfying(csp -> assertThat(csp).contains("frame-ancestors 'none'"));
+            .hasValueSatisfying(csp -> assertThat(csp).contains("frame-ancestors 'none'"));
     }
 }

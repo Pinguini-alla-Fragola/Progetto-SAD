@@ -37,13 +37,14 @@ import it.unina.picus.utenze.interno.applicazione.ElencoAccountBanco;
 
 /**
  * #300, primo criterio, lato PICUS: il link «Stato servizi» della pagina di accesso porta alla pagina di stato
- * configurata con {@code PICUS_STATO_URL} (#298) e, senza un indirizzo valido, a quella dello stesso host. Si
- * verificano i tre passaggi senza database: la configurazione, il controller e il template.
+ * configurata con {@code PICUS_STATO_URL} (#298) e, senza un indirizzo valido, a {@code /stato/} dello stesso host,
+ * che il reverse proxy instrada al servizio di stato. Si verificano i tre passaggi senza database: la configurazione,
+ * il controller e il template.
  */
 @Tag("unit")
 @DisplayName("#300 · Link «Stato servizi» della pagina di accesso")
 class LinkStatoServiziTest {
-    private static final String PAGINA_LOCALE = "/stato/index.html";
+    private static final String PAGINA_LOCALE = "/stato/";
     private static final String STATO_PUBBLICO = "https://stato.example.org/stato/";
     private static final Pattern LINK = Pattern.compile("<a\\b[^>]*\\bhref=\"([^\"]*)\"[^>]*>(?:(?!</a>).)*Stato servizi",
         Pattern.DOTALL);
@@ -89,7 +90,7 @@ class LinkStatoServiziTest {
     void controllerPassaIlLink() {
         var controller = new AreaController(mock(UtenzeApi.class), mock(AmministrazioneUtenze.class),
             mock(ElencoAccountBanco.class), mock(RiferimentiCatalogo.class), new MockEnvironment(),
-            new LinkStatoServizi(STATO_PUBBLICO));
+            mock(SbloccoImpostazioniBanco.class), new LinkStatoServizi(STATO_PUBBLICO));
         var modello = new ExtendedModelMap();
 
         assertThat(controller.login(null, modello)).isEqualTo("login");

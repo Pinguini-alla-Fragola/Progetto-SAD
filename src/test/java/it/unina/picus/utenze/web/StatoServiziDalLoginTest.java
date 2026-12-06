@@ -1,144 +1,117 @@
 package it.unina.picus.utenze.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
 import java.net.URI;
-import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
+import java.net.http.HttpResponse;
 import java.util.List;
 
-import org.attoparser.ParseException;
-import org.attoparser.config.ParseConfiguration;
-import org.attoparser.dom.DOMMarkupParser;
-import org.attoparser.dom.Document;
-import org.attoparser.dom.Element;
-import org.attoparser.dom.INestableNode;
-import org.attoparser.dom.INode;
-import org.attoparser.dom.Text;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.mock.web.MockHttpServletResponse;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.context.annotation.Import;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 
-import it.unina.picus.shared.IntegrazionePostgresql;
+import it.unina.picus.shared.PostgresqlDiProva;
 
 /**
- * #300, primo criterio, su PICUS: dalla pagina di accesso, senza sessione, il link «Stato servizi» apre la pagina
- * di stato e le sue risorse. Nel contesto di prova {@code PICUS_STATO_URL} è vuoto, quindi il link porta alla pagina
- * dello stesso host; il caso con il servizio indipendente configurato è in {@link LinkStatoServiziTest}.
+ * #300, primo criterio, con PICUS e pagina di stato su host separati: {@code PICUS_STATO_URL} è l'indirizzo pubblico
+ * del servizio di stato e {@code STATO_URL_ACCESSO} quello della pagina di accesso di PICUS. Ogni passaggio è una
+ * richiesta HTTP vera all'indirizzo che il browser seguirebbe, senza cookie: dal login di PICUS (Tomcat su porta
+ * libera) alla pagina sul servizio, alle sue risorse e di nuovo all'accesso di PICUS. Il caso dello stesso host
+ * dietro il reverse proxy è in {@link StatoServiziDietroProxyTest}.
  */
-@IntegrazionePostgresql
-@DisplayName("#300 · Pagina di stato raggiungibile dal link della pagina di accesso")
+@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
+@Import(PostgresqlDiProva.class)
+@DisplayName("#300 · Dal login di PICUS alla pagina di stato su un altro host, e ritorno")
 class StatoServiziDalLoginTest {
-    private static final URI BASE = URI.create("http://localhost/");
+    private static final ServizioStatoDiProva SERVIZIO = ServizioStatoDiProva.avvia();
 
-    @Autowired
-    private MockMvc mvc;
+    @LocalServerPort
+    private int porta;
+
+    private final VisitatoreHttp browser = new VisitatoreHttp();
+
+    @DynamicPropertySource
+    static void indirizzoPubblicoDellaPagina(DynamicPropertyRegistry registro) {
+        registro.add("picus.stato-servizi.url", () -> SERVIZIO.pagina().toString());
+    }
+
+    @AfterAll
+    static void fermaServizio() {
+        SERVIZIO.close();
+    }
+
+    @BeforeEach
+    void accessoDiPicus() {
+        SERVIZIO.accessoA(picus("/login").toString());
+        SERVIZIO.dimenticaRichieste();
+    }
 
     @ParameterizedTest(name = "GET {0}")
     @ValueSource(strings = {"/login", "/login?error", "/login?logout"})
-    @DisplayName("Senza sessione la pagina di accesso mostra un solo link «Stato servizi», alla pagina di stato")
-    void linkNellaPaginaDiAccesso(String percorso) throws Exception {
-        MvcResult accesso = mvc.perform(get(percorso)).andReturn();
+    @DisplayName("Senza sessione la pagina di accesso mostra un solo link «Stato servizi», all'indirizzo configurato")
+    void linkNellaPaginaDiAccesso(String percorso) {
+        HttpResponse<String> accesso = browser.apri(picus(percorso));
 
-        assertThat(accesso.getResponse().getStatus()).isEqualTo(200);
-        assertThat(linkStatoServizi(documento(accesso))).containsExactly(ConfigurazioneStatoServizi.PAGINA_LOCALE);
+        assertThat(accesso.statusCode()).isEqualTo(200);
+        assertThat(PaginaHtml.di(accesso.body()).linkStatoServizi()).containsExactly(SERVIZIO.pagina().toString());
     }
 
     @Test
-    @DisplayName("Seguendo il link senza sessione si aprono la pagina, il suo stile e il suo script")
-    void linkSeguitoSenzaSessione() throws Exception {
-        String link = linkStatoServizi(documento(mvc.perform(get("/login")).andReturn())).getFirst();
-        URI pagina = BASE.resolve(link);
+    @DisplayName("Il link porta al servizio di stato, che risponde con la pagina, il suo stile, lo script e i dati")
+    void linkSeguitoFinoAlServizio() {
+        HttpResponse<String> accesso = browser.apri(picus("/login"));
+        URI link = accesso.uri().resolve(PaginaHtml.di(accesso.body()).linkStatoServizi().getFirst());
 
-        MvcResult stato = mvc.perform(get(pagina.getPath())).andReturn();
-        MockHttpServletResponse risposta = stato.getResponse();
-        assertThat(risposta.getStatus()).as("pagina di stato dal link").isEqualTo(200);
-        assertThat(risposta.getContentType()).startsWith("text/html");
-        assertThat(testo(documento(stato))).contains("Stato dei servizi");
-        assertThat(stato.getRequest().getSession(false)).as("sessione aperta dalla pagina di stato").isNull();
+        HttpResponse<String> pagina = browser.apri(link);
 
-        List<String> risorse = risorse(documento(stato));
-        assertThat(risorse).contains("stato.css", "stato.js");
+        assertThat(VisitatoreHttp.origine(pagina.uri())).as("chi risponde alla pagina")
+            .isEqualTo(VisitatoreHttp.origine(SERVIZIO.base()))
+            .isNotEqualTo(VisitatoreHttp.origine(picus("/")));
+        assertThat(pagina.statusCode()).as("pagina di stato da " + link).isEqualTo(200);
+        assertThat(pagina.headers().firstValue("Content-Type")).hasValueSatisfying(t -> assertThat(t).startsWith("text/html"));
+        assertThat(PaginaHtml.di(pagina.body()).testo()).contains("Stato dei servizi");
+        assertThat(pagina.headers().allValues("Set-Cookie")).as("cookie").isEmpty();
+
+        List<String> risorse = PaginaHtml.di(pagina.body()).risorse();
+        assertThat(risorse).contains("stato.css", "stato.js", "stato.json");
         for (String risorsa : risorse) {
-            String percorso = pagina.resolve(risorsa).getPath();
-            assertThat(mvc.perform(get(percorso)).andReturn().getResponse().getStatus())
-                .as("%s dalla pagina di stato (%s)", risorsa, percorso).isEqualTo(200);
+            URI indirizzo = pagina.uri().resolve(risorsa);
+            HttpResponse<String> risposta = browser.apri(indirizzo);
+            assertThat(VisitatoreHttp.origine(risposta.uri())).as("chi risponde a " + risorsa)
+                .isEqualTo(VisitatoreHttp.origine(SERVIZIO.base()));
+            assertThat(risposta.statusCode()).as("%s dalla pagina (%s)", risorsa, indirizzo).isEqualTo(200);
         }
+        assertThat(SERVIZIO.richieste()).as("richieste arrivate al servizio")
+            .contains("/stato/", "/stato/stato.css", "/stato/stato.js", "/stato/stato.json");
     }
 
     @Test
-    @DisplayName("Dalla pagina di stato il link «Accedi a PICUS» riporta alla pagina di accesso")
-    void ritornoAllAccesso() throws Exception {
-        Document stato = documento(mvc.perform(get(ConfigurazioneStatoServizi.PAGINA_LOCALE)).andReturn());
+    @DisplayName("Dalla pagina sul servizio «Accedi a PICUS» riporta alla pagina di accesso di PICUS")
+    void ritornoAPicus() {
+        HttpResponse<String> pagina = browser.apri(SERVIZIO.pagina());
+        List<String> accessi = PaginaHtml.di(pagina.body()).linkDiAccesso();
+        assertThat(accessi).as("href e data-accesso").hasSize(2).containsOnly(picus("/login").toString());
 
-        List<String> accesso = elementi(stato).stream()
-            .filter(e -> e.elementNameMatches("a") && e.hasAttribute("data-link-accesso"))
-            .map(e -> e.getAttributeValue("href"))
-            .toList();
-        assertThat(accesso).containsExactly("/login");
-        assertThat(mvc.perform(get(accesso.getFirst())).andReturn().getResponse().getStatus()).isEqualTo(200);
+        URI ritorno = pagina.uri().resolve(accessi.getFirst());
+        HttpResponse<String> accesso = browser.apri(ritorno);
+
+        assertThat(VisitatoreHttp.origine(accesso.uri())).as("chi risponde all'accesso")
+            .isEqualTo(VisitatoreHttp.origine(picus("/")));
+        assertThat(accesso.statusCode()).isEqualTo(200);
+        assertThat(PaginaHtml.di(accesso.body()).haUnModulo()).as("modulo di accesso").isTrue();
+        assertThat(SERVIZIO.richieste()).as("il ritorno non passa dal servizio di stato").doesNotContain("/login");
     }
 
-    /** {@code href} dei link il cui testo è «Stato servizi». */
-    private static List<String> linkStatoServizi(Document pagina) {
-        return elementi(pagina).stream()
-            .filter(e -> e.elementNameMatches("a") && testo(e).strip().equals("Stato servizi"))
-            .map(e -> e.getAttributeValue("href"))
-            .toList();
-    }
-
-    /** Fogli di stile, script e file dei dati indicati dalla pagina di stato. */
-    private static List<String> risorse(Document pagina) {
-        List<String> risorse = new ArrayList<>();
-        for (Element elemento : elementi(pagina)) {
-            if (elemento.elementNameMatches("link") && "stylesheet".equals(elemento.getAttributeValue("rel"))) {
-                risorse.add(elemento.getAttributeValue("href"));
-            } else if (elemento.elementNameMatches("script") && elemento.hasAttribute("src")) {
-                risorse.add(elemento.getAttributeValue("src"));
-            }
-        }
-        return risorse;
-    }
-
-    private static Document documento(MvcResult esito) throws Exception {
-        return documento(esito.getResponse().getContentAsString(StandardCharsets.UTF_8));
-    }
-
-    /** Documento HTML letto con il parser dei template Thymeleaf. */
-    private static Document documento(String html) throws ParseException {
-        return new DOMMarkupParser(ParseConfiguration.htmlConfiguration()).parse("pagina", html);
-    }
-
-    /** Il nodo, se è un elemento, e tutti gli elementi che contiene, in ordine. */
-    private static List<Element> elementi(INestableNode radice) {
-        List<Element> trovati = new ArrayList<>();
-        if (radice instanceof Element elemento) {
-            trovati.add(elemento);
-        }
-        for (INode figlio : radice.getChildren()) {
-            if (figlio instanceof INestableNode annidato) {
-                trovati.addAll(elementi(annidato));
-            }
-        }
-        return trovati;
-    }
-
-    /** Testo visibile del nodo: i commenti non contano. */
-    private static String testo(INestableNode radice) {
-        StringBuilder testo = new StringBuilder();
-        for (INode figlio : radice.getChildren()) {
-            if (figlio instanceof Text parte) {
-                testo.append(parte.getContent()).append(' ');
-            } else if (figlio instanceof INestableNode annidato) {
-                testo.append(testo(annidato)).append(' ');
-            }
-        }
-        return testo.toString().replaceAll("\\s+", " ");
+    private URI picus(String percorso) {
+        return URI.create("http://127.0.0.1:" + porta).resolve(percorso);
     }
 }

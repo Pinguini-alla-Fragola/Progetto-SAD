@@ -25,8 +25,8 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
-import it.unina.picus.stato.registro.ComponenteMonitorato;
-import it.unina.picus.stato.registro.ProprietaStato;
+import it.unina.picus.stato.interno.applicazione.ProprietaStato;
+import it.unina.picus.stato.interno.dominio.ComponenteMonitorato;
 
 /**
  * #300, secondo criterio: con l'applicazione principale ferma la pagina di stato resta raggiungibile. PICUS è
