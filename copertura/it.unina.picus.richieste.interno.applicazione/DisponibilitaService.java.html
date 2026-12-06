@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import it.unina.picus.comunicazioni.api.AvvisiOperativiApi;
+import it.unina.picus.comunicazioni.api.RiferimentoPratica;
 import it.unina.picus.richieste.api.ConflittoRichiestaException;
 import it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita;
 import it.unina.picus.richieste.api.RichiesteApi.DettaglioContatto;
@@ -38,14 +39,14 @@ public class DisponibilitaService {
      *
      * @param richieste repository delle richieste di misura
      * @param contatti repository dei contatti di disponibilità
-     * @param avvisi avviso della risposta arrivata dopo il ritiro
+     * @param avvisi notifica della risposta al Banco e avviso della risposta arrivata dopo il ritiro
      */
     public DisponibilitaService(RichiestaRepository richieste, ContattiRepository contatti,
-<span class="fc" id="L44">            AvvisiOperativiApi avvisi) {</span>
-<span class="fc" id="L45">        this.richieste = richieste;</span>
-<span class="fc" id="L46">        this.contatti = contatti;</span>
-<span class="fc" id="L47">        this.avvisi = avvisi;</span>
-<span class="fc" id="L48">    }</span>
+<span class="fc" id="L45">            AvvisiOperativiApi avvisi) {</span>
+<span class="fc" id="L46">        this.richieste = richieste;</span>
+<span class="fc" id="L47">        this.contatti = contatti;</span>
+<span class="fc" id="L48">        this.avvisi = avvisi;</span>
+<span class="fc" id="L49">    }</span>
 
     /**
      * Fornisce all'erogatore destinatario solo le informazioni necessarie per valutare il contatto.
@@ -57,11 +58,11 @@ public class DisponibilitaService {
      * @throws NoSuchElementException se il contatto non esiste
      */
     public DettaglioContatto consultaContatto(IdentitaAutenticata attore, UUID contattoId) {
-<span class="fc" id="L60">        RegoleAccessoRichiesta.verificaErogatore(attore);</span>
-<span class="fc" id="L61">        var dettaglio = contatti.cercaDettaglio(contattoId)</span>
-<span class="fc" id="L62">                .orElseThrow(RisorsaRichiesteNonTrovataException::new);</span>
-<span class="fc" id="L63">        RegoleAccessoRichiesta.verificaDestinatarioContatto(attore, dettaglio.contatto().erogatoreId());</span>
-<span class="fc" id="L64">        return dettaglio;</span>
+<span class="fc" id="L61">        RegoleAccessoRichiesta.verificaErogatore(attore);</span>
+<span class="fc" id="L62">        var dettaglio = contatti.cercaDettaglio(contattoId)</span>
+<span class="fc" id="L63">                .orElseThrow(RisorsaRichiesteNonTrovataException::new);</span>
+<span class="fc" id="L64">        RegoleAccessoRichiesta.verificaDestinatarioContatto(attore, dettaglio.contatto().erogatoreId());</span>
+<span class="fc" id="L65">        return dettaglio;</span>
     }
 
     /**
@@ -74,11 +75,11 @@ public class DisponibilitaService {
      * @return dettagli consultabili, nell'ordine degli identificativi richiesti
      */
     public List&lt;DettaglioContatto&gt; consultaContatti(IdentitaAutenticata attore, Collection&lt;UUID&gt; contattoIds) {
-<span class="fc" id="L77">        RegoleAccessoRichiesta.verificaErogatore(attore);</span>
-<span class="fc" id="L78">        List&lt;UUID&gt; ordinati = ConsultazioneInBlocco.identificativi(contattoIds,</span>
+<span class="fc" id="L78">        RegoleAccessoRichiesta.verificaErogatore(attore);</span>
+<span class="fc" id="L79">        List&lt;UUID&gt; ordinati = ConsultazioneInBlocco.identificativi(contattoIds,</span>
                 &quot;Troppi contatti in una sola consultazione&quot;);
-<span class="fc" id="L80">        return ConsultazioneInBlocco.nellOrdine(ordinati, contatti.cercaDettagli(ordinati),</span>
-<span class="fc" id="L81">                d -&gt; d.contatto().id(), d -&gt; attore.accountId().equals(d.contatto().erogatoreId()));</span>
+<span class="fc" id="L81">        return ConsultazioneInBlocco.nellOrdine(ordinati, contatti.cercaDettagli(ordinati),</span>
+<span class="fc" id="L82">                d -&gt; d.contatto().id(), d -&gt; attore.accountId().equals(d.contatto().erogatoreId()));</span>
     }
 
     /**
@@ -90,7 +91,8 @@ public class DisponibilitaService {
      *
      * &lt;p&gt;Una risposta a un contatto ritirato è respinta in ogni stato della pratica, ma lascia al
      * destinatario un avviso di risposta tardiva (#66): il conflitto non annulla la transazione,
-     * che non ha registrato altro.&lt;/p&gt;
+     * che non ha registrato altro. Una risposta registrata è notificata al Banco nella stessa
+     * transazione (#383).&lt;/p&gt;
      *
      * @param attore identità verificata della OPT o dell'operatore destinatario
      * @param contattoId identificativo del contatto a cui si risponde
@@ -104,26 +106,30 @@ public class DisponibilitaService {
     @Transactional(noRollbackFor = RispostaDopoIlRitiroException.class)
     public ContattoDisponibilita rispondiDisponibilita(IdentitaAutenticata attore, UUID contattoId,
             boolean disponibile) {
-<span class="fc" id="L107">        RegoleAccessoRichiesta.verificaErogatore(attore);</span>
-<span class="fc" id="L108">        var riferimento = contatti.cercaRiferimento(contattoId)</span>
-<span class="fc" id="L109">                .orElseThrow(RisorsaRichiesteNonTrovataException::new);</span>
-<span class="fc" id="L110">        RegoleAccessoRichiesta.verificaDestinatarioContatto(attore, riferimento.erogatoreId());</span>
+<span class="fc" id="L109">        RegoleAccessoRichiesta.verificaErogatore(attore);</span>
+<span class="fc" id="L110">        var riferimento = contatti.cercaRiferimento(contattoId)</span>
+<span class="fc" id="L111">                .orElseThrow(RisorsaRichiesteNonTrovataException::new);</span>
+<span class="fc" id="L112">        RegoleAccessoRichiesta.verificaDestinatarioContatto(attore, riferimento.erogatoreId());</span>
 
-<span class="fc" id="L112">        var richiesta = richieste.cercaPerAggiornamento(riferimento.richiestaId())</span>
-<span class="fc" id="L113">                .orElseThrow(RisorsaRichiesteNonTrovataException::new);</span>
-<span class="fc" id="L114">        var contatto = contatti.cerca(contattoId).orElseThrow(RisorsaRichiesteNonTrovataException::new);</span>
-<span class="fc bfc" id="L115" title="All 2 branches covered.">        if (contatto.esito() == EsitoContatto.RITIRATO) {</span>
-<span class="fc" id="L116">            avvisi.avvisaRispostaTardiva(contatto.richiestaId(), contatto.id(), contatto.erogatoreId());</span>
-<span class="fc" id="L117">            throw new RispostaDopoIlRitiroException();</span>
+<span class="fc" id="L114">        var richiesta = richieste.cercaPerAggiornamento(riferimento.richiestaId())</span>
+<span class="fc" id="L115">                .orElseThrow(RisorsaRichiesteNonTrovataException::new);</span>
+<span class="fc" id="L116">        var dettaglio = contatti.cercaDettaglio(contattoId).orElseThrow(RisorsaRichiesteNonTrovataException::new);</span>
+<span class="fc" id="L117">        var contatto = dettaglio.contatto();</span>
+<span class="fc bfc" id="L118" title="All 2 branches covered.">        if (contatto.esito() == EsitoContatto.RITIRATO) {</span>
+<span class="fc" id="L119">            avvisi.avvisaRispostaTardiva(contatto.richiestaId(), contatto.id(), contatto.erogatoreId());</span>
+<span class="fc" id="L120">            throw new RispostaDopoIlRitiroException();</span>
         }
-<span class="fc bfc" id="L119" title="All 2 branches covered.">        if (!richiesta.statoPratica().consenteRispostaAiContatti()) {</span>
-<span class="fc" id="L120">            throw new ConflittoRichiestaException(&quot;La richiesta non è Presa in carico&quot;);</span>
+<span class="fc bfc" id="L122" title="All 2 branches covered.">        if (!richiesta.statoPratica().consenteRispostaAiContatti()) {</span>
+<span class="fc" id="L123">            throw new ConflittoRichiestaException(&quot;La richiesta non è Presa in carico&quot;);</span>
         }
-<span class="fc bfc" id="L122" title="All 2 branches covered.">        if (contatto.esito() != EsitoContatto.IN_ATTESA) {</span>
-<span class="fc" id="L123">            throw new ConflittoRichiestaException(&quot;Il contatto non è in attesa di risposta&quot;);</span>
+<span class="fc bfc" id="L125" title="All 2 branches covered.">        if (contatto.esito() != EsitoContatto.IN_ATTESA) {</span>
+<span class="fc" id="L126">            throw new ConflittoRichiestaException(&quot;Il contatto non è in attesa di risposta&quot;);</span>
         }
-<span class="fc bfc" id="L125" title="All 2 branches covered.">        var esito = disponibile ? EsitoContatto.DISPONIBILE : EsitoContatto.NON_DISPONIBILE;</span>
-<span class="fc" id="L126">        return contatti.registraEsito(contattoId, esito);</span>
+<span class="fc bfc" id="L128" title="All 2 branches covered.">        var esito = disponibile ? EsitoContatto.DISPONIBILE : EsitoContatto.NON_DISPONIBILE;</span>
+<span class="fc" id="L129">        var registrato = contatti.registraEsito(contattoId, esito);</span>
+<span class="fc" id="L130">        avvisi.avvisaRisposta(new RiferimentoPratica(richiesta.id(), dettaglio.nomeMisura(), richiesta.comuneCodice()),</span>
+                disponibile);
+<span class="fc" id="L132">        return registrato;</span>
     }
 
     /**
@@ -136,11 +142,11 @@ public class DisponibilitaService {
      * @throws NoSuchElementException se la richiesta non esiste
      */
     public List&lt;ContattoDisponibilita&gt; elencoContatti(IdentitaAutenticata attore, UUID richiestaId) {
-<span class="fc" id="L139">        RegoleAccessoRichiesta.verificaBanco(attore);</span>
-<span class="pc bpc" id="L140" title="1 of 2 branches missed.">        if (!richieste.esiste(richiestaId)) {</span>
-<span class="nc" id="L141">            throw new RisorsaRichiesteNonTrovataException();</span>
+<span class="fc" id="L145">        RegoleAccessoRichiesta.verificaBanco(attore);</span>
+<span class="pc bpc" id="L146" title="1 of 2 branches missed.">        if (!richieste.esiste(richiestaId)) {</span>
+<span class="nc" id="L147">            throw new RisorsaRichiesteNonTrovataException();</span>
         }
-<span class="fc" id="L143">        return contatti.storico(richiestaId);</span>
+<span class="fc" id="L149">        return contatti.storico(richiestaId);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

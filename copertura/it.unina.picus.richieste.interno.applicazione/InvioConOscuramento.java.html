@@ -119,13 +119,18 @@ class InvioConOscuramento implements InvioRichiesteApi {
     }
 
     @Override
+    public long contaRichiesteNuove(IdentitaAutenticata attore) {
+<span class="nc" id="L123">        return servizio.contaRichiesteNuove(attore);</span>
+    }
+
+    @Override
     public RichiestaDettaglio consultaRichiesta(IdentitaAutenticata attore, UUID richiestaId) {
-<span class="fc" id="L123">        return servizio.consultaRichiesta(attore, richiestaId);</span>
+<span class="fc" id="L128">        return servizio.consultaRichiesta(attore, richiestaId);</span>
     }
 
     @Override
     public List&lt;RichiestaDettaglio&gt; consultaRichieste(IdentitaAutenticata attore, Collection&lt;UUID&gt; richiestaIds) {
-<span class="fc" id="L128">        return servizio.consultaRichieste(attore, richiestaIds);</span>
+<span class="fc" id="L133">        return servizio.consultaRichieste(attore, richiestaIds);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

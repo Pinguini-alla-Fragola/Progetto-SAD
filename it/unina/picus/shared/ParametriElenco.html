@@ -76,6 +76,9 @@ loadScripts(document, 'script');</script>
 <li><a href="#testo(java.lang.String)" tabindex="0">testo(String)</a></li>
 <li><a href="#scelta(java.lang.String,java.lang.String,java.util.Map)" tabindex="0">scelta(String, String, Map)</a></li>
 <li><a href="#numero(java.lang.String,java.lang.String,int)" tabindex="0">numero(String, String, int)</a></li>
+<li><a href="#data(java.lang.String,java.lang.String)" tabindex="0">data(String, String)</a></li>
+<li><a href="#identificativo(java.lang.String,java.lang.String)" tabindex="0">identificativo(String, String)</a></li>
+<li><a href="#segnala(java.lang.String,java.lang.String)" tabindex="0">segnala(String, String)</a></li>
 <li><a href="#verifica()" tabindex="0">verifica()</a></li>
 </ol>
 </li>
@@ -142,6 +145,18 @@ campi di un modulo. Un parametro assente o vuoto vale «nessun filtro».</div>
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/LocalDate.html" title="class or interface in java.time" class="external-link">LocalDate</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#data(java.lang.String,java.lang.String)" class="member-name-link">data</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;campo,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;valore)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Legge una data senza orario, nella forma <code>2026-03-14</code>.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#identificativo(java.lang.String,java.lang.String)" class="member-name-link">identificativo</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;campo,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;valore)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Legge un identificativo nella forma canonica di 36 caratteri.</div>
+</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#numero(java.lang.String,java.lang.String,int)" class="member-name-link">numero</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;campo,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;valore,
@@ -162,15 +177,22 @@ campi di un modulo. Un parametro assente o vuoto vale «nessun filtro».</div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Legge un filtro a scelta, senza distinguere maiuscole e minuscole.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#testo(java.lang.String)" class="member-name-link">testo</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;valore)</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#segnala(java.lang.String,java.lang.String)" class="member-name-link">segnala</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;campo,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;messaggio)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Segnala un parametro non ammesso da un controllo che ne confronta più d'uno, per esempio un periodo con la fine
+prima dell'inizio.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#testo(java.lang.String)" class="member-name-link">testo</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;valore)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Legge il testo da cercare, senza spazi iniziali e finali: al massimo <a href="#LUNGHEZZA_MASSIMA_TESTO">100</a> caratteri
 e <a href="RicercaTestuale.html#PAROLE_MASSIME">10</a> parole diverse.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#verifica()" class="member-name-link">verifica</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#verifica()" class="member-name-link">verifica</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Segnala i parametri non ammessi letti finora.</div>
 </div>
 </div>
@@ -300,6 +322,56 @@ e <a href="RicercaTestuale.html#PAROLE_MASSIME">10</a> parole diverse.</div>
 <dd><code>massimo</code> - valore massimo ammesso</dd>
 <dt>Returns:</dt>
 <dd>numero indicato, oppure <code>null</code> se il parametro manca o non è ammesso</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="data(java.lang.String,java.lang.String)">
+<h3>data</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/LocalDate.html" title="class or interface in java.time" class="external-link">LocalDate</a></span>&nbsp;<span class="element-name">data</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;campo,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;valore)</span></div>
+<div class="block">Legge una data senza orario, nella forma <code>2026-03-14</code>.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>campo</code> - nome del parametro</dd>
+<dd><code>valore</code> - valore ricevuto</dd>
+<dt>Returns:</dt>
+<dd>data indicata, oppure <code>null</code> se il parametro manca o non è una data esistente</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="identificativo(java.lang.String,java.lang.String)">
+<h3>identificativo</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a></span>&nbsp;<span class="element-name">identificativo</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;campo,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;valore)</span></div>
+<div class="block">Legge un identificativo nella forma canonica di 36 caratteri.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>campo</code> - nome del parametro</dd>
+<dd><code>valore</code> - valore ricevuto</dd>
+<dt>Returns:</dt>
+<dd>identificativo indicato, oppure <code>null</code> se il parametro manca o non è un identificativo</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="segnala(java.lang.String,java.lang.String)">
+<h3>segnala</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">segnala</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;campo,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;messaggio)</span></div>
+<div class="block">Segnala un parametro non ammesso da un controllo che ne confronta più d'uno, per esempio un periodo con la fine
+prima dell'inizio. Un errore già segnalato per lo stesso parametro resta.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>campo</code> - nome del parametro</dd>
+<dd><code>messaggio</code> - motivo</dd>
 </dl>
 </div>
 </section>

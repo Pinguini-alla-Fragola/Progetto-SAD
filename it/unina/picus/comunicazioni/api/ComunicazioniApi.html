@@ -74,9 +74,10 @@ loadScripts(document, 'script');</script>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="modifiers">public final class </span><span class="element-name type-name-label">ComunicazioniApi</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
-<div class="block">Tipi condivisi delle comunicazioni del Banco, dei riscontri e degli avvisi operativi. Non è un servizio: i casi
-d'uso del modulo sono esposti dalle rotte HTTP di <code>it.unina.picus.comunicazioni.web</code> e, verso Richieste,
-da <a href="AvvisiOperativiApi.html" title="interface in it.unina.picus.comunicazioni.api"><code>AvvisiOperativiApi</code></a> e <a href="AvvisiAnnullamentoApi.html" title="interface in it.unina.picus.comunicazioni.api"><code>AvvisiAnnullamentoApi</code></a>.</div>
+<div class="block">Tipi condivisi delle comunicazioni del Banco, dei riscontri e degli avvisi operativi, che il centro notifiche mostra
+come notifiche. Non è un servizio: i casi d'uso del modulo sono esposti dalle rotte HTTP di
+<code>it.unina.picus.comunicazioni.web</code>, verso Richieste da <a href="AvvisiOperativiApi.html" title="interface in it.unina.picus.comunicazioni.api"><code>AvvisiOperativiApi</code></a> e
+<a href="AvvisiAnnullamentoApi.html" title="interface in it.unina.picus.comunicazioni.api"><code>AvvisiAnnullamentoApi</code></a> e verso Monitoraggio da <a href="NotificheMonitoraggioApi.html" title="interface in it.unina.picus.comunicazioni.api"><code>NotificheMonitoraggioApi</code></a>.</div>
 </div>
 </section>
 <section class="summary">
@@ -95,6 +96,17 @@ da <a href="AvvisiOperativiApi.html" title="interface in it.unina.picus.comunica
 <div class="col-last even-row-color">
 <div class="block">Avviso di un evento operativo con i riferimenti da usare nel modulo Richieste.</div>
 </div>
+<div class="col-first odd-row-color"><code>static enum&nbsp;</code></div>
+<div class="col-second odd-row-color"><code><a href="ComunicazioniApi.CategoriaNotifica.html" class="type-name-link" title="enum class in it.unina.picus.comunicazioni.api">ComunicazioniApi.CategoriaNotifica</a></code></div>
+<div class="col-last odd-row-color">
+<div class="block">Filtri del centro notifiche: ogni tipo notificabile appartiene a uno solo.</div>
+</div>
+<div class="col-first even-row-color"><code>static final record&nbsp;</code></div>
+<div class="col-second even-row-color"><code><a href="ComunicazioniApi.Notifica.html" class="type-name-link" title="class in it.unina.picus.comunicazioni.api">ComunicazioniApi.Notifica</a></code></div>
+<div class="col-last even-row-color">
+<div class="block">Notifica del centro notifiche: solo riferimenti per aprire la pratica, il contatto, la comunicazione o il
+trimestre, mai dati degli assistiti né testi delle comunicazioni (#383).</div>
+</div>
 <div class="col-first odd-row-color"><code>static final record&nbsp;</code></div>
 <div class="col-second odd-row-color"><code><a href="ComunicazioniApi.Riscontro.html" class="type-name-link" title="class in it.unina.picus.comunicazioni.api">ComunicazioniApi.Riscontro</a></code></div>
 <div class="col-last odd-row-color">
@@ -103,7 +115,7 @@ da <a href="AvvisiOperativiApi.html" title="interface in it.unina.picus.comunica
 <div class="col-first even-row-color"><code>static enum&nbsp;</code></div>
 <div class="col-second even-row-color"><code><a href="ComunicazioniApi.TipoAvviso.html" class="type-name-link" title="enum class in it.unina.picus.comunicazioni.api">ComunicazioniApi.TipoAvviso</a></code></div>
 <div class="col-last even-row-color">
-<div class="block">Eventi operativi della pratica comunicati nell'app.</div>
+<div class="block">Eventi comunicati nell'app.</div>
 </div>
 <div class="col-first odd-row-color"><code>static enum&nbsp;</code></div>
 <div class="col-second odd-row-color"><code><a href="ComunicazioniApi.TipoDestinatari.html" class="type-name-link" title="enum class in it.unina.picus.comunicazioni.api">ComunicazioniApi.TipoDestinatari</a></code></div>

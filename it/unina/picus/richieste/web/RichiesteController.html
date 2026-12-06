@@ -57,6 +57,7 @@ loadScripts(document, 'script');</script>
 <div class="toc-header">Contents&nbsp;<input type="text" class="filter-input" disabled placeholder="Filter contents (type .)" aria-label="Filter table of contents" autocomplete="off" spellcheck="false"><input type="reset" class="reset-filter" disabled tabindex="-1" value="Reset"></div>
 <ol class="toc-list" tabindex="-1">
 <li><a href="#" tabindex="0">Description</a></li>
+<li><a href="#nested-class-summary" tabindex="0">Nested Class Summary</a></li>
 <li><a href="#constructor-summary" tabindex="0">Constructor Summary</a></li>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
@@ -69,6 +70,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#invia(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.web.InvioRichiestaJson,java.lang.String)" tabindex="0">invia(IdentitaAutenticata, InvioRichiestaJson, String)</a></li>
 <li><a href="#elencoRichiesteOpt(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String)" tabindex="0">elencoRichiesteOpt(IdentitaAutenticata, String, String, String, String, String)</a></li>
 <li><a href="#codaBanco(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String)" tabindex="0">codaBanco(IdentitaAutenticata, String, String, String, String, String)</a></li>
+<li><a href="#contaRichiesteNuove(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">contaRichiesteNuove(IdentitaAutenticata)</a></li>
 <li><a href="#consultaRichieste(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.List)" tabindex="0">consultaRichieste(IdentitaAutenticata, List)</a></li>
 <li><a href="#consultaRichiesta(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" tabindex="0">consultaRichiesta(IdentitaAutenticata, UUID)</a></li>
 </ol>
@@ -96,6 +98,21 @@ loadScripts(document, 'script');</script>
 </section>
 <section class="summary">
 <ul class="summary-list">
+<!-- ======== NESTED CLASS SUMMARY ======== -->
+<li>
+<section class="nested-class-summary" id="nested-class-summary">
+<h2>Nested Class Summary</h2>
+<div class="caption"><span>Nested Classes</span></div>
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Class</div>
+<div class="table-header col-last">Description</div>
+<div class="col-first even-row-color"><code>static final record&nbsp;</code></div>
+<div class="col-second even-row-color"><code><a href="RichiesteController.RichiesteNuove.html" class="type-name-link" title="class in it.unina.picus.richieste.web">RichiesteController.RichiesteNuove</a></code></div>
+<div class="col-last even-row-color">&nbsp;</div>
+</div>
+</section>
+</li>
 <!-- ======== CONSTRUCTOR SUMMARY ======== -->
 <li>
 <section class="constructor-summary" id="constructor-summary">
@@ -140,21 +157,26 @@ loadScripts(document, 'script');</script>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Più pratiche in una sola richiesta: le pratiche non consultabili sono omesse.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../shared/Pagina.html" title="class in it.unina.picus.shared">Pagina</a><wbr>&lt;<a href="../api/RichiesteApi.RichiestaSintesi.html" title="class in it.unina.picus.richieste.api">RichiesteApi.RichiestaSintesi</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elencoRichiesteOpt(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">elencoRichiesteOpt</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="RichiesteController.RichiesteNuove.html" title="class in it.unina.picus.richieste.web">RichiesteController.RichiesteNuove</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#contaRichiesteNuove(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">contaRichiesteNuove</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Richieste nuove, non ancora prese in carico, per il contatore della voce «Richieste» del Banco.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../shared/Pagina.html" title="class in it.unina.picus.shared">Pagina</a><wbr>&lt;<a href="../api/RichiesteApi.RichiestaSintesi.html" title="class in it.unina.picus.richieste.api">RichiesteApi.RichiestaSintesi</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elencoRichiesteOpt(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">elencoRichiesteOpt</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;testo,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;stato,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;ordine,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;pagina,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;dimensione)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Pagina delle richieste della OPT, dalla più recente salvo diversa richiesta.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>org.springframework.http.ResponseEntity<wbr>&lt;<a href="../api/RichiesteApi.RichiestaSintesi.html" title="class in it.unina.picus.richieste.api">RichiesteApi.RichiestaSintesi</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#invia(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.web.InvioRichiestaJson,java.lang.String)" class="member-name-link">invia</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>org.springframework.http.ResponseEntity<wbr>&lt;<a href="../api/RichiesteApi.RichiestaSintesi.html" title="class in it.unina.picus.richieste.api">RichiesteApi.RichiestaSintesi</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#invia(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.web.InvioRichiestaJson,java.lang.String)" class="member-name-link">invia</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="InvioRichiestaJson.html" title="class in it.unina.picus.richieste.web">InvioRichiestaJson</a>&nbsp;corpo,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;riferimento)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 </div>
 </div>
 </div>
@@ -240,6 +262,16 @@ stato e ordine valgono su tutto l'elenco.</div>
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;dimensione)</span></div>
 <div class="block">Pagina della coda del Banco, in ordine di arrivo salvo diversa richiesta. Ricerca per nome di misura, OPT o
 comune, stato e ordine valgono su tutta la coda.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="contaRichiesteNuove(it.unina.picus.utenze.api.IdentitaAutenticata)">
+<h3>contaRichiesteNuove</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@GetMapping("/coda/nuove")
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="RichiesteController.RichiesteNuove.html" title="class in it.unina.picus.richieste.web">RichiesteController.RichiesteNuove</a></span>&nbsp;<span class="element-name">contaRichiesteNuove</span><wbr><span class="parameters">(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</span></div>
+<div class="block">Richieste nuove, non ancora prese in carico, per il contatore della voce «Richieste» del Banco.</div>
 </div>
 </section>
 </li>

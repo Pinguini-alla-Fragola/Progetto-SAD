@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CriteriRegistro.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.registro.web</a> &gt; <span class="el_source">CriteriRegistro.java</span></div><h1>CriteriRegistro.java</h1><pre class="source lang-java linenums">package it.unina.picus.registro.web;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.Arrays;
+import java.util.EnumSet;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+import it.unina.picus.registro.interno.dominio.EsitoOperazione;
+import it.unina.picus.registro.interno.dominio.FiltroRegistro;
+import it.unina.picus.shared.GruppoOperazioni;
+import it.unina.picus.shared.OraDiRoma;
+import it.unina.picus.shared.ParametriElenco;
+import it.unina.picus.utenze.api.RuoloUtente;
+
+/**
+ * Legge i criteri del registro dai parametri della richiesta. Il periodo è fatto di giorni interi di Roma, primo e
+ * ultimo compresi. Operazione e gruppo valgono insieme: un'operazione di un altro gruppo non trova nulla.
+ */
+final class CriteriRegistro {
+
+    /** Valore del filtro sull'esito che raccoglie tutte le operazioni non riuscite. */
+    static final String NON_RIUSCITE = &quot;NON_RIUSCITE&quot;;
+
+<span class="nc" id="L30">    private static final Map&lt;String, Set&lt;EsitoOperazione&gt;&gt; ESITI = esiti();</span>
+<span class="nc" id="L31">    private static final Map&lt;String, RuoloUtente&gt; RUOLI = perNome(RuoloUtente.values(), Enum::name);</span>
+<span class="nc" id="L32">    private static final Map&lt;String, GruppoOperazioni&gt; GRUPPI = perNome(GruppoOperazioni.values(), Enum::name);</span>
+
+    private CriteriRegistro() {
+    }
+
+    /**
+     * Criteri del registro; i parametri non ammessi restano in {@code parametri} fino alla verifica.
+     *
+     * @param parametri raccolta dei parametri non ammessi
+     * @param percorsi operazioni dichiarate
+     * @param richiesta valori ricevuti
+     * @return criteri letti
+     */
+    static FiltroRegistro leggi(ParametriElenco parametri, PercorsiTracciati percorsi, Richiesta richiesta) {
+<span class="nc" id="L46">        LocalDate dal = parametri.data(&quot;dal&quot;, richiesta.dal());</span>
+<span class="nc" id="L47">        LocalDate al = parametri.data(&quot;al&quot;, richiesta.al());</span>
+<span class="nc bnc" id="L48" title="All 6 branches missed.">        if (dal != null &amp;&amp; al != null &amp;&amp; al.isBefore(dal)) {</span>
+<span class="nc" id="L49">            parametri.segnala(&quot;al&quot;, &quot;La data finale precede quella iniziale&quot;);</span>
+        }
+<span class="nc" id="L51">        GruppoOperazioni gruppo = parametri.scelta(&quot;gruppo&quot;, richiesta.gruppo(), GRUPPI);</span>
+<span class="nc" id="L52">        String operazione = parametri.scelta(&quot;operazione&quot;, richiesta.operazione(),</span>
+<span class="nc" id="L53">                perNome(percorsi.codici().toArray(String[]::new), Function.identity()));</span>
+<span class="nc" id="L54">        Set&lt;EsitoOperazione&gt; esiti = parametri.scelta(&quot;esito&quot;, richiesta.esito(), ESITI);</span>
+<span class="nc" id="L55">        RuoloUtente ruolo = parametri.scelta(&quot;ruolo&quot;, richiesta.ruolo(), RUOLI);</span>
+<span class="nc" id="L56">        UUID account = parametri.identificativo(&quot;account&quot;, richiesta.account());</span>
+<span class="nc bnc" id="L57" title="All 2 branches missed.">        return new FiltroRegistro(inizio(dal), inizio(al == null ? null : al.plusDays(1)),</span>
+<span class="nc" id="L58">                operazioni(percorsi, gruppo, operazione), esiti, ruolo, account);</span>
+    }
+
+    private static Instant inizio(LocalDate giorno) {
+<span class="nc bnc" id="L62" title="All 2 branches missed.">        return giorno == null ? null : giorno.atStartOfDay(OraDiRoma.FUSO).toInstant();</span>
+    }
+
+    private static Set&lt;String&gt; operazioni(PercorsiTracciati percorsi, GruppoOperazioni gruppo, String operazione) {
+<span class="nc bnc" id="L66" title="All 2 branches missed.">        if (gruppo == null) {</span>
+<span class="nc bnc" id="L67" title="All 2 branches missed.">            return operazione == null ? null : Set.of(operazione);</span>
+        }
+<span class="nc" id="L69">        Set&lt;String&gt; delGruppo = percorsi.codici(gruppo);</span>
+<span class="nc bnc" id="L70" title="All 2 branches missed.">        if (operazione == null) {</span>
+<span class="nc" id="L71">            return delGruppo;</span>
+        }
+<span class="nc bnc" id="L73" title="All 2 branches missed.">        return delGruppo.contains(operazione) ? Set.of(operazione) : Set.of();</span>
+    }
+
+    private static Map&lt;String, Set&lt;EsitoOperazione&gt;&gt; esiti() {
+<span class="nc" id="L77">        Map&lt;String, Set&lt;EsitoOperazione&gt;&gt; esiti = Arrays.stream(EsitoOperazione.values())</span>
+<span class="nc" id="L78">                .collect(Collectors.toMap(esito -&gt; esito.name().toLowerCase(Locale.ROOT), EnumSet::of));</span>
+<span class="nc" id="L79">        esiti.put(NON_RIUSCITE.toLowerCase(Locale.ROOT), EnumSet.complementOf(EnumSet.of(EsitoOperazione.RIUSCITA)));</span>
+<span class="nc" id="L80">        return Map.copyOf(esiti);</span>
+    }
+
+    private static &lt;T&gt; Map&lt;String, T&gt; perNome(T[] valori, Function&lt;T, String&gt; nome) {
+<span class="nc" id="L84">        return Arrays.stream(valori)</span>
+<span class="nc" id="L85">                .collect(Collectors.toUnmodifiableMap(valore -&gt; nome.apply(valore).toLowerCase(Locale.ROOT),</span>
+<span class="nc" id="L86">                        Function.identity()));</span>
+    }
+
+    /**
+     * Parametri della consultazione come arrivano dalla pagina web; ognuno è facoltativo.
+     *
+     * @param dal primo giorno compreso, {@code 2026-03-14}
+     * @param al ultimo giorno compreso
+     * @param gruppo codice del gruppo di operazioni
+     * @param operazione codice dell'operazione
+     * @param esito codice dell'esito, oppure {@value #NON_RIUSCITE}
+     * @param ruolo ruolo dell'account
+     * @param account identificativo dell'account
+     */
+<span class="nc" id="L100">    record Richiesta(String dal, String al, String gruppo, String operazione, String esito, String ruolo,</span>
+            String account) {
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

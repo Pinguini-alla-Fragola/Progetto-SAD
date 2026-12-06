@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ArchivioRegistroJdbc.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.registro.interno.persistenza</a> &gt; <span class="el_source">ArchivioRegistroJdbc.java</span></div><h1>ArchivioRegistroJdbc.java</h1><pre class="source lang-java linenums">package it.unina.picus.registro.interno.persistenza;
+
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Types;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Function;
+
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+import it.unina.picus.registro.interno.applicazione.ArchivioRegistro;
+import it.unina.picus.registro.interno.dominio.EsitoOperazione;
+import it.unina.picus.registro.interno.dominio.FiltroRegistro;
+import it.unina.picus.registro.interno.dominio.VoceRegistro;
+import it.unina.picus.shared.Paginazione;
+import it.unina.picus.utenze.api.RuoloUtente;
+
+/**
+ * Registro delle operazioni su PostgreSQL con SQL esplicito: una voce è una sola {@code insert}, senza Hibernate. La
+ * tabella non si aggiorna mai (un trigger lo impedisce, V55); le voci si eliminano solo alla scadenza.
+ *
+ * &lt;p&gt;Il testo delle query di ricerca è costante e i valori scelti dal Banco arrivano solo come parametri. Un criterio
+ * assente vale {@code null} e rende vera la sua condizione: PostgreSQL elimina queste condizioni quando pianifica la
+ * query con i valori ricevuti, quindi gli indici si usano come con una clausola costruita su misura.
+ */
+@Repository
+class ArchivioRegistroJdbc implements ArchivioRegistro {
+
+    private static final String CRITERI = &quot;&quot;&quot;
+             where (cast(:dal as timestamptz) is null or istante &gt;= :dal)
+               and (cast(:al as timestamptz) is null or istante &lt; :al)
+               and (cast(:operazioni as text[]) is null or operazione = any(cast(:operazioni as text[])))
+               and (cast(:esiti as text[]) is null or esito = any(cast(:esiti as text[])))
+               and (cast(:ruolo as text) is null or ruolo = :ruolo)
+               and (cast(:account as uuid) is null or account_id = :account)
+            &quot;&quot;&quot;;
+    private static final String CERCA =
+            &quot;select id, istante, operazione, esito, account_id, ruolo, indirizzo_ip, risorsa from registro_operazioni&quot;
+            + CRITERI + &quot; order by istante desc, id desc offset :primo limit :dimensione&quot;;
+    private static final String CONTA = &quot;select count(*) from registro_operazioni&quot; + CRITERI;
+
+    private final JdbcClient jdbc;
+
+<span class="fc" id="L50">    ArchivioRegistroJdbc(JdbcClient jdbc) {</span>
+<span class="fc" id="L51">        this.jdbc = jdbc;</span>
+<span class="fc" id="L52">    }</span>
+
+    @Override
+    public void aggiungi(VoceRegistro voce) {
+<span class="fc" id="L56">        jdbc.sql(&quot;&quot;&quot;</span>
+                insert into registro_operazioni
+                    (istante, operazione, esito, account_id, ruolo, indirizzo_ip, risorsa)
+                values (:istante, :operazione, :esito, :account, :ruolo, :ip, :risorsa)
+                &quot;&quot;&quot;)
+<span class="fc" id="L61">                .param(&quot;istante&quot;, istante(voce.istante()), Types.TIMESTAMP_WITH_TIMEZONE)</span>
+<span class="fc" id="L62">                .param(&quot;operazione&quot;, voce.operazione())</span>
+<span class="fc" id="L63">                .param(&quot;esito&quot;, voce.esito().name())</span>
+<span class="fc" id="L64">                .param(&quot;account&quot;, voce.accountId(), Types.OTHER)</span>
+<span class="fc bfc" id="L65" title="All 2 branches covered.">                .param(&quot;ruolo&quot;, voce.ruolo() == null ? null : voce.ruolo().name(), Types.VARCHAR)</span>
+<span class="fc" id="L66">                .param(&quot;ip&quot;, voce.indirizzoIp(), Types.VARCHAR)</span>
+<span class="fc" id="L67">                .param(&quot;risorsa&quot;, voce.risorsa(), Types.VARCHAR)</span>
+<span class="fc" id="L68">                .update();</span>
+<span class="fc" id="L69">    }</span>
+
+    @Override
+    public List&lt;VoceArchiviata&gt; cerca(FiltroRegistro filtro, Paginazione pagina) {
+<span class="nc" id="L73">        return criteri(jdbc.sql(CERCA), filtro)</span>
+<span class="nc" id="L74">                .param(&quot;primo&quot;, pagina.primo())</span>
+<span class="nc" id="L75">                .param(&quot;dimensione&quot;, pagina.dimensione())</span>
+<span class="nc" id="L76">                .query(ArchivioRegistroJdbc::voce)</span>
+<span class="nc" id="L77">                .list();</span>
+    }
+
+    @Override
+    public long conta(FiltroRegistro filtro) {
+<span class="nc" id="L82">        return criteri(jdbc.sql(CONTA), filtro).query(Long.class).single();</span>
+    }
+
+    @Override
+    public int eliminaPrimaDi(Instant limite, int lotto) {
+<span class="nc" id="L87">        return jdbc.sql(&quot;&quot;&quot;</span>
+                delete from registro_operazioni
+                 where id in (select id from registro_operazioni
+                               where istante &lt; :limite
+                               order by istante, id
+                               limit :lotto)
+                &quot;&quot;&quot;)
+<span class="nc" id="L94">                .param(&quot;limite&quot;, istante(limite), Types.TIMESTAMP_WITH_TIMEZONE)</span>
+<span class="nc" id="L95">                .param(&quot;lotto&quot;, lotto)</span>
+<span class="nc" id="L96">                .update();</span>
+    }
+
+    private static VoceArchiviata voce(ResultSet riga, int numero) throws SQLException {
+<span class="nc" id="L100">        String ruolo = riga.getString(&quot;ruolo&quot;);</span>
+<span class="nc" id="L101">        return new VoceArchiviata(riga.getLong(&quot;id&quot;), new VoceRegistro(</span>
+<span class="nc" id="L102">                riga.getObject(&quot;istante&quot;, OffsetDateTime.class).toInstant(),</span>
+<span class="nc" id="L103">                riga.getString(&quot;operazione&quot;),</span>
+<span class="nc" id="L104">                EsitoOperazione.valueOf(riga.getString(&quot;esito&quot;)),</span>
+<span class="nc" id="L105">                riga.getObject(&quot;account_id&quot;, UUID.class),</span>
+<span class="nc bnc" id="L106" title="All 2 branches missed.">                ruolo == null ? null : RuoloUtente.valueOf(ruolo),</span>
+<span class="nc" id="L107">                riga.getString(&quot;indirizzo_ip&quot;),</span>
+<span class="nc" id="L108">                riga.getString(&quot;risorsa&quot;)));</span>
+    }
+
+    private static OffsetDateTime istante(Instant istante) {
+<span class="fc" id="L112">        return istante.atOffset(ZoneOffset.UTC);</span>
+    }
+
+    /** I criteri come parametri, ciascuno con il proprio tipo anche quando vale {@code null}. */
+    private static JdbcClient.StatementSpec criteri(JdbcClient.StatementSpec istruzione, FiltroRegistro filtro) {
+<span class="nc" id="L117">        return istruzione</span>
+<span class="nc bnc" id="L118" title="All 2 branches missed.">                .param(&quot;dal&quot;, filtro.dal() == null ? null : istante(filtro.dal()), Types.TIMESTAMP_WITH_TIMEZONE)</span>
+<span class="nc bnc" id="L119" title="All 2 branches missed.">                .param(&quot;al&quot;, filtro.al() == null ? null : istante(filtro.al()), Types.TIMESTAMP_WITH_TIMEZONE)</span>
+<span class="nc" id="L120">                .param(&quot;operazioni&quot;, testi(filtro.operazioni(), Function.identity()), Types.ARRAY)</span>
+<span class="nc" id="L121">                .param(&quot;esiti&quot;, testi(filtro.esiti(), EsitoOperazione::name), Types.ARRAY)</span>
+<span class="nc bnc" id="L122" title="All 2 branches missed.">                .param(&quot;ruolo&quot;, filtro.ruolo() == null ? null : filtro.ruolo().name(), Types.VARCHAR)</span>
+<span class="nc" id="L123">                .param(&quot;account&quot;, filtro.accountId(), Types.OTHER);</span>
+    }
+
+    private static &lt;T&gt; String[] testi(Set&lt;T&gt; valori, Function&lt;T, String&gt; testo) {
+<span class="nc bnc" id="L127" title="All 2 branches missed.">        return valori == null ? null : valori.stream().map(testo).sorted().toArray(String[]::new);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

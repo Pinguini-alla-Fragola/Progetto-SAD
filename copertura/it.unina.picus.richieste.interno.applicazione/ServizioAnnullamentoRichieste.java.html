@@ -97,7 +97,8 @@ public class ServizioAnnullamentoRichieste {
      * Annulla la richiesta dopo aver verificato i permessi sulla pratica bloccata.
      * Il lock è condiviso con l'interpello, l'assegnazione e la risposta. I contatti ancora in attesa
      * vengono ritirati con un avviso all'erogatore; dopo l'annullamento questi comandi ricevono un
-     * conflitto di stato e lo storico dei contatti resta consultabile.
+     * conflitto di stato e lo storico dei contatti resta consultabile. Gli altri soggetti della pratica ricevono
+     * l'avviso di annullamento, chi annulla no.
      *
      * @param attore identità verificata dalla sessione
      * @param richiestaId identificativo della richiesta
@@ -109,36 +110,44 @@ public class ServizioAnnullamentoRichieste {
      */
     @Transactional
     public RichiestaSintesi annullaRichiesta(IdentitaAutenticata attore, UUID richiestaId, String motivo) {
-<span class="fc" id="L112">        var richiesta = richieste.cercaPerAggiornamento(richiestaId)</span>
-<span class="fc" id="L113">            .orElseThrow(RisorsaRichiesteNonTrovataException::new);</span>
-<span class="fc" id="L114">        var soggetti = richiesta.soggetti();</span>
-<span class="fc" id="L115">        RegoleAccessoRichiesta.richiedi(AzioneRichiesta.ANNULLA, attore, soggetti);</span>
+<span class="fc" id="L113">        var richiesta = richieste.cercaPerAggiornamento(richiestaId)</span>
+<span class="fc" id="L114">            .orElseThrow(RisorsaRichiesteNonTrovataException::new);</span>
+<span class="fc" id="L115">        var soggetti = richiesta.soggetti();</span>
+<span class="fc" id="L116">        RegoleAccessoRichiesta.richiedi(AzioneRichiesta.ANNULLA, attore, soggetti);</span>
 
-<span class="fc" id="L117">        var annullata = richiesta.annulla(motivo);</span>
+<span class="fc" id="L118">        var annullata = richiesta.annulla(motivo);</span>
         // La ripetizione su una pratica già Annullata non cambia lo stato: nessun aggiornamento né avviso.
-<span class="fc bfc" id="L119" title="All 2 branches covered.">        if (annullata.stato() != richiesta.stato()) {</span>
-<span class="pc bpc" id="L120" title="1 of 2 branches missed.">            if (!richieste.aggiorna(richiesta.stato(), annullata,</span>
-<span class="fc" id="L121">                    OrigineTransizione.comando(attore, clock.instant()))) {</span>
-<span class="nc" id="L122">                throw new ConflittoRichiestaException(&quot;La pratica è cambiata nel frattempo&quot;);</span>
+<span class="fc bfc" id="L120" title="All 2 branches covered.">        if (annullata.stato() != richiesta.stato()) {</span>
+<span class="pc bpc" id="L121" title="1 of 2 branches missed.">            if (!richieste.aggiorna(richiesta.stato(), annullata,</span>
+<span class="fc" id="L122">                    OrigineTransizione.comando(attore, clock.instant()))) {</span>
+<span class="nc" id="L123">                throw new ConflittoRichiestaException(&quot;La pratica è cambiata nel frattempo&quot;);</span>
             }
-<span class="fc" id="L124">            ritiro.ritiraContattiInAttesa(richiestaId);</span>
-<span class="fc" id="L125">            var sintesi = proiezioni.sintesi(annullata);</span>
-<span class="fc" id="L126">            avvisi.avvisaAnnullamento(new RichiestaAnnullata(</span>
-<span class="fc" id="L127">                    richiestaId, sintesi.nomeMisura(), annullata.comuneCodice()), destinatari(soggetti));</span>
-<span class="fc" id="L128">            return sintesi;</span>
+<span class="fc" id="L125">            ritiro.ritiraContattiInAttesa(richiestaId);</span>
+<span class="fc" id="L126">            var sintesi = proiezioni.sintesi(annullata);</span>
+<span class="fc" id="L127">            avvisi.avvisaAnnullamento(new RichiestaAnnullata(</span>
+<span class="fc" id="L128">                    richiestaId, sintesi.nomeMisura(), annullata.comuneCodice()), destinatari(soggetti, attore));</span>
+<span class="fc" id="L129">            return sintesi;</span>
         }
-<span class="fc" id="L130">        return proiezioni.sintesi(richiesta);</span>
+<span class="fc" id="L131">        return proiezioni.sintesi(richiesta);</span>
     }
 
-    /** {@return account del Banco, della OPT titolare e dell'eventuale erogatore assegnato} */
-    private Set&lt;UUID&gt; destinatari(Soggetti soggetti) {
-<span class="fc" id="L135">        Set&lt;UUID&gt; destinatari = new HashSet&lt;&gt;();</span>
-<span class="fc" id="L136">        utenze.elencoAccountAttivi(RuoloUtente.BANCO).forEach(banco -&gt; destinatari.add(banco.id()));</span>
-<span class="fc" id="L137">        destinatari.add(soggetti.titolareId());</span>
-<span class="fc bfc" id="L138" title="All 2 branches covered.">        if (soggetti.erogatoreId() != null) {</span>
-<span class="fc" id="L139">            destinatari.add(soggetti.erogatoreId());</span>
+    /**
+     * Chi annulla non riceve l'avviso del proprio annullamento (#383): gli altri sono gli account del Banco, se non è
+     * il Banco ad annullare, la OPT titolare e l'eventuale erogatore assegnato.
+     *
+     * @return account da avvisare
+     */
+    private Set&lt;UUID&gt; destinatari(Soggetti soggetti, IdentitaAutenticata attore) {
+<span class="fc" id="L141">        Set&lt;UUID&gt; destinatari = new HashSet&lt;&gt;();</span>
+<span class="fc bfc" id="L142" title="All 2 branches covered.">        if (attore.ruolo() != RuoloUtente.BANCO) {</span>
+<span class="fc" id="L143">            utenze.elencoAccountAttivi(RuoloUtente.BANCO).forEach(banco -&gt; destinatari.add(banco.id()));</span>
         }
-<span class="fc" id="L141">        return destinatari;</span>
+<span class="fc" id="L145">        destinatari.add(soggetti.titolareId());</span>
+<span class="fc bfc" id="L146" title="All 2 branches covered.">        if (soggetti.erogatoreId() != null) {</span>
+<span class="fc" id="L147">            destinatari.add(soggetti.erogatoreId());</span>
+        }
+<span class="fc" id="L149">        destinatari.remove(attore.accountId());</span>
+<span class="fc" id="L150">        return destinatari;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

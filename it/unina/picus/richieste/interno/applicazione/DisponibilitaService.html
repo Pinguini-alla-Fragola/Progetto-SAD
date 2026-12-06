@@ -181,7 +181,7 @@ inesistenti sono omessi.</div>
 <dt>Parameters:</dt>
 <dd><code>richieste</code> - repository delle richieste di misura</dd>
 <dd><code>contatti</code> - repository dei contatti di disponibilità</dd>
-<dd><code>avvisi</code> - avviso della risposta arrivata dopo il ritiro</dd>
+<dd><code>avvisi</code> - notifica della risposta al Banco e avviso della risposta arrivata dopo il ritiro</dd>
 </dl>
 </div>
 </section>
@@ -249,7 +249,8 @@ la risposta.
 
 <p>Una risposta a un contatto ritirato è respinta in ogni stato della pratica, ma lascia al
 destinatario un avviso di risposta tardiva (#66): il conflitto non annulla la transazione,
-che non ha registrato altro.</p></div>
+che non ha registrato altro. Una risposta registrata è notificata al Banco nella stessa
+transazione (#383).</p></div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>attore</code> - identità verificata della OPT o dell'operatore destinatario</dd>

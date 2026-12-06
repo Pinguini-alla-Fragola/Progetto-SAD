@@ -62,7 +62,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.comunicazioni.interno.dominio.ArchivioAvvisi,java.time.Clock,it.unina.picus.comunicazioni.api.DestinatariAvvisi)" tabindex="0">ServizioAvvisiOperativi(ArchivioAvvisi, Clock, DestinatariAvvisi)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.comunicazioni.interno.dominio.ArchivioAvvisi,java.time.Clock,it.unina.picus.comunicazioni.api.DestinatariAvvisi,it.unina.picus.utenze.api.UtenzeApi)" tabindex="0">ServizioAvvisiOperativi(ArchivioAvvisi, Clock, DestinatariAvvisi, UtenzeApi)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -71,6 +71,10 @@ loadScripts(document, 'script');</script>
 <li><a href="#avvisaRitiro(java.util.UUID,java.util.UUID,java.util.UUID)" tabindex="0">avvisaRitiro(UUID, UUID, UUID)</a></li>
 <li><a href="#avvisaRispostaTardiva(java.util.UUID,java.util.UUID,java.util.UUID)" tabindex="0">avvisaRispostaTardiva(UUID, UUID, UUID)</a></li>
 <li><a href="#avvisaAnnullamento(it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi.RichiestaAnnullata,java.util.Set)" tabindex="0">avvisaAnnullamento(AvvisiAnnullamentoApi.RichiestaAnnullata, Set)</a></li>
+<li><a href="#avvisaRisposta(it.unina.picus.comunicazioni.api.RiferimentoPratica,boolean)" tabindex="0">avvisaRisposta(RiferimentoPratica, boolean)</a></li>
+<li><a href="#avvisaRifiuto(it.unina.picus.comunicazioni.api.RiferimentoPratica,java.util.UUID)" tabindex="0">avvisaRifiuto(RiferimentoPratica, UUID)</a></li>
+<li><a href="#avvisaAccordo(it.unina.picus.comunicazioni.api.RiferimentoPratica,java.util.UUID,java.util.UUID)" tabindex="0">avvisaAccordo(RiferimentoPratica, UUID, UUID)</a></li>
+<li><a href="#notificaSchedeComplete(int,int)" tabindex="0">notificaSchedeComplete(int, int)</a></li>
 <li><a href="#elencoAvvisiOperativi(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">elencoAvvisiOperativi(IdentitaAutenticata)</a></li>
 </ol>
 </li>
@@ -87,7 +91,7 @@ loadScripts(document, 'script');</script>
 <section class="class-description" id="class-description">
 <dl class="notes">
 <dt>All Implemented Interfaces:</dt>
-<dd><code><a href="../../api/AvvisiAnnullamentoApi.html" title="interface in it.unina.picus.comunicazioni.api">AvvisiAnnullamentoApi</a>, <a href="../../api/AvvisiOperativiApi.html" title="interface in it.unina.picus.comunicazioni.api">AvvisiOperativiApi</a></code></dd>
+<dd><code><a href="../../api/AvvisiAnnullamentoApi.html" title="interface in it.unina.picus.comunicazioni.api">AvvisiAnnullamentoApi</a>, <a href="../../api/AvvisiOperativiApi.html" title="interface in it.unina.picus.comunicazioni.api">AvvisiOperativiApi</a>, <a href="../../api/NotificheMonitoraggioApi.html" title="interface in it.unina.picus.comunicazioni.api">NotificheMonitoraggioApi</a></code></dd>
 </dl>
 <hr>
 <div class="horizontal-scroll">
@@ -95,8 +99,9 @@ loadScripts(document, 'script');</script>
 @Transactional(readOnly=true)
 </span><span class="modifiers">class </span><span class="element-name type-name-label">ServizioAvvisiOperativi</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>
-implements <a href="../../api/AvvisiOperativiApi.html" title="interface in it.unina.picus.comunicazioni.api">AvvisiOperativiApi</a>, <a href="../../api/AvvisiAnnullamentoApi.html" title="interface in it.unina.picus.comunicazioni.api">AvvisiAnnullamentoApi</a></span></div>
-<div class="block">Consegna in-app atomica con il comando sulla richiesta, nella transazione del modulo Richieste.</div>
+implements <a href="../../api/AvvisiOperativiApi.html" title="interface in it.unina.picus.comunicazioni.api">AvvisiOperativiApi</a>, <a href="../../api/AvvisiAnnullamentoApi.html" title="interface in it.unina.picus.comunicazioni.api">AvvisiAnnullamentoApi</a>, <a href="../../api/NotificheMonitoraggioApi.html" title="interface in it.unina.picus.comunicazioni.api">NotificheMonitoraggioApi</a></span></div>
+<div class="block">Consegna in-app atomica con il comando che produce l'evento, nella transazione del modulo chiamante. Le notifiche
+al Banco vanno a tutti i suoi account attivi.</div>
 </div>
 </section>
 <section class="summary">
@@ -118,9 +123,10 @@ implements <a href="../../api/AvvisiOperativiApi.html" title="interface in it.un
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.comunicazioni.interno.dominio.ArchivioAvvisi,java.time.Clock,it.unina.picus.comunicazioni.api.DestinatariAvvisi)" class="member-name-link">ServizioAvvisiOperativi</a><wbr>(<a href="../dominio/ArchivioAvvisi.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioAvvisi</a>&nbsp;archivio,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.comunicazioni.interno.dominio.ArchivioAvvisi,java.time.Clock,it.unina.picus.comunicazioni.api.DestinatariAvvisi,it.unina.picus.utenze.api.UtenzeApi)" class="member-name-link">ServizioAvvisiOperativi</a><wbr>(<a href="../dominio/ArchivioAvvisi.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioAvvisi</a>&nbsp;archivio,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock,
- <a href="../../api/DestinatariAvvisi.html" title="interface in it.unina.picus.comunicazioni.api">DestinatariAvvisi</a>&nbsp;destinatari)</code></div>
+ <a href="../../api/DestinatariAvvisi.html" title="interface in it.unina.picus.comunicazioni.api">DestinatariAvvisi</a>&nbsp;destinatari,
+ <a href="../../../utenze/api/UtenzeApi.html" title="interface in it.unina.picus.utenze.api">UtenzeApi</a>&nbsp;utenze)</code></div>
 <div class="col-last even-row-color">&nbsp;</div>
 </div>
 </section>
@@ -137,37 +143,62 @@ implements <a href="../../api/AvvisiOperativiApi.html" title="interface in it.un
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#avvisaAnnullamento(it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi.RichiestaAnnullata,java.util.Set)" class="member-name-link">avvisaAnnullamento</a><wbr>(<a href="../../api/AvvisiAnnullamentoApi.RichiestaAnnullata.html" title="class in it.unina.picus.comunicazioni.api">AvvisiAnnullamentoApi.RichiestaAnnullata</a>&nbsp;richiesta,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;destinatari)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#avvisaAccordo(it.unina.picus.comunicazioni.api.RiferimentoPratica,java.util.UUID,java.util.UUID)" class="member-name-link">avvisaAccordo</a><wbr>(<a href="../../api/RiferimentoPratica.html" title="class in it.unina.picus.comunicazioni.api">RiferimentoPratica</a>&nbsp;pratica,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;titolareId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;erogatoreId)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Registra un solo avviso per richiesta e destinatario nella transazione chiamante.</div>
+<div class="block">Notifica alla OPT richiedente e all'erogatore assegnato la conferma dell'accordo.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#avvisaDisponibilita(java.util.UUID,java.util.UUID,java.util.UUID)" class="member-name-link">avvisaDisponibilita</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#avvisaAnnullamento(it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi.RichiestaAnnullata,java.util.Set)" class="member-name-link">avvisaAnnullamento</a><wbr>(<a href="../../api/AvvisiAnnullamentoApi.RichiestaAnnullata.html" title="class in it.unina.picus.comunicazioni.api">AvvisiAnnullamentoApi.RichiestaAnnullata</a>&nbsp;richiesta,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;destinatari)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Registra un solo avviso per richiesta e destinatario nella transazione chiamante.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#avvisaDisponibilita(java.util.UUID,java.util.UUID,java.util.UUID)" class="member-name-link">avvisaDisponibilita</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;contattoId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;destinatarioId)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Registra un avviso idempotente nella transazione che crea il contatto.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#avvisaRifiuto(it.unina.picus.comunicazioni.api.RiferimentoPratica,java.util.UUID)" class="member-name-link">avvisaRifiuto</a><wbr>(<a href="../../api/RiferimentoPratica.html" title="class in it.unina.picus.comunicazioni.api">RiferimentoPratica</a>&nbsp;pratica,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;titolareId)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Notifica alla OPT richiedente il rifiuto della richiesta.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#avvisaRisposta(it.unina.picus.comunicazioni.api.RiferimentoPratica,boolean)" class="member-name-link">avvisaRisposta</a><wbr>(<a href="../../api/RiferimentoPratica.html" title="class in it.unina.picus.comunicazioni.api">RiferimentoPratica</a>&nbsp;pratica,
+ boolean&nbsp;disponibile)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Notifica a ogni account attivo del Banco la risposta dell'erogatore al contatto di disponibilità.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#avvisaRispostaTardiva(java.util.UUID,java.util.UUID,java.util.UUID)" class="member-name-link">avvisaRispostaTardiva</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;contattoId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;destinatarioId)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Registra un avviso idempotente nella transazione che crea il contatto.</div>
-</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#avvisaRispostaTardiva(java.util.UUID,java.util.UUID,java.util.UUID)" class="member-name-link">avvisaRispostaTardiva</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;contattoId,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;destinatarioId)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Avvisa il destinatario che la sua risposta è arrivata dopo il ritiro del contatto ed è stata
 respinta.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#avvisaRitiro(java.util.UUID,java.util.UUID,java.util.UUID)" class="member-name-link">avvisaRitiro</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#avvisaRitiro(java.util.UUID,java.util.UUID,java.util.UUID)" class="member-name-link">avvisaRitiro</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;contattoId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;destinatarioId)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Avvisa il destinatario che il contatto è stato ritirato e non attende più risposta.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../../api/ComunicazioniApi.AvvisoOperativo.html" title="class in it.unina.picus.comunicazioni.api">ComunicazioniApi.AvvisoOperativo</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elencoAvvisiOperativi(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">elencoAvvisiOperativi</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../../api/ComunicazioniApi.AvvisoOperativo.html" title="class in it.unina.picus.comunicazioni.api">ComunicazioniApi.AvvisoOperativo</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elencoAvvisiOperativi(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">elencoAvvisiOperativi</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Elenca gli avvisi del solo account autenticato.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#notificaSchedeComplete(int,int)" class="member-name-link">notificaSchedeComplete</a><wbr>(int&nbsp;anno,
+ int&nbsp;trimestre)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Notifica a ogni account attivo del Banco che le schede del trimestre sono complete.</div>
 </div>
 </div>
 </div>
@@ -187,12 +218,13 @@ respinta.</div>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.comunicazioni.interno.dominio.ArchivioAvvisi,java.time.Clock,it.unina.picus.comunicazioni.api.DestinatariAvvisi)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.comunicazioni.interno.dominio.ArchivioAvvisi,java.time.Clock,it.unina.picus.comunicazioni.api.DestinatariAvvisi,it.unina.picus.utenze.api.UtenzeApi)">
 <h3>ServizioAvvisiOperativi</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="element-name">ServizioAvvisiOperativi</span><wbr><span class="parameters">(<a href="../dominio/ArchivioAvvisi.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioAvvisi</a>&nbsp;archivio,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock,
- <a href="../../api/DestinatariAvvisi.html" title="interface in it.unina.picus.comunicazioni.api">DestinatariAvvisi</a>&nbsp;destinatari)</span></div>
+ <a href="../../api/DestinatariAvvisi.html" title="interface in it.unina.picus.comunicazioni.api">DestinatariAvvisi</a>&nbsp;destinatari,
+ <a href="../../../utenze/api/UtenzeApi.html" title="interface in it.unina.picus.utenze.api">UtenzeApi</a>&nbsp;utenze)</span></div>
 </div>
 </section>
 </li>
@@ -287,6 +319,85 @@ destinatario producono un solo avviso.</div>
 </section>
 </li>
 <li>
+<section class="detail" id="avvisaRisposta(it.unina.picus.comunicazioni.api.RiferimentoPratica,boolean)">
+<h3>avvisaRisposta</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Transactional(propagation=MANDATORY)
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">avvisaRisposta</span><wbr><span class="parameters">(<a href="../../api/RiferimentoPratica.html" title="class in it.unina.picus.comunicazioni.api">RiferimentoPratica</a>&nbsp;pratica,
+ boolean&nbsp;disponibile)</span></div>
+<div class="block">Notifica a ogni account attivo del Banco la risposta dell'erogatore al contatto di disponibilità. Va chiamato
+nella transazione che registra la risposta, che avviene una sola volta per contatto.</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../../api/AvvisiOperativiApi.html#avvisaRisposta(it.unina.picus.comunicazioni.api.RiferimentoPratica,boolean)">avvisaRisposta</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/AvvisiOperativiApi.html" title="interface in it.unina.picus.comunicazioni.api">AvvisiOperativiApi</a></code></dd>
+<dt>Parameters:</dt>
+<dd><code>pratica</code> - pratica del contatto</dd>
+<dd><code>disponibile</code> - <code>true</code> se l'erogatore è disponibile</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="avvisaRifiuto(it.unina.picus.comunicazioni.api.RiferimentoPratica,java.util.UUID)">
+<h3>avvisaRifiuto</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Transactional(propagation=MANDATORY)
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">avvisaRifiuto</span><wbr><span class="parameters">(<a href="../../api/RiferimentoPratica.html" title="class in it.unina.picus.comunicazioni.api">RiferimentoPratica</a>&nbsp;pratica,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;titolareId)</span></div>
+<div class="block">Notifica alla OPT richiedente il rifiuto della richiesta. Va chiamato nella transazione del rifiuto; più
+chiamate per la stessa pratica producono una sola notifica.</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../../api/AvvisiOperativiApi.html#avvisaRifiuto(it.unina.picus.comunicazioni.api.RiferimentoPratica,java.util.UUID)">avvisaRifiuto</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/AvvisiOperativiApi.html" title="interface in it.unina.picus.comunicazioni.api">AvvisiOperativiApi</a></code></dd>
+<dt>Parameters:</dt>
+<dd><code>pratica</code> - pratica rifiutata</dd>
+<dd><code>titolareId</code> - OPT che ha inviato la richiesta</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="avvisaAccordo(it.unina.picus.comunicazioni.api.RiferimentoPratica,java.util.UUID,java.util.UUID)">
+<h3>avvisaAccordo</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Transactional(propagation=MANDATORY)
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">avvisaAccordo</span><wbr><span class="parameters">(<a href="../../api/RiferimentoPratica.html" title="class in it.unina.picus.comunicazioni.api">RiferimentoPratica</a>&nbsp;pratica,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;titolareId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;erogatoreId)</span></div>
+<div class="block">Notifica alla OPT richiedente e all'erogatore assegnato la conferma dell'accordo. Va chiamato nella transazione
+della conferma; più chiamate per la stessa pratica producono una sola notifica per account.</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../../api/AvvisiOperativiApi.html#avvisaAccordo(it.unina.picus.comunicazioni.api.RiferimentoPratica,java.util.UUID,java.util.UUID)">avvisaAccordo</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/AvvisiOperativiApi.html" title="interface in it.unina.picus.comunicazioni.api">AvvisiOperativiApi</a></code></dd>
+<dt>Parameters:</dt>
+<dd><code>pratica</code> - pratica confermata</dd>
+<dd><code>titolareId</code> - OPT che ha inviato la richiesta</dd>
+<dd><code>erogatoreId</code> - erogatore assegnato</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="notificaSchedeComplete(int,int)">
+<h3>notificaSchedeComplete</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Transactional(propagation=MANDATORY)
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">notificaSchedeComplete</span><wbr><span class="parameters">(int&nbsp;anno,
+ int&nbsp;trimestre)</span></div>
+<div class="block">Notifica a ogni account attivo del Banco che le schede del trimestre sono complete. Va chiamato nella
+transazione che registra l'ultima scheda attesa; più chiamate per lo stesso trimestre producono una sola
+notifica per account.</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../../api/NotificheMonitoraggioApi.html#notificaSchedeComplete(int,int)">notificaSchedeComplete</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/NotificheMonitoraggioApi.html" title="interface in it.unina.picus.comunicazioni.api">NotificheMonitoraggioApi</a></code></dd>
+<dt>Parameters:</dt>
+<dd><code>anno</code> - anno del trimestre</dd>
+<dd><code>trimestre</code> - numero del trimestre, da 1 a 4</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
 <section class="detail" id="elencoAvvisiOperativi(it.unina.picus.utenze.api.IdentitaAutenticata)">
 <h3>elencoAvvisiOperativi</h3>
 <div class="horizontal-scroll">
@@ -299,7 +410,7 @@ destinatario producono un solo avviso.</div>
 <dt>Parameters:</dt>
 <dd><code>attore</code> - identità verificata del destinatario</dd>
 <dt>Returns:</dt>
-<dd>avvisi operativi, senza dati della pratica</dd>
+<dd>avvisi di disponibilità, ritiro, risposta tardiva e annullamento, senza dati della pratica</dd>
 </dl>
 </div>
 </section>

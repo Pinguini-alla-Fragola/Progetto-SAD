@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RegistroOperazioniController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.registro.web</a> &gt; <span class="el_source">RegistroOperazioniController.java</span></div><h1>RegistroOperazioniController.java</h1><pre class="source lang-java linenums">package it.unina.picus.registro.web;
+
+import java.time.Instant;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import it.unina.picus.registro.interno.applicazione.ConsultazioneRegistro;
+import it.unina.picus.registro.interno.applicazione.VoceConsultata;
+import it.unina.picus.registro.interno.dominio.EsitoOperazione;
+import it.unina.picus.registro.interno.dominio.FiltroRegistro;
+import it.unina.picus.shared.ControlloAccesso;
+import it.unina.picus.shared.OperazioneTracciata;
+import it.unina.picus.shared.Pagina;
+import it.unina.picus.shared.Paginazione;
+import it.unina.picus.shared.ParametriElenco;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.RuoloUtente;
+
+/**
+ * Consultazione del registro delle operazioni da parte del Banco, con le impostazioni sbloccate: le voci a pagine e
+ * l'elenco delle operazioni, degli esiti e dei ruoli con i nomi da mostrare. Il registro non ha comandi: nessuna voce
+ * si modifica o si cancella da qui.
+ */
+@RestController
+@RequestMapping(value = &quot;/api/registro&quot;, produces = MediaType.APPLICATION_JSON_VALUE)
+class RegistroOperazioniController {
+
+<span class="fc" id="L36">    private static final Map&lt;RuoloUtente, String&gt; RUOLI =</span>
+<span class="fc" id="L37">            Map.of(RuoloUtente.BANCO, &quot;Banco&quot;, RuoloUtente.OPT, &quot;OPT&quot;, RuoloUtente.OPERATORE, &quot;Operatore&quot;);</span>
+    /** Nome di una voce storica il cui codice non è più nel catalogo: il Banco non vede mai codici tecnici. */
+    private static final String OPERAZIONE_RITIRATA = &quot;Operazione non più prevista&quot;;
+
+    private final ConsultazioneRegistro registro;
+    private final PercorsiTracciati percorsi;
+
+<span class="fc" id="L44">    RegistroOperazioniController(ConsultazioneRegistro registro, PercorsiTracciati percorsi) {</span>
+<span class="fc" id="L45">        this.registro = registro;</span>
+<span class="fc" id="L46">        this.percorsi = percorsi;</span>
+<span class="fc" id="L47">    }</span>
+
+    /**
+     * Restituisce una pagina del registro dalla voce più recente.
+     *
+     * @param attore identità verificata del Banco
+     * @param dal primo giorno compreso, ora di Roma ({@code 2026-03-14}); facoltativo
+     * @param al ultimo giorno compreso, ora di Roma; facoltativo
+     * @param gruppo codice del gruppo di operazioni; facoltativo
+     * @param operazione codice dell'operazione; facoltativo
+     * @param esito codice dell'esito, oppure {@value CriteriRegistro#NON_RIUSCITE}; facoltativo
+     * @param ruolo ruolo dell'account ({@code BANCO}, {@code OPT}, {@code OPERATORE}); facoltativo
+     * @param account identificativo dell'account; facoltativo
+     * @param pagina numero della pagina, da zero; facoltativo
+     * @param dimensione voci per pagina, da 1 a 100 (predefinite 20); facoltativo
+     * @return voci della pagina con il totale
+     */
+    @GetMapping(&quot;/operazioni&quot;)
+    public Pagina&lt;VoceJson&gt; elenca(IdentitaAutenticata attore, @RequestParam(required = false) String dal,
+            @RequestParam(required = false) String al, @RequestParam(required = false) String gruppo,
+            @RequestParam(required = false) String operazione, @RequestParam(required = false) String esito,
+            @RequestParam(required = false) String ruolo, @RequestParam(required = false) String account,
+            @RequestParam(required = false) String pagina, @RequestParam(required = false) String dimensione) {
+<span class="nc" id="L70">        ParametriElenco parametri = new ParametriElenco();</span>
+<span class="nc" id="L71">        FiltroRegistro filtro = CriteriRegistro.leggi(parametri, percorsi,</span>
+                new CriteriRegistro.Richiesta(dal, al, gruppo, operazione, esito, ruolo, account));
+<span class="nc" id="L73">        Paginazione paginazione = parametri.paginazione(pagina, dimensione);</span>
+<span class="nc" id="L74">        parametri.verifica();</span>
+<span class="nc" id="L75">        return registro.consulta(attore, filtro, paginazione).map(this::voce);</span>
+    }
+
+    /**
+     * Restituisce le operazioni tracciate per gruppo, gli esiti, i ruoli e il periodo di conservazione.
+     *
+     * @param attore identità verificata del Banco
+     * @return elenco delle scelte per i filtri
+     */
+    @GetMapping(&quot;/catalogo&quot;)
+    public CatalogoJson catalogo(IdentitaAutenticata attore) {
+<span class="nc bnc" id="L86" title="All 2 branches missed.">        ControlloAccesso.richiedi(attore.ruolo() == RuoloUtente.BANCO, &quot;Registro delle operazioni riservato al Banco&quot;);</span>
+<span class="nc" id="L87">        List&lt;GruppoJson&gt; gruppi = percorsi.catalogo().entrySet().stream()</span>
+<span class="nc" id="L88">                .map(gruppo -&gt; new GruppoJson(gruppo.getKey().name(), gruppo.getKey().etichetta(),</span>
+<span class="nc" id="L89">                        gruppo.getValue().stream().map(op -&gt; new SceltaJson(op.codice(), op.etichetta())).toList()))</span>
+<span class="nc" id="L90">                .toList();</span>
+<span class="nc" id="L91">        List&lt;SceltaJson&gt; esiti = Arrays.stream(EsitoOperazione.values())</span>
+<span class="nc" id="L92">                .map(esito -&gt; new SceltaJson(esito.name(), esito.etichetta())).toList();</span>
+<span class="nc" id="L93">        List&lt;SceltaJson&gt; ruoli = Arrays.stream(RuoloUtente.values())</span>
+<span class="nc" id="L94">                .map(ruolo -&gt; new SceltaJson(ruolo.name(), RUOLI.get(ruolo))).toList();</span>
+<span class="nc" id="L95">        return new CatalogoJson(gruppi, esiti, ruoli, registro.mesiDiConservazione());</span>
+    }
+
+    private VoceJson voce(VoceConsultata voce) {
+<span class="nc" id="L99">        String etichetta = percorsi.operazione(voce.operazione()).map(OperazioneTracciata::etichetta)</span>
+<span class="nc" id="L100">                .orElse(OPERAZIONE_RITIRATA);</span>
+<span class="nc bnc" id="L101" title="All 2 branches missed.">        AccountJson account = voce.accountId() == null ? null : new AccountJson(voce.accountId(), voce.nomeAccount());</span>
+<span class="nc" id="L102">        return new VoceJson(voce.id(), voce.istante(), voce.operazione(), etichetta, voce.esito().name(),</span>
+<span class="nc bnc" id="L103" title="All 2 branches missed.">                voce.esito().etichetta(), account, voce.ruolo() == null ? null : voce.ruolo().name(),</span>
+<span class="nc bnc" id="L104" title="All 2 branches missed.">                voce.ruolo() == null ? null : RUOLI.get(voce.ruolo()), voce.indirizzoIp(), voce.risorsa());</span>
+    }
+
+    /**
+     * Voce del registro con i nomi da mostrare.
+     *
+     * @param id identificativo progressivo della voce
+     * @param istante istante dell'operazione
+     * @param operazione codice dell'operazione
+     * @param etichettaOperazione nome dell'operazione; per un codice tolto dal catalogo, un nome di ripiego
+     * @param esito codice dell'esito
+     * @param etichettaEsito nome dell'esito
+     * @param account account che ha eseguito l'operazione; {@code null} se non noto
+     * @param ruolo codice del ruolo; {@code null} se non noto
+     * @param etichettaRuolo nome del ruolo; {@code null} se non noto
+     * @param indirizzoIp indirizzo IP del client; {@code null} se non disponibile
+     * @param risorsa identificativo della risorsa coinvolta; {@code null} se non indicato
+     */
+<span class="nc" id="L122">    record VoceJson(long id, Instant istante, String operazione, String etichettaOperazione, String esito,</span>
+            String etichettaEsito, AccountJson account, String ruolo, String etichettaRuolo, String indirizzoIp,
+            String risorsa) {
+    }
+
+    /**
+     * Account di una voce.
+     *
+     * @param id identificativo dell'account
+     * @param nome nome visualizzato; {@code null} se l'account non esiste più
+     */
+<span class="nc" id="L133">    record AccountJson(UUID id, String nome) {</span>
+    }
+
+    /**
+     * Scelte dei filtri del registro.
+     *
+     * @param gruppi operazioni per gruppo, nell'ordine in cui mostrarle
+     * @param esiti esiti possibili
+     * @param ruoli ruoli degli account
+     * @param conservazioneMesi mesi per cui il registro conserva le voci
+     */
+<span class="nc" id="L144">    record CatalogoJson(List&lt;GruppoJson&gt; gruppi, List&lt;SceltaJson&gt; esiti, List&lt;SceltaJson&gt; ruoli,</span>
+            int conservazioneMesi) {
+    }
+
+    /**
+     * Gruppo di operazioni.
+     *
+     * @param codice codice del gruppo
+     * @param etichetta nome del gruppo
+     * @param operazioni operazioni del gruppo, per nome
+     */
+<span class="nc" id="L155">    record GruppoJson(String codice, String etichetta, List&lt;SceltaJson&gt; operazioni) {</span>
+    }
+
+    /**
+     * Una scelta di un filtro.
+     *
+     * @param codice valore da inviare
+     * @param etichetta nome da mostrare
+     */
+<span class="nc" id="L164">    record SceltaJson(String codice, String etichetta) {</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

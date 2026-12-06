@@ -24,8 +24,8 @@ import it.unina.picus.shared.RegoleHttpModulo;
                         &quot;/api/richieste/*/contatti&quot;, &quot;/api/contatti-disponibilita/*/assegnazione&quot;,
                         &quot;/api/richieste/*/conferma&quot;, &quot;/api/richieste/*/rifiuta&quot;,
 <span class="fc" id="L26">                        &quot;/api/richieste/*/contatti/*/ritiro&quot;).hasRole(&quot;BANCO&quot;)</span>
-<span class="fc" id="L27">                .requestMatchers(HttpMethod.GET, &quot;/api/richieste/coda&quot;, &quot;/api/richieste/*/candidati&quot;,</span>
-                        &quot;/api/richieste/*/contatti&quot;, &quot;/api/richieste/*/contatti/*&quot;,
+<span class="fc" id="L27">                .requestMatchers(HttpMethod.GET, &quot;/api/richieste/coda&quot;, &quot;/api/richieste/coda/nuove&quot;,</span>
+                        &quot;/api/richieste/*/candidati&quot;, &quot;/api/richieste/*/contatti&quot;, &quot;/api/richieste/*/contatti/*&quot;,
 <span class="fc" id="L29">                        &quot;/api/richieste/*/fasce-accordo&quot;).hasRole(&quot;BANCO&quot;);</span>
 <span class="fc" id="L30">    }</span>
 }

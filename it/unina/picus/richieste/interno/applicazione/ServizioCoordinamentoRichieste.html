@@ -216,7 +216,7 @@ al contatto.</div>
 <dd><code>contatti</code> - accesso alle richieste di disponibilità</dd>
 <dd><code>catalogo</code> - ricerca di erogatori compatibili</dd>
 <dd><code>misure</code> - nomi delle misure riportati nelle risposte e nei contatti</dd>
-<dd><code>avvisi</code> - registrazione degli avvisi operativi</dd>
+<dd><code>avvisi</code> - registrazione degli avvisi operativi e delle notifiche di rifiuto e accordo</dd>
 <dd><code>utenze</code> - stato dell'account dell'erogatore assegnato</dd>
 <dd><code>clock</code> - orologio dei contatti e dello storico dei cambi di stato</dd>
 </dl>
@@ -359,7 +359,8 @@ serializza i comandi e consente di salvare stato e accordo insieme.
 
 <p>Ricontrolla sotto lock che l'account dell'erogatore assegnato sia ancora attivo: una revoca
 avvenuta dopo l'assegnazione impedisce la conferma (#67). Misura disattivata, offerta ritirata
-o sede cambiata non la impediscono: la continuazione di queste pratiche resta a Q-20.</div>
+o sede cambiata non la impediscono: la continuazione di queste pratiche resta a Q-20. La conferma è
+notificata alla OPT richiedente e all'erogatore nella stessa transazione (#383).</div>
 <dl class="notes">
 <dt>Specified by:</dt>
 <dd><code><a href="../../api/CoordinamentoRichiesteApi.html#confermaAccordo(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo)">confermaAccordo</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/CoordinamentoRichiesteApi.html" title="interface in it.unina.picus.richieste.api">CoordinamentoRichiesteApi</a></code></dd>
@@ -395,7 +396,8 @@ o sede cambiata non la impediscono: la continuazione di queste pratiche resta a 
 <div class="block">Registra il rifiuto dopo aver acquisito il lock della pratica.
 Durante la ricerca il sistema verifica l'esito più recente di ogni opzione
 compatibile, compresa quella a distanza. Dopo l'assegnazione il Banco valuta
-l'esito della trattativa tenuta fuori dal flusso dei contatti.</div>
+l'esito della trattativa tenuta fuori dal flusso dei contatti. Il rifiuto è notificato alla OPT
+richiedente nella stessa transazione (#383).</div>
 <dl class="notes">
 <dt>Specified by:</dt>
 <dd><code><a href="../../api/CoordinamentoRichiesteApi.html#rifiutaRichiesta(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)">rifiutaRichiesta</a></code>&nbsp;in interface&nbsp;<code><a href="../../api/CoordinamentoRichiesteApi.html" title="interface in it.unina.picus.richieste.api">CoordinamentoRichiesteApi</a></code></dd>

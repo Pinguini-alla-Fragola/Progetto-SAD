@@ -17,6 +17,12 @@ it.unina.picus.monitoraggio.interno.applicazione
 it.unina.picus.monitoraggio.interno.dominio
 it.unina.picus.monitoraggio.interno.persistenza
 it.unina.picus.monitoraggio.web
+it.unina.picus.registro
+it.unina.picus.registro.interno
+it.unina.picus.registro.interno.applicazione
+it.unina.picus.registro.interno.dominio
+it.unina.picus.registro.interno.persistenza
+it.unina.picus.registro.web
 it.unina.picus.richieste.api
 it.unina.picus.richieste.interno.applicazione
 it.unina.picus.richieste.interno.dominio

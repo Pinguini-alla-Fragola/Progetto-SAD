@@ -83,6 +83,11 @@ loadScripts(document, 'script');</script>
 <div class="col-last even-row-color">
 <div class="block">Avvio e configurazione dell'applicazione PICUS.</div>
 </div>
+<div class="col-first odd-row-color"><a href="../registro/package-summary.html">it.unina.picus.registro</a></div>
+<div class="col-last odd-row-color">
+<div class="block">Registro delle operazioni (#373): annota i comandi che cambiano dati o accessi con account, ruolo, esito, istante e
+indirizzo IP, e lo mostra al solo Banco.</div>
+</div>
 </div>
 </div>
 </li>
@@ -170,19 +175,27 @@ parametri di un elenco paginato non ammessi, senza i messaggi del parser.</div>
 <div class="block">Risposta unica a un corpo JSON di forma sbagliata letto da <a href="LettoreJsonRigoroso.html" title="class in it.unina.picus.shared"><code>LettoreJsonRigoroso</code></a>: <code>400</code> con lo stesso
 messaggio di un corpo illeggibile e il campo da correggere.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab6"><a href="FormatoJson.html" title="annotation interface in it.unina.picus.shared">FormatoJson</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab6">
+<div class="col-first odd-row-color class-summary class-summary-tab1"><a href="FormaRisorsa.html" title="interface in it.unina.picus.shared">FormaRisorsa</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab1">
+<div class="block">Forma dell'identificativo che un comando tracciato annota come risorsa.</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab6"><a href="FormatoJson.html" title="annotation interface in it.unina.picus.shared">FormatoJson</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab6">
 <div class="block">Messaggio per un valore del tipo sbagliato in un componente di un record <a href="JsonRigoroso.html" title="annotation interface in it.unina.picus.shared"><code>JsonRigoroso</code></a>.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="FunzioniRicercaTestuale.html" title="class in it.unina.picus.shared">FunzioniRicercaTestuale</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="FunzioniRicercaTestuale.html" title="class in it.unina.picus.shared">FunzioniRicercaTestuale</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
 <div class="block">Registra in Hibernate la funzione HQL usata da <a href="RicercaTestuale.html#contiene(java.lang.String,java.lang.String)"><code>RicercaTestuale.contiene(String, String)</code></a> sul campo e sul
 modello: porta il testo in minuscolo, lo scompone in forma NFD, rende la sigma finale greca come sigma ordinaria e
 toglie i segni diacritici, come fa <a href="RicercaTestuale.html" title="class in it.unina.picus.shared"><code>RicercaTestuale</code></a> con la parola cercata.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="GestioneRifiuti.html" title="class in it.unina.picus.shared">GestioneRifiuti</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="GestioneRifiuti.html" title="class in it.unina.picus.shared">GestioneRifiuti</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
 <div class="block">Traduce in <code>403</code> il diniego deciso dalle regole dei moduli (#28).</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab3"><a href="GruppoOperazioni.html" title="enum class in it.unina.picus.shared">GruppoOperazioni</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab3">
+<div class="block">Gruppi in cui il registro delle operazioni raccoglie le operazioni tracciate, nell'ordine in cui si mostrano.</div>
 </div>
 <div class="col-first even-row-color class-summary class-summary-tab1"><a href="InvioEmail.html" title="interface in it.unina.picus.shared">InvioEmail</a></div>
 <div class="col-last even-row-color class-summary class-summary-tab1">&nbsp;</div>
@@ -222,32 +235,57 @@ conversioni silenziose.</div>
 <div class="col-last odd-row-color class-summary class-summary-tab4">
 <div class="block">Testi fissi di un'email con link, scritti dal sistema e non da una persona.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="OraDiRoma.html" title="class in it.unina.picus.shared">OraDiRoma</a></div>
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="OperazioneTracciata.html" title="class in it.unina.picus.shared">OperazioneTracciata</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab4">
+<div class="block">Un comando HTTP che il registro delle operazioni annota: metodo e percorso, codice e nome dell'operazione e, se
+serve, la variabile del percorso con l'identificativo della risorsa coinvolta.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="OperazioneTracciata.Risorsa.html" title="class in it.unina.picus.shared">OperazioneTracciata.Risorsa</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab4">
+<div class="block">Variabile del percorso che contiene l'identificativo della risorsa.</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab3"><a href="OperazioneTracciata.Tracciamento.html" title="enum class in it.unina.picus.shared">OperazioneTracciata.Tracciamento</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab3">
+<div class="block">Quando si scrive la voce e quale account indica.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab1"><a href="OperazioniTracciate.html" title="interface in it.unina.picus.shared">OperazioniTracciate</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab1">
+<div class="block">Comandi HTTP di un modulo che il registro delle operazioni annota.</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="OperazioniTracciateAccesso.html" title="class in it.unina.picus.shared">OperazioniTracciateAccesso</a></div>
 <div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="block">Accesso e uscita, gestiti da <a href="SecurityConfig.html" title="class in it.unina.picus.shared"><code>SecurityConfig</code></a> con il modulo e con le API JSON.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="OraDiRoma.html" title="class in it.unina.picus.shared">OraDiRoma</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
 <div class="block">Lettura delle date e ore inserite nell'interfaccia, che indica sempre l'ora di Roma.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="Pagina.html" title="class in it.unina.picus.shared">Pagina</a>&lt;T&gt;</div>
-<div class="col-last odd-row-color class-summary class-summary-tab4">
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="Pagina.html" title="class in it.unina.picus.shared">Pagina</a>&lt;T&gt;</div>
+<div class="col-last even-row-color class-summary class-summary-tab4">
 <div class="block">Una pagina di un elenco, con il totale degli elementi che rispettano la ricerca: la pagina web lo usa per sapere
 quante pagine ci sono.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab4"><a href="Paginazione.html" title="class in it.unina.picus.shared">Paginazione</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab4">
+<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="Paginazione.html" title="class in it.unina.picus.shared">Paginazione</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab4">
 <div class="block">Pagina chiesta di un elenco: numero da zero e numero massimo di elementi.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ParametriElenco.html" title="class in it.unina.picus.shared">ParametriElenco</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ParametriElenco.html" title="class in it.unina.picus.shared">ParametriElenco</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
 <div class="block">Legge i parametri di un elenco paginato così come arrivano dalla pagina web: pagina, dimensione, testo da cercare e
 filtri a scelta.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab5"><a href="ParametriElencoNonValidiException.html" title="class in it.unina.picus.shared">ParametriElencoNonValidiException</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab5">
+<div class="col-first odd-row-color class-summary class-summary-tab5"><a href="ParametriElencoNonValidiException.html" title="class in it.unina.picus.shared">ParametriElencoNonValidiException</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab5">
 <div class="block">Pagina, dimensione, testo cercato o filtro di un elenco non ammessi: la risposta indica i campi da correggere.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="QueryHql.html" title="class in it.unina.picus.shared">QueryHql</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="QueryHql.html" title="class in it.unina.picus.shared">QueryHql</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
 <div class="block">Unico punto in cui gli elenchi compongono il testo di una query HQL che cambia con il filtro: perimetro, condizioni
 di <a href="RicercaTestuale.html" title="class in it.unina.picus.shared"><code>RicercaTestuale</code></a>, stato e ordinamento.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab1"><a href="RegistrazioneOperazioni.html" title="interface in it.unina.picus.shared">RegistrazioneOperazioni</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab1">
+<div class="block">Filtro che annota nel registro delle operazioni i comandi dichiarati con <a href="OperazioniTracciate.html" title="interface in it.unina.picus.shared"><code>OperazioniTracciate</code></a>.</div>
 </div>
 <div class="col-first even-row-color class-summary class-summary-tab1"><a href="RegoleHttpModulo.html" title="interface in it.unina.picus.shared">RegoleHttpModulo</a></div>
 <div class="col-last even-row-color class-summary class-summary-tab1">

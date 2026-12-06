@@ -62,15 +62,24 @@ public class RichiesteController {
 <span class="fc" id="L62">        return richieste.codaBanco(attore, RicercaRichiesteJson.leggi(testo, stato, ordine, pagina, dimensione, false));</span>
     }
 
+    /** Richieste nuove, non ancora prese in carico, per il contatore della voce «Richieste» del Banco. */
+    @GetMapping(&quot;/coda/nuove&quot;)
+    public RichiesteNuove contaRichiesteNuove(IdentitaAutenticata attore) {
+<span class="nc" id="L68">        return new RichiesteNuove(richieste.contaRichiesteNuove(attore));</span>
+    }
+
+    /** @param nuove richieste nello stato Creata */
+<span class="nc" id="L72">    public record RichiesteNuove(long nuove) {}</span>
+
     /** Più pratiche in una sola richiesta: le pratiche non consultabili sono omesse. */
     @GetMapping(params = &quot;ids&quot;)
     public List&lt;RichiestaDettaglio&gt; consultaRichieste(IdentitaAutenticata attore, @RequestParam List&lt;UUID&gt; ids) {
-<span class="fc" id="L68">        return richieste.consultaRichieste(attore, ids);</span>
+<span class="fc" id="L77">        return richieste.consultaRichieste(attore, ids);</span>
     }
 
     @GetMapping(&quot;/{id}&quot;)
     public RichiestaDettaglio consultaRichiesta(IdentitaAutenticata attore, @PathVariable UUID id) {
-<span class="fc" id="L73">        return richieste.consultaRichiesta(attore, id);</span>
+<span class="fc" id="L82">        return richieste.consultaRichiesta(attore, id);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

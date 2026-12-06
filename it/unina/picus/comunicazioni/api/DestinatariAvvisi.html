@@ -60,7 +60,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#corrisponde(java.util.UUID,java.util.UUID,java.util.UUID)" tabindex="0">corrisponde(UUID, UUID, UUID)</a></li>
+<li><a href="#riferimento(java.util.UUID,java.util.UUID,java.util.UUID)" tabindex="0">riferimento(UUID, UUID, UUID)</a></li>
 </ol>
 </li>
 </ol>
@@ -94,12 +94,13 @@ loadScripts(document, 'script');</script>
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>boolean</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#corrisponde(java.util.UUID,java.util.UUID,java.util.UUID)" class="member-name-link">corrisponde</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="RiferimentoPratica.html" title="class in it.unina.picus.comunicazioni.api">RiferimentoPratica</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#riferimento(java.util.UUID,java.util.UUID,java.util.UUID)" class="member-name-link">riferimento</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;contattoId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;destinatarioId)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
-<div class="block">Verifica che pratica e destinatario coincidano con quelli immutabili del contatto.</div>
+<div class="block">Verifica che pratica e destinatario coincidano con quelli immutabili del contatto e ne restituisce i riferimenti
+da conservare nell'avviso.</div>
 </div>
 </div>
 </div>
@@ -116,20 +117,21 @@ loadScripts(document, 'script');</script>
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="corrisponde(java.util.UUID,java.util.UUID,java.util.UUID)">
-<h3>corrisponde</h3>
+<section class="detail" id="riferimento(java.util.UUID,java.util.UUID,java.util.UUID)">
+<h3>riferimento</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type">boolean</span>&nbsp;<span class="element-name">corrisponde</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
+<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="RiferimentoPratica.html" title="class in it.unina.picus.comunicazioni.api">RiferimentoPratica</a>&gt;</span>&nbsp;<span class="element-name">riferimento</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;contattoId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;destinatarioId)</span></div>
-<div class="block">Verifica che pratica e destinatario coincidano con quelli immutabili del contatto.</div>
+<div class="block">Verifica che pratica e destinatario coincidano con quelli immutabili del contatto e ne restituisce i riferimenti
+da conservare nell'avviso.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>richiestaId</code> - pratica indicata nell'avviso</dd>
 <dd><code>contattoId</code> - contatto che genera l'avviso</dd>
 <dd><code>destinatarioId</code> - account a cui consegnare</dd>
 <dt>Returns:</dt>
-<dd>vero solo per riferimenti coerenti con il contatto esistente</dd>
+<dd>misura e comune della pratica, vuoto se i riferimenti non sono coerenti con il contatto esistente</dd>
 </dl>
 </div>
 </section>

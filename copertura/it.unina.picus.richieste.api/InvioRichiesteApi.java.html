@@ -79,6 +79,16 @@ public interface InvioRichiesteApi {
     CodaBanco codaBancoConRiferimenti(IdentitaAutenticata attore, RicercaRichieste ricerca);
 
     /**
+     * Conta le richieste inviate dalle OPT e non ancora prese in carico, per il contatore della voce «Richieste» del
+     * Banco: le richieste nuove non sono notifiche personali, ma lavoro comune a tutti gli account del Banco.
+     *
+     * @param attore identità verificata del Banco
+     * @return numero di richieste nello stato {@link StatoRichiesta#CREATA}
+     * @throws SecurityException se l'attore non è il Banco
+     */
+    long contaRichiesteNuove(IdentitaAutenticata attore);
+
+    /**
      * Ricerca in un elenco di richieste, valida su tutto l'elenco e non solo sulla pagina.
      *
      * @param testo parole da cercare nel nome della misura e, nella coda, anche dell'OPT e del comune: ciascuna deve
@@ -90,13 +100,13 @@ public interface InvioRichiesteApi {
     record RicercaRichieste(String testo, StatoRichiesta stato, boolean piuRecentiPrima, Paginazione pagina) {
 
         /** Prima pagina in ordine di arrivo, senza filtri. */
-<span class="fc" id="L93">        public static final RicercaRichieste PRIMA_PAGINA = new RicercaRichieste(&quot;&quot;, null, false, Paginazione.PRIMA);</span>
+<span class="fc" id="L103">        public static final RicercaRichieste PRIMA_PAGINA = new RicercaRichieste(&quot;&quot;, null, false, Paginazione.PRIMA);</span>
 
         /** Toglie gli spazi iniziali e finali dal testo, che senza valore vale «nessun filtro». */
-<span class="fc" id="L96">        public RicercaRichieste {</span>
-<span class="pc bpc" id="L97" title="1 of 2 branches missed.">            testo = testo == null ? &quot;&quot; : testo.strip();</span>
-<span class="fc" id="L98">            Objects.requireNonNull(pagina, &quot;pagina&quot;);</span>
-<span class="fc" id="L99">        }</span>
+<span class="fc" id="L106">        public RicercaRichieste {</span>
+<span class="pc bpc" id="L107" title="1 of 2 branches missed.">            testo = testo == null ? &quot;&quot; : testo.strip();</span>
+<span class="fc" id="L108">            Objects.requireNonNull(pagina, &quot;pagina&quot;);</span>
+<span class="fc" id="L109">        }</span>
     }
 
     /**
@@ -108,9 +118,9 @@ public interface InvioRichiesteApi {
     record CodaBanco(Pagina&lt;VoceCodaBanco&gt; voci, Map&lt;StatoRichiesta, Long&gt; perStato) {
 
         /** Crea una copia immutabile dei conteggi per stato. */
-<span class="fc" id="L111">        public CodaBanco {</span>
-<span class="fc" id="L112">            perStato = Map.copyOf(perStato);</span>
-<span class="fc" id="L113">        }</span>
+<span class="fc" id="L121">        public CodaBanco {</span>
+<span class="fc" id="L122">            perStato = Map.copyOf(perStato);</span>
+<span class="fc" id="L123">        }</span>
     }
 
     /**
@@ -119,7 +129,7 @@ public interface InvioRichiesteApi {
      * @param titolareId account della OPT richiedente
      * @param comuneCodice codice del comune indicato nella richiesta
      */
-<span class="fc" id="L122">    record VoceCodaBanco(RichiestaSintesi richiesta, UUID titolareId, String comuneCodice) {}</span>
+<span class="fc" id="L132">    record VoceCodaBanco(RichiestaSintesi richiesta, UUID titolareId, String comuneCodice) {}</span>
 
     /**
      * Consulta la pratica con i soli dati visibili al Banco, alla OPT titolare o all'erogatore

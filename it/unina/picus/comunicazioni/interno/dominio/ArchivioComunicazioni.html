@@ -163,8 +163,8 @@ recente, ciascuna con la conferma di quell'account.</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>void</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#registra(it.unina.picus.comunicazioni.interno.dominio.NuovaComunicazione)" class="member-name-link">registra</a><wbr>(<a href="NuovaComunicazione.html" title="class in it.unina.picus.comunicazioni.interno.dominio">NuovaComunicazione</a>&nbsp;comunicazione)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
-<div class="block">Salva la comunicazione, i suoi destinatari e i suoi allegati, tutti insieme, e accoda per ogni destinatario
-l'avviso email (#261) che <a href="CodaAvvisiEmail.html" title="interface in it.unina.picus.comunicazioni.interno.dominio"><code>CodaAvvisiEmail</code></a> consegnerà dopo il commit.</div>
+<div class="block">Salva la comunicazione, i suoi destinatari e i suoi allegati, tutti insieme, registra per ogni destinatario la
+notifica in app (#383) e accoda l'avviso email (#261) che <a href="CodaAvvisiEmail.html" title="interface in it.unina.picus.comunicazioni.interno.dominio"><code>CodaAvvisiEmail</code></a> consegnerà dopo il commit.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&gt;</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#registraPrimaConferma(java.util.UUID,java.util.UUID,java.time.Instant)" class="member-name-link">registraPrimaConferma</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId,
@@ -198,9 +198,10 @@ all'invio.</div>
 <h3>registra</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="return-type">void</span>&nbsp;<span class="element-name">registra</span><wbr><span class="parameters">(<a href="NuovaComunicazione.html" title="class in it.unina.picus.comunicazioni.interno.dominio">NuovaComunicazione</a>&nbsp;comunicazione)</span></div>
-<div class="block">Salva la comunicazione, i suoi destinatari e i suoi allegati, tutti insieme, e accoda per ogni destinatario
-l'avviso email (#261) che <a href="CodaAvvisiEmail.html" title="interface in it.unina.picus.comunicazioni.interno.dominio"><code>CodaAvvisiEmail</code></a> consegnerà dopo il commit. Se la registrazione fallisce non
-resta nessun avviso; se fallisce la spedizione, la comunicazione e la notifica in app restano.</div>
+<div class="block">Salva la comunicazione, i suoi destinatari e i suoi allegati, tutti insieme, registra per ogni destinatario la
+notifica in app (#383) e accoda l'avviso email (#261) che <a href="CodaAvvisiEmail.html" title="interface in it.unina.picus.comunicazioni.interno.dominio"><code>CodaAvvisiEmail</code></a> consegnerà dopo il commit. Se
+la registrazione fallisce non resta nessun avviso; se fallisce la spedizione, la comunicazione e la notifica in
+app restano.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>comunicazione</code> - la comunicazione già controllata</dd>

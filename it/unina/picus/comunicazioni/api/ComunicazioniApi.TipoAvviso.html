@@ -68,12 +68,21 @@ loadScripts(document, 'script');</script>
 <li><a href="#CONTATTO_RITIRATO" tabindex="0">CONTATTO_RITIRATO</a></li>
 <li><a href="#RISPOSTA_TARDIVA" tabindex="0">RISPOSTA_TARDIVA</a></li>
 <li><a href="#PROPOSTA_APPUNTAMENTO" tabindex="0">PROPOSTA_APPUNTAMENTO</a></li>
+<li><a href="#RISPOSTA_DISPONIBILE" tabindex="0">RISPOSTA_DISPONIBILE</a></li>
+<li><a href="#RISPOSTA_NON_DISPONIBILE" tabindex="0">RISPOSTA_NON_DISPONIBILE</a></li>
+<li><a href="#RICHIESTA_RIFIUTATA" tabindex="0">RICHIESTA_RIFIUTATA</a></li>
+<li><a href="#ACCORDO_CONFERMATO" tabindex="0">ACCORDO_CONFERMATO</a></li>
+<li><a href="#COMUNICAZIONE_RICEVUTA" tabindex="0">COMUNICAZIONE_RICEVUTA</a></li>
+<li><a href="#PROMEMORIA_RICEVUTO" tabindex="0">PROMEMORIA_RICEVUTO</a></li>
+<li><a href="#SCHEDE_TRIMESTRE_COMPLETE" tabindex="0">SCHEDE_TRIMESTRE_COMPLETE</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#values()" tabindex="0">values()</a></li>
 <li><a href="#valueOf(java.lang.String)" tabindex="0">valueOf(String)</a></li>
+<li><a href="#categoria()" tabindex="0">categoria()</a></li>
+<li><a href="#notificabili()" tabindex="0">notificabili()</a></li>
 </ol>
 </li>
 </ol>
@@ -101,7 +110,8 @@ loadScripts(document, 'script');</script>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="modifiers">public static enum </span><span class="element-name type-name-label">ComunicazioniApi.TipoAvviso</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Enum.html" title="class or interface in java.lang" class="external-link">Enum</a>&lt;<a href="ComunicazioniApi.TipoAvviso.html" title="enum class in it.unina.picus.comunicazioni.api">ComunicazioniApi.TipoAvviso</a>&gt;</span></div>
-<div class="block">Eventi operativi della pratica comunicati nell'app.</div>
+<div class="block">Eventi comunicati nell'app. Quelli con una categoria sono notifiche del centro notifiche; gli altri restano
+informazioni del contatto o anteprime.</div>
 </div>
 </section>
 <section class="summary">
@@ -123,25 +133,53 @@ loadScripts(document, 'script');</script>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Enum Constant</div>
 <div class="table-header col-last">Description</div>
+<div class="col-first even-row-color"><code><a href="#ACCORDO_CONFERMATO" class="member-name-link">ACCORDO_CONFERMATO</a></code></div>
+<div class="col-last even-row-color">
+<div class="block">Alla OPT richiedente e all'erogatore assegnato: il Banco ha confermato l'accordo.</div>
+</div>
+<div class="col-first odd-row-color"><code><a href="#COMUNICAZIONE_RICEVUTA" class="member-name-link">COMUNICAZIONE_RICEVUTA</a></code></div>
+<div class="col-last odd-row-color">
+<div class="block">Alla OPT o all'operatore destinatario: nuova comunicazione del Banco.</div>
+</div>
 <div class="col-first even-row-color"><code><a href="#CONTATTO_RITIRATO" class="member-name-link">CONTATTO_RITIRATO</a></code></div>
 <div class="col-last even-row-color">
 <div class="block">Contatto di disponibilità ritirato dal Banco o chiuso dall'annullamento della richiesta.</div>
 </div>
-<div class="col-first odd-row-color"><code><a href="#PROPOSTA_APPUNTAMENTO" class="member-name-link">PROPOSTA_APPUNTAMENTO</a></code></div>
+<div class="col-first odd-row-color"><code><a href="#PROMEMORIA_RICEVUTO" class="member-name-link">PROMEMORIA_RICEVUTO</a></code></div>
 <div class="col-last odd-row-color">
-<div class="block">Avviso previsto quando una proposta di appuntamento è disponibile nella pratica.</div>
+<div class="block">Alla OPT o all'operatore destinatario: nuovo promemoria del Banco.</div>
 </div>
-<div class="col-first even-row-color"><code><a href="#RICHIESTA_ANNULLATA" class="member-name-link">RICHIESTA_ANNULLATA</a></code></div>
+<div class="col-first even-row-color"><code><a href="#PROPOSTA_APPUNTAMENTO" class="member-name-link">PROPOSTA_APPUNTAMENTO</a></code></div>
 <div class="col-last even-row-color">
+<div class="block">Avviso previsto quando una proposta di appuntamento è disponibile nella pratica (#187).</div>
+</div>
+<div class="col-first odd-row-color"><code><a href="#RICHIESTA_ANNULLATA" class="member-name-link">RICHIESTA_ANNULLATA</a></code></div>
+<div class="col-last odd-row-color">
 <div class="block">Annullamento della richiesta.</div>
 </div>
-<div class="col-first odd-row-color"><code><a href="#RICHIESTA_DISPONIBILITA" class="member-name-link">RICHIESTA_DISPONIBILITA</a></code></div>
-<div class="col-last odd-row-color">
+<div class="col-first even-row-color"><code><a href="#RICHIESTA_DISPONIBILITA" class="member-name-link">RICHIESTA_DISPONIBILITA</a></code></div>
+<div class="col-last even-row-color">
 <div class="block">Disponibilità da valutare per il contatto ricevuto.</div>
+</div>
+<div class="col-first odd-row-color"><code><a href="#RICHIESTA_RIFIUTATA" class="member-name-link">RICHIESTA_RIFIUTATA</a></code></div>
+<div class="col-last odd-row-color">
+<div class="block">Alla OPT richiedente: il Banco ha rifiutato la richiesta.</div>
+</div>
+<div class="col-first even-row-color"><code><a href="#RISPOSTA_DISPONIBILE" class="member-name-link">RISPOSTA_DISPONIBILE</a></code></div>
+<div class="col-last even-row-color">
+<div class="block">Al Banco: l'erogatore interpellato è disponibile.</div>
+</div>
+<div class="col-first odd-row-color"><code><a href="#RISPOSTA_NON_DISPONIBILE" class="member-name-link">RISPOSTA_NON_DISPONIBILE</a></code></div>
+<div class="col-last odd-row-color">
+<div class="block">Al Banco: l'erogatore interpellato non è disponibile.</div>
 </div>
 <div class="col-first even-row-color"><code><a href="#RISPOSTA_TARDIVA" class="member-name-link">RISPOSTA_TARDIVA</a></code></div>
 <div class="col-last even-row-color">
-<div class="block">Risposta del destinatario arrivata dopo il ritiro del contatto e respinta (#66).</div>
+<div class="block">Risposta del destinatario arrivata dopo il ritiro del contatto e respinta (#66): nota del contatto.</div>
+</div>
+<div class="col-first odd-row-color"><code><a href="#SCHEDE_TRIMESTRE_COMPLETE" class="member-name-link">SCHEDE_TRIMESTRE_COMPLETE</a></code></div>
+<div class="col-last odd-row-color">
+<div class="block">Al Banco: ogni operatore attivo ha inviato la scheda del trimestre.</div>
 </div>
 </div>
 </section>
@@ -151,12 +189,22 @@ loadScripts(document, 'script');</script>
 <section class="method-summary" id="method-summary">
 <h2>Method Summary</h2>
 <div id="method-summary-table">
-<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="method-summary-table-tab0" role="tab" aria-selected="true" aria-controls="method-summary-table.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table', 3)" class="active-table-tab">All Methods</button><button id="method-summary-table-tab1" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab1', 3)" class="table-tab">Static Methods</button><button id="method-summary-table-tab4" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab4', 3)" class="table-tab">Concrete Methods</button></div>
+<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="method-summary-table-tab0" role="tab" aria-selected="true" aria-controls="method-summary-table.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table', 3)" class="active-table-tab">All Methods</button><button id="method-summary-table-tab1" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab1', 3)" class="table-tab">Static Methods</button><button id="method-summary-table-tab2" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab2', 3)" class="table-tab">Instance Methods</button><button id="method-summary-table-tab4" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab4', 3)" class="table-tab">Concrete Methods</button></div>
 <div id="method-summary-table.tabpanel" role="tabpanel" aria-labelledby="method-summary-table-tab0">
 <div class="summary-table three-column-summary">
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="ComunicazioniApi.CategoriaNotifica.html" title="enum class in it.unina.picus.comunicazioni.api">ComunicazioniApi.CategoriaNotifica</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#categoria()" class="member-name-link">categoria</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns filtro del centro notifiche, vuoto se il tipo non è una notifica.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a><wbr>&lt;<a href="ComunicazioniApi.TipoAvviso.html" title="enum class in it.unina.picus.comunicazioni.api">ComunicazioniApi.TipoAvviso</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#notificabili()" class="member-name-link">notificabili</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Returns tipi mostrati nel centro notifiche.</div>
+</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static <a href="ComunicazioniApi.TipoAvviso.html" title="enum class in it.unina.picus.comunicazioni.api">ComunicazioniApi.TipoAvviso</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#valueOf(java.lang.String)" class="member-name-link">valueOf</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;name)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
@@ -220,7 +268,7 @@ the order they are declared.</div>
 <h3>RISPOSTA_TARDIVA</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public static final</span>&nbsp;<span class="return-type"><a href="ComunicazioniApi.TipoAvviso.html" title="enum class in it.unina.picus.comunicazioni.api">ComunicazioniApi.TipoAvviso</a></span>&nbsp;<span class="element-name">RISPOSTA_TARDIVA</span></div>
-<div class="block">Risposta del destinatario arrivata dopo il ritiro del contatto e respinta (#66).</div>
+<div class="block">Risposta del destinatario arrivata dopo il ritiro del contatto e respinta (#66): nota del contatto.</div>
 </div>
 </section>
 </li>
@@ -229,7 +277,70 @@ the order they are declared.</div>
 <h3>PROPOSTA_APPUNTAMENTO</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public static final</span>&nbsp;<span class="return-type"><a href="ComunicazioniApi.TipoAvviso.html" title="enum class in it.unina.picus.comunicazioni.api">ComunicazioniApi.TipoAvviso</a></span>&nbsp;<span class="element-name">PROPOSTA_APPUNTAMENTO</span></div>
-<div class="block">Avviso previsto quando una proposta di appuntamento è disponibile nella pratica.</div>
+<div class="block">Avviso previsto quando una proposta di appuntamento è disponibile nella pratica (#187).</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="RISPOSTA_DISPONIBILE">
+<h3>RISPOSTA_DISPONIBILE</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static final</span>&nbsp;<span class="return-type"><a href="ComunicazioniApi.TipoAvviso.html" title="enum class in it.unina.picus.comunicazioni.api">ComunicazioniApi.TipoAvviso</a></span>&nbsp;<span class="element-name">RISPOSTA_DISPONIBILE</span></div>
+<div class="block">Al Banco: l'erogatore interpellato è disponibile.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="RISPOSTA_NON_DISPONIBILE">
+<h3>RISPOSTA_NON_DISPONIBILE</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static final</span>&nbsp;<span class="return-type"><a href="ComunicazioniApi.TipoAvviso.html" title="enum class in it.unina.picus.comunicazioni.api">ComunicazioniApi.TipoAvviso</a></span>&nbsp;<span class="element-name">RISPOSTA_NON_DISPONIBILE</span></div>
+<div class="block">Al Banco: l'erogatore interpellato non è disponibile.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="RICHIESTA_RIFIUTATA">
+<h3>RICHIESTA_RIFIUTATA</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static final</span>&nbsp;<span class="return-type"><a href="ComunicazioniApi.TipoAvviso.html" title="enum class in it.unina.picus.comunicazioni.api">ComunicazioniApi.TipoAvviso</a></span>&nbsp;<span class="element-name">RICHIESTA_RIFIUTATA</span></div>
+<div class="block">Alla OPT richiedente: il Banco ha rifiutato la richiesta.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="ACCORDO_CONFERMATO">
+<h3>ACCORDO_CONFERMATO</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static final</span>&nbsp;<span class="return-type"><a href="ComunicazioniApi.TipoAvviso.html" title="enum class in it.unina.picus.comunicazioni.api">ComunicazioniApi.TipoAvviso</a></span>&nbsp;<span class="element-name">ACCORDO_CONFERMATO</span></div>
+<div class="block">Alla OPT richiedente e all'erogatore assegnato: il Banco ha confermato l'accordo.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="COMUNICAZIONE_RICEVUTA">
+<h3>COMUNICAZIONE_RICEVUTA</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static final</span>&nbsp;<span class="return-type"><a href="ComunicazioniApi.TipoAvviso.html" title="enum class in it.unina.picus.comunicazioni.api">ComunicazioniApi.TipoAvviso</a></span>&nbsp;<span class="element-name">COMUNICAZIONE_RICEVUTA</span></div>
+<div class="block">Alla OPT o all'operatore destinatario: nuova comunicazione del Banco.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="PROMEMORIA_RICEVUTO">
+<h3>PROMEMORIA_RICEVUTO</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static final</span>&nbsp;<span class="return-type"><a href="ComunicazioniApi.TipoAvviso.html" title="enum class in it.unina.picus.comunicazioni.api">ComunicazioniApi.TipoAvviso</a></span>&nbsp;<span class="element-name">PROMEMORIA_RICEVUTO</span></div>
+<div class="block">Alla OPT o all'operatore destinatario: nuovo promemoria del Banco.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="SCHEDE_TRIMESTRE_COMPLETE">
+<h3>SCHEDE_TRIMESTRE_COMPLETE</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static final</span>&nbsp;<span class="return-type"><a href="ComunicazioniApi.TipoAvviso.html" title="enum class in it.unina.picus.comunicazioni.api">ComunicazioniApi.TipoAvviso</a></span>&nbsp;<span class="element-name">SCHEDE_TRIMESTRE_COMPLETE</span></div>
+<div class="block">Al Banco: ogni operatore attivo ha inviato la scheda del trimestre.</div>
 </div>
 </section>
 </li>
@@ -272,6 +383,32 @@ not permitted.)</div>
 <dt>Throws:</dt>
 <dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/IllegalArgumentException.html" title="class or interface in java.lang" class="external-link">IllegalArgumentException</a></code> - if this enum class has no constant with the specified name</dd>
 <dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/NullPointerException.html" title="class or interface in java.lang" class="external-link">NullPointerException</a></code> - if the argument is null</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="categoria()">
+<h3>categoria</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="ComunicazioniApi.CategoriaNotifica.html" title="enum class in it.unina.picus.comunicazioni.api">ComunicazioniApi.CategoriaNotifica</a>&gt;</span>&nbsp;<span class="element-name">categoria</span>()</div>
+<div class="block">Returns filtro del centro notifiche, vuoto se il tipo non è una notifica.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>filtro del centro notifiche, vuoto se il tipo non è una notifica</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="notificabili()">
+<h3>notificabili</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="ComunicazioniApi.TipoAvviso.html" title="enum class in it.unina.picus.comunicazioni.api">ComunicazioniApi.TipoAvviso</a>&gt;</span>&nbsp;<span class="element-name">notificabili</span>()</div>
+<div class="block">Returns tipi mostrati nel centro notifiche.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>tipi mostrati nel centro notifiche</dd>
 </dl>
 </div>
 </section>

@@ -7,20 +7,24 @@ import org.springframework.stereotype.Component;
 
 import it.unina.picus.shared.RegoleHttpModulo;
 
-/** Ruoli richiesti dai percorsi delle comunicazioni: invio e riscontri del Banco, ricevute di OPT e Operatori. */
+/**
+ * Ruoli richiesti dai percorsi delle comunicazioni: invio e riscontri del Banco, ricevute di OPT e Operatori, centro
+ * notifiche di ogni account.
+ */
 @Component
-<span class="fc" id="L12">class RegoleHttpComunicazioni implements RegoleHttpModulo {</span>
+<span class="fc" id="L15">class RegoleHttpComunicazioni implements RegoleHttpModulo {</span>
 
     @Override
     public void applica(
             AuthorizeHttpRequestsConfigurer&lt;HttpSecurity&gt;.AuthorizationManagerRequestMatcherRegistry regole) {
         // Il ruolo si controlla prima di leggere il modulo, allegati compresi.
-<span class="fc" id="L18">        regole.requestMatchers(HttpMethod.POST, &quot;/api/comunicazioni&quot;).hasRole(&quot;BANCO&quot;)</span>
-<span class="fc" id="L19">                .requestMatchers(HttpMethod.GET, &quot;/api/comunicazioni/inviate&quot;,</span>
+<span class="fc" id="L21">        regole.requestMatchers(HttpMethod.POST, &quot;/api/comunicazioni&quot;).hasRole(&quot;BANCO&quot;)</span>
+<span class="fc" id="L22">                .requestMatchers(HttpMethod.GET, &quot;/api/comunicazioni/inviate&quot;,</span>
                         &quot;/api/comunicazioni/destinatari&quot;,
-<span class="fc" id="L21">                        &quot;/api/comunicazioni/*/riscontri&quot;).hasRole(&quot;BANCO&quot;)</span>
-<span class="fc" id="L22">                .requestMatchers(HttpMethod.GET, &quot;/api/comunicazioni/ricevute&quot;).hasAnyRole(&quot;OPT&quot;, &quot;OPERATORE&quot;)</span>
-<span class="fc" id="L23">                .requestMatchers(&quot;/api/comunicazioni/*/avvisi-email/**&quot;).hasRole(&quot;BANCO&quot;);</span>
-<span class="fc" id="L24">    }</span>
+<span class="fc" id="L24">                        &quot;/api/comunicazioni/*/riscontri&quot;).hasRole(&quot;BANCO&quot;)</span>
+<span class="fc" id="L25">                .requestMatchers(HttpMethod.GET, &quot;/api/comunicazioni/ricevute&quot;).hasAnyRole(&quot;OPT&quot;, &quot;OPERATORE&quot;)</span>
+<span class="fc" id="L26">                .requestMatchers(&quot;/api/comunicazioni/*/avvisi-email/**&quot;).hasRole(&quot;BANCO&quot;)</span>
+<span class="fc" id="L27">                .requestMatchers(&quot;/api/notifiche&quot;, &quot;/api/notifiche/**&quot;).hasAnyRole(&quot;BANCO&quot;, &quot;OPT&quot;, &quot;OPERATORE&quot;);</span>
+<span class="fc" id="L28">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>
