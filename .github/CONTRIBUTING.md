@@ -83,7 +83,7 @@ In PowerShell:
 
 Senza Docker, `bash ./mvnw -Pfast test` esegue soltanto i test unitari
 contrassegnati con `@Tag("unit")`. Per le modifiche al JavaScript eseguire
-anche `node --test src/test/js/*.test.mjs` con Node.js 24.
+anche `node --test src/test/js/*.test.mjs servizio-stato/src/test/js/*.test.mjs` con Node.js 24.
 
 La CI esegue `bash ./mvnw --batch-mode --no-transfer-progress verify` con
 Java 25. Il report JaCoCo si genera automaticamente su `main` o tramite
