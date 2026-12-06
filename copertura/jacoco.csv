@@ -17,7 +17,7 @@ PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,RecuperoPa
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,ConflittiAnagraficaOpt.Conflitto,0,12,0,0,0,1,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,DatiOperatoreNonValidiException,0,14,0,0,0,4,0,2,0,2
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,LinkRecuperoNonValidoException,0,4,0,0,0,2,0,1,0,1
-PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,AttivazioneUtenzaService.DatiInvioAttivazione,0,16,0,0,0,2,0,2,0,2
+PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,AttivazioneUtenzaService.DatiInvioAttivazione,4,12,0,0,1,1,1,1,1,1
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,TokenAttivazioneNonValidoException,0,4,0,0,0,2,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,NormalizzatoreDatiOperatore,15,74,2,10,2,19,2,9,0,5
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,ElencoAccountBanco.RicercaAccount,2,41,1,3,0,7,1,3,0,2
