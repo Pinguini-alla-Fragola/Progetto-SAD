@@ -2,6 +2,7 @@ package it.unina.picus.utenze.web;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpStatus;
@@ -32,7 +33,7 @@ import jakarta.servlet.http.HttpServletResponse;
 
 /**
  * Passkey dell'account autenticato, per tutti e tre i ruoli. Registrare e rimuovere richiedono la password
- * dell'account nel corpo della richiesta, verificata dal server; le conferme sono limitate per account.
+ * dell'account nel corpo della richiesta, verificata dal server; le conferme non riuscite sono limitate per account.
  */
 @RestController
 @RequestMapping(value = "/api/utenze/passkey", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -86,8 +87,8 @@ class PasskeyController {
     @PostMapping(value = "/registrazione/opzioni", consumes = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity<String> avviaRegistrazione(IdentitaAutenticata identita, @RequestBody NuovaPasskeyJson corpo,
             HttpServletRequest richiesta) {
-        limita(identita);
-        SfidaPasskey sfida = passkey.avviaRegistrazione(identita, corpo.password(), corpo.etichetta());
+        SfidaPasskey sfida = limitata(identita,
+                () -> passkey.avviaRegistrazione(identita, corpo.password(), corpo.etichetta()));
         SfidaInSessione.conserva(richiesta, ATTRIBUTO_SFIDA, sfida);
         return ResponseEntity.ok(sfida.opzioni());
     }
@@ -103,8 +104,7 @@ class PasskeyController {
     @PostMapping(value = "/{id}/rimozione", consumes = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity<Void> rimuovi(IdentitaAutenticata identita, @PathVariable UUID id,
             @RequestBody ConfermaPasswordJson corpo, HttpServletRequest richiesta, HttpServletResponse risposta) {
-        limita(identita);
-        long versione = passkey.rimuovi(identita, id, corpo.password());
+        long versione = limitata(identita, () -> passkey.rimuovi(identita, id, corpo.password()));
         mantieniSessioneCorrente(identita, versione, richiesta, risposta);
         return ResponseEntity.noContent().build();
     }
@@ -124,9 +124,16 @@ class PasskeyController {
         contesti.saveContext(contesto, richiesta, risposta);
     }
 
-    private void limita(IdentitaAutenticata identita) {
-        if (limitatore.ammetti(identita.accountId().toString()).isEmpty()) {
-            throw new PasskeyException(Motivo.TROPPI_TENTATIVI);
-        }
+    /**
+     * Esegue un'operazione confermata con la password dentro il limite dell'account. Il limite conta solo le
+     * conferme non riuscite: una riuscita restituisce il suo posto, così chi gestisce le proprie passkey non viene
+     * bloccato, mentre chi prova password a caso sì.
+     */
+    private <T> T limitata(IdentitaAutenticata identita, Supplier<T> operazione) {
+        LimitatoreRichieste.Ammissione ammissione = limitatore.ammetti(identita.accountId().toString())
+                .orElseThrow(() -> new PasskeyException(Motivo.TROPPI_TENTATIVI));
+        T esito = operazione.get();
+        limitatore.rilascia(ammissione);
+        return esito;
     }
 }
