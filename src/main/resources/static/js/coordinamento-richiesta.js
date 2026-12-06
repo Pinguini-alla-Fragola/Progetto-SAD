@@ -8,6 +8,7 @@ import { caricaNomiComuni, nomeComune } from './avvisi-operativi.js';
 import { caricaLista, etichetta, etichette, link, pulsante } from './richieste-area.js';
 import { el as elemento, elSvg as forma } from './dom.js';
 import { ripiega } from './registro-errori.js';
+import { tempoDiAttesa } from './attesa-contatto.js';
 
 /*
  * Coordinamento dal dettaglio della richiesta: presa in carico, contatti con gli erogatori e mappa.
@@ -69,6 +70,13 @@ const OPZIONI_LISTA_CANDIDATI = Object.freeze({
     filters: [{ key: 'ambito', label: 'Area di erogazione', labels: etichette }]
 });
 
+/** «In attesa della risposta di …», con da quanto tempo il contatto aspetta. */
+function fraseAttesa(attesa, erogatore) {
+    const tempo = tempoDiAttesa(attesa);
+    const chi = erogatore ? 'di ' + erogatore : 'dell’erogatore';
+    return 'In attesa della risposta ' + chi + (tempo ? ' da ' + tempo : '') + '.';
+}
+
 /** Avanzamento verso il rifiuto e frase che dice cosa fare ora. */
 function mostraStatoContatti({ id, esito, candidati, ultimi, attesa, azioniRitiro }) {
     const avanzamento = document.getElementById('rifiuto-avanzamento');
@@ -79,7 +87,7 @@ function mostraStatoContatti({ id, esito, candidati, ultimi, attesa, azioniRitir
     if (attesa) {
         const erogatore = candidati.find(({ erogatore: e }) => e.accountId === attesa.erogatoreId
             && e.ambito === attesa.ambito)?.erogatore.nomeVisualizzato;
-        esito.textContent = erogatore ? 'In attesa della risposta di ' + erogatore + '.' : 'In attesa della risposta dell’erogatore.';
+        esito.textContent = fraseAttesa(attesa, erogatore);
         azioniRitiro?.append(pulsanteRitiro(id, attesa, erogatore, esito));
     } else {
         esito.textContent = candidati.some(({ erogatore: e }) => ultimi.get(chiaveContatto(e))?.esito === 'DISPONIBILE')

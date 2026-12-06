@@ -1,6 +1,7 @@
 import { api } from './area-client.js';
 import { segnalaFunzioniInattive } from './funzioni-inattive.js';
 import { caricaNomiComuni, contattoRispondibile, nomeComune } from './avvisi-operativi.js';
+import { etichettaDiAttesa } from './attesa-contatto.js';
 
 const etichetteEsito = {
     IN_ATTESA: 'In attesa',
@@ -29,8 +30,9 @@ function mostraErrore(causa, assente) {
     errore.focus();
 }
 
-function mostraEsito(elemento, esito) {
-    elemento.textContent = etichetteEsito[esito] || esito;
+/** L'etichetta data, se c'è, prevale su quella dell'esito: lo storico dice da quanto un contatto è in attesa. */
+function mostraEsito(elemento, esito, etichetta = '') {
+    elemento.textContent = etichetta || etichetteEsito[esito] || esito;
     elemento.dataset.esito = esito;
     elemento.hidden = false;
 }
@@ -135,7 +137,7 @@ async function caricaStorico(richiestaId) {
             const riga = modello.content.cloneNode(true);
             riga.querySelector('[data-campo=erogatore]').textContent = contatto.erogatoreId;
             riga.querySelector('[data-campo=ambito]').textContent = etichetteAmbito[contatto.ambito];
-            mostraEsito(riga.querySelector('[data-campo=esito]'), contatto.esito);
+            mostraEsito(riga.querySelector('[data-campo=esito]'), contatto.esito, etichettaDiAttesa(contatto));
             elenco.append(riga);
         }
         perId('nessun-contatto').hidden = contatti.length !== 0;

@@ -37,6 +37,7 @@ import it.unina.picus.stato.interno.dominio.ComponenteMonitorato;
 @DisplayName("#300 · Pagina di stato: indipendenza dall'applicazione principale")
 class IndipendenzaDaPicusTest {
     private static final PicusDiProva PICUS = PicusDiProva.avvia();
+    private static final StoricoDiProva STORICO = StoricoDiProva.nuovo();
     private static final List<String> PERCORSI_PUBBLICI =
         List.of("/stato/", "/stato/index.html", "/stato/stato.css", "/stato/stato.js", "/stato/stato.json",
             "/actuator/health");
@@ -54,6 +55,7 @@ class IndipendenzaDaPicusTest {
 
     @DynamicPropertySource
     static void serviziMonitorati(DynamicPropertyRegistry registro) {
+        STORICO.registra(registro);
         registro.add("STATO_PICUS_URL", () -> PICUS.indirizzoSalute().toString());
         registro.add("STATO_RENDICONTAZIONE_URL", () -> PicusDiProva.indirizzoSenzaServizio().toString());
         registro.add("STATO_OSCURATORE_URL", () -> PicusDiProva.indirizzoSenzaServizio().toString());

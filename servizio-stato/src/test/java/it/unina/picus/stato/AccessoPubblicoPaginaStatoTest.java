@@ -27,6 +27,7 @@ import org.springframework.test.context.DynamicPropertySource;
 @DisplayName("#300 · Pagina di stato: accesso pubblico dall'indirizzo diretto")
 class AccessoPubblicoPaginaStatoTest {
     static final String ACCESSO = "https://picus.example.org/login";
+    private static final StoricoDiProva STORICO = StoricoDiProva.nuovo();
 
     @LocalServerPort
     private int porta;
@@ -35,6 +36,7 @@ class AccessoPubblicoPaginaStatoTest {
 
     @DynamicPropertySource
     static void serviziMonitorati(DynamicPropertyRegistry registro) {
+        STORICO.registra(registro);
         // Nessun servizio monitorato è acceso: la pagina deve aprirsi comunque.
         registro.add("STATO_PICUS_URL", () -> PicusDiProva.indirizzoSenzaServizio().toString());
         registro.add("STATO_RENDICONTAZIONE_URL", () -> PicusDiProva.indirizzoSenzaServizio().toString());

@@ -675,7 +675,7 @@ class RispostaDisponibilitaIntegrazioneTest {
                 .andExpect(jsonPath("$.comuneCodice").value("napoli"))
                 .andExpect(jsonPath("$.rispondibile").isBoolean())
                 .andExpect(jsonPath("$.*", hasSize(6)))
-                .andExpect(jsonPath("$.contatto.*", hasSize(5)))
+                .andExpect(jsonPath("$.contatto.*", hasSize(6)))
                 .andExpect(content().string(not(containsString(DESCRIZIONE_RISERVATA))))
                 .andExpect(content().string(not(containsString(titolare.toString()))));
     }

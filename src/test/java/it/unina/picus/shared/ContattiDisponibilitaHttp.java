@@ -3,6 +3,7 @@ package it.unina.picus.shared;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -162,7 +163,8 @@ public final class ContattiDisponibilitaHttp {
     private static ContattoDisponibilita contatto(Map<String, Object> json) {
         return new ContattoDisponibilita(UUID.fromString((String) json.get("id")),
                 UUID.fromString((String) json.get("richiestaId")), UUID.fromString((String) json.get("erogatoreId")),
-                AmbitoContatto.valueOf((String) json.get("ambito")), EsitoContatto.valueOf((String) json.get("esito")));
+                AmbitoContatto.valueOf((String) json.get("ambito")), EsitoContatto.valueOf((String) json.get("esito")),
+                Instant.parse((String) json.get("inviatoIl")));
     }
 
     /** Operazione HTTP che può lanciare eccezioni controllate. */

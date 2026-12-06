@@ -36,6 +36,7 @@ class DatiPubbliciPrevistiTest {
     private static final String PICUS_INTERNO = indirizzoInterno("picus");
     private static final String RENDICONTAZIONE_INTERNA = indirizzoInterno("rendicontazione");
     private static final String OSCURATORE_INTERNO = indirizzoInterno("oscuratore");
+    private static final StoricoDiProva STORICO = StoricoDiProva.nuovo();
 
     @LocalServerPort
     private int porta;
@@ -47,6 +48,7 @@ class DatiPubbliciPrevistiTest {
 
     @DynamicPropertySource
     static void serviziMonitorati(DynamicPropertyRegistry registro) {
+        STORICO.registra(registro);
         registro.add("STATO_PICUS_URL", () -> PICUS_INTERNO);
         registro.add("STATO_RENDICONTAZIONE_URL", () -> RENDICONTAZIONE_INTERNA);
         registro.add("STATO_OSCURATORE_URL", () -> OSCURATORE_INTERNO);

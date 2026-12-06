@@ -27,6 +27,8 @@ management:
       show-details: never
 
 stato:
+  # File dello storico giornaliero. Se vuoto si usa ~/.picus/stato/giorni.json.
+  archivio: "${STATO_ARCHIVIO:}"
   # Oltre questo tempo dall'ultima rilevazione la pagina tratta i dati come scaduti.
   validita: "${STATO_VALIDITA:PT5M}"
   # Dove porta il link «Accedi a PICUS»: /login se PICUS sta sullo stesso host, altrimenti il suo indirizzo pubblico
@@ -45,5 +47,10 @@ stato:
       essenziale: false
     - id: oscuratore
       nome: Oscuratore
-      url-health: "${STATO_OSCURATORE_URL:http://picus-oscuramento:5005/}"
+      url-health: "${STATO_OSCURATORE_URL:http://picus-oscuramento:5005/health}"
+      essenziale: false
+    - id: posta
+      nome: Server di posta del VPS
+      url-health: "${STATO_POSTA_URL:}"
+      facoltativo: true
       essenziale: false

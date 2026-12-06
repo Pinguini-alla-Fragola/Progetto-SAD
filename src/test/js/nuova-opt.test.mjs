@@ -95,3 +95,52 @@ test('senza un comune scelto o con un codice estraneo al catalogo non invia la c
     assert.deepEqual(richieste, []);
     assert.equal(comune.focalizzato, true);
 });
+
+// Issue #279: il rifiuto del comune da parte del server resta associato al campo Comune.
+
+const comuneRifiutato = () => Response.json(
+    { messaggio: 'Il comune selezionato non è valido.', campi: { comune: 'Il comune selezionato non è valido.' } },
+    { status: 400 });
+
+test('il rifiuto del comune da parte del server compare sul campo Comune e non svuota il modulo', async t => {
+    const { comune, errore, richieste, form } = preparaModulo(t, comuneRifiutato);
+    comune.value = '061078';
+    await form.dispatchEvent(new Event('submit', { cancelable: true }));
+
+    assert.equal(richieste.filter(({ url }) => url === '/api/opt').length, 1);
+    assert.equal(errore.textContent, 'Il comune selezionato non è valido.');
+    assert.equal(comune.getAttribute('aria-invalid'), 'true');
+    assert.equal(comune.focalizzato, true);
+    assert.equal(form.svuotato, undefined, 'i dati inseriti restano da correggere');
+    assert.equal(form.querySelector('.picus-esito').textContent, '', 'l\'errore non è ripetuto nell\'esito generale');
+    assert.equal(form.querySelector('button[type="submit"]').disabled, false);
+});
+
+test('scegliere un altro comune dopo il rifiuto cancella l\'errore dal campo', async t => {
+    const { comune, errore, form } = preparaModulo(t, comuneRifiutato);
+    comune.value = '061078';
+    await form.dispatchEvent(new Event('submit', { cancelable: true }));
+    assert.notEqual(errore.textContent, '');
+
+    comune.value = '064085';
+    await comune.dispatchEvent(new Event('change'));
+
+    assert.equal(errore.textContent, '');
+    assert.equal(comune.getAttribute('aria-invalid'), undefined);
+});
+
+test('un errore del server su un altro campo non viene attribuito al comune', async t => {
+    const emailUsata = 'Esiste già un account associato a questa email.';
+    const { comune, errore, form } = preparaModulo(t, () => Response.json(
+        { messaggio: emailUsata, campi: { email: emailUsata } }, { status: 400 }));
+    const email = { setAttribute(nome, valore) { this[nome] = valore; }, focus() { this.focalizzato = true; } };
+    form.elements.namedItem = nome => (nome === 'email' ? email : null);
+    comune.value = 'napoli';
+    await form.dispatchEvent(new Event('submit', { cancelable: true }));
+
+    assert.equal(errore.textContent, '');
+    assert.equal(comune.getAttribute('aria-invalid'), undefined);
+    assert.equal(email['aria-invalid'], 'true');
+    assert.equal(email.focalizzato, true);
+    assert.equal(form.querySelector('.picus-esito').textContent, emailUsata);
+});
