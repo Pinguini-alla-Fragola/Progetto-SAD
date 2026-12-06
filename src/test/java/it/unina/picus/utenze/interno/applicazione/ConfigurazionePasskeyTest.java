@@ -33,10 +33,18 @@ class ConfigurazionePasskeyTest {
     }
 
     @Test
-    void unIdentificativoDiDominioSuperioreEAmmesso() {
-        RelyingParty rp = configurazione.relyingParty(credenziali, "https://picus.esempio.it", "esempio.it", "");
+    void unIdentificativoDiDominioSuperioreBloccaL_avvio() {
+        assertThatThrownBy(() -> configurazione.relyingParty(credenziali, "https://picus.esempio.it", "esempio.it",
+                "")).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> configurazione.relyingParty(credenziali, "https://picus.esempio.gov.it", "gov.it",
+                "")).isInstanceOf(IllegalStateException.class);
+    }
 
-        assertThat(rp.getIdentity().getId()).isEqualTo("esempio.it");
+    @Test
+    void unIdentificativoForzatoUgualeAll_hostEAmmesso() {
+        RelyingParty rp = configurazione.relyingParty(credenziali, "https://picus.esempio.it", "picus.esempio.it", "");
+
+        assertThat(rp.getIdentity().getId()).isEqualTo("picus.esempio.it");
     }
 
     @Test
