@@ -23,7 +23,7 @@ import it.unina.picus.utenze.api.RuoloUtente;
 
 /**
  * Registro delle operazioni su PostgreSQL con SQL esplicito: una voce è una sola {@code insert}, senza Hibernate. La
- * tabella non si aggiorna mai (un trigger lo impedisce, V52); le voci si eliminano solo alla scadenza.
+ * tabella non si aggiorna mai (un trigger lo impedisce, V55); le voci si eliminano solo alla scadenza.
  *
  * <p>Il testo delle query di ricerca è costante e i valori scelti dal Banco arrivano solo come parametri. Un criterio
  * assente vale {@code null} e rende vera la sua condizione: PostgreSQL elimina queste condizioni quando pianifica la

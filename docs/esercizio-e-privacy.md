@@ -269,7 +269,7 @@ PICUS annota ogni comando che cambia dati o accessi: login e uscita,
 recupero della password e attivazione, utenze, richieste, comunicazioni,
 catalogo, monitoraggio e impostazioni. Ogni voce riporta codice
 dell'operazione, esito, data e ora, account e ruolo, indirizzo IP del client e,
-dove serve, l'identificativo della risorsa coinvolta (migrazione V52). Le
+dove serve, l'identificativo della risorsa coinvolta (migrazione V55). Le
 letture non si annotano.
 
 Il registro non contiene mai dati degli assistiti, descrizioni, testi,
