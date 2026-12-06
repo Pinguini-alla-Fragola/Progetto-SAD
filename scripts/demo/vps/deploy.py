@@ -140,10 +140,10 @@ class Release:
         spec.loader.exec_module(rollback)
         rollback.verify_migrations(GIT, self.release, "picus-demo-picus-db-1", database)
 
-    def public_status(self, path, expected):
+    def public_status(self, path, expected, accept="text/html"):
         actual = self.run("curl", "--silent", "--show-error", "--max-time", "8", "--noproxy", "*",
                           "--resolve", f"{HOST}:443:127.0.0.1", "--output", "/dev/null",
-                          "--write-out", "%{http_code}", "-H", "Accept: text/html", f"https://{HOST}{path}")
+                          "--write-out", "%{http_code}", "-H", f"Accept: {accept}", f"https://{HOST}{path}")
         if actual != str(expected):
             raise RuntimeError(f"{path}: HTTP {actual}, atteso {expected}")
 
@@ -275,7 +275,7 @@ class Release:
             if invite_changed:
                 self.run("rc-service", "picus-demo-invites", "restart")
             self.run("curl", "-fsS", "--max-time", "8", "http://127.0.0.1:8787/invito")
-            self.public_status("/stato/stato.json", 200)
+            self.public_status("/stato/stato.json", 200, "application/json")
             self.caddy("validate", CADDY)
         except BaseException:
             notice("Ripristino della release precedente prima di riaprire l'accesso.")
@@ -293,7 +293,7 @@ class Release:
         self.caddy("reload", CADDY)
         self.public_status("/invito", 200)
         self.public_status("/login", 303)
-        self.public_status("/stato/stato.json", 200)
+        self.public_status("/stato/stato.json", 200, "application/json")
         runtime.unlink(missing_ok=True)
         notice(f"Release attiva: {self.release}. Backup: {snapshot}")
 
