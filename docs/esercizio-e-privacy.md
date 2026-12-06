@@ -299,8 +299,9 @@ registrati nei log: i log riportano solo il tipo dell'errore.
 Le sfide temporanee stanno nella sessione HTTP, quindi l'architettura vale per
 una sola istanza, come i limitatori. Con più istanze serve una sessione
 condivisa. Parametri: `picus.utenze.passkey.durata-sfida` (5 minuti),
-`massimo-per-account` (10) e `max-conferme` (10 conferme con password ogni 5
-minuti per account); le richieste di accesso rientrano nel limite per indirizzo
+`massimo-per-account` (10) e `max-conferme` (10 conferme con password non
+riuscite ogni 5 minuti per account: una conferma riuscita non conta); le
+richieste di accesso rientrano nel limite per indirizzo
 IP. Il corpo delle richieste passkey è limitato a 32 KB (413 oltre il limite).
 Le cerimonie partite da un frame di altra origine sono rifiutate. Le passkey di
 un account si eliminano alla revoca e al recupero della password; il cambio della

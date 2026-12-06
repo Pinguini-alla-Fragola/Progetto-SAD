@@ -39,7 +39,7 @@ Un account attivo può accedere anche con una passkey (WebAuthn), senza email n�
 | Dimensione della richiesta | Il corpo delle richieste passkey non supera 32 KB, controllati in lettura; oltre il limite la risposta è 413 |
 | Accesso | Apre la sessione con il ruolo dell’account. Passkey non valida, sfida scaduta o account revocato: stesso 401 generico, nessuna sessione e nessuna indicazione sullo stato dell’account |
 | Rimozione | Stessa conferma con la password. Le altre sessioni dell’account si chiudono, comprese quelle aperte con la passkey tolta; resta aperta quella di chi l’ha rimossa |
-| Password di conferma errata | Errore di validazione (400) sul campo password; 429 oltre 10 conferme in 5 minuti per account |
+| Password di conferma errata | Errore di validazione (400) sul campo password; 429 oltre 10 conferme non riuscite in 5 minuti per account; le conferme riuscite non contano |
 | Revoca dell’account | Le passkey dell’account vengono eliminate, come sessioni e link |
 | Recupero della password | Alla conferma della nuova password si eliminano tutte le passkey dell’account (confermato dal PO). Prima della conferma il modulo di recupero avvisa sempre l’utente: «Confermando la nuova password, tutte le passkey del tuo account verranno eliminate. Per accedere di nuovo con una passkey, dovrai registrarne una nuova» |
 | Cambio della password | Da una sessione aperta non elimina le passkey: l’accesso con passkey resta possibile (confermato dal PO) |
