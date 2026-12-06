@@ -46,6 +46,4 @@ class GestioneIncidentiController {
     }
 
     record RichiestaApertura(String titolo, Impatto impatto, List<String> componenti) {}
-
-    record RichiestaTesto(String testo) {}
 }
