@@ -94,6 +94,8 @@ si usa il predefinito.
 | `STATO_VALIDITA` | oltre questo tempo i dati sono considerati scaduti | `PT5M` |
 | `STATO_PICUS_URL`, `STATO_RENDICONTAZIONE_URL`, `STATO_OSCURATORE_URL` | indirizzi interni di health dei servizi | health di PICUS e dell'oscuratore (RizzoPII) sulla rete Compose |
 | `STATO_POSTA_URL` | destinazione SMTP vista dal monitor, nella forma `smtp://host:porta` | vuoto, la posta è esclusa dal monitoraggio e dal riepilogo |
+| `STATO_GESTIONE_TOKEN` | token del team per gestire gli incidenti (almeno 32 caratteri); vuoto disattiva la gestione | assente |
+| `STATO_ARCHIVIO_INCIDENTI` | percorso scrivibile del file degli incidenti | `incidenti.json` accanto allo storico giornaliero |
 | `STATO_ARCHIVIO` | percorso scrivibile dello storico giornaliero | `/var/lib/picus-stato/giorni.json` nel volume Compose `storico-stato`, `~/.picus/stato/giorni.json` con il JAR |
 
 Per monitorare la posta, impostare `STATO_POSTA_URL` nel `.env` a una destinazione raggiungibile da
@@ -131,6 +133,47 @@ Poi si avviano insieme, come in «Avvio»: `docker compose -f docker-compose.yml
   (`picus.stato-servizi.url`) all'indirizzo pubblico del servizio, per esempio `https://stato.example.org/stato/`; se è
   vuoto, o se non è un indirizzo http o https valido (nel log compare un avviso e PICUS parte comunque), il link porta a
   `/stato/` dello stesso host, che il reverse proxy instrada al servizio.
+
+## Gestione degli incidenti
+
+Gli incidenti non sono rilevati dalle sonde: li scrive il team, con tre operazioni del servizio. Il servizio non ha
+utenti né sessioni e non dipende da PICUS, così si può pubblicare un incidente anche quando PICUS è fermo.
+La pagina pubblica resta in sola lettura.
+
+**Autorizzazione.** Le operazioni richiedono il token del team, valore di `STATO_GESTIONE_TOKEN`:
+`Authorization: Bearer <token>`. Il token è unico per il team, di almeno 32 caratteri casuali
+(`openssl rand -hex 32`), e si imposta solo come variabile d'ambiente, fuori dal repository. Il servizio lo confronta in tempo costante
+e non lo scrive mai nei log. Senza token, con un token sbagliato o con la gestione disattivata la risposta è `401` e
+nulla cambia. Poiché il token è condiviso, il servizio non sa quale persona abbia scritto: nei log restano solo
+l'identificativo e il tipo di operazione, e i dati pubblici non contengono nomi. Per cambiare il token basta aggiornare la variabile e riavviare il
+servizio. Il servizio ascolta su `127.0.0.1:8090` (vedi `docker-compose.stato.yml`): per scrivere da un altro host il reverse proxy deve esporre
+`/gestione/` solo su HTTPS.
+
+| Operazione | Richiesta | Corpo JSON | Esito |
+| --- | --- | --- | --- |
+| Aprire | `POST /gestione/incidenti` | `titolo`, `impatto` (`MINORE`, `RILEVANTE`, `CRITICO`), `componenti` (id dei servizi) | `201` e l'incidente |
+| Aggiornare | `POST /gestione/incidenti/{id}/aggiornamenti` | `testo` | `200` e l'incidente |
+| Risolvere | `POST /gestione/incidenti/{id}/risoluzione` | `testo` facoltativo, ultimo messaggio | `200` e l'incidente |
+
+```bash
+curl -X POST http://127.0.0.1:8090/gestione/incidenti -H "Authorization: Bearer $STATO_GESTIONE_TOKEN" -H "Content-Type: application/json" -d '{"titolo": "Accesso lento", "impatto": "MINORE", "componenti": ["picus"]}'
+```
+
+La risposta è l'incidente nella stessa forma di `incidenti[]` in `stato.json`, con l'`id` da usare per aggiornarlo e risolverlo.
+
+| Codice | Significato |
+| --- | --- |
+| `400` | dati non validi: titolo vuoto o oltre 120 caratteri, testo oltre 1000, impatto sconosciuto, nessun servizio o servizio non monitorato |
+| `401` | token mancante o errato, o gestione disattivata |
+| `404` | incidente inesistente |
+| `409` | incidente già risolto o con il massimo di 100 aggiornamenti |
+| `500` | salvataggio non riuscito: l'incidente non è stato pubblicato |
+
+I testi sono una riga, senza caratteri di controllo: pubblicano solo descrizioni sintetiche dell'impatto, mai log, indirizzi interni o dati delle pratiche.
+L'incidente compare in `stato.json` appena è salvato; i browser possono vederlo fino a 15 secondi dopo per la cache.
+Gli incidenti stanno in `incidenti.json`, nello stesso volume dello storico. Quelli risolti da oltre 90 giorni si eliminano al salvataggio successivo.
+Se il file non è leggibile il servizio non parte e segnala il percorso: ripartire da un file vuoto cancellerebbe gli incidenti
+al primo salvataggio, perciò il file va ripristinato o spostato di proposito.
 
 ## Dati pubblici (`stato.json`)
 
