@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import it.unina.picus.stato.api.IncidenteNonTrovatoException;
+import it.unina.picus.stato.api.IncidentiNonDisponibiliException;
 import it.unina.picus.stato.api.OperazioneNonConsentitaException;
 
 /** Traduce gli esiti della gestione in codici HTTP. I messaggi sono frasi fisse, senza dettagli interni. */
@@ -30,6 +31,11 @@ class ErroriGestione {
     @ExceptionHandler(OperazioneNonConsentitaException.class)
     ResponseEntity<Errore> nonConsentita(OperazioneNonConsentitaException e) {
         return risposta(HttpStatus.CONFLICT, e.getMessage());
+    }
+
+    @ExceptionHandler(IncidentiNonDisponibiliException.class)
+    ResponseEntity<Errore> nonDisponibili(IncidentiNonDisponibiliException e) {
+        return risposta(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage());
     }
 
     @ExceptionHandler(UncheckedIOException.class)

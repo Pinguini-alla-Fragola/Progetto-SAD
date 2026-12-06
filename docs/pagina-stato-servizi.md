@@ -167,13 +167,18 @@ La risposta è l'incidente nella stessa forma di `incidenti[]` in `stato.json`, 
 | `401` | token mancante o errato, o gestione disattivata |
 | `404` | incidente inesistente |
 | `409` | incidente già risolto o con il massimo di 100 aggiornamenti |
+| `503` | archivio degli incidenti non leggibile: nessuna scrittura finché non è recuperato |
 | `500` | salvataggio non riuscito: l'incidente non è stato pubblicato |
 
 I testi sono una riga, senza caratteri di controllo: pubblicano solo descrizioni sintetiche dell'impatto, mai log, indirizzi interni o dati delle pratiche.
 L'incidente compare in `stato.json` appena è salvato; i browser possono vederlo fino a 15 secondi dopo per la cache.
 Gli incidenti stanno in `incidenti.json`, nello stesso volume dello storico. Quelli risolti da oltre 90 giorni si eliminano al salvataggio successivo.
-Se il file non è leggibile il servizio non parte e segnala il percorso: ripartire da un file vuoto cancellerebbe gli incidenti
-al primo salvataggio, perciò il file va ripristinato o spostato di proposito.
+Se il file degli incidenti non è leggibile il servizio resta attivo: pagina, rilevazioni e storico continuano a funzionare,
+la pagina non mostra incidenti e ogni scrittura riceve `503`. Il file originale non viene toccato, perché ripartire da un file
+vuoto cancellerebbe gli incidenti al primo salvataggio. Il servizio registra un avviso con il percorso e riprova a leggerlo
+ogni minuto: appena il file è valido (ripristinato da una copia o corretto) la gestione riprende da sola.
+`STATO_ARCHIVIO` e `STATO_ARCHIVIO_INCIDENTI` devono indicare file diversi, anche per i file temporanei `.tmp`: altrimenti il servizio
+non parte e segnala la configurazione errata.
 
 ## Dati pubblici (`stato.json`)
 
