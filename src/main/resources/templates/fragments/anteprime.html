@@ -10,6 +10,7 @@
         <button type="button" role="tab" id="impostazioni-tab-rettifiche" aria-controls="impostazioni-rettifiche" aria-selected="false" tabindex="-1">Rettifiche</button>
         <span class="tab-gruppo" role="presentation">Sicurezza</span>
         <button type="button" role="tab" id="impostazioni-tab-privacy" aria-controls="impostazioni-privacy" aria-selected="false" tabindex="-1">Privacy dei dati</button>
+        <button type="button" role="tab" id="impostazioni-tab-registro" aria-controls="impostazioni-registro" aria-selected="false" tabindex="-1">Registro delle operazioni</button>
         <button type="button" role="tab" id="impostazioni-tab-sicurezza" aria-controls="impostazioni-sicurezza" aria-selected="false" tabindex="-1">Accesso all’account</button>
     </div>
     <th:block th:if="${sbloccoImpostazioni != null}"><div th:replace="~{fragments/sblocco-impostazioni :: sbloccate(${sbloccoImpostazioni})}"></div></th:block>
@@ -115,6 +116,54 @@
             </div>
         </div>
         <p class="picus-esito" id="privacy-esito" role="status"></p>
+    </section>
+    <section id="impostazioni-registro" class="impostazioni-registro" role="tabpanel" aria-labelledby="impostazioni-tab-registro" tabindex="0" hidden>
+        <header class="impostazioni-intro registro-testata">
+            <div>
+                <h2>Registro delle operazioni</h2>
+                <p>Chi ha fatto cosa, quando, da quale indirizzo e con quale esito, dalla più recente. Nessuno può modificare le voci: si eliminano da sole dopo <span id="registro-conservazione">6 mesi</span>.</p>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" id="registro-aggiorna"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#refresh"></use></svg>Aggiorna</button>
+        </header>
+        <form id="registro-filtri" class="list-tools registro-filtri" role="search" aria-label="Filtri del registro" novalidate>
+            <div class="list-filters">
+                <label class="campo registro-data"><span>Dal</span><input class="form-control" type="date" name="dal"></label>
+                <label class="campo registro-data"><span>Al</span><input class="form-control" type="date" name="al"></label>
+                <label class="campo campo-operazione"><span>Operazione</span><select class="form-control" name="operazione" data-filtro><option value="">Tutte</option></select></label>
+                <label class="campo"><span>Esito</span><select class="form-control" name="esito" data-filtro><option value="">Tutti</option></select></label>
+                <label class="campo"><span>Ruolo</span><select class="form-control" name="ruolo" data-filtro><option value="">Tutti</option></select></label>
+            </div>
+            <p class="registro-filtro-account" id="registro-account-filtro" hidden>
+                <span>Account: <strong id="registro-account-nome"></strong></span>
+                <button type="button" class="btn btn-ghost btn-icona" id="registro-account-togli" aria-label="Togli il filtro sull’account"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#close"></use></svg></button>
+            </p>
+            <button type="button" class="btn btn-quiet" id="registro-cancella" hidden>Cancella filtri</button>
+        </form>
+        <p class="picus-meta registro-riepilogo" id="registro-riepilogo" role="status" tabindex="-1"></p>
+        <div class="registro-contenitore" id="registro-contenitore" aria-busy="false">
+            <table class="registro-tabella" id="registro-tabella" role="table" hidden>
+                <caption class="sr-only">Registro delle operazioni, dalla più recente</caption>
+                <thead role="rowgroup">
+                    <tr role="row">
+                        <th scope="col" role="columnheader">Data e ora</th>
+                        <th scope="col" role="columnheader">Account</th>
+                        <th scope="col" role="columnheader">Operazione</th>
+                        <th scope="col" role="columnheader">Esito</th>
+                        <th scope="col" role="columnheader">Indirizzo IP</th>
+                    </tr>
+                </thead>
+                <tbody role="rowgroup" id="registro-voci"></tbody>
+            </table>
+        </div>
+        <p class="picus-empty" id="registro-vuoto" hidden></p>
+        <div class="list-problem" id="registro-problema" hidden></div>
+        <nav class="list-pagination" id="registro-pagine" aria-label="Pagine del registro" hidden>
+            <div class="page-buttons">
+                <button type="button" class="btn btn-secondary btn-sm" id="registro-precedente">Precedente</button>
+                <span class="picus-meta" id="registro-pagina"></span>
+                <button type="button" class="btn btn-secondary btn-sm" id="registro-successiva">Successiva</button>
+            </div>
+        </nav>
     </section>
     <section id="impostazioni-sicurezza" role="tabpanel" aria-labelledby="impostazioni-tab-sicurezza" tabindex="0" hidden>
         <header class="vista-testata"><h2>Accesso all’account</h2></header>

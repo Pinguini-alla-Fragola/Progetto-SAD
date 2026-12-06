@@ -1,0 +1,62 @@
+package it.unina.picus.utenze.web;
+
+import static it.unina.picus.shared.FormaRisorsa.uuid;
+import static it.unina.picus.shared.GruppoOperazioni.ACCESSI;
+import static it.unina.picus.shared.GruppoOperazioni.IMPOSTAZIONI;
+import static it.unina.picus.shared.GruppoOperazioni.UTENZE;
+import static it.unina.picus.shared.OperazioneTracciata.comando;
+import static org.springframework.http.HttpMethod.DELETE;
+import static org.springframework.http.HttpMethod.POST;
+import static org.springframework.http.HttpMethod.PUT;
+
+import java.util.List;
+
+import org.springframework.stereotype.Component;
+
+import it.unina.picus.shared.OperazioneTracciata;
+import it.unina.picus.shared.OperazioniTracciate;
+
+/**
+ * Comandi di Utenze annotati nel registro delle operazioni: recupero della password e attivazione senza sessione,
+ * gestione degli account del Banco, profilo dell'OPT e sblocco delle impostazioni. La verifica di un link non cambia
+ * nulla e non si annota; il token dei link sta nel corpo, mai nel percorso.
+ */
+@Component
+class OperazioniTracciateUtenze implements OperazioniTracciate {
+
+    private static final String RISORSA = "id";
+    private static final String FOTO = "/api/opt/profilo/foto";
+    private static final String MODIFICA_FOTO = "OPT_FOTO";
+    private static final String ETICHETTA_FOTO = "Modifica della foto dell'OPT";
+
+    @Override
+    public List<OperazioneTracciata> operazioni() {
+        return List.of(
+                comando(ACCESSI, "RECUPERO_PASSWORD_RICHIESTA", "Richiesta di recupero della password", POST,
+                        "/api/auth/recupera").ancheSenzaSessione(),
+                comando(ACCESSI, "RECUPERO_PASSWORD_COMPLETAMENTO", "Nuova password dal recupero", POST,
+                        "/api/auth/recupera/conferma").ancheSenzaSessione(),
+                comando(ACCESSI, "ATTIVAZIONE", "Attivazione dell'account", POST, "/api/auth/attiva/conferma")
+                        .ancheSenzaSessione(),
+                comando(ACCESSI, "ATTIVAZIONE_NUOVO_LINK", "Richiesta di un nuovo link di attivazione", POST,
+                        "/api/auth/attiva/reinvio").ancheSenzaSessione(),
+                comando(UTENZE, "OPT_CREAZIONE", "Creazione di un'OPT", POST, "/api/opt"),
+                comando(UTENZE, "OPT_IMPORTAZIONE", "Importazione delle OPT da CSV", POST, "/api/opt/importazioni"),
+                comando(UTENZE, "OPT_REINVIO_INVITO", "Nuovo invito a un'OPT", POST, "/api/opt/{id}/reinvia-invito")
+                        .conRisorsa(RISORSA, uuid()),
+                comando(UTENZE, "OPT_REVOCA", "Revoca di un'OPT", POST, "/api/opt/{id}/revoca")
+                        .conRisorsa(RISORSA, uuid()),
+                comando(UTENZE, "OPERATORE_CREAZIONE", "Creazione di un operatore", POST, "/api/utenze/operatori"),
+                comando(UTENZE, "OPERATORE_REINVIO_INVITO", "Nuovo invito a un operatore", POST,
+                        "/api/operatori/{id}/reinvia-invito").conRisorsa(RISORSA, uuid()),
+                comando(UTENZE, "OPERATORE_REVOCA", "Revoca di un operatore", POST, "/api/operatori/{id}/revoca")
+                        .conRisorsa(RISORSA, uuid()),
+                comando(UTENZE, "OPT_SEDE", "Modifica della sede dell'OPT", PUT, "/api/opt/profilo/sede"),
+                comando(UTENZE, MODIFICA_FOTO, ETICHETTA_FOTO, PUT, FOTO),
+                comando(UTENZE, MODIFICA_FOTO, ETICHETTA_FOTO, DELETE, FOTO),
+                comando(IMPOSTAZIONI, "IMPOSTAZIONI_SBLOCCO", "Sblocco delle impostazioni", POST,
+                        "/api/impostazioni/sblocco/password"),
+                comando(IMPOSTAZIONI, "IMPOSTAZIONI_BLOCCO", "Blocco delle impostazioni", DELETE,
+                        "/api/impostazioni/sblocco"));
+    }
+}

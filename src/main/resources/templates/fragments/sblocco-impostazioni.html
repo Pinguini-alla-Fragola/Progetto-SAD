@@ -12,7 +12,7 @@
          th:hidden="${stato.sbloccate}">
     <span class="sblocco-segno" aria-hidden="true"><svg class="icon"><use href="/img/icons.svg#lock"></use></svg></span>
     <h2 id="sblocco-titolo" tabindex="-1">Impostazioni protette</h2>
-    <p class="sblocco-intro" data-sblocco-intro>Conferma che sei tu per vedere e cambiare categorie, rettifiche, privacy dei dati e accesso all’account.
+    <p class="sblocco-intro" data-sblocco-intro>Conferma che sei tu per vedere e cambiare categorie, rettifiche, privacy dei dati e accesso all’account, e per consultare il registro delle operazioni.
         Restano aperte mentre le usi e si richiudono dopo <span th:text="${stato.minutiInattivita}">15</span> minuti senza attività.</p>
     <div class="sblocco-modi" data-sblocco-modi>
         <form class="sblocco-password" method="post" novalidate data-sblocco-form>
