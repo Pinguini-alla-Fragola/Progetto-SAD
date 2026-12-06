@@ -6,6 +6,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -17,11 +18,14 @@ import com.jayway.jsonpath.JsonPath;
  * ogni oggetto può avere solo i campi elencati e ogni stato solo i valori ammessi. Un campo in più, anche innocuo,
  * fa fallire il controllo: i dati pubblici si estendono aggiornando insieme la documentazione e questo elenco.
  * {@code componenti[].giorni} è facoltativo (storico di 90 giorni, #356): se manca il controllo non cambia, se c'è
- * se ne verificano date e stati.
+ * se ne verificano date e stati. Lo stesso vale per {@code incidentiDisponibili} nella radice (#377): gli snapshot
+ * precedenti non lo hanno, quelli aggiornati lo riportano come booleano.
  */
 final class ContrattoStatoPubblico {
     static final Set<String> CAMPI_RADICE =
         Set.of("riepilogo", "ultimaRilevazione", "validoFinoA", "componenti", "incidenti", "manutenzioni");
+    /** Campi della radice che gli snapshot precedenti possono non avere: {@code incidentiDisponibili} (#377). */
+    static final Set<String> CAMPI_RADICE_FACOLTATIVI = Set.of("incidentiDisponibili");
     static final Set<String> CAMPI_COMPONENTE = Set.of("id", "nome", "stato", "rilevatoIl", "giorni");
     static final Set<String> CAMPI_INCIDENTE =
         Set.of("id", "titolo", "impatto", "componenti", "iniziatoIl", "risoltoIl", "aggiornamenti");
@@ -47,7 +51,9 @@ final class ContrattoStatoPubblico {
     /** Verifica che il corpo rispetti il contratto e restituisce la radice già letta. */
     static Map<String, Object> verifica(String json) {
         Map<String, Object> radice = JsonPath.read(json, "$");
-        assertThat(radice.keySet()).as("campi della radice").containsExactlyInAnyOrderElementsOf(CAMPI_RADICE);
+        assertThat(radice.keySet()).as("campi obbligatori della radice").containsAll(CAMPI_RADICE);
+        assertThat(radice.keySet()).as("campi della radice").isSubsetOf(campiRadiceAmmessi());
+        incidentiDisponibiliOAssente(radice);
         assertThat(radice.get("riepilogo")).as("riepilogo").isIn(RIEPILOGHI);
         istanteOAssente(radice, "ultimaRilevazione");
         istanteOAssente(radice, "validoFinoA");
@@ -137,6 +143,28 @@ final class ContrattoStatoPubblico {
             return Instant.parse((String) rilevato).atZone(CALENDARIO).toLocalDate();
         } catch (DateTimeParseException e) {
             throw new AssertionError("rilevatoIl non valido per " + id + ": " + rilevato, e);
+        }
+    }
+
+    private static Set<String> campiRadiceAmmessi() {
+        Set<String> ammessi = new HashSet<>(CAMPI_RADICE);
+        ammessi.addAll(CAMPI_RADICE_FACOLTATIVI);
+        return ammessi;
+    }
+
+    /**
+     * {@code incidentiDisponibili} può mancare (vale {@code true}), ma se c'è è un booleano, mai {@code null}. Con
+     * {@code false} l'archivio degli incidenti non è leggibile e {@code incidenti} è vuoto perché sconosciuto.
+     */
+    private static void incidentiDisponibiliOAssente(Map<String, Object> radice) {
+        if (!radice.containsKey("incidentiDisponibili")) {
+            return;
+        }
+        Object disponibili = radice.get("incidentiDisponibili");
+        assertThat(disponibili).as("incidentiDisponibili, se presente, deve essere true o false")
+            .isInstanceOf(Boolean.class);
+        if (Boolean.FALSE.equals(disponibili)) {
+            assertThat(oggetti(radice, "incidenti")).as("incidenti con l'archivio non leggibile").isEmpty();
         }
     }
 
