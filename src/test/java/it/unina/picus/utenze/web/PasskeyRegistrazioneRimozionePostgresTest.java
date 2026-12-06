@@ -197,7 +197,9 @@ class PasskeyRegistrazioneRimozionePostgresTest extends IntegrazionePostgresBase
     enum RegistrazioneFallita {
         SENZA_VERIFICA_UTENTE(AutenticatoreVirtuale::senzaVerificaUtente),
         ORIGINE_DIVERSA(a -> a.perOrigine("https://picus-falso.example")),
-        DOMINIO_DIVERSO(a -> a.perDominio("picus-falso.example"));
+        FRAME_DI_ALTRA_ORIGINE(AutenticatoreVirtuale::daFrameDiAltraOrigine),
+        DOMINIO_DIVERSO(a -> a.perDominio("picus-falso.example")),
+        SENZA_DATI_DELLA_CREDENZIALE(AutenticatoreVirtuale::senzaDatiCredenziale);
 
         final UnaryOperator<AutenticatoreVirtuale> dispositivo;
 

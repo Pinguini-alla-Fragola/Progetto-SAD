@@ -4,6 +4,7 @@ import static it.unina.picus.utenze.web.ClientPasskey.AREE;
 import static it.unina.picus.utenze.web.ClientPasskey.MESSAGGIO_CREDENZIALE_NON_OGGETTO;
 import static it.unina.picus.utenze.web.ClientPasskey.MESSAGGIO_FORMATO_NON_VALIDO;
 import static it.unina.picus.utenze.web.ClientPasskey.MESSAGGIO_REGISTRAZIONE_NON_RIUSCITA;
+import static it.unina.picus.utenze.web.ClientPasskey.MESSAGGIO_TROPPO_GRANDE;
 import static it.unina.picus.utenze.web.ClientPasskey.PASSWORD;
 import static it.unina.picus.utenze.web.ClientPasskey.assertAccessoNegato;
 import static it.unina.picus.utenze.web.ClientPasskey.assertErrore;
@@ -17,6 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -53,7 +55,7 @@ ritorno all'accesso con email e password e dati trattati, con la catena di Sprin
 la libreria WebAuthn del server. Il dispositivo è AutenticatoreVirtuale.
 
 Criteri della #259 coperti qui:
-- CA-2 accesso con passkey: sessione aperta e area del proprio ruolo, per i tre ruoli;
+- CA-2 accesso con passkey: sessione aperta e area del proprio ruolo, per i tre ruoli; flag di backup aggiornati;
 - CA-3 passkey non valida o di un account revocato: accesso negato, nessuna sessione, stesso messaggio per ogni causa;
 - CA-4 passkey indisponibile, cerimonia annullata o rifiutata: restano login con password e recupero;
 - CA-6 il server riceve e conserva solo la parte pubblica della credenziale: niente chiavi private nelle richieste,
@@ -61,9 +63,9 @@ Criteri della #259 coperti qui:
 Registrazione, annullamento e rimozione: PasskeyRegistrazioneRimozionePostgresTest.
 
 Tecniche: classi di equivalenza sui ruoli e sulle manipolazioni della risposta del dispositivo (una per verifica:
-firma, verifica utente, origine, dominio, user handle, sfida, contatore), confronto testuale dei corpi di errore per
-dimostrare che le cause non si distinguono, controlli positivi accanto ai dinieghi e verifica dello stato nel
-database dopo ogni tentativo.
+firma, verifica utente, origine, frame, dominio, user handle, sfida, contatore), confronto testuale dei corpi di
+errore per dimostrare che le cause non si distinguono, controlli positivi accanto ai dinieghi e verifica dello stato
+nel database dopo ogni tentativo.
 */
 @DisplayName("Passkey: accesso per ruolo, credenziali non valide, revoca e fallback su PostgreSQL (#318)")
 @ExtendWith(OutputCaptureExtension.class)
@@ -141,6 +143,26 @@ class PasskeyAccessoPostgresTest extends IntegrazionePostgresBase {
         assertTrue(client.usoSalvato(dispositivo).startsWith("3|"));
     }
 
+    @Test
+    @DisplayName("CA-2 · flag di backup BE e BS: salvati alla registrazione e aggiornati all'accesso")
+    void flagDiBackup() throws Exception {
+        Account account = client.nuovoAccount("OPT");
+        AutenticatoreVirtuale dispositivo = client.nuovoAutenticatore().conBackup(true, false);
+        client.registra(client.accediConPassword(account), dispositivo, "Telefono");
+        assertEquals(Map.of("backup_idoneo", true, "backup_attivo", false), flagBackup(account));
+
+        // Nel frattempo il dispositivo ha sincronizzato la passkey: l'accesso aggiorna il flag BS.
+        dispositivo.conBackup(true, true);
+        assertEquals(204, client.accediConPasskey(dispositivo).getResponse().getStatus());
+
+        assertEquals(Map.of("backup_idoneo", true, "backup_attivo", true), flagBackup(account));
+    }
+
+    private Map<String, Object> flagBackup(Account account) {
+        return jdbc.queryForMap("select backup_idoneo, backup_attivo from utenze_passkey where account_id = ?",
+            account.id());
+    }
+
     // credenziali non valide
 
     /**
@@ -152,11 +174,21 @@ class PasskeyAccessoPostgresTest extends IntegrazionePostgresBase {
          */
         SCONOSCIUTA((client, registrato) -> client.nuovoAutenticatore()),
         FIRMA_ALTERATA((client, registrato) -> registrato.clona().conFirmaAlterata()),
+        FIRMA_VUOTA((client, registrato) -> registrato.clona().conFirma(new byte[0])),
+        /**
+         * Byte che non sono una firma DER: il server li respinge come ogni firma non valida, mai con un 500.
+         */
+        FIRMA_ILLEGGIBILE((client, registrato) ->
+            registrato.clona().conFirma("non è una firma".getBytes(StandardCharsets.UTF_8))),
         SENZA_VERIFICA_UTENTE((client, registrato) -> registrato.clona().senzaVerificaUtente()),
         /**
          * Pagina di phishing che inoltra la sfida di PICUS.
          */
         ORIGINE_DIVERSA((client, registrato) -> registrato.clona().perOrigine("https://picus-falso.example")),
+        /**
+         * Pagina di un altro sito che incorpora PICUS in un frame.
+         */
+        FRAME_DI_ALTRA_ORIGINE((client, registrato) -> registrato.clona().daFrameDiAltraOrigine()),
         DOMINIO_DIVERSO((client, registrato) -> registrato.clona().perDominio("picus-falso.example")),
         /**
          * Credenziale vera presentata con lo user handle di un altro account.
@@ -286,6 +318,16 @@ class PasskeyAccessoPostgresTest extends IntegrazionePostgresBase {
             + "{\"clientDataJSON\":\"e30\",\"authenticatorData\":\"AAAA\",\"signature\":\"AAAA\"},\"clientExtensionResults\":{}}}"})
     void credenzialeNonValida(String corpo) throws Exception {
         assertAccessoNegato(accessoConCorpo(corpo));
+    }
+
+    @Test
+    @DisplayName("CA-3 · formato · corpo oltre 32 KB: 413 prima della lettura, nessuna sessione")
+    void corpoTroppoGrande() throws Exception {
+        MvcResult esito = accessoConCorpo("{\"credenziale\":{\"id\":\"" + "a".repeat(40_000) + "\"}}");
+
+        assertEquals(413, esito.getResponse().getStatus());
+        assertErrore(esito, "PAYLOAD_TOO_LARGE", MESSAGGIO_TROPPO_GRANDE, Map.of());
+        assertFalse(autenticata(sessione(esito)));
     }
 
     private MvcResult accessoConCorpo(String corpo) throws Exception {

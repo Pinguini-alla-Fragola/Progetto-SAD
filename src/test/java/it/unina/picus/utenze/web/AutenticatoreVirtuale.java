@@ -30,9 +30,11 @@ import tools.jackson.databind.json.JsonMapper;
     scorciatoie. La chiave privata resta in memoria in questo oggetto: il server riceve solo la chiave pubblica
     le firme.
     Per i test negativi l'autenticatore si può configurare come un dispositivo che non verifica l'utente, che
-    firma per un'altra origine o un altro dominio, che altera la firma o che presenta lo user handle di un altro
-    account. {@link #clona()} produce una copia con la stessa chiave e lo stesso contatore, come una passkey
-    copiata.
+    firma per un'altra origine o un altro dominio, che altera la firma o ne invia una illeggibile, che presenta lo
+    user handle di un altro account, che parte da un frame di un'altra origine o che registra senza i dati della
+    credenziale. {@link #clona()} produce una copia con la stessa chiave e lo stesso contatore, come una passkey
+    copiata. I flag di backup BE e BS si alzano con {@link #conBackup(boolean, boolean)}, come per una passkey
+    sincronizzata.
     Il contatore delle firme parte da 0 alla registrazione e aumenta di uno a ogni accesso, come una chiave di
     sicurezza: così il server può riconoscere una copia che resta indietro.
  */
@@ -41,6 +43,8 @@ final class AutenticatoreVirtuale {
     /** Flag dei dati dell'autenticatore (WebAuthn §6.1). */
     private static final int UP = 0x01;
     private static final int UV = 0x04;
+    private static final int BE = 0x08;
+    private static final int BS = 0x10;
     private static final int AT = 0x40;
     /** Identificativo COSE dell'algoritmo ES256. */
     private static final int ES256 = -7;
@@ -56,6 +60,11 @@ final class AutenticatoreVirtuale {
     private String origineDichiarata;
     private String rpIdDichiarato;
     private byte[] userHandleDichiarato;
+    private byte[] firmaSostituita;
+    private boolean backupIdoneo;
+    private boolean backupAttivo;
+    private boolean daFrame;
+    private boolean senzaDatiCredenziale;
     private byte[] userHandle;
     private long contatore;
 
@@ -128,6 +137,54 @@ final class AutenticatoreVirtuale {
     }
 
     /**
+     * Nell'accesso invia questi byte al posto della firma, per esempio una firma vuota o illeggibile.
+     *
+     * @param firma byte inviati come firma
+     * @return questo autenticatore
+     */
+    AutenticatoreVirtuale conFirma(byte[] firma) {
+        firmaSostituita = firma.clone();
+        return this;
+    }
+
+    /**
+     * Flag di backup dichiarati nei dati dell'autenticatore: BE (passkey sincronizzabile) e BS (passkey già
+     * sincronizzata). Si possono cambiare tra registrazione e accesso, come quando il dispositivo salva la
+     * passkey nel proprio cloud.
+     *
+     * @param idoneo flag BE
+     * @param attivo flag BS
+     * @return questo autenticatore
+     */
+    AutenticatoreVirtuale conBackup(boolean idoneo, boolean attivo) {
+        backupIdoneo = idoneo;
+        backupAttivo = attivo;
+        return this;
+    }
+
+    /**
+     * Il browser dichiara una cerimonia partita da un frame di un'altra origine ({@code crossOrigin} vero, con
+     * {@code topOrigin}).
+     *
+     * @return questo autenticatore
+     */
+    AutenticatoreVirtuale daFrameDiAltraOrigine() {
+        daFrame = true;
+        return this;
+    }
+
+    /**
+     * La registrazione non porta i dati della credenziale: flag AT assente, senza identificativo né chiave
+     * pubblica.
+     *
+     * @return questo autenticatore
+     */
+    AutenticatoreVirtuale senzaDatiCredenziale() {
+        senzaDatiCredenziale = true;
+        return this;
+    }
+
+    /**
      * Copia con la stessa chiave privata, lo stesso user handle e lo stesso contatore, come una passkey clonata.
      *
      * @return copia indipendente
@@ -188,7 +245,9 @@ final class AutenticatoreVirtuale {
         datiCredenziale.writeBytes(ByteBuffer.allocate(2).putShort((short) credentialId.length).array());
         datiCredenziale.writeBytes(credentialId);
         datiCredenziale.writeBytes(chiavePubblica());
-        byte[] authData = datiAutenticatore(rpId, flag() | AT, datiCredenziale.toByteArray());
+        byte[] authData = senzaDatiCredenziale
+            ? datiAutenticatore(rpId, flag(), new byte[0])
+            : datiAutenticatore(rpId, flag() | AT, datiCredenziale.toByteArray());
 
         Cbor attestazione = new Cbor().mappa(3)
             .testo("fmt").testo("none")
@@ -215,7 +274,9 @@ final class AutenticatoreVirtuale {
 
         byte[] clientData = clientData("webauthn.get", challenge);
         byte[] authData = datiAutenticatore(rpId, flag(), new byte[0]);
-        byte[] firma = firmaEs256(concatena(authData, sha256(clientData)));
+        byte[] firma = firmaSostituita != null
+            ? firmaSostituita.clone()
+            : firmaEs256(concatena(authData, sha256(clientData)));
         if (firmaAlterata) {
             firma[firma.length - 1] ^= 0x01;
         }
@@ -245,7 +306,7 @@ final class AutenticatoreVirtuale {
     }
 
     private int flag() {
-        return UP | (verificaUtente ? UV : 0);
+        return UP | (verificaUtente ? UV : 0) | (backupIdoneo ? BE : 0) | (backupAttivo ? BS : 0);
     }
 
     private byte[] clientData(String tipo, String challenge) {
@@ -253,7 +314,10 @@ final class AutenticatoreVirtuale {
         dati.put("type", tipo);
         dati.put("challenge", challenge);
         dati.put("origin", origineDichiarata != null ? origineDichiarata : origine);
-        dati.put("crossOrigin", false);
+        dati.put("crossOrigin", daFrame);
+        if (daFrame) {
+            dati.put("topOrigin", "https://sito-ospite.example");
+        }
         return JSON.writeValueAsString(dati).getBytes(StandardCharsets.UTF_8);
     }
 

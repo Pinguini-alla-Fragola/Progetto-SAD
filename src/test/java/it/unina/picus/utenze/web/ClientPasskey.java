@@ -50,6 +50,7 @@ final class ClientPasskey {
     static final String MESSAGGIO_REGISTRAZIONE_NON_RIUSCITA = "La passkey non è stata registrata. Riprova.";
     static final String MESSAGGIO_SFIDA_NON_VALIDA = "La verifica è scaduta oppure non è valida. Ricomincia da capo.";
     static final String MESSAGGIO_NON_TROVATA = "Passkey non trovata.";
+    static final String MESSAGGIO_TROPPO_GRANDE = "La richiesta è troppo grande.";
     /** Errori di formato della richiesta, prima di qualsiasi verifica della passkey. */
     static final String MESSAGGIO_FORMATO_NON_VALIDO = "Formato dei dati non valido";
     static final String MESSAGGIO_CREDENZIALE_NON_OGGETTO = "Invia la risposta del dispositivo come oggetto JSON";
