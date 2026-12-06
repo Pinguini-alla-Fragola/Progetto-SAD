@@ -8,6 +8,8 @@ import {
 } from '../../main/resources/static/js/centro-notifiche.js';
 import { inSerie, mostraContatoreVoce, numeroMostrato, quandoTornaVisibile } from '../../main/resources/static/js/contatori.js';
 import { avviaRichiesteNuove, API_RICHIESTE_NUOVE } from '../../main/resources/static/js/richieste-nuove.js';
+import { comunicazioneDaAprire, indirizzoComunicazione } from '../../main/resources/static/js/apertura-comunicazione.js';
+import { ElencoComunicazioni } from '../../main/resources/static/js/elenco-comunicazioni.js';
 
 const RICHIESTA = '11111111-1111-4111-8111-111111111111';
 const CONTATTO = '22222222-2222-4222-8222-222222222222';
@@ -24,7 +26,7 @@ function conDocumento(t) {
     return documento;
 }
 
-test('ogni notifica apre il contatto, la pratica con il ritorno giusto o la sezione della dashboard', () => {
+test('ogni notifica apre il contatto, la pratica con il ritorno giusto, la comunicazione o il monitoraggio', () => {
     assert.equal(indirizzoNotifica({ tipo: 'RICHIESTA_DISPONIBILITA', richiestaId: RICHIESTA, contattoId: CONTATTO }, 'opt'),
         '/richieste/contatti/' + CONTATTO);
     assert.equal(indirizzoNotifica({ tipo: 'RICHIESTA_RIFIUTATA', richiestaId: RICHIESTA }, 'opt'),
@@ -36,8 +38,9 @@ test('ogni notifica apre il contatto, la pratica con il ritorno giusto o la sezi
         `/richieste/${RICHIESTA}?da=coda`);
     assert.equal(indirizzoNotifica({ tipo: 'RICHIESTA_ANNULLATA', richiestaId: RICHIESTA }, 'banco'),
         `/richieste/${RICHIESTA}?da=coda`);
-    assert.equal(indirizzoNotifica({ tipo: 'PROMEMORIA_RICEVUTO', comunicazioneId: 'c' }, 'operatore'),
-        '/operatore/dashboard#comunicazioni');
+    assert.equal(indirizzoNotifica({ tipo: 'PROMEMORIA_RICEVUTO', comunicazioneId: 'c 1' }, 'operatore'),
+        '/operatore/dashboard?comunicazione=c%201#comunicazioni');
+    assert.equal(indirizzoComunicazione('opt', 'c1'), '/opt/dashboard?comunicazione=c1#comunicazioni');
     assert.equal(indirizzoNotifica({ tipo: 'SCHEDE_TRIMESTRE_COMPLETE', anno: 2026, trimestre: 3 }, 'banco'),
         '/banco/dashboard#rendicontazione');
 });
@@ -193,7 +196,7 @@ const COMUNICAZIONE = {
 /** API finta del centro notifiche: filtra, pagina e segna come il server, e registra le chiamate. */
 function serverFinto(notifiche) {
     const chiamate = [];
-    const stato = { notifiche, guasto: null, nonTrovata: false, comuniGuasti: false, trattieni: null };
+    const stato = { notifiche, guasto: null, elencoGuasto: null, nonTrovata: false, comuniGuasti: false, trattieni: null };
     const leggi = async (url, opzioni = {}) => {
         chiamate.push([opzioni.method ?? 'GET', url]);
         const indirizzo = new URL(url, 'http://picus.test');
@@ -219,6 +222,7 @@ function serverFinto(notifiche) {
             stato.notifiche.find(voce => voce.id === singola[1]).lettaIl = '2026-12-06T17:00:00.000Z';
             return undefined;
         }
+        if (stato.elencoGuasto) throw stato.elencoGuasto;
         const categoria = parametri.get('categoria')?.toUpperCase();
         const scelte = stato.notifiche.filter(voce => (!categoria || voce.categoria === categoria)
             && (parametri.get('nonLette') !== 'true' || !voce.lettaIl));
@@ -481,7 +485,8 @@ test('aprire una notifica non letta la segna prima di cambiare pagina; un clic c
     server.stato.guasto = new TypeError('Failed to fetch');
     clic(comunicazione);
     await attendi();
-    assert.equal(centro.visitate.at(-1), '/opt/dashboard#comunicazioni', 'la pagina si apre anche se la lettura non arriva');
+    assert.equal(centro.visitate.at(-1), '/opt/dashboard?comunicazione=c1#comunicazioni',
+        'la pagina si apre anche se la lettura non arriva');
     assert.equal(console.warn.mock.callCount(), 1);
 });
 
@@ -531,6 +536,215 @@ test('il contatore annuncia le nuove notifiche e si rilegge al ritorno sulla sch
     centro.documento.dispatchEvent(new Event('visibilitychange'));
     await attendi();
     assert.equal(letture(server, API_NOTIFICHE + '?').length, 2);
+});
+
+test('con «Solo non lette» una notifica letta esce e le pagine mostrate si rileggono, così nessuna resta irraggiungibile', async t => {
+    const server = serverFinto(Array.from({ length: 21 }, (_, numero) => notifica(numero)));
+    const centro = montaCentro(t, server);
+    centro.solo.checked = true;
+    centro.apri();
+    await attendi();
+    assert.equal(centro.elenco.children.length, 20);
+    assert.equal(centro.altre.hidden, false);
+
+    centro.elenco.children[0].querySelector('button').dispatchEvent({ type: 'click' });
+    await attendi();
+    assert.equal(centro.elenco.children.length, 20);
+    assert.ok(centro.elenco.children.every(voce => voce.dataset.letta === 'false'));
+    assert.equal(centro.collegamenti().at(-1).textContent.startsWith('Richiesta rifiutata'), true);
+    assert.ok(!centro.elenco.children.some(voce => voce.querySelector('time').dateTime === notifica(0).registrataIl),
+        'la notifica letta non è più nel filtro');
+    assert.ok(centro.elenco.children.some(voce => voce.querySelector('time').dateTime === notifica(20).registrataIl),
+        'la ventunesima è raggiungibile');
+    assert.equal(centro.altre.hidden, true, 'non ci sono altre pagine da chiedere');
+    assert.equal(centro.documento.activeElement, centro.collegamenti()[0], 'il focus va alla notifica che ha preso il posto');
+    assert.equal(centro.annuncio.textContent, 'Notifica segnata come letta.');
+
+    // Con due pagine mostrate si rileggono entrambe, una dopo l'altra.
+    server.stato.notifiche.push(...Array.from({ length: 30 }, (_, numero) => notifica(30 + numero)));
+    centro.apri();
+    await attendi();
+    centro.altre.dispatchEvent({ type: 'click' });
+    await attendi();
+    assert.equal(centro.elenco.children.length, 40);
+    const prima = server.chiamate.length;
+    centro.elenco.children[39].querySelector('button').dispatchEvent({ type: 'click' });
+    await attendi();
+    assert.deepEqual(server.chiamate.slice(prima).filter(([metodo]) => metodo === 'GET').map(([, url]) => url).filter(url => url.includes('pagina')),
+        [API_NOTIFICHE + '?pagina=0&dimensione=20&nonLette=true', API_NOTIFICHE + '?pagina=1&dimensione=20&nonLette=true']);
+    assert.equal(centro.elenco.children.length, 40);
+    assert.equal(centro.documento.activeElement, centro.collegamenti()[39]);
+    assert.equal(centro.altre.hidden, false, 'resta da caricare la terza pagina');
+
+    // L'ultima non letta: l'elenco si svuota e il focus torna al titolo.
+    server.stato.notifiche.forEach(voce => { voce.lettaIl = '2026-12-06T17:00:00.000Z'; });
+    server.stato.notifiche.push(notifica(99));
+    centro.apri();
+    await attendi();
+    centro.elenco.children[0].querySelector('button').dispatchEvent({ type: 'click' });
+    await attendi();
+    assert.equal(centro.elenco.children.length, 0);
+    assert.equal(centro.stato.textContent, 'Nessuna notifica non letta.');
+    assert.equal(centro.documento.activeElement, centro.titolo);
+});
+
+test('se la rilettura dopo una lettura non arriva, l\'elenco si svuota e il focus va a «Riprova»', async t => {
+    t.mock.method(console, 'warn', () => {});
+    const server = serverFinto([notifica(1), notifica(2)]);
+    const centro = montaCentro(t, server);
+    centro.solo.checked = true;
+    centro.apri();
+    await attendi();
+    const pulsante = centro.elenco.children[0].querySelector('button');
+    pulsante.focus();
+    server.stato.elencoGuasto = new TypeError('Failed to fetch');
+    pulsante.dispatchEvent({ type: 'click' });
+    await attendi();
+    assert.equal(centro.elenco.children.length, 0);
+    assert.equal(centro.riprova.hidden, false);
+    assert.equal(centro.documento.activeElement, centro.riprova);
+});
+
+test('«Segna tutte» resta fermo mentre il filtro cambia e dopo un errore, e segna solo l\'elenco mostrato', async t => {
+    t.mock.method(console, 'warn', () => {});
+    const server = serverFinto([notifica(1), notifica(2, COMUNICAZIONE), notifica(3, { ...COMUNICAZIONE, comunicazioneId: 'c2' })]);
+    const centro = montaCentro(t, server);
+    centro.apri();
+    await attendi();
+    assert.equal(centro.tutte.hidden, false);
+    assert.equal(centro.tutte.getAttribute('aria-disabled'), null);
+
+    let rilascia;
+    server.stato.trattieni = new Promise(fine => { rilascia = fine; });
+    centro.scegli('comunicazioni');
+    await attendi();
+    assert.equal(centro.tutte.getAttribute('aria-disabled'), 'true', 'l\'elenco di «Comunicazioni» non è ancora arrivato');
+    assert.equal(centro.altre.getAttribute('aria-disabled'), 'true');
+    centro.tutte.dispatchEvent({ type: 'click' });
+    await attendi();
+    assert.ok(!server.chiamate.some(([metodo]) => metodo === 'POST'), 'nessuna lettura con il filtro di un altro elenco');
+
+    server.stato.guasto = new TypeError('Failed to fetch');
+    rilascia();
+    await attendi();
+    assert.equal(centro.elenco.children.length, 0, 'dopo l\'errore non resta l\'elenco di «Tutte»');
+    assert.equal(centro.tutte.getAttribute('aria-disabled'), 'true');
+    assert.equal(centro.tutte.hidden, true);
+    centro.tutte.dispatchEvent({ type: 'click' });
+    await attendi();
+    assert.ok(!server.chiamate.some(([metodo]) => metodo === 'POST'));
+
+    server.stato.guasto = null;
+    server.stato.trattieni = null;
+    centro.riprova.dispatchEvent({ type: 'click' });
+    await attendi();
+    assert.equal(centro.tutte.getAttribute('aria-disabled'), null);
+    centro.tutte.dispatchEvent({ type: 'click' });
+    centro.tutte.dispatchEvent({ type: 'click' });
+    await attendi();
+    const posta = server.chiamate.filter(([metodo]) => metodo === 'POST');
+    assert.equal(posta.length, 1, 'un secondo clic durante la lettura non ne fa partire un\'altra');
+    const parametri = new URL(posta[0][1], 'http://picus.test').searchParams;
+    assert.equal(parametri.get('categoria'), 'comunicazioni');
+    assert.equal(parametri.get('fino'), notifica(2).registrataIl, 'il limite è la più recente dell\'elenco mostrato');
+});
+
+test('«Mostra altre» non ripete le notifiche già mostrate quando ne arrivano di nuove in cima', async t => {
+    const server = serverFinto(Array.from({ length: 25 }, (_, numero) => notifica(numero)));
+    const centro = montaCentro(t, server);
+    centro.apri();
+    await attendi();
+    server.stato.notifiche.unshift(notifica(-1), notifica(-2));
+    centro.altre.dispatchEvent({ type: 'click' });
+    await attendi();
+    const orari = centro.elenco.children.map(voce => voce.querySelector('time').dateTime);
+    assert.equal(new Set(orari).size, orari.length);
+    assert.equal(orari.length, 25);
+    assert.equal(centro.altre.hidden, true);
+});
+
+/** Dashboard di chi riceve: elenco delle comunicazioni con il DOM finto e fetch finta. */
+function montaComunicazioni(t, pagina, singole = {}) {
+    const creaNodo = tag => {
+        const nodo = new NodoFinto(tag);
+        nodo.click = () => nodo.dispatchEvent({ type: 'click' });
+        nodo.classList.replace = (vecchia, nuova) => {
+            nodo.classList.remove(vecchia);
+            nodo.classList.add(nuova);
+        };
+        return nodo;
+    };
+    const documento = { activeElement: null, createElement: creaNodo, createElementNS: (_, tag) => creaNodo(tag) };
+    const opzione = function (testo, valore) { return Object.assign(creaNodo('option'), { textContent: testo, value: valore }); };
+    for (const [nome, valore] of Object.entries({ document: documento, Option: opzione })) {
+        const precedente = Object.getOwnPropertyDescriptor(globalThis, nome);
+        Object.defineProperty(globalThis, nome, { value: valore, configurable: true });
+        t.after(() => precedente ? Object.defineProperty(globalThis, nome, precedente) : delete globalThis[nome]);
+    }
+    const chieste = [];
+    t.mock.method(globalThis, 'fetch', async url => {
+        chieste.push(url);
+        if (url.startsWith('/api/comunicazioni/ricevute?')) return Response.json(pagina);
+        const id = decodeURIComponent(url.slice('/api/comunicazioni/'.length));
+        return id in singole ? Response.json(singole[id]) : new Response(null, { status: 404 });
+    });
+    const contenitore = new NodoFinto('div', { id: 'messaggi' });
+    const elenco = new ElencoComunicazioni(contenitore, { banco: false });
+    return { documento, chieste, elenco };
+}
+
+const messaggio = (id, titolo) => ({
+    id, titolo, contenuto: 'Testo sintetico', inviataIl: '2026-12-06T10:00:00Z', destinatariTipo: 'TUTTE_LE_OPT',
+    destinatari: 2, allegati: [], dettagliAllegati: [], confermataIl: null
+});
+
+test('la comunicazione di una notifica si apre nell\'elenco con il focus, senza confermarne la ricezione', async t => {
+    const { documento, chieste, elenco } = montaComunicazioni(t,
+        { elementi: [messaggio('m1', 'Prima'), messaggio('m2', 'Seconda')], pagina: 0, dimensione: 20, totale: 2 });
+    elenco.apriAlCaricamento('m2');
+    await elenco.carica();
+    const scheda = elenco.voci.children[1];
+    assert.equal(scheda.getAttribute('data-comunicazione'), 'm2');
+    assert.equal(scheda.querySelector('.message-details').hidden, false);
+    const interruttore = scheda.querySelector('.riga-toggle');
+    assert.equal(interruttore.getAttribute('aria-expanded'), 'true');
+    assert.equal(documento.activeElement, interruttore);
+    assert.equal(scheda.querySelector('.message-actions button').textContent, 'Confermo la ricezione');
+    assert.ok(!chieste.some(url => url.includes('/ricezione')), 'aprirla non conferma la ricezione');
+    assert.equal(elenco.voci.children[0].querySelector('.message-details').hidden, true);
+
+    await elenco.carica();
+    assert.equal(elenco.voci.children[1].querySelector('.message-details').hidden, true, 'si apre una volta sola');
+});
+
+test('una comunicazione fuori dalla pagina si legge da sola e va in cima; se non c\'è lo dice', async t => {
+    const pagina = { elementi: [messaggio('m1', 'Recente')], pagina: 0, dimensione: 20, totale: 30 };
+    const { documento, chieste, elenco } = montaComunicazioni(t, pagina, { vecchia: messaggio('vecchia', 'Promemoria') });
+    elenco.apriAlCaricamento('vecchia');
+    await elenco.carica();
+    assert.ok(chieste.includes('/api/comunicazioni/vecchia'));
+    const [scheda] = elenco.voci.children;
+    assert.equal(scheda.getAttribute('data-comunicazione'), 'vecchia');
+    assert.equal(documento.activeElement, scheda.querySelector('.riga-toggle'));
+    assert.equal(elenco.voci.children.length, 2);
+
+    elenco.apriAlCaricamento('sparita');
+    await elenco.carica();
+    assert.equal(elenco.voci.children[0].textContent,
+        'Non è stato possibile aprire la comunicazione della notifica. La risorsa richiesta non è disponibile.');
+});
+
+test('l\'indirizzo della notifica si legge una volta e poi si toglie dalla barra', () => {
+    const sostituiti = [];
+    const finestra = {
+        location: { href: 'https://picus.test/opt/dashboard?comunicazione=c%201&x=1#comunicazioni' },
+        history: { state: { a: 1 }, replaceState: (stato, _, url) => sostituiti.push([stato, url]) }
+    };
+    assert.equal(comunicazioneDaAprire(finestra), 'c 1');
+    assert.deepEqual(sostituiti, [[{ a: 1 }, '/opt/dashboard?x=1#comunicazioni']]);
+    finestra.location.href = 'https://picus.test/opt/dashboard#comunicazioni';
+    assert.equal(comunicazioneDaAprire(finestra), null);
+    assert.equal(sostituiti.length, 1);
 });
 
 test('una pagina senza campanella resta com\'è, anche all\'avvio del modulo', async t => {
