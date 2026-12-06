@@ -17,7 +17,7 @@ la catena di Spring Security reali. Tutti i dati sono sintetici.
 | CA-1 Registrazione con password verificata; annullata o fallita non aggiunge nulla | tre ruoli, nome predefinito, password errata o vuota, annullamento, verifica utente assente, origine o dominio diversi, sfida superata o ripetuta, passkey già registrata, CSRF | `PasskeyRegistrazioneRimozionePostgresTest` |
 | CA-2 Accesso con passkey e area del ruolo | tre ruoli, sessione nuova, accessi ripetuti e contatore | `PasskeyAccessoPostgresTest` |
 | CA-3 Passkey non valida o account revocato | passkey sconosciuta, firma alterata, verifica utente assente, origine o dominio diversi, user handle altrui, sfida monouso, copia con contatore indietro, richieste non valide divise per esito (corpo non JSON: 400 di formato; JSON senza oggetto `credenziale`: 400 su `campi.credenziale`, difforme dalla #349; credenziale non valida: 401 generico), account revocato, revoca del Banco | `PasskeyAccessoPostgresTest` |
-| CA-4 Ritorno a email e password | cerimonia annullata, passkey respinta, login con password e richiesta di recupero | `PasskeyAccessoPostgresTest` |
+| CA-4 Ritorno a email e password | cerimonia annullata, passkey respinta, login con password e richiesta di recupero; recupero completato che elimina tutte le passkey (decisione del PO) | `PasskeyAccessoPostgresTest` |
 | CA-5 Rimozione | passkey persa rimossa da una sessione con password, rimozione dalla sessione della stessa passkey, password errata, passkey altrui o inesistente | `PasskeyRegistrazioneRimozionePostgresTest` |
 | CA-6 Solo la credenziale pubblica | colonne della tabella, compresi i flag di backup BE e BS; chiave privata e risposte del dispositivo assenti dal database, dai log e dai corpi di tutte le risposte HTTP della prova (opzioni, conferme, accessi, elenco); conferma ed elenco con i soli campi `id`, `etichetta`, `creataIl`, `ultimoUsoIl` | `PasskeyAccessoPostgresTest` |
 
@@ -29,6 +29,22 @@ bash ./mvnw test -Dtest='Passkey*PostgresTest'
 
 Su Windows, in PowerShell: `.\mvnw.cmd test "-Dtest=Passkey*PostgresTest"`.
 Il filtro comprende anche `PasskeyPostgresTest` della #316.
+
+### Decisione del PO sul recupero della password
+
+Decisione confermata nella PR #349: quando l'utente completa il recupero della
+password si eliminano tutte le passkey dell'account, mentre il cambio della
+password da una sessione autenticata le conserva.
+
+- Recupero completato: coperto da `recuperoCompletatoEliminaLePasskey`. Dopo
+  la conferma della nuova password le passkey dell'account sono zero, nessuna
+  apre più una sessione, la sessione aperta con una passkey si chiude, vale solo
+  la nuova password e una passkey registrata dopo il recupero funziona.
+- Cambio della password da una sessione autenticata: non collaudabile oggi,
+  perché PICUS non ha ancora questa funzione e la password si cambia solo dal
+  link di recupero. Va collaudato quando la funzione esisterà.
+- Avviso prima di confermare la nuova password nel recupero: è compito del
+  front-end (#317) e si verifica nella prova su dispositivo (passo 7).
 
 ### Segnalazioni aperte
 
@@ -71,6 +87,10 @@ Touch ID, Face ID, impronta Android o chiave di sicurezza con PIN.
    messaggio generico.
 6. Facoltativo, con il Banco: revocare un account di prova con passkey e
    verificare che l'accesso con passkey sia negato con lo stesso messaggio.
+7. Con una passkey registrata, completare il recupero della password dal link.
+   Prima della conferma compare l'avviso che tutte le passkey dell'account
+   verranno eliminate; dopo la conferma l'elenco è vuoto e l'accesso con la
+   vecchia passkey è negato.
 
 Non allegare foto o video del dispositivo che mostrino impronte o volti.
 

@@ -44,6 +44,7 @@ import org.springframework.test.web.servlet.MvcResult;
 
 import com.jayway.jsonpath.JsonPath;
 
+import it.unina.picus.utenze.interno.applicazione.RecuperoPasswordService;
 import it.unina.picus.utenze.web.ClientPasskey.Account;
 
 /*
@@ -68,6 +69,9 @@ database dopo ogni tentativo.
 @ExtendWith(OutputCaptureExtension.class)
 class PasskeyAccessoPostgresTest extends IntegrazionePostgresBase {
 
+    /** Nuova password scelta dal link di recupero: rispetta la regola delle password. */
+    private static final String NUOVA_PASSWORD = "Password-nuova-318";
+
     @Autowired
     private MockMvc mvc;
     @Autowired
@@ -76,6 +80,8 @@ class PasskeyAccessoPostgresTest extends IntegrazionePostgresBase {
     private PasswordEncoder encoder;
     @Autowired
     private LimitatoreAccessi limitatore;
+    @Autowired
+    private RecuperoPasswordService recupero;
     @Value("${picus.app.base-url}")
     private String origine;
 
@@ -375,11 +381,69 @@ class PasskeyAccessoPostgresTest extends IntegrazionePostgresBase {
         assertEquals(1, client.passkeyDi(account), "la sola richiesta di recupero non tocca le passkey");
     }
 
+    /*
+    Decisione del PO nella #349: quando l'utente completa il recupero della password si eliminano tutte le passkey
+    dell'account; per accedere di nuovo con una passkey ne serve una nuova. Il link si ottiene dal servizio con gli
+    stessi due passi del recupero in secondo piano, senza passare dalla posta, come in CollaudoRecuperoPasswordTest.
+    L'altra metà della decisione (il cambio password da una sessione aperta conserva le passkey) non ha ancora un
+    endpoint da collaudare: oggi la password si cambia solo dal link di recupero.
+    */
+    @Test
+    @DisplayName("CA-4 · decisione del PO: il recupero completato elimina tutte le passkey, che non aprono più sessioni; se ne registra una nuova")
+    void recuperoCompletatoEliminaLePasskey() throws Exception {
+        Account account = client.nuovoAccount("OPT");
+        MockHttpSession conPassword = client.accediConPassword(account);
+        AutenticatoreVirtuale telefono = client.nuovoAutenticatore();
+        AutenticatoreVirtuale portatile = client.nuovoAutenticatore();
+        client.registra(conPassword, telefono, "Telefono");
+        client.registra(conPassword, portatile, "Portatile");
+        MockHttpSession conPasskey = client.sessioneConPasskey(telefono);
+        RecuperoPasswordService.DatiInvioRecupero link = recupero.preparaLink(account.email()).orElseThrow();
+        recupero.confermaConsegna(link.idLink());
+
+        MvcResult conferma = mvc.perform(post("/api/auth/recupera/conferma").with(csrf())
+                .with(richiesta -> {
+                    richiesta.setRemoteAddr("203.0.113.18");
+                    return richiesta;
+                })
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(ClientPasskey.json(Map.of("token", link.tokenInChiaro(), "nuovaPassword", NUOVA_PASSWORD))))
+            .andReturn();
+
+        assertEquals(200, conferma.getResponse().getStatus());
+        assertEquals(0, client.passkeyDi(account), "tutte le passkey dell'account eliminate");
+        assertAccessoNegato(client.accediConPasskey(telefono));
+        assertAccessoNegato(client.accediConPasskey(portatile));
+        assertEquals(401, client.statoDi(ClientPasskey.ELENCO, conPasskey), "la sessione aperta con la passkey si chiude");
+        assertEquals(401, client.loginConPassword(account.email(), PASSWORD, null).getResponse().getStatus(),
+            "la vecchia password non vale più");
+        MvcResult nuovoLogin = client.loginConPassword(account.email(), NUOVA_PASSWORD, null);
+        assertEquals(204, nuovoLogin.getResponse().getStatus());
+        MockHttpSession dopoRecupero = sessione(nuovoLogin);
+        assertEquals("[]", client.elenco(dopoRecupero).getResponse().getContentAsString());
+
+        // Con la nuova password si registra una passkey nuova, che funziona.
+        AutenticatoreVirtuale nuova = client.nuovoAutenticatore();
+        MvcResult registrazione = client.confermaRegistrazione(dopoRecupero,
+            nuova.crea(opzioniConPassword(dopoRecupero, NUOVA_PASSWORD)));
+        assertEquals(201, registrazione.getResponse().getStatus());
+        assertEquals(204, client.accediConPasskey(nuova).getResponse().getStatus());
+    }
+
+    private String opzioniConPassword(MockHttpSession sessione, String password) throws Exception {
+        MvcResult esito = client.opzioniRegistrazione(sessione, password, "Dopo il recupero");
+        assertEquals(200, esito.getResponse().getStatus());
+        return esito.getResponse().getContentAsString();
+    }
+
     // dati trattati
 
     @Test
     @DisplayName("CA-6 · chiave privata e risposte del dispositivo restano fuori da database, risposte HTTP e log")
     void soloLaPartePubblica(CapturedOutput log) throws Exception {
+        // Solo i log di questo test: l'uscita catturata comprende anche quella dei test precedenti della classe, e
+        // MockMvc stampa le richieste, password comprese, di ogni test che fallisce.
+        int inizioLog = log.getAll().length();
         Account account = client.nuovoAccount("OPT");
         MockHttpSession sessione = client.accediConPassword(account);
         AutenticatoreVirtuale dispositivo = client.nuovoAutenticatore();
@@ -446,7 +510,7 @@ class PasskeyAccessoPostgresTest extends IntegrazionePostgresBase {
         assertEquals(dispositivo.userHandle(), handle);
         assertFalse(handle.contains(account.email()) || handle.contains(account.id().toString()),
             "lo user handle non contiene dati dell'account");
-        String testoLog = log.getAll();
+        String testoLog = log.getAll().substring(inizioLog);
         for (String segreto : segreti) {
             assertFalse(riga.contains(segreto), "segreto nel database");
             assertFalse(testoLog.contains(segreto), "segreto nei log");
