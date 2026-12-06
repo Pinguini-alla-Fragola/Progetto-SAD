@@ -150,6 +150,12 @@ class Release:
     def caddy(self, verb, config):
         self.run("caddy", verb, "--config", config, "--adapter", "caddyfile")
 
+    def wait_invites(self):
+        # OpenRC restituisce il controllo prima che il server abbia aperto la porta.
+        self.run("curl", "-fsS", "--max-time", "3", "--retry", "12", "--retry-connrefused",
+                 "--retry-delay", "1", "--retry-max-time", "20", "http://127.0.0.1:8787/invito",
+                 timeout=25)
+
     def maintenance_config(self):
         config = CADDY.read_text()
         directive = f"import {INSTALLED}/Caddyfile.routes"
@@ -241,8 +247,7 @@ class Release:
         if not volume:
             raise RuntimeError("Volume PostgreSQL non riconosciuto")
         invite_files = self.candidate / "scripts/demo/invites"
-        invite_changed = any((INSTALLED / name).read_bytes() != (invite_files / name).read_bytes()
-                             for name in INVITE_FILES if name != "Caddyfile.routes")
+        gateway_changed = (INSTALLED / "gateway.py").read_bytes() != (invite_files / "gateway.py").read_bytes()
 
         notice("Finestra di manutenzione e backup PostgreSQL a scritture ferme.")
         try:
@@ -272,9 +277,9 @@ class Release:
                 data = (invite_files / name).read_bytes()
                 if path.read_bytes() != data:
                     write(path, data, path.stat().st_mode & 0o777)
-            if invite_changed:
+            if gateway_changed:
                 self.run("rc-service", "picus-demo-invites", "restart")
-            self.run("curl", "-fsS", "--max-time", "8", "http://127.0.0.1:8787/invito")
+            self.wait_invites()
             self.public_status("/stato/stato.json", 200, "application/json")
             self.caddy("validate", CADDY)
         except BaseException:
@@ -282,10 +287,11 @@ class Release:
             self.git("checkout", "--detach", previous)
             for path, saved in backups.items():
                 write(path, saved.read_bytes(), path.stat().st_mode & 0o777)
-            if invite_changed:
+            if gateway_changed:
                 self.run("rc-service", "picus-demo-invites", "restart")
             self.up("picus-db")
             self.up(*SERVICES)
+            self.wait_invites()
             self.caddy("reload", CADDY)
             raise
 
