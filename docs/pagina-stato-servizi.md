@@ -4,6 +4,8 @@ La pagina appartiene al servizio di stato e sta in `servizio-stato/src/main/reso
 `pagina-stato/`, CSS, JavaScript e favicon in `static/`. PICUS non la ospita: la pagina di accesso la collega con
 «Stato servizi» (`urlStatoServizi` nel modello sostituisce il percorso predefinito `/stato/`, che il reverse proxy
 instrada al servizio).
+Nella demo la pagina è pubblicata alla radice di `https://status.strawberrypenguin.it/`: Caddy la inoltra
+al servizio, che al suo interno serve ancora `/stato/`, e reindirizza i vecchi indirizzi sotto `/stato/`.
 
 ## Pubblicazione indipendente
 
@@ -66,6 +68,11 @@ con lo stato del servizio e gli eventuali incidenti o manutenzioni. La durata de
 ricaduto in quel giorno italiano. Con la tastiera si entra nella riga con Tab, si sceglie la data con le
 frecce e si apre la scheda con Invio o Spazio. Esc la chiude. Su schermi piccoli e dispositivi touch la scheda
 offre anche i pulsanti «Giorno precedente» e «Giorno successivo». Gli eventi conclusi sono raggruppati per giorno.
+
+Il monitor apre un incidente al primo campione di disservizio confermato e lo chiude alla successiva rilevazione
+operativa. Registra questi episodi in `giorni.json.incidenti.json`, accanto allo storico giornaliero. La pagina li
+mostra insieme agli incidenti pubblicati dal team, ordinati dal più recente. Le manutenzioni non si importano da un
+file: le pubblica il team con le operazioni descritte in «Gestione delle manutenzioni».
 
 
 ### Avvio
@@ -148,7 +155,8 @@ e non lo scrive mai nei log. Senza token, con un token sbagliato o con la gestio
 nulla cambia. Poiché il token è condiviso, il servizio non sa quale persona abbia scritto: nei log restano solo
 l'identificativo e il tipo di operazione, e i dati pubblici non contengono nomi. Per cambiare il token basta aggiornare la variabile e riavviare il
 servizio. Il servizio ascolta su `127.0.0.1:8090` (vedi `docker-compose.stato.yml`): per scrivere da un altro host il reverse proxy deve esporre
-`/gestione/` solo su HTTPS.
+`/gestione/` solo su HTTPS. Il Caddyfile della demo (`scripts/demo/vps`) oggi non lo espone: sul VPS si usa
+`127.0.0.1:8090`, per esempio con un tunnel SSH.
 
 | Operazione | Richiesta | Corpo JSON | Esito |
 | --- | --- | --- | --- |
