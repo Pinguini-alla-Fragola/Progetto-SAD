@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+
+case "${SSH_ORIGINAL_COMMAND:-}" in
+    'deploy '*) release=${SSH_ORIGINAL_COMMAND#deploy } ;;
+    *) exit 126 ;;
+esac
+case "$release" in
+    *[!0-9a-f]*|'') exit 126 ;;
+esac
+test "${#release}" -eq 40 || exit 126
+exec /usr/bin/doas -n /usr/local/sbin/picus-demo-cd "$release"

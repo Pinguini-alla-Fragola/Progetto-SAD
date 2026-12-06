@@ -1,0 +1,72 @@
+name: Deploy demo VPS
+
+on:
+  push:
+    branches: [ops/demo-vps]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-demo-vps
+  cancel-in-progress: false
+
+jobs:
+  collaudo:
+    name: Build e test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Configura Java 25
+        uses: ./.github/actions/setup-java-picus
+      - name: Verifica PICUS e servizio di stato
+        run: |
+          bash ./mvnw --batch-mode --no-transfer-progress verify
+          bash ./mvnw --batch-mode --no-transfer-progress -f servizio-stato/pom.xml verify
+      - name: Configura Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Verifica JavaScript
+        run: node --test src/test/js/*.test.mjs servizio-stato/src/test/js/*.test.mjs
+      - name: Verifica gateway e script di rilascio
+        run: |
+          python3 -m venv "$RUNNER_TEMP/picus-python"
+          "$RUNNER_TEMP/picus-python/bin/python" -m pip install 'bcrypt==5.0.0'
+          "$RUNNER_TEMP/picus-python/bin/python" -m unittest discover -s scripts/demo/invites -p 'test_gateway.py'
+          python3 -m py_compile scripts/demo/vps/deploy.py
+          sh -n scripts/demo/vps/deploy-ssh
+
+  deploy:
+    name: Pubblica sul VPS
+    needs: collaudo
+    if: github.ref == 'refs/heads/ops/demo-vps'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions: {}
+    environment:
+      name: demo-vps
+      url: https://demo.picus.strawberrypenguin.it/
+    steps:
+      - name: Promuovi il commit approvato
+        env:
+          VPS_HOST: ${{ vars.DEMO_VPS_HOST }}
+          VPS_KNOWN_HOSTS: ${{ vars.DEMO_VPS_KNOWN_HOSTS }}
+          VPS_KEY: ${{ secrets.DEMO_VPS_SSH_KEY }}
+        shell: bash
+        run: |
+          : "${VPS_KEY:?Chiave SSH mancante}" "${VPS_HOST:?Host SSH mancante}" "${VPS_KNOWN_HOSTS:?Chiave host mancante}"
+          umask 077
+          ssh_dir=$(mktemp -d)
+          trap 'rm -f -- "$ssh_dir/key" "$ssh_dir/known_hosts"; rmdir -- "$ssh_dir"' EXIT
+          printf '%s\n' "$VPS_KEY" > "$ssh_dir/key"
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+          ssh -T -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -o ConnectTimeout=15 -o ServerAliveInterval=20 -o ServerAliveCountMax=5 \
+            -o UserKnownHostsFile="$ssh_dir/known_hosts" -i "$ssh_dir/key" \
+            -- "picus-deploy@$VPS_HOST" "deploy $GITHUB_SHA"

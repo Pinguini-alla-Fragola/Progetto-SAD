@@ -158,6 +158,12 @@ Il job verifica e applica le migrazioni e assegna i permessi di esercizio alle t
 
 ### Copia prima del rilascio
 
+Il workflow **Deploy demo VPS** verifica ogni push su `ops/demo-vps`. Il job **Pubblica sul VPS** richiede la revisione nell’ambiente GitHub `demo-vps`. Apri l’esecuzione, scegli **Review deployments**, seleziona `demo-vps` e conferma con **Approve and deploy**. GitHub rende disponibile la chiave SSH soltanto dopo l’approvazione.
+
+Il VPS accetta il comando `deploy SHA` con la chiave dedicata e verifica che lo SHA sia la testa del branch. Costruisce le immagini, prova la release su una copia PostgreSQL a posta disattivata e apre una breve manutenzione per il backup finale. Promuove il database copiato a scritture ferme e verifica l’accesso Banco prima della riapertura. Il blocco `.release.lock` è condiviso con il rollback. Le credenziali applicative restano in `runtime.env` sul VPS e i log operativi sono consultabili localmente da root.
+
+I comandi SSH e di rilascio sono installati come `/usr/local/sbin/picus-demo-cd-ssh` e `/usr/local/sbin/picus-demo-cd`. Un aggiornamento di questi comandi richiede l’installazione amministrativa sul VPS. Per interventi su firewall, Postfix e unità OpenRC usa i rispettivi comandi operativi.
+
 I dump si trovano in `/opt/picus-demo/backups/`. Per una nuova copia del database prima di un aggiornamento, esegui sul VPS:
 
 ```sh
