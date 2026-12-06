@@ -72,7 +72,8 @@
                            required autocomplete="new-password" aria-describedby="errore-conferma-password">
                     <p id="errore-conferma-password" class="form-text picus-errore" role="status"></p>
                 </div>
-                <button type="submit" class="btn btn-primary btn-block" disabled>Salva la nuova password</button>
+                <p id="avviso-passkey-recupero" class="form-text">Confermando la nuova password, tutte le passkey del tuo account verranno eliminate. Per accedere di nuovo con una passkey, dovrai registrarne una nuova.</p>
+                <button type="submit" class="btn btn-primary btn-block" aria-describedby="avviso-passkey-recupero" disabled>Salva la nuova password</button>
             </fieldset>
             <p id="nuova-richiesta" hidden><a href="/recupera">Richiedi un nuovo link</a></p>
         </form>

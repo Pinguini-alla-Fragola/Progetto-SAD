@@ -1,9 +1,10 @@
 /**
- * Passkey (#317) sugli endpoint WebAuthn standard di Spring Security: opzioni chieste al server, cerimonia affidata
- * al browser e risultato rimandato al server. I valori binari viaggiano in base64url, come vuole Spring Security.
- * Le regole (verifica dell'utente, sessione, ruolo, revoca) restano del server.
+ * Collega le cerimonie WebAuthn del browser alle API di accesso e gestione delle passkey di PICUS.
+ * I valori binari viaggiano in base64url. Il server verifica la risposta e gestisce la sessione.
  */
-import { api, ErroreHttp } from './area-client.js';
+import { api, dimenticaTokenCsrf, ErroreHttp } from './area-client.js';
+
+const API_GESTIONE = '/api/utenze/passkey';
 
 const MESSAGGI = {
     annullata: 'Operazione annullata. Puoi riprovare o usare la password.',
@@ -14,7 +15,8 @@ const MESSAGGI = {
 
 /** Il browser sa creare e usare passkey: senza, restano password e recupero. */
 export const passkeySupportate = () => typeof globalThis.PublicKeyCredential === 'function'
-    && typeof globalThis.navigator?.credentials?.get === 'function';
+    && typeof globalThis.navigator?.credentials?.get === 'function'
+    && typeof globalThis.navigator?.credentials?.create === 'function';
 
 export function daBase64Url(testo) {
     const base64 = testo.replaceAll('-', '+').replaceAll('_', '/').padEnd(Math.ceil(testo.length / 4) * 4, '=');
@@ -45,7 +47,7 @@ export function opzioniAccesso(opzioni) {
 
 const opzionale = buffer => buffer ? aBase64Url(buffer) : undefined;
 
-/** Credenziale restituita dal browser nel formato JSON atteso da Spring Security. */
+/** Serializza la risposta di registrazione o di accesso nel formato JSON WebAuthn. */
 export function credenzialeJson(credenziale) {
     const { response: risposta } = credenziale;
     const comune = {
@@ -81,29 +83,28 @@ export function messaggioPasskey(causa) {
     return MESSAGGI.generico;
 }
 
-/** Solo percorsi dello stesso sito: un indirizzo esterno nella risposta non porta fuori da PICUS. */
-export const destinazioneSicura = indirizzo => typeof indirizzo === 'string' && /^\/(?![/\\])/.test(indirizzo) ? indirizzo : '/';
-
-/** Accesso con passkey: restituisce l'indirizzo da aprire dopo l'accesso. */
+/** L'accesso apre una nuova sessione. La dashboard leggerà il token CSRF della nuova sessione. */
 export async function accediConPasskey() {
-    const opzioni = await api('/webauthn/authenticate/options', { method: 'POST' });
-    const credenziale = await navigator.credentials.get({ publicKey: opzioniAccesso(opzioni) });
+    const { publicKey } = await api('/api/auth/passkey/opzioni', { method: 'POST' });
+    const credenziale = await navigator.credentials.get({ publicKey: opzioniAccesso(publicKey) });
     try {
-        const esito = await api('/login/webauthn', { method: 'POST', body: credenzialeJson(credenziale) });
-        return destinazioneSicura(esito?.redirectUrl);
+        await api('/api/auth/passkey/accesso', { method: 'POST', body: { credenziale: credenzialeJson(credenziale) } });
+        dimenticaTokenCsrf();
     } catch (causa) {
         throw causa instanceof ErroreHttp && causa.stato === 401 ? new PasskeyNonRiconosciuta(causa.message, { cause: causa }) : causa;
     }
 }
 
 /** Registra una nuova passkey per l'account corrente con il nome scelto. */
-export async function registraPasskey(etichetta) {
-    const opzioni = await api('/webauthn/register/options', { method: 'POST' });
-    const credenziale = await navigator.credentials.create({ publicKey: opzioniCreazione(opzioni) });
-    await api('/webauthn/register', { method: 'POST', body: { publicKey: { credential: credenzialeJson(credenziale), label: etichetta } } });
+export async function registraPasskey(etichetta, password) {
+    const { publicKey } = await api(`${API_GESTIONE}/registrazione/opzioni`, { method: 'POST', body: { password, etichetta } });
+    const credenziale = await navigator.credentials.create({ publicKey: opzioniCreazione(publicKey) });
+    await api(`${API_GESTIONE}/registrazione/conferma`, { method: 'POST', body: { credenziale: credenzialeJson(credenziale) } });
 }
 
-export const rimuoviPasskey = id => api(`/webauthn/register/${encodeURIComponent(id)}`, { method: 'DELETE' });
+/** Rimuove la passkey selezionata dopo la verifica della password dell'account. */
+export const rimuoviPasskey = (id, password) =>
+    api(`${API_GESTIONE}/${encodeURIComponent(id)}/rimozione`, { method: 'POST', body: { password } });
 
 /** Passkey dell'account corrente: [{ id, etichetta, creataIl, ultimoUsoIl }]. */
-export const elencoPasskey = () => api('/api/account/passkey');
+export const elencoPasskey = () => api(API_GESTIONE, { condividi: false });
