@@ -106,6 +106,7 @@ class ServizioPasskey implements GestionePasskey, AccessoPasskey {
     public SfidaPasskey avviaRegistrazione(IdentitaAutenticata identita, String password, String etichetta) {
         AccountJpa account = accountAttivo(identita);
         confermaIdentita(account, password);
+        long versioneCredenziali = account.getVersioneCredenziali();
         String nome = etichetta(etichetta);
         UUID accountId = account.getId();
         if (passkey.countByAccountId(accountId) >= massimoPerAccount) {
@@ -129,7 +130,7 @@ class ServizioPasskey implements GestionePasskey, AccessoPasskey {
                 .build());
         try {
             return new SfidaPasskey(opzioni.toCredentialsCreateJson(), opzioni.toJson(), accountId, nome,
-                    scadenza());
+                    scadenza(), versioneCredenziali);
         } catch (JsonProcessingException e) {
             throw new IllegalStateException("Opzioni di registrazione WebAuthn non serializzabili", e);
         }
@@ -146,6 +147,12 @@ class ServizioPasskey implements GestionePasskey, AccessoPasskey {
         // Prima l'account, poi le sue passkey: serializza registrazioni, rimozioni e revoche dello stesso account.
         AccountJpa account = accounts.findByIdForUpdate(accountId).filter(AccountJpa::isAttivo).orElse(null);
         ControlloAccesso.richiedi(account != null, "Gestione delle passkey riservata a un account attivo");
+        // La password confermata all'avvio vale per le credenziali di allora: dopo un recupero o un cambio di
+        // password la sfida, già consumata, non autorizza più la registrazione.
+        if (!Objects.equals(sfida.versioneCredenziali(), account.getVersioneCredenziali())) {
+            LOG.info("Registrazione della passkey non riuscita (causa=credenziali-cambiate)");
+            throw new PasskeyException(Motivo.SFIDA_NON_VALIDA);
+        }
         if (passkey.countByAccountId(accountId) >= massimoPerAccount) {
             throw new PasskeyException(Motivo.LIMITE_RAGGIUNTO);
         }
