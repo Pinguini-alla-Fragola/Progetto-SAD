@@ -1,3 +1,4 @@
+import { indirizzoComunicazione } from './apertura-comunicazione.js';
 import { api } from './area-client.js';
 import { caricaComuni } from './catalogo-condiviso.js';
 import { inSerie, numeroMostrato, quandoTornaVisibile } from './contatori.js';
@@ -36,8 +37,8 @@ export function titoloNotifica(notifica) {
 }
 
 /**
- * Pagina che la notifica apre: il contatto per l'erogatore interpellato, altrimenti la pratica, la sezione delle
- * comunicazioni o quella del monitoraggio della dashboard.
+ * Pagina che la notifica apre: il contatto per l'erogatore interpellato, altrimenti la pratica, la comunicazione o il
+ * promemoria nella sezione delle comunicazioni, o il monitoraggio della dashboard.
  *
  * @param {object} notifica notifica del server
  * @param {string} area area dell'account: banco, opt o operatore
@@ -48,7 +49,8 @@ export function indirizzoNotifica(notifica, area) {
         const ritorno = area === 'banco' ? 'coda' : RITORNI[notifica.tipo];
         return '/richieste/' + encodeURIComponent(notifica.richiestaId) + (ritorno ? '?da=' + ritorno : '');
     }
-    return `/${area}/dashboard#${notifica.comunicazioneId ? 'comunicazioni' : 'rendicontazione'}`;
+    if (notifica.comunicazioneId) return indirizzoComunicazione(area, notifica.comunicazioneId);
+    return `/${area}/dashboard#rendicontazione`;
 }
 
 /**
@@ -157,6 +159,9 @@ class CentroNotifiche {
     letturaElenco = 0;
     aperto = false;
     nomiComuni = null;
+    /** Filtro e notifica più recente dell'elenco mostrato; manca mentre si legge un altro elenco e dopo un errore. */
+    vista = null;
+    segnaTutteInCorso = false;
 
     constructor(pannello, doc, leggi, finestra) {
         this.pannello = pannello;
@@ -231,13 +236,17 @@ class CentroNotifiche {
     }
 
     /**
-     * «Segna tutte come lette» compare solo se il filtro scelto può avere notifiche non lette: con una categoria,
-     * se l'elenco ne mostra almeno una o non è ancora caricato tutto.
+     * «Segna tutte come lette» compare solo se l'elenco mostrato può avere notifiche non lette: con una categoria, se
+     * ne mostra almeno una o non è ancora caricato tutto. Mentre si legge un altro elenco, e dopo un errore, resta
+     * fermo: segnerebbe un filtro che il pannello non mostra.
      */
     aggiornaSegnaTutte() {
-        const possibili = !this.filtro().categoria || this.mostrate.length < this.totale
+        const { vista, parti } = this;
+        const possibili = !vista?.categoria || this.mostrate.length < this.totale
             || this.mostrate.some(notifica => !notifica.lettaIl);
-        this.parti.tutte.hidden = !this.nonLette || !this.mostrate.length || !possibili;
+        parti.tutte.hidden = !this.nonLette || !this.mostrate.length || !possibili;
+        if (vista && !this.segnaTutteInCorso) parti.tutte.removeAttribute('aria-disabled');
+        else parti.tutte.setAttribute('aria-disabled', 'true');
     }
 
     filtro() {
@@ -265,52 +274,116 @@ class CentroNotifiche {
     /** Legge una pagina; vale solo l'ultima lettura partita, così un filtro cambiato in fretta non mescola gli elenchi. */
     async carica(numero) {
         const lettura = ++this.letturaElenco;
+        const filtro = this.filtro();
         this.mostraAttesa(numero);
         try {
-            const risposta = await this.leggi(indirizzoPagina(this.filtro(), numero));
+            const risposta = await this.leggi(indirizzoPagina(filtro, numero));
             const comuni = await this.leggiComuni(risposta.elementi);
-            if (lettura === this.letturaElenco) this.mostraPagina(risposta, comuni, numero);
+            if (lettura !== this.letturaElenco) return;
+            const righe = this.mostraPagina(risposta, comuni, { filtro, pagina: numero, aggiungi: numero > 0 });
+            // Dopo «Mostra altre» il focus va alla prima notifica aggiunta, perché il pulsante può sparire.
+            if (numero > 0) (righe[0] ?? this.parti.elenco.lastElementChild)?.querySelector('a')?.focus();
         } catch (causa) {
-            if (lettura === this.letturaElenco) this.mostraErrore(causa);
+            if (lettura === this.letturaElenco) this.mostraErrore(causa, numero === 0);
         }
     }
 
+    /**
+     * Con «Solo non lette» una notifica letta esce dall'elenco e le pagine del server scorrono di una posizione:
+     * prima di caricarne altre si rileggono le pagine già mostrate. Il focus va alla notifica che ha preso il posto
+     * di quella letta, o al titolo del pannello se l'elenco è vuoto.
+     *
+     * @param {number} posizione posizione nell'elenco della notifica letta
+     */
+    async ricaricaMostrate(posizione) {
+        const lettura = ++this.letturaElenco;
+        const { parti, vista: filtro } = this;
+        parti.altre.setAttribute('aria-disabled', 'true');
+        parti.elenco.setAttribute('aria-busy', 'true');
+        try {
+            const pagine = await this.leggiPagine(filtro, this.pagina);
+            const comuni = await this.leggiComuni(pagine.elementi);
+            if (lettura !== this.letturaElenco) return;
+            const righe = this.mostraPagina(pagine, comuni, { filtro, pagina: pagine.pagina, aggiungi: false });
+            const voce = righe[Math.min(posizione, righe.length - 1)];
+            if (voce) this.annuncia('Notifica segnata come letta.');
+            (voce?.querySelector('a') ?? parti.titolo).focus();
+        } catch (causa) {
+            if (lettura === this.letturaElenco) this.mostraErrore(causa, true);
+        }
+    }
+
+    /** {@return pagine dalla prima a quella indicata, lette insieme e unite in un solo elenco} */
+    async leggiPagine(filtro, ultima) {
+        const pagine = await Promise.all(Array.from({ length: ultima + 1 },
+            (_, pagina) => this.leggi(indirizzoPagina(filtro, pagina))));
+        return { elementi: pagine.flatMap(pagina => pagina.elementi), totale: pagine.at(-1).totale, pagina: ultima };
+    }
+
+    /** Mentre si legge, «Mostra altre» e «Segna tutte» restano fermi: varrebbero per l'elenco che sta per cambiare. */
     mostraAttesa(numero) {
-        if (numero > 0) {
-            this.parti.altre.setAttribute('aria-disabled', 'true');
-            return;
-        }
-        this.parti.elenco.setAttribute('aria-busy', 'true');
-        if (!this.mostrate.length) this.parti.stato.textContent = 'Caricamento delle notifiche…';
+        const { parti } = this;
+        parti.altre.setAttribute('aria-disabled', 'true');
+        if (numero > 0) return;
+        this.vista = null;
+        this.aggiornaSegnaTutte();
+        parti.elenco.setAttribute('aria-busy', 'true');
+        if (!this.mostrate.length) parti.stato.textContent = 'Caricamento delle notifiche…';
     }
 
-    mostraPagina({ elementi, totale }, comuni, numero) {
+    /**
+     * Mostra le notifiche lette: la prima pagina, o le pagine rilette insieme, sostituisce l'elenco; una pagina in più
+     * si aggiunge. Una notifica già mostrata non si ripete: le pagine scorrono quando ne arrivano di nuove.
+     *
+     * @returns {HTMLElement[]} righe mostrate ora
+     */
+    mostraPagina({ elementi, totale }, comuni, { filtro, pagina, aggiungi }) {
         const { parti } = this;
-        this.pagina = numero;
+        const presenti = new Set(aggiungi ? this.mostrate.map(notifica => notifica.id) : []);
+        const nuove = [];
+        for (const notifica of elementi) {
+            if (presenti.has(notifica.id)) continue;
+            presenti.add(notifica.id);
+            nuove.push(notifica);
+        }
+        this.pagina = pagina;
         this.totale = totale;
-        this.mostrate = numero === 0 ? elementi : this.mostrate.concat(elementi);
-        const righe = elementi.map(notifica => rigaNotifica(notifica, { ...this.azioniRiga, comuni }));
-        if (numero === 0) parti.elenco.replaceChildren(...righe);
-        else parti.elenco.append(...righe);
+        this.mostrate = aggiungi ? this.mostrate.concat(nuove) : nuove;
+        if (!aggiungi) this.vista = { ...filtro, fino: nuove[0]?.registrataIl };
+        const righe = nuove.map(notifica => rigaNotifica(notifica, { ...this.azioniRiga, comuni }));
+        if (aggiungi) parti.elenco.append(...righe);
+        else parti.elenco.replaceChildren(...righe);
         parti.elenco.removeAttribute('aria-busy');
         parti.altre.removeAttribute('aria-disabled');
-        parti.altre.hidden = this.mostrate.length >= totale;
+        parti.altre.hidden = (pagina + 1) * PER_PAGINA >= totale;
         parti.riprova.hidden = true;
         this.aggiornaSegnaTutte();
-        parti.stato.textContent = this.mostrate.length ? '' : testoVuoto(this.filtro());
+        parti.stato.textContent = this.mostrate.length ? '' : testoVuoto(filtro);
         if (!this.mostrate.length) this.annuncia(parti.stato.textContent);
-        // Dopo «Mostra altre» il focus va alla prima notifica aggiunta, perché il pulsante può sparire.
-        if (numero > 0) righe[0]?.querySelector('a')?.focus();
+        return righe;
     }
 
-    mostraErrore(causa) {
+    /**
+     * Se la prima pagina non arriva, l'elenco di prima non resta al suo posto: potrebbe essere di un altro filtro. Il
+     * focus rimasto su una riga tolta passa a «Riprova».
+     */
+    mostraErrore(causa, svuota) {
         const { parti } = this;
         registraErrore('Notifiche non disponibili', causa);
+        const focusNellElenco = svuota && parti.elenco.contains(this.doc.activeElement);
+        if (svuota) {
+            this.mostrate = [];
+            this.totale = 0;
+            parti.elenco.replaceChildren();
+            parti.altre.hidden = true;
+        }
         parti.elenco.removeAttribute('aria-busy');
         parti.altre.removeAttribute('aria-disabled');
+        this.aggiornaSegnaTutte();
         parti.stato.textContent = 'Non è stato possibile caricare le notifiche. ' + motivoErrore(causa);
         parti.riprova.hidden = false;
         this.annuncia(parti.stato.textContent);
+        if (focusNellElenco) parti.riprova.focus();
     }
 
     async segnaLetta(notifica) {
@@ -339,29 +412,42 @@ class CentroNotifiche {
         pulsante.setAttribute('aria-disabled', 'true');
         try {
             await this.segnaLetta(notifica);
-            voce.dataset.letta = 'true';
-            collegamento.querySelector('.sr-only')?.remove();
-            pulsante.remove();
-            collegamento.focus();
         } catch (causa) {
             pulsante.removeAttribute('aria-disabled');
             this.annuncia('Notifica non segnata come letta. ' + motivoErrore(causa));
+            return;
         }
+        if (this.vista?.soloNonLette) {
+            await this.ricaricaMostrate(this.mostrate.indexOf(notifica));
+            return;
+        }
+        voce.dataset.letta = 'true';
+        collegamento.querySelector('.sr-only')?.remove();
+        pulsante.remove();
+        collegamento.focus();
     }
 
-    /** Segna le notifiche del filtro scelto fino alla più recente mostrata: una arrivata dopo resta da leggere. */
+    /**
+     * Segna le notifiche dell'elenco mostrato, con la sua categoria, fino alla più recente: una arrivata dopo resta da
+     * leggere.
+     */
     async segnaTutte() {
-        if (!this.mostrate.length) return;
-        const { categoria } = this.filtro();
-        const parametri = new URLSearchParams({ fino: this.mostrate[0].registrataIl });
-        if (categoria) parametri.set('categoria', categoria);
+        const { vista, parti } = this;
+        if (!vista?.fino || this.segnaTutteInCorso) return;
+        this.segnaTutteInCorso = true;
+        this.aggiornaSegnaTutte();
+        const parametri = new URLSearchParams({ fino: vista.fino });
+        if (vista.categoria) parametri.set('categoria', vista.categoria);
         try {
             const { lette } = await this.leggi(`${API_NOTIFICHE}/lettura?${parametri}`, { method: 'POST' });
             this.annuncia(testoLette(lette));
             await Promise.all([this.aggiornaContatore(), this.carica(0)]);
-            if (!this.pannello.contains(this.doc.activeElement)) this.parti.titolo.focus();
+            if (!this.pannello.contains(this.doc.activeElement)) parti.titolo.focus();
         } catch (causa) {
             this.annuncia('Notifiche non segnate come lette. ' + motivoErrore(causa));
+        } finally {
+            this.segnaTutteInCorso = false;
+            this.aggiornaSegnaTutte();
         }
     }
 }

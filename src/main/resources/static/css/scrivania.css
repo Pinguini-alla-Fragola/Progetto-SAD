@@ -173,7 +173,7 @@ body[data-area] { --sidebar-width: 14rem; --workspace-gutter: 1.5rem; }
 .notifica-leggi { display: inline-grid; place-items: center; flex: none; width: 2.25rem; height: 2.25rem; margin: .375rem .25rem 0 0; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--color-slate-600); cursor: pointer; transition: background-color .16s ease-out, color .16s ease-out; }
 .notifica-leggi:hover { background: var(--color-mist); color: var(--color-primary); }
 .notifica-leggi:focus-visible { outline: 3px solid var(--color-focus); outline-offset: -3px; }
-.notifica-leggi[aria-disabled="true"] { cursor: progress; }
+.notifica-leggi[aria-disabled="true"], .notifiche-tutte[aria-disabled="true"], .notifiche-altre[aria-disabled="true"] { cursor: progress; }
 .notifica-leggi .icon { width: 1rem; height: 1rem; }
 .notifiche-altre { width: 100%; margin-top: .25rem; }
 
@@ -453,7 +453,8 @@ textarea.testo-messaggio { max-height: 24rem; }
 
 /* Comunicazioni */
 #messaggi .list-items { border-top: 1px solid var(--color-line); }
-.message-entry { padding: 0; }
+/* Una comunicazione aperta da una notifica scorre sotto la barra in alto, non dietro. */
+.message-entry { padding: 0; scroll-margin-top: calc(var(--barra) + .75rem); }
 .message-heading { position: relative; grid-template-columns: minmax(0, 1fr) 2.5rem 10rem 9.5rem 1.5rem; align-items: center; gap: 1rem; padding: .75rem; }
 .message-heading:hover { background: var(--color-ground); }
 .message-entry:has(> .message-details:not([hidden])) .message-heading { background: var(--color-ground); }

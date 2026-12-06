@@ -58,6 +58,7 @@ export class ElencoComunicazioni {
         this.contenitore = contenitore;
         this.banco = banco;
         this.pagina = 0;
+        this.daAprire = null;
         this.nuovaRichiesta = ultimaRichiesta();
         this.costruisci();
     }
@@ -142,28 +143,69 @@ export class ElencoComunicazioni {
         const indirizzo = (this.banco ? '/api/comunicazioni/inviate?' : '/api/comunicazioni/ricevute?')
             + this.parametri();
         this.contenitore.setAttribute('aria-busy', 'true');
+        let mostrata = false;
         try {
             const risposta = await api(indirizzo);
-            if (attuale()) this.mostra(risposta);
+            if (attuale()) mostrata = this.mostra(risposta);
         } catch (causa) {
             if (attuale()) this.mostraProblema(messaggioErrore(causa));
         } finally {
             if (attuale()) this.contenitore.removeAttribute('aria-busy');
         }
+        if (mostrata && this.daAprire) await this.apriComunicazioneChiesta();
     }
 
+    /**
+     * Al prossimo elenco mostrato apre la comunicazione o il promemoria indicato, per esempio da una notifica, e gli
+     * dà il focus. Aprirla non ne conferma la ricezione: il pulsante per confermarla resta nella scheda.
+     */
+    apriAlCaricamento(id) {
+        this.daAprire = id;
+    }
+
+    /** Una comunicazione che non è nella pagina mostrata si legge da sola e si mette in cima all'elenco. */
+    async apriComunicazioneChiesta() {
+        const id = this.daAprire;
+        this.daAprire = null;
+        const attuale = this.nuovaRichiesta();
+        let scheda = [...this.voci.children].find(voce => voce.getAttribute('data-comunicazione') === id);
+        if (!scheda) {
+            try {
+                const comunicazione = await api('/api/comunicazioni/' + encodeURIComponent(id));
+                if (!attuale()) return;
+                [scheda] = communicationCards([comunicazione], this.opzioniSchede());
+                this.voci.prepend(scheda);
+            } catch (causa) {
+                if (attuale()) {
+                    this.voci.prepend(el('p', 'Non è stato possibile aprire la comunicazione della notifica. '
+                        + messaggioErrore(causa), 'picus-esito picus-errore'));
+                }
+                return;
+            }
+        }
+        const interruttore = scheda.querySelector('.riga-toggle');
+        if (interruttore.getAttribute('aria-expanded') !== 'true') interruttore.click();
+        scheda.scrollIntoView({ block: 'start' });
+        interruttore.focus({ preventScroll: true });
+    }
+
+    opzioniSchede() {
+        return {
+            banco: this.banco, formatDate: formatoData, onConfirm: () => this.carica(),
+            conRiscontri: this.banco, conConferma: !this.banco, conAvvisiEmail: this.banco && this.avvisiEmail
+        };
+    }
+
+    /** {@return se la pagina è mostrata; false se ne è stata chiesta un'altra al suo posto} */
     mostra({ elementi, pagina, dimensione, totale }) {
         const pagineTotali = Math.max(1, Math.ceil(totale / dimensione));
         // Se la pagina chiesta non esiste più (per esempio dopo un filtro), si torna all'ultima disponibile.
         if (!elementi.length && totale > 0 && pagina >= pagineTotali) {
             void this.vaiA(pagineTotali - 1);
-            return;
+            return false;
         }
         this.pagina = pagina;
-        this.voci.replaceChildren(...communicationCards(elementi, {
-            banco: this.banco, formatDate: formatoData, onConfirm: () => this.carica(),
-            conRiscontri: this.banco, conConferma: !this.banco, conAvvisiEmail: this.banco && this.avvisiEmail
-        }));
+        this.voci.replaceChildren(...communicationCards(elementi, this.opzioniSchede()));
         const filtrato = Boolean(this.ricerca.value.trim()) || this.filtri.some(({ scelta }) => scelta.value);
         const primo = pagina * dimensione + 1;
         const nome = this.genere === 'promemoria' ? 'promemoria' : totale === 1 ? 'comunicazione' : 'comunicazioni';
@@ -179,6 +221,7 @@ export class ElencoComunicazioni {
         this.successiva.disabled = pagina + 1 >= pagineTotali;
         this.etichettaPagina.textContent = `Pagina ${pagina + 1} di ${pagineTotali}`;
         this.pagine.hidden = pagineTotali === 1;
+        return true;
     }
 
     mostraProblema(testo) {
