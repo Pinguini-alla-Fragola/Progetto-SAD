@@ -17,8 +17,9 @@ import com.yubico.webauthn.data.RelyingPartyIdentity;
  * Identità di PICUS come Relying Party WebAuthn. Identificativo e origine derivano dall'indirizzo pubblico
  * dell'applicazione ({@code picus.app.base-url}): le passkey funzionano solo da quell'indirizzo. Si possono
  * forzare con {@code picus.utenze.passkey.rp-id} e {@code picus.utenze.passkey.origin}; all'avvio si controlla
- * che l'identificativo sia l'host dell'origine o un suo dominio superiore, altrimenti nessuna cerimonia
- * funzionerebbe.
+ * che l'identificativo sia proprio l'host dell'origine. Un dominio superiore non è ammesso: senza la lista dei
+ * suffissi pubblici non si può distinguere un dominio registrabile da un suffisso come {@code gov.it}, e con un
+ * suffisso pubblico i browser rifiuterebbero ogni cerimonia.
  */
 @Configuration(proxyBeanMethods = false)
 class ConfigurazionePasskey {
@@ -71,14 +72,8 @@ class ConfigurazionePasskey {
             throw new IllegalStateException(
                     "L'origine delle passkey deve contenere solo schema, host e porta, senza percorso.");
         }
-        String dominio = rpId.toLowerCase(Locale.ROOT);
-        if (!hostOrigine.equals(dominio) && !hostOrigine.endsWith("." + dominio)) {
-            throw new IllegalStateException(
-                    "L'identificativo delle passkey (rp-id) deve essere l'host dell'origine o un suo dominio superiore.");
-        }
-        if (!hostOrigine.equals(dominio) && !dominio.contains(".")) {
-            throw new IllegalStateException(
-                    "L'identificativo delle passkey (rp-id) non può essere un dominio di primo livello.");
+        if (!hostOrigine.equals(rpId.toLowerCase(Locale.ROOT))) {
+            throw new IllegalStateException("L'identificativo delle passkey (rp-id) deve essere l'host dell'origine.");
         }
     }
 
