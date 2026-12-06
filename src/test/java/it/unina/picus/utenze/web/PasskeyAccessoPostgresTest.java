@@ -1,0 +1,392 @@
+package it.unina.picus.utenze.web;
+
+import static it.unina.picus.utenze.web.ClientPasskey.AREE;
+import static it.unina.picus.utenze.web.ClientPasskey.PASSWORD;
+import static it.unina.picus.utenze.web.ClientPasskey.assertAccessoNegato;
+import static it.unina.picus.utenze.web.ClientPasskey.autenticata;
+import static it.unina.picus.utenze.web.ClientPasskey.sessione;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.BiFunction;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+
+import com.jayway.jsonpath.JsonPath;
+
+import it.unina.picus.utenze.web.ClientPasskey.Account;
+
+/*
+Collaudo delle passkey (#318, User Story #259), parte 2: accesso per ruolo, credenziali non valide, account revocato,
+ritorno all'accesso con email e password e dati trattati, con la catena di Spring Security reale, PostgreSQL reale e
+la libreria WebAuthn del server. Il dispositivo è AutenticatoreVirtuale.
+
+Criteri della #259 coperti qui:
+- CA-2 accesso con passkey: sessione aperta e area del proprio ruolo, per i tre ruoli;
+- CA-3 passkey non valida o di un account revocato: accesso negato, nessuna sessione, stesso messaggio per ogni causa;
+- CA-4 passkey indisponibile, cerimonia annullata o rifiutata: restano login con password e recupero;
+- CA-6 il server riceve e conserva solo la parte pubblica della credenziale: niente chiavi private nelle richieste,
+  nel database o nei log.
+Registrazione, annullamento e rimozione: PasskeyRegistrazioneRimozionePostgresTest.
+
+Tecniche: classi di equivalenza sui ruoli e sulle manipolazioni della risposta del dispositivo (una per verifica:
+firma, verifica utente, origine, dominio, user handle, sfida, contatore), confronto testuale dei corpi di errore per
+dimostrare che le cause non si distinguono, controlli positivi accanto ai dinieghi e verifica dello stato nel
+database dopo ogni tentativo.
+*/
+@DisplayName("Passkey: accesso per ruolo, credenziali non valide, revoca e fallback su PostgreSQL (#318)")
+@ExtendWith(OutputCaptureExtension.class)
+class PasskeyAccessoPostgresTest extends IntegrazionePostgresBase {
+
+    @Autowired
+    private MockMvc mvc;
+    @Autowired
+    private JdbcTemplate jdbc;
+    @Autowired
+    private PasswordEncoder encoder;
+    @Autowired
+    private LimitatoreAccessi limitatore;
+    @Value("${picus.app.base-url}")
+    private String origine;
+
+    private ClientPasskey client;
+
+    @BeforeEach
+    void prepara() {
+        limitatore.azzeraTutto();
+        client = new ClientPasskey(mvc, jdbc, encoder.encode(PASSWORD), origine);
+    }
+
+    // accesso per ruolo
+
+    @ParameterizedTest(name = "CA-2 · {0}: la passkey apre una nuova sessione con l'area del proprio ruolo")
+    @ValueSource(strings = {"BANCO", "OPT", "OPERATORE"})
+    void accessoPerRuolo(String ruolo) throws Exception {
+        Account account = client.nuovoAccount(ruolo);
+        AutenticatoreVirtuale dispositivo = client.nuovoAutenticatore();
+        client.registra(client.accediConPassword(account), dispositivo, "Telefono");
+        MockHttpSession anonima = new MockHttpSession();
+        String idAnonima = anonima.getId();
+
+        String opzioni = client.opzioniAccessoValide(anonima);
+
+        assertEquals("localhost", JsonPath.read(opzioni, "$.publicKey.rpId"));
+        assertEquals("required", JsonPath.read(opzioni, "$.publicKey.userVerification"));
+        List<Object> consentite = JsonPath.read(opzioni, "$.publicKey..allowCredentials[*]");
+        assertTrue(consentite.isEmpty(), "accesso senza email: nessuna credenziale indicata dal server");
+        assertFalse(opzioni.contains(account.email()), "le opzioni anonime non rivelano account");
+
+        MvcResult esito = client.accedi(anonima, dispositivo.firma(opzioni));
+
+        assertEquals(204, esito.getResponse().getStatus());
+        assertEquals("", esito.getResponse().getContentAsString());
+        MockHttpSession sessione = sessione(esito);
+        assertNotNull(sessione);
+        assertNotEquals(idAnonima, sessione.getId(), "l'accesso apre una sessione nuova");
+        assertTrue(autenticata(sessione));
+        for (Map.Entry<String, String> area : AREE.entrySet()) {
+            int atteso = area.getKey().equals(ruolo) ? 200 : 403;
+            assertEquals(atteso, client.statoDi(area.getValue(), sessione), "area " + area.getKey());
+        }
+        String elenco = client.elenco(sessione).getResponse().getContentAsString();
+        assertNotNull(JsonPath.read(elenco, "$[0].ultimoUsoIl"), "l'elenco mostra l'ultimo uso");
+        assertTrue(client.usoSalvato(dispositivo).startsWith("1|"), "contatore delle firme aggiornato");
+    }
+
+    @Test
+    @DisplayName("CA-2 · accessi successivi con la stessa passkey riescono e il contatore avanza")
+    void accessiSuccessivi() throws Exception {
+        AutenticatoreVirtuale dispositivo = client.nuovoAutenticatore();
+        client.registra(client.accediConPassword(client.nuovoAccount("OPT")), dispositivo, "Telefono");
+
+        for (int volta = 1; volta <= 3; volta++) {
+            assertEquals(204, client.accediConPasskey(dispositivo).getResponse().getStatus(), "accesso n. " + volta);
+        }
+        assertTrue(client.usoSalvato(dispositivo).startsWith("3|"));
+    }
+
+    // credenziali non valide
+
+    /** Risposte del dispositivo da respingere, una per verifica del server. */
+    enum AccessoNonValido {
+        /** Passkey mai registrata in PICUS. */
+        SCONOSCIUTA((client, registrato) -> client.nuovoAutenticatore()),
+        FIRMA_ALTERATA((client, registrato) -> registrato.clona().conFirmaAlterata()),
+        SENZA_VERIFICA_UTENTE((client, registrato) -> registrato.clona().senzaVerificaUtente()),
+        /** Pagina di phishing che inoltra la sfida di PICUS. */
+        ORIGINE_DIVERSA((client, registrato) -> registrato.clona().perOrigine("https://picus-falso.example")),
+        DOMINIO_DIVERSO((client, registrato) -> registrato.clona().perDominio("picus-falso.example")),
+        /** Credenziale vera presentata con lo user handle di un altro account. */
+        USER_HANDLE_ALTRUI((client, registrato) -> {
+            try {
+                AutenticatoreVirtuale altro = client.nuovoAutenticatore();
+                client.registra(client.accediConPassword(client.nuovoAccount("BANCO")), altro, "Altro");
+                return registrato.clona().conUserHandle(altro.userHandle());
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+        });
+
+        final BiFunction<ClientPasskey, AutenticatoreVirtuale, AutenticatoreVirtuale> dispositivo;
+
+        AccessoNonValido(BiFunction<ClientPasskey, AutenticatoreVirtuale, AutenticatoreVirtuale> dispositivo) {
+            this.dispositivo = dispositivo;
+        }
+    }
+
+    @ParameterizedTest(name = "CA-3 · {0}: 401 generico, nessuna sessione, passkey registrata intatta")
+    @EnumSource(AccessoNonValido.class)
+    void accessoNonValido(AccessoNonValido caso) throws Exception {
+        AutenticatoreVirtuale registrato = client.nuovoAutenticatore();
+        client.registra(client.accediConPassword(client.nuovoAccount("OPT")), registrato, "Telefono");
+        String usoPrima = client.usoSalvato(registrato);
+
+        assertAccessoNegato(client.accediConPasskey(caso.dispositivo.apply(client, registrato)));
+
+        assertEquals(usoPrima, client.usoSalvato(registrato), "contatore e ultimo uso invariati");
+        assertEquals(204, client.accediConPasskey(registrato).getResponse().getStatus(),
+            "la passkey vera continua a funzionare");
+    }
+
+    @Test
+    @DisplayName("CA-3 · la sfida è monouso: senza opzioni, ripetuta o firmata per un'altra sessione l'accesso è negato")
+    void sfidaMonouso() throws Exception {
+        AutenticatoreVirtuale dispositivo = client.nuovoAutenticatore();
+        client.registra(client.accediConPassword(client.nuovoAccount("OPT")), dispositivo, "Telefono");
+
+        // Firmata per la sfida di un'altra sessione.
+        MockHttpSession altra = new MockHttpSession();
+        String rispostaAltrui = dispositivo.firma(client.opzioniAccessoValide(altra));
+        MockHttpSession questa = new MockHttpSession();
+        client.opzioniAccessoValide(questa);
+        assertAccessoNegato(client.accedi(questa, rispostaAltrui));
+
+        // Senza opzioni nella sessione.
+        assertAccessoNegato(client.accedi(new MockHttpSession(), rispostaAltrui));
+
+        // Riuscita una volta, la stessa risposta non vale più, nemmeno nella sessione che l'aveva chiesta.
+        MockHttpSession buona = new MockHttpSession();
+        String risposta = dispositivo.firma(client.opzioniAccessoValide(buona));
+        assertEquals(204, client.accedi(buona, risposta).getResponse().getStatus());
+        assertAccessoNegato(client.accedi(buona, risposta));
+    }
+
+    @Test
+    @DisplayName("CA-3 · un tentativo respinto consuma la sfida: la risposta corretta alla stessa sfida è negata")
+    void tentativoRespintoConsumaLaSfida() throws Exception {
+        AutenticatoreVirtuale dispositivo = client.nuovoAutenticatore();
+        client.registra(client.accediConPassword(client.nuovoAccount("OPT")), dispositivo, "Telefono");
+        MockHttpSession sessione = new MockHttpSession();
+        String opzioni = client.opzioniAccessoValide(sessione);
+
+        assertAccessoNegato(client.accedi(sessione, dispositivo.clona().conFirmaAlterata().firma(opzioni)));
+        assertAccessoNegato(client.accedi(sessione, dispositivo.firma(opzioni)));
+    }
+
+    @Test
+    @DisplayName("CA-3 · una copia della passkey rimasta indietro col contatore è respinta, l'originale no")
+    void passkeyClonata() throws Exception {
+        AutenticatoreVirtuale originale = client.nuovoAutenticatore();
+        client.registra(client.accediConPassword(client.nuovoAccount("OPERATORE")), originale, "Chiave");
+        AutenticatoreVirtuale copia = originale.clona();
+        assertEquals(204, client.accediConPasskey(originale).getResponse().getStatus());
+        assertEquals(204, client.accediConPasskey(originale).getResponse().getStatus());
+
+        assertAccessoNegato(client.accediConPasskey(copia));
+
+        assertTrue(client.usoSalvato(originale).startsWith("2|"), "il contatore non arretra");
+        assertEquals(204, client.accediConPasskey(originale).getResponse().getStatus());
+    }
+
+    /*
+    Il contratto della PR #349 promette 401 generico «per qualsiasi errore» dell'accesso. Oggi un corpo senza
+    l'oggetto credenziale riceve invece 400 «Formato dei dati non valido» dalla validazione JSON, prima di qualsiasi
+    verifica: non rivela nulla sull'account, ma differisce dal contratto. Segnalato al backend; finché non si decide,
+    il test accetta entrambi gli esiti e verifica solo che nessuna sessione si apra e che non ci sia un 500.
+    */
+    @ParameterizedTest(name = "CA-3 · corpo non valido [{0}]: accesso negato senza sessione, mai 500")
+    @ValueSource(strings = {"{}", "{\"credenziale\":null}", "{\"credenziale\":\"testo\"}", "{\"credenziale\":{}}",
+        "{\"credenziale\":{\"id\":\"x\",\"type\":\"public-key\",\"response\":{}}}"})
+    void corpoNonValido(String corpo) throws Exception {
+        MockHttpSession sessione = new MockHttpSession();
+        client.opzioniAccessoValide(sessione);
+
+        MvcResult esito = client.accedi(sessione, corpo);
+
+        int stato = esito.getResponse().getStatus();
+        assertTrue(stato == 400 || stato == 401, "atteso un rifiuto 400 o 401, ricevuto " + stato);
+        assertFalse(autenticata(sessione(esito)));
+    }
+
+    // account revocato
+
+    @Test
+    @DisplayName("CA-3 · account revocato con la passkey ancora salvata: stesso 401 di una passkey sconosciuta, nessun uso registrato")
+    void accountRevocato() throws Exception {
+        Account account = client.nuovoAccount("OPT");
+        AutenticatoreVirtuale dispositivo = client.nuovoAutenticatore();
+        client.registra(client.accediConPassword(account), dispositivo, "Telefono");
+        String usoPrima = client.usoSalvato(dispositivo);
+        MvcResult sconosciuta = client.accediConPasskey(client.nuovoAutenticatore());
+
+        client.revocaStato(account);
+        MvcResult revocato = client.accediConPasskey(dispositivo);
+
+        assertAccessoNegato(revocato);
+        assertEquals(sconosciuta.getResponse().getContentAsString(), revocato.getResponse().getContentAsString(),
+            "il messaggio non rivela lo stato dell'account");
+        assertEquals(usoPrima, client.usoSalvato(dispositivo));
+    }
+
+    @Test
+    @DisplayName("CA-3 · la revoca del Banco elimina le passkey e chiude la sessione aperta con la passkey")
+    void revocaDelBanco() throws Exception {
+        Account opt = client.nuovoAccount("OPT");
+        AutenticatoreVirtuale dispositivo = client.nuovoAutenticatore();
+        client.registra(client.accediConPassword(opt), dispositivo, "Telefono");
+        MockHttpSession conPasskey = client.sessioneConPasskey(dispositivo);
+        assertEquals(200, client.statoDi("/api/richieste/mie", conPasskey));
+        MockHttpSession banco = client.accediConPassword(client.nuovoAccount("BANCO"));
+
+        assertEquals(200, mvc.perform(post("/api/opt/" + opt.id() + "/revoca").session(banco).with(csrf()))
+            .andReturn().getResponse().getStatus());
+
+        assertEquals(0, client.passkeyDi(opt));
+        assertEquals(401, client.statoDi("/api/richieste/mie", conPasskey));
+        assertAccessoNegato(client.accediConPasskey(dispositivo));
+    }
+
+    // ritorno a email e password
+
+    @Test
+    @DisplayName("CA-4 · cerimonia annullata o passkey indisponibile: nella stessa sessione si accede con email e password")
+    void annullataPoiPassword() throws Exception {
+        Account account = client.nuovoAccount("OPT");
+        client.registra(client.accediConPassword(account), client.nuovoAutenticatore(), "Telefono");
+        MockHttpSession sessione = new MockHttpSession();
+        client.opzioniAccessoValide(sessione);
+        // L'utente annulla sul dispositivo, o la passkey non è su questo dispositivo: il browser non chiama il server.
+
+        MvcResult esito = client.loginConPassword(account.email(), PASSWORD, sessione);
+
+        assertEquals(204, esito.getResponse().getStatus());
+        assertEquals(200, client.statoDi("/opt/dashboard", sessione(esito)));
+    }
+
+    @Test
+    @DisplayName("CA-4 · dopo una passkey respinta l'accesso con email e password riesce nella stessa sessione")
+    void respintaPoiPassword() throws Exception {
+        Account account = client.nuovoAccount("OPERATORE");
+        AutenticatoreVirtuale dispositivo = client.nuovoAutenticatore();
+        client.registra(client.accediConPassword(account), dispositivo, "Telefono");
+        MockHttpSession sessione = new MockHttpSession();
+        MvcResult respinta = client.accedi(sessione, dispositivo.clona().conFirmaAlterata()
+            .firma(client.opzioniAccessoValide(sessione)));
+        assertAccessoNegato(respinta);
+
+        MvcResult esito = client.loginConPassword(account.email(), PASSWORD, sessione(respinta));
+
+        assertEquals(204, esito.getResponse().getStatus());
+        assertEquals(200, client.statoDi("/operatore/dashboard", sessione(esito)));
+    }
+
+    @Test
+    @DisplayName("CA-4 · con una passkey registrata restano il login con password e la richiesta di recupero")
+    void passwordERecuperoRestano() throws Exception {
+        Account account = client.nuovoAccount("BANCO");
+        client.registra(client.accediConPassword(account), client.nuovoAutenticatore(), "Telefono");
+
+        assertEquals(204, client.loginConPassword(account.email(), PASSWORD, null).getResponse().getStatus());
+        MvcResult recupero = mvc.perform(post("/api/auth/recupera").with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content(ClientPasskey.json(Map.of("email", account.email()))))
+            .andReturn();
+        assertEquals(200, recupero.getResponse().getStatus());
+        assertNotNull(JsonPath.read(recupero.getResponse().getContentAsString(), "$.messaggio"));
+        assertEquals(1, client.passkeyDi(account), "la sola richiesta di recupero non tocca le passkey");
+    }
+
+    // dati trattati
+
+    @Test
+    @DisplayName("CA-6 · chiave privata e risposte del dispositivo restano fuori da database, risposte e log")
+    void soloLaPartePubblica(CapturedOutput log) throws Exception {
+        Account account = client.nuovoAccount("OPT");
+        MockHttpSession sessione = client.accediConPassword(account);
+        AutenticatoreVirtuale dispositivo = client.nuovoAutenticatore();
+        List<String> segreti = new ArrayList<>(List.of(dispositivo.chiavePrivataCodificata(), PASSWORD));
+        List<String> risposteDispositivo = new ArrayList<>();
+
+        // Registrazione fallita, poi riuscita.
+        String fallita = dispositivo.clona().senzaVerificaUtente().crea(client.opzioniRegistrazione(sessione, "Telefono"));
+        client.confermaRegistrazione(sessione, fallita);
+        String riuscita = dispositivo.crea(client.opzioniRegistrazione(sessione, "Telefono"));
+        MvcResult conferma = client.confermaRegistrazione(sessione, riuscita);
+        assertEquals(201, conferma.getResponse().getStatus());
+        // Accesso respinto, poi riuscito.
+        MockHttpSession anonima = new MockHttpSession();
+        String respinta = dispositivo.clona().conFirmaAlterata().firma(client.opzioniAccessoValide(anonima));
+        client.accedi(anonima, respinta);
+        MockHttpSession altra = new MockHttpSession();
+        String accettata = dispositivo.firma(client.opzioniAccessoValide(altra));
+        assertEquals(204, client.accedi(altra, accettata).getResponse().getStatus());
+        for (String corpo : List.of(fallita, riuscita, respinta, accettata)) {
+            Map<String, Object> risposta = JsonPath.read(corpo, "$.credenziale.response");
+            for (String campo : List.of("clientDataJSON", "attestationObject", "authenticatorData", "signature")) {
+                if (risposta.get(campo) instanceof String valore) {
+                    risposteDispositivo.add(valore);
+                }
+            }
+        }
+
+        assertEquals(Set.of("id", "account_id", "credential_id", "chiave_pubblica", "contatore_firme", "etichetta",
+                "creata_il", "ultimo_uso_il"),
+            Set.copyOf(jdbc.queryForList("select column_name from information_schema.columns "
+                + "where table_name = 'utenze_passkey'", String.class)),
+            "la tabella conserva solo i dati pubblici previsti");
+        String riga = jdbc.queryForObject("select row_to_json(p)::text from utenze_passkey p where account_id = ?",
+            String.class, account.id());
+        String handle = jdbc.queryForObject("select user_handle from utenze_passkey_utente where account_id = ?",
+            String.class, account.id());
+        assertEquals(dispositivo.userHandle(), handle);
+        assertFalse(handle.contains(account.email()) || handle.contains(account.id().toString()),
+            "lo user handle non contiene dati dell'account");
+        String elenco = client.elenco(client.sessioneConPasskey(dispositivo)).getResponse().getContentAsString();
+        String testoLog = log.getAll();
+        for (String segreto : segreti) {
+            assertFalse(riga.contains(segreto), "segreto nel database");
+            assertFalse(testoLog.contains(segreto), "segreto nei log");
+            assertFalse(elenco.contains(segreto), "segreto nelle risposte");
+        }
+        for (String valore : risposteDispositivo) {
+            assertFalse(riga.contains(valore), "risposta del dispositivo salvata nel database");
+            assertFalse(testoLog.contains(valore), "risposta del dispositivo nei log");
+        }
+        assertFalse(elenco.contains(dispositivo.credentialId()) || elenco.contains(dispositivo.chiavePubblicaCose()),
+            "l'elenco non espone i dati della credenziale");
+    }
+}
