@@ -1,3 +1,8 @@
+import { EVENTI, pubblica } from './eventi-area.js';
+
+/** Codice del 403 con cui il server segnala le impostazioni del Banco bloccate. */
+export const CODICE_IMPOSTAZIONI_BLOCCATE = 'IMPOSTAZIONI_BLOCCATE';
+
 export class ErroreHttp extends Error {
     constructor(stato, dati) {
         const messaggi = {
@@ -8,7 +13,9 @@ export class ErroreHttp extends Error {
             429: 'Troppi tentativi. Attendi un minuto prima di riprovare.'
         };
         const messaggioServer = dati?.messaggio || dati?.detail || null;
-        super(messaggi[stato] || messaggioServer || 'Operazione non riuscita. Riprova tra poco.');
+        // Le impostazioni bloccate non sono un permesso mancante: il testo del server dice come sbloccarle.
+        const proprio = dati?.codice === CODICE_IMPOSTAZIONI_BLOCCATE ? messaggioServer : messaggi[stato];
+        super(proprio || messaggioServer || 'Operazione non riuscita. Riprova tra poco.');
         this.stato = stato;
         this.campi = dati?.campi || {};
         this.codice = dati?.codice ?? null;
@@ -37,14 +44,23 @@ export function dimenticaTokenCsrf() {
 
 // Letture identiche in corso nello stesso momento condividono una sola richiesta di rete.
 const lettureInCorso = new Map();
+// Le richieste sono numerate in ordine di partenza: chi riceve il 403 delle impostazioni bloccate sa se la richiesta
+// era partita prima di uno sblocco.
+let ultimoNumero = 0;
+
+/** Numero dell'ultima richiesta partita; quelle che partono dopo hanno un numero più alto. */
+export function ultimaRichiesta() {
+    return ultimoNumero;
+}
 
 export async function api(url, opzioni = {}) {
+    const numero = ++ultimoNumero;
     const { method = 'GET', body, headers, decodificaJson } = opzioni;
     const condivisibile = method === 'GET' && body === undefined && !decodificaJson && !headers;
-    if (!condivisibile) return eseguiRichiesta(url, opzioni);
+    if (!condivisibile) return eseguiRichiesta(url, opzioni, false, numero);
     let lettura = lettureInCorso.get(url);
     if (!lettura) {
-        lettura = eseguiRichiesta(url, opzioni).finally(() => lettureInCorso.delete(url));
+        lettura = eseguiRichiesta(url, opzioni, false, numero).finally(() => lettureInCorso.delete(url));
         lettureInCorso.set(url, lettura);
         return lettura;
     }
@@ -52,7 +68,7 @@ export async function api(url, opzioni = {}) {
     return lettura.then(dati => dati === null ? null : structuredClone(dati));
 }
 
-async function eseguiRichiesta(url, { method = 'GET', body, bodyJson = false, bodyJsonSerializzato = false, contentType = 'application/json', headers: aggiuntive = {}, csrf, decodificaJson } = {}, ritentato = false) {
+async function eseguiRichiesta(url, { method = 'GET', body, bodyJson = false, bodyJsonSerializzato = false, contentType = 'application/json', headers: aggiuntive = {}, csrf, decodificaJson } = {}, ritentato = false, numero = ultimoNumero) {
     const headers = { ...aggiuntive, Accept: 'application/json' };
     const protetta = !METODI_SICURI.includes(method);
     if (protetta) {
@@ -71,12 +87,14 @@ async function eseguiRichiesta(url, { method = 'GET', body, bodyJson = false, bo
     // Un 403 su una modifica può dipendere da un token scaduto: si rilegge il token e si riprova una volta.
     if (res.status === 403 && protetta && !csrf && !ritentato) {
         dimenticaTokenCsrf();
-        return eseguiRichiesta(url, { method, body, bodyJson: giaSerializzato, contentType, headers: aggiuntive, csrf, decodificaJson }, true);
+        return eseguiRichiesta(url, { method, body, bodyJson: giaSerializzato, contentType, headers: aggiuntive, csrf, decodificaJson }, true, numero);
     }
     if (res.status === 204) return null;
     const dati = await (decodificaJson ? res.text().then(decodificaJson) : res.json()).catch(() => null);
     if (!res.ok) {
-        throw new ErroreHttp(res.status, dati);
+        const errore = new ErroreHttp(res.status, dati);
+        if (errore.codice === CODICE_IMPOSTAZIONI_BLOCCATE) pubblica(EVENTI.IMPOSTAZIONI_BLOCCATE, { url, messaggio: errore.message, richiesta: numero });
+        throw errore;
     }
     if (dati === null || res.redirected) throw new ErroreHttp(res.redirected ? 401 : 502);
     return dati;

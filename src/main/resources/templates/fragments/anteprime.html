@@ -2,7 +2,8 @@
 <html lang="it" xmlns:th="http://www.thymeleaf.org">
 <head><title>Anteprime delle funzioni in arrivo</title></head>
 <body>
-<div th:fragment="impostazioniBanco" class="workspace-tabs" data-tabs>
+<div th:fragment="impostazioniBanco" class="workspace-tabs" data-tabs data-impostazioni-contenuto
+     th:hidden="${sbloccoImpostazioni != null and !sbloccoImpostazioni.sbloccate}">
     <div class="tab-list" role="tablist" aria-label="Impostazioni">
         <span class="tab-gruppo" role="presentation">Rendicontazione</span>
         <button type="button" role="tab" id="impostazioni-tab-categorie" aria-controls="impostazioni-categorie" aria-selected="true" tabindex="0">Categorie</button>
@@ -11,6 +12,7 @@
         <button type="button" role="tab" id="impostazioni-tab-privacy" aria-controls="impostazioni-privacy" aria-selected="false" tabindex="-1">Privacy dei dati</button>
         <button type="button" role="tab" id="impostazioni-tab-sicurezza" aria-controls="impostazioni-sicurezza" aria-selected="false" tabindex="-1">Accesso all’account</button>
     </div>
+    <th:block th:if="${sbloccoImpostazioni != null}"><div th:replace="~{fragments/sblocco-impostazioni :: sbloccate(${sbloccoImpostazioni})}"></div></th:block>
     <section id="impostazioni-categorie" class="impostazioni-categorie" role="tabpanel" aria-labelledby="impostazioni-tab-categorie" tabindex="0">
         <header class="impostazioni-intro">
             <h2>Categorie di rendicontazione</h2>

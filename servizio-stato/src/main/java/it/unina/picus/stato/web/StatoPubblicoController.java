@@ -1,21 +1,21 @@
-package it.unina.picus.stato.pubblicazione;
+package it.unina.picus.stato.web;
 
 import java.time.Duration;
 
 import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RestController;
 
+import it.unina.picus.stato.api.FonteStato;
+import it.unina.picus.stato.api.StatoPubblico;
+
 /**
- * Punto di pubblicazione dei dati pubblici: sola lettura, senza autenticazione. Con {@code CrossOrigin} la pagina
- * può essere ospitata su un altro host statico e leggere comunque questi dati.
+ * Punto di pubblicazione dei dati pubblici: sola lettura, senza autenticazione. La lettura da altri host è
+ * consentita da {@code ConfigurazioneSicurezza}, così la pagina può stare su un altro host statico.
  */
 @RestController
-@CrossOrigin(origins = "*", methods = RequestMethod.GET)
 class StatoPubblicoController {
     private static final CacheControl CACHE = CacheControl.maxAge(Duration.ofSeconds(15)).cachePublic();
 

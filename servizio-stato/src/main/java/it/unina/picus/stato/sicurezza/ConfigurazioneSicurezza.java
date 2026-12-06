@@ -2,6 +2,8 @@ package it.unina.picus.stato.sicurezza;
 
 import jakarta.servlet.DispatcherType;
 
+import java.util.List;
+
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -11,6 +13,9 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 /**
  * Tutto è negato salvo la lettura della pagina, dei dati pubblici e dello stato di salute. Il servizio non ha
@@ -18,9 +23,23 @@ import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWrite
  */
 @Configuration(proxyBeanMethods = false)
 class ConfigurazioneSicurezza {
-    private static final String[] PUBBLICI = {"/stato/**", "/fonts/**", "/actuator/health/**"};
+    private static final String[] PUBBLICI = {"/stato/**", "/actuator/health/**"};
     private static final String POLITICA_CONTENUTI =
             "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
+
+    /**
+     * Il contratto prevede che i dati pubblici siano leggibili da qualunque host: solo lettura di un file senza
+     * dati personali, nessuna credenziale e nessun cookie.
+     */
+    @Bean
+    CorsConfigurationSource corsConfigurationSource() {
+        CorsConfiguration lettura = new CorsConfiguration();
+        lettura.setAllowedOrigins(List.of("*")); // NOSONAR java:S5122: lettura pubblica prevista dal contratto
+        lettura.setAllowedMethods(List.of("GET", "HEAD"));
+        UrlBasedCorsConfigurationSource sorgente = new UrlBasedCorsConfigurationSource();
+        sorgente.registerCorsConfiguration("/stato/stato.json", lettura);
+        return sorgente;
+    }
 
     @Bean
     SecurityFilterChain catena(HttpSecurity http) {

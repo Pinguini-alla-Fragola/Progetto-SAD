@@ -3,11 +3,6 @@ begin;
 set local time zone 'Europe/Rome';
 select pg_advisory_xact_lock(250, 230000);
 
-create schema if not exists picus_demo;
-create table if not exists picus_demo.fixture (
-    nome text primary key,
-    caricata_il timestamptz not null default current_timestamp
-);
 select not exists (
     select 1 from picus_demo.fixture where nome = 'simulazione-campania-v1'
 ) as carica_simulazione \gset
@@ -46,7 +41,7 @@ with quote (sigla, comuni, opt) as (
     select sedi.*, row_number() over (order by sigla, codice_istat, slot)::integer as numero
     from sedi where posizione <= opt
 )
-select numero, codice as comune, 'OPT-MAPPA-' || lpad(numero::text, 3, '0') as codice,
+select numero, numero <= 3 as account_di_prova, codice as comune, 'OPT-MAPPA-' || lpad(numero::text, 3, '0') as codice,
        'OPT sintetica ' || lpad(numero::text, 3, '0') || ' – ' || nome as nome,
        '99125000' || lpad(numero::text, 3, '0') as codice_fiscale,
        'opt-mappa-' || lpad(numero::text, 3, '0') || '@example.invalid' as email,
@@ -74,12 +69,17 @@ begin
 end $$;
 
 insert into utenze_account (id, email, password_hash, nome, ruolo, stato)
-select gen_random_uuid(), f.email, case when f.numero <= 3 then base.password_hash end,
+select gen_random_uuid(), f.email, case when f.account_di_prova then base.password_hash end,
        f.nome, 'OPT', 'ATTIVO'
 from demo_opt f cross join utenze_account base where base.email = 'opt-a@picus.test'
 on conflict ((lower(email))) do update set nome = excluded.nome,
     password_hash = coalesce(utenze_account.password_hash, excluded.password_hash),
     stato = case when utenze_account.stato = 'IN_ATTESA_DI_ATTIVAZIONE' then 'ATTIVO' else utenze_account.stato end;
+
+insert into picus_demo.account_di_prova (account_id)
+select a.id from demo_opt f join utenze_account a on a.email = f.email
+where f.account_di_prova
+on conflict do nothing;
 
 insert into utenze_profili_opt (account_id, codice_struttura, comune_codice, codice_fiscale)
 select a.id, f.codice, f.comune, f.codice_fiscale from demo_opt f join utenze_account a on a.email = f.email
@@ -101,14 +101,19 @@ with sedi as (
     select comune, row_number() over (order by md5('picus-demo-operatore:' || comune), comune)::integer as numero
     from sedi
 )
-select numero, comune, gen_random_uuid() as id,
+select numero, numero <= 3 as account_di_prova, comune, gen_random_uuid() as id,
        'operatore-demo-' || lpad(numero::text, 2, '0') || '@example.invalid' as email
 from numerate where numero <= 60;
 
 insert into utenze_account (id, email, password_hash, nome, ruolo, stato)
-select o.id, o.email, case when o.numero <= 3 then base.password_hash end,
+select o.id, o.email, case when o.account_di_prova then base.password_hash end,
        'Operatore di prova ' || lpad(o.numero::text, 2, '0'), 'OPERATORE', 'ATTIVO'
 from demo_operatori o cross join utenze_account base where base.email = 'operatore@picus.test';
+
+insert into picus_demo.account_di_prova (account_id)
+select id from demo_operatori
+where account_di_prova
+on conflict do nothing;
 
 insert into utenze_profili_operatore (account_id, tipologia, comune_codice, centro_picus)
 select id, case when numero % 3 = 0 then 'ESTERNO_PAGATO_BANCO' else 'INTERNO_BANCO' end,

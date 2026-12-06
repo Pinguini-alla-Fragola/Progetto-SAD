@@ -1,7 +1,7 @@
 /* Pagina pubblica sullo stato dei servizi: autonoma, con la stessa palette di PICUS. */
 @font-face {
     font-family: Newsreader;
-    src: url("../fonts/newsreader-latin-400-normal.woff2") format("woff2");
+    src: url("fonts/newsreader-latin-400-normal.woff2") format("woff2");
     font-style: normal;
     font-weight: 400;
     font-display: swap;

@@ -81,6 +81,8 @@ management:
       probes:
         enabled: false
   health:
+    readinessstate:
+      enabled: true
     # Il server di posta non decide se l'applicazione è sana: un guasto SMTP non deve renderla "unhealthy",
     # e l'healthcheck non deve aprire una connessione SMTP a ogni controllo.
     mail:
@@ -100,11 +102,17 @@ picus:
     importazione:
       # Ogni quanto si controlla la coda degli inviti delle OPT importate da CSV.
       intervallo-consegna-inviti: PT1S
+    impostazioni-banco:
+      # Password delle impostazioni del Banco: almeno 12 caratteri e al più 72 byte UTF-8, mai nel repository.
+      # Senza la variabile le impostazioni si aprono senza conferma e l'avvio lo segnala nel log.
+      password: "${PICUS_IMPOSTAZIONI_PASSWORD:}"
+      # Le impostazioni sbloccate si richiudono dopo questo tempo senza richieste alle impostazioni.
+      inattivita: PT15M
   app:
     base-url: "${PICUS_APP_BASE_URL:http://localhost:8080}"
   stato-servizi:
     # Indirizzo pubblico della pagina di stato, quello del servizio indipendente (#298), per il link nella pagina di
-    # accesso. Vuoto: il link porta a /stato/index.html di questo host.
+    # accesso. Vuoto: il link porta a /stato/ di questo host, che il reverse proxy instrada al servizio di stato.
     url: "${PICUS_STATO_URL:}"
   oscuramento:
     # Servizio RizzoPII che sostituisce i dati personali nelle descrizioni delle richieste (container picus-oscuramento,

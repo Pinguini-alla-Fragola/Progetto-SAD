@@ -1,21 +1,30 @@
 # Pagina pubblica sullo stato dei servizi
 
-La pagina sta in `src/main/resources/static/stato/` ed è autonoma: HTML, CSS e
-JavaScript non dipendono dal resto dell'applicazione. L'applicazione la serve
-in `/stato/index.html`, senza autenticazione, e la pagina di accesso la
-collega con «Stato servizi» (`urlStatoServizi` nel modello sostituisce il
-percorso predefinito).
+La pagina appartiene al servizio di stato e sta in `servizio-stato/src/main/resources/`: l'HTML in
+`pagina-stato/`, CSS, JavaScript e carattere in `static/`. PICUS non la ospita: la pagina di accesso la collega con
+«Stato servizi» (`urlStatoServizi` nel modello sostituisce il percorso predefinito `/stato/`, che il reverse proxy
+instrada al servizio).
 
 ## Pubblicazione indipendente
 
-Perché resti consultabile con PICUS fermo, si copiano i file della cartella
-`stato/` su un altro host statico insieme al file dei dati:
+Perché resti consultabile con PICUS fermo, la pagina si può pubblicare anche su un altro host statico. Dalla cartella
+`servizio-stato/src/main/resources/` si copiano questi file, tutti sotto `stato/` sull'host:
+
+| Sorgente | Destinazione |
+| --- | --- |
+| `pagina-stato/index.html` | `stato/index.html` |
+| `static/stato/stato.css` e `stato.js` | `stato/stato.css` e `stato/stato.js` |
+| `static/stato/fonts/` (carattere e licenza) | `stato/fonts/` |
+| il file dei dati | `stato/stato.json` |
+
+I riferimenti sono relativi alla cartella `stato/`:
 
 - `data-sorgente` sul `<body>` indica il file dei dati, `stato.json` nella
   stessa cartella se non cambiato;
 - `data-accesso` indica la pagina di accesso a PICUS per il collegamento
-  nella testata;
-- il carattere dei titoli si legge da `../fonts/`: se manca, la pagina usa
+  nella testata, e lo stesso indirizzo è nell'`href` del collegamento, che vale senza JavaScript: su un host
+  statico vanno cambiati tutti e due;
+- il carattere dei titoli si legge da `fonts/`: se manca, la pagina usa
   il carattere di sistema.
 
 La pagina rilegge i dati ogni minuto mentre è visibile. Se il file non
@@ -24,12 +33,12 @@ risponde, lo dice e, se li aveva, lascia visibili gli ultimi dati ricevuti.
 ## Servizio di stato
 
 `servizio-stato/` è un'applicazione Spring Boot separata da PICUS, con processo, immagine e configurazione propri
-(#298). Serve la pagina di questa cartella, presa dalla stessa sorgente di PICUS (nel pacchetto non resta una copia
-statica: la pagina esce solo dal controller che inserisce il link di accesso configurato), e i dati pubblici:
+(#298). Contiene la pagina e la serve da solo, senza file di PICUS: nel pacchetto l'HTML non è una risorsa statica, esce solo
+dal controller che inserisce il link di accesso configurato. Serve anche i dati pubblici:
 
 | Percorso | Contenuto |
 | --- | --- |
-| `/stato/index.html` | la pagina, con `stato.css`, `stato.js` e il carattere in `/fonts/` |
+| `/stato/index.html` | la pagina, con `stato.css`, `stato.js` e il carattere in `/stato/fonts/` |
 | `/stato/stato.json` | i dati pubblici, in sola lettura, leggibili anche da altri host (CORS) |
 | `/actuator/health` | solo lo stato di salute del servizio, per l'healthcheck di Docker |
 
@@ -69,14 +78,26 @@ si usa il predefinito.
 
 ### Collegamenti tra PICUS e la pagina
 
+Con un reverse proxy sullo stesso host bastano i predefiniti, che sono percorsi relativi. La regola del proxy è: `/stato/`
+verso `127.0.0.1:8090` (il servizio) e tutto il resto verso PICUS. Senza proxy, per esempio in locale con PICUS su
+`127.0.0.1:8080` e il servizio su `127.0.0.1:8090`, i due indirizzi vanno scritti per esteso nel file `.env` (sono
+già in `.env.example`, commentati):
+
+```bash
+PICUS_STATO_URL=http://127.0.0.1:8090/stato/
+STATO_URL_ACCESSO=http://127.0.0.1:8080/login
+```
+
+Poi si avviano insieme, come in «Avvio»: `docker compose -f docker-compose.yml -f docker-compose.stato.yml up -d --build`.
+
 - **Dalla pagina a PICUS.** Con la pagina sullo stesso host di PICUS (il reverse proxy instrada `/login` a PICUS)
   basta il predefinito `/login`. Con la pagina su un host autonomo si imposta `STATO_URL_ACCESSO` all'indirizzo
   pubblico completo, per esempio `https://picus.example.org/login`: il servizio lo scrive nel link della pagina al
-  momento di servirla, senza una seconda copia dei file.
+  momento di servirla.
 - **Da PICUS alla pagina.** La pagina di accesso mostra «Stato servizi». Si imposta `PICUS_STATO_URL`
   (`picus.stato-servizi.url`) all'indirizzo pubblico del servizio, per esempio `https://stato.example.org/stato/`; se è
   vuoto, o se non è un indirizzo http o https valido (nel log compare un avviso e PICUS parte comunque), il link porta a
-  `/stato/index.html` dello stesso host.
+  `/stato/` dello stesso host, che il reverse proxy instrada al servizio.
 
 ## Dati pubblici (`stato.json`)
 
