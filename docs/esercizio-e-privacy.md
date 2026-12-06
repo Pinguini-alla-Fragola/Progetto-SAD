@@ -258,7 +258,7 @@ aperta, invece, non elimina le passkey (regola confermata dal PO).
 ## Impostazioni del Banco protette
 
 Con `PICUS_IMPOSTAZIONI_PASSWORD` impostata, le impostazioni del Banco
-(categorie, rettifiche e privacy dei dati) si aprono solo dopo una conferma
+(categorie, rettifiche, privacy dei dati e registro delle operazioni) si aprono solo dopo una conferma
 con la password delle impostazioni. La password non
 sta nel codice né nel database: all'avvio se ne tiene solo l'impronta BCrypt.
 Deve avere almeno 12 caratteri e al più 72 byte in UTF-8, il limite di
@@ -307,3 +307,38 @@ IP. Il corpo delle richieste passkey è limitato a 32 KB (413 oltre il limite).
 Le cerimonie partite da un frame di altra origine sono rifiutate. Le passkey di
 un account si eliminano alla revoca e al recupero della password; il cambio della
 password da una sessione aperta non le elimina (regole confermate dal PO).
+
+## Registro delle operazioni
+
+PICUS annota ogni comando che cambia dati o accessi: login e uscita,
+recupero della password e attivazione, utenze, richieste, comunicazioni,
+catalogo, monitoraggio e impostazioni. Ogni voce riporta codice
+dell'operazione, esito, data e ora, account e ruolo, indirizzo IP del client e,
+dove serve, l'identificativo della risorsa coinvolta (migrazione V55). Le
+letture non si annotano.
+
+Il registro non contiene mai dati degli assistiti, descrizioni, testi,
+password, token, link monouso né l'email digitata in un login non riuscito:
+in quel caso la voce resta senza account. L'indirizzo IP si conserva solo se
+ha la forma di un indirizzo; la risorsa solo se è un identificativo valido per
+il tipo dichiarato dal comando (UUID, numero o codice di tracciato), altrimenti
+la voce resta senza risorsa. L'indirizzo è quello visto da
+Tomcat, quindi quello indicato dal proxy fidato con
+`PICUS_FORWARD_HEADERS=native` (vedi [Reverse proxy](#reverse-proxy)). Le
+richieste fermate dal limite per IP e i comandi tentati senza sessione non si
+annotano, tranne quelli pubblici di recupero e attivazione, che hanno già un
+limite per IP.
+
+Gli esiti sono Riuscita, Negata (401, 403, 429 e login non riusciti), Dati non
+validi, In conflitto (409, 412) ed Errore (5xx). Un errore nella scrittura
+della voce non cambia l'esito del comando e resta solo nel log del server.
+
+Solo il Banco legge il registro, nella sezione «Registro delle operazioni»
+delle impostazioni, protetta come le altre dallo sblocco. Le voci si
+mostrano dalla più recente, 20 per pagina, con filtri per periodo, gruppo,
+operazione, esito, ruolo e account. Nessuno può modificarle: un trigger del
+database respinge ogni aggiornamento.
+
+Le voci si conservano per 6 mesi, poi un lavoro giornaliero le elimina a lotti
+da 5.000. Il periodo si cambia con `PICUS_REGISTRO_CONSERVAZIONE_MESI`, da 1 a
+120 mesi; un valore fuori intervallo ferma l'avvio.

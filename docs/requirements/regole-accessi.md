@@ -8,6 +8,8 @@ Ogni OPT usa un account organizzativo e una email, anche quando eroga tramite un
 
 Stati ammessi per l’utenza sono In attesa di attivazione, Attivo e Revocato. #26 revoca il solo account organizzativo OPT e #30 il singolo account personale del Banco, invalidando sessioni e link ancora validi e conservando i dati. Subentro nelle pratiche in #67/Q-18, conservazione in #42 e continuità/riattivazione in #65/Q-01/Q-15.
 
+Ogni account sceglie il tema dell'interfaccia dal menu dell'account (#379, #380): Chiaro, predefinito, Scuro o Come il dispositivo. `GET` e `PUT /api/account/tema` leggono e cambiano solo il tema dell'account della sessione e rifiutano un codice fuori elenco; l'elenco dei temi vive solo in `TemaInterfaccia`. Le pagine arrivano già con il tema scelto, quelle prima dell'accesso restano chiare.
+
 ## Policy proposta e link
 
 | Aspetto | Proposta da validare |

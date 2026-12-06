@@ -133,6 +133,20 @@ Una modifica a uno stile `.iuml` verifica tutti i sorgenti PlantUML.
 L'avvio da **Actions → Verifica
 diagrammi → Run workflow** controlla l'intero insieme di diagrammi.
 
+[Deploy demo VPS](workflows/deploy-demo.yml) avvia il rilascio dopo ogni push
+su `main` o su `ops/demo-vps`. Da **Actions → Deploy demo VPS → Run workflow**
+si può scegliere uno dei due branch. Su `main` gira solo `richiedi`, che avvia
+il workflow su `ops/demo-vps`. Su quel branch il workflow integra `main`,
+collauda il commit risultante e usa gli script di rilascio della demo.
+
+In **Settings → Environments → demo-vps** configura un revisore obbligatorio,
+consenti il deploy da `ops/demo-vps` e imposta le variabili `DEMO_VPS_HOST` e
+`DEMO_VPS_KNOWN_HOSTS` e il secret `DEMO_VPS_SSH_KEY`. Approva l'esecuzione più
+recente collaudata il cui SHA nel job **Pubblica sul VPS** coincide con la testa
+di `ops/demo-vps`. Le esecuzioni superate possono essere annullate da Actions
+mentre sono ancora in attesa di approvazione.
+[Guida operativa sul branch demo](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/ops/demo-vps/docs/deploy-demo/README.md).
+
 In **Settings → Actions → General** mantenere il token di default in sola
 lettura, limitare le Action consentite a quelle revisionate e non abilitare
 la creazione/approvazione automatica delle PR. Le Action nei workflow sono

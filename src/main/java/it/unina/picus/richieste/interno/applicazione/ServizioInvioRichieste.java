@@ -57,6 +57,8 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
             StatoRichiesta.CREATA, "Creata", StatoRichiesta.PRESA_IN_CARICO, "Presa in carico",
             StatoRichiesta.IN_PROGRAMMAZIONE, "In programmazione", StatoRichiesta.CONFERMATA, "Confermata",
             StatoRichiesta.RIFIUTATA, "Rifiutata", StatoRichiesta.ANNULLATA, "Annullata");
+    /** Richieste inviate e non ancora prese in carico: il lavoro nuovo del Banco. */
+    private static final FiltroRichieste NUOVE = new FiltroRichieste(StatoRichiesta.CREATA, List.of(), false);
 
     private final RichiestaRepository repository;
     private final ConsultazioneCatalogoApi catalogo;
@@ -295,6 +297,12 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
     public CodaBanco codaBancoConRiferimenti(IdentitaAutenticata attore, RicercaRichieste ricerca) {
         RegoleAccessoRichiesta.verificaBanco(attore);
         return new CodaBanco(letturaCoda(ricerca).mapElenco(proiezioni::vociCoda), repository.contaCodaPerStato());
+    }
+
+    @Override
+    public long contaRichiesteNuove(IdentitaAutenticata attore) {
+        RegoleAccessoRichiesta.verificaBanco(attore);
+        return repository.contaCodaBanco(NUOVE);
     }
 
     private Pagina<RichiestaDiMisura> letturaCoda(RicercaRichieste ricerca) {

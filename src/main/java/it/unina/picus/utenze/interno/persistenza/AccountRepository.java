@@ -7,6 +7,7 @@ import java.util.UUID;
 
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
+import it.unina.picus.utenze.interno.dominio.TemaInterfaccia;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -59,6 +60,36 @@ public interface AccountRepository extends JpaRepository<AccountJpa, UUID> {
         /** @return nome visualizzato dell'account */
         String getNome();
     }
+
+    /**
+     * Legge solo nome, ruolo e tema dell'account, i dati della testata delle pagine.
+     *
+     * @param id identificativo dell'account
+     * @return la proiezione, oppure vuoto se l'account non esiste
+     */
+    Optional<IntestazioneAccount> findIntestazioneById(UUID id);
+
+    /** Proiezione per la testata delle pagine e per il tema dell'account. */
+    interface IntestazioneAccount {
+
+        /** @return nome visualizzato dell'account */
+        String getNome();
+
+        /** @return ruolo dell'account */
+        RuoloUtente getRuolo();
+
+        /** @return tema scelto, il predefinito se l'account non ne ha scelto uno */
+        TemaInterfaccia getTema();
+    }
+
+    /**
+     * Salva il tema scelto con un solo aggiornamento: fra due scelte quasi contemporanee resta l'ultima.
+     *
+     * @return 1 se l'account esiste, 0 altrimenti
+     */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("update AccountJpa a set a.tema = :tema where a.id = :id")
+    int aggiornaTema(@Param("id") UUID id, @Param("tema") TemaInterfaccia tema);
 
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("update AccountJpa a set a.passwordHash = :hash, a.versioneCredenziali = a.versioneCredenziali + 1 where a.id = :id")

@@ -145,3 +145,7 @@ picus:
     avvisi-email:
       # Ogni quanto si spediscono gli avvisi email delle comunicazioni rimasti in coda (#261).
       intervallo: PT5S
+  registro:
+    # Mesi per cui il registro delle operazioni conserva le voci, con gli indirizzi IP (#373): proposta da confermare
+    # con il committente. Ogni giorno si eliminano le voci più vecchie.
+    conservazione-mesi: "${PICUS_REGISTRO_CONSERVAZIONE_MESI:6}"

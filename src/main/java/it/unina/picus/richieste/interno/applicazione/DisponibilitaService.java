@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import it.unina.picus.comunicazioni.api.AvvisiOperativiApi;
+import it.unina.picus.comunicazioni.api.RiferimentoPratica;
 import it.unina.picus.richieste.api.ConflittoRichiestaException;
 import it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita;
 import it.unina.picus.richieste.api.RichiesteApi.DettaglioContatto;
@@ -38,7 +39,7 @@ public class DisponibilitaService {
      *
      * @param richieste repository delle richieste di misura
      * @param contatti repository dei contatti di disponibilità
-     * @param avvisi avviso della risposta arrivata dopo il ritiro
+     * @param avvisi notifica della risposta al Banco e avviso della risposta arrivata dopo il ritiro
      */
     public DisponibilitaService(RichiestaRepository richieste, ContattiRepository contatti,
             AvvisiOperativiApi avvisi) {
@@ -90,7 +91,8 @@ public class DisponibilitaService {
      *
      * <p>Una risposta a un contatto ritirato è respinta in ogni stato della pratica, ma lascia al
      * destinatario un avviso di risposta tardiva (#66): il conflitto non annulla la transazione,
-     * che non ha registrato altro.</p>
+     * che non ha registrato altro. Una risposta registrata è notificata al Banco nella stessa
+     * transazione (#383).</p>
      *
      * @param attore identità verificata della OPT o dell'operatore destinatario
      * @param contattoId identificativo del contatto a cui si risponde
@@ -111,7 +113,8 @@ public class DisponibilitaService {
 
         var richiesta = richieste.cercaPerAggiornamento(riferimento.richiestaId())
                 .orElseThrow(RisorsaRichiesteNonTrovataException::new);
-        var contatto = contatti.cerca(contattoId).orElseThrow(RisorsaRichiesteNonTrovataException::new);
+        var dettaglio = contatti.cercaDettaglio(contattoId).orElseThrow(RisorsaRichiesteNonTrovataException::new);
+        var contatto = dettaglio.contatto();
         if (contatto.esito() == EsitoContatto.RITIRATO) {
             avvisi.avvisaRispostaTardiva(contatto.richiestaId(), contatto.id(), contatto.erogatoreId());
             throw new RispostaDopoIlRitiroException();
@@ -123,7 +126,10 @@ public class DisponibilitaService {
             throw new ConflittoRichiestaException("Il contatto non è in attesa di risposta");
         }
         var esito = disponibile ? EsitoContatto.DISPONIBILE : EsitoContatto.NON_DISPONIBILE;
-        return contatti.registraEsito(contattoId, esito);
+        var registrato = contatti.registraEsito(contattoId, esito);
+        avvisi.avvisaRisposta(new RiferimentoPratica(richiesta.id(), dettaglio.nomeMisura(), richiesta.comuneCodice()),
+                disponibile);
+        return registrato;
     }
 
     /**

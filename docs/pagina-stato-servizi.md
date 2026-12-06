@@ -94,6 +94,8 @@ si usa il predefinito.
 | `STATO_VALIDITA` | oltre questo tempo i dati sono considerati scaduti | `PT5M` |
 | `STATO_PICUS_URL`, `STATO_RENDICONTAZIONE_URL`, `STATO_OSCURATORE_URL` | indirizzi interni di health dei servizi | health di PICUS e dell'oscuratore (RizzoPII) sulla rete Compose |
 | `STATO_POSTA_URL` | destinazione SMTP vista dal monitor, nella forma `smtp://host:porta` | vuoto, la posta è esclusa dal monitoraggio e dal riepilogo |
+| `STATO_GESTIONE_TOKEN` | token del team per gestire gli incidenti (almeno 32 caratteri); vuoto disattiva la gestione | assente |
+| `STATO_ARCHIVIO_INCIDENTI` | percorso scrivibile del file degli incidenti | `incidenti.json` accanto allo storico giornaliero |
 | `STATO_ARCHIVIO` | percorso scrivibile dello storico giornaliero | `/var/lib/picus-stato/giorni.json` nel volume Compose `storico-stato`, `~/.picus/stato/giorni.json` con il JAR |
 
 Per monitorare la posta, impostare `STATO_POSTA_URL` nel `.env` a una destinazione raggiungibile da
@@ -132,6 +134,82 @@ Poi si avviano insieme, come in «Avvio»: `docker compose -f docker-compose.yml
   vuoto, o se non è un indirizzo http o https valido (nel log compare un avviso e PICUS parte comunque), il link porta a
   `/stato/` dello stesso host, che il reverse proxy instrada al servizio.
 
+## Gestione degli incidenti
+
+Gli incidenti non sono rilevati dalle sonde: li scrive il team, con tre operazioni del servizio. Il servizio non ha
+utenti né sessioni e non dipende da PICUS, così si può pubblicare un incidente anche quando PICUS è fermo.
+La pagina pubblica resta in sola lettura.
+
+**Autorizzazione.** Le operazioni richiedono il token del team, valore di `STATO_GESTIONE_TOKEN`:
+`Authorization: Bearer <token>`. Il token è unico per il team, di almeno 32 caratteri casuali
+(`openssl rand -hex 32`), e si imposta solo come variabile d'ambiente, fuori dal repository. Il servizio lo confronta in tempo costante
+e non lo scrive mai nei log. Senza token, con un token sbagliato o con la gestione disattivata la risposta è `401` e
+nulla cambia. Poiché il token è condiviso, il servizio non sa quale persona abbia scritto: nei log restano solo
+l'identificativo e il tipo di operazione, e i dati pubblici non contengono nomi. Per cambiare il token basta aggiornare la variabile e riavviare il
+servizio. Il servizio ascolta su `127.0.0.1:8090` (vedi `docker-compose.stato.yml`): per scrivere da un altro host il reverse proxy deve esporre
+`/gestione/` solo su HTTPS.
+
+| Operazione | Richiesta | Corpo JSON | Esito |
+| --- | --- | --- | --- |
+| Aprire | `POST /gestione/incidenti` | `titolo`, `impatto` (`MINORE`, `RILEVANTE`, `CRITICO`), `componenti` (id dei servizi) | `201` e l'incidente |
+| Aggiornare | `POST /gestione/incidenti/{id}/aggiornamenti` | `testo` | `200` e l'incidente |
+| Risolvere | `POST /gestione/incidenti/{id}/risoluzione` | `testo` facoltativo, ultimo messaggio | `200` e l'incidente |
+
+```bash
+curl -X POST http://127.0.0.1:8090/gestione/incidenti -H "Authorization: Bearer $STATO_GESTIONE_TOKEN" -H "Content-Type: application/json" -d '{"titolo": "Accesso lento", "impatto": "MINORE", "componenti": ["picus"]}'
+```
+
+La risposta è l'incidente nella stessa forma di `incidenti[]` in `stato.json`, con l'`id` da usare per aggiornarlo e risolverlo.
+
+| Codice | Significato |
+| --- | --- |
+| `400` | dati non validi: titolo vuoto o oltre 120 caratteri, testo oltre 1000, impatto sconosciuto, nessun servizio o servizio non monitorato |
+| `401` | token mancante o errato, o gestione disattivata |
+| `404` | incidente inesistente |
+| `409` | incidente già risolto o con il massimo di 100 aggiornamenti |
+| `503` | archivio degli incidenti non leggibile: nessuna scrittura finché non è recuperato |
+| `500` | salvataggio non riuscito: l'incidente non è stato pubblicato |
+
+I testi sono una riga, senza caratteri di controllo: pubblicano solo descrizioni sintetiche dell'impatto, mai log, indirizzi interni o dati delle pratiche.
+L'incidente compare in `stato.json` appena è salvato; i browser possono vederlo fino a 15 secondi dopo per la cache.
+Gli incidenti stanno in `incidenti.json`, nello stesso volume dello storico. Quelli risolti da oltre 90 giorni si eliminano al salvataggio successivo.
+Se il file degli incidenti non è leggibile il servizio resta attivo: pagina, rilevazioni e storico continuano a funzionare,
+la pagina non mostra incidenti e ogni scrittura riceve `503`; `stato.json` riporta `incidentiDisponibili: false`. Il file originale non viene toccato, perché ripartire da un file
+vuoto cancellerebbe gli incidenti al primo salvataggio. Il servizio registra un avviso con il percorso e riprova a leggerlo
+ogni minuto: appena il file è valido (ripristinato da una copia o corretto) la gestione riprende da sola.
+`STATO_ARCHIVIO` e `STATO_ARCHIVIO_INCIDENTI` devono indicare file diversi, anche per i file temporanei `.tmp`: altrimenti il servizio
+non parte e segnala la configurazione errata.
+
+### Messa in esercizio della gestione
+
+Finché `STATO_GESTIONE_TOKEN` è vuoto la gestione è disattivata. Per attivarla sul VPS:
+
+1. **Genera il token** sul VPS con `openssl rand -hex 32`: sono 64 caratteri esadecimali, cioè 256 bit casuali. Da PowerShell 7 si ottiene lo stesso con
+   `[Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))`. Non si sceglie a mano e non si riusa
+   la password di un altro servizio.
+2. **Conservalo** nel gestore dei segreti del team e condividilo solo con chi può pubblicare. Non va nel repository, nelle issue,
+   nelle chat né nei log.
+3. **Impostalo** nel file `.env` del VPS come `STATO_GESTIONE_TOKEN=<valore>`, leggibile solo dall'utente che avvia Compose
+   (`chmod 600 .env`), e ricrea il servizio con `docker compose -f docker-compose.stato.yml up -d`: la variabile si legge all'avvio.
+4. **Esponi `/gestione/`** dal reverse proxy solo su HTTPS: il token viaggia in un'intestazione e su HTTP in chiaro
+   chiunque sulla rete potrebbe leggerlo. Il resto del servizio non cambia.
+5. **Verifica senza pubblicare nulla.** Invia a `/gestione/incidenti` un corpo vuoto `{}`. Senza credenziali la risposta deve essere `401`;
+   con il token deve essere `400`: il servizio ha riconosciuto il token e rifiuta i dati incompleti, quindi non crea alcun incidente.
+   Il comando gira sul client (per esempio sul VPS stesso) e la variabile `STATO_GESTIONE_TOKEN` deve essere disponibile nella sua
+   shell: il `.env` di Compose lo legge soltanto il servizio.
+
+   ```bash
+   curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{}' http://127.0.0.1:8090/gestione/incidenti; echo
+   curl -s -o /dev/null -w '%{http_code}' -X POST -H "Authorization: Bearer $STATO_GESTIONE_TOKEN" -H 'Content-Type: application/json' -d '{}' http://127.0.0.1:8090/gestione/incidenti; echo
+   ```
+
+   La prova completa (apertura `201`, aggiornamento e risoluzione) si fa su un'istanza di collaudo con un volume separato. Sul servizio
+   reale un incidente resta nello storico per 90 giorni anche se è risolto subito, quindi non va usato per provare.
+
+**Rotazione.** Si cambia il token quando qualcuno lascia il team o quando il valore è stato esposto: si genera un valore nuovo, si
+aggiorna `.env` e si ricrea il servizio. Il vecchio smette di funzionare subito. Con un token condiviso i membri del team
+vanno avvisati del nuovo valore.
+
 ## Dati pubblici (`stato.json`)
 
 Solo informazioni sintetiche: niente log, dettagli interni o dati delle
@@ -153,6 +231,7 @@ chi produce il file.
       "aggiornamenti": [{ "pubblicatoIl": "2026-12-04T09:05:00Z", "testo": "Stiamo verificando." }]
     }
   ],
+  "incidentiDisponibili": true,
   "manutenzioni": [
     {
       "id": "man-1", "titolo": "Aggiornamento del database", "motivo": "Nuova versione",
@@ -168,6 +247,7 @@ chi produce il file.
 | `riepilogo` | `OPERATIVO`, `DEGRADATO`, `GUASTO_PARZIALE`, `INTERRUZIONE`, `MANUTENZIONE`, `RILEVAZIONE_SCADUTA` |
 | `componenti[].stato` | `OPERATIVO`, `DEGRADATO`, `NON_DISPONIBILE`, `IN_MANUTENZIONE`, `SCONOSCIUTO` |
 | `componenti[].giorni` | mappa facoltativa da data italiana `YYYY-MM-DD` a stato confermato. Se il produttore omette la mappa, la pagina usa il singolo campione datato disponibile. |
+| `incidentiDisponibili` | `true` se l'archivio degli incidenti è leggibile: `incidenti` vuoto vuol dire allora «nessun incidente». `false` se non lo è: `incidenti` è vuoto perché **sconosciuto**, e la pagina deve dire «Dati sugli incidenti temporaneamente non disponibili» invece di «Nessun incidente in corso». Torna `true` appena l'archivio è di nuovo valido. Se il campo manca (file di versioni precedenti) vale `true`. |
 | `incidenti[].impatto` | `MINORE`, `RILEVANTE`, `CRITICO`; un incidente con `risoltoIl` passa nello storico |
 | `manutenzioni[].stato` | `PROGRAMMATA`, `IN_CORSO`, `CONCLUSA`; le concluse passano nello storico |
 

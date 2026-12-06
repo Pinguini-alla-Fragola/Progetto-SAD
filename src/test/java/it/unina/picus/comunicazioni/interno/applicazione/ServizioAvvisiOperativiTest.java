@@ -11,6 +11,7 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -25,10 +26,12 @@ import it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi.RichiestaAnnullata
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.AvvisoOperativo;
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoAvviso;
 import it.unina.picus.comunicazioni.api.DestinatariAvvisi;
+import it.unina.picus.comunicazioni.api.RiferimentoPratica;
 import it.unina.picus.comunicazioni.interno.dominio.ArchivioAvvisi;
 import it.unina.picus.shared.AccessoNegatoException;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
+import it.unina.picus.utenze.api.UtenzeApi;
 
 /** Regole degli avvisi operativi verificate senza database. */
 @ExtendWith(MockitoExtension.class)
@@ -42,25 +45,28 @@ class ServizioAvvisiOperativiTest {
     private ArchivioAvvisi archivio;
     @Mock
     private DestinatariAvvisi destinatari;
+    @Mock
+    private UtenzeApi utenze;
 
     private ServizioAvvisiOperativi servizio;
     private final UUID richiesta = UUID.randomUUID();
     private final UUID contatto = UUID.randomUUID();
     private final UUID destinatario = UUID.randomUUID();
+    private final RiferimentoPratica pratica = new RiferimentoPratica(richiesta, "Misura sintetica", "A000");
 
     @BeforeEach
     void crea() {
-        servizio = new ServizioAvvisiOperativi(archivio, Clock.fixed(ORA, ZoneOffset.UTC), destinatari);
+        servizio = new ServizioAvvisiOperativi(archivio, Clock.fixed(ORA, ZoneOffset.UTC), destinatari, utenze);
     }
 
     @Test
     @DisplayName("L'avviso di disponibilità coerente con il contatto si registra con l'istante del server")
     void disponibilitaCoerente() {
-        when(destinatari.corrisponde(richiesta, contatto, destinatario)).thenReturn(true);
+        when(destinatari.riferimento(richiesta, contatto, destinatario)).thenReturn(Optional.of(pratica));
 
         servizio.avvisaDisponibilita(richiesta, contatto, destinatario);
 
-        verify(archivio).registraDisponibilita(richiesta, contatto, destinatario, ORA);
+        verify(archivio).registraDisponibilita(pratica, contatto, destinatario, ORA);
     }
 
     @Test
@@ -75,7 +81,7 @@ class ServizioAvvisiOperativiTest {
     @Test
     @DisplayName("Riferimenti non coerenti con il contatto non producono avvisi")
     void riferimentiIncoerenti() {
-        when(destinatari.corrisponde(richiesta, contatto, destinatario)).thenReturn(false);
+        when(destinatari.riferimento(richiesta, contatto, destinatario)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> servizio.avvisaDisponibilita(richiesta, contatto, destinatario))
                 .isInstanceOf(IllegalArgumentException.class)

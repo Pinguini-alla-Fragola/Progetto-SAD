@@ -15,10 +15,13 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoAvviso;
+import it.unina.picus.comunicazioni.interno.dominio.ArchivioAvvisi;
 import it.unina.picus.comunicazioni.interno.dominio.ArchivioComunicazioni;
 import it.unina.picus.comunicazioni.interno.dominio.ComunicazioneSalvata;
 import it.unina.picus.comunicazioni.interno.dominio.FileSalvato;
 import it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni;
+import it.unina.picus.comunicazioni.interno.dominio.GenereComunicazione;
 import it.unina.picus.comunicazioni.interno.dominio.InfoAllegato;
 import it.unina.picus.comunicazioni.interno.dominio.NuovaComunicazione;
 import it.unina.picus.comunicazioni.interno.dominio.NuovoAllegato;
@@ -41,10 +44,12 @@ class ArchivioComunicazioniJpa implements ArchivioComunicazioni {
 
     private final EntityManager entityManager;
     private final CodaAvvisiEmailJdbc avvisiEmail;
+    private final ArchivioAvvisi notifiche;
 
-    ArchivioComunicazioniJpa(EntityManager entityManager, CodaAvvisiEmailJdbc avvisiEmail) {
+    ArchivioComunicazioniJpa(EntityManager entityManager, CodaAvvisiEmailJdbc avvisiEmail, ArchivioAvvisi notifiche) {
         this.entityManager = entityManager;
         this.avvisiEmail = avvisiEmail;
+        this.notifiche = notifiche;
     }
 
     @Override
@@ -59,8 +64,10 @@ class ArchivioComunicazioniJpa implements ArchivioComunicazioni {
             entityManager.persist(new AllegatoComunicazioneJpa(allegato.id(), comunicazione.id(),
                     allegato.nomeFile(), allegato.tipo().tipoMime(), allegato.contenuto()));
         }
-        // Gli avvisi email leggono dal database i destinatari appena registrati: vanno scritti prima.
+        // Notifiche e avvisi email leggono dal database i destinatari appena registrati: vanno scritti prima.
         entityManager.flush();
+        notifiche.registraComunicazione(comunicazione.id(), comunicazione.genere() == GenereComunicazione.PROMEMORIA
+                ? TipoAvviso.PROMEMORIA_RICEVUTO : TipoAvviso.COMUNICAZIONE_RICEVUTA, comunicazione.inviataIl());
         avvisiEmail.accoda(comunicazione.id(), comunicazione.inviataIl());
     }
 
@@ -92,6 +99,9 @@ class ArchivioComunicazioniJpa implements ArchivioComunicazioni {
                 .getResultStream()
                 .findFirst();
         rileggiSeCaricato(new DestinatarioComunicazioneJpa.Chiave(comunicazioneId, destinatarioId));
+        if (confermata.isPresent()) {
+            notifiche.segnaLettaComunicazione(comunicazioneId, destinatarioId, istante);
+        }
         return confermata;
     }
 

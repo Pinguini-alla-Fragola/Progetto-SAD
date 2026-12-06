@@ -24,8 +24,8 @@ class RegoleHttpRichieste implements RegoleHttpModulo {
                         "/api/richieste/*/contatti", "/api/contatti-disponibilita/*/assegnazione",
                         "/api/richieste/*/conferma", "/api/richieste/*/rifiuta",
                         "/api/richieste/*/contatti/*/ritiro").hasRole("BANCO")
-                .requestMatchers(HttpMethod.GET, "/api/richieste/coda", "/api/richieste/*/candidati",
-                        "/api/richieste/*/contatti", "/api/richieste/*/contatti/*",
+                .requestMatchers(HttpMethod.GET, "/api/richieste/coda", "/api/richieste/coda/nuove",
+                        "/api/richieste/*/candidati", "/api/richieste/*/contatti", "/api/richieste/*/contatti/*",
                         "/api/richieste/*/fasce-accordo").hasRole("BANCO");
     }
 }

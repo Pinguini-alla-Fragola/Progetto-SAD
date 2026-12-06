@@ -13,9 +13,10 @@ import java.util.UUID;
 public interface ArchivioComunicazioni {
 
     /**
-     * Salva la comunicazione, i suoi destinatari e i suoi allegati, tutti insieme, e accoda per ogni destinatario
-     * l'avviso email (#261) che {@link CodaAvvisiEmail} consegnerà dopo il commit. Se la registrazione fallisce non
-     * resta nessun avviso; se fallisce la spedizione, la comunicazione e la notifica in app restano.
+     * Salva la comunicazione, i suoi destinatari e i suoi allegati, tutti insieme, registra per ogni destinatario la
+     * notifica in app (#383) e accoda l'avviso email (#261) che {@link CodaAvvisiEmail} consegnerà dopo il commit. Se
+     * la registrazione fallisce non resta nessun avviso; se fallisce la spedizione, la comunicazione e la notifica in
+     * app restano.
      *
      * @param comunicazione la comunicazione già controllata
      */

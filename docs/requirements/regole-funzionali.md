@@ -35,6 +35,7 @@ La rinuncia dell’erogatore già assegnato porta ad Annullata. Il rifiuto final
 | Fasce di disponibilità dell’offerta | OPT titolare e Banco autorizzato | Pubblicazione, modifica e rimozione della sola OPT titolare, per misure attive con offerta corrente. Il Banco consulta le fasce di ogni OPT e quelle dell’erogatore assegnato per l’accordo. |
 | Conteggi OPT | OPT titolare e Banco autorizzato | Viste aggregate del monitoraggio al Banco; estensione ad altre OPT non definita |
 | Comunicazione e riscontro | Destinatario e Banco autorizzato | Ogni destinatario conferma soltanto per sé |
+| Registro delle operazioni | Banco autorizzato, con le impostazioni sbloccate | Sola consultazione: nessuno modifica o elimina le voci, che scadono da sole dopo il periodo di conservazione |
 
 Il server ricava identità, ruolo, organizzazione, titolarità e assegnazione da sessione e dati persistiti. I parametri del client identificano la risorsa richiesta e non determinano i permessi.
 
@@ -49,7 +50,7 @@ Il vincolo #28 si verifica per incremento con casi consentiti e negati. Il [cata
 | OPT erogatrice | Quelle assegnate al proprio account, anche se eroga tramite un professionista |
 | Operatore interno o esterno pagato dal Banco | Quelle assegnate al proprio account personale |
 
-Il motivo è facoltativo da Creata e obbligatorio negli altri stati. PICUS avvisa Banco, OPT richiedente ed erogatore se assegnato, anche durante la programmazione. Il server nega l’operazione a chi è soltanto interpellato o a un collega dell’assegnatario. Una richiesta già Annullata resta tale. In caso di diniego stato e dati restano invariati. Forma e visibilità del motivo restano in [Q-04](open-questions.md#q-04-confine-e-annullamento).
+Il motivo è facoltativo da Creata e obbligatorio negli altri stati. PICUS avvisa Banco, OPT richiedente ed erogatore se assegnato, anche durante la programmazione, tranne chi annulla: se annulla il Banco, nessun suo account riceve l’avviso (#383). Il server nega l’operazione a chi è soltanto interpellato o a un collega dell’assegnatario. Una richiesta già Annullata resta tale. In caso di diniego stato e dati restano invariati. Forma e visibilità del motivo restano in [Q-04](open-questions.md#q-04-confine-e-annullamento).
 
 ## Offerta e disponibilità
 
@@ -66,3 +67,23 @@ Le comunicazioni possono raggiungere tutte le OPT o un loro gruppo tramite accou
 Conteggi OPT: anno/trimestre, misura e voce. Vista trimestrale e cumulativa sul periodo derivano dagli stessi dati; nessun secondo inserimento. Cumulativo di conteggi dichiarati, non persone uniche; categorie sovrapponibili restano distinte e dato mancante non equivale a zero. Vedi #41 per controlli, correzioni e significato delle voci.
 
 Interni ed esterni pagati dal Banco inviano ciascuno la propria scheda personale, indipendente dalle richieste. #57 riepiloga il singolo trimestre delle schede, #69 consulta il monitoraggio organizzativo OPT. Inclusione e attribuzione delle attività svolte tramite professionisti nei conteggi OPT restano in #41/Q-13. Inserimento ministeriale manuale.
+
+## Centro notifiche
+
+Ogni account riceve le notifiche degli eventi che lo riguardano, una sola per evento e destinatario, registrate nella stessa transazione dell’evento. Chi compie l’azione non riceve la notifica. Lo stato di lettura sta sul server ed è dell’account: lo stesso account vede le stesse notifiche lette su ogni dispositivo. Una notifica contiene solo tipo, istante, identificativi, misura e comune, o anno e trimestre: mai dati degli assistiti né testi delle comunicazioni (#383).
+
+| Categoria | Notifica | Destinatari |
+| --- | --- | --- |
+| Richieste | Richiesta annullata | Account del Banco, OPT richiedente ed erogatore assegnato, tranne chi annulla |
+| Richieste | Richiesta rifiutata | OPT richiedente |
+| Richieste | Accordo confermato | OPT richiedente ed erogatore assegnato |
+| Disponibilità | Nuova richiesta di disponibilità, contatto ritirato | Erogatore interpellato |
+| Disponibilità | Risposta disponibile o non disponibile | Account del Banco |
+| Comunicazioni | Nuova comunicazione, nuovo promemoria | Destinatari della comunicazione |
+| Monitoraggio | Schede del trimestre complete | Account del Banco, quando l’ultimo operatore attivo invia la scheda del trimestre |
+
+Non sono notifiche le richieste nuove in coda (il Banco ne vede il numero sulla voce «Richieste»), l’avviso email non consegnato, la singola scheda trimestrale e la risposta dopo il ritiro del contatto, che resta un’informazione del contatto. La conferma di ricezione di una comunicazione segna come letta anche la sua notifica. Alla migrazione gli avvisi già registrati restano consultabili e risultano letti.
+
+L’API è riservata all’account in sessione: `GET /api/notifiche` restituisce una pagina dalla più recente (`categoria` = `richieste`, `disponibilita`, `comunicazioni` o `monitoraggio`; `nonLette=true`; `pagina` e `dimensione`); `GET /api/notifiche/non-lette` il numero delle non lette; `POST /api/notifiche/{id}/lettura` segna una notifica (`404` se non è dell’account); `POST /api/notifiche/lettura` segna le non lette, di una `categoria` o di tutte, fino all’istante `fino` della più recente mostrata. `GET /api/richieste/coda/nuove` dà al Banco il numero delle richieste Creata.
+
+Nell’interfaccia la campanella accanto al cerchio dell’account mostra il numero delle non lette e apre il pannello con i filtri per categoria (Monitoraggio solo per il Banco, Comunicazioni per OPT e operatori) e «Solo non lette». Aprire una notifica non letta la segna come letta. Una notifica di comunicazione o di promemoria apre quel messaggio nella sezione Comunicazioni, senza confermarne la ricezione. Il numero si aggiorna all’apertura della pagina, al ritorno sulla scheda del browser, all’apertura del pannello e dopo ogni lettura. Restano accanto alle sezioni solo i contatori di lavoro: comunicazioni da confermare, richieste di disponibilità in attesa di risposta e, per il Banco, richieste nuove (#384).

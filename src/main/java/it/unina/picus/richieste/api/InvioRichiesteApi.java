@@ -79,6 +79,16 @@ public interface InvioRichiesteApi {
     CodaBanco codaBancoConRiferimenti(IdentitaAutenticata attore, RicercaRichieste ricerca);
 
     /**
+     * Conta le richieste inviate dalle OPT e non ancora prese in carico, per il contatore della voce «Richieste» del
+     * Banco: le richieste nuove non sono notifiche personali, ma lavoro comune a tutti gli account del Banco.
+     *
+     * @param attore identità verificata del Banco
+     * @return numero di richieste nello stato {@link StatoRichiesta#CREATA}
+     * @throws SecurityException se l'attore non è il Banco
+     */
+    long contaRichiesteNuove(IdentitaAutenticata attore);
+
+    /**
      * Ricerca in un elenco di richieste, valida su tutto l'elenco e non solo sulla pagina.
      *
      * @param testo parole da cercare nel nome della misura e, nella coda, anche dell'OPT e del comune: ciascuna deve

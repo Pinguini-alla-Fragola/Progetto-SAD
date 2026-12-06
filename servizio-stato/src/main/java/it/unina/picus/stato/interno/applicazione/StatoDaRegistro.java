@@ -27,13 +27,16 @@ class StatoDaRegistro implements FonteStato {
     private final ProprietaStato proprieta;
     private final SondaDisponibilita sonda;
     private final ArchivioGiornaliero archivio;
+    private final RegistroIncidenti incidenti;
     private final Map<String, ConfermaDisservizi> conferme = new HashMap<>();
     private volatile StatoPubblico ultimo;
 
-    StatoDaRegistro(ProprietaStato proprieta, SondaDisponibilita sonda, ArchivioGiornaliero archivio) {
+    StatoDaRegistro(ProprietaStato proprieta, SondaDisponibilita sonda, ArchivioGiornaliero archivio,
+                    RegistroIncidenti incidenti) {
         this.proprieta = proprieta;
         this.sonda = sonda;
         this.archivio = archivio;
+        this.incidenti = incidenti;
         var iniziali = proprieta.componenti().stream()
                 .map(c -> new StatoComponente(c.id(), c.nome(), StatoServizio.SCONOSCIUTO, null)).toList();
         ultimo = new StatoPubblico(RiepilogoStato.RILEVAZIONE_SCADUTA, null, null, iniziali, List.of(), List.of());
@@ -74,14 +77,19 @@ class StatoDaRegistro implements FonteStato {
         return attuale;
     }
 
+    /** Gli incidenti pubblicati dal team compaiono subito, senza attendere il ciclo di rilevazione successivo. */
     @Override
     public StatoPubblico corrente() {
         var dati = ultimo;
-        if (dati.validoFinoA() == null || !Instant.now().isAfter(dati.validoFinoA())) return dati;
+        var elenco = incidenti.elenco();
+        if (dati.validoFinoA() == null || !Instant.now().isAfter(dati.validoFinoA())) {
+            return new StatoPubblico(dati.riepilogo(), dati.ultimaRilevazione(), dati.validoFinoA(),
+                    dati.componenti(), elenco.incidenti(), elenco.disponibile(), dati.manutenzioni());
+        }
         var scaduti = dati.componenti().stream().map(c -> new StatoComponente(
                 c.id(), c.nome(), StatoServizio.SCONOSCIUTO, c.rilevatoIl(), c.giorni())).toList();
         return new StatoPubblico(RiepilogoStato.RILEVAZIONE_SCADUTA, dati.ultimaRilevazione(), dati.validoFinoA(),
-                scaduti, dati.incidenti(), dati.manutenzioni());
+                scaduti, elenco.incidenti(), elenco.disponibile(), dati.manutenzioni());
     }
 
     private record Lettura(StatoServizio stato, Instant quando) {}

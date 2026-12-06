@@ -80,13 +80,14 @@ class SecurityConfig {
 
     /**
      * Impostazioni del Banco: si leggono e si cambiano solo dopo lo sblocco con la password delle impostazioni
-     * ({@link SbloccoImpostazioni}). L'ultima voce non legge nulla: segnala che il Banco sta lavorando e rinnova lo
-     * sblocco come ogni altra.
+     * ({@link SbloccoImpostazioni}). Il registro delle operazioni, con indirizzi IP e account, si legge allo stesso
+     * modo. L'ultima voce non legge nulla: segnala che il Banco sta lavorando e rinnova lo sblocco come ogni altra.
      */
     static final RequestMatcher IMPOSTAZIONI_BANCO = new OrRequestMatcher(
             PathPatternRequestMatcher.withDefaults().matcher("/api/monitoraggio/configurazione-opt"),
             PathPatternRequestMatcher.withDefaults().matcher("/api/monitoraggio/tracciati/**"),
             PathPatternRequestMatcher.withDefaults().matcher("/api/richieste/privacy"),
+            PathPatternRequestMatcher.withDefaults().matcher("/api/registro/**"),
             PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/impostazioni/sblocco/attivita"));
 
     private static final String RUOLO_BANCO = "ROLE_BANCO";
@@ -159,11 +160,24 @@ class SecurityConfig {
         return registrazione;
     }
 
+    /** Anche il registro delle operazioni vive solo nella catena: annotare due volte la stessa richiesta è un errore. */
+    @Bean
+    FilterRegistrationBean<RegistrazioneOperazioni> registrazioneOperazioniSoloNellaCatena(
+            RegistrazioneOperazioni registrazione) {
+        FilterRegistrationBean<RegistrazioneOperazioni> filtro = new FilterRegistrationBean<>(registrazione);
+        filtro.setEnabled(false);
+        return filtro;
+    }
+
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, ControlloSessione controlloSessione,
+                                            RegistrazioneOperazioni registrazioneOperazioni,
                                             SbloccoImpostazioni sbloccoImpostazioni, JsonMapper json,
                                             ObjectProvider<RegoleHttpModulo> moduli) throws Exception {
         http
+                // subito dopo il caricamento della sessione e nell'ordine di inserimento: il registro avvolge il
+                // controllo della sessione, CSRF, login e permessi, così annota anche le richieste che respingono
+                .addFilterAfter(registrazioneOperazioni, SecurityContextHolderFilter.class)
                 // subito dopo il caricamento della sessione: prima di CSRF e dei permessi di ruolo
                 .addFilterAfter(controlloSessione, SecurityContextHolderFilter.class)
                 .sessionManagement(Customizer.withDefaults())
