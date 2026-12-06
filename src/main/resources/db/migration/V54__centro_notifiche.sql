@@ -26,7 +26,7 @@ alter table comunicazioni_avvisi_operativi
     );
 
 -- Gli avvisi già registrati restano consultabili ma non accendono il contatore: valgono come letti.
-update comunicazioni_avvisi_operativi set letta_il = registrato_il;
+update comunicazioni_avvisi_operativi set letta_il = registrato_il where letta_il is null;
 
 -- Misura e comune servono all'elenco delle notifiche anche per gli avvisi dei contatti.
 update comunicazioni_avvisi_operativi a
