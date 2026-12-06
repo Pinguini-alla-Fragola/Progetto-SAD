@@ -25,7 +25,7 @@ import org.springframework.http.HttpMethod;
 public record OperazioneTracciata(GruppoOperazioni gruppo, String codice, String etichetta, HttpMethod metodo,
         String percorso, Tracciamento tracciamento, String risorsa) {
 
-    private static final Pattern CODICE = Pattern.compile("[A-Z][A-Z_]{1,59}");
+    private static final Pattern FORMA_CODICE = Pattern.compile("[A-Z][A-Z_]{1,59}");
 
     public OperazioneTracciata {
         Objects.requireNonNull(gruppo, "gruppo");
@@ -33,7 +33,7 @@ public record OperazioneTracciata(GruppoOperazioni gruppo, String codice, String
         Objects.requireNonNull(metodo, "metodo");
         Objects.requireNonNull(percorso, "percorso");
         Objects.requireNonNull(tracciamento, "tracciamento");
-        if (codice == null || !CODICE.matcher(codice).matches()) {
+        if (codice == null || !FORMA_CODICE.matcher(codice).matches()) {
             throw new IllegalArgumentException("Codice dell'operazione non valido: " + codice);
         }
         if (risorsa != null && !percorso.contains("{" + risorsa + "}")) {

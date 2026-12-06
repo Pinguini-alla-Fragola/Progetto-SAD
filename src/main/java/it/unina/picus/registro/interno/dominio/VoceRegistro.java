@@ -25,25 +25,25 @@ public record VoceRegistro(Instant istante, String operazione, EsitoOperazione e
         RuoloUtente ruolo, String indirizzoIp, String risorsa) {
 
     /** Al più 45 caratteri, la forma testuale più lunga di un indirizzo IPv6. */
-    private static final Pattern INDIRIZZO_IP = Pattern.compile("[0-9A-Fa-f:.]{2,45}");
-    private static final Pattern RISORSA = Pattern.compile("[0-9A-Za-z_-]{1,64}");
+    private static final Pattern FORMA_INDIRIZZO_IP = Pattern.compile("[0-9A-Fa-f:.]{2,45}");
+    private static final Pattern FORMA_RISORSA = Pattern.compile("[0-9A-Za-z_-]{1,64}");
 
     public VoceRegistro {
         Objects.requireNonNull(istante, "istante");
         Objects.requireNonNull(operazione, "operazione");
         Objects.requireNonNull(esito, "esito");
         istante = istante.truncatedTo(ChronoUnit.MICROS);
-        indirizzoIp = indirizzoIp(indirizzoIp);
-        risorsa = risorsa == null || !RISORSA.matcher(risorsa).matches() ? null : risorsa;
+        indirizzoIp = senzaZonaSeValido(indirizzoIp);
+        risorsa = risorsa == null || !FORMA_RISORSA.matcher(risorsa).matches() ? null : risorsa;
     }
 
     /** Toglie l'eventuale zona di un indirizzo IPv6 ({@code fe80::1%eth0}): non serve a riconoscere il client. */
-    private static String indirizzoIp(String valore) {
+    private static String senzaZonaSeValido(String valore) {
         if (valore == null) {
             return null;
         }
         int zona = valore.indexOf('%');
         String indirizzo = zona < 0 ? valore : valore.substring(0, zona);
-        return INDIRIZZO_IP.matcher(indirizzo).matches() ? indirizzo : null;
+        return FORMA_INDIRIZZO_IP.matcher(indirizzo).matches() ? indirizzo : null;
     }
 }
