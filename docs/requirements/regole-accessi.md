@@ -28,6 +28,25 @@ Ogni account sceglie il tema dell'interfaccia dal menu dell'account (#379, #380)
 
 Account in attesa usano il reinvio attivazione, non il recupero. Link scaduti/usati o associati a un revocato non cambiano la password né attivano l’account. Non si inviano password temporanee. Durata complessiva delle sessioni e ulteriori dettagli tecnici da definire.
 
+## Passkey
+
+Un account attivo può accedere anche con una passkey (WebAuthn), senza email né password. Il login con email e password e il recupero della password restano invariati (#259, #316).
+
+| Aspetto | Regola |
+| --- | --- |
+| Registrazione | Da sessione aperta, ripetendo la password dell’account a ogni richiesta, con qualunque metodo sia stata aperta la sessione. Una cerimonia annullata o fallita non aggiunge nulla. Se tra le opzioni e la conferma le credenziali cambiano (recupero o cambio della password), la conferma risponde 400 e non salva la passkey: si riparte dalle opzioni |
+| Numero | Al massimo 10 passkey per account |
+| Sfida | Valida 5 minuti e monouso, anche se la verifica fallisce. Una sola per tipo di cerimonia (registrazione o accesso) in ogni sessione: avviarne una seconda dello stesso tipo sostituisce la sfida della prima, la cui conferma fallisce e consuma anche la nuova sfida. Il client annulla la cerimonia in corso prima di avviarne un’altra |
+| Origine e contesto | Il server accetta solo l'origine HTTPS dell'applicazione (HTTP solo su localhost) e solo cerimonie partite da una pagina di primo livello: quelle da un frame di altra origine sono rifiutate (400 in registrazione, 401 in accesso) |
+| Dimensione della richiesta | Il corpo delle richieste passkey non supera 32 KB, controllati in lettura; oltre il limite la risposta è 413 |
+| Accesso | Apre la sessione con il ruolo dell’account. Passkey non valida, sfida scaduta o account revocato: stesso 401 generico, nessuna sessione e nessuna indicazione sullo stato dell’account |
+| Rimozione | Stessa conferma con la password. Le altre sessioni dell’account si chiudono, comprese quelle aperte con la passkey tolta; resta aperta quella di chi l’ha rimossa. Se le credenziali sono cambiate dopo l’apertura di quella sessione (password, recupero, un’altra rimozione), la passkey non viene rimossa, la risposta è 401 e anche quella sessione si chiude |
+| Password di conferma errata | Errore di validazione (400) sul campo password; 429 oltre 10 password errate in 5 minuti per account; gli altri esiti, riusciti o no, non contano |
+| Revoca dell’account | Le passkey dell’account vengono eliminate, come sessioni e link |
+| Recupero della password | Alla conferma della nuova password si eliminano tutte le passkey dell’account (confermato dal PO). Prima della conferma il modulo di recupero avvisa sempre l’utente: «Confermando la nuova password, tutte le passkey del tuo account verranno eliminate. Per accedere di nuovo con una passkey, dovrai registrarne una nuova» |
+| Cambio della password | Da una sessione aperta non elimina le passkey: l’accesso con passkey resta possibile (confermato dal PO) |
+| Dati conservati | Solo identificativo e chiave pubblica della credenziale, contatore delle firme, nome scelto, date e flag di backup della credenziale (BE e BS, vuoti per le credenziali registrate prima che si conservassero); un identificativo casuale per account. Nessuna chiave privata, dato biometrico o risposta completa del dispositivo, né nei log |
+
 ## Dati e import CSV
 
 Campi proposti per la OPT sono codice struttura, nome, comune, codice fiscale ed email. Per l’operatore sono nome/cognome, email, telefono, codice fiscale, tipologia (interno del Banco o esterno pagato dal Banco), misure e territorio. Elenco completo e obbligatorietà restano da validare.
