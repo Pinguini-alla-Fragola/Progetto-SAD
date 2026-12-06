@@ -31,6 +31,8 @@
   <symbol id="download" viewBox="0 0 24 24"><path d="M12 5v11m-4-4 4 4 4-4M5 15v4h14v-4"/></symbol>
   <symbol id="clip" viewBox="0 0 24 24"><path d="m20 11-8 8a5 5 0 0 1-7-7l8-8a3.3 3.3 0 0 1 4.7 4.700l-8 8a1.7 1.7 0 0 1-2.4-2.400l7.2-7.2"/></symbol>
   <symbol id="calendar" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="14" rx="2"/><path d="M4 10h16M8 4v4m8-4v4"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3m-4 4v2"/></symbol>
+  <symbol id="lock-open" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.7-1.5M12 15v2"/></symbol>
   <symbol id="shield" viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6Z"/></symbol>
   <symbol id="building" viewBox="0 0 24 24"><path d="M5 20V5l8-2v17m0-11 6 2v9M3 20h18M8 8h2m-2 4h2m-2 4h2"/></symbol>
 </svg>

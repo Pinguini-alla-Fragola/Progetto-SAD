@@ -1,4 +1,4 @@
-import { api } from './area-client.js';
+import { api, CODICE_IMPOSTAZIONI_BLOCCATE } from './area-client.js';
 import { confermaOperazione } from './conferma.js';
 import { el } from './dom.js';
 import { renderList } from './list-view.js';
@@ -334,6 +334,8 @@ class CategorieTracciato {
             selezionato.hidden = archivio.hidden = true;
             esito.textContent = errore.message;
             riprova.hidden = false;
+            // Con le impostazioni richiuse la lettura riparte da sola al prossimo sblocco.
+            if (errore?.codice === CODICE_IMPOSTAZIONI_BLOCCATE) this.caricamentoTentato = false;
         } finally {
             this.occupa(false);
         }
