@@ -117,3 +117,32 @@ test('una ricerca senza riscontri lo segnala e non lascia un comune selezionato'
     assert.equal(voci(elenco).length, 0);
     assert.equal(elenco.children[0].textContent, 'Nessun comune trovato');
 });
+
+// Issue #279: un testo digitato senza scegliere dall'elenco non deve mai diventare il comune inviato.
+
+test('un testo parziale o ambiguo non diventa una selezione uscendo dal campo', t => {
+    const { select, input, cambi } = preparaCampo(t);
+    scrivi(input, 'San Nicola');
+    input.dispatchEvent({ type: 'blur' });
+
+    assert.equal(select.value, '', 'nel modulo non viaggia alcun codice');
+    assert.equal(input.value, 'San Nicola', 'il testo resta visibile per correggerlo');
+    assert.deepEqual(cambi, []);
+});
+
+test('modificare il testo dopo una scelta azzera il codice che verrebbe inviato', t => {
+    const { select, input, cambi } = preparaCampo(t);
+    const modifiche = [];
+    select.addEventListener('input', () => modifiche.push(select.value));
+    scrivi(input, 'Aversa');
+    input.dispatchEvent({ type: 'blur' });
+    assert.equal(select.value, '061005');
+
+    scrivi(input, 'Avers');
+    assert.equal(select.value, '');
+    assert.deepEqual(modifiche, [''], 'il modulo viene avvisato che la scelta precedente non vale più');
+
+    input.dispatchEvent({ type: 'blur' });
+    assert.equal(select.value, '', 'un nome incompleto non ripristina la scelta');
+    assert.deepEqual(cambi, ['061005']);
+});
