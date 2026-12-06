@@ -1,21 +1,27 @@
 # Pagina pubblica sullo stato dei servizi
 
 La pagina appartiene al servizio di stato e sta in `servizio-stato/src/main/resources/`: l'HTML in
-`pagina-stato/`, CSS, JavaScript e carattere in `static/`. PICUS non la ospita: la pagina di accesso la collega con
+`pagina-stato/`, CSS, JavaScript e favicon in `static/`. PICUS non la ospita: la pagina di accesso la collega con
 «Stato servizi» (`urlStatoServizi` nel modello sostituisce il percorso predefinito `/stato/`, che il reverse proxy
 instrada al servizio).
 
 ## Pubblicazione indipendente
 
-Per pubblicare la pagina su un host statico, copiare `pagina-stato/index.html`,
-`static/stato/stato.css` e `static/stato/stato.js` da `servizio-stato/src/main/resources/`
-nella stessa directory di destinazione. La pagina cerca in quella directory anche `stato.json`.
+Per pubblicare la pagina su un host statico, copiare i file da `servizio-stato/src/main/resources/`
+nella directory `stato/` dell'host e aggiungere il file dei dati.
 
-- `data-sorgente` sul `<body>` indica il file dei dati, `stato.json` nella
-  stessa cartella se non cambiato;
-- `data-accesso` indica la pagina di accesso a PICUS per il collegamento
-  nella testata;
-- i caratteri di sistema e i colori PICUS seguono il tema chiaro o scuro del dispositivo.
+| Sorgente | Destinazione |
+| --- | --- |
+| `pagina-stato/index.html` | `stato/index.html` |
+| `static/stato/picus.svg` | `stato/picus.svg` |
+| `static/stato/stato.css` | `stato/stato.css` |
+| `static/stato/stato.js` | `stato/stato.js` |
+| il file dei dati | `stato/stato.json` |
+
+L'attributo `data-sorgente` del `<body>` indica dove leggere i dati. Il valore predefinito è `stato.json`
+nella stessa directory. Per il collegamento «Accedi a PICUS», impostare l'indirizzo di accesso sia in
+`data-accesso` sia nell'`href` del link, così funziona anche con JavaScript disattivato.
+La pagina usa i caratteri del dispositivo e adatta i colori PICUS al tema chiaro o scuro.
 
 La pagina rilegge i dati ogni minuto mentre è visibile. Se il file non
 risponde, lo dice e, se li aveva, lascia visibili gli ultimi dati ricevuti.
@@ -42,19 +48,24 @@ Attende un minuto prima del ciclo successivo. I servizi che condividono un endpo
 
 - Per HTTP, una risposta 2xx indica disponibilità. Il codice 429 e le risposte positive che impiegano almeno
   due secondi indicano degradazione. Gli altri codici e gli errori di connessione indicano indisponibilità.
-- Per Postfix, il monitor attende il saluto SMTP 220. Il controllo misura la disponibilità in ingresso del server.
-  Non richiede credenziali, non invia email e non misura la consegna nella casella del destinatario.
+- Per Postfix, il monitor legge il saluto SMTP 220 completo, invia `QUIT` e attende la risposta 221.
+  Questo scambio verifica la disponibilità SMTP in ingresso senza inviare messaggi.
 - Il timeout di connessione e di risposta è di quattro secondi. Il guasto di un componente essenziale produce
   un’interruzione, quello di un servizio accessorio un guasto parziale. Un rallentamento produce degradazione.
   Prima della prima rilevazione i servizi sono sconosciuti.
 
 La pagina mostra il riepilogo globale, un filtro sui servizi e sugli eventi e 90 giorni di disponibilità.
 La finestra comprende oggi e gli 89 giorni precedenti secondo il calendario italiano.
-Per ogni giorno civile in `Europe/Rome` il monitor conserva il peggior **campione osservato**.
-Le date prive di campioni sono tratteggiate. Un clic o un tocco su una barra apre la scheda del giorno
+Il riepilogo e lo stato corrente del servizio riflettono subito ogni rilevazione. Per ogni giorno civile in
+`Europe/Rome` lo storico conserva il peggior **stato confermato**. Un campione operativo vale subito.
+Rallentamenti e guasti contano nella stessa sequenza per ciascun servizio. Dal terzo campione consecutivo
+di disservizio, ogni lettura entra nello storico con la propria gravità. Un campione operativo o un riavvio
+azzera il conteggio. I giorni senza uno stato confermato
+sono tratteggiati. Un clic o un tocco su una barra apre la scheda del giorno
 con lo stato del servizio e gli eventuali incidenti o manutenzioni. La durata degli incidenti indica il tempo
 ricaduto in quel giorno italiano. Con la tastiera si entra nella riga con Tab, si sceglie la data con le
-frecce e si apre la scheda con Invio o Spazio. Esc la chiude. Gli eventi conclusi sono raggruppati per giorno.
+frecce e si apre la scheda con Invio o Spazio. Esc la chiude. Su schermi piccoli e dispositivi touch la scheda
+offre anche i pulsanti «Giorno precedente» e «Giorno successivo». Gli eventi conclusi sono raggruppati per giorno.
 
 
 ### Avvio
@@ -82,18 +93,35 @@ si usa il predefinito.
 | `STATO_URL_ACCESSO` | dove porta il link «Accedi a PICUS» della pagina | `/login` |
 | `STATO_VALIDITA` | oltre questo tempo i dati sono considerati scaduti | `PT5M` |
 | `STATO_PICUS_URL`, `STATO_RENDICONTAZIONE_URL`, `STATO_OSCURATORE_URL` | indirizzi interni di health dei servizi | health di PICUS e dell'oscuratore (RizzoPII) sulla rete Compose |
-| `STATO_POSTA_URL` | destinazione SMTP vista dal monitor, nella forma `smtp://host:porta` | `smtp://picus-smtp:25` (Postfix sulla rete Compose del VPS) |
+| `STATO_POSTA_URL` | destinazione SMTP vista dal monitor, nella forma `smtp://host:porta` | vuoto, la posta è esclusa dal monitoraggio e dal riepilogo |
 | `STATO_ARCHIVIO` | percorso scrivibile dello storico giornaliero | `/var/lib/picus-stato/giorni.json` nel volume Compose `storico-stato`, `~/.picus/stato/giorni.json` con il JAR |
 
-Su un host di monitoraggio separato, configurare le destinazioni raggiungibili dalla sua rete. Il nome
-`picus-smtp` si risolve nella rete Compose del VPS. Il volume dello storico deve essere associato a una sola
-istanza scrivente e conservato durante le ricreazioni del contenitore.
+Per monitorare la posta, impostare `STATO_POSTA_URL` nel `.env` a una destinazione raggiungibile da
+`picus-stato`. Con `docker-compose.mailpit.yml` nello stesso progetto si può usare `smtp://mailpit:1025`.
+Se Postfix gira sull’host Linux del VPS, aggiungere `extra_hosts: ["host.docker.internal:host-gateway"]`
+a `picus-stato` in un override Compose e usare `smtp://host.docker.internal:25`. Postfix deve ascoltare
+su un indirizzo raggiungibile dal container. Se gira in un altro progetto Compose, collegare anche il monitor
+alla rete di Postfix, dichiarandola `external: true` con il suo nome effettivo, e usare il nome DNS di
+Postfix su quella rete. Il volume dello storico va associato a una sola istanza scrivente e conservato
+durante le ricreazioni del contenitore.
 
 Se il file dello storico è illeggibile, il monitor registra un avviso e pubblica i nuovi campioni in memoria.
 Al primo salvataggio conserva l'originale nello stesso volume con suffisso `.illeggibile-<UUID>` e crea
 un nuovo archivio. Se non riesce a conservare l'originale, ritenta al ciclo successivo.
 
 ### Collegamenti tra PICUS e la pagina
+
+Con un reverse proxy sullo stesso host bastano i predefiniti, che sono percorsi relativi. La regola del proxy è: `/stato/`
+verso `127.0.0.1:8090` (il servizio) e tutto il resto verso PICUS. Senza proxy, per esempio in locale con PICUS su
+`127.0.0.1:8080` e il servizio su `127.0.0.1:8090`, i due indirizzi vanno scritti per esteso nel file `.env` (sono
+già in `.env.example`, commentati):
+
+```bash
+PICUS_STATO_URL=http://127.0.0.1:8090/stato/
+STATO_URL_ACCESSO=http://127.0.0.1:8080/login
+```
+
+Poi si avviano insieme, come in «Avvio»: `docker compose -f docker-compose.yml -f docker-compose.stato.yml up -d --build`.
 
 - **Dalla pagina a PICUS.** Con la pagina sullo stesso host di PICUS (il reverse proxy instrada `/login` a PICUS)
   basta il predefinito `/login`. Con la pagina su un host autonomo si imposta `STATO_URL_ACCESSO` all'indirizzo
@@ -139,7 +167,7 @@ chi produce il file.
 | --- | --- |
 | `riepilogo` | `OPERATIVO`, `DEGRADATO`, `GUASTO_PARZIALE`, `INTERRUZIONE`, `MANUTENZIONE`, `RILEVAZIONE_SCADUTA` |
 | `componenti[].stato` | `OPERATIVO`, `DEGRADATO`, `NON_DISPONIBILE`, `IN_MANUTENZIONE`, `SCONOSCIUTO` |
-| `componenti[].giorni` | mappa facoltativa da data italiana `YYYY-MM-DD` a stato osservato. Per i produttori precedenti la pagina usa il singolo campione datato disponibile. |
+| `componenti[].giorni` | mappa facoltativa da data italiana `YYYY-MM-DD` a stato confermato. Se il produttore omette la mappa, la pagina usa il singolo campione datato disponibile. |
 | `incidenti[].impatto` | `MINORE`, `RILEVANTE`, `CRITICO`; un incidente con `risoltoIl` passa nello storico |
 | `manutenzioni[].stato` | `PROGRAMMATA`, `IN_CORSO`, `CONCLUSA`; le concluse passano nello storico |
 

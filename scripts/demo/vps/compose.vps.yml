@@ -26,6 +26,9 @@ services:
     environment:
       JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=65.0"
       SERVER_FORWARD_HEADERS_STRATEGY: native
+      SPRING_PROFILES_ACTIVE: demo
+      PICUS_DEMO_PASSWORD: "${PICUS_DEMO_PASSWORD:?Imposta PICUS_DEMO_PASSWORD nel file runtime.env}"
+      PICUS_DEMO_PREPARA_SCHEMA: "false"
       PICUS_DB_URL: jdbc:postgresql://picus-db:5432/${PICUS_VPS_DB_NAME:-picus}
       PICUS_DB_USER: picus_runtime
       PICUS_DB_PASSWORD: ${PICUS_VPS_APP_PASSWORD:?Esegui prepara-ruoli.py}
@@ -67,6 +70,7 @@ services:
     image: picus-demo/stato:${PICUS_RELEASE:?Imposta PICUS_RELEASE}
     environment:
       STATO_OSCURATORE_URL: ${STATO_OSCURATORE_URL:-http://picus-oscuramento:5005/health}
+      STATO_POSTA_URL: ${STATO_POSTA_URL:-smtp://picus-smtp:25}
     logging: *demo-logging
     networks:
       - default

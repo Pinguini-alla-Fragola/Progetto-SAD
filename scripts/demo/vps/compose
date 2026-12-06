@@ -2,5 +2,5 @@
 set -eu
 base=/opt/picus-demo
 exec docker compose --project-name picus-demo --env-file "$base/runtime.env" \
-    -f "$base/source/docker-compose.yml" -f "$base/source/docker-compose.demo.yml" \
-    -f "$base/source/docker-compose.stato.yml" -f "$base/compose.vps.yml" "$@"
+    -f "$base/source/docker-compose.yml" -f "$base/source/docker-compose.stato.yml" \
+    -f "$base/compose.vps.yml" "$@"

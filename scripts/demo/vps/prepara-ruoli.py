@@ -101,9 +101,18 @@ WHERE n.nspname='public' AND c.relkind IN ('r','p') AND c.relowner='picus'::regr
 SELECT format('ALTER SEQUENCE %I.%I OWNER TO picus_migrator', n.nspname, c.relname)
 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
 WHERE n.nspname='public' AND c.relkind='S' AND c.relowner='picus'::regrole \gexec
+-- La webapp usa i registri demo. Solo il ruolo delle migrazioni può crearli.
+CREATE SCHEMA IF NOT EXISTS picus_demo AUTHORIZATION picus_migrator;
+ALTER SCHEMA picus_demo OWNER TO picus_migrator;
+REVOKE CREATE ON SCHEMA picus_demo FROM PUBLIC;
+SELECT format('ALTER TABLE picus_demo.%I OWNER TO picus_migrator', tablename)
+FROM pg_tables
+WHERE schemaname='picus_demo' AND tableowner='picus'
+  AND tablename IN ('fixture', 'credenziali', 'account_di_prova') \gexec
 DO $$
 BEGIN
     IF has_schema_privilege('picus_runtime','public','CREATE')
+       OR has_schema_privilege('picus_runtime','picus_demo','CREATE')
        OR has_database_privilege('picus_runtime', current_database(),'CREATE')
        OR EXISTS (SELECT FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
             WHERE n.nspname='public' AND c.relkind IN ('r','p','S') AND c.relowner <> 'picus_migrator'::regrole) THEN

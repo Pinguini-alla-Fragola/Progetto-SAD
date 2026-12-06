@@ -34,7 +34,7 @@ public record StatoPubblico(
         OPERATIVO, DEGRADATO, NON_DISPONIBILE, IN_MANUTENZIONE, SCONOSCIUTO
     }
 
-    /** Stato attuale e peggior stato osservato per giorno civile italiano, per un massimo di 90 giorni. */
+    /** Stato attuale e peggior stato confermato per giorno civile italiano, per un massimo di 90 giorni. */
     public record StatoComponente(String id, String nome, StatoServizio stato, Instant rilevatoIl,
                                   Map<LocalDate, StatoServizio> giorni) {
         /** Componente per cui non è stato pubblicato uno storico. */
@@ -43,12 +43,12 @@ public record StatoPubblico(
         }
     }
 
-    /** Incidente rilevato, aperto fino al primo successivo campione operativo. */
+    /** Incidente pubblicato; sarà popolato con la gestione degli incidenti. */
     public record Incidente(String id, String titolo, String impatto, List<String> componenti, Instant iniziatoIl,
                             Instant risoltoIl, List<Aggiornamento> aggiornamenti) {
     }
 
-    /** Finestra annunciata dall'operatore. Lo stato dipende da inizio, fine e ora di rilevazione. */
+    /** Manutenzione programmata; sarà popolata con la gestione delle manutenzioni. */
     public record Manutenzione(String id, String titolo, String motivo, List<String> componenti, Instant inizio,
                                Instant fine, String fusoOrario, String stato, List<Aggiornamento> aggiornamenti) {
     }

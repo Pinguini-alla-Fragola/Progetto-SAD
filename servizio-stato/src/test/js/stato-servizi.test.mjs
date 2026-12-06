@@ -88,7 +88,6 @@ test('riepilogo, servizi, incidenti in corso, manutenzioni future e storico sepa
     const [incidente] = p.incidenti.children;
     assert.equal(p.incidenti.children.length, 1);
     assert.match(incidente.textContent, /Rendicontazione ferma.*Impatto rilevante/);
-    assert.match(incidente.textContent, /Durata tra le rilevazioni30 min/);
     assert.equal(incidente.querySelector('.etichetta').dataset.tono, 'attenzione');
     const cronologia = incidente.querySelector('ol').children.map(v => v.querySelector('p').textContent);
     assert.deepEqual(cronologia, ['Causa individuata.', 'Stiamo verificando.']);

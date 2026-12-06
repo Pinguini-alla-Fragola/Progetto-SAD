@@ -145,7 +145,7 @@ L’oscuratore RizzoPII gira sulla rete Docker interna. Prepara l’immagine con
 
 ### Backup PostgreSQL
 
-Il controllo di salute del container apre una connessione al database selezionato da `PICUS_VPS_DB_NAME` ed esegue una lettura SQL. La webapp usa il ruolo `picus_runtime`. Le migrazioni usano un ruolo dedicato in un job di breve durata. Conserva `runtime.env` con permessi 0600 e insieme ai materiali riservati di recupero.
+Il controllo di salute del container apre una connessione al database selezionato da `PICUS_VPS_DB_NAME` ed esegue una lettura SQL. La webapp usa il ruolo `picus_runtime`. Il job di migrazione usa `picus_migrator` e prepara anche i registri degli account di prova. Il wrapper VPS applica il profilo demo dall’overlay del server. Conserva `runtime.env` con permessi 0600 e insieme ai materiali riservati di recupero. Per proteggere le impostazioni del Banco, imposta in quel file una password separata in `PICUS_IMPOSTAZIONI_PASSWORD`.
 
 Prepara le due immagini della release candidata e collauda prima il rilascio su una copia. Durante l'attivazione, con il database corrente già in esecuzione e un backup verificato, prepara i ruoli **prima** di validare la nuova configurazione Compose. Il nome passato al programma deve coincidere con il database scelto per l'applicazione. Esegui quindi il job della release candidata e verifica l'esito prima di avviare la webapp.
 
@@ -154,7 +154,7 @@ python3 /opt/picus-demo/source/scripts/demo/vps/prepara-ruoli.py --database "$da
 /opt/picus-demo/compose run --rm --no-deps picus-migrazioni
 ```
 
-Il job verifica e applica le migrazioni e assegna i permessi di esercizio alle tabelle. A servizio avviato verifica che le connessioni JDBC usino `picus_runtime` e collauda un accesso applicativo. Per documentare una finestra di manutenzione, salva atomicamente `manutenzioni.json` nel volume del servizio di stato, accanto a `giorni.json`. Il formato è un array di oggetti con `id`, `titolo`, `motivo`, `componenti`, `inizio` e `fine`. Usa gli identificativi dei componenti esposti e istanti ISO 8601 con offset. Il servizio rilegge il calendario a ogni ciclo di rilevazione.
+Il job verifica e applica le migrazioni e assegna i permessi di esercizio alle tabelle. A servizio avviato verifica che le connessioni JDBC usino `picus_runtime` e collauda un accesso applicativo.
 
 ### Copia prima del rilascio
 

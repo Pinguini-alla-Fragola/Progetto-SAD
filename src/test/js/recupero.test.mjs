@@ -467,3 +467,57 @@ test('password da correggere (400): errore sul campo, modulo ancora attivo per r
     assert.equal(p.nuovaRichiesta.hidden, true);
     assert.equal(p.esito.textContent, '');
 });
+
+test('collaudo #281: conferma diversa, password rifiutata ed errore di rete, poi il cambio riesce con lo stesso link', async t => {
+    const navigazioni = [];
+    const richieste = [];
+    const comune = 'La password è troppo comune: scegline una meno prevedibile.';
+    const risposte = [
+        () => Response.json({ messaggio: comune, campi: { nuovaPassword: comune } }, { status: 400 }),
+        () => { throw new TypeError('Failed to fetch'); },
+        () => Response.json({ messaggio: 'Password cambiata. Ora puoi accedere con la nuova password.' })
+    ];
+    const p = await paginaCambio(t, () => risposte.shift()(), { navigazioni, richieste });
+    const cambi = () => p.chiamate.filter(c => c.url === CAMBIO);
+    const digita = (campo, valore) => { campo.value = valore; campo.ascoltatori.input(); };
+
+    // Conferma diversa: nessuna richiesta e messaggio sotto la conferma.
+    digita(p.conferma, p.password.value + '!');
+    await invia(p.cambio);
+    assert.equal(cambi().length, 0);
+    assert.equal(p.erroreConferma.textContent, 'Le password non coincidono.');
+
+    // Password comune rifiutata dal server: errore sul campo, si resta nel recupero.
+    digita(p.password, 'qwerty123456');
+    digita(p.conferma, 'qwerty123456');
+    assert.equal(p.erroreConferma.textContent, '');
+    assert.equal(p.cambio.pulsante.disabled, false);
+    await invia(p.cambio);
+    assert.equal(p.errore.textContent, comune);
+    assert.equal(p.errore.hidden, false);
+    assert.equal(p.password.attributi['aria-invalid'], 'true');
+
+    // Correggendo la password l'errore del server sparisce.
+    digita(p.password, 'Password-nuova-2026');
+    assert.equal(p.errore.hidden, true);
+    assert.equal(p.password.attributi['aria-invalid'], undefined);
+    digita(p.conferma, 'Password-nuova-2026');
+
+    // Errore di rete: invito a riprovare, valori conservati.
+    await invia(p.cambio);
+    assert.match(p.esito.textContent, /riprova/i);
+    assert.equal(p.cambio.pulsante.disabled, false);
+    assert.equal(p.cambio.azzerato, undefined);
+    assert.deepEqual(navigazioni, []);
+
+    // Nuovo tentativo riuscito: ritorno a /login senza dati nell'indirizzo.
+    await invia(p.cambio);
+    assert.deepEqual(cambi().map(c => c.corpo), [
+        { token: TOKEN, nuovaPassword: 'qwerty123456' },
+        { token: TOKEN, nuovaPassword: 'Password-nuova-2026' },
+        { token: TOKEN, nuovaPassword: 'Password-nuova-2026' }
+    ]);
+    assert.deepEqual(navigazioni, ['/login']);
+    assert.equal(p.cambio.azzerato, 1, 'la password digitata va svuotata');
+    assert.ok(richieste.every(url => !url.includes(TOKEN) && !url.includes('Password-nuova-2026')));
+});

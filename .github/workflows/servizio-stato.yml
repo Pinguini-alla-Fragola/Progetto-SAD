@@ -56,6 +56,11 @@ jobs:
           grep -q 'data-accesso="https://picus.example.org/login"' index.html
           # Con link anche nell'href: senza JavaScript la pagina non deve puntare al /login del servizio di stato.
           grep -q 'href="https://picus.example.org/login" data-link-accesso' index.html
+          # Tutto ciò che la pagina carica è del servizio e sta sotto /stato/.
+          for risorsa in stato/stato.css stato/stato.js stato/picus.svg; do
+            curl --fail --silent --show-error --max-time 5 --output /dev/null "http://127.0.0.1:8090/$risorsa"
+          done
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:8090/stato)" = 308
 
       # Con set -e un `! comando` non fa fallire lo step: i controlli negativi usano if e codici HTTP.
       - name: Verifica che nulla di interno sia esposto

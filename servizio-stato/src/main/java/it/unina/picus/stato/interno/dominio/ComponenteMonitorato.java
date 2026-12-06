@@ -11,8 +11,9 @@ import java.util.regex.Pattern;
  * @param nome       nome mostrato nella pagina
  * @param urlHealth  indirizzo interno da interrogare per sapere se il servizio funziona; non è mai pubblicato
  * @param essenziale se il suo guasto rende inutilizzabile PICUS (interruzione) o ne limita solo una parte
+ * @param facoltativo consente di omettere il servizio lasciando vuoto il suo indirizzo
  */
-public record ComponenteMonitorato(String id, String nome, URI urlHealth, boolean essenziale) {
+public record ComponenteMonitorato(String id, String nome, URI urlHealth, boolean essenziale, boolean facoltativo) {
     private static final Pattern FORMATO_ID = Pattern.compile("[a-z0-9]++(?:-[a-z0-9]++)*+");
 
     public ComponenteMonitorato {
@@ -22,8 +23,11 @@ public record ComponenteMonitorato(String id, String nome, URI urlHealth, boolea
         if (nome == null || nome.isBlank()) {
             throw new IllegalArgumentException("Il componente " + id + " non ha un nome");
         }
-        if (urlHealth == null || !(Indirizzi.web(urlHealth) || indirizzoSmtp(urlHealth))) {
-            throw new IllegalArgumentException("Indirizzo della sonda non valido per " + id);
+        if (facoltativo && (urlHealth == null || urlHealth.toString().isEmpty())) {
+            urlHealth = null;
+        } else if (urlHealth == null || !(Indirizzi.web(urlHealth) || indirizzoSmtp(urlHealth))) {
+            throw new IllegalArgumentException("Il componente " + id
+                    + " richiede un indirizzo HTTP o HTTPS con host, oppure smtp://host:porta");
         }
     }
 

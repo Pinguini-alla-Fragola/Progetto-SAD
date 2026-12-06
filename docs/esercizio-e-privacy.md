@@ -3,6 +3,36 @@
 Indicazioni per chi installa PICUS in un ambiente condiviso. Completano
 l'[aggiornamento del database](aggiornamento-database.md).
 
+## Primo account Banco
+
+In `.env` configura la posta e `PICUS_APP_BASE_URL` con l’indirizzo pubblico
+di PICUS. Imposta `PICUS_BANCO_INIZIALE_EMAIL` con l’indirizzo del Banco e
+scegli **Esercizio** nel menu del [launcher](../README.md#avvio-locale).
+Se il database è privo di account Banco, PICUS crea un account in attesa di
+attivazione e invia un link valido 72 ore. Apri quel link, scegli la password,
+accedi e rimuovi `PICUS_BANCO_INIZIALE_EMAIL` da `.env`.
+
+Se l’invio fallisce, correggi le impostazioni della posta, riavvia PICUS e
+chiedi un nuovo link da `/attiva` usando lo stesso indirizzo. Un indirizzo
+non valido o già assegnato a un altro ruolo ferma l’avvio. Lo stack demo usa
+gli account di prova.
+
+## Password di PostgreSQL in esercizio
+
+Per cambiare la password sul volume esistente, coordina l’aggiornamento anche
+con gli altri client del database, inclusi i processi di backup. Arresta la
+webapp e apri `psql` sul container del database:
+
+```console
+docker compose stop picus-webapp
+docker compose exec picus-db psql -X -U picus -d picus
+```
+
+Al prompt esegui `\password picus`, digita due volte la nuova password ed esci
+con `\q`. Aggiorna `PICUS_DB_PASSWORD` in `.env` e riavvia con
+`docker compose up -d`. Usa gli apici singoli in `.env` se la password contiene
+`$`, così Compose legge il valore letterale.
+
 ## Localizzazione delle sedi delle OPT
 
 Quando un'OPT salva la sede, PICUS invia via, numero civico, comune e
@@ -84,8 +114,8 @@ Il servizio parte con il profilo Compose `oscuramento`, già attivo nel `.env`
 copiato da `.env.example` (`COMPOSE_PROFILES=oscuramento`). La prima build
 richiede qualche minuto e circa 3 GB per l'immagine; il container usa al più
 2 CPU e 3 GB di memoria e serve circa un minuto e mezzo per caricare il
-modello. Un `--profile` sulla riga di comando, per esempio quello di
-Mailpit, sostituisce `COMPOSE_PROFILES`: aggiungere anche
+modello. Il launcher usa il profilo di `.env` anche se scegli Mailpit.
+Se passi i profili direttamente a Docker Compose con `--profile`, includi
 `--profile oscuramento`. `picus-webapp` non attende il servizio e si avvia
 anche senza: finché il modello non è pronto vale quanto detto sopra per il
 servizio non disponibile.
@@ -168,6 +198,7 @@ I limitatori tengono lo stato in memoria, adatto a una sola istanza.
 | Richiesta del link di recupero | email digitata | 3 ogni 5 minuti | - |
 | Verifica del link di recupero e scelta della nuova password | indirizzo IP | 30 ogni 5 minuti | `picus.utenze.recupero.link.max-richieste` |
 | Richiesta di un nuovo link di attivazione | email digitata | 3 ogni 5 minuti | `picus.utenze.attivazione.reinvio.max-richieste` |
+| Sblocco delle impostazioni del Banco con la password delle impostazioni | account | 5 tentativi falliti in 5 minuti, poi 1 al minuto | - |
 | Verifica del link di attivazione | indirizzo IP | 30 ogni 5 minuti | `picus.utenze.attivazione.link.max-richieste` |
 | Caricamento della foto dell'OPT | account | 10 ogni 5 minuti | `picus.utenze.foto.max-richieste` |
 | Salvataggio della sede dell'OPT | account | 10 ogni 5 minuti | `picus.utenze.sede.max-richieste` |
@@ -209,3 +240,25 @@ e un client non può dichiarare un indirizzo diverso dal proprio.
 Ogni cambio di password incrementa la versione delle credenziali
 dell'account (migrazione V34). Una sessione aperta prima del cambio viene
 chiusa alla richiesta successiva, come dopo una revoca.
+
+## Impostazioni del Banco protette
+
+Con `PICUS_IMPOSTAZIONI_PASSWORD` impostata, le impostazioni del Banco
+(categorie, rettifiche e privacy dei dati) si aprono solo dopo una conferma
+con la password delle impostazioni. La password non
+sta nel codice né nel database: all'avvio se ne tiene solo l'impronta BCrypt.
+Deve avere almeno 12 caratteri e al più 72 byte in UTF-8, il limite di
+BCrypt (una lettera accentata vale 2 byte); una password fatta solo di spazi,
+troppo corta o troppo lunga ferma l'avvio. Senza la variabile, o con la
+variabile vuota, la protezione è spenta e il log lo segnala.
+
+Lo sblocco vale per la sessione e per l'account che l'ha fatto. Si richiude
+dopo 15 minuti senza richieste alle impostazioni
+(`picus.utenze.impostazioni-banco.inattivita`) o con «Blocca ora». Le API
+delle impostazioni rispondono allora 403 con il codice
+`IMPOSTAZIONI_BLOCCATE`. La pagina torna alla conferma da sola allo scadere,
+anche senza interazioni e senza rete, e conserva le modifiche non salvate; con
+la sessione terminata propone di accedere di nuovo. Scrivere nelle
+impostazioni conta come attività anche senza salvare. Il modulo di sblocco
+resta disattivato finché lo script della pagina non è pronto, così la password
+non parte mai senza JavaScript.
