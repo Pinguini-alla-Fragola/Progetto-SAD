@@ -124,4 +124,13 @@ class ConfigurazioneLimitatori {
         registrazione.setOrder(SecurityFilterProperties.DEFAULT_FILTER_ORDER - 1);
         return registrazione;
     }
+
+    /** Limite in byte del corpo delle richieste passkey: agisce prima del limite per IP, leggendo poco. */
+    @Bean
+    FilterRegistrationBean<LimiteCorpoPasskeyFilter> limiteCorpoPasskeyFilter(JsonMapper json) {
+        FilterRegistrationBean<LimiteCorpoPasskeyFilter> registrazione =
+                new FilterRegistrationBean<>(new LimiteCorpoPasskeyFilter(json));
+        registrazione.setOrder(SecurityFilterProperties.DEFAULT_FILTER_ORDER - 2);
+        return registrazione;
+    }
 }

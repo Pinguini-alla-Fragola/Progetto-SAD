@@ -40,14 +40,17 @@ public interface PasskeyRepository extends JpaRepository<PasskeyJpa, UUID> {
      * Registra un accesso riuscito aggiornando il contatore delle firme in modo condizionato: la riga cambia solo
      * se il nuovo valore è maggiore di quello salvato, oppure se entrambi sono zero (autenticatori che non
      * contano). Due accessi concorrenti con la stessa passkey non possono quindi far tornare indietro il contatore:
-     * il secondo trova il valore già aggiornato e non modifica nulla.
+     * il secondo trova il valore già aggiornato e non modifica nulla. Aggiorna anche lo stato di backup (BS) e,
+     * se ancora sconosciuta, la possibilità di backup (BE).
      *
      * @return 1 se l'uso è stato registrato, 0 se il contatore non avanza o la passkey non esiste più
      */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
-    @Query("update PasskeyJpa p set p.contatoreFirme = :nuovo, p.ultimoUsoIl = :ora "
+    @Query("update PasskeyJpa p set p.contatoreFirme = :nuovo, p.ultimoUsoIl = :ora, "
+            + "p.backupAttivo = :backupAttivo, p.backupIdoneo = coalesce(p.backupIdoneo, :backupIdoneo) "
             + "where p.credentialId = :credentialId "
             + "and (p.contatoreFirme < :nuovo or (p.contatoreFirme = 0 and p.contatoreFirme = :nuovo))")
     int registraUso(@Param("credentialId") String credentialId, @Param("nuovo") long nuovo,
-            @Param("ora") Instant ora);
+            @Param("ora") Instant ora, @Param("backupIdoneo") boolean backupIdoneo,
+            @Param("backupAttivo") boolean backupAttivo);
 }

@@ -2,6 +2,7 @@ package it.unina.picus.utenze.interno.applicazione;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
 import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Duration;
@@ -159,6 +160,16 @@ class ServizioPasskey implements GestionePasskey, AccessoPasskey {
         try {
             richiesta = PublicKeyCredentialCreationOptions.fromJson(sfida.stato());
             var credenziale = PublicKeyCredential.parseRegistrationResponseJson(risposta);
+            // finishRegistration (step 16) legge i dati della credenziale senza controllarli: li verifichiamo prima.
+            if (credenziale.getResponse().getAttestation().getAuthenticatorData()
+                    .getAttestedCredentialData().isEmpty()) {
+                LOG.info("Registrazione della passkey non riuscita (causa=senza-credenziale)");
+                throw new PasskeyException(Motivo.REGISTRAZIONE_NON_RIUSCITA);
+            }
+            if (!ContestoBrowserPasskey.primoLivello(credenziale.getResponse().getClientDataJSON())) {
+                LOG.info("Registrazione della passkey non riuscita (causa=contesto-non-di-primo-livello)");
+                throw new PasskeyException(Motivo.REGISTRAZIONE_NON_RIUSCITA);
+            }
             esito = rp.finishRegistration(FinishRegistrationOptions.builder()
                     .request(richiesta).response(credenziale).build());
             contatore = credenziale.getResponse().getAttestation().getAuthenticatorData().getSignatureCounter();
@@ -175,7 +186,8 @@ class ServizioPasskey implements GestionePasskey, AccessoPasskey {
 
         PasskeyJpa nuova = new PasskeyJpa(accountId, esito.getKeyId().getId().getBase64Url(),
                 esito.getPublicKeyCose().getBase64Url(), contatore,
-                sfida.etichetta() == null ? ETICHETTA_PREDEFINITA : sfida.etichetta(), Instant.now(clock));
+                sfida.etichetta() == null ? ETICHETTA_PREDEFINITA : sfida.etichetta(), Instant.now(clock),
+                esito.isBackupEligible(), esito.isBackedUp());
         try {
             return vista(passkey.saveAndFlush(nuova));
         } catch (DataIntegrityViolationException e) {
@@ -224,10 +236,24 @@ class ServizioPasskey implements GestionePasskey, AccessoPasskey {
         try {
             AssertionRequest richiesta = AssertionRequest.fromJson(sfida.stato());
             var credenziale = PublicKeyCredential.parseAssertionResponseJson(risposta);
+            if (!ContestoBrowserPasskey.primoLivello(credenziale.getResponse().getClientDataJSON())) {
+                LOG.info("Accesso con passkey non riuscito (causa=contesto-non-di-primo-livello)");
+                throw nonRiuscito();
+            }
             esito = rp.finishAssertion(FinishAssertionOptions.builder()
                     .request(richiesta).response(credenziale).build());
         } catch (IOException | AssertionFailedException e) {
             LOG.info("Accesso con passkey non riuscito (causa={})", e.getClass().getSimpleName());
+            throw nonRiuscito();
+        } catch (RuntimeException e) {
+            // Crypto.verifySignature (webauthn-server-core 2.9.0) avvolge in una RuntimeException generica una firma
+            // che il JDK non sa leggere. Si intercetta solo quel caso; ogni altra eccezione (per esempio un guasto
+            // del database) risale. Il messaggio non va nel log: contiene chiave pubblica, dati firmati e firma.
+            if (!(e.getCause() instanceof GeneralSecurityException
+                    || e.getCause() instanceof IllegalArgumentException)) {
+                throw e;
+            }
+            LOG.info("Accesso con passkey non riuscito (causa=firma-non-leggibile)");
             throw nonRiuscito();
         }
         if (!esito.isSuccess() || !esito.isSignatureCounterValid()) {
@@ -240,7 +266,8 @@ class ServizioPasskey implements GestionePasskey, AccessoPasskey {
                 .orElseThrow(ServizioPasskey::nonRiuscito);
         // La libreria ha controllato il contatore letto all'inizio: l'aggiornamento è condizionato, così un
         // accesso concorrente con la stessa passkey non può far arretrare il valore (e il secondo viene respinto).
-        if (passkey.registraUso(credentialId, esito.getSignatureCount(), Instant.now(clock)) != 1) {
+        if (passkey.registraUso(credentialId, esito.getSignatureCount(), Instant.now(clock),
+                esito.isBackupEligible(), esito.isBackedUp()) != 1) {
             LOG.info("Accesso con passkey non riuscito (causa=contatore)");
             throw nonRiuscito();
         }

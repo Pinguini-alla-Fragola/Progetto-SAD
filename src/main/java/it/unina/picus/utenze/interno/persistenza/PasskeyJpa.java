@@ -29,18 +29,27 @@ public class PasskeyJpa {
     private String etichetta;
     private Instant creataIl;
     private Instant ultimoUsoIl;
+    private Boolean backupIdoneo;
+    private Boolean backupAttivo;
 
     protected PasskeyJpa() {
     }
 
     public PasskeyJpa(UUID accountId, String credentialId, String chiavePubblica, long contatoreFirme,
             String etichetta, Instant creataIl) {
+        this(accountId, credentialId, chiavePubblica, contatoreFirme, etichetta, creataIl, null, null);
+    }
+
+    public PasskeyJpa(UUID accountId, String credentialId, String chiavePubblica, long contatoreFirme,
+            String etichetta, Instant creataIl, Boolean backupIdoneo, Boolean backupAttivo) {
         this.accountId = Objects.requireNonNull(accountId, "accountId obbligatorio");
         this.credentialId = Objects.requireNonNull(credentialId, "credentialId obbligatorio");
         this.chiavePubblica = Objects.requireNonNull(chiavePubblica, "chiavePubblica obbligatoria");
         this.contatoreFirme = contatoreFirme;
         this.etichetta = Objects.requireNonNull(etichetta, "etichetta obbligatoria");
         this.creataIl = Objects.requireNonNull(creataIl, "creataIl obbligatorio");
+        this.backupIdoneo = backupIdoneo;
+        this.backupAttivo = backupAttivo;
     }
 
     public UUID getId() { return id; }
@@ -51,4 +60,8 @@ public class PasskeyJpa {
     public String getEtichetta() { return etichetta; }
     public Instant getCreataIl() { return creataIl; }
     public Instant getUltimoUsoIl() { return ultimoUsoIl; }
+    /** @return BE alla registrazione, o {@code null} se sconosciuto */
+    public Boolean getBackupIdoneo() { return backupIdoneo; }
+    /** @return BS all'ultimo accesso, o {@code null} se sconosciuto */
+    public Boolean getBackupAttivo() { return backupAttivo; }
 }

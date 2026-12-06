@@ -84,6 +84,8 @@ public class CredenzialiWebAuthn implements CredentialRepository {
                 .userHandle(byteArray(handle.getUserHandle()))
                 .publicKeyCose(byteArray(p.getChiavePubblica()))
                 .signatureCount(p.getContatoreFirme())
+                .backupEligible(p.getBackupIdoneo())
+                .backupState(p.getBackupAttivo())
                 .build();
     }
 }

@@ -27,6 +27,10 @@ create table utenze_passkey (
     etichetta varchar(60) not null,
     creata_il timestamp with time zone not null,
     ultimo_uso_il timestamp with time zone,
+    -- Flag BE (credenziale sincronizzabile) e BS (stato di backup) dell'autenticatore, WebAuthn Level 3.
+    -- null = sconosciuto, per le credenziali registrate prima che si conservassero.
+    backup_idoneo boolean,
+    backup_attivo boolean,
     constraint pk_utenze_passkey primary key (id),
     constraint fk_utenze_passkey_account foreign key (account_id)
         references utenze_account (id) on delete cascade,

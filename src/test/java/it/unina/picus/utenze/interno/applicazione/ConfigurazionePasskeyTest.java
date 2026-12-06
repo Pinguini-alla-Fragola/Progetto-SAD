@@ -52,4 +52,32 @@ class ConfigurazionePasskeyTest {
         assertThatThrownBy(() -> configurazione.relyingParty(credenziali, "picus.esempio.it", "", ""))
                 .isInstanceOf(IllegalStateException.class);
     }
+
+    @Test
+    void l_origineDeveUsareHttpsEHttpSoloInLocale() {
+        assertThatThrownBy(() -> configurazione.relyingParty(credenziali, "http://picus.esempio.it", "", ""))
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> configurazione.relyingParty(credenziali, "https://picus.esempio.it", "",
+                "http://picus.esempio.it")).isInstanceOf(IllegalStateException.class);
+        assertThat(configurazione.relyingParty(credenziali, "http://127.0.0.1:8080", "", "").getIdentity().getId())
+                .isEqualTo("127.0.0.1");
+    }
+
+    @Test
+    void l_origineForzataDeveEssereCanonica() {
+        for (String origine : new String[] { "https://picus.esempio.it/app", "https://picus.esempio.it?x=1",
+                "https://utente@picus.esempio.it", "https://picus.esempio.it#a" }) {
+            assertThatThrownBy(() -> configurazione.relyingParty(credenziali, "https://picus.esempio.it", "", origine))
+                    .as(origine).isInstanceOf(IllegalStateException.class);
+        }
+        RelyingParty rp = configurazione.relyingParty(credenziali, "https://picus.esempio.it", "",
+                "https://picus.esempio.it:8443");
+        assertThat(rp.getOrigins()).containsExactly("https://picus.esempio.it:8443");
+    }
+
+    @Test
+    void unIdentificativoDiPrimoLivelloBloccaL_avvio() {
+        assertThatThrownBy(() -> configurazione.relyingParty(credenziali, "https://picus.esempio.it", "it", ""))
+                .isInstanceOf(IllegalStateException.class);
+    }
 }
