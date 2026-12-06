@@ -85,7 +85,7 @@ public class ContattiRepositoryJpa implements ContattiRepository {
 
     private static ContattoDisponibilita aDto(ContattoDisponibilitaJpa contatto) {
 <span class="fc" id="L87">        return new ContattoDisponibilita(contatto.getId(), contatto.getRichiesta().getId(),</span>
-<span class="fc" id="L88">                contatto.getErogatoreId(), contatto.getAmbito(), contatto.getEsito());</span>
+<span class="fc" id="L88">                contatto.getErogatoreId(), contatto.getAmbito(), contatto.getEsito(), contatto.getInviatoIl());</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

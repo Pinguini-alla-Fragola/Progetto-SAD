@@ -84,7 +84,7 @@ PICUS - Copertura dei test,it.unina.picus.richieste.api,ConflittoRichiestaExcept
 PICUS - Copertura dei test,it.unina.picus.richieste.api,RichiesteApi.EsitoContatto,0,27,0,0,0,5,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.richieste.api,RichiesteApi.AccordoInPresenza,0,18,0,0,0,1,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.richieste.api,OscuramentoNonDisponibileException,0,7,0,0,0,2,0,1,0,1
-PICUS - Copertura dei test,it.unina.picus.richieste.api,RichiesteApi.ContattoDisponibilita,0,18,0,0,0,1,0,1,0,1
+PICUS - Copertura dei test,it.unina.picus.richieste.api,RichiesteApi.ContattoDisponibilita,0,21,0,0,0,1,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.richieste.api,RichiestaNonRegistrataException,0,7,0,0,0,2,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.richieste.api,DatiRichiestaNonValidiException,0,11,0,0,0,4,0,2,0,2
 PICUS - Copertura dei test,it.unina.picus.richieste.api,RisorsaRichiesteNonTrovataException,0,4,0,0,0,2,0,1,0,1
@@ -374,8 +374,8 @@ PICUS - Copertura dei test,it.unina.picus.richieste.interno.persistenza,Richiest
 PICUS - Copertura dei test,it.unina.picus.richieste.interno.persistenza,PreflightMigrazioniRichieste,12,64,2,12,4,14,4,8,2,3
 PICUS - Copertura dei test,it.unina.picus.richieste.interno.persistenza,ImpostazioniPrivacyJpa,0,13,0,0,0,3,0,2,0,2
 PICUS - Copertura dei test,it.unina.picus.richieste.interno.persistenza,RichiestaJpa,0,87,0,2,0,17,0,9,0,8
-PICUS - Copertura dei test,it.unina.picus.richieste.interno.persistenza,ContattiRepositoryJpa,2,146,1,5,1,24,1,14,0,12
-PICUS - Copertura dei test,it.unina.picus.richieste.interno.persistenza,ContattoDisponibilitaJpa,0,57,0,0,0,19,0,9,0,9
+PICUS - Copertura dei test,it.unina.picus.richieste.interno.persistenza,ContattiRepositoryJpa,2,148,1,5,1,24,1,14,0,12
+PICUS - Copertura dei test,it.unina.picus.richieste.interno.persistenza,ContattoDisponibilitaJpa,0,62,0,0,0,20,0,10,0,10
 PICUS - Copertura dei test,it.unina.picus.richieste.interno.persistenza,RichiestaRepositoryJpa.Condizioni,2,145,1,7,0,28,1,9,0,6
 PICUS - Copertura dei test,it.unina.picus.comunicazioni.api,ComunicazioniApi.AvvisoOperativo,0,24,0,0,0,1,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.comunicazioni.api,AvvisiAnnullamentoApi.RichiestaAnnullata,0,12,0,0,0,1,0,1,0,1
@@ -395,7 +395,7 @@ PICUS - Copertura dei test,it.unina.picus.catalogo.interno.persistenza,MisuraJpa
 PICUS - Copertura dei test,it.unina.picus.catalogo.interno.persistenza,FasceOffertaJpa,0,114,0,2,0,21,0,10,0,9
 PICUS - Copertura dei test,it.unina.picus.catalogo.interno.persistenza,ComuneJpa,0,19,0,0,0,3,0,2,0,2
 PICUS - Copertura dei test,it.unina.picus.richieste.interno.integrazioni,RiconoscimentoRizzoPii.Bordi,11,115,5,17,1,18,6,10,1,4
-PICUS - Copertura dei test,it.unina.picus.richieste.interno.integrazioni,RiconoscimentoRizzoPii,12,368,2,16,6,73,2,21,0,14
+PICUS - Copertura dei test,it.unina.picus.richieste.interno.integrazioni,RiconoscimentoRizzoPii,19,361,1,17,8,71,1,22,0,14
 PICUS - Copertura dei test,it.unina.picus.richieste.interno.integrazioni,RiconoscimentoRizzoPii.RichiestaAnalisi,5,12,0,0,1,1,1,1,1,1
 PICUS - Copertura dei test,it.unina.picus.richieste.interno.integrazioni,RiconoscimentoRizzoPii.RispostaAnalisi,0,55,1,9,0,11,1,6,0,2
 PICUS - Copertura dei test,it.unina.picus.richieste.interno.integrazioni,ConfigurazioneOscuramento,17,69,5,9,4,15,5,9,0,7

@@ -72,6 +72,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#getErogatoreId()" tabindex="0">getErogatoreId()</a></li>
 <li><a href="#getAmbito()" tabindex="0">getAmbito()</a></li>
 <li><a href="#getNomeMisura()" tabindex="0">getNomeMisura()</a></li>
+<li><a href="#getInviatoIl()" tabindex="0">getInviatoIl()</a></li>
 <li><a href="#getEsito()" tabindex="0">getEsito()</a></li>
 <li><a href="#aggiornaEsito(it.unina.picus.richieste.api.RichiesteApi.EsitoContatto)" tabindex="0">aggiornaEsito(RichiesteApi.EsitoContatto)</a></li>
 </ol>
@@ -162,14 +163,19 @@ dell'erogatore indipendentemente dallo stato della richiesta.</div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns identificativo del contatto.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getNomeMisura()" class="member-name-link">getNomeMisura</a>()</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getInviatoIl()" class="member-name-link">getInviatoIl</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns istante in cui il contatto è stato inviato all'erogatore.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getNomeMisura()" class="member-name-link">getNomeMisura</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns nome della misura registrato nel contatto.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="RichiestaJpa.html" title="class in it.unina.picus.richieste.interno.persistenza">RichiestaJpa</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getRichiesta()" class="member-name-link">getRichiesta</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="RichiestaJpa.html" title="class in it.unina.picus.richieste.interno.persistenza">RichiestaJpa</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getRichiesta()" class="member-name-link">getRichiesta</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns richiesta di misura a cui appartiene il contatto.</div>
 </div>
 </div>
@@ -281,6 +287,19 @@ che la ricerca sia aperta: l'entità non ripete le regole di stato.</div>
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>nome della misura registrato nel contatto</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="getInviatoIl()">
+<h3>getInviatoIl</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a></span>&nbsp;<span class="element-name">getInviatoIl</span>()</div>
+<div class="block">Returns istante in cui il contatto è stato inviato all'erogatore.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>istante in cui il contatto è stato inviato all'erogatore</dd>
 </dl>
 </div>
 </section>
