@@ -3,6 +3,7 @@ package it.unina.picus.stato.web;
 import java.net.URI;
 
 import org.springframework.http.CacheControl;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -22,7 +23,7 @@ class PaginaStatoController {
     /** La barra finale conserva la base relativa di script, stile e dati anche dietro un prefisso del proxy. */
     @GetMapping("/stato")
     ResponseEntity<Void> percorsoCartella() {
-        return ResponseEntity.status(308).location(URI.create("stato/")).build();
+        return ResponseEntity.status(HttpStatus.PERMANENT_REDIRECT).location(URI.create("stato/")).build();
     }
 
     @GetMapping(path = {"/stato/", "/stato/index.html"}, produces = MediaType.TEXT_HTML_VALUE)

@@ -7,15 +7,20 @@ instrada al servizio).
 
 ## Pubblicazione indipendente
 
-Per pubblicare la pagina su un host statico, copiare `pagina-stato/index.html`,
-`static/stato/stato.css` e `static/stato/stato.js` da `servizio-stato/src/main/resources/`
-nella stessa directory di destinazione. La pagina cerca in quella directory anche `stato.json`.
+Per pubblicare la pagina su un host statico, copiare i file da `servizio-stato/src/main/resources/`
+nella directory `stato/` dell'host e aggiungere il file dei dati.
 
-- `data-sorgente` sul `<body>` indica il file dei dati, `stato.json` nella
-  stessa cartella se non cambiato;
-- `data-accesso` indica la pagina di accesso a PICUS per il collegamento
-  nella testata;
-- i caratteri di sistema e i colori PICUS seguono il tema chiaro o scuro del dispositivo.
+| Sorgente | Destinazione |
+| --- | --- |
+| `pagina-stato/index.html` | `stato/index.html` |
+| `static/stato/stato.css` | `stato/stato.css` |
+| `static/stato/stato.js` | `stato/stato.js` |
+| il file dei dati | `stato/stato.json` |
+
+L'attributo `data-sorgente` del `<body>` indica dove leggere i dati. Il valore predefinito è `stato.json`
+nella stessa directory. Per il collegamento «Accedi a PICUS», impostare l'indirizzo di accesso sia in
+`data-accesso` sia nell'`href` del link, così funziona anche con JavaScript disattivato.
+La pagina usa i caratteri del dispositivo e adatta i colori PICUS al tema chiaro o scuro.
 
 La pagina rilegge i dati ogni minuto mentre è visibile. Se il file non
 risponde, lo dice e, se li aveva, lascia visibili gli ultimi dati ricevuti.
@@ -94,6 +99,18 @@ Al primo salvataggio conserva l'originale nello stesso volume con suffisso `.ill
 un nuovo archivio. Se non riesce a conservare l'originale, ritenta al ciclo successivo.
 
 ### Collegamenti tra PICUS e la pagina
+
+Con un reverse proxy sullo stesso host bastano i predefiniti, che sono percorsi relativi. La regola del proxy è: `/stato/`
+verso `127.0.0.1:8090` (il servizio) e tutto il resto verso PICUS. Senza proxy, per esempio in locale con PICUS su
+`127.0.0.1:8080` e il servizio su `127.0.0.1:8090`, i due indirizzi vanno scritti per esteso nel file `.env` (sono
+già in `.env.example`, commentati):
+
+```bash
+PICUS_STATO_URL=http://127.0.0.1:8090/stato/
+STATO_URL_ACCESSO=http://127.0.0.1:8080/login
+```
+
+Poi si avviano insieme, come in «Avvio»: `docker compose -f docker-compose.yml -f docker-compose.stato.yml up -d --build`.
 
 - **Dalla pagina a PICUS.** Con la pagina sullo stesso host di PICUS (il reverse proxy instrada `/login` a PICUS)
   basta il predefinito `/login`. Con la pagina su un host autonomo si imposta `STATO_URL_ACCESSO` all'indirizzo
