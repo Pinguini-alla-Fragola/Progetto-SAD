@@ -6,6 +6,9 @@ public final class CampoOperatore {
     public static final String NOME = "nome";
     public static final String COGNOME = "cognome";
     public static final String CODICE_FISCALE = "codiceFiscale";
+    public static final String DATA_NASCITA = "dataNascita";
+    public static final String LUOGO_NASCITA = "luogoNascita";
+    public static final String SESSO = "sesso";
     public static final String EMAIL = "email";
     public static final String TELEFONO = "telefono";
     public static final String COMUNE = "comune";

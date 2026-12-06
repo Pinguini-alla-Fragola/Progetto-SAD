@@ -16,12 +16,15 @@ final class NormalizzatoreDatiOperatore {
 
     static DatiOperatore normalizza(ComandoCreaOperatore comando) {
         if (comando == null) {
-            return new DatiOperatore(null, null, null, null, null, null, null, Set.of(), false);
+            return new DatiOperatore(null, null, null, null, null, null, null, null, null, null, Set.of(), false);
         }
         return new DatiOperatore(
                 testo(comando.nome()),
                 testo(comando.cognome()),
                 maiuscolo(testo(comando.codiceFiscale())),
+                testo(comando.dataNascita()),
+                maiuscolo(testo(comando.luogoNascitaCodice())),
+                maiuscolo(testo(comando.sesso())),
                 minuscolo(testo(comando.email())),
                 testo(comando.telefono()),
                 testo(comando.comuneCodice()),

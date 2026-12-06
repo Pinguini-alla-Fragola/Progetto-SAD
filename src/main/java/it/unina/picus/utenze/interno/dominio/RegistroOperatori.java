@@ -1,5 +1,7 @@
 package it.unina.picus.utenze.interno.dominio;
 
+import java.time.LocalDate;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -21,6 +23,14 @@ public interface RegistroOperatori {
      * @throws RegistrazioneInConflittoException se email o codice fiscale risultano già usati
      */
     OperatoreRegistrato registra(DatiOperatore dati, String hashPassword);
+
+    /** Dati anagrafici salvati di un Operatore; nascita e codice fiscale mancano nei profili precedenti. */
+    Optional<ProfiloAnagrafico> profiloAnagrafico(UUID operatoreId);
+
+    /** Salva data e luogo di nascita già verificati nel profilo dell'Operatore. */
+    void salvaNascita(UUID operatoreId, LocalDate dataNascita, String luogoNascitaCodice);
+
+    record ProfiloAnagrafico(String codiceFiscale, LocalDate dataNascita, String luogoNascitaCodice) {}
 
     record OperatoreRegistrato(UUID id, String nomeVisualizzato, String email) {}
 }
