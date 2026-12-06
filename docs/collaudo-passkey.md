@@ -14,9 +14,9 @@ la catena di Spring Security reali. Tutti i dati sono sintetici.
 
 | Criterio della #259 | Casi | Classe |
 | --- | --- | --- |
-| CA-1 Registrazione con password verificata; annullata o fallita non aggiunge nulla | tre ruoli, nome predefinito, password errata o vuota, annullamento, verifica utente assente, origine o dominio diversi, sfida superata o ripetuta, passkey già registrata, CSRF | `PasskeyRegistrazioneRimozionePostgresTest` |
-| CA-2 Accesso con passkey e area del ruolo | tre ruoli, sessione nuova, accessi ripetuti e contatore | `PasskeyAccessoPostgresTest` |
-| CA-3 Passkey non valida o account revocato | passkey sconosciuta, firma alterata, verifica utente assente, origine o dominio diversi, user handle altrui, sfida monouso, copia con contatore indietro, richieste non valide divise per esito (corpo non JSON: 400 di formato; JSON senza oggetto `credenziale`: 400 su `campi.credenziale`, difforme dalla #349; credenziale non valida: 401 generico), account revocato, revoca del Banco | `PasskeyAccessoPostgresTest` |
+| CA-1 Registrazione con password verificata; annullata o fallita non aggiunge nulla | tre ruoli, nome predefinito, password errata o vuota, annullamento, verifica utente assente, origine o dominio diversi, frame di un'altra origine, dati della credenziale assenti, sfida superata o ripetuta, passkey già registrata, CSRF | `PasskeyRegistrazioneRimozionePostgresTest` |
+| CA-2 Accesso con passkey e area del ruolo | tre ruoli, sessione nuova, accessi ripetuti e contatore, flag di backup BE e BS salvati alla registrazione e aggiornati all'accesso | `PasskeyAccessoPostgresTest` |
+| CA-3 Passkey non valida o account revocato | passkey sconosciuta, firma alterata, vuota o illeggibile, verifica utente assente, origine o dominio diversi, frame di un'altra origine, user handle altrui, sfida monouso, copia con contatore indietro, richieste non valide divise per esito (corpo non JSON: 400 di formato; JSON senza oggetto `credenziale`: 400 su `campi.credenziale`, difforme dalla #349; credenziale non valida: 401 generico; corpo oltre 32 KB: 413), account revocato, revoca del Banco | `PasskeyAccessoPostgresTest` |
 | CA-4 Ritorno a email e password | cerimonia annullata, passkey respinta, login con password e richiesta di recupero; recupero completato che elimina tutte le passkey (decisione del PO) | `PasskeyAccessoPostgresTest` |
 | CA-5 Rimozione | passkey persa rimossa da una sessione con password, rimozione dalla sessione della stessa passkey, password errata, passkey altrui o inesistente | `PasskeyRegistrazioneRimozionePostgresTest` |
 | CA-6 Solo la credenziale pubblica | colonne della tabella, compresi i flag di backup BE e BS; chiave privata e risposte del dispositivo assenti dal database, dai log e dai corpi di tutte le risposte HTTP della prova (opzioni, conferme, accessi, elenco); conferma ed elenco con i soli campi `id`, `etichetta`, `creataIl`, `ultimoUsoIl` | `PasskeyAccessoPostgresTest` |
@@ -28,7 +28,6 @@ bash ./mvnw test -Dtest='Passkey*PostgresTest'
 ```
 
 Su Windows, in PowerShell: `.\mvnw.cmd test "-Dtest=Passkey*PostgresTest"`.
-Il filtro comprende anche `PasskeyPostgresTest` della #316.
 
 ### Decisione del PO sul recupero della password
 
