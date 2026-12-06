@@ -11,19 +11,23 @@ import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import it.unina.picus.stato.interno.applicazione.ProprietaGestione;
+
 /**
- * Tutto è negato salvo la lettura della pagina, dei dati pubblici e dello stato di salute. Il servizio non ha
- * sessioni né cookie; le operazioni di scrittura arriveranno con un controllo dedicato.
+ * Tutto è negato salvo la lettura della pagina, dei dati pubblici e dello stato di salute, e la gestione degli
+ * incidenti, riservata a chi presenta il token del team. Il servizio non ha sessioni né cookie.
  */
 @Configuration(proxyBeanMethods = false)
 class ConfigurazioneSicurezza {
     private static final String[] PUBBLICI = {"/stato/**", "/actuator/health/**"};
+    private static final String GESTIONE_INCIDENTI = "/gestione/incidenti/**";
     private static final String POLITICA_CONTENUTI =
             "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
 
@@ -42,11 +46,15 @@ class ConfigurazioneSicurezza {
     }
 
     @Bean
-    SecurityFilterChain catena(HttpSecurity http) {
+    SecurityFilterChain catena(HttpSecurity http, ProprietaGestione gestione) {
         http
                 .cors(Customizer.withDefaults())
                 // Nessun login né logout: il servizio ha solo letture pubbliche.
                 .logout(AbstractHttpConfigurer::disable)
+                // La gestione si autentica con un'intestazione Authorization e non usa cookie: non c'è una sessione
+                // da sfruttare con una richiesta tra siti, quindi il token CSRF non aggiunge protezione.
+                .csrf(c -> c.ignoringRequestMatchers(GESTIONE_INCIDENTI))
+                .addFilterBefore(new FiltroChiaveGestione(gestione.token()), AuthorizationFilter.class)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .headers(h -> h
                         .contentSecurityPolicy(csp -> csp.policyDirectives(POLITICA_CONTENUTI))
@@ -58,6 +66,7 @@ class ConfigurazioneSicurezza {
                         // HEAD serve ai monitor di disponibilità: Spring MVC lo gestisce già sui metodi GET.
                         .requestMatchers(HttpMethod.GET, PUBBLICI).permitAll()
                         .requestMatchers(HttpMethod.HEAD, PUBBLICI).permitAll()
+                        .requestMatchers(HttpMethod.POST, GESTIONE_INCIDENTI).hasAuthority(FiltroChiaveGestione.PERMESSO)
                         .anyRequest().denyAll());
         return http.build();
     }
