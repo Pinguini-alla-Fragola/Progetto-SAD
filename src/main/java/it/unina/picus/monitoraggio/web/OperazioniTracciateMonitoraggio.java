@@ -1,0 +1,40 @@
+package it.unina.picus.monitoraggio.web;
+
+import static it.unina.picus.shared.GruppoOperazioni.IMPOSTAZIONI;
+import static it.unina.picus.shared.GruppoOperazioni.MONITORAGGIO;
+import static it.unina.picus.shared.OperazioneTracciata.comando;
+import static org.springframework.http.HttpMethod.POST;
+import static org.springframework.http.HttpMethod.PUT;
+
+import java.util.List;
+
+import org.springframework.stereotype.Component;
+
+import it.unina.picus.shared.OperazioneTracciata;
+import it.unina.picus.shared.OperazioniTracciate;
+
+/**
+ * Comandi del Monitoraggio annotati nel registro delle operazioni: schede, conteggi, categorie del trimestre e regole
+ * sulle rettifiche. La voce indica la versione delle categorie, mai i valori inviati.
+ */
+@Component
+class OperazioniTracciateMonitoraggio implements OperazioniTracciate {
+
+    private static final String VERSIONE = "versioneId";
+    private static final String TRACCIATI = "/api/monitoraggio/tracciati/{tracciato}";
+
+    @Override
+    public List<OperazioneTracciata> operazioni() {
+        return List.of(
+                comando(MONITORAGGIO, "SCHEDA_INVIO", "Invio di una scheda", POST, SchedeOperatoreController.PERCORSO),
+                comando(MONITORAGGIO, "CONTEGGI_INVIO", "Invio dei conteggi", POST, "/api/monitoraggio/conteggi-opt"),
+                comando(MONITORAGGIO, "CATEGORIE_BOZZA", "Nuova bozza delle categorie", POST, TRACCIATI + "/bozze")
+                        .conRisorsa("tracciato"),
+                comando(MONITORAGGIO, "CATEGORIE_MODIFICA", "Modifica di una bozza delle categorie", PUT,
+                        TRACCIATI + "/bozze/{versioneId}").conRisorsa(VERSIONE),
+                comando(MONITORAGGIO, "CATEGORIE_PUBBLICAZIONE", "Pubblicazione delle categorie", POST,
+                        TRACCIATI + "/versioni/{versioneId}/pubblica").conRisorsa(VERSIONE),
+                comando(IMPOSTAZIONI, "RETTIFICHE_REGOLE", "Modifica delle regole sulle rettifiche", PUT,
+                        "/api/monitoraggio/configurazione-opt"));
+    }
+}
