@@ -110,7 +110,8 @@ def change(base, current, previous, check_only):
 
     def verify(expected_id):
         state = running()
-        observed = dict(entry.split("=", 1) for entry in state["Config"]["Env"])
+        # Docker può conservare il solo nome delle variabili Compose facoltative senza valore.
+        observed = dict(entry.split("=", 1) for entry in state["Config"]["Env"] if "=" in entry)
         if (state["Image"] != expected_id or
                 any(observed.get(key) != service["environment"][key] for key in db_keys) or
                 compose_cmd("ps", "-q", "picus-db") != db_cid):
