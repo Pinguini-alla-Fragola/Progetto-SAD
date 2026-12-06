@@ -5,7 +5,10 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
 import java.util.List;
 import java.util.UUID;
 
-/** Avvisi di disponibilità in-app, indipendenti dalle comunicazioni generali del Banco. */
+/**
+ * Avvisi in-app degli eventi della pratica, indipendenti dalle comunicazioni generali del Banco: il centro notifiche li
+ * mostra come notifiche. Ogni scrittura usa la transazione del comando che produce l'evento.
+ */
 public interface AvvisiOperativiApi {
     /**
      * Registra un avviso idempotente nella transazione che crea il contatto.
@@ -37,9 +40,34 @@ public interface AvvisiOperativiApi {
     void avvisaRispostaTardiva(UUID richiestaId, UUID contattoId, UUID destinatarioId);
 
     /**
+     * Notifica a ogni account attivo del Banco la risposta dell'erogatore al contatto di disponibilità. Va chiamato
+     * nella transazione che registra la risposta, che avviene una sola volta per contatto.
+     * @param pratica pratica del contatto
+     * @param disponibile {@code true} se l'erogatore è disponibile
+     */
+    void avvisaRisposta(RiferimentoPratica pratica, boolean disponibile);
+
+    /**
+     * Notifica alla OPT richiedente il rifiuto della richiesta. Va chiamato nella transazione del rifiuto; più
+     * chiamate per la stessa pratica producono una sola notifica.
+     * @param pratica pratica rifiutata
+     * @param titolareId OPT che ha inviato la richiesta
+     */
+    void avvisaRifiuto(RiferimentoPratica pratica, UUID titolareId);
+
+    /**
+     * Notifica alla OPT richiedente e all'erogatore assegnato la conferma dell'accordo. Va chiamato nella transazione
+     * della conferma; più chiamate per la stessa pratica producono una sola notifica per account.
+     * @param pratica pratica confermata
+     * @param titolareId OPT che ha inviato la richiesta
+     * @param erogatoreId erogatore assegnato
+     */
+    void avvisaAccordo(RiferimentoPratica pratica, UUID titolareId, UUID erogatoreId);
+
+    /**
      * Elenca gli avvisi del solo account autenticato.
      * @param attore identità verificata del destinatario
-     * @return avvisi operativi, senza dati della pratica
+     * @return avvisi di disponibilità, ritiro, risposta tardiva e annullamento, senza dati della pratica
      */
     List<AvvisoOperativo> elencoAvvisiOperativi(IdentitaAutenticata attore);
 }

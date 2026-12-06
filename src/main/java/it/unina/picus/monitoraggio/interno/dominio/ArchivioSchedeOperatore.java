@@ -8,6 +8,7 @@ import it.unina.picus.shared.Paginazione;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 
@@ -85,4 +86,20 @@ public interface ArchivioSchedeOperatore {
      * @return numero di schede
      */
     long contaPerTrimestre(Trimestre trimestre, RicercaSchede ricerca);
+
+    /**
+     * Serializza fino alla fine della transazione i controlli di completezza del periodo: di due invii concorrenti,
+     * il secondo vede la scheda del primo e nessuno dei due crede di non essere l'ultimo.
+     *
+     * @param trimestre periodo da bloccare
+     */
+    void bloccaTrimestre(Trimestre trimestre);
+
+    /**
+     * Account che hanno inviato la scheda del periodo.
+     *
+     * @param trimestre periodo da consultare
+     * @return titolari delle schede ricevute
+     */
+    Set<UUID> operatoriConScheda(Trimestre trimestre);
 }

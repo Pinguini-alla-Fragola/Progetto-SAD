@@ -3,10 +3,16 @@ package it.unina.picus.comunicazioni.interno.applicazione;
 import it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi;
 import it.unina.picus.comunicazioni.api.AvvisiOperativiApi;
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.AvvisoOperativo;
+import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoAvviso;
 import it.unina.picus.comunicazioni.api.DestinatariAvvisi;
+import it.unina.picus.comunicazioni.api.NotificheMonitoraggioApi;
+import it.unina.picus.comunicazioni.api.RiferimentoPratica;
 import it.unina.picus.comunicazioni.interno.dominio.ArchivioAvvisi;
 import it.unina.picus.shared.ControlloAccesso;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.RuoloUtente;
+import it.unina.picus.utenze.api.UtenzeApi;
+import it.unina.picus.utenze.api.UtenzeApi.AccountSintetico;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,51 +21,55 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
-/** Consegna in-app atomica con il comando sulla richiesta, nella transazione del modulo Richieste. */
+/**
+ * Consegna in-app atomica con il comando che produce l'evento, nella transazione del modulo chiamante. Le notifiche
+ * al Banco vanno a tutti i suoi account attivi.
+ */
 @Service
 @Transactional(readOnly = true)
-class ServizioAvvisiOperativi implements AvvisiOperativiApi, AvvisiAnnullamentoApi {
+class ServizioAvvisiOperativi implements AvvisiOperativiApi, AvvisiAnnullamentoApi, NotificheMonitoraggioApi {
     private final ArchivioAvvisi archivio;
     private final Clock clock;
     private final DestinatariAvvisi destinatari;
+    private final UtenzeApi utenze;
 
-    ServizioAvvisiOperativi(ArchivioAvvisi archivio, Clock clock, DestinatariAvvisi destinatari) {
+    ServizioAvvisiOperativi(ArchivioAvvisi archivio, Clock clock, DestinatariAvvisi destinatari, UtenzeApi utenze) {
         this.archivio = archivio;
         this.clock = clock;
         this.destinatari = destinatari;
+        this.utenze = utenze;
     }
 
     @Override
     @Transactional
     public void avvisaDisponibilita(UUID richiestaId, UUID contattoId, UUID destinatarioId) {
-        verificaRiferimenti(richiestaId, contattoId, destinatarioId);
-        archivio.registraDisponibilita(richiestaId, contattoId, destinatarioId, clock.instant());
+        var pratica = verificaRiferimenti(richiestaId, contattoId, destinatarioId);
+        archivio.registraDisponibilita(pratica, contattoId, destinatarioId, clock.instant());
     }
 
     /** {@inheritDoc} */
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public void avvisaRitiro(UUID richiestaId, UUID contattoId, UUID destinatarioId) {
-        verificaRiferimenti(richiestaId, contattoId, destinatarioId);
-        archivio.registraRitiro(richiestaId, contattoId, destinatarioId, clock.instant());
+        var pratica = verificaRiferimenti(richiestaId, contattoId, destinatarioId);
+        archivio.registraRitiro(pratica, contattoId, destinatarioId, clock.instant());
     }
 
     /** {@inheritDoc} */
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public void avvisaRispostaTardiva(UUID richiestaId, UUID contattoId, UUID destinatarioId) {
-        verificaRiferimenti(richiestaId, contattoId, destinatarioId);
-        archivio.registraRispostaTardiva(richiestaId, contattoId, destinatarioId, clock.instant());
+        var pratica = verificaRiferimenti(richiestaId, contattoId, destinatarioId);
+        archivio.registraRispostaTardiva(pratica, contattoId, destinatarioId, clock.instant());
     }
 
     /** Un avviso legato a un contatto va al solo destinatario di quel contatto. */
-    private void verificaRiferimenti(UUID richiestaId, UUID contattoId, UUID destinatarioId) {
+    private RiferimentoPratica verificaRiferimenti(UUID richiestaId, UUID contattoId, UUID destinatarioId) {
         if (richiestaId == null || contattoId == null || destinatarioId == null) {
             throw new IllegalArgumentException("Riferimenti dell'avviso obbligatori");
         }
-        if (!destinatari.corrisponde(richiestaId, contattoId, destinatarioId)) {
-            throw new IllegalArgumentException("Riferimenti dell'avviso non coerenti con il contatto");
-        }
+        return destinatari.riferimento(richiestaId, contattoId, destinatarioId).orElseThrow(
+                () -> new IllegalArgumentException("Riferimenti dell'avviso non coerenti con il contatto"));
     }
 
     /** {@inheritDoc} */
@@ -70,6 +80,43 @@ class ServizioAvvisiOperativi implements AvvisiOperativiApi, AvvisiAnnullamentoA
         for (UUID destinatarioId : destinatari) {
             archivio.registraAnnullamento(richiesta, destinatarioId, istante);
         }
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void avvisaRisposta(RiferimentoPratica pratica, boolean disponibile) {
+        var tipo = disponibile ? TipoAvviso.RISPOSTA_DISPONIBILE : TipoAvviso.RISPOSTA_NON_DISPONIBILE;
+        archivio.registraEsito(tipo, pratica, accountDelBanco(), clock.instant());
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void avvisaRifiuto(RiferimentoPratica pratica, UUID titolareId) {
+        archivio.registraEsito(TipoAvviso.RICHIESTA_RIFIUTATA, pratica, Set.of(titolareId), clock.instant());
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void avvisaAccordo(RiferimentoPratica pratica, UUID titolareId, UUID erogatoreId) {
+        archivio.registraEsito(TipoAvviso.ACCORDO_CONFERMATO, pratica, Set.of(titolareId, erogatoreId),
+                clock.instant());
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void notificaSchedeComplete(int anno, int trimestre) {
+        if (trimestre < 1 || trimestre > 4) {
+            throw new IllegalArgumentException("Trimestre non valido");
+        }
+        archivio.registraSchedeComplete(anno, trimestre, accountDelBanco(), clock.instant());
+    }
+
+    private List<UUID> accountDelBanco() {
+        return utenze.elencoAccountAttivi(RuoloUtente.BANCO).stream().map(AccountSintetico::id).toList();
     }
 
     @Override
