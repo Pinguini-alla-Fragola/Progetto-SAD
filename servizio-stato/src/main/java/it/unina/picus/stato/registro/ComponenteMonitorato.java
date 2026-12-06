@@ -13,7 +13,7 @@ import java.util.regex.Pattern;
  * @param essenziale se il suo guasto rende inutilizzabile PICUS (interruzione) o ne limita solo una parte
  */
 public record ComponenteMonitorato(String id, String nome, URI urlHealth, boolean essenziale) {
-    private static final Pattern FORMATO_ID = Pattern.compile("[a-z0-9]+(-[a-z0-9]+)*");
+    private static final Pattern FORMATO_ID = Pattern.compile("[a-z0-9]++(?:-[a-z0-9]++)*+");
 
     public ComponenteMonitorato {
         if (id == null || !FORMATO_ID.matcher(id).matches()) {
