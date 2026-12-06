@@ -310,9 +310,10 @@ password da una sessione aperta non le elimina (regole confermate dal PO).
 
 ## Registro delle operazioni
 
-PICUS annota ogni comando che cambia dati o accessi: login e uscita,
-recupero della password e attivazione, utenze, richieste, comunicazioni,
-catalogo, monitoraggio e impostazioni. Ogni voce riporta codice
+PICUS annota ogni comando che cambia dati o accessi: login con password o con
+passkey e uscita, registrazione e rimozione delle passkey, recupero della
+password e attivazione, utenze, richieste, comunicazioni, catalogo,
+monitoraggio e impostazioni. Ogni voce riporta codice
 dell'operazione, esito, data e ora, account e ruolo, indirizzo IP del client e,
 dove serve, l'identificativo della risorsa coinvolta (migrazione V55). Le
 letture non si annotano.
