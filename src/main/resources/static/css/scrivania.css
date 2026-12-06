@@ -716,6 +716,58 @@ textarea.testo-messaggio { max-height: 24rem; }
 .dettagli-pubblicazione { margin-block: 1rem; }
 .dettagli-pubblicazione h3, .dettagli-pubblicazione h4 { margin-block: .75rem .25rem; }
 
+/* Registro delle operazioni (#375): tabella su computer e tablet, una scheda per voce sul telefono. */
+.registro-testata { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: .75rem 1.5rem; }
+.registro-testata .btn { display: inline-flex; align-items: center; gap: .375rem; }
+.list-filters .registro-data .form-control { padding-right: .375rem; background: none; font-variant-numeric: tabular-nums; appearance: auto; cursor: text; }
+.registro-filtri .campo-operazione { max-width: 13.5rem; }
+.registro-filtri .campo[data-attivo="true"] { border-color: var(--color-primary); background: var(--color-mist); color: var(--color-primary); }
+.registro-filtro-account { display: inline-flex; align-items: center; gap: .25rem; min-height: 2.625rem; margin: 0; padding-left: .75rem; border: 1px solid var(--color-primary); border-radius: var(--radius-sm); background: var(--color-mist); color: var(--color-primary); font-size: .875rem; }
+.registro-filtro-account strong { color: var(--color-deep); font-weight: 650; }
+.registro-filtro-account .btn-icona { width: 2.5rem; min-height: 2.5rem; }
+.registro-riepilogo { min-height: 1.375rem; margin: 0 0 .25rem; }
+.registro-riepilogo:focus { outline: none; }
+.registro-contenitore { transition: opacity .16s ease-out; }
+.registro-contenitore[aria-busy="true"] { opacity: .55; }
+.registro-tabella { width: 100%; border-collapse: collapse; font-size: .9375rem; }
+.registro-tabella th { padding: .5rem .75rem; border-bottom: 1px solid var(--color-slate-300); color: var(--color-slate-600); font-size: .8125rem; font-weight: 600; text-align: left; white-space: nowrap; }
+.registro-tabella td { padding: .625rem .75rem; border-bottom: 1px solid var(--color-line); vertical-align: top; overflow-wrap: anywhere; }
+.registro-tabella tbody tr:hover { background: var(--color-ground); }
+.registro-tabella :is(th, td):nth-child(2) { min-width: 9.5rem; }
+.registro-tabella :is(th, td):nth-child(3) { min-width: 10rem; }
+.registro-tabella :is(th, td):nth-child(5) { max-width: 13rem; }
+.registro-tabella time { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.registro-account { padding: 0; border: 0; background: none; color: var(--color-primary); font-weight: 600; text-align: left; text-decoration: underline; text-decoration-color: var(--color-slate-300); text-underline-offset: .2em; }
+.registro-account:hover { text-decoration-color: currentColor; }
+.registro-senza-account { color: var(--color-slate-600); }
+.registro-ruolo { display: block; color: var(--color-slate-600); font-size: .8125rem; }
+.registro-ruolo:empty { display: none; }
+.registro-esito { --punto: var(--color-slate-300); display: inline-flex; align-items: center; gap: .5rem; font-size: .875rem; font-weight: 600; white-space: nowrap; }
+.registro-esito::before { flex: none; width: .5625rem; height: .5625rem; border-radius: 50%; background: var(--punto); content: ""; }
+.registro-esito[data-esito="RIUSCITA"] { --punto: var(--color-success); }
+.registro-esito:is([data-esito="NON_VALIDA"], [data-esito="CONFLITTO"]) { --punto: var(--color-accent); }
+.registro-esito:is([data-esito="NEGATA"], [data-esito="ERRORE"]) { --punto: var(--color-danger); }
+.registro-esito[data-esito="ERRORE"]::before { border-radius: .125rem; }
+.registro-indirizzo { font: .875rem/1.4 var(--font-mono); }
+.registro-assente { color: var(--color-slate-600); font-family: var(--font-ui); }
+#registro-problema { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; padding: 1rem 0; }
+#registro-problema[hidden] { display: none; }
+@media (max-width: 660px) {
+    .registro-tabella thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .registro-tabella, .registro-tabella tbody { display: block; }
+    .registro-tabella tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .25rem .75rem; padding: .75rem .25rem; border-bottom: 1px solid var(--color-line); }
+    .registro-tabella td { display: block; padding: 0; border: 0; }
+    .registro-tabella :is(th, td):nth-child(n) { min-width: 0; max-width: none; }
+    .registro-tabella td:nth-child(1) { grid-area: 1 / 1; color: var(--color-slate-600); font-size: .8125rem; }
+    .registro-tabella td:nth-child(4) { grid-area: 1 / 2; }
+    .registro-tabella td:nth-child(3) { grid-area: 2 / 1 / 3 / -1; font-weight: 650; }
+    .registro-tabella td:nth-child(2) { grid-area: 3 / 1 / 4 / -1; }
+    .registro-tabella td:nth-child(2) .registro-ruolo { display: inline; margin-left: .5rem; }
+    .registro-tabella td:nth-child(5) { grid-area: 4 / 1 / 5 / -1; color: var(--color-slate-600); }
+    .registro-tabella td:nth-child(5)::before { font-size: .8125rem; content: "IP " / ""; }
+    .registro-filtro-account { width: 100%; justify-content: space-between; }
+}
+
 /* Fasce di disponibilità (#264): elenco, modulo e agenda dell’OPT; scelta di una fascia nell’accordo del Banco. */
 .fasce-opt { display: grid; gap: 1.75rem; max-width: 52rem; }
 .fasce-nota { margin: 0; color: var(--color-slate-600); font-size: .9375rem; }
