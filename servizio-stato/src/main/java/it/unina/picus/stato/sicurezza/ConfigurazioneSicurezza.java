@@ -23,7 +23,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
  */
 @Configuration(proxyBeanMethods = false)
 class ConfigurazioneSicurezza {
-    private static final String[] PUBBLICI = {"/stato/**", "/fonts/**", "/actuator/health/**"};
+    private static final String[] PUBBLICI = {"/stato/**", "/actuator/health/**"};
     private static final String POLITICA_CONTENUTI =
             "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
 
