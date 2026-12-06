@@ -1,4 +1,4 @@
-package it.unina.picus.stato.pubblicazione;
+package it.unina.picus.stato.web;
 
 import java.net.URI;
 
@@ -7,6 +7,8 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import it.unina.picus.stato.interno.applicazione.PaginaStato;
 
 /** Punto di pubblicazione della pagina di stato. */
 @RestController

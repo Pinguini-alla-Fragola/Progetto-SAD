@@ -1,4 +1,4 @@
-package it.unina.picus.stato.registro;
+package it.unina.picus.stato.interno.dominio;
 
 import java.net.URI;
 import java.util.regex.Pattern;

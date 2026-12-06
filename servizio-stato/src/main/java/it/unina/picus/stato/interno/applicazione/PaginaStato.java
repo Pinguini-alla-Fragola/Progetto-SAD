@@ -1,4 +1,4 @@
-package it.unina.picus.stato.pubblicazione;
+package it.unina.picus.stato.interno.applicazione;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -9,8 +9,6 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.util.HtmlUtils;
 
-import it.unina.picus.stato.registro.ProprietaStato;
-
 /**
  * La pagina di stato di PICUS pronta da servire. La pagina resta una sola, quella di PICUS: qui si sostituisce
  * soltanto l'indirizzo del link «Accedi a PICUS», che sullo stesso host è {@code /login} ma su un host autonomo deve
@@ -18,7 +16,7 @@ import it.unina.picus.stato.registro.ProprietaStato;
  * nell'{@code href} che vale senza JavaScript.
  */
 @Component
-class PaginaStato {
+public class PaginaStato {
     private static final String RISORSA = "pagina-stato/index.html";
     private static final Map<String, String> ACCESSI = Map.of(
             "data-accesso=\"/login\"", "data-accesso=\"%s\"",
@@ -30,7 +28,7 @@ class PaginaStato {
         this.html = conAccesso(leggi(), HtmlUtils.htmlEscape(proprieta.urlAccesso()));
     }
 
-    String html() {
+    public String html() {
         return html;
     }
 
