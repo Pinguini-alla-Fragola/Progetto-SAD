@@ -23,20 +23,22 @@ import tools.jackson.databind.json.JsonMapper;
     static final String FOTO_PROFILO = &quot;limitatoreFotoProfilo&quot;;
     static final String SEDE_PROFILO = &quot;limitatoreSedeProfilo&quot;;
     static final String INGRESSI_PER_IP = &quot;limitatoreIngressiPerIp&quot;;
+    static final String GESTIONE_PASSKEY = &quot;limitatoreGestionePasskey&quot;;
 
     static final int RECUPERI_MAX_RICHIESTE = 3;
-<span class="fc" id="L28">    static final Duration RECUPERI_FINESTRA = Duration.ofMinutes(5);</span>
-<span class="fc" id="L29">    static final Duration REINVII_FINESTRA = Duration.ofMinutes(5);</span>
+<span class="fc" id="L29">    static final Duration RECUPERI_FINESTRA = Duration.ofMinutes(5);</span>
+<span class="fc" id="L30">    static final Duration REINVII_FINESTRA = Duration.ofMinutes(5);</span>
     static final int MAX_INDIRIZZI_RICORDATI = 10_000;
-<span class="fc" id="L31">    static final Duration USO_LINK_FINESTRA = Duration.ofMinutes(5);</span>
-<span class="fc" id="L32">    static final Duration FOTO_FINESTRA = Duration.ofMinutes(5);</span>
-<span class="fc" id="L33">    static final Duration SEDE_FINESTRA = Duration.ofMinutes(5);</span>
-<span class="fc" id="L34">    static final Duration INGRESSI_FINESTRA = Duration.ofMinutes(5);</span>
+<span class="fc" id="L32">    static final Duration USO_LINK_FINESTRA = Duration.ofMinutes(5);</span>
+<span class="fc" id="L33">    static final Duration FOTO_FINESTRA = Duration.ofMinutes(5);</span>
+<span class="fc" id="L34">    static final Duration SEDE_FINESTRA = Duration.ofMinutes(5);</span>
+<span class="fc" id="L35">    static final Duration INGRESSI_FINESTRA = Duration.ofMinutes(5);</span>
+<span class="fc" id="L36">    static final Duration GESTIONE_PASSKEY_FINESTRA = Duration.ofMinutes(5);</span>
 
     /** Al massimo 3 richieste di recupero ogni 5 minuti per indirizzo (soglia da validare con il PO). */
     @Bean(RECUPERO_PASSWORD)
     LimitatoreRichieste limitatoreRecuperoPassword(Clock clock) {
-<span class="fc" id="L39">        return new LimitatoreRichieste(clock, RECUPERI_MAX_RICHIESTE, RECUPERI_FINESTRA, MAX_INDIRIZZI_RICORDATI);</span>
+<span class="fc" id="L41">        return new LimitatoreRichieste(clock, RECUPERI_MAX_RICHIESTE, RECUPERI_FINESTRA, MAX_INDIRIZZI_RICORDATI);</span>
     }
 
     /**
@@ -47,7 +49,7 @@ import tools.jackson.databind.json.JsonMapper;
     @Bean(USO_LINK_RECUPERO)
     LimitatoreRichieste limitatoreUsoLinkRecupero(Clock clock,
             @Value(&quot;${picus.utenze.recupero.link.max-richieste:30}&quot;) int maxRichieste) {
-<span class="fc" id="L50">        return new LimitatoreRichieste(clock, maxRichieste, USO_LINK_FINESTRA, MAX_INDIRIZZI_RICORDATI);</span>
+<span class="fc" id="L52">        return new LimitatoreRichieste(clock, maxRichieste, USO_LINK_FINESTRA, MAX_INDIRIZZI_RICORDATI);</span>
     }
 
     /**
@@ -57,7 +59,7 @@ import tools.jackson.databind.json.JsonMapper;
     @Bean(USO_LINK_ATTIVAZIONE)
     LimitatoreRichieste limitatoreUsoLinkAttivazione(Clock clock,
             @Value(&quot;${picus.utenze.attivazione.link.max-richieste:30}&quot;) int maxRichieste) {
-<span class="fc" id="L60">        return new LimitatoreRichieste(clock, maxRichieste, USO_LINK_FINESTRA, MAX_INDIRIZZI_RICORDATI);</span>
+<span class="fc" id="L62">        return new LimitatoreRichieste(clock, maxRichieste, USO_LINK_FINESTRA, MAX_INDIRIZZI_RICORDATI);</span>
     }
 
     /**
@@ -68,7 +70,7 @@ import tools.jackson.databind.json.JsonMapper;
     @Bean(REINVIO_ATTIVAZIONE)
     LimitatoreRichieste limitatoreReinvioAttivazione(Clock clock,
             @Value(&quot;${picus.utenze.attivazione.reinvio.max-richieste:3}&quot;) int maxRichieste) {
-<span class="fc" id="L71">        return new LimitatoreRichieste(clock, maxRichieste, REINVII_FINESTRA, MAX_INDIRIZZI_RICORDATI);</span>
+<span class="fc" id="L73">        return new LimitatoreRichieste(clock, maxRichieste, REINVII_FINESTRA, MAX_INDIRIZZI_RICORDATI);</span>
     }
 
     /**
@@ -78,7 +80,7 @@ import tools.jackson.databind.json.JsonMapper;
     @Bean(FOTO_PROFILO)
     LimitatoreRichieste limitatoreFotoProfilo(Clock clock,
             @Value(&quot;${picus.utenze.foto.max-richieste:10}&quot;) int maxRichieste) {
-<span class="fc" id="L81">        return new LimitatoreRichieste(clock, maxRichieste, FOTO_FINESTRA, MAX_INDIRIZZI_RICORDATI);</span>
+<span class="fc" id="L83">        return new LimitatoreRichieste(clock, maxRichieste, FOTO_FINESTRA, MAX_INDIRIZZI_RICORDATI);</span>
     }
 
     /**
@@ -88,7 +90,7 @@ import tools.jackson.databind.json.JsonMapper;
     @Bean(SEDE_PROFILO)
     LimitatoreRichieste limitatoreSedeProfilo(Clock clock,
             @Value(&quot;${picus.utenze.sede.max-richieste:10}&quot;) int maxRichieste) {
-<span class="fc" id="L91">        return new LimitatoreRichieste(clock, maxRichieste, SEDE_FINESTRA, MAX_INDIRIZZI_RICORDATI);</span>
+<span class="fc" id="L93">        return new LimitatoreRichieste(clock, maxRichieste, SEDE_FINESTRA, MAX_INDIRIZZI_RICORDATI);</span>
     }
 
     /**
@@ -100,17 +102,37 @@ import tools.jackson.databind.json.JsonMapper;
     @Bean(INGRESSI_PER_IP)
     LimitatoreRichieste limitatoreIngressiPerIp(Clock clock,
             @Value(&quot;${picus.utenze.ingressi.max-richieste:60}&quot;) int maxRichieste) {
-<span class="fc" id="L103">        return new LimitatoreRichieste(clock, maxRichieste, INGRESSI_FINESTRA, MAX_INDIRIZZI_RICORDATI);</span>
+<span class="fc" id="L105">        return new LimitatoreRichieste(clock, maxRichieste, INGRESSI_FINESTRA, MAX_INDIRIZZI_RICORDATI);</span>
+    }
+
+    /**
+     * Registrazione e rimozione di una passkey: al massimo {@code maxRichieste} conferme con password errata ogni 5
+     * minuti per account, perché ogni richiesta verifica di nuovo la password dell'account. Gli altri esiti
+     * restituiscono il loro posto ({@code PasskeyController}).
+     */
+    @Bean(GESTIONE_PASSKEY)
+    LimitatoreRichieste limitatoreGestionePasskey(Clock clock,
+            @Value(&quot;${picus.utenze.passkey.max-conferme:10}&quot;) int maxRichieste) {
+<span class="fc" id="L116">        return new LimitatoreRichieste(clock, maxRichieste, GESTIONE_PASSKEY_FINESTRA, MAX_INDIRIZZI_RICORDATI);</span>
     }
 
     /** Il limite per IP agisce prima della catena di sicurezza, quindi prima di ogni verifica della password. */
     @Bean
     FilterRegistrationBean&lt;LimitatoreIngressiFilter&gt; limitatoreIngressiFilter(
             @Qualifier(INGRESSI_PER_IP) LimitatoreRichieste limitatore, JsonMapper json) {
-<span class="fc" id="L110">        FilterRegistrationBean&lt;LimitatoreIngressiFilter&gt; registrazione =</span>
+<span class="fc" id="L123">        FilterRegistrationBean&lt;LimitatoreIngressiFilter&gt; registrazione =</span>
                 new FilterRegistrationBean&lt;&gt;(new LimitatoreIngressiFilter(limitatore, json));
-<span class="fc" id="L112">        registrazione.setOrder(SecurityFilterProperties.DEFAULT_FILTER_ORDER - 1);</span>
-<span class="fc" id="L113">        return registrazione;</span>
+<span class="fc" id="L125">        registrazione.setOrder(SecurityFilterProperties.DEFAULT_FILTER_ORDER - 1);</span>
+<span class="fc" id="L126">        return registrazione;</span>
+    }
+
+    /** Limite in byte del corpo delle richieste passkey: agisce prima del limite per IP, leggendo poco. */
+    @Bean
+    FilterRegistrationBean&lt;LimiteCorpoPasskeyFilter&gt; limiteCorpoPasskeyFilter(JsonMapper json) {
+<span class="fc" id="L132">        FilterRegistrationBean&lt;LimiteCorpoPasskeyFilter&gt; registrazione =</span>
+                new FilterRegistrationBean&lt;&gt;(new LimiteCorpoPasskeyFilter(json));
+<span class="fc" id="L134">        registrazione.setOrder(SecurityFilterProperties.DEFAULT_FILTER_ORDER - 2);</span>
+<span class="fc" id="L135">        return registrazione;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

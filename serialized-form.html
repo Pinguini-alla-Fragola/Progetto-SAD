@@ -685,9 +685,81 @@ loadScripts(document, 'script');</script>
 </section>
 </li>
 <li>
+<section class="serialized-class-details" id="it.unina.picus.utenze.interno.applicazione.PasskeyException">
+<h3>Exception Class&nbsp;<a href="it/unina/picus/utenze/interno/applicazione/PasskeyException.html" title="class in it.unina.picus.utenze.interno.applicazione">it.unina.picus.utenze.interno.applicazione.PasskeyException</a></h3>
+<div class="type-signature">class PasskeyException extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/RuntimeException.html" title="class or interface in java.lang" class="external-link">RuntimeException</a> implements <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/Serializable.html" title="class or interface in java.io" class="external-link">Serializable</a></div>
+<dl class="name-value">
+<dt>serialVersionUID:</dt>
+<dd>1L</dd>
+</dl>
+<ul class="block-list">
+<li>
+<section class="detail">
+<h4>Serialized Fields</h4>
+<ul class="block-list">
+<li class="block-list">
+<h5>motivo</h5>
+<pre><a href="it/unina/picus/utenze/interno/applicazione/PasskeyException.Motivo.html" title="enum class in it.unina.picus.utenze.interno.applicazione">PasskeyException.Motivo</a> motivo</pre>
+</li>
+</ul>
+</section>
+</li>
+</ul>
+</section>
+</li>
+<li>
 <section class="serialized-class-details" id="it.unina.picus.utenze.interno.applicazione.PasswordNonValidaException">
 <h3>Exception Class&nbsp;<a href="it/unina/picus/utenze/interno/applicazione/PasswordNonValidaException.html" title="class in it.unina.picus.utenze.interno.applicazione">it.unina.picus.utenze.interno.applicazione.PasswordNonValidaException</a></h3>
 <div class="type-signature">class PasswordNonValidaException extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/IllegalArgumentException.html" title="class or interface in java.lang" class="external-link">IllegalArgumentException</a> implements <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/Serializable.html" title="class or interface in java.io" class="external-link">Serializable</a></div>
+</section>
+</li>
+<li>
+<section class="serialized-class-details" id="it.unina.picus.utenze.interno.applicazione.SfidaPasskey">
+<h3>Record Class&nbsp;<a href="it/unina/picus/utenze/interno/applicazione/SfidaPasskey.html" title="class in it.unina.picus.utenze.interno.applicazione">it.unina.picus.utenze.interno.applicazione.SfidaPasskey</a></h3>
+<div class="type-signature">class SfidaPasskey extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html" title="class or interface in java.lang" class="external-link">Record</a> implements <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/Serializable.html" title="class or interface in java.io" class="external-link">Serializable</a></div>
+<dl class="name-value">
+<dt>serialVersionUID:</dt>
+<dd>1L</dd>
+</dl>
+<ul class="block-list">
+<li>
+<section class="detail">
+<h4>Serialized Fields</h4>
+<ul class="block-list">
+<li class="block-list">
+<h5>accountId</h5>
+<pre><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a> accountId</pre>
+<div class="block">The field for the <a href="./it/unina/picus/utenze/interno/applicazione/SfidaPasskey.html#param-accountId"><code>accountId</code></a> record component.</div>
+</li>
+<li class="block-list">
+<h5>etichetta</h5>
+<pre><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a> etichetta</pre>
+<div class="block">The field for the <a href="./it/unina/picus/utenze/interno/applicazione/SfidaPasskey.html#param-etichetta"><code>etichetta</code></a> record component.</div>
+</li>
+<li class="block-list">
+<h5>opzioni</h5>
+<pre><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a> opzioni</pre>
+<div class="block">The field for the <a href="./it/unina/picus/utenze/interno/applicazione/SfidaPasskey.html#param-opzioni"><code>opzioni</code></a> record component.</div>
+</li>
+<li class="block-list">
+<h5>scadenza</h5>
+<pre><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a> scadenza</pre>
+<div class="block">The field for the <a href="./it/unina/picus/utenze/interno/applicazione/SfidaPasskey.html#param-scadenza"><code>scadenza</code></a> record component.</div>
+</li>
+<li class="block-list">
+<h5>stato</h5>
+<pre><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a> stato</pre>
+<div class="block">The field for the <a href="./it/unina/picus/utenze/interno/applicazione/SfidaPasskey.html#param-stato"><code>stato</code></a> record component.</div>
+</li>
+<li class="block-list">
+<h5>versioneCredenziali</h5>
+<pre><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a> versioneCredenziali</pre>
+<div class="block">The field for the <a href="./it/unina/picus/utenze/interno/applicazione/SfidaPasskey.html#param-versioneCredenziali"><code>versioneCredenziali</code></a> record component.</div>
+</li>
+</ul>
+</section>
+</li>
+</ul>
 </section>
 </li>
 <li>

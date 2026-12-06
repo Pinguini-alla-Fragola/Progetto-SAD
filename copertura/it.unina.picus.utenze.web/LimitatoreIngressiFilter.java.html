@@ -46,37 +46,38 @@ class LimitatoreIngressiFilter extends OncePerRequestFilter {
 <span class="fc" id="L46">            PERCORSO.matcher(HttpMethod.POST, &quot;/api/auth/login&quot;),</span>
 <span class="fc" id="L47">            PERCORSO.matcher(HttpMethod.POST, &quot;/api/auth/recupera&quot;),</span>
 <span class="fc" id="L48">            PERCORSO.matcher(HttpMethod.POST, &quot;/api/auth/recupera/**&quot;),</span>
-<span class="fc" id="L49">            PERCORSO.matcher(HttpMethod.POST, &quot;/api/auth/attiva/**&quot;));</span>
+<span class="fc" id="L49">            PERCORSO.matcher(HttpMethod.POST, &quot;/api/auth/attiva/**&quot;),</span>
+<span class="fc" id="L50">            PERCORSO.matcher(HttpMethod.POST, &quot;/api/auth/passkey/**&quot;));</span>
 
     private final LimitatoreRichieste limitatore;
     private final JsonMapper json;
 
-<span class="fc" id="L54">    LimitatoreIngressiFilter(LimitatoreRichieste limitatore, JsonMapper json) {</span>
-<span class="fc" id="L55">        this.limitatore = limitatore;</span>
-<span class="fc" id="L56">        this.json = json;</span>
-<span class="fc" id="L57">    }</span>
+<span class="fc" id="L55">    LimitatoreIngressiFilter(LimitatoreRichieste limitatore, JsonMapper json) {</span>
+<span class="fc" id="L56">        this.limitatore = limitatore;</span>
+<span class="fc" id="L57">        this.json = json;</span>
+<span class="fc" id="L58">    }</span>
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-<span class="fc bfc" id="L61" title="All 2 branches covered.">        return !LIMITATE.matches(request);</span>
+<span class="fc bfc" id="L62" title="All 2 branches covered.">        return !LIMITATE.matches(request);</span>
     }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
-<span class="fc bfc" id="L67" title="All 2 branches covered.">        if (limitatore.ammetti(request.getRemoteAddr()).isPresent()) {</span>
-<span class="fc" id="L68">            chain.doFilter(request, response);</span>
-<span class="fc" id="L69">            return;</span>
+<span class="fc bfc" id="L68" title="All 2 branches covered.">        if (limitatore.ammetti(request.getRemoteAddr()).isPresent()) {</span>
+<span class="fc" id="L69">            chain.doFilter(request, response);</span>
+<span class="fc" id="L70">            return;</span>
         }
-<span class="fc bfc" id="L71" title="All 2 branches covered.">        if (!RichiestaApi.chiedeJson(request)) {</span>
-<span class="fc" id="L72">            response.sendRedirect(request.getContextPath() + &quot;/login?attesa&quot;);</span>
-<span class="fc" id="L73">            return;</span>
+<span class="fc bfc" id="L72" title="All 2 branches covered.">        if (!RichiestaApi.chiedeJson(request)) {</span>
+<span class="fc" id="L73">            response.sendRedirect(request.getContextPath() + &quot;/login?attesa&quot;);</span>
+<span class="fc" id="L74">            return;</span>
         }
-<span class="fc" id="L75">        response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());</span>
-<span class="fc" id="L76">        response.setHeader(HttpHeaders.RETRY_AFTER, RIPROVA_DOPO_SECONDI);</span>
-<span class="fc" id="L77">        response.setContentType(MediaType.APPLICATION_JSON_VALUE);</span>
-<span class="fc" id="L78">        json.writeValue(response.getOutputStream(), ErroreApi.risposta(HttpStatus.TOO_MANY_REQUESTS,</span>
-<span class="fc" id="L79">                MESSAGGIO_TROPPE_RICHIESTE).getBody());</span>
-<span class="fc" id="L80">    }</span>
+<span class="fc" id="L76">        response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());</span>
+<span class="fc" id="L77">        response.setHeader(HttpHeaders.RETRY_AFTER, RIPROVA_DOPO_SECONDI);</span>
+<span class="fc" id="L78">        response.setContentType(MediaType.APPLICATION_JSON_VALUE);</span>
+<span class="fc" id="L79">        json.writeValue(response.getOutputStream(), ErroreApi.risposta(HttpStatus.TOO_MANY_REQUESTS,</span>
+<span class="fc" id="L80">                MESSAGGIO_TROPPE_RICHIESTE).getBody());</span>
+<span class="fc" id="L81">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

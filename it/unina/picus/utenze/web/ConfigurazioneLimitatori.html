@@ -69,6 +69,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#FOTO_PROFILO" tabindex="0">FOTO_PROFILO</a></li>
 <li><a href="#SEDE_PROFILO" tabindex="0">SEDE_PROFILO</a></li>
 <li><a href="#INGRESSI_PER_IP" tabindex="0">INGRESSI_PER_IP</a></li>
+<li><a href="#GESTIONE_PASSKEY" tabindex="0">GESTIONE_PASSKEY</a></li>
 <li><a href="#RECUPERI_MAX_RICHIESTE" tabindex="0">RECUPERI_MAX_RICHIESTE</a></li>
 <li><a href="#RECUPERI_FINESTRA" tabindex="0">RECUPERI_FINESTRA</a></li>
 <li><a href="#REINVII_FINESTRA" tabindex="0">REINVII_FINESTRA</a></li>
@@ -77,6 +78,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#FOTO_FINESTRA" tabindex="0">FOTO_FINESTRA</a></li>
 <li><a href="#SEDE_FINESTRA" tabindex="0">SEDE_FINESTRA</a></li>
 <li><a href="#INGRESSI_FINESTRA" tabindex="0">INGRESSI_FINESTRA</a></li>
+<li><a href="#GESTIONE_PASSKEY_FINESTRA" tabindex="0">GESTIONE_PASSKEY_FINESTRA</a></li>
 </ol>
 </li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
@@ -93,7 +95,9 @@ loadScripts(document, 'script');</script>
 <li><a href="#limitatoreFotoProfilo(java.time.Clock,int)" tabindex="0">limitatoreFotoProfilo(Clock, int)</a></li>
 <li><a href="#limitatoreSedeProfilo(java.time.Clock,int)" tabindex="0">limitatoreSedeProfilo(Clock, int)</a></li>
 <li><a href="#limitatoreIngressiPerIp(java.time.Clock,int)" tabindex="0">limitatoreIngressiPerIp(Clock, int)</a></li>
+<li><a href="#limitatoreGestionePasskey(java.time.Clock,int)" tabindex="0">limitatoreGestionePasskey(Clock, int)</a></li>
 <li><a href="#limitatoreIngressiFilter(it.unina.picus.utenze.web.LimitatoreRichieste,tools.jackson.databind.json.JsonMapper)" tabindex="0">limitatoreIngressiFilter(LimitatoreRichieste, JsonMapper)</a></li>
+<li><a href="#limiteCorpoPasskeyFilter(tools.jackson.databind.json.JsonMapper)" tabindex="0">limiteCorpoPasskeyFilter(JsonMapper)</a></li>
 </ol>
 </li>
 </ol>
@@ -131,6 +135,12 @@ loadScripts(document, 'script');</script>
 <div class="col-last even-row-color">&nbsp;</div>
 <div class="col-first odd-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
 <div class="col-second odd-row-color"><code><a href="#FOTO_PROFILO" class="member-name-link">FOTO_PROFILO</a></code></div>
+<div class="col-last odd-row-color">&nbsp;</div>
+<div class="col-first even-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color"><code><a href="#GESTIONE_PASSKEY" class="member-name-link">GESTIONE_PASSKEY</a></code></div>
+<div class="col-last even-row-color">&nbsp;</div>
+<div class="col-first odd-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a></code></div>
+<div class="col-second odd-row-color"><code><a href="#GESTIONE_PASSKEY_FINESTRA" class="member-name-link">GESTIONE_PASSKEY_FINESTRA</a></code></div>
 <div class="col-last odd-row-color">&nbsp;</div>
 <div class="col-first even-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a></code></div>
 <div class="col-second even-row-color"><code><a href="#INGRESSI_FINESTRA" class="member-name-link">INGRESSI_FINESTRA</a></code></div>
@@ -205,51 +215,63 @@ loadScripts(document, 'script');</script>
 <div class="block">Caricamento della foto del profilo: al massimo <code>maxRichieste</code> ogni 5 minuti per account, perché ogni
 caricamento decodifica e ricodifica un'immagine.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.boot.web.servlet.FilterRegistrationBean<wbr>&lt;<a href="LimitatoreIngressiFilter.html" title="class in it.unina.picus.utenze.web">LimitatoreIngressiFilter</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#limitatoreIngressiFilter(it.unina.picus.utenze.web.LimitatoreRichieste,tools.jackson.databind.json.JsonMapper)" class="member-name-link">limitatoreIngressiFilter</a><wbr>(<a href="LimitatoreRichieste.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste</a>&nbsp;limitatore,
- tools.jackson.databind.json.JsonMapper&nbsp;json)</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="LimitatoreRichieste.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#limitatoreGestionePasskey(java.time.Clock,int)" class="member-name-link">limitatoreGestionePasskey</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock,
+ int&nbsp;maxRichieste)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Registrazione e rimozione di una passkey: al massimo <code>maxRichieste</code> conferme con password errata ogni 5
+minuti per account, perché ogni richiesta verifica di nuovo la password dell'account.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.boot.web.servlet.FilterRegistrationBean<wbr>&lt;<a href="LimitatoreIngressiFilter.html" title="class in it.unina.picus.utenze.web">LimitatoreIngressiFilter</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#limitatoreIngressiFilter(it.unina.picus.utenze.web.LimitatoreRichieste,tools.jackson.databind.json.JsonMapper)" class="member-name-link">limitatoreIngressiFilter</a><wbr>(<a href="LimitatoreRichieste.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste</a>&nbsp;limitatore,
+ tools.jackson.databind.json.JsonMapper&nbsp;json)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Il limite per IP agisce prima della catena di sicurezza, quindi prima di ogni verifica della password.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="LimitatoreRichieste.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#limitatoreIngressiPerIp(java.time.Clock,int)" class="member-name-link">limitatoreIngressiPerIp</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="LimitatoreRichieste.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#limitatoreIngressiPerIp(java.time.Clock,int)" class="member-name-link">limitatoreIngressiPerIp</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock,
  int&nbsp;maxRichieste)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Login, recupero e attivazione senza sessione: al massimo <code>maxRichieste</code> ogni 5 minuti per indirizzo IP,
 in tutto.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="LimitatoreRichieste.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#limitatoreRecuperoPassword(java.time.Clock)" class="member-name-link">limitatoreRecuperoPassword</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="LimitatoreRichieste.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#limitatoreRecuperoPassword(java.time.Clock)" class="member-name-link">limitatoreRecuperoPassword</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Al massimo 3 richieste di recupero ogni 5 minuti per indirizzo (soglia da validare con il PO).</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="LimitatoreRichieste.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#limitatoreReinvioAttivazione(java.time.Clock,int)" class="member-name-link">limitatoreReinvioAttivazione</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="LimitatoreRichieste.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#limitatoreReinvioAttivazione(java.time.Clock,int)" class="member-name-link">limitatoreReinvioAttivazione</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock,
  int&nbsp;maxRichieste)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Nuovo link di attivazione chiesto senza sessione: al massimo <code>maxRichieste</code> ogni 5 minuti per email
 digitata, esista o no l'account.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="LimitatoreRichieste.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#limitatoreSedeProfilo(java.time.Clock,int)" class="member-name-link">limitatoreSedeProfilo</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="LimitatoreRichieste.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#limitatoreSedeProfilo(java.time.Clock,int)" class="member-name-link">limitatoreSedeProfilo</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock,
  int&nbsp;maxRichieste)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Salvataggio della sede dell'OPT: al massimo <code>maxRichieste</code> ogni 5 minuti per account, perché ogni
 salvataggio interroga il servizio esterno di localizzazione, che ammette una richiesta al secondo.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="LimitatoreRichieste.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#limitatoreUsoLinkAttivazione(java.time.Clock,int)" class="member-name-link">limitatoreUsoLinkAttivazione</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="LimitatoreRichieste.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#limitatoreUsoLinkAttivazione(java.time.Clock,int)" class="member-name-link">limitatoreUsoLinkAttivazione</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock,
  int&nbsp;maxRichieste)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Verifica del link di attivazione aperto dalla pagina: al massimo <code>maxRichieste</code> ogni 5 minuti per
 indirizzo IP, come per i link di recupero.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="LimitatoreRichieste.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#limitatoreUsoLinkRecupero(java.time.Clock,int)" class="member-name-link">limitatoreUsoLinkRecupero</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="LimitatoreRichieste.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#limitatoreUsoLinkRecupero(java.time.Clock,int)" class="member-name-link">limitatoreUsoLinkRecupero</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock,
  int&nbsp;maxRichieste)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Verifica del link di recupero e scelta della nuova password: al massimo <code>maxRichieste</code> ogni 5 minuti
 per indirizzo IP.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.boot.web.servlet.FilterRegistrationBean<wbr>&lt;<a href="LimiteCorpoPasskeyFilter.html" title="class in it.unina.picus.utenze.web">LimiteCorpoPasskeyFilter</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#limiteCorpoPasskeyFilter(tools.jackson.databind.json.JsonMapper)" class="member-name-link">limiteCorpoPasskeyFilter</a><wbr>(tools.jackson.databind.json.JsonMapper&nbsp;json)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Limite in byte del corpo delle richieste passkey: agisce prima del limite per IP, leggendo poco.</div>
 </div>
 </div>
 </div>
@@ -381,6 +403,22 @@ per indirizzo IP.</div>
 </section>
 </li>
 <li>
+<section class="detail" id="GESTIONE_PASSKEY">
+<h3>GESTIONE_PASSKEY</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">GESTIONE_PASSKEY</span></div>
+<dl class="notes">
+<dt>See Also:</dt>
+<dd>
+<ul class="tag-list">
+<li><a href="../../../../../constant-values.html#it.unina.picus.utenze.web.ConfigurazioneLimitatori.GESTIONE_PASSKEY">Constant Field Values</a></li>
+</ul>
+</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
 <section class="detail" id="RECUPERI_MAX_RICHIESTE">
 <h3>RECUPERI_MAX_RICHIESTE</h3>
 <div class="horizontal-scroll">
@@ -457,6 +495,14 @@ per indirizzo IP.</div>
 <h3>INGRESSI_FINESTRA</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a></span>&nbsp;<span class="element-name">INGRESSI_FINESTRA</span></div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="GESTIONE_PASSKEY_FINESTRA">
+<h3>GESTIONE_PASSKEY_FINESTRA</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a></span>&nbsp;<span class="element-name">GESTIONE_PASSKEY_FINESTRA</span></div>
 </div>
 </section>
 </li>
@@ -577,6 +623,20 @@ di un ente).</div>
 </section>
 </li>
 <li>
+<section class="detail" id="limitatoreGestionePasskey(java.time.Clock,int)">
+<h3>limitatoreGestionePasskey</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Bean("limitatoreGestionePasskey")
+</span><span class="return-type"><a href="LimitatoreRichieste.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste</a></span>&nbsp;<span class="element-name">limitatoreGestionePasskey</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock,
+ @Value("${picus.utenze.passkey.max-conferme:10}")
+ int&nbsp;maxRichieste)</span></div>
+<div class="block">Registrazione e rimozione di una passkey: al massimo <code>maxRichieste</code> conferme con password errata ogni 5
+minuti per account, perché ogni richiesta verifica di nuovo la password dell'account. Gli altri esiti
+restituiscono il loro posto (<code>PasskeyController</code>).</div>
+</div>
+</section>
+</li>
+<li>
 <section class="detail" id="limitatoreIngressiFilter(it.unina.picus.utenze.web.LimitatoreRichieste,tools.jackson.databind.json.JsonMapper)">
 <h3>limitatoreIngressiFilter</h3>
 <div class="horizontal-scroll">
@@ -585,6 +645,16 @@ di un ente).</div>
  <a href="LimitatoreRichieste.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste</a>&nbsp;limitatore,
  tools.jackson.databind.json.JsonMapper&nbsp;json)</span></div>
 <div class="block">Il limite per IP agisce prima della catena di sicurezza, quindi prima di ogni verifica della password.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="limiteCorpoPasskeyFilter(tools.jackson.databind.json.JsonMapper)">
+<h3>limiteCorpoPasskeyFilter</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Bean
+</span><span class="return-type">org.springframework.boot.web.servlet.FilterRegistrationBean&lt;<a href="LimiteCorpoPasskeyFilter.html" title="class in it.unina.picus.utenze.web">LimiteCorpoPasskeyFilter</a>&gt;</span>&nbsp;<span class="element-name">limiteCorpoPasskeyFilter</span><wbr><span class="parameters">(tools.jackson.databind.json.JsonMapper&nbsp;json)</span></div>
+<div class="block">Limite in byte del corpo delle richieste passkey: agisce prima del limite per IP, leggendo poco.</div>
 </div>
 </section>
 </li>

@@ -66,6 +66,8 @@ loadScripts(document, 'script');</script>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/monitoraggio/interno/dominio/FinestraCorrezioni.html#param-abilitate"><code>abilitate</code></a> record component.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/web/AccessoPasskeyController.html#accedi(it.unina.picus.utenze.web.RispostaPasskeyJson,jakarta.servlet.http.HttpServletRequest,jakarta.servlet.http.HttpServletResponse)" class="member-name-link">accedi(RispostaPasskeyJson, HttpServletRequest, HttpServletResponse)</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/AccessoPasskeyController.html" title="class in it.unina.picus.utenze.web">AccessoPasskeyController</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/shared/GruppoOperazioni.html#ACCESSI" class="member-name-link">ACCESSI</a> - Enum constant in enum class it.unina.picus.shared.<a href="it/unina/picus/shared/GruppoOperazioni.html" title="enum class in it.unina.picus.shared">GruppoOperazioni</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/shared/OperazioneTracciata.html#accesso()" class="member-name-link">accesso()</a> - Method in record class it.unina.picus.shared.<a href="it/unina/picus/shared/OperazioneTracciata.html" title="class in it.unina.picus.shared">OperazioneTracciata</a></dt>
@@ -77,6 +79,12 @@ annotato è quello appena autenticato.</div>
 <dd>
 <div class="block">Sempre; l'account è quello appena autenticato, se l'accesso riesce.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/PasskeyException.Motivo.html#ACCESSO_NON_RIUSCITO" class="member-name-link">ACCESSO_NON_RIUSCITO</a> - Enum constant in enum class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/PasskeyException.Motivo.html" title="enum class in it.unina.picus.utenze.interno.applicazione">PasskeyException.Motivo</a></dt>
+<dd>
+<div class="block">Accesso con passkey non riuscito, per qualunque causa: la risposta non distingue i casi.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/ErroriPasskey.html#ACCESSO_NON_RIUSCITO" class="member-name-link">ACCESSO_NON_RIUSCITO</a> - Static variable in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/ErroriPasskey.html" title="class in it.unina.picus.utenze.web">ErroriPasskey</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/monitoraggio/web/ErroriMonitoraggio.html#accessoNegato()" class="member-name-link">accessoNegato()</a> - Method in class it.unina.picus.monitoraggio.web.<a href="it/unina/picus/monitoraggio/web/ErroriMonitoraggio.html" title="class in it.unina.picus.monitoraggio.web">ErroriMonitoraggio</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/shared/GestioneRifiuti.html#accessoNegato(jakarta.servlet.http.HttpServletRequest)" class="member-name-link">accessoNegato(HttpServletRequest)</a> - Method in class it.unina.picus.shared.<a href="it/unina/picus/shared/GestioneRifiuti.html" title="class in it.unina.picus.shared">GestioneRifiuti</a></dt>
@@ -91,6 +99,17 @@ annotato è quello appena autenticato.</div>
 <dd>
 <div class="block">Crea l'eccezione.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/AccessoPasskey.html" class="type-name-link" title="interface in it.unina.picus.utenze.interno.applicazione">AccessoPasskey</a> - Interface in <a href="it/unina/picus/utenze/interno/applicazione/package-summary.html">it.unina.picus.utenze.interno.applicazione</a></dt>
+<dd>
+<div class="block">Accesso a PICUS con una passkey, senza email né password.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/AccessoPasskeyController.html" class="type-name-link" title="class in it.unina.picus.utenze.web">AccessoPasskeyController</a> - Class in <a href="it/unina/picus/utenze/web/package-summary.html">it.unina.picus.utenze.web</a></dt>
+<dd>
+<div class="block">Accesso con passkey, senza sessione: <code>POST /api/auth/passkey/opzioni</code> avvia la sfida,
+<code>POST /api/auth/passkey/accesso</code> la conclude e apre la sessione, come il login con password.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/AccessoPasskeyController.html#%3Cinit%3E(it.unina.picus.utenze.interno.applicazione.AccessoPasskey)" class="member-name-link">AccessoPasskeyController(AccessoPasskey)</a> - Constructor for class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/AccessoPasskeyController.html" title="class in it.unina.picus.utenze.web">AccessoPasskeyController</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/AutenticazioneUtenze.AccessoVerificato.html#%3Cinit%3E(it.unina.picus.utenze.api.IdentitaAutenticata,long)" class="member-name-link">AccessoVerificato(IdentitaAutenticata, long)</a> - Constructor for record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/AutenticazioneUtenze.AccessoVerificato.html" title="class in it.unina.picus.utenze.interno.applicazione">AutenticazioneUtenze.AccessoVerificato</a></dt>
 <dd>
 <div class="block">Creates an instance of a <code>AccessoVerificato</code> record class.</div>
@@ -235,6 +254,10 @@ solo finché il Banco non ha pubblicato alcuna versione per il tracciato.</div>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/RegistrazioneOptService.EsitoRegistrazioneOpt.html#accountId()" class="member-name-link">accountId()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/RegistrazioneOptService.EsitoRegistrazioneOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">RegistrazioneOptService.EsitoRegistrazioneOpt</a></dt>
 <dd>
 <div class="block">Returns the value of the <code>accountId</code> record component.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/SfidaPasskey.html#accountId()" class="member-name-link">accountId()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/SfidaPasskey.html" title="class in it.unina.picus.utenze.interno.applicazione">SfidaPasskey</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/utenze/interno/applicazione/SfidaPasskey.html#param-accountId"><code>accountId</code></a> record component.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/interno/persistenza/OperatoreMisuraJpa.Chiave.html#accountId()" class="member-name-link">accountId()</a> - Method in record class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/OperatoreMisuraJpa.Chiave.html" title="class in it.unina.picus.utenze.interno.persistenza">OperatoreMisuraJpa.Chiave</a></dt>
 <dd>
@@ -1079,6 +1102,10 @@ l'identificativo dell'account, l'autorità è <code>ROLE_</code> seguito dal ruo
 </dd>
 <dt><a href="it/unina/picus/utenze/web/IdentitaResolver.html#ATTRIBUTO_IDENTITA" class="member-name-link">ATTRIBUTO_IDENTITA</a> - Static variable in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/IdentitaResolver.html" title="class in it.unina.picus.utenze.web">IdentitaResolver</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/web/AccessoPasskeyController.html#ATTRIBUTO_SFIDA" class="member-name-link">ATTRIBUTO_SFIDA</a> - Static variable in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/AccessoPasskeyController.html" title="class in it.unina.picus.utenze.web">AccessoPasskeyController</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/web/PasskeyController.html#ATTRIBUTO_SFIDA" class="member-name-link">ATTRIBUTO_SFIDA</a> - Static variable in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/PasskeyController.html" title="class in it.unina.picus.utenze.web">PasskeyController</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/web/PrincipalePicus.html#autenticazione(it.unina.picus.utenze.api.IdentitaAutenticata,long,java.lang.Object)" class="member-name-link">autenticazione(IdentitaAutenticata, long, Object)</a> - Static method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/PrincipalePicus.html" title="class in it.unina.picus.utenze.web">PrincipalePicus</a></dt>
 <dd>
 <div class="block">Autenticazione di Spring Security con questa identità e l'autorità del suo ruolo, all'accesso e a ogni
@@ -1115,6 +1142,20 @@ sui tentativi.</div>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/richieste/interno/dominio/OrigineTransizione.html#param-avvenutaIl"><code>avvenutaIl</code></a> record component.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/AccessoPasskey.html#avviaAccesso()" class="member-name-link">avviaAccesso()</a> - Method in interface it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/AccessoPasskey.html" title="interface in it.unina.picus.utenze.interno.applicazione">AccessoPasskey</a></dt>
+<dd>
+<div class="block">Avvia un accesso con credenziale rilevabile: il dispositivo propone le passkey di PICUS che possiede.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/ServizioPasskey.html#avviaAccesso()" class="member-name-link">avviaAccesso()</a> - Method in class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ServizioPasskey.html" title="class in it.unina.picus.utenze.interno.applicazione">ServizioPasskey</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/web/PasskeyController.html#avviaRegistrazione(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.utenze.web.PasskeyController.NuovaPasskeyJson,jakarta.servlet.http.HttpServletRequest)" class="member-name-link">avviaRegistrazione(IdentitaAutenticata, PasskeyController.NuovaPasskeyJson, HttpServletRequest)</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/PasskeyController.html" title="class in it.unina.picus.utenze.web">PasskeyController</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/GestionePasskey.html#avviaRegistrazione(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String,java.lang.String)" class="member-name-link">avviaRegistrazione(IdentitaAutenticata, String, String)</a> - Method in interface it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/GestionePasskey.html" title="interface in it.unina.picus.utenze.interno.applicazione">GestionePasskey</a></dt>
+<dd>
+<div class="block">Avvia la registrazione di una passkey dopo aver verificato la password.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/ServizioPasskey.html#avviaRegistrazione(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String,java.lang.String)" class="member-name-link">avviaRegistrazione(IdentitaAutenticata, String, String)</a> - Method in class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ServizioPasskey.html" title="class in it.unina.picus.utenze.interno.applicazione">ServizioPasskey</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/comunicazioni/api/AvvisiOperativiApi.html#avvisaAccordo(it.unina.picus.comunicazioni.api.RiferimentoPratica,java.util.UUID,java.util.UUID)" class="member-name-link">avvisaAccordo(RiferimentoPratica, UUID, UUID)</a> - Method in interface it.unina.picus.comunicazioni.api.<a href="it/unina/picus/comunicazioni/api/AvvisiOperativiApi.html" title="interface in it.unina.picus.comunicazioni.api">AvvisiOperativiApi</a></dt>
 <dd>
 <div class="block">Notifica alla OPT richiedente e all'erogatore assegnato la conferma dell'accordo.</div>
@@ -1451,6 +1492,10 @@ impedisce che una revoca concorrente li superi prima del commit.</div>
 <dt><a href="it/unina/picus/monitoraggio/web/ConfigurazioneMonitoraggioController.BozzaJson.html#%3Cinit%3E(java.lang.String,java.lang.String,java.util.List)" class="member-name-link">BozzaJson(String, String, List)</a> - Constructor for record class it.unina.picus.monitoraggio.web.<a href="it/unina/picus/monitoraggio/web/ConfigurazioneMonitoraggioController.BozzaJson.html" title="class in it.unina.picus.monitoraggio.web">ConfigurazioneMonitoraggioController.BozzaJson</a></dt>
 <dd>
 <div class="block">Creates an instance of a <code>BozzaJson</code> record class.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/CredenzialiWebAuthn.html#byteArray(java.lang.String)" class="member-name-link">byteArray(String)</a> - Static method in class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/CredenzialiWebAuthn.html" title="class in it.unina.picus.utenze.interno.persistenza">CredenzialiWebAuthn</a></dt>
+<dd>
+<div class="block">Legge un valore salvato in base64url.</div>
 </dd>
 </dl>
 <h2 class="title" id="I:C">C</h2>
@@ -2758,6 +2803,20 @@ viene scartato e restano validi quelli di prima.</div>
 <dd>
 <div class="block">Registra l'esito dell'invio del link preparato per questo reinvio.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/AccessoPasskey.html#concludiAccesso(it.unina.picus.utenze.interno.applicazione.SfidaPasskey,java.lang.String)" class="member-name-link">concludiAccesso(SfidaPasskey, String)</a> - Method in interface it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/AccessoPasskey.html" title="interface in it.unina.picus.utenze.interno.applicazione">AccessoPasskey</a></dt>
+<dd>
+<div class="block">Conclude l'accesso con la risposta del dispositivo.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/ServizioPasskey.html#concludiAccesso(it.unina.picus.utenze.interno.applicazione.SfidaPasskey,java.lang.String)" class="member-name-link">concludiAccesso(SfidaPasskey, String)</a> - Method in class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ServizioPasskey.html" title="class in it.unina.picus.utenze.interno.applicazione">ServizioPasskey</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/GestionePasskey.html#concludiRegistrazione(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.utenze.interno.applicazione.SfidaPasskey,java.lang.String)" class="member-name-link">concludiRegistrazione(IdentitaAutenticata, SfidaPasskey, String)</a> - Method in interface it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/GestionePasskey.html" title="interface in it.unina.picus.utenze.interno.applicazione">GestionePasskey</a></dt>
+<dd>
+<div class="block">Conclude la registrazione con la risposta del dispositivo.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/ServizioPasskey.html#concludiRegistrazione(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.utenze.interno.applicazione.SfidaPasskey,java.lang.String)" class="member-name-link">concludiRegistrazione(IdentitaAutenticata, SfidaPasskey, String)</a> - Method in class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ServizioPasskey.html" title="class in it.unina.picus.utenze.interno.applicazione">ServizioPasskey</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/web/PasskeyController.html#concludiRegistrazione(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.utenze.web.RispostaPasskeyJson,jakarta.servlet.http.HttpServletRequest)" class="member-name-link">concludiRegistrazione(IdentitaAutenticata, RispostaPasskeyJson, HttpServletRequest)</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/PasskeyController.html" title="class in it.unina.picus.utenze.web">PasskeyController</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/ConclusioneReinvio.html" class="type-name-link" title="class in it.unina.picus.utenze.interno.applicazione">ConclusioneReinvio</a> - Class in <a href="it/unina/picus/utenze/interno/applicazione/package-summary.html">it.unina.picus.utenze.interno.applicazione</a></dt>
 <dd>
 <div class="block">Ultimo passo di ogni reinvio del link di attivazione, per OPT e Operatori, dal Banco o su richiesta di chi
@@ -2808,6 +2867,10 @@ catalogo non conosce è un errore sul campo, non una violazione di chiave estern
 <dd>
 <div class="block">Conferma dell'accordo con l'erogatore assegnato.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/PasskeyException.Motivo.html#CONFERMA_IDENTITA" class="member-name-link">CONFERMA_IDENTITA</a> - Enum constant in enum class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/PasskeyException.Motivo.html" title="enum class in it.unina.picus.utenze.interno.applicazione">PasskeyException.Motivo</a></dt>
+<dd>
+<div class="block">La password di conferma non è corretta.</div>
+</dd>
 <dt><a href="it/unina/picus/richieste/api/CoordinamentoRichiesteApi.html#confermaAccordo(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo)" class="member-name-link">confermaAccordo(IdentitaAutenticata, UUID, RichiesteApi.DettagliAccordo)</a> - Method in interface it.unina.picus.richieste.api.<a href="it/unina/picus/richieste/api/CoordinamentoRichiesteApi.html" title="interface in it.unina.picus.richieste.api">CoordinamentoRichiesteApi</a></dt>
 <dd>
 <div class="block">Conferma l'accordo con l'erogatore già assegnato.</div>
@@ -2826,6 +2889,10 @@ catalogo non conosce è un errore sul campo, non una violazione di chiave estern
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/web/SbloccoImpostazioniController.ConfermaNonRiuscitaException.html#%3Cinit%3E(org.springframework.http.HttpStatus,java.lang.String,java.lang.String)" class="member-name-link">ConfermaNonRiuscitaException(HttpStatus, String, String)</a> - Constructor for exception class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/SbloccoImpostazioniController.ConfermaNonRiuscitaException.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniController.ConfermaNonRiuscitaException</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/web/PasskeyController.ConfermaPasswordJson.html#%3Cinit%3E(java.lang.String)" class="member-name-link">ConfermaPasswordJson(String)</a> - Constructor for record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/PasskeyController.ConfermaPasswordJson.html" title="class in it.unina.picus.utenze.web">PasskeyController.ConfermaPasswordJson</a></dt>
+<dd>
+<div class="block">Creates an instance of a <code>ConfermaPasswordJson</code> record class.</div>
+</dd>
 <dt><a href="it/unina/picus/comunicazioni/interno/applicazione/ServizioConfermaRicezione.html#confermaRicezione(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" class="member-name-link">confermaRicezione(IdentitaAutenticata, UUID)</a> - Method in class it.unina.picus.comunicazioni.interno.applicazione.<a href="it/unina/picus/comunicazioni/interno/applicazione/ServizioConfermaRicezione.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">ServizioConfermaRicezione</a></dt>
 <dd>
 <div class="block">Conferma la ricezione per l'account verificato della sessione.</div>
@@ -2997,6 +3064,12 @@ gestione bozze/pubblicazione categorie per tracciato e abilitazione/scadenza cor
 </dd>
 <dt><a href="it/unina/picus/richieste/interno/integrazioni/ConfigurazioneOscuramento.html#%3Cinit%3E()" class="member-name-link">ConfigurazioneOscuramento()</a> - Constructor for class it.unina.picus.richieste.interno.integrazioni.<a href="it/unina/picus/richieste/interno/integrazioni/ConfigurazioneOscuramento.html" title="class in it.unina.picus.richieste.interno.integrazioni">ConfigurazioneOscuramento</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/ConfigurazionePasskey.html" class="type-name-link" title="class in it.unina.picus.utenze.interno.applicazione">ConfigurazionePasskey</a> - Class in <a href="it/unina/picus/utenze/interno/applicazione/package-summary.html">it.unina.picus.utenze.interno.applicazione</a></dt>
+<dd>
+<div class="block">Identità di PICUS come Relying Party WebAuthn.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/ConfigurazionePasskey.html#%3Cinit%3E()" class="member-name-link">ConfigurazionePasskey()</a> - Constructor for class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ConfigurazionePasskey.html" title="class in it.unina.picus.utenze.interno.applicazione">ConfigurazionePasskey</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/monitoraggio/interno/dominio/CategorieSchedeRendicontabili.html#configurazionePer(it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre)" class="member-name-link">configurazionePer(MonitoraggioApi.Trimestre)</a> - Method in interface it.unina.picus.monitoraggio.interno.dominio.<a href="it/unina/picus/monitoraggio/interno/dominio/CategorieSchedeRendicontabili.html" title="interface in it.unina.picus.monitoraggio.interno.dominio">CategorieSchedeRendicontabili</a></dt>
 <dd>
 <div class="block">Legge la configurazione effettivamente pubblicata o migrata per il trimestre richiesto
@@ -3162,6 +3235,11 @@ ammessa.</div>
 <dd>
 <div class="block">Crea il conflitto con un messaggio controllato.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/PoliticaPassword.html#confrontabile(java.lang.String)" class="member-name-link">confrontabile(String)</a> - Static method in class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/PoliticaPassword.html" title="class in it.unina.picus.utenze.interno.applicazione">PoliticaPassword</a></dt>
+<dd>
+<div class="block">Dice se una password digitata per accedere o per confermare l'identità va confrontata con l'hash: una
+password vuota o oltre i 72 byte non può corrispondere a nessun hash BCrypt.</div>
+</dd>
 <dt><a href="it/unina/picus/comunicazioni/interno/dominio/AllegatoRicevuto.html#conNomeFile(java.lang.String)" class="member-name-link">conNomeFile(String)</a> - Method in class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/AllegatoRicevuto.html" title="class in it.unina.picus.comunicazioni.interno.dominio">AllegatoRicevuto</a></dt>
 <dd>
 <div class="block">Lo stesso file con un altro nome, senza copiarne il contenuto.</div>
@@ -3238,6 +3316,8 @@ richiudono solo dopo un periodo senza richieste.</div>
 <div class="block">Returns se l'erogatore interpellato può ancora rispondere al contatto di disponibilità.</div>
 </dd>
 <dt><a href="it/unina/picus/richieste/interno/dominio/StatoPresaInCarico.html#consenteRispostaAiContatti()" class="member-name-link">consenteRispostaAiContatti()</a> - Method in record class it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/StatoPresaInCarico.html" title="class in it.unina.picus.richieste.interno.dominio">StatoPresaInCarico</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/web/SfidaInSessione.html#conserva(jakarta.servlet.http.HttpServletRequest,java.lang.String,it.unina.picus.utenze.interno.applicazione.SfidaPasskey)" class="member-name-link">conserva(HttpServletRequest, String, SfidaPasskey)</a> - Static method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/SfidaInSessione.html" title="class in it.unina.picus.utenze.web">SfidaInSessione</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/richieste/interno/dominio/DescrizioneOscurata.html#conservaIlTesto(java.lang.String,java.util.List)" class="member-name-link">conservaIlTesto(String, List)</a> - Static method in class it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/DescrizioneOscurata.html" title="class in it.unina.picus.richieste.interno.dominio">DescrizioneOscurata</a></dt>
 <dd>
@@ -3715,6 +3795,12 @@ Banco: le richieste nuove non sono notifiche personali, ma lavoro comune a tutti
 <dd>
 <div class="block">Il contenuto senza copia, per i soli controlli del dominio: chi lo riceve lo legge e non lo modifica.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/ContestoBrowserPasskey.html" class="type-name-link" title="class in it.unina.picus.utenze.interno.applicazione">ContestoBrowserPasskey</a> - Class in <a href="it/unina/picus/utenze/interno/applicazione/package-summary.html">it.unina.picus.utenze.interno.applicazione</a></dt>
+<dd>
+<div class="block">Controlla, sui dati client firmati dal dispositivo, che la cerimonia WebAuthn sia partita da una pagina di
+primo livello: PICUS non prevede l'uso da frame di altre origini (WebAuthn Level 3, <code>crossOrigin</code> e
+<code>topOrigin</code>).</div>
+</dd>
 <dt><a href="it/unina/picus/shared/Errori.html#contiene(java.lang.String)" class="member-name-link">contiene(String)</a> - Method in class it.unina.picus.shared.<a href="it/unina/picus/shared/Errori.html" title="class in it.unina.picus.shared">Errori</a></dt>
 <dd>
 <div class="block">Indica se un campo ha già un errore, così una regola può evitare controlli inutili su un valore già scartato.</div>
@@ -3818,6 +3904,8 @@ sia da <code>@RequestBody</code> sia da <code>@RequestPart</code>.</div>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/monitoraggio/api/MonitoraggioApi.DatiSchedaOperatore.html#param-costoOrarioLordo"><code>costoOrarioLordo</code></a> record component.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/PasskeyRepository.html#countByAccountId(java.util.UUID)" class="member-name-link">countByAccountId(UUID)</a> - Method in interface it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/PasskeyRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">PasskeyRepository</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/richieste/interno/persistenza/ContattoDisponibilitaJpa.html#crea(it.unina.picus.richieste.interno.persistenza.RichiestaJpa,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto,java.lang.String,java.time.Instant)" class="member-name-link">crea(RichiestaJpa, UUID, RichiesteApi.AmbitoContatto, String, Instant)</a> - Static method in class it.unina.picus.richieste.interno.persistenza.<a href="it/unina/picus/richieste/interno/persistenza/ContattoDisponibilitaJpa.html" title="class in it.unina.picus.richieste.interno.persistenza">ContattoDisponibilitaJpa</a></dt>
 <dd>
 <div class="block">Costruisce il contatto.</div>
@@ -3855,6 +3943,10 @@ attivazione.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/web/RegistrazioneOptController.html#creaOpt(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.utenze.web.RegistrazioneOptController.RichiestaCreazioneOpt)" class="member-name-link">creaOpt(IdentitaAutenticata, RegistrazioneOptController.RichiestaCreazioneOpt)</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/RegistrazioneOptController.html" title="class in it.unina.picus.utenze.web">RegistrazioneOptController</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/UserHandlePasskeyRepository.html#creaSeAssente(java.util.UUID,java.lang.String)" class="member-name-link">creaSeAssente(UUID, String)</a> - Method in interface it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/UserHandlePasskeyRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">UserHandlePasskeyRepository</a></dt>
+<dd>
+<div class="block">Assegna lo user handle all'account se non ne ha già uno.</div>
+</dd>
 <dt><a href="it/unina/picus/richieste/api/RichiesteApi.StatoRichiesta.html#CREATA" class="member-name-link">CREATA</a> - Enum constant in enum class it.unina.picus.richieste.api.<a href="it/unina/picus/richieste/api/RichiesteApi.StatoRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.StatoRichiesta</a></dt>
 <dd>
 <div class="block">Ricevuta e in attesa della presa in carico del Banco.</div>
@@ -3869,6 +3961,10 @@ attivazione.</div>
 <dd>
 <div class="block">Returns the value of the <code>creataIl</code> record component.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/GestionePasskey.PasskeyRegistrata.html#creataIl()" class="member-name-link">creataIl()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/GestionePasskey.PasskeyRegistrata.html" title="class in it.unina.picus.utenze.interno.applicazione">GestionePasskey.PasskeyRegistrata</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/utenze/interno/applicazione/GestionePasskey.PasskeyRegistrata.html#param-creataIl"><code>creataIl</code></a> record component.</div>
+</dd>
 <dt><a href="it/unina/picus/catalogo/web/MisuraJson.Creazione.html#%3Cinit%3E(java.lang.String,java.lang.String,java.lang.String,java.lang.Boolean)" class="member-name-link">Creazione(String, String, String, Boolean)</a> - Constructor for record class it.unina.picus.catalogo.web.<a href="it/unina/picus/catalogo/web/MisuraJson.Creazione.html" title="class in it.unina.picus.catalogo.web">MisuraJson.Creazione</a></dt>
 <dd>
 <div class="block">Creates an instance of a <code>Creazione</code> record class.</div>
@@ -3877,6 +3973,16 @@ attivazione.</div>
 <dd>
 <div class="block">Caso d'uso: il Banco crea l'account personale di un Operatore.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/web/RispostaPasskeyJson.html#credenziale()" class="member-name-link">credenziale()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/RispostaPasskeyJson.html" title="class in it.unina.picus.utenze.web">RispostaPasskeyJson</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/utenze/web/RispostaPasskeyJson.html#param-credenziale"><code>credenziale</code></a> record component.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/CredenzialiWebAuthn.html" class="type-name-link" title="class in it.unina.picus.utenze.interno.persistenza">CredenzialiWebAuthn</a> - Class in <a href="it/unina/picus/utenze/interno/persistenza/package-summary.html">it.unina.picus.utenze.interno.persistenza</a></dt>
+<dd>
+<div class="block">Archivio delle credenziali che la libreria WebAuthn consulta durante registrazione e accesso.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/CredenzialiWebAuthn.html#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.PasskeyRepository,it.unina.picus.utenze.interno.persistenza.UserHandlePasskeyRepository,it.unina.picus.utenze.interno.persistenza.AccountRepository)" class="member-name-link">CredenzialiWebAuthn(PasskeyRepository, UserHandlePasskeyRepository, AccountRepository)</a> - Constructor for class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/CredenzialiWebAuthn.html" title="class in it.unina.picus.utenze.interno.persistenza">CredenzialiWebAuthn</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/registro/web/CriteriRegistro.html" class="type-name-link" title="class in it.unina.picus.registro.web">CriteriRegistro</a> - Class in <a href="it/unina/picus/registro/web/package-summary.html">it.unina.picus.registro.web</a></dt>
 <dd>
 <div class="block">Legge i criteri del registro dai parametri della richiesta.</div>
@@ -4690,6 +4796,8 @@ invariato.</div>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/web/LimitatoreIngressiFilter.html#doFilterInternal(jakarta.servlet.http.HttpServletRequest,jakarta.servlet.http.HttpServletResponse,jakarta.servlet.FilterChain)" class="member-name-link">doFilterInternal(HttpServletRequest, HttpServletResponse, FilterChain)</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/LimitatoreIngressiFilter.html" title="class in it.unina.picus.utenze.web">LimitatoreIngressiFilter</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/web/LimiteCorpoPasskeyFilter.html#doFilterInternal(jakarta.servlet.http.HttpServletRequest,jakarta.servlet.http.HttpServletResponse,jakarta.servlet.FilterChain)" class="member-name-link">doFilterInternal(HttpServletRequest, HttpServletResponse, FilterChain)</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/LimiteCorpoPasskeyFilter.html" title="class in it.unina.picus.utenze.web">LimiteCorpoPasskeyFilter</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/web/VerificaSessioneFilter.html#doFilterInternal(jakarta.servlet.http.HttpServletRequest,jakarta.servlet.http.HttpServletResponse,jakarta.servlet.FilterChain)" class="member-name-link">doFilterInternal(HttpServletRequest, HttpServletResponse, FilterChain)</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/VerificaSessioneFilter.html" title="class in it.unina.picus.utenze.web">VerificaSessioneFilter</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/richieste/interno/integrazioni/RiconoscimentoRizzoPii.Bordi.html#dopo()" class="member-name-link">dopo()</a> - Method in record class it.unina.picus.richieste.interno.integrazioni.<a href="it/unina/picus/richieste/interno/integrazioni/RiconoscimentoRizzoPii.Bordi.html" title="class in it.unina.picus.richieste.interno.integrazioni">RiconoscimentoRizzoPii.Bordi</a></dt>
@@ -4755,6 +4863,14 @@ invariato.</div>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/shared/Pagina.html#param-elementi"><code>elementi</code></a> record component.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/GestionePasskey.html#elenca(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">elenca(IdentitaAutenticata)</a> - Method in interface it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/GestionePasskey.html" title="interface in it.unina.picus.utenze.interno.applicazione">GestionePasskey</a></dt>
+<dd>
+<div class="block">Elenca le passkey dell'account.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/ServizioPasskey.html#elenca(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">elenca(IdentitaAutenticata)</a> - Method in class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ServizioPasskey.html" title="class in it.unina.picus.utenze.interno.applicazione">ServizioPasskey</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/web/PasskeyController.html#elenca(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">elenca(IdentitaAutenticata)</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/PasskeyController.html" title="class in it.unina.picus.utenze.web">PasskeyController</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/web/RubricaBancoController.html#elenca(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">elenca(IdentitaAutenticata, String, String, String, String, String)</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/RubricaBancoController.html" title="class in it.unina.picus.utenze.web">RubricaBancoController</a></dt>
 <dd>
 <div class="block">Restituisce una pagina degli account del ruolo richiesto (<code>OPT</code> o <code>OPERATORE</code>) in qualsiasi stato,
@@ -5901,6 +6017,10 @@ costante, come con <a href="https://docs.oracle.com/en/java/javase/25/docs/api/j
 <dd>
 <div class="block">Indicates whether some other object is "equal to" this one.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/GestionePasskey.PasskeyRegistrata.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/GestionePasskey.PasskeyRegistrata.html" title="class in it.unina.picus.utenze.interno.applicazione">GestionePasskey.PasskeyRegistrata</a></dt>
+<dd>
+<div class="block">Indicates whether some other object is "equal to" this one.</div>
+</dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/LettoreCsvOpt.Riga.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/LettoreCsvOpt.Riga.html" title="class in it.unina.picus.utenze.interno.applicazione">LettoreCsvOpt.Riga</a></dt>
 <dd>
 <div class="block">Indicates whether some other object is "equal to" this one.</div>
@@ -5934,6 +6054,10 @@ costante, come con <a href="https://docs.oracle.com/en/java/javase/25/docs/api/j
 <div class="block">Indicates whether some other object is "equal to" this one.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/ReportImportazioneOpt.RisultatoRiga.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ReportImportazioneOpt.RisultatoRiga.html" title="class in it.unina.picus.utenze.interno.applicazione">ReportImportazioneOpt.RisultatoRiga</a></dt>
+<dd>
+<div class="block">Indicates whether some other object is "equal to" this one.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/SfidaPasskey.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/SfidaPasskey.html" title="class in it.unina.picus.utenze.interno.applicazione">SfidaPasskey</a></dt>
 <dd>
 <div class="block">Indicates whether some other object is "equal to" this one.</div>
 </dd>
@@ -5993,6 +6117,14 @@ costante, come con <a href="https://docs.oracle.com/en/java/javase/25/docs/api/j
 <dd>
 <div class="block">Indicates whether some other object is "equal to" this one.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/web/PasskeyController.ConfermaPasswordJson.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/PasskeyController.ConfermaPasswordJson.html" title="class in it.unina.picus.utenze.web">PasskeyController.ConfermaPasswordJson</a></dt>
+<dd>
+<div class="block">Indicates whether some other object is "equal to" this one.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/PasskeyController.NuovaPasskeyJson.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/PasskeyController.NuovaPasskeyJson.html" title="class in it.unina.picus.utenze.web">PasskeyController.NuovaPasskeyJson</a></dt>
+<dd>
+<div class="block">Indicates whether some other object is "equal to" this one.</div>
+</dd>
 <dt><a href="it/unina/picus/utenze/web/PrincipalePicus.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/PrincipalePicus.html" title="class in it.unina.picus.utenze.web">PrincipalePicus</a></dt>
 <dd>
 <div class="block">Indicates whether some other object is "equal to" this one.</div>
@@ -6014,6 +6146,10 @@ costante, come con <a href="https://docs.oracle.com/en/java/javase/25/docs/api/j
 <div class="block">Indicates whether some other object is "equal to" this one.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/web/ReinvioAttivazioneController.RichiestaReinvio.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/ReinvioAttivazioneController.RichiestaReinvio.html" title="class in it.unina.picus.utenze.web">ReinvioAttivazioneController.RichiestaReinvio</a></dt>
+<dd>
+<div class="block">Indicates whether some other object is "equal to" this one.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/RispostaPasskeyJson.html#equals(java.lang.Object)" class="member-name-link">equals(Object)</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/RispostaPasskeyJson.html" title="class in it.unina.picus.utenze.web">RispostaPasskeyJson</a></dt>
 <dd>
 <div class="block">Indicates whether some other object is "equal to" this one.</div>
 </dd>
@@ -6209,6 +6345,12 @@ messaggio di un corpo illeggibile e il campo da correggere.</div>
 </dd>
 <dt><a href="it/unina/picus/monitoraggio/web/ErroriMonitoraggio.html#%3Cinit%3E()" class="member-name-link">ErroriMonitoraggio()</a> - Constructor for class it.unina.picus.monitoraggio.web.<a href="it/unina/picus/monitoraggio/web/ErroriMonitoraggio.html" title="class in it.unina.picus.monitoraggio.web">ErroriMonitoraggio</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/web/ErroriPasskey.html" class="type-name-link" title="class in it.unina.picus.utenze.web">ErroriPasskey</a> - Class in <a href="it/unina/picus/utenze/web/package-summary.html">it.unina.picus.utenze.web</a></dt>
+<dd>
+<div class="block">Risposte di errore delle API delle passkey, con messaggi controllati.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/ErroriPasskey.html#%3Cinit%3E()" class="member-name-link">ErroriPasskey()</a> - Constructor for class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/ErroriPasskey.html" title="class in it.unina.picus.utenze.web">ErroriPasskey</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/richieste/web/ErroriRichieste.html" class="type-name-link" title="class in it.unina.picus.richieste.web">ErroriRichieste</a> - Class in <a href="it/unina/picus/richieste/web/package-summary.html">it.unina.picus.richieste.web</a></dt>
 <dd>
 <div class="block">Risposte con messaggi controllati per gli errori delle richieste: mai valori del corpo, descrizioni o messaggi
@@ -6319,8 +6461,20 @@ l'email o in modalità simulata, <code>502</code> se l'invio è fallito.</div>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/shared/OperazioneTracciata.html#param-etichetta"><code>etichetta</code></a> record component.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/GestionePasskey.PasskeyRegistrata.html#etichetta()" class="member-name-link">etichetta()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/GestionePasskey.PasskeyRegistrata.html" title="class in it.unina.picus.utenze.interno.applicazione">GestionePasskey.PasskeyRegistrata</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/utenze/interno/applicazione/GestionePasskey.PasskeyRegistrata.html#param-etichetta"><code>etichetta</code></a> record component.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/SfidaPasskey.html#etichetta()" class="member-name-link">etichetta()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/SfidaPasskey.html" title="class in it.unina.picus.utenze.interno.applicazione">SfidaPasskey</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/utenze/interno/applicazione/SfidaPasskey.html#param-etichetta"><code>etichetta</code></a> record component.</div>
+</dd>
 <dt><a href="it/unina/picus/utenze/interno/dominio/TemaInterfaccia.html#etichetta()" class="member-name-link">etichetta()</a> - Method in enum class it.unina.picus.utenze.interno.dominio.<a href="it/unina/picus/utenze/interno/dominio/TemaInterfaccia.html" title="enum class in it.unina.picus.utenze.interno.dominio">TemaInterfaccia</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/web/PasskeyController.NuovaPasskeyJson.html#etichetta()" class="member-name-link">etichetta()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/PasskeyController.NuovaPasskeyJson.html" title="class in it.unina.picus.utenze.web">PasskeyController.NuovaPasskeyJson</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/utenze/web/PasskeyController.NuovaPasskeyJson.html#param-etichetta"><code>etichetta</code></a> record component.</div>
+</dd>
 <dt><a href="it/unina/picus/utenze/web/TemiDisponibili.TemaDisponibile.html#etichetta()" class="member-name-link">etichetta()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/TemiDisponibili.TemaDisponibile.html" title="class in it.unina.picus.utenze.web">TemiDisponibili.TemaDisponibile</a></dt>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/utenze/web/TemiDisponibili.TemaDisponibile.html#param-etichetta"><code>etichetta</code></a> record component.</div>
@@ -6329,6 +6483,14 @@ l'email o in modalità simulata, <code>502</code> se l'invio è fallito.</div>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/utenze/web/TestataAccount.SezioneAccount.html#param-etichetta"><code>etichetta</code></a> record component.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/PasskeyException.Motivo.html#ETICHETTA_NON_VALIDA" class="member-name-link">ETICHETTA_NON_VALIDA</a> - Enum constant in enum class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/PasskeyException.Motivo.html" title="enum class in it.unina.picus.utenze.interno.applicazione">PasskeyException.Motivo</a></dt>
+<dd>
+<div class="block">Il nome della passkey non è ammesso.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/ErroriPasskey.html#ETICHETTA_NON_VALIDA" class="member-name-link">ETICHETTA_NON_VALIDA</a> - Static variable in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/ErroriPasskey.html" title="class in it.unina.picus.utenze.web">ErroriPasskey</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/ServizioPasskey.html#ETICHETTA_PREDEFINITA" class="member-name-link">ETICHETTA_PREDEFINITA</a> - Static variable in class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ServizioPasskey.html" title="class in it.unina.picus.utenze.interno.applicazione">ServizioPasskey</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/catalogo/api/CatalogoApi.Comune.html#etichettaCompleta()" class="member-name-link">etichettaCompleta()</a> - Method in record class it.unina.picus.catalogo.api.<a href="it/unina/picus/catalogo/api/CatalogoApi.Comune.html" title="class in it.unina.picus.catalogo.api">CatalogoApi.Comune</a></dt>
 <dd>
 <div class="block">Restituisce la denominazione completa del comune affiancata dal riferimento provinciale.</div>
@@ -6569,6 +6731,10 @@ consultano fasce e calendario.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/interno/persistenza/TokenAttivazioneRepository.html#findAttiviByAccountIdForUpdate(java.util.UUID)" class="member-name-link">findAttiviByAccountIdForUpdate(UUID)</a> - Method in interface it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/TokenAttivazioneRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">TokenAttivazioneRepository</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/PasskeyRepository.html#findByAccountIdOrderByCreataIlAsc(java.util.UUID)" class="member-name-link">findByAccountIdOrderByCreataIlAsc(UUID)</a> - Method in interface it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/PasskeyRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">PasskeyRepository</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/PasskeyRepository.html#findByCredentialId(java.lang.String)" class="member-name-link">findByCredentialId(String)</a> - Method in interface it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/PasskeyRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">PasskeyRepository</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/interno/persistenza/AccountRepository.html#findByEmailIgnoreCase(java.lang.String)" class="member-name-link">findByEmailIgnoreCase(String)</a> - Method in interface it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/AccountRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository</a></dt>
 <dd>
 <div class="block">Le ricerche per email confrontano <code>lower(email)</code>, l'espressione dell'indice unico
@@ -6593,6 +6759,8 @@ leggerebbero tutta la tabella.</div>
 <dd>
 <div class="block">Legge il link con il lock di scrittura; l'account va bloccato prima.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/UserHandlePasskeyRepository.html#findByUserHandle(java.lang.String)" class="member-name-link">findByUserHandle(String)</a> - Method in interface it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/UserHandlePasskeyRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">UserHandlePasskeyRepository</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/interno/persistenza/AccountRepository.html#findIdByEmailIgnoreCase(java.lang.String)" class="member-name-link">findIdByEmailIgnoreCase(String)</a> - Method in interface it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/AccountRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository</a></dt>
 <dd>
 <div class="block">Cerca solo l'identificativo, senza caricare l'account nel contesto di persistenza.</div>
@@ -6792,6 +6960,10 @@ toglie i segni diacritici, come fa <a href="it/unina/picus/shared/RicercaTestual
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/interno/localizzazione/GeocodificatoreNominatim.html#%3Cinit%3E(java.net.http.HttpClient,tools.jackson.databind.json.JsonMapper,java.net.URI,java.lang.String,java.time.Duration,java.time.Duration)" class="member-name-link">GeocodificatoreNominatim(HttpClient, JsonMapper, URI, String, Duration, Duration)</a> - Constructor for class it.unina.picus.utenze.interno.localizzazione.<a href="it/unina/picus/utenze/interno/localizzazione/GeocodificatoreNominatim.html" title="class in it.unina.picus.utenze.interno.localizzazione">GeocodificatoreNominatim</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/web/ConfigurazioneLimitatori.html#GESTIONE_PASSKEY" class="member-name-link">GESTIONE_PASSKEY</a> - Static variable in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/ConfigurazioneLimitatori.html" title="class in it.unina.picus.utenze.web">ConfigurazioneLimitatori</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/web/ConfigurazioneLimitatori.html#GESTIONE_PASSKEY_FINESTRA" class="member-name-link">GESTIONE_PASSKEY_FINESTRA</a> - Static variable in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/ConfigurazioneLimitatori.html" title="class in it.unina.picus.utenze.web">ConfigurazioneLimitatori</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/catalogo/api/GestioneFasceOptApi.html" class="type-name-link" title="interface in it.unina.picus.catalogo.api">GestioneFasceOptApi</a> - Interface in <a href="it/unina/picus/catalogo/api/package-summary.html">it.unina.picus.catalogo.api</a></dt>
 <dd>
 <div class="block">Comandi con cui una OPT pubblica, modifica e rimuove le fasce facoltative della propria offerta (#264).</div>
@@ -6799,6 +6971,14 @@ toglie i segni diacritici, come fa <a href="it/unina/picus/shared/RicercaTestual
 <dt><a href="it/unina/picus/catalogo/api/GestioneOffertaOptApi.html" class="type-name-link" title="interface in it.unina.picus.catalogo.api">GestioneOffertaOptApi</a> - Interface in <a href="it/unina/picus/catalogo/api/package-summary.html">it.unina.picus.catalogo.api</a></dt>
 <dd>
 <div class="block">Operazioni sull'offerta delle OPT, utilizzabili indipendentemente dal resto del Catalogo.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/GestionePasskey.html" class="type-name-link" title="interface in it.unina.picus.utenze.interno.applicazione">GestionePasskey</a> - Interface in <a href="it/unina/picus/utenze/interno/applicazione/package-summary.html">it.unina.picus.utenze.interno.applicazione</a></dt>
+<dd>
+<div class="block">Passkey di un account autenticato: elenco, registrazione e rimozione.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/GestionePasskey.PasskeyRegistrata.html" class="type-name-link" title="class in it.unina.picus.utenze.interno.applicazione">GestionePasskey.PasskeyRegistrata</a> - Record Class in <a href="it/unina/picus/utenze/interno/applicazione/package-summary.html">it.unina.picus.utenze.interno.applicazione</a></dt>
+<dd>
+<div class="block">Passkey mostrata all'utente: nessun dato della credenziale.</div>
 </dd>
 <dt><a href="it/unina/picus/shared/GestioneRifiuti.html" class="type-name-link" title="class in it.unina.picus.shared">GestioneRifiuti</a> - Class in <a href="it/unina/picus/shared/package-summary.html">it.unina.picus.shared</a></dt>
 <dd>
@@ -6818,6 +6998,8 @@ toglie i segni diacritici, come fa <a href="it/unina/picus/shared/RicercaTestual
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/interno/persistenza/FotoOptJpa.html#getAccountId()" class="member-name-link">getAccountId()</a> - Method in class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/FotoOptJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">FotoOptJpa</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/PasskeyJpa.html#getAccountId()" class="member-name-link">getAccountId()</a> - Method in class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/PasskeyJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">PasskeyJpa</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/interno/persistenza/ProfiloOperatoreJpa.html#getAccountId()" class="member-name-link">getAccountId()</a> - Method in class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/ProfiloOperatoreJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">ProfiloOperatoreJpa</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/interno/persistenza/ProfiloOperatoreRepository.ProfiloCompatibile.html#getAccountId()" class="member-name-link">getAccountId()</a> - Method in interface it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/ProfiloOperatoreRepository.ProfiloCompatibile.html" title="interface in it.unina.picus.utenze.interno.persistenza">ProfiloOperatoreRepository.ProfiloCompatibile</a></dt>
@@ -6830,6 +7012,8 @@ toglie i segni diacritici, come fa <a href="it/unina/picus/shared/RicercaTestual
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/interno/persistenza/TokenMonousoJpa.html#getAccountId()" class="member-name-link">getAccountId()</a> - Method in class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/TokenMonousoJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">TokenMonousoJpa</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/UserHandlePasskeyJpa.html#getAccountId()" class="member-name-link">getAccountId()</a> - Method in class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/UserHandlePasskeyJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">UserHandlePasskeyJpa</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/monitoraggio/interno/persistenza/ConteggioOptJpa.html#getAggiornatoIl()" class="member-name-link">getAggiornatoIl()</a> - Method in class it.unina.picus.monitoraggio.interno.persistenza.<a href="it/unina/picus/monitoraggio/interno/persistenza/ConteggioOptJpa.html" title="class in it.unina.picus.monitoraggio.interno.persistenza">ConteggioOptJpa</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/richieste/interno/persistenza/ContattoDisponibilitaJpa.html#getAmbito()" class="member-name-link">getAmbito()</a> - Method in class it.unina.picus.richieste.interno.persistenza.<a href="it/unina/picus/richieste/interno/persistenza/ContattoDisponibilitaJpa.html" title="class in it.unina.picus.richieste.interno.persistenza">ContattoDisponibilitaJpa</a></dt>
@@ -6838,9 +7022,15 @@ toglie i segni diacritici, come fa <a href="it/unina/picus/shared/RicercaTestual
 </dd>
 <dt><a href="it/unina/picus/monitoraggio/interno/persistenza/ConteggioOptJpa.html#getAnno()" class="member-name-link">getAnno()</a> - Method in class it.unina.picus.monitoraggio.interno.persistenza.<a href="it/unina/picus/monitoraggio/interno/persistenza/ConteggioOptJpa.html" title="class in it.unina.picus.monitoraggio.interno.persistenza">ConteggioOptJpa</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/PasskeyJpa.html#getBackupAttivo()" class="member-name-link">getBackupAttivo()</a> - Method in class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/PasskeyJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">PasskeyJpa</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/PasskeyJpa.html#getBackupIdoneo()" class="member-name-link">getBackupIdoneo()</a> - Method in class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/PasskeyJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">PasskeyJpa</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/richieste/interno/persistenza/PreflightMigrazioniRichieste.html#getCallbackName()" class="member-name-link">getCallbackName()</a> - Method in class it.unina.picus.richieste.interno.persistenza.<a href="it/unina/picus/richieste/interno/persistenza/PreflightMigrazioniRichieste.html" title="class in it.unina.picus.richieste.interno.persistenza">PreflightMigrazioniRichieste</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/DatiOptNonValidiException.html#getCampo()" class="member-name-link">getCampo()</a> - Method in exception class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/DatiOptNonValidiException.html" title="class in it.unina.picus.utenze.interno.applicazione">DatiOptNonValidiException</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/PasskeyJpa.html#getChiavePubblica()" class="member-name-link">getChiavePubblica()</a> - Method in class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/PasskeyJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">PasskeyJpa</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/interno/persistenza/ProfiloOperatoreJpa.html#getCodiceFiscale()" class="member-name-link">getCodiceFiscale()</a> - Method in class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/ProfiloOperatoreJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">ProfiloOperatoreJpa</a></dt>
 <dd>&nbsp;</dd>
@@ -6864,13 +7054,21 @@ toglie i segni diacritici, come fa <a href="it/unina/picus/shared/RicercaTestual
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/comunicazioni/interno/persistenza/DestinatarioComunicazioneJpa.html#getConfermataIl()" class="member-name-link">getConfermataIl()</a> - Method in class it.unina.picus.comunicazioni.interno.persistenza.<a href="it/unina/picus/comunicazioni/interno/persistenza/DestinatarioComunicazioneJpa.html" title="class in it.unina.picus.comunicazioni.interno.persistenza">DestinatarioComunicazioneJpa</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/PasskeyJpa.html#getContatoreFirme()" class="member-name-link">getContatoreFirme()</a> - Method in class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/PasskeyJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">PasskeyJpa</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/comunicazioni/interno/persistenza/AllegatoComunicazioneJpa.html#getContenuto()" class="member-name-link">getContenuto()</a> - Method in class it.unina.picus.comunicazioni.interno.persistenza.<a href="it/unina/picus/comunicazioni/interno/persistenza/AllegatoComunicazioneJpa.html" title="class in it.unina.picus.comunicazioni.interno.persistenza">AllegatoComunicazioneJpa</a></dt>
 <dd>
 <div class="block">Array gestito dall'entità, senza copia: chi lo legge ne fa una copia propria e non lo modifica.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/interno/persistenza/FotoOptJpa.html#getContenuto()" class="member-name-link">getContenuto()</a> - Method in class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/FotoOptJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">FotoOptJpa</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/PasskeyJpa.html#getCreataIl()" class="member-name-link">getCreataIl()</a> - Method in class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/PasskeyJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">PasskeyJpa</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/interno/persistenza/TokenMonousoJpa.html#getCreatoIl()" class="member-name-link">getCreatoIl()</a> - Method in class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/TokenMonousoJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">TokenMonousoJpa</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/PasskeyJpa.html#getCredentialId()" class="member-name-link">getCredentialId()</a> - Method in class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/PasskeyJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">PasskeyJpa</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/CredenzialiWebAuthn.html#getCredentialIdsForUsername(java.lang.String)" class="member-name-link">getCredentialIdsForUsername(String)</a> - Method in class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/CredenzialiWebAuthn.html" title="class in it.unina.picus.utenze.interno.persistenza">CredenzialiWebAuthn</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/interno/persistenza/AccountJpa.html#getEmail()" class="member-name-link">getEmail()</a> - Method in class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/AccountJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">AccountJpa</a></dt>
 <dd>&nbsp;</dd>
@@ -6886,6 +7084,8 @@ toglie i segni diacritici, come fa <a href="it/unina/picus/shared/RicercaTestual
 <dd>
 <div class="block">Returns esito corrente del contatto.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/PasskeyJpa.html#getEtichetta()" class="member-name-link">getEtichetta()</a> - Method in class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/PasskeyJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">PasskeyJpa</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/interno/persistenza/ProfiloOptJpa.html#getFotoVersione()" class="member-name-link">getFotoVersione()</a> - Method in class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/ProfiloOptJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">ProfiloOptJpa</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/interno/persistenza/ProfiloOptRepository.SedeAttiva.html#getFotoVersione()" class="member-name-link">getFotoVersione()</a> - Method in interface it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/ProfiloOptRepository.SedeAttiva.html" title="interface in it.unina.picus.utenze.interno.persistenza">ProfiloOptRepository.SedeAttiva</a></dt>
@@ -6907,6 +7107,8 @@ toglie i segni diacritici, come fa <a href="it/unina/picus/shared/RicercaTestual
 <dt><a href="it/unina/picus/utenze/interno/persistenza/AccountJpa.html#getId()" class="member-name-link">getId()</a> - Method in class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/AccountJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">AccountJpa</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/interno/persistenza/AccountRepository.NomeAccount.html#getId()" class="member-name-link">getId()</a> - Method in interface it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/AccountRepository.NomeAccount.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository.NomeAccount</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/PasskeyJpa.html#getId()" class="member-name-link">getId()</a> - Method in class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/PasskeyJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">PasskeyJpa</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/interno/persistenza/TokenMonousoJpa.html#getId()" class="member-name-link">getId()</a> - Method in class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/TokenMonousoJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">TokenMonousoJpa</a></dt>
 <dd>&nbsp;</dd>
@@ -7006,7 +7208,15 @@ toglie i segni diacritici, come fa <a href="it/unina/picus/shared/RicercaTestual
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/monitoraggio/interno/persistenza/ConteggioOptJpa.html#getTrimestre()" class="member-name-link">getTrimestre()</a> - Method in class it.unina.picus.monitoraggio.interno.persistenza.<a href="it/unina/picus/monitoraggio/interno/persistenza/ConteggioOptJpa.html" title="class in it.unina.picus.monitoraggio.interno.persistenza">ConteggioOptJpa</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/PasskeyJpa.html#getUltimoUsoIl()" class="member-name-link">getUltimoUsoIl()</a> - Method in class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/PasskeyJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">PasskeyJpa</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/interno/persistenza/TokenMonousoJpa.html#getUsatoIl()" class="member-name-link">getUsatoIl()</a> - Method in class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/TokenMonousoJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">TokenMonousoJpa</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/UserHandlePasskeyJpa.html#getUserHandle()" class="member-name-link">getUserHandle()</a> - Method in class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/UserHandlePasskeyJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">UserHandlePasskeyJpa</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/CredenzialiWebAuthn.html#getUserHandleForUsername(java.lang.String)" class="member-name-link">getUserHandleForUsername(String)</a> - Method in class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/CredenzialiWebAuthn.html" title="class in it.unina.picus.utenze.interno.persistenza">CredenzialiWebAuthn</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/CredenzialiWebAuthn.html#getUsernameForUserHandle(com.yubico.webauthn.data.ByteArray)" class="member-name-link">getUsernameForUserHandle(ByteArray)</a> - Method in class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/CredenzialiWebAuthn.html" title="class in it.unina.picus.utenze.interno.persistenza">CredenzialiWebAuthn</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/monitoraggio/interno/persistenza/ConteggioOptJpa.html#getValore()" class="member-name-link">getValore()</a> - Method in class it.unina.picus.monitoraggio.interno.persistenza.<a href="it/unina/picus/monitoraggio/interno/persistenza/ConteggioOptJpa.html" title="class in it.unina.picus.monitoraggio.interno.persistenza">ConteggioOptJpa</a></dt>
 <dd>&nbsp;</dd>
@@ -7870,6 +8080,10 @@ rispettando il limite di lunghezza ed escludendo gli spazi ASCII.</div>
 <dd>
 <div class="block">Returns a hash code value for this object.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/GestionePasskey.PasskeyRegistrata.html#hashCode()" class="member-name-link">hashCode()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/GestionePasskey.PasskeyRegistrata.html" title="class in it.unina.picus.utenze.interno.applicazione">GestionePasskey.PasskeyRegistrata</a></dt>
+<dd>
+<div class="block">Returns a hash code value for this object.</div>
+</dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/LettoreCsvOpt.Riga.html#hashCode()" class="member-name-link">hashCode()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/LettoreCsvOpt.Riga.html" title="class in it.unina.picus.utenze.interno.applicazione">LettoreCsvOpt.Riga</a></dt>
 <dd>
 <div class="block">Returns a hash code value for this object.</div>
@@ -7903,6 +8117,10 @@ rispettando il limite di lunghezza ed escludendo gli spazi ASCII.</div>
 <div class="block">Returns a hash code value for this object.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/ReportImportazioneOpt.RisultatoRiga.html#hashCode()" class="member-name-link">hashCode()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ReportImportazioneOpt.RisultatoRiga.html" title="class in it.unina.picus.utenze.interno.applicazione">ReportImportazioneOpt.RisultatoRiga</a></dt>
+<dd>
+<div class="block">Returns a hash code value for this object.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/SfidaPasskey.html#hashCode()" class="member-name-link">hashCode()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/SfidaPasskey.html" title="class in it.unina.picus.utenze.interno.applicazione">SfidaPasskey</a></dt>
 <dd>
 <div class="block">Returns a hash code value for this object.</div>
 </dd>
@@ -7962,6 +8180,14 @@ rispettando il limite di lunghezza ed escludendo gli spazi ASCII.</div>
 <dd>
 <div class="block">Returns a hash code value for this object.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/web/PasskeyController.ConfermaPasswordJson.html#hashCode()" class="member-name-link">hashCode()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/PasskeyController.ConfermaPasswordJson.html" title="class in it.unina.picus.utenze.web">PasskeyController.ConfermaPasswordJson</a></dt>
+<dd>
+<div class="block">Returns a hash code value for this object.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/PasskeyController.NuovaPasskeyJson.html#hashCode()" class="member-name-link">hashCode()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/PasskeyController.NuovaPasskeyJson.html" title="class in it.unina.picus.utenze.web">PasskeyController.NuovaPasskeyJson</a></dt>
+<dd>
+<div class="block">Returns a hash code value for this object.</div>
+</dd>
 <dt><a href="it/unina/picus/utenze/web/PrincipalePicus.html#hashCode()" class="member-name-link">hashCode()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/PrincipalePicus.html" title="class in it.unina.picus.utenze.web">PrincipalePicus</a></dt>
 <dd>
 <div class="block">Returns a hash code value for this object.</div>
@@ -7983,6 +8209,10 @@ rispettando il limite di lunghezza ed escludendo gli spazi ASCII.</div>
 <div class="block">Returns a hash code value for this object.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/web/ReinvioAttivazioneController.RichiestaReinvio.html#hashCode()" class="member-name-link">hashCode()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/ReinvioAttivazioneController.RichiestaReinvio.html" title="class in it.unina.picus.utenze.web">ReinvioAttivazioneController.RichiestaReinvio</a></dt>
+<dd>
+<div class="block">Returns a hash code value for this object.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/RispostaPasskeyJson.html#hashCode()" class="member-name-link">hashCode()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/RispostaPasskeyJson.html" title="class in it.unina.picus.utenze.web">RispostaPasskeyJson</a></dt>
 <dd>
 <div class="block">Returns a hash code value for this object.</div>
 </dd>
@@ -8162,6 +8392,10 @@ rispettando il limite di lunghezza ed escludendo gli spazi ASCII.</div>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/AmministrazioneUtenze.AccountAmministrativo.html#id()" class="member-name-link">id()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/AmministrazioneUtenze.AccountAmministrativo.html" title="class in it.unina.picus.utenze.interno.applicazione">AmministrazioneUtenze.AccountAmministrativo</a></dt>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/utenze/interno/applicazione/AmministrazioneUtenze.AccountAmministrativo.html#param-id"><code>id</code></a> record component.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/GestionePasskey.PasskeyRegistrata.html#id()" class="member-name-link">id()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/GestionePasskey.PasskeyRegistrata.html" title="class in it.unina.picus.utenze.interno.applicazione">GestionePasskey.PasskeyRegistrata</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/utenze/interno/applicazione/GestionePasskey.PasskeyRegistrata.html#param-id"><code>id</code></a> record component.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/OperatoreCreato.html#id()" class="member-name-link">id()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/OperatoreCreato.html" title="class in it.unina.picus.utenze.interno.applicazione">OperatoreCreato</a></dt>
 <dd>
@@ -8374,6 +8608,11 @@ stesso invio anche quando due descrizioni diverse danno lo stesso testo oscurato
 </dd>
 <dt><a href="it/unina/picus/richieste/interno/dominio/StatoPresaInCarico.html#inCodaBanco()" class="member-name-link">inCodaBanco()</a> - Method in record class it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/StatoPresaInCarico.html" title="class in it.unina.picus.richieste.interno.dominio">StatoPresaInCarico</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/AccountRepository.html#incrementaVersioneCredenzialiSeInvariata(java.util.UUID,long)" class="member-name-link">incrementaVersioneCredenzialiSeInvariata(UUID, long)</a> - Method in interface it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/AccountRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">AccountRepository</a></dt>
+<dd>
+<div class="block">Aumenta la versione delle credenziali senza toccare la password, solo se è ancora quella attesa: le sessioni
+aperte con la versione precedente vengono chiuse alla richiesta successiva (come dopo un cambio password).</div>
+</dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/IndirizziRegistrati.html" class="type-name-link" title="class in it.unina.picus.utenze.interno.applicazione">IndirizziRegistrati</a> - Class in <a href="it/unina/picus/utenze/interno/applicazione/package-summary.html">it.unina.picus.utenze.interno.applicazione</a></dt>
 <dd>
 <div class="block">Dice se un indirizzo appartiene a un account, in qualsiasi stato.</div>
@@ -9140,6 +9379,11 @@ quotato oppure subito dopo la chiusura di un campo quotato.</div>
 <div class="block">Caricamento della foto del profilo: al massimo <code>maxRichieste</code> ogni 5 minuti per account, perché ogni
 caricamento decodifica e ricodifica un'immagine.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/web/ConfigurazioneLimitatori.html#limitatoreGestionePasskey(java.time.Clock,int)" class="member-name-link">limitatoreGestionePasskey(Clock, int)</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/ConfigurazioneLimitatori.html" title="class in it.unina.picus.utenze.web">ConfigurazioneLimitatori</a></dt>
+<dd>
+<div class="block">Registrazione e rimozione di una passkey: al massimo <code>maxRichieste</code> conferme con password errata ogni 5
+minuti per account, perché ogni richiesta verifica di nuovo la password dell'account.</div>
+</dd>
 <dt><a href="it/unina/picus/utenze/web/ConfigurazioneLimitatori.html#limitatoreIngressiFilter(it.unina.picus.utenze.web.LimitatoreRichieste,tools.jackson.databind.json.JsonMapper)" class="member-name-link">limitatoreIngressiFilter(LimitatoreRichieste, JsonMapper)</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/ConfigurazioneLimitatori.html" title="class in it.unina.picus.utenze.web">ConfigurazioneLimitatori</a></dt>
 <dd>
 <div class="block">Il limite per IP agisce prima della catena di sicurezza, quindi prima di ogni verifica della password.</div>
@@ -9196,6 +9440,25 @@ per indirizzo IP.</div>
 <div class="block">Le voci precedenti a questo istante sono scadute: lo stesso giorno e la stessa ora di Roma, <code>PeriodoDiConservazione.mesi</code> mesi
 prima.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/web/LimiteCorpoPasskeyFilter.html#LIMITE_BYTE" class="member-name-link">LIMITE_BYTE</a> - Static variable in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/LimiteCorpoPasskeyFilter.html" title="class in it.unina.picus.utenze.web">LimiteCorpoPasskeyFilter</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/PasskeyException.Motivo.html#LIMITE_RAGGIUNTO" class="member-name-link">LIMITE_RAGGIUNTO</a> - Enum constant in enum class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/PasskeyException.Motivo.html" title="enum class in it.unina.picus.utenze.interno.applicazione">PasskeyException.Motivo</a></dt>
+<dd>
+<div class="block">L'account ha già il numero massimo di passkey.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/ErroriPasskey.html#LIMITE_RAGGIUNTO" class="member-name-link">LIMITE_RAGGIUNTO</a> - Static variable in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/ErroriPasskey.html" title="class in it.unina.picus.utenze.web">ErroriPasskey</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/web/ConfigurazioneLimitatori.html#limiteCorpoPasskeyFilter(tools.jackson.databind.json.JsonMapper)" class="member-name-link">limiteCorpoPasskeyFilter(JsonMapper)</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/ConfigurazioneLimitatori.html" title="class in it.unina.picus.utenze.web">ConfigurazioneLimitatori</a></dt>
+<dd>
+<div class="block">Limite in byte del corpo delle richieste passkey: agisce prima del limite per IP, leggendo poco.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/LimiteCorpoPasskeyFilter.html" class="type-name-link" title="class in it.unina.picus.utenze.web">LimiteCorpoPasskeyFilter</a> - Class in <a href="it/unina/picus/utenze/web/package-summary.html">it.unina.picus.utenze.web</a></dt>
+<dd>
+<div class="block">Limite in byte del corpo delle richieste passkey, applicato mentre si legge e prima della deserializzazione
+JSON.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/LimiteCorpoPasskeyFilter.html#%3Cinit%3E(tools.jackson.databind.json.JsonMapper)" class="member-name-link">LimiteCorpoPasskeyFilter(JsonMapper)</a> - Constructor for class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/LimiteCorpoPasskeyFilter.html" title="class in it.unina.picus.utenze.web">LimiteCorpoPasskeyFilter</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/monitoraggio/interno/dominio/LimitiCategorie.html" class="type-name-link" title="class in it.unina.picus.monitoraggio.interno.dominio">LimitiCategorie</a> - Class in <a href="it/unina/picus/monitoraggio/interno/dominio/package-summary.html">it.unina.picus.monitoraggio.interno.dominio</a></dt>
 <dd>
 <div class="block">Limiti delle versioni di categorie e delle loro voci, gli stessi dei vincoli dello schema (V26).</div>
@@ -9268,6 +9531,10 @@ prima.</div>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/utenze/interno/applicazione/Geocodificatore.Coordinate.html#param-longitudine"><code>longitudine</code></a> record component.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/CredenzialiWebAuthn.html#lookup(com.yubico.webauthn.data.ByteArray,com.yubico.webauthn.data.ByteArray)" class="member-name-link">lookup(ByteArray, ByteArray)</a> - Method in class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/CredenzialiWebAuthn.html" title="class in it.unina.picus.utenze.interno.persistenza">CredenzialiWebAuthn</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/CredenzialiWebAuthn.html#lookupAll(com.yubico.webauthn.data.ByteArray)" class="member-name-link">lookupAll(ByteArray)</a> - Method in class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/CredenzialiWebAuthn.html" title="class in it.unina.picus.utenze.interno.persistenza">CredenzialiWebAuthn</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/registro/interno/applicazione/ConservazioneRegistro.html#LOTTO" class="member-name-link">LOTTO</a> - Static variable in class it.unina.picus.registro.interno.applicazione.<a href="it/unina/picus/registro/interno/applicazione/ConservazioneRegistro.html" title="class in it.unina.picus.registro.interno.applicazione">ConservazioneRegistro</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/richieste/interno/dominio/ImprontaDescrizione.html#LUNGHEZZA" class="member-name-link">LUNGHEZZA</a> - Static variable in class it.unina.picus.richieste.interno.dominio.<a href="it/unina/picus/richieste/interno/dominio/ImprontaDescrizione.html" title="class in it.unina.picus.richieste.interno.dominio">ImprontaDescrizione</a></dt>
@@ -9302,11 +9569,17 @@ prima.</div>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/comunicazioni/interno/dominio/RegolaContenuto.html#LUNGHEZZA_MAX_CONTENUTO" class="member-name-link">LUNGHEZZA_MAX_CONTENUTO</a> - Static variable in class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/RegolaContenuto.html" title="class in it.unina.picus.comunicazioni.interno.dominio">RegolaContenuto</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/GestionePasskey.html#LUNGHEZZA_MAX_ETICHETTA" class="member-name-link">LUNGHEZZA_MAX_ETICHETTA</a> - Static variable in interface it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/GestionePasskey.html" title="interface in it.unina.picus.utenze.interno.applicazione">GestionePasskey</a></dt>
+<dd>
+<div class="block">Lunghezza massima del nome di una passkey, in caratteri.</div>
+</dd>
 <dt><a href="it/unina/picus/comunicazioni/interno/dominio/RegolaAllegati.html#LUNGHEZZA_MAX_NOME" class="member-name-link">LUNGHEZZA_MAX_NOME</a> - Static variable in class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/RegolaAllegati.html" title="class in it.unina.picus.comunicazioni.interno.dominio">RegolaAllegati</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/ValidazioneAnagraficaOpt.html#LUNGHEZZA_MAX_NOME" class="member-name-link">LUNGHEZZA_MAX_NOME</a> - Static variable in class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ValidazioneAnagraficaOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">ValidazioneAnagraficaOpt</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/interno/dominio/RegolaAnagrafica.html#LUNGHEZZA_MAX_NOME" class="member-name-link">LUNGHEZZA_MAX_NOME</a> - Static variable in class it.unina.picus.utenze.interno.dominio.<a href="it/unina/picus/utenze/interno/dominio/RegolaAnagrafica.html" title="class in it.unina.picus.utenze.interno.dominio">RegolaAnagrafica</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/ServizioPasskey.html#LUNGHEZZA_MAX_RISPOSTA" class="member-name-link">LUNGHEZZA_MAX_RISPOSTA</a> - Static variable in class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ServizioPasskey.html" title="class in it.unina.picus.utenze.interno.applicazione">ServizioPasskey</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/comunicazioni/interno/dominio/FiltroComunicazioni.html#LUNGHEZZA_MAX_TESTO" class="member-name-link">LUNGHEZZA_MAX_TESTO</a> - Static variable in record class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/FiltroComunicazioni.html" title="class in it.unina.picus.comunicazioni.interno.dominio">FiltroComunicazioni</a></dt>
 <dd>&nbsp;</dd>
@@ -9496,6 +9769,10 @@ con migliaia di misure appesantirebbe il database.</div>
 <dd>
 <div class="block">Messaggio della risposta <code>400</code>, uguale per tutti gli elenchi.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/web/LimiteCorpoPasskeyFilter.html#MESSAGGIO" class="member-name-link">MESSAGGIO</a> - Static variable in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/LimiteCorpoPasskeyFilter.html" title="class in it.unina.picus.utenze.web">LimiteCorpoPasskeyFilter</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/web/RispostaPasskeyJson.html#MESSAGGIO" class="member-name-link">MESSAGGIO</a> - Static variable in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/RispostaPasskeyJson.html" title="class in it.unina.picus.utenze.web">RispostaPasskeyJson</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/web/SbloccoImpostazioniController.CorpoPassword.html#MESSAGGIO" class="member-name-link">MESSAGGIO</a> - Static variable in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/SbloccoImpostazioniController.CorpoPassword.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniController.CorpoPassword</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/web/SedeOptController.CorpoSede.html#MESSAGGIO" class="member-name-link">MESSAGGIO</a> - Static variable in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/SedeOptController.CorpoSede.html" title="class in it.unina.picus.utenze.web">SedeOptController.CorpoSede</a></dt>
@@ -9917,6 +10194,8 @@ nel filtro.</div>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/richieste/web/AnnullamentoJson.html#param-motivo"><code>motivo</code></a> record component.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/PasskeyException.html#motivo()" class="member-name-link">motivo()</a> - Method in exception class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/PasskeyException.html" title="class in it.unina.picus.utenze.interno.applicazione">PasskeyException</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/richieste/interno/applicazione/ServizioAnnullamentoRevocaErogatore.html#MOTIVO_REVOCA_EROGATORE" class="member-name-link">MOTIVO_REVOCA_EROGATORE</a> - Static variable in class it.unina.picus.richieste.interno.applicazione.<a href="it/unina/picus/richieste/interno/applicazione/ServizioAnnullamentoRevocaErogatore.html" title="class in it.unina.picus.richieste.interno.applicazione">ServizioAnnullamentoRevocaErogatore</a></dt>
 <dd>
 <div class="block">Motivo registrato automaticamente quando il Banco revoca l'utenza dell'erogatore assegnato (#67).</div>
@@ -10240,6 +10519,12 @@ profilo, stato e se un altro account dello stesso ruolo ha lo stesso nome.</div>
 <dd>
 <div class="block">Il server di posta ha rifiutato o non ha risposto.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/PasskeyException.Motivo.html#NON_TROVATA" class="member-name-link">NON_TROVATA</a> - Enum constant in enum class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/PasskeyException.Motivo.html" title="enum class in it.unina.picus.utenze.interno.applicazione">PasskeyException.Motivo</a></dt>
+<dd>
+<div class="block">La passkey non esiste o non appartiene all'account.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/ErroriPasskey.html#NON_TROVATA" class="member-name-link">NON_TROVATA</a> - Static variable in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/ErroriPasskey.html" title="class in it.unina.picus.utenze.web">ErroriPasskey</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/registro/interno/dominio/EsitoOperazione.html#NON_VALIDA" class="member-name-link">NON_VALIDA</a> - Enum constant in enum class it.unina.picus.registro.interno.dominio.<a href="it/unina/picus/registro/interno/dominio/EsitoOperazione.html" title="enum class in it.unina.picus.registro.interno.dominio">EsitoOperazione</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/monitoraggio/interno/dominio/ConfigurazioneTrimestre.NonConfigurata.html#%3Cinit%3E(it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre,boolean)" class="member-name-link">NonConfigurata(MonitoraggioApi.Trimestre, boolean)</a> - Constructor for record class it.unina.picus.monitoraggio.interno.dominio.<a href="it/unina/picus/monitoraggio/interno/dominio/ConfigurazioneTrimestre.NonConfigurata.html" title="class in it.unina.picus.monitoraggio.interno.dominio">ConfigurazioneTrimestre.NonConfigurata</a></dt>
@@ -10447,6 +10732,10 @@ bordi, descrizione vuota come assente.</div>
 <dt><a href="it/unina/picus/comunicazioni/web/ComunicazioniController.NuovaComunicazioneJson.html#%3Cinit%3E(java.lang.String,java.lang.String,java.lang.String,java.util.List,java.lang.String)" class="member-name-link">NuovaComunicazioneJson(String, String, String, List, String)</a> - Constructor for record class it.unina.picus.comunicazioni.web.<a href="it/unina/picus/comunicazioni/web/ComunicazioniController.NuovaComunicazioneJson.html" title="class in it.unina.picus.comunicazioni.web">ComunicazioniController.NuovaComunicazioneJson</a></dt>
 <dd>
 <div class="block">Creates an instance of a <code>NuovaComunicazioneJson</code> record class.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/PasskeyController.NuovaPasskeyJson.html#%3Cinit%3E(java.lang.String,java.lang.String)" class="member-name-link">NuovaPasskeyJson(String, String)</a> - Constructor for record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/PasskeyController.NuovaPasskeyJson.html" title="class in it.unina.picus.utenze.web">PasskeyController.NuovaPasskeyJson</a></dt>
+<dd>
+<div class="block">Creates an instance of a <code>NuovaPasskeyJson</code> record class.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/web/AttivazioneController.RichiestaAttivazione.html#nuovaPassword()" class="member-name-link">nuovaPassword()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/AttivazioneController.RichiestaAttivazione.html" title="class in it.unina.picus.utenze.web">AttivazioneController.RichiestaAttivazione</a></dt>
 <dd>
@@ -10794,6 +11083,12 @@ gestione degli account del Banco, profilo dell'OPT e sblocco delle impostazioni.
 <dd>
 <div class="block">Returns the value of the <code>optRichiedente</code> record component.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/SfidaPasskey.html#opzioni()" class="member-name-link">opzioni()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/SfidaPasskey.html" title="class in it.unina.picus.utenze.interno.applicazione">SfidaPasskey</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/utenze/interno/applicazione/SfidaPasskey.html#param-opzioni"><code>opzioni</code></a> record component.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/AccessoPasskeyController.html#opzioni(jakarta.servlet.http.HttpServletRequest)" class="member-name-link">opzioni(HttpServletRequest)</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/AccessoPasskeyController.html" title="class in it.unina.picus.utenze.web">AccessoPasskeyController</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/shared/OraDiRoma.html" class="type-name-link" title="class in it.unina.picus.shared">OraDiRoma</a> - Class in <a href="it/unina/picus/shared/package-summary.html">it.unina.picus.shared</a></dt>
 <dd>
 <div class="block">Lettura delle date e ore inserite nell'interfaccia, che indica sempre l'ora di Roma.</div>
@@ -11080,10 +11375,64 @@ filtri a scelta.</div>
 <dd>
 <div class="block">Partita IVA.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/web/ErroriPasskey.html#passkey(it.unina.picus.utenze.interno.applicazione.PasskeyException)" class="member-name-link">passkey(PasskeyException)</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/ErroriPasskey.html" title="class in it.unina.picus.utenze.web">ErroriPasskey</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/web/PasskeyController.html" class="type-name-link" title="class in it.unina.picus.utenze.web">PasskeyController</a> - Class in <a href="it/unina/picus/utenze/web/package-summary.html">it.unina.picus.utenze.web</a></dt>
+<dd>
+<div class="block">Passkey dell'account autenticato, per tutti e tre i ruoli.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/PasskeyController.html#%3Cinit%3E(it.unina.picus.utenze.interno.applicazione.GestionePasskey,it.unina.picus.utenze.web.LimitatoreRichieste)" class="member-name-link">PasskeyController(GestionePasskey, LimitatoreRichieste)</a> - Constructor for class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/PasskeyController.html" title="class in it.unina.picus.utenze.web">PasskeyController</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/web/PasskeyController.ConfermaPasswordJson.html" class="type-name-link" title="class in it.unina.picus.utenze.web">PasskeyController.ConfermaPasswordJson</a> - Record Class in <a href="it/unina/picus/utenze/web/package-summary.html">it.unina.picus.utenze.web</a></dt>
+<dd>
+<div class="block">Conferma dell'identità per la rimozione.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/PasskeyController.NuovaPasskeyJson.html" class="type-name-link" title="class in it.unina.picus.utenze.web">PasskeyController.NuovaPasskeyJson</a> - Record Class in <a href="it/unina/picus/utenze/web/package-summary.html">it.unina.picus.utenze.web</a></dt>
+<dd>
+<div class="block">Avvio della registrazione.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/PasskeyException.html" class="type-name-link" title="class in it.unina.picus.utenze.interno.applicazione">PasskeyException</a> - Exception Class in <a href="it/unina/picus/utenze/interno/applicazione/package-summary.html">it.unina.picus.utenze.interno.applicazione</a></dt>
+<dd>
+<div class="block">Esito negativo di un'operazione sulle passkey.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/PasskeyException.html#%3Cinit%3E(it.unina.picus.utenze.interno.applicazione.PasskeyException.Motivo)" class="member-name-link">PasskeyException(PasskeyException.Motivo)</a> - Constructor for exception class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/PasskeyException.html" title="class in it.unina.picus.utenze.interno.applicazione">PasskeyException</a></dt>
+<dd>
+<div class="block">Crea l'eccezione.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/PasskeyException.Motivo.html" class="type-name-link" title="enum class in it.unina.picus.utenze.interno.applicazione">PasskeyException.Motivo</a> - Enum Class in <a href="it/unina/picus/utenze/interno/applicazione/package-summary.html">it.unina.picus.utenze.interno.applicazione</a></dt>
+<dd>
+<div class="block">Motivo del rifiuto.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/PasskeyJpa.html" class="type-name-link" title="class in it.unina.picus.utenze.interno.persistenza">PasskeyJpa</a> - Class in <a href="it/unina/picus/utenze/interno/persistenza/package-summary.html">it.unina.picus.utenze.interno.persistenza</a></dt>
+<dd>
+<div class="block">Passkey WebAuthn di un account.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/PasskeyJpa.html#%3Cinit%3E()" class="member-name-link">PasskeyJpa()</a> - Constructor for class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/PasskeyJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">PasskeyJpa</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/PasskeyJpa.html#%3Cinit%3E(java.util.UUID,java.lang.String,java.lang.String,long,java.lang.String,java.time.Instant)" class="member-name-link">PasskeyJpa(UUID, String, String, long, String, Instant)</a> - Constructor for class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/PasskeyJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">PasskeyJpa</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/PasskeyJpa.html#%3Cinit%3E(java.util.UUID,java.lang.String,java.lang.String,long,java.lang.String,java.time.Instant,java.lang.Boolean,java.lang.Boolean)" class="member-name-link">PasskeyJpa(UUID, String, String, long, String, Instant, Boolean, Boolean)</a> - Constructor for class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/PasskeyJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">PasskeyJpa</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/GestionePasskey.PasskeyRegistrata.html#%3Cinit%3E(java.util.UUID,java.lang.String,java.time.Instant,java.time.Instant)" class="member-name-link">PasskeyRegistrata(UUID, String, Instant, Instant)</a> - Constructor for record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/GestionePasskey.PasskeyRegistrata.html" title="class in it.unina.picus.utenze.interno.applicazione">GestionePasskey.PasskeyRegistrata</a></dt>
+<dd>
+<div class="block">Creates an instance of a <code>PasskeyRegistrata</code> record class.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/PasskeyRepository.html" class="type-name-link" title="interface in it.unina.picus.utenze.interno.persistenza">PasskeyRepository</a> - Interface in <a href="it/unina/picus/utenze/interno/persistenza/package-summary.html">it.unina.picus.utenze.interno.persistenza</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/web/PasskeyController.ConfermaPasswordJson.html#password()" class="member-name-link">password()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/PasskeyController.ConfermaPasswordJson.html" title="class in it.unina.picus.utenze.web">PasskeyController.ConfermaPasswordJson</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/utenze/web/PasskeyController.ConfermaPasswordJson.html#param-password"><code>password</code></a> record component.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/PasskeyController.NuovaPasskeyJson.html#password()" class="member-name-link">password()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/PasskeyController.NuovaPasskeyJson.html" title="class in it.unina.picus.utenze.web">PasskeyController.NuovaPasskeyJson</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/utenze/web/PasskeyController.NuovaPasskeyJson.html#param-password"><code>password</code></a> record component.</div>
+</dd>
 <dt><a href="it/unina/picus/utenze/web/SbloccoImpostazioniController.CorpoPassword.html#password()" class="member-name-link">password()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/SbloccoImpostazioniController.CorpoPassword.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniController.CorpoPassword</a></dt>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/utenze/web/SbloccoImpostazioniController.CorpoPassword.html#param-password"><code>password</code></a> record component.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/web/ErroriPasskey.html#PASSWORD_NON_CORRETTA" class="member-name-link">PASSWORD_NON_CORRETTA</a> - Static variable in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/ErroriPasskey.html" title="class in it.unina.picus.utenze.web">ErroriPasskey</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/PasswordComuni.html" class="type-name-link" title="class in it.unina.picus.utenze.interno.applicazione">PasswordComuni</a> - Class in <a href="it/unina/picus/utenze/interno/applicazione/package-summary.html">it.unina.picus.utenze.interno.applicazione</a></dt>
 <dd>
 <div class="block">Password troppo comuni per essere accettate, anche se rispettano la lunghezza minima: un elenco locale e piccolo,
@@ -11377,6 +11726,10 @@ caso non viene rifiutata nell'altro.</div>
 </dd>
 <dt><a href="it/unina/picus/richieste/interno/persistenza/PreflightMigrazioniRichieste.html#%3Cinit%3E()" class="member-name-link">PreflightMigrazioniRichieste()</a> - Constructor for class it.unina.picus.richieste.interno.persistenza.<a href="it/unina/picus/richieste/interno/persistenza/PreflightMigrazioniRichieste.html" title="class in it.unina.picus.richieste.interno.persistenza">PreflightMigrazioniRichieste</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/web/SfidaInSessione.html#preleva(jakarta.servlet.http.HttpServletRequest,java.lang.String)" class="member-name-link">preleva(HttpServletRequest, String)</a> - Static method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/SfidaInSessione.html" title="class in it.unina.picus.utenze.web">SfidaInSessione</a></dt>
+<dd>
+<div class="block">Preleva la sfida e la toglie dalla sessione.</div>
+</dd>
 <dt><a href="it/unina/picus/richieste/api/RichiesteApi.AzioneRichiesta.html#PRENDI_IN_CARICO" class="member-name-link">PRENDI_IN_CARICO</a> - Enum constant in enum class it.unina.picus.richieste.api.<a href="it/unina/picus/richieste/api/RichiesteApi.AzioneRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.AzioneRichiesta</a></dt>
 <dd>
 <div class="block">Presa in carico esplicita del Banco.</div>
@@ -11474,6 +11827,8 @@ emessi.</div>
 solo il Banco.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/PrimoAccountBanco.html#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService,it.unina.picus.utenze.interno.applicazione.ConsegnaLinkAttivazione,org.springframework.transaction.PlatformTransactionManager,org.springframework.jdbc.core.JdbcTemplate,java.lang.String)" class="member-name-link">PrimoAccountBanco(AccountRepository, AttivazioneUtenzaService, ConsegnaLinkAttivazione, PlatformTransactionManager, JdbcTemplate, String)</a> - Constructor for class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/PrimoAccountBanco.html" title="class in it.unina.picus.utenze.interno.applicazione">PrimoAccountBanco</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/ContestoBrowserPasskey.html#primoLivello(com.yubico.webauthn.data.ByteArray)" class="member-name-link">primoLivello(ByteArray)</a> - Static method in class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ContestoBrowserPasskey.html" title="class in it.unina.picus.utenze.interno.applicazione">ContestoBrowserPasskey</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/interno/localizzazione/GeocodificatoreNominatim.html#primoRisultato(java.lang.String)" class="member-name-link">primoRisultato(String)</a> - Method in class it.unina.picus.utenze.interno.localizzazione.<a href="it/unina/picus/utenze/interno/localizzazione/GeocodificatoreNominatim.html" title="class in it.unina.picus.utenze.interno.localizzazione">GeocodificatoreNominatim</a></dt>
 <dd>&nbsp;</dd>
@@ -11693,7 +12048,7 @@ password.</div>
 <dd>
 <div class="block">Link monouso per il recupero autonomo della password (US #33).</div>
 </dd>
-<dt><a href="it/unina/picus/utenze/interno/applicazione/RecuperoPasswordService.html#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.TokenRecuperoPasswordRepository,org.springframework.security.crypto.password.PasswordEncoder,java.time.Clock)" class="member-name-link">RecuperoPasswordService(AccountRepository, TokenRecuperoPasswordRepository, PasswordEncoder, Clock)</a> - Constructor for class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/RecuperoPasswordService.html" title="class in it.unina.picus.utenze.interno.applicazione">RecuperoPasswordService</a></dt>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/RecuperoPasswordService.html#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.TokenRecuperoPasswordRepository,org.springframework.security.crypto.password.PasswordEncoder,it.unina.picus.utenze.interno.persistenza.PasskeyRepository,java.time.Clock)" class="member-name-link">RecuperoPasswordService(AccountRepository, TokenRecuperoPasswordRepository, PasswordEncoder, PasskeyRepository, Clock)</a> - Constructor for class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/RecuperoPasswordService.html" title="class in it.unina.picus.utenze.interno.applicazione">RecuperoPasswordService</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/RecuperoPasswordService.DatiInvioRecupero.html" class="type-name-link" title="class in it.unina.picus.utenze.interno.applicazione">RecuperoPasswordService.DatiInvioRecupero</a> - Record Class in <a href="it/unina/picus/utenze/interno/applicazione/package-summary.html">it.unina.picus.utenze.interno.applicazione</a></dt>
 <dd>
@@ -11887,6 +12242,18 @@ fallisce anche la revoca.</div>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/comunicazioni/api/ComunicazioniApi.AvvisoOperativo.html#param-registratoIl"><code>registratoIl</code></a> record component.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/PasskeyRepository.html#registraUso(java.lang.String,long,java.time.Instant,boolean,boolean)" class="member-name-link">registraUso(String, long, Instant, boolean, boolean)</a> - Method in interface it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/PasskeyRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">PasskeyRepository</a></dt>
+<dd>
+<div class="block">Registra un accesso riuscito aggiornando il contatore delle firme in modo condizionato: la riga cambia solo
+se il nuovo valore è maggiore di quello salvato, oppure se entrambi sono zero (autenticatori che non
+contano).</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/PasskeyException.Motivo.html#REGISTRAZIONE_NON_RIUSCITA" class="member-name-link">REGISTRAZIONE_NON_RIUSCITA</a> - Enum constant in enum class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/PasskeyException.Motivo.html" title="enum class in it.unina.picus.utenze.interno.applicazione">PasskeyException.Motivo</a></dt>
+<dd>
+<div class="block">La risposta del dispositivo non ha superato la verifica di registrazione.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/ErroriPasskey.html#REGISTRAZIONE_NON_RIUSCITA" class="member-name-link">REGISTRAZIONE_NON_RIUSCITA</a> - Static variable in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/ErroriPasskey.html" title="class in it.unina.picus.utenze.web">ErroriPasskey</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/monitoraggio/web/RegistrazioneConteggiJson.html" class="type-name-link" title="class in it.unina.picus.monitoraggio.web">RegistrazioneConteggiJson</a> - Record Class in <a href="it/unina/picus/monitoraggio/web/package-summary.html">it.unina.picus.monitoraggio.web</a></dt>
 <dd>
 <div class="block">Corpo della registrazione dei conteggi trimestrali.</div>
@@ -12200,6 +12567,8 @@ lo spedisce e registra l'esito.</div>
 <dd>
 <div class="block">Per chi vuole un esecutore diverso, per esempio uno sincrono che non accoda.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/ConfigurazionePasskey.html#relyingParty(com.yubico.webauthn.CredentialRepository,java.lang.String,java.lang.String,java.lang.String)" class="member-name-link">relyingParty(CredentialRepository, String, String, String)</a> - Method in class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ConfigurazionePasskey.html" title="class in it.unina.picus.utenze.interno.applicazione">ConfigurazionePasskey</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/ReportImportazioneOpt.html" class="type-name-link" title="class in it.unina.picus.utenze.interno.applicazione">ReportImportazioneOpt</a> - Record Class in <a href="it/unina/picus/utenze/interno/applicazione/package-summary.html">it.unina.picus.utenze.interno.applicazione</a></dt>
 <dd>
 <div class="block">Resoconto dell'importazione delle OPT, privo dei valori anagrafici presenti nel CSV.</div>
@@ -12912,6 +13281,14 @@ riusciti della comunicazione.</div>
 <dd>
 <div class="block">Rimuove una fascia della OPT autenticata.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/web/PasskeyController.html#rimuovi(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.utenze.web.PasskeyController.ConfermaPasswordJson,jakarta.servlet.http.HttpServletRequest,jakarta.servlet.http.HttpServletResponse)" class="member-name-link">rimuovi(IdentitaAutenticata, UUID, PasskeyController.ConfermaPasswordJson, HttpServletRequest, HttpServletResponse)</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/PasskeyController.html" title="class in it.unina.picus.utenze.web">PasskeyController</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/GestionePasskey.html#rimuovi(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,java.lang.String,long)" class="member-name-link">rimuovi(IdentitaAutenticata, UUID, String, long)</a> - Method in interface it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/GestionePasskey.html" title="interface in it.unina.picus.utenze.interno.applicazione">GestionePasskey</a></dt>
+<dd>
+<div class="block">Rimuove una passkey dell'account dopo aver verificato la password.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/ServizioPasskey.html#rimuovi(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,java.lang.String,long)" class="member-name-link">rimuovi(IdentitaAutenticata, UUID, String, long)</a> - Method in class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ServizioPasskey.html" title="class in it.unina.picus.utenze.interno.applicazione">ServizioPasskey</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/CodaInvitiImportazioneOpt.html#rimuovi(java.util.UUID)" class="member-name-link">rimuovi(UUID)</a> - Method in class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/CodaInvitiImportazioneOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">CodaInvitiImportazioneOpt</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/catalogo/interno/dominio/FasceOfferta.html#rimuovi(java.util.UUID,long,long)" class="member-name-link">rimuovi(UUID, long, long)</a> - Method in interface it.unina.picus.catalogo.interno.dominio.<a href="it/unina/picus/catalogo/interno/dominio/FasceOfferta.html" title="interface in it.unina.picus.catalogo.interno.dominio">FasceOfferta</a></dt>
@@ -12920,6 +13297,10 @@ riusciti della comunicazione.</div>
 </dd>
 <dt><a href="it/unina/picus/catalogo/interno/persistenza/FasceOffertaJpa.html#rimuovi(java.util.UUID,long,long)" class="member-name-link">rimuovi(UUID, long, long)</a> - Method in class it.unina.picus.catalogo.interno.persistenza.<a href="it/unina/picus/catalogo/interno/persistenza/FasceOffertaJpa.html" title="class in it.unina.picus.catalogo.interno.persistenza">FasceOffertaJpa</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/PasskeyRepository.html#rimuoviDellAccount(java.util.UUID,java.util.UUID)" class="member-name-link">rimuoviDellAccount(UUID, UUID)</a> - Method in interface it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/PasskeyRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">PasskeyRepository</a></dt>
+<dd>
+<div class="block">Rimuove la passkey solo se appartiene all'account: una passkey altrui non si cancella né si riconosce.</div>
+</dd>
 <dt><a href="it/unina/picus/catalogo/api/GestioneFasceOptApi.html#rimuoviFascia(it.unina.picus.utenze.api.IdentitaAutenticata,long,long)" class="member-name-link">rimuoviFascia(IdentitaAutenticata, long, long)</a> - Method in interface it.unina.picus.catalogo.api.<a href="it/unina/picus/catalogo/api/GestioneFasceOptApi.html" title="interface in it.unina.picus.catalogo.api">GestioneFasceOptApi</a></dt>
 <dd>
 <div class="block">Rimuove una fascia della OPT, anche se nel frattempo la misura è stata disattivata.</div>
@@ -12946,6 +13327,10 @@ riusciti della comunicazione.</div>
 </dd>
 <dt><a href="it/unina/picus/catalogo/interno/persistenza/FasceOffertaJpa.html#rimuoviPerOfferta(java.util.UUID,long)" class="member-name-link">rimuoviPerOfferta(UUID, long)</a> - Method in class it.unina.picus.catalogo.interno.persistenza.<a href="it/unina/picus/catalogo/interno/persistenza/FasceOffertaJpa.html" title="class in it.unina.picus.catalogo.interno.persistenza">FasceOffertaJpa</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/PasskeyRepository.html#rimuoviTutteDellAccount(java.util.UUID)" class="member-name-link">rimuoviTutteDellAccount(UUID)</a> - Method in interface it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/PasskeyRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">PasskeyRepository</a></dt>
+<dd>
+<div class="block">Rimuove tutte le passkey di un account, per esempio alla revoca.</div>
+</dd>
 <dt><a href="it/unina/picus/utenze/interno/persistenza/AccountJpa.html#rinomina(java.lang.String)" class="member-name-link">rinomina(String)</a> - Method in class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/AccountJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">AccountJpa</a></dt>
 <dd>
 <div class="block">Cambia il nome visualizzato dell'account.</div>
@@ -13093,6 +13478,14 @@ i riscontri.</div>
 </dd>
 <dt><a href="it/unina/picus/richieste/interno/applicazione/RispostaDopoIlRitiroException.html#%3Cinit%3E()" class="member-name-link">RispostaDopoIlRitiroException()</a> - Constructor for exception class it.unina.picus.richieste.interno.applicazione.<a href="it/unina/picus/richieste/interno/applicazione/RispostaDopoIlRitiroException.html" title="class in it.unina.picus.richieste.interno.applicazione">RispostaDopoIlRitiroException</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/web/RispostaPasskeyJson.html" class="type-name-link" title="class in it.unina.picus.utenze.web">RispostaPasskeyJson</a> - Record Class in <a href="it/unina/picus/utenze/web/package-summary.html">it.unina.picus.utenze.web</a></dt>
+<dd>
+<div class="block">Risposta del dispositivo a una sfida WebAuthn, così come la produce il browser (<code>credential.toJSON()</code>).</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/RispostaPasskeyJson.html#%3Cinit%3E(tools.jackson.databind.JsonNode)" class="member-name-link">RispostaPasskeyJson(JsonNode)</a> - Constructor for record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/RispostaPasskeyJson.html" title="class in it.unina.picus.utenze.web">RispostaPasskeyJson</a></dt>
+<dd>
+<div class="block">Creates an instance of a <code>RispostaPasskeyJson</code> record class.</div>
+</dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/ReportImportazioneOpt.RisultatoRiga.html#%3Cinit%3E(long,it.unina.picus.utenze.interno.applicazione.ReportImportazioneOpt.Esito,java.util.List)" class="member-name-link">RisultatoRiga(long, ReportImportazioneOpt.Esito, List)</a> - Constructor for record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ReportImportazioneOpt.RisultatoRiga.html" title="class in it.unina.picus.utenze.interno.applicazione">ReportImportazioneOpt.RisultatoRiga</a></dt>
 <dd>
 <div class="block">Creates an instance of a <code>RisultatoRiga</code> record class.</div>
@@ -13308,6 +13701,10 @@ e restano aperte finché vengono usate.</div>
 <dt><a href="it/unina/picus/monitoraggio/interno/dominio/FinestraCorrezioni.html#scadenza()" class="member-name-link">scadenza()</a> - Method in record class it.unina.picus.monitoraggio.interno.dominio.<a href="it/unina/picus/monitoraggio/interno/dominio/FinestraCorrezioni.html" title="class in it.unina.picus.monitoraggio.interno.dominio">FinestraCorrezioni</a></dt>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/monitoraggio/interno/dominio/FinestraCorrezioni.html#param-scadenza"><code>scadenza</code></a> record component.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/SfidaPasskey.html#scadenza()" class="member-name-link">scadenza()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/SfidaPasskey.html" title="class in it.unina.picus.utenze.interno.applicazione">SfidaPasskey</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/utenze/interno/applicazione/SfidaPasskey.html#param-scadenza"><code>scadenza</code></a> record component.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.Sblocco.html#scadenza()" class="member-name-link">scadenza()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/SbloccoImpostazioniBanco.Sblocco.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniBanco.Sblocco</a></dt>
 <dd>
@@ -13639,9 +14036,9 @@ che i filtri delle pagine tolgono con <code>\p{Diacritic}</code>.</div>
 <dd>
 <div class="block">Elenco e revoca degli account per il Banco, e anagrafica della propria organizzazione per le OPT.</div>
 </dd>
-<dt><a href="it/unina/picus/utenze/interno/applicazione/ServizioAmministrazioneUtenze.html#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOperatoreRepository,it.unina.picus.utenze.interno.persistenza.TokenAttivazioneRepository,it.unina.picus.utenze.interno.persistenza.TokenRecuperoPasswordRepository,org.springframework.context.ApplicationEventPublisher)" class="member-name-link">ServizioAmministrazioneUtenze(AccountRepository, ProfiloOptRepository, ProfiloOperatoreRepository, TokenAttivazioneRepository, TokenRecuperoPasswordRepository, ApplicationEventPublisher)</a> - Constructor for class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ServizioAmministrazioneUtenze.html" title="class in it.unina.picus.utenze.interno.applicazione">ServizioAmministrazioneUtenze</a></dt>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/ServizioAmministrazioneUtenze.html#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOperatoreRepository,it.unina.picus.utenze.interno.persistenza.TokenAttivazioneRepository,it.unina.picus.utenze.interno.persistenza.TokenRecuperoPasswordRepository,it.unina.picus.utenze.interno.persistenza.PasskeyRepository,org.springframework.context.ApplicationEventPublisher)" class="member-name-link">ServizioAmministrazioneUtenze(AccountRepository, ProfiloOptRepository, ProfiloOperatoreRepository, TokenAttivazioneRepository, TokenRecuperoPasswordRepository, PasskeyRepository, ApplicationEventPublisher)</a> - Constructor for class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ServizioAmministrazioneUtenze.html" title="class in it.unina.picus.utenze.interno.applicazione">ServizioAmministrazioneUtenze</a></dt>
 <dd>&nbsp;</dd>
-<dt><a href="it/unina/picus/utenze/interno/applicazione/ServizioAmministrazioneUtenze.html#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOperatoreRepository,it.unina.picus.utenze.interno.persistenza.TokenAttivazioneRepository,it.unina.picus.utenze.interno.persistenza.TokenRecuperoPasswordRepository,org.springframework.context.ApplicationEventPublisher,java.time.Clock)" class="member-name-link">ServizioAmministrazioneUtenze(AccountRepository, ProfiloOptRepository, ProfiloOperatoreRepository, TokenAttivazioneRepository, TokenRecuperoPasswordRepository, ApplicationEventPublisher, Clock)</a> - Constructor for class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ServizioAmministrazioneUtenze.html" title="class in it.unina.picus.utenze.interno.applicazione">ServizioAmministrazioneUtenze</a></dt>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/ServizioAmministrazioneUtenze.html#%3Cinit%3E(it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOptRepository,it.unina.picus.utenze.interno.persistenza.ProfiloOperatoreRepository,it.unina.picus.utenze.interno.persistenza.TokenAttivazioneRepository,it.unina.picus.utenze.interno.persistenza.TokenRecuperoPasswordRepository,it.unina.picus.utenze.interno.persistenza.PasskeyRepository,org.springframework.context.ApplicationEventPublisher,java.time.Clock)" class="member-name-link">ServizioAmministrazioneUtenze(AccountRepository, ProfiloOptRepository, ProfiloOperatoreRepository, TokenAttivazioneRepository, TokenRecuperoPasswordRepository, PasskeyRepository, ApplicationEventPublisher, Clock)</a> - Constructor for class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ServizioAmministrazioneUtenze.html" title="class in it.unina.picus.utenze.interno.applicazione">ServizioAmministrazioneUtenze</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/richieste/interno/applicazione/ServizioAnnullamentoRevocaErogatore.html" class="type-name-link" title="class in it.unina.picus.richieste.interno.applicazione">ServizioAnnullamentoRevocaErogatore</a> - Class in <a href="it/unina/picus/richieste/interno/applicazione/package-summary.html">it.unina.picus.richieste.interno.applicazione</a></dt>
 <dd>
@@ -13786,6 +14183,12 @@ salvare in chiaro passata a <a href="it/unina/picus/richieste/interno/applicazio
 <dd>
 <div class="block">Collega l'offerta ai dati di catalogo e alle identità organizzative.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/ServizioPasskey.html" class="type-name-link" title="class in it.unina.picus.utenze.interno.applicazione">ServizioPasskey</a> - Class in <a href="it/unina/picus/utenze/interno/applicazione/package-summary.html">it.unina.picus.utenze.interno.applicazione</a></dt>
+<dd>
+<div class="block">Registrazione, accesso e rimozione delle passkey.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/ServizioPasskey.html#%3Cinit%3E(com.yubico.webauthn.RelyingParty,it.unina.picus.utenze.interno.persistenza.AccountRepository,it.unina.picus.utenze.interno.persistenza.PasskeyRepository,it.unina.picus.utenze.interno.persistenza.UserHandlePasskeyRepository,org.springframework.security.crypto.password.PasswordEncoder,java.time.Clock,java.time.Duration,int)" class="member-name-link">ServizioPasskey(RelyingParty, AccountRepository, PasskeyRepository, UserHandlePasskeyRepository, PasswordEncoder, Clock, Duration, int)</a> - Constructor for class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ServizioPasskey.html" title="class in it.unina.picus.utenze.interno.applicazione">ServizioPasskey</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/ServizioPreferenzeAccount.html" class="type-name-link" title="class in it.unina.picus.utenze.interno.applicazione">ServizioPreferenzeAccount</a> - Class in <a href="it/unina/picus/utenze/interno/applicazione/package-summary.html">it.unina.picus.utenze.interno.applicazione</a></dt>
 <dd>
 <div class="block">Legge la testata con una sola query per pagina e salva il tema con un solo aggiornamento.</div>
@@ -13856,6 +14259,12 @@ tramite lock condiviso (<code>PESSIMISTIC_READ</code>) in contesa con la disatti
 </dd>
 <dt><a href="it/unina/picus/catalogo/interno/applicazione/ServizioSelezioneMisure.html#%3Cinit%3E(it.unina.picus.catalogo.interno.dominio.MisuraRepository)" class="member-name-link">ServizioSelezioneMisure(MisuraRepository)</a> - Constructor for class it.unina.picus.catalogo.interno.applicazione.<a href="it/unina/picus/catalogo/interno/applicazione/ServizioSelezioneMisure.html" title="class in it.unina.picus.catalogo.interno.applicazione">ServizioSelezioneMisure</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/PasskeyException.Motivo.html#SESSIONE_NON_VALIDA" class="member-name-link">SESSIONE_NON_VALIDA</a> - Enum constant in enum class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/PasskeyException.Motivo.html" title="enum class in it.unina.picus.utenze.interno.applicazione">PasskeyException.Motivo</a></dt>
+<dd>
+<div class="block">Le credenziali dell'account sono cambiate dopo l'apertura della sessione, che non è più valida.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/ErroriPasskey.html#SESSIONE_NON_VALIDA" class="member-name-link">SESSIONE_NON_VALIDA</a> - Static variable in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/ErroriPasskey.html" title="class in it.unina.picus.utenze.web">ErroriPasskey</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/catalogo/api/FasceOpt.Ricorrenza.html#SETTIMANALE" class="member-name-link">SETTIMANALE</a> - Enum constant in enum class it.unina.picus.catalogo.api.<a href="it/unina/picus/catalogo/api/FasceOpt.Ricorrenza.html" title="enum class in it.unina.picus.catalogo.api">FasceOpt.Ricorrenza</a></dt>
 <dd>
 <div class="block">Nei giorni della settimana indicati.</div>
@@ -13868,11 +14277,35 @@ tramite lock condiviso (<code>PESSIMISTIC_READ</code>) in contesa con la disatti
 <dd>
 <div class="block">Creates an instance of a <code>SezioneAccount</code> record class.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/PasskeyException.Motivo.html#SFIDA_NON_VALIDA" class="member-name-link">SFIDA_NON_VALIDA</a> - Enum constant in enum class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/PasskeyException.Motivo.html" title="enum class in it.unina.picus.utenze.interno.applicazione">PasskeyException.Motivo</a></dt>
+<dd>
+<div class="block">La sfida di registrazione manca, è scaduta o appartiene a un altro account.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/ErroriPasskey.html#SFIDA_NON_VALIDA" class="member-name-link">SFIDA_NON_VALIDA</a> - Static variable in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/ErroriPasskey.html" title="class in it.unina.picus.utenze.web">ErroriPasskey</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/web/SfidaInSessione.html" class="type-name-link" title="class in it.unina.picus.utenze.web">SfidaInSessione</a> - Class in <a href="it/unina/picus/utenze/web/package-summary.html">it.unina.picus.utenze.web</a></dt>
+<dd>
+<div class="block">Conserva e preleva la sfida WebAuthn nella sessione HTTP.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/SfidaPasskey.html" class="type-name-link" title="class in it.unina.picus.utenze.interno.applicazione">SfidaPasskey</a> - Record Class in <a href="it/unina/picus/utenze/interno/applicazione/package-summary.html">it.unina.picus.utenze.interno.applicazione</a></dt>
+<dd>
+<div class="block">Sfida WebAuthn in corso.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/SfidaPasskey.html#%3Cinit%3E(java.lang.String,java.lang.String,java.util.UUID,java.lang.String,java.time.Instant)" class="member-name-link">SfidaPasskey(String, String, UUID, String, Instant)</a> - Constructor for record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/SfidaPasskey.html" title="class in it.unina.picus.utenze.interno.applicazione">SfidaPasskey</a></dt>
+<dd>
+<div class="block">Sfida che non dipende dalla versione delle credenziali, come quella di un accesso.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/SfidaPasskey.html#%3Cinit%3E(java.lang.String,java.lang.String,java.util.UUID,java.lang.String,java.time.Instant,java.lang.Long)" class="member-name-link">SfidaPasskey(String, String, UUID, String, Instant, Long)</a> - Constructor for record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/SfidaPasskey.html" title="class in it.unina.picus.utenze.interno.applicazione">SfidaPasskey</a></dt>
+<dd>
+<div class="block">Creates an instance of a <code>SfidaPasskey</code> record class.</div>
+</dd>
 <dt><a href="it/unina/picus/registro/web/FiltroRegistroOperazioni.html#shouldNotFilter(jakarta.servlet.http.HttpServletRequest)" class="member-name-link">shouldNotFilter(HttpServletRequest)</a> - Method in class it.unina.picus.registro.web.<a href="it/unina/picus/registro/web/FiltroRegistroOperazioni.html" title="class in it.unina.picus.registro.web">FiltroRegistroOperazioni</a></dt>
 <dd>
 <div class="block">Le letture non sono mai tracciate: per loro il filtro non confronta nemmeno il percorso.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/web/LimitatoreIngressiFilter.html#shouldNotFilter(jakarta.servlet.http.HttpServletRequest)" class="member-name-link">shouldNotFilter(HttpServletRequest)</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/LimitatoreIngressiFilter.html" title="class in it.unina.picus.utenze.web">LimitatoreIngressiFilter</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/web/LimiteCorpoPasskeyFilter.html#shouldNotFilter(jakarta.servlet.http.HttpServletRequest)" class="member-name-link">shouldNotFilter(HttpServletRequest)</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/LimiteCorpoPasskeyFilter.html" title="class in it.unina.picus.utenze.web">LimiteCorpoPasskeyFilter</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/web/VerificaSessioneFilter.html#shouldNotFilter(jakarta.servlet.http.HttpServletRequest)" class="member-name-link">shouldNotFilter(HttpServletRequest)</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/VerificaSessioneFilter.html" title="class in it.unina.picus.utenze.web">VerificaSessioneFilter</a></dt>
 <dd>&nbsp;</dd>
@@ -14027,6 +14460,10 @@ tramite lock condiviso (<code>PESSIMISTIC_READ</code>) in contesa con la disatti
 <dt><a href="it/unina/picus/utenze/interno/applicazione/ElencoAccountBanco.RicercaAccount.html#stato()" class="member-name-link">stato()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ElencoAccountBanco.RicercaAccount.html" title="class in it.unina.picus.utenze.interno.applicazione">ElencoAccountBanco.RicercaAccount</a></dt>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/utenze/interno/applicazione/ElencoAccountBanco.RicercaAccount.html#param-stato"><code>stato</code></a> record component.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/SfidaPasskey.html#stato()" class="member-name-link">stato()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/SfidaPasskey.html" title="class in it.unina.picus.utenze.interno.applicazione">SfidaPasskey</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/utenze/interno/applicazione/SfidaPasskey.html#param-stato"><code>stato</code></a> record component.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/interno/persistenza/ElencoAccountJpa.FiltroAccount.html#stato()" class="member-name-link">stato()</a> - Method in record class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/ElencoAccountJpa.FiltroAccount.html" title="class in it.unina.picus.utenze.interno.persistenza">ElencoAccountJpa.FiltroAccount</a></dt>
 <dd>
@@ -14378,6 +14815,8 @@ arriva già con i colori scelti, senza mostrare prima quelli predefiniti.</div>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/utenze/interno/applicazione/ElencoAccountBanco.RicercaAccount.html#param-testo"><code>testo</code></a> record component.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/web/RispostaPasskeyJson.html#testo()" class="member-name-link">testo()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/RispostaPasskeyJson.html" title="class in it.unina.picus.utenze.web">RispostaPasskeyJson</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/comunicazioni/interno/applicazione/NormalizzatoreComunicazione.html#testo(java.lang.String)" class="member-name-link">testo(String)</a> - Static method in class it.unina.picus.comunicazioni.interno.applicazione.<a href="it/unina/picus/comunicazioni/interno/applicazione/NormalizzatoreComunicazione.html" title="class in it.unina.picus.comunicazioni.interno.applicazione">NormalizzatoreComunicazione</a></dt>
 <dd>
 <div class="block">Toglie gli spazi ai bordi, lasciando com'è il testo interno; un testo vuoto diventa <code>null</code>.</div>
@@ -15464,6 +15903,10 @@ l'impronta del token, valida fino alla scadenza e utilizzabile una volta.</div>
 <dd>
 <div class="block">Returns a string representation of this record class.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/GestionePasskey.PasskeyRegistrata.html#toString()" class="member-name-link">toString()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/GestionePasskey.PasskeyRegistrata.html" title="class in it.unina.picus.utenze.interno.applicazione">GestionePasskey.PasskeyRegistrata</a></dt>
+<dd>
+<div class="block">Returns a string representation of this record class.</div>
+</dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/LettoreCsvOpt.Riga.html#toString()" class="member-name-link">toString()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/LettoreCsvOpt.Riga.html" title="class in it.unina.picus.utenze.interno.applicazione">LettoreCsvOpt.Riga</a></dt>
 <dd>
 <div class="block">Returns a string representation of this record class.</div>
@@ -15497,6 +15940,10 @@ l'impronta del token, valida fino alla scadenza e utilizzabile una volta.</div>
 <div class="block">Returns a string representation of this record class.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/ReportImportazioneOpt.html#toString()" class="member-name-link">toString()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ReportImportazioneOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">ReportImportazioneOpt</a></dt>
+<dd>
+<div class="block">Returns a string representation of this record class.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/SfidaPasskey.html#toString()" class="member-name-link">toString()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/SfidaPasskey.html" title="class in it.unina.picus.utenze.interno.applicazione">SfidaPasskey</a></dt>
 <dd>
 <div class="block">Returns a string representation of this record class.</div>
 </dd>
@@ -15556,6 +16003,14 @@ l'impronta del token, valida fino alla scadenza e utilizzabile una volta.</div>
 <dd>
 <div class="block">Returns a string representation of this record class.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/web/PasskeyController.ConfermaPasswordJson.html#toString()" class="member-name-link">toString()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/PasskeyController.ConfermaPasswordJson.html" title="class in it.unina.picus.utenze.web">PasskeyController.ConfermaPasswordJson</a></dt>
+<dd>
+<div class="block">Returns a string representation of this record class.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/PasskeyController.NuovaPasskeyJson.html#toString()" class="member-name-link">toString()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/PasskeyController.NuovaPasskeyJson.html" title="class in it.unina.picus.utenze.web">PasskeyController.NuovaPasskeyJson</a></dt>
+<dd>
+<div class="block">Returns a string representation of this record class.</div>
+</dd>
 <dt><a href="it/unina/picus/utenze/web/PrincipalePicus.html#toString()" class="member-name-link">toString()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/PrincipalePicus.html" title="class in it.unina.picus.utenze.web">PrincipalePicus</a></dt>
 <dd>
 <div class="block">Returns a string representation of this record class.</div>
@@ -15577,6 +16032,10 @@ l'impronta del token, valida fino alla scadenza e utilizzabile una volta.</div>
 <div class="block">Returns a string representation of this record class.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/web/ReinvioAttivazioneController.RichiestaReinvio.html#toString()" class="member-name-link">toString()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/ReinvioAttivazioneController.RichiestaReinvio.html" title="class in it.unina.picus.utenze.web">ReinvioAttivazioneController.RichiestaReinvio</a></dt>
+<dd>
+<div class="block">Returns a string representation of this record class.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/RispostaPasskeyJson.html#toString()" class="member-name-link">toString()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/RispostaPasskeyJson.html" title="class in it.unina.picus.utenze.web">RispostaPasskeyJson</a></dt>
 <dd>
 <div class="block">Returns a string representation of this record class.</div>
 </dd>
@@ -15782,6 +16241,12 @@ l'impronta del token, valida fino alla scadenza e utilizzabile una volta.</div>
 <dd>
 <div class="block">Crea un riferimento a un trimestre.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/PasskeyException.Motivo.html#TROPPI_TENTATIVI" class="member-name-link">TROPPI_TENTATIVI</a> - Enum constant in enum class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/PasskeyException.Motivo.html" title="enum class in it.unina.picus.utenze.interno.applicazione">PasskeyException.Motivo</a></dt>
+<dd>
+<div class="block">Troppe conferme con la password in poco tempo.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/web/ErroriPasskey.html#TROPPI_TENTATIVI" class="member-name-link">TROPPI_TENTATIVI</a> - Static variable in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/ErroriPasskey.html" title="class in it.unina.picus.utenze.web">ErroriPasskey</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/web/SedeOptController.html#troppiCaricamenti()" class="member-name-link">troppiCaricamenti()</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/SedeOptController.html" title="class in it.unina.picus.utenze.web">SedeOptController</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/web/SedeOptController.TroppiCaricamentiException.html#%3Cinit%3E()" class="member-name-link">TroppiCaricamentiException()</a> - Constructor for exception class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/SedeOptController.TroppiCaricamentiException.html" title="class in it.unina.picus.utenze.web">SedeOptController.TroppiCaricamentiException</a></dt>
@@ -15845,6 +16310,10 @@ l'impronta del token, valida fino alla scadenza e utilizzabile una volta.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/interno/persistenza/TokenAttivazioneRepository.html#ultimoOrdineEmissione(java.util.UUID)" class="member-name-link">ultimoOrdineEmissione(UUID)</a> - Method in interface it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/TokenAttivazioneRepository.html" title="interface in it.unina.picus.utenze.interno.persistenza">TokenAttivazioneRepository</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/GestionePasskey.PasskeyRegistrata.html#ultimoUsoIl()" class="member-name-link">ultimoUsoIl()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/GestionePasskey.PasskeyRegistrata.html" title="class in it.unina.picus.utenze.interno.applicazione">GestionePasskey.PasskeyRegistrata</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/utenze/interno/applicazione/GestionePasskey.PasskeyRegistrata.html#param-ultimoUsoIl"><code>ultimoUsoIl</code></a> record component.</div>
+</dd>
 <dt><a href="it/unina/picus/monitoraggio/interno/persistenza/ConfigurazioneMonitoraggioRepository.html#unica()" class="member-name-link">unica()</a> - Method in interface it.unina.picus.monitoraggio.interno.persistenza.<a href="it/unina/picus/monitoraggio/interno/persistenza/ConfigurazioneMonitoraggioRepository.html" title="interface in it.unina.picus.monitoraggio.interno.persistenza">ConfigurazioneMonitoraggioRepository</a></dt>
 <dd>
 <div class="block">Returns la riga unica di configurazione.</div>
@@ -15853,6 +16322,17 @@ l'impronta del token, valida fino alla scadenza e utilizzabile una volta.</div>
 <dd>
 <div class="block">Dice in fretta se una richiesta può essere un comando tracciato, prima di confrontarne il percorso.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/UserHandlePasskeyJpa.html" class="type-name-link" title="class in it.unina.picus.utenze.interno.persistenza">UserHandlePasskeyJpa</a> - Class in <a href="it/unina/picus/utenze/interno/persistenza/package-summary.html">it.unina.picus.utenze.interno.persistenza</a></dt>
+<dd>
+<div class="block">Identificativo opaco dell'utente per WebAuthn (user handle): uno per account, assegnato alla prima
+registrazione e mai cambiato.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/UserHandlePasskeyJpa.html#%3Cinit%3E()" class="member-name-link">UserHandlePasskeyJpa()</a> - Constructor for class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/UserHandlePasskeyJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">UserHandlePasskeyJpa</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/UserHandlePasskeyJpa.html#%3Cinit%3E(java.util.UUID,java.lang.String)" class="member-name-link">UserHandlePasskeyJpa(UUID, String)</a> - Constructor for class it.unina.picus.utenze.interno.persistenza.<a href="it/unina/picus/utenze/interno/persistenza/UserHandlePasskeyJpa.html" title="class in it.unina.picus.utenze.interno.persistenza">UserHandlePasskeyJpa</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/persistenza/UserHandlePasskeyRepository.html" class="type-name-link" title="interface in it.unina.picus.utenze.interno.persistenza">UserHandlePasskeyRepository</a> - Interface in <a href="it/unina/picus/utenze/interno/persistenza/package-summary.html">it.unina.picus.utenze.interno.persistenza</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/web/ConfigurazioneLimitatori.html#USO_LINK_ATTIVAZIONE" class="member-name-link">USO_LINK_ATTIVAZIONE</a> - Static variable in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/ConfigurazioneLimitatori.html" title="class in it.unina.picus.utenze.web">ConfigurazioneLimitatori</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/web/ConfigurazioneLimitatori.html#USO_LINK_FINESTRA" class="member-name-link">USO_LINK_FINESTRA</a> - Static variable in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/ConfigurazioneLimitatori.html" title="class in it.unina.picus.utenze.web">ConfigurazioneLimitatori</a></dt>
@@ -16143,6 +16623,10 @@ con la cifra di controllo corretta, come quello di una partita IVA.</div>
 <dd>
 <div class="block">Returns the enum constant of this class with the specified name.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/PasskeyException.Motivo.html#valueOf(java.lang.String)" class="member-name-link">valueOf(String)</a> - Static method in enum class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/PasskeyException.Motivo.html" title="enum class in it.unina.picus.utenze.interno.applicazione">PasskeyException.Motivo</a></dt>
+<dd>
+<div class="block">Returns the enum constant of this class with the specified name.</div>
+</dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/ReportImportazioneOpt.Esito.html#valueOf(java.lang.String)" class="member-name-link">valueOf(String)</a> - Static method in enum class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ReportImportazioneOpt.Esito.html" title="enum class in it.unina.picus.utenze.interno.applicazione">ReportImportazioneOpt.Esito</a></dt>
 <dd>
 <div class="block">Returns the enum constant of this class with the specified name.</div>
@@ -16309,6 +16793,11 @@ the order they are declared.</div>
 <div class="block">Returns an array containing the constants of this enum class, in
 the order they are declared.</div>
 </dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/PasskeyException.Motivo.html#values()" class="member-name-link">values()</a> - Static method in enum class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/PasskeyException.Motivo.html" title="enum class in it.unina.picus.utenze.interno.applicazione">PasskeyException.Motivo</a></dt>
+<dd>
+<div class="block">Returns an array containing the constants of this enum class, in
+the order they are declared.</div>
+</dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/ReportImportazioneOpt.Esito.html#values()" class="member-name-link">values()</a> - Static method in enum class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ReportImportazioneOpt.Esito.html" title="enum class in it.unina.picus.utenze.interno.applicazione">ReportImportazioneOpt.Esito</a></dt>
 <dd>
 <div class="block">Returns an array containing the constants of this enum class, in
@@ -16428,6 +16917,10 @@ contatti.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/interno/dominio/RegoleAccessoUtenze.html#verificaBanco(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">verificaBanco(IdentitaAutenticata)</a> - Static method in class it.unina.picus.utenze.interno.dominio.<a href="it/unina/picus/utenze/interno/dominio/RegoleAccessoUtenze.html" title="class in it.unina.picus.utenze.interno.dominio">RegoleAccessoUtenze</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/ConfigurazionePasskey.html#verificaCoerenza(java.lang.String,java.lang.String)" class="member-name-link">verificaCoerenza(String, String)</a> - Static method in class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/ConfigurazionePasskey.html" title="class in it.unina.picus.utenze.interno.applicazione">ConfigurazionePasskey</a></dt>
+<dd>
+<div class="block">Controlla all'avvio l'origine effettiva (derivata o forzata) e la sua coerenza con l'rp-id.</div>
+</dd>
 <dt><a href="it/unina/picus/comunicazioni/interno/dominio/RegoleAccessoComunicazione.html#verificaConfermaRicezione(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.Set)" class="member-name-link">verificaConfermaRicezione(IdentitaAutenticata, Set)</a> - Static method in class it.unina.picus.comunicazioni.interno.dominio.<a href="it/unina/picus/comunicazioni/interno/dominio/RegoleAccessoComunicazione.html" title="class in it.unina.picus.comunicazioni.interno.dominio">RegoleAccessoComunicazione</a></dt>
 <dd>
 <div class="block">Conferma di ricezione: riservata ai destinatari.</div>
@@ -16629,6 +17122,10 @@ solo che inizino con i byte del loro formato.</div>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/AutenticazioneUtenze.AccessoVerificato.html#versioneCredenziali()" class="member-name-link">versioneCredenziali()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/AutenticazioneUtenze.AccessoVerificato.html" title="class in it.unina.picus.utenze.interno.applicazione">AutenticazioneUtenze.AccessoVerificato</a></dt>
 <dd>
 <div class="block">Returns the value of the <a href="./it/unina/picus/utenze/interno/applicazione/AutenticazioneUtenze.AccessoVerificato.html#param-versioneCredenziali"><code>versioneCredenziali</code></a> record component.</div>
+</dd>
+<dt><a href="it/unina/picus/utenze/interno/applicazione/SfidaPasskey.html#versioneCredenziali()" class="member-name-link">versioneCredenziali()</a> - Method in record class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/SfidaPasskey.html" title="class in it.unina.picus.utenze.interno.applicazione">SfidaPasskey</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/utenze/interno/applicazione/SfidaPasskey.html#param-versioneCredenziali"><code>versioneCredenziali</code></a> record component.</div>
 </dd>
 <dt><a href="it/unina/picus/utenze/web/PrincipalePicus.html#versioneCredenziali()" class="member-name-link">versioneCredenziali()</a> - Method in record class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/PrincipalePicus.html" title="class in it.unina.picus.utenze.web">PrincipalePicus</a></dt>
 <dd>

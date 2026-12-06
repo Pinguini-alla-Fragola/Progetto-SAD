@@ -71,6 +71,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#findIntestazioneById(java.util.UUID)" tabindex="0">findIntestazioneById(UUID)</a></li>
 <li><a href="#aggiornaTema(java.util.UUID,it.unina.picus.utenze.interno.dominio.TemaInterfaccia)" tabindex="0">aggiornaTema(UUID, TemaInterfaccia)</a></li>
 <li><a href="#aggiornaHash(java.util.UUID,java.lang.String)" tabindex="0">aggiornaHash(UUID, String)</a></li>
+<li><a href="#incrementaVersioneCredenzialiSeInvariata(java.util.UUID,long)" tabindex="0">incrementaVersioneCredenzialiSeInvariata(UUID, long)</a></li>
 <li><a href="#aggiornaHashSeInvariato(java.util.UUID,java.lang.String,java.lang.String)" tabindex="0">aggiornaHashSeInvariato(UUID, String, String)</a></li>
 </ol>
 </li>
@@ -178,6 +179,13 @@ leggerebbero tutta la tabella.</div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#findNomiByIdIn(java.util.Set)" class="member-name-link">findNomiByIdIn</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;&nbsp;ids)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Proietta i soli identificativi e nomi degli account richiesti, in qualsiasi stato.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>int</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#incrementaVersioneCredenzialiSeInvariata(java.util.UUID,long)" class="member-name-link">incrementaVersioneCredenzialiSeInvariata</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id,
+ long&nbsp;attesa)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="block">Aumenta la versione delle credenziali senza toccare la password, solo se è ancora quella attesa: le sessioni
+aperte con la versione precedente vengono chiuse alla richiesta successiva (come dopo un cambio password).</div>
 </div>
 </div>
 </div>
@@ -335,6 +343,27 @@ l'istanza in memoria con lo stato di prima e non quello aggiornato da una revoca
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id,
  @Param("hash")
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;hash)</span></div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="incrementaVersioneCredenzialiSeInvariata(java.util.UUID,long)">
+<h3>incrementaVersioneCredenzialiSeInvariata</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Modifying(flushAutomatically=true,
+           clearAutomatically=true)
+@Query("update AccountJpa a set a.versioneCredenziali = a.versioneCredenziali + 1 where a.id = :id and a.versioneCredenziali = :attesa")
+</span><span class="return-type">int</span>&nbsp;<span class="element-name">incrementaVersioneCredenzialiSeInvariata</span><wbr><span class="parameters">(@Param("id")
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id,
+ @Param("attesa")
+ long&nbsp;attesa)</span></div>
+<div class="block">Aumenta la versione delle credenziali senza toccare la password, solo se è ancora quella attesa: le sessioni
+aperte con la versione precedente vengono chiuse alla richiesta successiva (come dopo un cambio password).
+L'aggiornamento blocca la riga dell'account fino alla fine della transazione.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>1 se l'account esiste e la versione era quella attesa, altrimenti 0</dd>
+</dl>
 </div>
 </section>
 </li>

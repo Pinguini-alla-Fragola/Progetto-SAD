@@ -18,17 +18,20 @@ import it.unina.picus.shared.RegoleHttpModulo;
 <span class="fc" id="L18">                .requestMatchers(HttpMethod.GET, &quot;/dati/modello-opt.csv&quot;).permitAll()</span>
 <span class="fc" id="L19">                .requestMatchers(HttpMethod.POST, &quot;/attiva&quot;, &quot;/api/auth/attiva/**&quot;, &quot;/api/auth/recupera&quot;,</span>
 <span class="fc" id="L20">                        &quot;/api/auth/recupera/verifica&quot;, &quot;/api/auth/recupera/conferma&quot;).permitAll()</span>
-<span class="fc" id="L21">                .requestMatchers(HttpMethod.POST, &quot;/api/opt&quot;, &quot;/api/opt/*/revoca&quot;, &quot;/api/opt/*/reinvia-invito&quot;,</span>
-<span class="fc" id="L22">                        &quot;/api/operatori/*/revoca&quot;, &quot;/api/operatori/*/reinvia-invito&quot;).hasRole(&quot;BANCO&quot;)</span>
-<span class="fc" id="L23">                .requestMatchers(HttpMethod.POST, &quot;/api/opt/importazioni&quot;).hasRole(&quot;BANCO&quot;)</span>
-<span class="fc" id="L24">                .requestMatchers(HttpMethod.POST, &quot;/api/utenze/operatori&quot;).hasRole(&quot;BANCO&quot;)</span>
-<span class="fc" id="L25">                .requestMatchers(&quot;/api/utenze/rubrica&quot;).hasRole(&quot;BANCO&quot;)</span>
+                // Accesso con passkey: avvio e completamento della cerimonia, senza sessione (#316)
+<span class="fc" id="L22">                .requestMatchers(HttpMethod.POST, &quot;/api/auth/passkey/opzioni&quot;, &quot;/api/auth/passkey/accesso&quot;)</span>
+<span class="fc" id="L23">                .permitAll()</span>
+<span class="fc" id="L24">                .requestMatchers(HttpMethod.POST, &quot;/api/opt&quot;, &quot;/api/opt/*/revoca&quot;, &quot;/api/opt/*/reinvia-invito&quot;,</span>
+<span class="fc" id="L25">                        &quot;/api/operatori/*/revoca&quot;, &quot;/api/operatori/*/reinvia-invito&quot;).hasRole(&quot;BANCO&quot;)</span>
+<span class="fc" id="L26">                .requestMatchers(HttpMethod.POST, &quot;/api/opt/importazioni&quot;).hasRole(&quot;BANCO&quot;)</span>
+<span class="fc" id="L27">                .requestMatchers(HttpMethod.POST, &quot;/api/utenze/operatori&quot;).hasRole(&quot;BANCO&quot;)</span>
+<span class="fc" id="L28">                .requestMatchers(&quot;/api/utenze/rubrica&quot;).hasRole(&quot;BANCO&quot;)</span>
                 // Tema dell'interfaccia: ogni account legge e cambia solo il proprio
-<span class="fc" id="L27">                .requestMatchers(&quot;/api/account/tema&quot;).hasAnyRole(&quot;BANCO&quot;, &quot;OPT&quot;, &quot;OPERATORE&quot;)</span>
+<span class="fc" id="L30">                .requestMatchers(&quot;/api/account/tema&quot;).hasAnyRole(&quot;BANCO&quot;, &quot;OPT&quot;, &quot;OPERATORE&quot;)</span>
                 // Sede e foto dell'OPT per la mappa degli erogatori
-<span class="fc" id="L29">                .requestMatchers(&quot;/api/opt/profilo/**&quot;).hasRole(&quot;OPT&quot;)</span>
-<span class="fc" id="L30">                .requestMatchers(HttpMethod.GET, &quot;/api/erogatori/opt/posizioni&quot;).hasRole(&quot;BANCO&quot;)</span>
-<span class="fc" id="L31">                .requestMatchers(HttpMethod.GET, &quot;/api/erogatori/opt/*/foto&quot;).hasAnyRole(&quot;OPT&quot;, &quot;BANCO&quot;);</span>
-<span class="fc" id="L32">    }</span>
+<span class="fc" id="L32">                .requestMatchers(&quot;/api/opt/profilo/**&quot;).hasRole(&quot;OPT&quot;)</span>
+<span class="fc" id="L33">                .requestMatchers(HttpMethod.GET, &quot;/api/erogatori/opt/posizioni&quot;).hasRole(&quot;BANCO&quot;)</span>
+<span class="fc" id="L34">                .requestMatchers(HttpMethod.GET, &quot;/api/erogatori/opt/*/foto&quot;).hasAnyRole(&quot;OPT&quot;, &quot;BANCO&quot;);</span>
+<span class="fc" id="L35">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>
