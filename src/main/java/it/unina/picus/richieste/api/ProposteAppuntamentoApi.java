@@ -1,0 +1,126 @@
+package it.unina.picus.richieste.api;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+
+/**
+ * Proposte di appuntamento scambiate tra il Banco e l'erogatore assegnato prima della conferma dell'accordo (#398,
+ * decisione su #38). Il Banco invia la prima proposta dopo l'assegnazione; l'altra parte assente oppure invia una
+ * controproposta che sostituisce quella corrente. Resta una sola proposta corrente e la richiesta resta In
+ * programmazione: l'assenso non è la conferma, che spetta solo al Banco con
+ * {@link CoordinamentoRichiesteApi#confermaAccordo}. La OPT richiedente non partecipa allo scambio.
+ */
+public interface ProposteAppuntamentoApi {
+
+    /**
+     * Legge lo scambio della richiesta come lo vede l'attore.
+     *
+     * @param attore identità verificata del Banco o dell'erogatore assegnato
+     * @param richiestaId richiesta
+     * @return proposte dalla più recente, con le azioni ammesse all'attore
+     * @throws SecurityException se l'attore non è il Banco né l'erogatore assegnato
+     * @throws RisorsaRichiesteNonTrovataException se la richiesta non esiste
+     */
+    Trattativa consulta(IdentitaAutenticata attore, UUID richiestaId);
+
+    /**
+     * Invia una proposta che sostituisce quella corrente e la notifica all'altra parte.
+     *
+     * @param attore identità verificata del Banco o dell'erogatore assegnato
+     * @param richiestaId richiesta In programmazione
+     * @param proposta dati della proposta e proposta corrente vista dall'attore
+     * @return scambio aggiornato
+     * @throws SecurityException se l'attore non è il Banco né l'erogatore assegnato
+     * @throws RisorsaRichiesteNonTrovataException se la richiesta non esiste
+     * @throws ConflittoRichiestaException se la richiesta non è In programmazione, se la prima proposta non viene
+     *                                     dal Banco, se la proposta corrente è cambiata o se la misura non ammette
+     *                                     più l'appuntamento a distanza
+     * @throws DatiRichiestaNonValidiException se un campo non è valido o la modalità non è quella dell'assegnazione
+     */
+    Trattativa proponi(IdentitaAutenticata attore, UUID richiestaId, NuovaProposta proposta);
+
+    /**
+     * Registra l'assenso alla proposta corrente dell'altra parte e lo notifica a chi l'ha inviata. Un assenso
+     * ripetuto non cambia nulla.
+     *
+     * @param attore identità verificata del Banco o dell'erogatore assegnato
+     * @param richiestaId richiesta In programmazione
+     * @param numero numero della proposta a cui si assente
+     * @return scambio aggiornato
+     * @throws SecurityException se l'attore non è il Banco né l'erogatore assegnato
+     * @throws RisorsaRichiesteNonTrovataException se la richiesta non esiste
+     * @throws ConflittoRichiestaException se la richiesta non è In programmazione, se la proposta non è più quella
+     *                                     corrente o se l'ha inviata l'attore stesso
+     */
+    Trattativa assenti(IdentitaAutenticata attore, UUID richiestaId, int numero);
+
+    /** Modalità dell'appuntamento, la stessa della conferma dell'accordo. */
+    enum Modalita { IN_PRESENZA, A_DISTANZA }
+
+    /** Parti dello scambio. */
+    enum Parte { BANCO, EROGATORE }
+
+    /** Stato di una proposta. */
+    enum StatoProposta {
+        /** Proposta corrente in attesa della risposta dell'altra parte. */
+        IN_ATTESA,
+        /** Proposta corrente a cui l'altra parte ha dato l'assenso; il Banco può confermare l'accordo. */
+        ACCETTATA,
+        /** Sostituita da una proposta successiva: non è più modificabile né accettabile. */
+        SUPERATA
+    }
+
+    /** Azioni che l'attore può eseguire sullo scambio. */
+    enum AzioneTrattativa { PROPONI, ASSENTI }
+
+    /**
+     * Dati di una nuova proposta.
+     *
+     * @param inRispostaA numero della proposta corrente vista dall'attore, {@code null} se non ce n'era una
+     * @param modalita modalità, che deve corrispondere all'ambito dell'assegnazione
+     * @param dataOra data e ora proposte, non ancora passate
+     * @param luogo luogo dell'incontro, obbligatorio in presenza e assente a distanza
+     * @param preferenze preferenze organizzative facoltative, senza dati che identifichino le persone assistite
+     */
+    record NuovaProposta(Integer inRispostaA, Modalita modalita, Instant dataOra, String luogo, String preferenze) {}
+
+    /**
+     * Proposta dello scambio. Non contiene gli account di chi l'ha inviata o accettata, solo la parte.
+     *
+     * @param numero progressivo nella richiesta, da 1
+     * @param autore parte che l'ha inviata
+     * @param modalita modalità proposta
+     * @param dataOra data e ora proposte
+     * @param luogo luogo dell'incontro, solo in presenza
+     * @param preferenze preferenze organizzative, se indicate
+     * @param propostaIl istante dell'invio
+     * @param stato stato della proposta
+     * @param accettataIl istante dell'assenso, se c'è
+     */
+    record Proposta(int numero, Parte autore, Modalita modalita, Instant dataOra, String luogo, String preferenze,
+            Instant propostaIl, StatoProposta stato, Instant accettataIl) {}
+
+    /**
+     * Scambio di una richiesta come lo vede l'attore.
+     *
+     * @param richiestaId richiesta
+     * @param parte parte dell'attore
+     * @param aperta se la richiesta è In programmazione e lo scambio può continuare
+     * @param modalita modalità ammessa dall'assegnazione, {@code null} se lo scambio è chiuso
+     * @param proposte proposte dalla più recente
+     * @param azioni azioni ammesse all'attore in questo momento
+     */
+    record Trattativa(UUID richiestaId, Parte parte, boolean aperta, Modalita modalita, List<Proposta> proposte,
+            Set<AzioneTrattativa> azioni) {
+
+        /** Copie immutabili di proposte e azioni. */
+        public Trattativa {
+            proposte = List.copyOf(proposte);
+            azioni = Set.copyOf(azioni);
+        }
+    }
+}

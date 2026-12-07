@@ -56,6 +56,12 @@ record StatoInProgrammazione() implements StatoPratica {
         return true;
     }
 
+    /** Lo scambio di proposte precede la conferma e si chiude con essa. */
+    @Override
+    public boolean consenteTrattativa() {
+        return true;
+    }
+
     @Override
     public boolean annullabilePerRevocaErogatore() {
         return true;

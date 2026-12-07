@@ -160,6 +160,22 @@ public record RichiestaDiMisura(
         }
     }
 
+    /** {@return se Banco ed erogatore assegnato possono ancora scambiarsi proposte di appuntamento (#398)} */
+    public boolean trattativaAperta() {
+        return statoPratica().consenteTrattativa() && erogatoreId != null;
+    }
+
+    /**
+     * Impone lo stato in cui Banco ed erogatore assegnato si scambiano le proposte di appuntamento.
+     *
+     * @throws ConflittoRichiestaException se la richiesta non è In programmazione con erogatore assegnato
+     */
+    public void verificaTrattativaAperta() {
+        if (!trattativaAperta()) {
+            throw new ConflittoRichiestaException("Le proposte si scambiano solo con la richiesta In programmazione");
+        }
+    }
+
     /** {@return se l'accordo si tiene a distanza: solo con il Centro PICUS assegnato a distanza (#49)} */
     public boolean accordoADistanza() {
         return erogatoreAmbito == AmbitoContatto.CENTRO_PICUS_A_DISTANZA;

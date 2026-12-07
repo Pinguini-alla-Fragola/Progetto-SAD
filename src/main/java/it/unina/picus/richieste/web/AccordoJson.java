@@ -76,11 +76,22 @@ record AccordoJson(
     }
 
     private Instant data(Errori errori) {
-        if (dataOra == null || dataOra.isBlank()) {
+        return dataOra(dataOra, errori);
+    }
+
+    /**
+     * Legge la data e l'ora di un appuntamento; senza fuso valgono in ora di Roma.
+     *
+     * @param testo valore ricevuto
+     * @param errori errori del corpo, a cui si aggiunge quello sulla data
+     * @return istante letto, {@code null} se manca o non si legge
+     */
+    static Instant dataOra(String testo, Errori errori) {
+        if (testo == null || testo.isBlank()) {
             return null;
         }
         try {
-            return OraDiRoma.leggi(dataOra);
+            return OraDiRoma.leggi(testo);
         } catch (DateTimeParseException ex) {
             errori.aggiungi("dataOra", "Indica una data e un orario esistenti, in ora di Roma");
             return null;

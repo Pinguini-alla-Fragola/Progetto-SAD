@@ -108,6 +108,20 @@ class ServizioAvvisiOperativi implements AvvisiOperativiApi, AvvisiAnnullamentoA
     /** {@inheritDoc} */
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
+    public void avvisaTrattativaAlBanco(EventoTrattativa evento, RiferimentoPratica pratica) {
+        archivio.registraEsito(evento.tipo(), pratica, accountDelBanco(), clock.instant());
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void avvisaTrattativaAllErogatore(EventoTrattativa evento, RiferimentoPratica pratica, UUID erogatoreId) {
+        archivio.registraEsito(evento.tipo(), pratica, Set.of(erogatoreId), clock.instant());
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
     public void notificaSchedeComplete(int anno, int trimestre) {
         if (trimestre < 1 || trimestre > 4) {
             throw new IllegalArgumentException("Trimestre non valido");

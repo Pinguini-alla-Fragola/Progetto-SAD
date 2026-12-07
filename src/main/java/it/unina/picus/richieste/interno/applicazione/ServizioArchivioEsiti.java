@@ -1,0 +1,78 @@
+package it.unina.picus.richieste.interno.applicazione;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.Map;
+import java.util.Objects;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
+import it.unina.picus.richieste.api.ArchivioEsitiApi;
+import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
+import it.unina.picus.richieste.interno.dominio.FiltroArchivio;
+import it.unina.picus.richieste.interno.dominio.FiltroRichieste;
+import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta;
+import it.unina.picus.richieste.interno.dominio.RichiestaRepository;
+import it.unina.picus.richieste.interno.dominio.StatiPratica;
+import it.unina.picus.shared.OraDiRoma;
+import it.unina.picus.shared.Pagina;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.NomiAccountApi;
+
+/**
+ * Archivio degli esiti del Banco (#394, #395). La data dell'esito è quella della transizione che ha portato la
+ * pratica nello stato attuale, salvata sulla pratica: filtro e ordine si applicano a tutto l'archivio con un indice.
+ */
+@Service
+@Transactional(readOnly = true)
+public class ServizioArchivioEsiti implements ArchivioEsitiApi {
+    private final RichiestaRepository repository;
+    private final ParoleCercate paroleCercate;
+    private final ProiezioniRichiesta proiezioni;
+    private final ConservazioneTitolari conservazione;
+    private final Clock clock;
+
+    /**
+     * Crea il caso d'uso dell'archivio.
+     *
+     * @param repository persistenza delle richieste
+     * @param catalogo nomi di misure e comuni, per la ricerca e le righe
+     * @param nomiAccount ricerca delle OPT per nome
+     * @param conservazione OPT con i dati oltre il periodo di conservazione
+     * @param clock istante della consultazione
+     */
+    public ServizioArchivioEsiti(RichiestaRepository repository, ConsultazioneCatalogoApi catalogo,
+            NomiAccountApi nomiAccount, ConservazioneTitolari conservazione, Clock clock) {
+        this.repository = repository;
+        this.paroleCercate = new ParoleCercate(catalogo, nomiAccount);
+        this.proiezioni = new ProiezioniRichiesta(catalogo);
+        this.conservazione = conservazione;
+        this.clock = clock;
+    }
+
+    @Override
+    public Pagina<VoceArchivio> archivio(IdentitaAutenticata attore, RicercaArchivio ricerca) {
+        RegoleAccessoRichiesta.verificaBanco(attore);
+        Objects.requireNonNull(ricerca, "ricerca");
+        if (ricerca.esito() != null && !StatiPratica.di(ricerca.esito()).esito()) {
+            throw new DatiRichiestaNonValidiException(Map.of("esito", "Filtro non valido"));
+        }
+        var filtro = new FiltroArchivio(
+                new FiltroRichieste(ricerca.esito(), paroleCercate.corrispondenze(ricerca.testo(), true),
+                        ricerca.piuRecentiPrima()),
+                inizio(ricerca.dal()), inizio(ricerca.al() == null ? null : ricerca.al().plusDays(1)),
+                conservazione.titolariConDatiScaduti(clock.instant()));
+        if (filtro.senzaRisultati()) {
+            return Pagina.vuota(ricerca.pagina());
+        }
+        return Pagina.letta(repository.archivioEsiti(filtro, ricerca.pagina()), ricerca.pagina(),
+                () -> repository.contaArchivioEsiti(filtro)).mapElenco(proiezioni::vociArchivio);
+    }
+
+    private static Instant inizio(LocalDate giorno) {
+        return giorno == null ? null : giorno.atStartOfDay(OraDiRoma.FUSO).toInstant();
+    }
+}
