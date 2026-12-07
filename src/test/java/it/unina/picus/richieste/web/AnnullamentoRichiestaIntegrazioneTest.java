@@ -1074,6 +1074,8 @@ class AnnullamentoRichiestaIntegrazioneTest {
         copia.remove("stato");
         copia.remove("motivo_annullamento");
         copia.remove("stato_prima_annullamento");
+        // L'istante dell'esito segue lo stato: l'annullamento lo registra per l'archivio degli esiti (#394).
+        copia.remove("esito_il");
         return copia;
     }
 

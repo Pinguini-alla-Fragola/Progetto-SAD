@@ -7,6 +7,7 @@ import java.util.function.Predicate;
 
 import it.unina.picus.richieste.api.CoordinamentoRichiesteApi;
 import it.unina.picus.richieste.api.InvioRichiesteApi;
+import it.unina.picus.richieste.api.ProposteAppuntamentoApi.Parte;
 import it.unina.picus.richieste.api.RichiesteApi;
 import it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta;
 import it.unina.picus.shared.ControlloAccesso;
@@ -85,6 +86,11 @@ public final class RegoleAccessoRichiesta {
 
     private static final Predicate<Contesto> VEDE_DATI_DEL_TITOLARE =
             E_BANCO.or(E_TITOLARE);
+
+    /** Ruoli che possono partecipare a uno scambio di proposte: il Banco e chi può essere assegnato. */
+    private static final Set<RuoloUtente> TRATTATIVA = Set.of(RuoloUtente.BANCO, RuoloUtente.OPT,
+            RuoloUtente.OPERATORE);
+    private static final String TRATTATIVA_RISERVATA = "Proposte riservate al Banco e all'erogatore assegnato";
 
     /**
      * Regola di un comando: i ruoli si controllano prima di leggere la pratica, così un ruolo
@@ -247,6 +253,33 @@ public final class RegoleAccessoRichiesta {
      */
     public static boolean vedeDatiDelTitolare(IdentitaAutenticata attore, Soggetti soggetti) {
         return consente(VEDE_DATI_DEL_TITOLARE, attore, soggetti);
+    }
+
+    /**
+     * Controlla il ruolo prima di leggere la pratica per le proposte di appuntamento (#398).
+     *
+     * @param attore identità verificata della sessione
+     * @throws SecurityException se l'identità è incompleta o il ruolo non può partecipare allo scambio
+     */
+    public static void verificaRuoloTrattativa(IdentitaAutenticata attore) {
+        richiediRuolo(attore, TRATTATIVA, TRATTATIVA_RISERVATA);
+    }
+
+    /**
+     * Parte dell'attore nello scambio di proposte: il Banco oppure l'erogatore assegnato. La OPT titolare non vi
+     * partecipa (#38) e non vede le proposte.
+     *
+     * @param attore identità verificata della sessione
+     * @param soggetti titolare ed erogatore letti dalla richiesta salvata
+     * @return parte dell'attore
+     * @throws SecurityException se l'attore non è il Banco né l'erogatore assegnato
+     */
+    public static Parte parteNellaTrattativa(IdentitaAutenticata attore, Soggetti soggetti) {
+        if (consente(E_BANCO, attore, soggetti)) {
+            return Parte.BANCO;
+        }
+        ControlloAccesso.richiedi(consente(E_EROGATORE_ASSEGNATO, attore, soggetti), TRATTATIVA_RISERVATA);
+        return Parte.EROGATORE;
     }
 
     /** Lo {@code switch} è esaustivo: un nuovo comando senza regola non compila. */

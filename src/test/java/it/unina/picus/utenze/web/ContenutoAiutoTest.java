@@ -32,7 +32,7 @@ class ContenutoAiutoTest {
     @DisplayName("Il manuale è un collegamento stabile con la sua versione")
     void manualePubblicato() {
         assertThat(ContenutoAiuto.VOCI.getFirst())
-            .isEqualTo(new VoceAiuto("Manuale d’uso", true, "/aiuto/manuale", "1.1"));
+            .isEqualTo(new VoceAiuto("Manuale d’uso", true, "/aiuto/manuale", "1.2"));
     }
 
     @Test
@@ -49,7 +49,7 @@ class ContenutoAiutoTest {
         assertThat(ContenutoAiuto.pagina("manuale")).hasValueSatisfying(pagina -> {
             assertThat(pagina.titolo()).isEqualTo("Manuale d’uso");
             assertThat(pagina.vista()).isEqualTo("aiuto/manuale");
-            assertThat(pagina.pubblicazione()).isEqualTo(new Pubblicazione("1.1", LocalDate.of(2026, 12, 7)));
+            assertThat(pagina.pubblicazione()).isEqualTo(new Pubblicazione("1.2", LocalDate.of(2026, 12, 7)));
             assertThat(pagina.pubblicazione().dataEstesa()).isEqualTo("7 dicembre 2026");
         });
     }

@@ -33,7 +33,7 @@
 .storico-voci .badge-stato { font-size: .8125rem; font-weight: 400; white-space: normal; }
 :is(.pratica-riferimenti, .pratica .request-future) { margin-top: 1.25rem; padding-top: .5rem; border-top: 1px solid var(--color-line); font-size: .875rem; }
 .pratica .request-future { margin-top: .5rem; }
-:is(.pratica-riferimenti, .pratica-arrivo) summary { width: fit-content; min-height: 2.75rem; align-content: center; color: var(--color-slate-700); font-weight: 600; cursor: pointer; }
+.pratica-riferimenti summary { width: fit-content; min-height: 2.75rem; align-content: center; color: var(--color-slate-700); font-weight: 600; cursor: pointer; }
 .pratica-riferimenti p { color: var(--color-slate-600); font-size: .8125rem; }
 
 /* Prossimo passo */
@@ -152,6 +152,33 @@
 /* Schermo intero: mappa ed elenco restano affiancati */
 .cerca:fullscreen, .mappa-schermo-intero > .cerca { width: 100%; height: 100%; min-height: 0; border: 0; border-radius: 0; }
 
+/* ---------------------------------------------------------------- proposte di appuntamento: prima della conferma */
+.proposte { display: grid; gap: .75rem; padding: 1rem 1.125rem; border: 1px solid var(--color-line); border-radius: var(--radius-panel); background: var(--color-white); }
+.proposte:focus:not(:focus-visible) { outline: none; }
+.proposte-testata { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.proposte-testata .picus-meta { max-width: 44rem; margin-top: .25rem; font-size: .875rem; line-height: 1.5; }
+.proposta { display: grid; gap: .375rem; padding: .875rem 1rem; border-left: .25rem solid var(--color-primary); border-radius: var(--radius-sm); background: var(--color-ground); }
+.proposta[data-stato="ACCETTATA"] { border-left-color: var(--color-success); background: var(--color-success-bg); }
+.proposta-autore { color: var(--color-slate-600); font-size: .8125rem; }
+.proposta-data { font: 400 1.375rem/1.25 var(--font-display); font-variant-numeric: tabular-nums; }
+.proposta-dati { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; margin: 0; }
+.proposta-dati dt { color: var(--color-slate-600); font-size: .8125rem; }
+.proposta-dati dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.proposta-stato { font-size: .875rem; font-weight: 600; }
+.proposte > .picus-actions { margin: 0; }
+.proposte-campi { display: grid; gap: .75rem; max-width: 40rem; margin: 0; padding: 0; border: 0; }
+.proposte-campi legend { margin-bottom: .25rem; font-weight: 650; }
+.proposte-campi .form-submit { margin: 0; }
+.proposte .picus-esito { margin: 0; }
+.proposte .picus-esito:empty { display: none; }
+.proposte-precedenti { font-size: .875rem; }
+.proposte-precedenti summary { width: fit-content; min-height: 2.75rem; align-content: center; color: var(--color-slate-700); font-weight: 600; cursor: pointer; }
+.proposte-voci { display: grid; gap: .375rem; margin: .25rem 0 0; padding-left: 1.25rem; color: var(--color-slate-600); }
+@media (max-width: 660px) {
+    .proposte { padding: .875rem; }
+    .proposte > .picus-actions .btn { flex-grow: 1; }
+}
+
 /* ---------------------------------------------------------------- accordo */
 .accordo:focus { outline: none; }
 .accordo-griglia { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(18rem, 1fr); gap: 2rem; align-items: start; max-width: 70rem; }
@@ -183,7 +210,6 @@
 .biglietto-confermato .biglietto-data { align-content: center; background: var(--color-chrome-success); }
 .biglietto-confermato .biglietto-data [data-parte="ora"] { color: var(--color-on-chrome); }
 .biglietto-confermato .appointment-date { margin: .25rem 0 1rem; font-weight: 400; }
-.pratica-arrivo { max-width: 70rem; margin-top: 1rem; border-top: 1px solid var(--color-line); }
 
 @media (max-width: 1250px) {
     .cerca { grid-template-columns: minmax(0, 1fr) 20rem; }
@@ -246,7 +272,7 @@
 #mappa-strato-strade-vista .mappa-strada { transition: none; }
 
 /* In programmazione: modulo e biglietto occupano tutta la larghezza */
-.accordo-griglia, .pratica-arrivo { max-width: none; }
+.accordo-griglia { max-width: none; }
 .accordo-griglia { grid-template-columns: minmax(0, 1.5fr) minmax(20rem, 1fr); }
 .accordo-campi { gap: .75rem; }
 .accordo-campi > .campo, .accordo-campi .agreement-fields > .campo { margin-top: 0; }

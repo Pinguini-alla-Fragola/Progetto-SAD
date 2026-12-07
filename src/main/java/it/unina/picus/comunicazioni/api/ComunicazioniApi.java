@@ -75,7 +75,7 @@ public final class ComunicazioniApi {
 
     /** Filtri del centro notifiche: ogni tipo notificabile appartiene a uno solo. */
     public enum CategoriaNotifica {
-        /** Annullamento, rifiuto e accordo confermato della pratica. */
+        /** Annullamento, rifiuto, proposte di appuntamento e accordo confermato della pratica. */
         RICHIESTE,
         /** Contatti di disponibilità e risposte degli erogatori. */
         DISPONIBILITA,
@@ -109,8 +109,10 @@ public final class ComunicazioniApi {
         CONTATTO_RITIRATO(CategoriaNotifica.DISPONIBILITA),
         /** Risposta del destinatario arrivata dopo il ritiro del contatto e respinta (#66): nota del contatto. */
         RISPOSTA_TARDIVA(null),
-        /** Avviso previsto quando una proposta di appuntamento è disponibile nella pratica (#187). */
-        PROPOSTA_APPUNTAMENTO(null),
+        /** All'altra parte dello scambio: nuova proposta di appuntamento nella pratica (#187, #398). */
+        PROPOSTA_APPUNTAMENTO(CategoriaNotifica.RICHIESTE),
+        /** A chi ha inviato la proposta corrente: l'altra parte ha dato l'assenso (#398). */
+        PROPOSTA_ACCETTATA(CategoriaNotifica.RICHIESTE),
         /** Al Banco: l'erogatore interpellato è disponibile. */
         RISPOSTA_DISPONIBILE(CategoriaNotifica.DISPONIBILITA),
         /** Al Banco: l'erogatore interpellato non è disponibile. */

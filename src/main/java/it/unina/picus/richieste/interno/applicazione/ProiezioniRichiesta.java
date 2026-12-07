@@ -10,9 +10,11 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
+import it.unina.picus.richieste.api.ArchivioEsitiApi.VoceArchivio;
 import it.unina.picus.richieste.api.InvioRichiesteApi.VoceCodaBanco;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
+import it.unina.picus.richieste.interno.dominio.EsitoArchiviato;
 import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta;
 import it.unina.picus.richieste.interno.dominio.RichiestaDiMisura;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
@@ -47,6 +49,16 @@ final class ProiezioniRichiesta {
         return coda.stream()
                 .map(r -> new VoceCodaBanco(sintesi(r, nomiMisure), r.titolareId(), r.comuneCodice()))
                 .toList();
+    }
+
+    /** Voci dell'archivio degli esiti, con i nomi delle misure letti in blocco. */
+    List<VoceArchivio> vociArchivio(List<EsitoArchiviato> esiti) {
+        Map<Long, String> nomiMisure = nomiMisure(esiti.stream().map(EsitoArchiviato::richiesta).toList());
+        return esiti.stream().map(esito -> {
+            RichiestaDiMisura richiesta = esito.richiesta();
+            return new VoceArchivio(sintesi(richiesta, nomiMisure), richiesta.titolareId(), richiesta.comuneCodice(),
+                    esito.esitoIl(), richiesta.statoPrimaAnnullamento());
+        }).toList();
     }
 
     /**
