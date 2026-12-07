@@ -80,7 +80,7 @@ public class ServizioProposteAppuntamento implements ProposteAppuntamentoApi {
         if (dati.modalita() == Modalita.A_DISTANZA && !abilitazioni.bloccaAbilitazioneADistanza(richiesta.misuraId())) {
             throw new ConflittoRichiestaException("L'abilitazione della misura impedisce l'appuntamento a distanza");
         }
-        proposte.sostituisciCorrente(trattativa(richiesta).proponi(parte, attore.accountId(), proposta.inRispostaA(),
+        proposte.sostituisciCorrente(trattativa(richiesta).proponi(parte, attore.accountId(), proposta.revisione(),
                 dati, ora));
         avvisaAltraParte(EventoTrattativa.PROPOSTA, richiesta, parte);
         return vista(richiesta, parte);
@@ -128,6 +128,7 @@ public class ServizioProposteAppuntamento implements ProposteAppuntamentoApi {
         TrattativaAppuntamento trattativa = trattativa(richiesta);
         boolean aperta = richiesta.trattativaAperta();
         return new Trattativa(richiesta.id(), parte, aperta, aperta ? modalita(richiesta) : null,
+                trattativa.revisione(),
                 trattativa.dallaPiuRecente().stream().map(ServizioProposteAppuntamento::proposta).toList(),
                 trattativa.azioni(parte, aperta));
     }

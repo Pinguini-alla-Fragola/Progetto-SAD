@@ -32,13 +32,14 @@ public interface ProposteAppuntamentoApi {
      *
      * @param attore identità verificata del Banco o dell'erogatore assegnato
      * @param richiestaId richiesta In programmazione
-     * @param proposta dati della proposta e proposta corrente vista dall'attore
+     * @param proposta dati della proposta e revisione dello scambio vista dall'attore
      * @return scambio aggiornato
      * @throws SecurityException se l'attore non è il Banco né l'erogatore assegnato
      * @throws RisorsaRichiesteNonTrovataException se la richiesta non esiste
      * @throws ConflittoRichiestaException se la richiesta non è In programmazione, se la prima proposta non viene
-     *                                     dal Banco, se la proposta corrente è cambiata o se la misura non ammette
-     *                                     più l'appuntamento a distanza
+     *                                     dal Banco, se lo scambio è cambiato dopo la lettura dell'attore (una nuova
+     *                                     proposta o un assenso) o se la misura non ammette più l'appuntamento a
+     *                                     distanza
      * @throws DatiRichiestaNonValidiException se un campo non è valido o la modalità non è quella dell'assegnazione
      */
     Trattativa proponi(IdentitaAutenticata attore, UUID richiestaId, NuovaProposta proposta);
@@ -95,13 +96,14 @@ public interface ProposteAppuntamentoApi {
     /**
      * Dati di una nuova proposta.
      *
-     * @param inRispostaA numero della proposta corrente vista dall'attore, {@code null} se non ce n'era una
+     * @param revisione revisione dello scambio letta dall'attore ({@link Trattativa#revisione()}), 0 se non c'erano
+     *                  proposte
      * @param modalita modalità, che deve corrispondere all'ambito dell'assegnazione
      * @param dataOra data e ora proposte, non ancora passate
      * @param luogo luogo dell'incontro, obbligatorio in presenza e assente a distanza
      * @param preferenze preferenze organizzative facoltative, senza dati che identifichino le persone assistite
      */
-    record NuovaProposta(Integer inRispostaA, Modalita modalita, Instant dataOra, String luogo, String preferenze) {}
+    record NuovaProposta(int revisione, Modalita modalita, Instant dataOra, String luogo, String preferenze) {}
 
     /**
      * Proposta dello scambio. Non contiene gli account di chi l'ha inviata o accettata, solo la parte.
@@ -126,11 +128,13 @@ public interface ProposteAppuntamentoApi {
      * @param parte parte dell'attore
      * @param aperta se la richiesta è In programmazione e lo scambio può continuare
      * @param modalita modalità ammessa dall'assegnazione, {@code null} se lo scambio è chiuso
+     * @param revisione revisione dello scambio, che cresce a ogni proposta e a ogni assenso: chi propone la rimanda
+     *                  e, se nel frattempo è cambiata, riceve un conflitto
      * @param proposte proposte dalla più recente
      * @param azioni azioni ammesse all'attore in questo momento
      */
-    record Trattativa(UUID richiestaId, Parte parte, boolean aperta, Modalita modalita, List<Proposta> proposte,
-            Set<AzioneTrattativa> azioni) {
+    record Trattativa(UUID richiestaId, Parte parte, boolean aperta, Modalita modalita, int revisione,
+            List<Proposta> proposte, Set<AzioneTrattativa> azioni) {
 
         /** Copie immutabili di proposte e azioni. */
         public Trattativa {

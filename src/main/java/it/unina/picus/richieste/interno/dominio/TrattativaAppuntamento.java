@@ -16,8 +16,8 @@ import it.unina.picus.richieste.api.ProposteAppuntamentoApi.Parte;
 /**
  * Regole dello scambio di proposte di una richiesta (#398, decisione su #38): la prima proposta spetta al Banco, poi
  * ogni parte può sostituire la proposta corrente con una nuova; l'assenso spetta alla parte che non l'ha inviata. Chi
- * propone indica la proposta corrente che ha visto e chi assente il suo numero, così due risposte contemporanee non
- * si sovrascrivono: la seconda trova la proposta cambiata e riceve un conflitto.
+ * propone indica la revisione dello scambio che ha visto e chi assente il numero della proposta, così due risposte
+ * contemporanee non si sovrascrivono: la seconda trova lo scambio cambiato e riceve un conflitto.
  */
 public final class TrattativaAppuntamento {
     private final UUID richiestaId;
@@ -37,6 +37,17 @@ public final class TrattativaAppuntamento {
         return proposte.reversed();
     }
 
+    /**
+     * Revisione dello scambio: cresce a ogni proposta e a ogni assenso, quindi distingue anche una proposta in attesa
+     * dalla stessa proposta accettata. Si ricava dalla proposta corrente: {@code 2n - 1} in attesa, {@code 2n}
+     * accettata, 0 prima della prima proposta.
+     *
+     * @return revisione corrente
+     */
+    public int revisione() {
+        return corrente().map(proposta -> 2 * proposta.numero() - (proposta.accettata() ? 0 : 1)).orElse(0);
+    }
+
     /** {@return proposta corrente, vuota prima della prima proposta} */
     public Optional<PropostaAppuntamento> corrente() {
         return proposte.stream().filter(PropostaAppuntamento::corrente).findFirst();
@@ -47,20 +58,20 @@ public final class TrattativaAppuntamento {
      *
      * @param parte parte di chi propone
      * @param autoreId account di chi propone
-     * @param inRispostaA numero della proposta corrente vista da chi propone, {@code null} se non ne vedeva una
+     * @param revisioneVista revisione dello scambio vista da chi propone, 0 se non vedeva proposte
      * @param dati dati validati
      * @param ora istante dell'invio
      * @return proposta da registrare al posto di quella corrente
-     * @throws ConflittoRichiestaException se la prima proposta non viene dal Banco o la proposta corrente è cambiata
+     * @throws ConflittoRichiestaException se la prima proposta non viene dal Banco o lo scambio è cambiato, anche solo
+     *                                     per un assenso, dopo la lettura di chi propone
      */
-    public PropostaAppuntamento proponi(Parte parte, UUID autoreId, Integer inRispostaA,
+    public PropostaAppuntamento proponi(Parte parte, UUID autoreId, int revisioneVista,
             PropostaAppuntamento.Dati dati, Instant ora) {
-        Optional<PropostaAppuntamento> corrente = corrente();
-        if (corrente.isEmpty() && parte != Parte.BANCO) {
+        if (corrente().isEmpty() && parte != Parte.BANCO) {
             throw new ConflittoRichiestaException("La prima proposta spetta al Banco");
         }
-        if (!Objects.equals(corrente.map(PropostaAppuntamento::numero).orElse(null), inRispostaA)) {
-            throw new ConflittoRichiestaException("La proposta corrente è cambiata");
+        if (revisioneVista != revisione()) {
+            throw new ConflittoRichiestaException("Lo scambio è cambiato dopo la lettura");
         }
         int numero = proposte.isEmpty() ? 1 : proposte.getLast().numero() + 1;
         return PropostaAppuntamento.nuova(richiestaId, numero, parte, autoreId, dati, ora);

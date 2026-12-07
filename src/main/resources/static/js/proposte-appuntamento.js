@@ -39,11 +39,9 @@ export function etichettaProponi(trattativa) {
     return corrente.autore === trattativa.parte ? 'Modifica la proposta' : 'Proponi un’alternativa';
 }
 
-/** Corpo del comando: risponde alla proposta corrente; il luogo vale solo in presenza, le preferenze se scritte. */
+/** Corpo del comando: rimanda la revisione letta; il luogo vale solo in presenza, le preferenze se scritte. */
 export function corpoProposta(trattativa, { dataOra, luogo, preferenze }) {
-    const corpo = { modalita: trattativa.modalita, dataOra };
-    const corrente = propostaCorrente(trattativa);
-    if (corrente) corpo.inRispostaA = corrente.numero;
+    const corpo = { revisione: trattativa.revisione, modalita: trattativa.modalita, dataOra };
     if (trattativa.modalita === 'IN_PRESENZA') corpo.luogo = luogo;
     if (preferenze?.trim()) corpo.preferenze = preferenze;
     return corpo;

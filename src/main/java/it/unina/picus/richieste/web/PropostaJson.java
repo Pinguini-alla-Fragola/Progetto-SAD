@@ -13,7 +13,7 @@ import it.unina.picus.shared.JsonRigoroso;
  * Corpo di una proposta di appuntamento. La data resta un testo fino alla lettura qui sotto, così un formato
  * sbagliato ha un messaggio proprio.
  *
- * @param inRispostaA numero della proposta corrente vista, assente se non ce n'era una
+ * @param revisione revisione dello scambio letta, assente o 0 se non c'erano proposte
  * @param modalita {@code IN_PRESENZA} o {@code A_DISTANZA}
  * @param dataOra data e ora ISO 8601; senza fuso valgono in ora di Roma
  * @param luogo luogo dell'incontro, solo in presenza
@@ -21,13 +21,13 @@ import it.unina.picus.shared.JsonRigoroso;
  */
 @JsonRigoroso(campo = "proposta", messaggio = "Usa solo i campi della proposta")
 record PropostaJson(
-        @FormatoJson(PropostaJson.MESSAGGIO_NUMERO) Integer inRispostaA,
+        @FormatoJson(PropostaJson.MESSAGGIO_REVISIONE) Integer revisione,
         @FormatoJson(AccordoJson.MESSAGGIO_MODALITA) Modalita modalita,
         @FormatoJson(AccordoJson.MESSAGGIO_TESTO) String dataOra,
         @FormatoJson(AccordoJson.MESSAGGIO_TESTO) String luogo,
         @FormatoJson(AccordoJson.MESSAGGIO_TESTO) String preferenze) {
 
-    static final String MESSAGGIO_NUMERO = "Indica il numero della proposta corrente";
+    static final String MESSAGGIO_REVISIONE = "Indica la revisione dello scambio che hai letto";
 
     /**
      * Dati della proposta da validare nel dominio.
@@ -41,6 +41,6 @@ record PropostaJson(
         if (!errori.vuoto()) {
             throw new DatiRichiestaNonValidiException(errori.perCampo());
         }
-        return new NuovaProposta(inRispostaA, modalita, data, luogo, preferenze);
+        return new NuovaProposta(revisione == null ? 0 : revisione, modalita, data, luogo, preferenze);
     }
 }
