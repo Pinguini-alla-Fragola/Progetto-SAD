@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head><title>Manuale degli operatori</title></head>
+<body>
+<!--/* Capitolo del manuale d'uso per gli operatori del Banco, interni ed esterni (#422), e voci del suo indice. */-->
+
+<th:block th:fragment="indice">
+    <li><a href="#operatore-disponibilita">Rispondere a una richiesta di disponibilità</a></li>
+    <li><a href="#operatore-pratiche">Pratiche assegnate</a></li>
+    <li><a href="#operatore-comunicazioni">Comunicazioni del Banco</a></li>
+    <li><a href="#operatore-scheda">Scheda trimestrale</a></li>
+</th:block>
+
+<th:block th:fragment="capitolo">
+<section th:replace="~{aiuto/manuale-comune :: rispostaDisponibilita('operatore', 'operatore-disponibilita')}"></section>
+
+<section id="operatore-pratiche" class="manuale-sezione" aria-labelledby="operatore-pratiche-titolo">
+    <h2 id="operatore-pratiche-titolo">Pratiche assegnate</h2>
+    <p>
+        Una richiesta che il Banco ti assegna si apre da <a href="/operatore/dashboard#richieste">«Disponibilità»</a>.
+        Quando il Banco conferma l’accordo ricevi una notifica e il dettaglio riporta data, ora, luogo o link e
+        referente dell’appuntamento.
+    </p>
+    <p>
+        Se non puoi più seguirla, nel dettaglio apri «Annulla richiesta», scrivi il motivo e scegli «Annulla la
+        richiesta». Il Banco e la OPT richiedente ricevono un avviso.
+    </p>
+</section>
+
+<section th:replace="~{aiuto/manuale-comune :: comunicazioniRicevute('operatore', 'operatore-comunicazioni')}"></section>
+
+<section id="operatore-scheda" class="manuale-sezione" aria-labelledby="operatore-scheda-titolo">
+    <h2 id="operatore-scheda-titolo">Scheda trimestrale</h2>
+    <p>Ogni trimestre invii al Banco la tua scheda personale, indipendente dalle richieste.</p>
+    <ol class="manuale-passi">
+        <li>In <a href="/operatore/dashboard#schede">«Scheda trimestrale» › «Compila scheda»</a> scegli anno e
+            trimestre.</li>
+        <li>Compila dati personali, inquadramento (qualifica, contratto, area e livello), ore lavorate e costo
+            orario lordo.</li>
+        <li>Indica i conteggi nelle categorie che il Banco ha pubblicato per quel trimestre, se ce ne sono.</li>
+        <li>Scegli «Invia scheda».</li>
+    </ol>
+    <p class="manuale-esempio">
+        <strong>Esempio.</strong> 4º trimestre 2026: 120 ore lavorate a 18,50 € l’ora lordi.
+    </p>
+    <p>
+        Per ogni trimestre si invia una sola scheda e una scheda inviata non si modifica: controlla i dati prima
+        dell’invio. «Schede inviate» elenca quelle già inviate.
+    </p>
+</section>
+</th:block>
+</body>
+</html>
