@@ -5,6 +5,7 @@ import java.util.Locale;
 
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.interno.applicazione.PreferenzeAccount.Intestazione;
+import it.unina.picus.utenze.web.ContenutoAiuto.VoceAiuto;
 import it.unina.picus.utenze.web.TemiDisponibili.TemaDisponibile;
 
 /**
@@ -18,22 +19,23 @@ import it.unina.picus.utenze.web.TemiDisponibili.TemaDisponibile;
  * @param sezione voce del menu verso le impostazioni del Banco o il profilo
  * @param tema codice del tema scelto, valore di {@code data-tema}
  * @param temi temi fra cui scegliere
+ * @param aiuto voci del menu Aiuto
  */
-<span class="fc" id="L22">record TestataAccount(String nome, String iniziali, String ruolo, String area, SezioneAccount sezione,</span>
-        String tema, List&lt;TemaDisponibile&gt; temi) {
+<span class="fc" id="L24">record TestataAccount(String nome, String iniziali, String ruolo, String area, SezioneAccount sezione,</span>
+        String tema, List&lt;TemaDisponibile&gt; temi, List&lt;VoceAiuto&gt; aiuto) {
 
     static TestataAccount di(Intestazione intestazione) {
-<span class="fc" id="L26">        RuoloUtente ruolo = intestazione.ruolo();</span>
-<span class="fc" id="L27">        return new TestataAccount(intestazione.nome(), intestazione.iniziali(), nomeRuolo(ruolo),</span>
-<span class="fc" id="L28">                ruolo.name().toLowerCase(Locale.ROOT), SezioneAccount.di(ruolo), intestazione.tema().name(),</span>
-                TemiDisponibili.ELENCO);
+<span class="fc" id="L28">        RuoloUtente ruolo = intestazione.ruolo();</span>
+<span class="fc" id="L29">        return new TestataAccount(intestazione.nome(), intestazione.iniziali(), nomeRuolo(ruolo),</span>
+<span class="fc" id="L30">                ruolo.name().toLowerCase(Locale.ROOT), SezioneAccount.di(ruolo), intestazione.tema().name(),</span>
+                TemiDisponibili.ELENCO, ContenutoAiuto.VOCI);
     }
 
     private static String nomeRuolo(RuoloUtente ruolo) {
-<span class="fc bfc" id="L33" title="All 3 branches covered.">        return switch (ruolo) {</span>
-<span class="fc" id="L34">            case BANCO -&gt; &quot;Banco&quot;;</span>
-<span class="fc" id="L35">            case OPT -&gt; &quot;Organizzazione partner&quot;;</span>
-<span class="fc" id="L36">            case OPERATORE -&gt; &quot;Operatore del Banco&quot;;</span>
+<span class="fc bfc" id="L35" title="All 3 branches covered.">        return switch (ruolo) {</span>
+<span class="fc" id="L36">            case BANCO -&gt; &quot;Banco&quot;;</span>
+<span class="fc" id="L37">            case OPT -&gt; &quot;Organizzazione partner&quot;;</span>
+<span class="fc" id="L38">            case OPERATORE -&gt; &quot;Operatore del Banco&quot;;</span>
         };
     }
 
@@ -44,13 +46,13 @@ import it.unina.picus.utenze.web.TemiDisponibili.TemaDisponibile;
      * @param indirizzo pagina e sezione della dashboard
      * @param icona simbolo di {@code icons.svg}
      */
-<span class="fc" id="L47">    record SezioneAccount(String etichetta, String indirizzo, String icona) {</span>
+<span class="fc" id="L49">    record SezioneAccount(String etichetta, String indirizzo, String icona) {</span>
 
         static SezioneAccount di(RuoloUtente ruolo) {
-<span class="fc bfc" id="L50" title="All 3 branches covered.">            return switch (ruolo) {</span>
-<span class="fc" id="L51">                case BANCO -&gt; new SezioneAccount(&quot;Impostazioni&quot;, &quot;/banco/dashboard#impostazioni&quot;, &quot;settings&quot;);</span>
-<span class="fc" id="L52">                case OPT -&gt; new SezioneAccount(&quot;Profilo&quot;, &quot;/opt/dashboard#profilo&quot;, &quot;profile&quot;);</span>
-<span class="fc" id="L53">                case OPERATORE -&gt; new SezioneAccount(&quot;Profilo&quot;, &quot;/operatore/dashboard#sicurezza&quot;, &quot;profile&quot;);</span>
+<span class="fc bfc" id="L52" title="All 3 branches covered.">            return switch (ruolo) {</span>
+<span class="fc" id="L53">                case BANCO -&gt; new SezioneAccount(&quot;Impostazioni&quot;, &quot;/banco/dashboard#impostazioni&quot;, &quot;settings&quot;);</span>
+<span class="fc" id="L54">                case OPT -&gt; new SezioneAccount(&quot;Profilo&quot;, &quot;/opt/dashboard#profilo&quot;, &quot;profile&quot;);</span>
+<span class="fc" id="L55">                case OPERATORE -&gt; new SezioneAccount(&quot;Profilo&quot;, &quot;/operatore/dashboard#sicurezza&quot;, &quot;profile&quot;);</span>
             };
         }
     }

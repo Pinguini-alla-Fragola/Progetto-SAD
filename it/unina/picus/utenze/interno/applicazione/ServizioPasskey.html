@@ -80,6 +80,9 @@ loadScripts(document, 'script');</script>
 <li><a href="#rimuovi(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,java.lang.String,long)" tabindex="0">rimuovi(IdentitaAutenticata, UUID, String, long)</a></li>
 <li><a href="#avviaAccesso()" tabindex="0">avviaAccesso()</a></li>
 <li><a href="#concludiAccesso(it.unina.picus.utenze.interno.applicazione.SfidaPasskey,java.lang.String)" tabindex="0">concludiAccesso(SfidaPasskey, String)</a></li>
+<li><a href="#disponibile(java.util.UUID)" tabindex="0">disponibile(UUID)</a></li>
+<li><a href="#avviaConferma(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">avviaConferma(IdentitaAutenticata)</a></li>
+<li><a href="#concludiConferma(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.utenze.interno.applicazione.SfidaPasskey,java.lang.String)" tabindex="0">concludiConferma(IdentitaAutenticata, SfidaPasskey, String)</a></li>
 </ol>
 </li>
 </ol>
@@ -95,20 +98,21 @@ loadScripts(document, 'script');</script>
 <section class="class-description" id="class-description">
 <dl class="notes">
 <dt>All Implemented Interfaces:</dt>
-<dd><code><a href="AccessoPasskey.html" title="interface in it.unina.picus.utenze.interno.applicazione">AccessoPasskey</a>, <a href="GestionePasskey.html" title="interface in it.unina.picus.utenze.interno.applicazione">GestionePasskey</a></code></dd>
+<dd><code><a href="AccessoPasskey.html" title="interface in it.unina.picus.utenze.interno.applicazione">AccessoPasskey</a>, <a href="ConfermaPasskey.html" title="interface in it.unina.picus.utenze.interno.applicazione">ConfermaPasskey</a>, <a href="GestionePasskey.html" title="interface in it.unina.picus.utenze.interno.applicazione">GestionePasskey</a></code></dd>
 </dl>
 <hr>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="annotations">@Service
 </span><span class="modifiers">class </span><span class="element-name type-name-label">ServizioPasskey</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>
-implements <a href="GestionePasskey.html" title="interface in it.unina.picus.utenze.interno.applicazione">GestionePasskey</a>, <a href="AccessoPasskey.html" title="interface in it.unina.picus.utenze.interno.applicazione">AccessoPasskey</a></span></div>
+implements <a href="GestionePasskey.html" title="interface in it.unina.picus.utenze.interno.applicazione">GestionePasskey</a>, <a href="AccessoPasskey.html" title="interface in it.unina.picus.utenze.interno.applicazione">AccessoPasskey</a>, <a href="ConfermaPasskey.html" title="interface in it.unina.picus.utenze.interno.applicazione">ConfermaPasskey</a></span></div>
 <div class="block">Registrazione, accesso e rimozione delle passkey. Verifica con la libreria WebAuthn e salva solo la parte
 pubblica della credenziale. Chiavi private, dati biometrici e payload del browser non arrivano mai qui né nei
 log: i log riportano solo il tipo dell'errore.
 
 <p>Registrare e rimuovere richiedono la password dell'account, verificata a ogni richiesta. Un accesso fallito
-ha sempre lo stesso esito, qualunque ne sia la causa, compreso un account revocato.</p></div>
+ha sempre lo stesso esito, qualunque ne sia la causa, compreso un account revocato. La conferma d'identità di un
+account già autenticato accetta solo una sua passkey.</p></div>
 </div>
 </section>
 <section class="summary">
@@ -180,17 +184,29 @@ ha sempre lo stesso esito, qualunque ne sia la causa, compreso un account revoca
 <div class="block">Avvia un accesso con credenziale rilevabile: il dispositivo propone le passkey di PICUS che possiede.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="SfidaPasskey.html" title="class in it.unina.picus.utenze.interno.applicazione">SfidaPasskey</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#avviaRegistrazione(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String,java.lang.String)" class="member-name-link">avviaRegistrazione</a><wbr>(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;identita,
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#avviaConferma(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">avviaConferma</a><wbr>(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;identita)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Avvia la conferma: le opzioni per il browser elencano solo le passkey dell'account.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="SfidaPasskey.html" title="class in it.unina.picus.utenze.interno.applicazione">SfidaPasskey</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#avviaRegistrazione(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String,java.lang.String)" class="member-name-link">avviaRegistrazione</a><wbr>(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;identita,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;password,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;etichetta)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Avvia la registrazione di una passkey dopo aver verificato la password.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="AutenticazioneUtenze.AccessoVerificato.html" title="class in it.unina.picus.utenze.interno.applicazione">AutenticazioneUtenze.AccessoVerificato</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#concludiAccesso(it.unina.picus.utenze.interno.applicazione.SfidaPasskey,java.lang.String)" class="member-name-link">concludiAccesso</a><wbr>(<a href="SfidaPasskey.html" title="class in it.unina.picus.utenze.interno.applicazione">SfidaPasskey</a>&nbsp;sfida,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="AutenticazioneUtenze.AccessoVerificato.html" title="class in it.unina.picus.utenze.interno.applicazione">AutenticazioneUtenze.AccessoVerificato</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#concludiAccesso(it.unina.picus.utenze.interno.applicazione.SfidaPasskey,java.lang.String)" class="member-name-link">concludiAccesso</a><wbr>(<a href="SfidaPasskey.html" title="class in it.unina.picus.utenze.interno.applicazione">SfidaPasskey</a>&nbsp;sfida,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;risposta)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Conclude l'accesso con la risposta del dispositivo.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#concludiConferma(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.utenze.interno.applicazione.SfidaPasskey,java.lang.String)" class="member-name-link">concludiConferma</a><wbr>(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;identita,
+ <a href="SfidaPasskey.html" title="class in it.unina.picus.utenze.interno.applicazione">SfidaPasskey</a>&nbsp;sfida,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;risposta)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Conclude l'accesso con la risposta del dispositivo.</div>
+<div class="block">Conclude la conferma con la risposta del dispositivo.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="GestionePasskey.PasskeyRegistrata.html" title="class in it.unina.picus.utenze.interno.applicazione">GestionePasskey.PasskeyRegistrata</a></code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#concludiRegistrazione(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.utenze.interno.applicazione.SfidaPasskey,java.lang.String)" class="member-name-link">concludiRegistrazione</a><wbr>(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;identita,
@@ -199,17 +215,22 @@ ha sempre lo stesso esito, qualunque ne sia la causa, compreso un account revoca
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Conclude la registrazione con la risposta del dispositivo.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="GestionePasskey.PasskeyRegistrata.html" title="class in it.unina.picus.utenze.interno.applicazione">GestionePasskey.PasskeyRegistrata</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elenca(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">elenca</a><wbr>(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;identita)</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#disponibile(java.util.UUID)" class="member-name-link">disponibile</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Dice se l'account può confermare la propria identità con una passkey.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="GestionePasskey.PasskeyRegistrata.html" title="class in it.unina.picus.utenze.interno.applicazione">GestionePasskey.PasskeyRegistrata</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elenca(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">elenca</a><wbr>(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;identita)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Elenca le passkey dell'account.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>long</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#rimuovi(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,java.lang.String,long)" class="member-name-link">rimuovi</a><wbr>(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;identita,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>long</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#rimuovi(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,java.lang.String,long)" class="member-name-link">rimuovi</a><wbr>(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;identita,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;passkeyId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;password,
  long&nbsp;versioneSessione)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Rimuove una passkey dell'account dopo aver verificato la password.</div>
 </div>
 </div>
@@ -420,6 +441,65 @@ si rimuove nulla e anche quella sessione va chiusa.</div>
 <dd><code>risposta</code> - risposta del browser, in JSON</dd>
 <dt>Returns:</dt>
 <dd>accesso verificato, con ruolo e versione delle credenziali dell'account</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="disponibile(java.util.UUID)">
+<h3>disponibile</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Transactional(readOnly=true)
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">disponibile</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="ConfermaPasskey.html#disponibile(java.util.UUID)">ConfermaPasskey</a></code></span></div>
+<div class="block">Dice se l'account può confermare la propria identità con una passkey.</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="ConfermaPasskey.html#disponibile(java.util.UUID)">disponibile</a></code>&nbsp;in interface&nbsp;<code><a href="ConfermaPasskey.html" title="interface in it.unina.picus.utenze.interno.applicazione">ConfermaPasskey</a></code></dd>
+<dt>Parameters:</dt>
+<dd><code>accountId</code> - account della sessione</dd>
+<dt>Returns:</dt>
+<dd>se l'account ha almeno una passkey registrata</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="avviaConferma(it.unina.picus.utenze.api.IdentitaAutenticata)">
+<h3>avviaConferma</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Transactional(readOnly=true)
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="SfidaPasskey.html" title="class in it.unina.picus.utenze.interno.applicazione">SfidaPasskey</a></span>&nbsp;<span class="element-name">avviaConferma</span><wbr><span class="parameters">(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;identita)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="ConfermaPasskey.html#avviaConferma(it.unina.picus.utenze.api.IdentitaAutenticata)">ConfermaPasskey</a></code></span></div>
+<div class="block">Avvia la conferma: le opzioni per il browser elencano solo le passkey dell'account.</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="ConfermaPasskey.html#avviaConferma(it.unina.picus.utenze.api.IdentitaAutenticata)">avviaConferma</a></code>&nbsp;in interface&nbsp;<code><a href="ConfermaPasskey.html" title="interface in it.unina.picus.utenze.interno.applicazione">ConfermaPasskey</a></code></dd>
+<dt>Parameters:</dt>
+<dd><code>identita</code> - account della sessione</dd>
+<dt>Returns:</dt>
+<dd>sfida da conservare nella sessione; al browser vanno le sue opzioni</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="concludiConferma(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.utenze.interno.applicazione.SfidaPasskey,java.lang.String)">
+<h3>concludiConferma</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Transactional
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">concludiConferma</span><wbr><span class="parameters">(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;identita,
+ <a href="SfidaPasskey.html" title="class in it.unina.picus.utenze.interno.applicazione">SfidaPasskey</a>&nbsp;sfida,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;risposta)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="ConfermaPasskey.html#concludiConferma(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.utenze.interno.applicazione.SfidaPasskey,java.lang.String)">ConfermaPasskey</a></code></span></div>
+<div class="block">Conclude la conferma con la risposta del dispositivo.</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="ConfermaPasskey.html#concludiConferma(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.utenze.interno.applicazione.SfidaPasskey,java.lang.String)">concludiConferma</a></code>&nbsp;in interface&nbsp;<code><a href="ConfermaPasskey.html" title="interface in it.unina.picus.utenze.interno.applicazione">ConfermaPasskey</a></code></dd>
+<dt>Parameters:</dt>
+<dd><code>identita</code> - account della sessione</dd>
+<dd><code>sfida</code> - sfida conservata nella sessione, se presente</dd>
+<dd><code>risposta</code> - risposta del browser, in JSON</dd>
 </dl>
 </div>
 </section>

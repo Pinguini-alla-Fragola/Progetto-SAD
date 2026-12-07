@@ -33,7 +33,7 @@ import it.unina.picus.utenze.api.RuoloUtente;
      * @return attore; vuoto senza autenticazione o per un utente anonimo
      */
     static Optional&lt;AttoreRichiesta&gt; da(Authentication autenticazione) {
-<span class="pc bpc" id="L36" title="2 of 6 branches missed.">        if (autenticazione == null || !autenticazione.isAuthenticated()</span>
+<span class="pc bpc" id="L36" title="1 of 6 branches missed.">        if (autenticazione == null || !autenticazione.isAuthenticated()</span>
                 || autenticazione instanceof AnonymousAuthenticationToken) {
 <span class="fc" id="L38">            return Optional.empty();</span>
         }

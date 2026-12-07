@@ -64,16 +64,20 @@ loadScripts(document, 'script');</script>
 <li><a href="#field-detail" tabindex="0">Field Details</a>
 <ol class="toc-list">
 <li><a href="#CAMPO_PASSWORD" tabindex="0">CAMPO_PASSWORD</a></li>
+<li><a href="#CAMPO_PASSKEY" tabindex="0">CAMPO_PASSKEY</a></li>
+<li><a href="#ATTRIBUTO_SFIDA" tabindex="0">ATTRIBUTO_SFIDA</a></li>
 <li><a href="#MESSAGGIO_VUOTA" tabindex="0">MESSAGGIO_VUOTA</a></li>
 <li><a href="#MESSAGGIO_ERRATA" tabindex="0">MESSAGGIO_ERRATA</a></li>
 <li><a href="#MESSAGGIO_TROPPI_TENTATIVI" tabindex="0">MESSAGGIO_TROPPI_TENTATIVI</a></li>
 <li><a href="#MESSAGGIO_SPENTA" tabindex="0">MESSAGGIO_SPENTA</a></li>
+<li><a href="#MESSAGGIO_SENZA_PASSKEY" tabindex="0">MESSAGGIO_SENZA_PASSKEY</a></li>
+<li><a href="#MESSAGGIO_PASSKEY_NON_RICONOSCIUTA" tabindex="0">MESSAGGIO_PASSKEY_NON_RICONOSCIUTA</a></li>
 </ol>
 </li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.utenze.web.SbloccoImpostazioniBanco,it.unina.picus.utenze.web.PasswordImpostazioni,java.time.Clock)" tabindex="0">SbloccoImpostazioniController(SbloccoImpostazioniBanco, PasswordImpostazioni, Clock)</a></li>
-<li><a href="#%3Cinit%3E(it.unina.picus.utenze.web.SbloccoImpostazioniBanco,it.unina.picus.utenze.web.PasswordImpostazioni,it.unina.picus.utenze.web.LimitatoreAccessi)" tabindex="0">SbloccoImpostazioniController(SbloccoImpostazioniBanco, PasswordImpostazioni, LimitatoreAccessi)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.utenze.web.SbloccoImpostazioniBanco,it.unina.picus.utenze.web.PasswordImpostazioni,it.unina.picus.utenze.interno.applicazione.ConfermaPasskey,java.time.Clock)" tabindex="0">SbloccoImpostazioniController(SbloccoImpostazioniBanco, PasswordImpostazioni, ConfermaPasskey, Clock)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.utenze.web.SbloccoImpostazioniBanco,it.unina.picus.utenze.web.PasswordImpostazioni,it.unina.picus.utenze.interno.applicazione.ConfermaPasskey,it.unina.picus.utenze.web.LimitatoreAccessi)" tabindex="0">SbloccoImpostazioniController(SbloccoImpostazioniBanco, PasswordImpostazioni, ConfermaPasskey, LimitatoreAccessi)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -81,8 +85,11 @@ loadScripts(document, 'script');</script>
 <li><a href="#stato(it.unina.picus.utenze.api.IdentitaAutenticata,jakarta.servlet.http.HttpServletRequest)" tabindex="0">stato(IdentitaAutenticata, HttpServletRequest)</a></li>
 <li><a href="#attivita(it.unina.picus.utenze.api.IdentitaAutenticata,jakarta.servlet.http.HttpServletRequest)" tabindex="0">attivita(IdentitaAutenticata, HttpServletRequest)</a></li>
 <li><a href="#conPassword(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.utenze.web.SbloccoImpostazioniController.CorpoPassword,jakarta.servlet.http.HttpServletRequest)" tabindex="0">conPassword(IdentitaAutenticata, SbloccoImpostazioniController.CorpoPassword, HttpServletRequest)</a></li>
+<li><a href="#opzioniPasskey(it.unina.picus.utenze.api.IdentitaAutenticata,jakarta.servlet.http.HttpServletRequest)" tabindex="0">opzioniPasskey(IdentitaAutenticata, HttpServletRequest)</a></li>
+<li><a href="#conPasskey(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.utenze.web.RispostaPasskeyJson,jakarta.servlet.http.HttpServletRequest)" tabindex="0">conPasskey(IdentitaAutenticata, RispostaPasskeyJson, HttpServletRequest)</a></li>
 <li><a href="#blocca(it.unina.picus.utenze.api.IdentitaAutenticata,jakarta.servlet.http.HttpServletRequest)" tabindex="0">blocca(IdentitaAutenticata, HttpServletRequest)</a></li>
 <li><a href="#confermaNonRiuscita(it.unina.picus.utenze.web.SbloccoImpostazioniController.ConfermaNonRiuscitaException)" tabindex="0">confermaNonRiuscita(SbloccoImpostazioniController.ConfermaNonRiuscitaException)</a></li>
+<li><a href="#passkeyNonRiuscita(it.unina.picus.utenze.interno.applicazione.PasskeyException)" tabindex="0">passkeyNonRiuscita(PasskeyException)</a></li>
 <li><a href="#protezioneSpenta(it.unina.picus.utenze.web.SbloccoImpostazioniController.ProtezioneSpentaException)" tabindex="0">protezioneSpenta(SbloccoImpostazioniController.ProtezioneSpentaException)</a></li>
 </ol>
 </li>
@@ -104,8 +111,9 @@ loadScripts(document, 'script');</script>
                 produces="application/json")
 </span><span class="modifiers">class </span><span class="element-name type-name-label">SbloccoImpostazioniController</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
-<div class="block">Sblocco delle impostazioni del Banco con la password delle impostazioni. Solo il Banco raggiunge queste API
-(<code>SecurityConfig</code>); le password sbagliate hanno lo stesso limite di tentativi dell'accesso, per account.</div>
+<div class="block">Sblocco delle impostazioni del Banco con la password delle impostazioni o con una passkey dell'account. Solo il
+Banco raggiunge queste API (<code>SecurityConfig</code>). Password sbagliate e passkey non riconosciute condividono lo
+stesso limite di tentativi dell'accesso, per account. La sfida della passkey resta nella sessione e vale una volta.</div>
 </div>
 </section>
 <section class="summary">
@@ -122,7 +130,7 @@ loadScripts(document, 'script');</script>
 <div class="col-first even-row-color"><code>(package private) static final class&nbsp;</code></div>
 <div class="col-second even-row-color"><code><a href="SbloccoImpostazioniController.ConfermaNonRiuscitaException.html" class="type-name-link" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniController.ConfermaNonRiuscitaException</a></code></div>
 <div class="col-last even-row-color">
-<div class="block">Password vuota o sbagliata o troppi tentativi: il messaggio va sul campo della password.</div>
+<div class="block">Password vuota o sbagliata, passkey non riconosciuta o troppi tentativi: il messaggio va sul campo usato.</div>
 </div>
 <div class="col-first odd-row-color"><code>(package private) static final record&nbsp;</code></div>
 <div class="col-second odd-row-color"><code><a href="SbloccoImpostazioniController.CorpoPassword.html" class="type-name-link" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniController.CorpoPassword</a></code></div>
@@ -147,10 +155,22 @@ loadScripts(document, 'script');</script>
 <div class="table-header col-second">Field</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color"><code><a href="#ATTRIBUTO_SFIDA" class="member-name-link">ATTRIBUTO_SFIDA</a></code></div>
+<div class="col-last even-row-color">&nbsp;</div>
+<div class="col-first odd-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color"><code><a href="#CAMPO_PASSKEY" class="member-name-link">CAMPO_PASSKEY</a></code></div>
+<div class="col-last odd-row-color">&nbsp;</div>
+<div class="col-first even-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
 <div class="col-second even-row-color"><code><a href="#CAMPO_PASSWORD" class="member-name-link">CAMPO_PASSWORD</a></code></div>
 <div class="col-last even-row-color">&nbsp;</div>
 <div class="col-first odd-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
 <div class="col-second odd-row-color"><code><a href="#MESSAGGIO_ERRATA" class="member-name-link">MESSAGGIO_ERRATA</a></code></div>
+<div class="col-last odd-row-color">&nbsp;</div>
+<div class="col-first even-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color"><code><a href="#MESSAGGIO_PASSKEY_NON_RICONOSCIUTA" class="member-name-link">MESSAGGIO_PASSKEY_NON_RICONOSCIUTA</a></code></div>
+<div class="col-last even-row-color">&nbsp;</div>
+<div class="col-first odd-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color"><code><a href="#MESSAGGIO_SENZA_PASSKEY" class="member-name-link">MESSAGGIO_SENZA_PASSKEY</a></code></div>
 <div class="col-last odd-row-color">&nbsp;</div>
 <div class="col-first even-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
 <div class="col-second even-row-color"><code><a href="#MESSAGGIO_SPENTA" class="member-name-link">MESSAGGIO_SPENTA</a></code></div>
@@ -172,12 +192,14 @@ loadScripts(document, 'script');</script>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.web.SbloccoImpostazioniBanco,it.unina.picus.utenze.web.PasswordImpostazioni,it.unina.picus.utenze.web.LimitatoreAccessi)" class="member-name-link">SbloccoImpostazioniController</a><wbr>(<a href="SbloccoImpostazioniBanco.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniBanco</a>&nbsp;sblocco,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.web.SbloccoImpostazioniBanco,it.unina.picus.utenze.web.PasswordImpostazioni,it.unina.picus.utenze.interno.applicazione.ConfermaPasskey,it.unina.picus.utenze.web.LimitatoreAccessi)" class="member-name-link">SbloccoImpostazioniController</a><wbr>(<a href="SbloccoImpostazioniBanco.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniBanco</a>&nbsp;sblocco,
  <a href="PasswordImpostazioni.html" title="class in it.unina.picus.utenze.web">PasswordImpostazioni</a>&nbsp;password,
+ <a href="../interno/applicazione/ConfermaPasskey.html" title="interface in it.unina.picus.utenze.interno.applicazione">ConfermaPasskey</a>&nbsp;passkey,
  <a href="LimitatoreAccessi.html" title="class in it.unina.picus.utenze.web">LimitatoreAccessi</a>&nbsp;tentativi)</code></div>
 <div class="col-last even-row-color">&nbsp;</div>
-<div class="col-constructor-name odd-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.web.SbloccoImpostazioniBanco,it.unina.picus.utenze.web.PasswordImpostazioni,java.time.Clock)" class="member-name-link">SbloccoImpostazioniController</a><wbr>(<a href="SbloccoImpostazioniBanco.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniBanco</a>&nbsp;sblocco,
+<div class="col-constructor-name odd-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.web.SbloccoImpostazioniBanco,it.unina.picus.utenze.web.PasswordImpostazioni,it.unina.picus.utenze.interno.applicazione.ConfermaPasskey,java.time.Clock)" class="member-name-link">SbloccoImpostazioniController</a><wbr>(<a href="SbloccoImpostazioniBanco.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniBanco</a>&nbsp;sblocco,
  <a href="PasswordImpostazioni.html" title="class in it.unina.picus.utenze.web">PasswordImpostazioni</a>&nbsp;password,
+ <a href="../interno/applicazione/ConfermaPasskey.html" title="interface in it.unina.picus.utenze.interno.applicazione">ConfermaPasskey</a>&nbsp;passkey,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock)</code></div>
 <div class="col-last odd-row-color">&nbsp;</div>
 </div>
@@ -210,19 +232,37 @@ loadScripts(document, 'script');</script>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#confermaNonRiuscita(it.unina.picus.utenze.web.SbloccoImpostazioniController.ConfermaNonRiuscitaException)" class="member-name-link">confermaNonRiuscita</a><wbr>(<a href="SbloccoImpostazioniController.ConfermaNonRiuscitaException.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniController.ConfermaNonRiuscitaException</a>&nbsp;ex)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="SbloccoImpostazioniBanco.StatoSblocco.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniBanco.StatoSblocco</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#conPassword(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.utenze.web.SbloccoImpostazioniController.CorpoPassword,jakarta.servlet.http.HttpServletRequest)" class="member-name-link">conPassword</a><wbr>(<a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;banco,
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#conPasskey(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.utenze.web.RispostaPasskeyJson,jakarta.servlet.http.HttpServletRequest)" class="member-name-link">conPasskey</a><wbr>(<a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;banco,
+ <a href="RispostaPasskeyJson.html" title="class in it.unina.picus.utenze.web">RispostaPasskeyJson</a>&nbsp;corpo,
+ jakarta.servlet.http.HttpServletRequest&nbsp;richiesta)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Sblocca le impostazioni con la risposta del dispositivo alla sfida avviata da <code>/passkey/opzioni</code>.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="SbloccoImpostazioniBanco.StatoSblocco.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniBanco.StatoSblocco</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#conPassword(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.utenze.web.SbloccoImpostazioniController.CorpoPassword,jakarta.servlet.http.HttpServletRequest)" class="member-name-link">conPassword</a><wbr>(<a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;banco,
  <a href="SbloccoImpostazioniController.CorpoPassword.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniController.CorpoPassword</a>&nbsp;corpo,
  jakarta.servlet.http.HttpServletRequest&nbsp;richiesta)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Sblocca le impostazioni con la password delle impostazioni.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#protezioneSpenta(it.unina.picus.utenze.web.SbloccoImpostazioniController.ProtezioneSpentaException)" class="member-name-link">protezioneSpenta</a><wbr>(<a href="SbloccoImpostazioniController.ProtezioneSpentaException.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniController.ProtezioneSpentaException</a>&nbsp;ex)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="SbloccoImpostazioniBanco.StatoSblocco.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniBanco.StatoSblocco</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#stato(it.unina.picus.utenze.api.IdentitaAutenticata,jakarta.servlet.http.HttpServletRequest)" class="member-name-link">stato</a><wbr>(<a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;banco,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#opzioniPasskey(it.unina.picus.utenze.api.IdentitaAutenticata,jakarta.servlet.http.HttpServletRequest)" class="member-name-link">opzioniPasskey</a><wbr>(<a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;banco,
  jakarta.servlet.http.HttpServletRequest&nbsp;richiesta)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Avvia lo sblocco con una passkey dell'account: il dispositivo propone solo le sue passkey.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#passkeyNonRiuscita(it.unina.picus.utenze.interno.applicazione.PasskeyException)" class="member-name-link">passkeyNonRiuscita</a><wbr>(<a href="../interno/applicazione/PasskeyException.html" title="class in it.unina.picus.utenze.interno.applicazione">PasskeyException</a>&nbsp;ex)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Account senza passkey: 409, la conferma va fatta con la password.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#protezioneSpenta(it.unina.picus.utenze.web.SbloccoImpostazioniController.ProtezioneSpentaException)" class="member-name-link">protezioneSpenta</a><wbr>(<a href="SbloccoImpostazioniController.ProtezioneSpentaException.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniController.ProtezioneSpentaException</a>&nbsp;ex)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="SbloccoImpostazioniBanco.StatoSblocco.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniBanco.StatoSblocco</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#stato(it.unina.picus.utenze.api.IdentitaAutenticata,jakarta.servlet.http.HttpServletRequest)" class="member-name-link">stato</a><wbr>(<a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;banco,
+ jakarta.servlet.http.HttpServletRequest&nbsp;richiesta)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Stato dello sblocco per la sessione corrente, senza rinnovarlo.</div>
 </div>
 </div>
@@ -255,6 +295,30 @@ loadScripts(document, 'script');</script>
 </ul>
 </dd>
 </dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="CAMPO_PASSKEY">
+<h3>CAMPO_PASSKEY</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">CAMPO_PASSKEY</span></div>
+<dl class="notes">
+<dt>See Also:</dt>
+<dd>
+<ul class="tag-list">
+<li><a href="../../../../../constant-values.html#it.unina.picus.utenze.web.SbloccoImpostazioniController.CAMPO_PASSKEY">Constant Field Values</a></li>
+</ul>
+</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="ATTRIBUTO_SFIDA">
+<h3>ATTRIBUTO_SFIDA</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">ATTRIBUTO_SFIDA</span></div>
 </div>
 </section>
 </li>
@@ -322,6 +386,38 @@ loadScripts(document, 'script');</script>
 </div>
 </section>
 </li>
+<li>
+<section class="detail" id="MESSAGGIO_SENZA_PASSKEY">
+<h3>MESSAGGIO_SENZA_PASSKEY</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">MESSAGGIO_SENZA_PASSKEY</span></div>
+<dl class="notes">
+<dt>See Also:</dt>
+<dd>
+<ul class="tag-list">
+<li><a href="../../../../../constant-values.html#it.unina.picus.utenze.web.SbloccoImpostazioniController.MESSAGGIO_SENZA_PASSKEY">Constant Field Values</a></li>
+</ul>
+</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="MESSAGGIO_PASSKEY_NON_RICONOSCIUTA">
+<h3>MESSAGGIO_PASSKEY_NON_RICONOSCIUTA</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">MESSAGGIO_PASSKEY_NON_RICONOSCIUTA</span></div>
+<dl class="notes">
+<dt>See Also:</dt>
+<dd>
+<ul class="tag-list">
+<li><a href="../../../../../constant-values.html#it.unina.picus.utenze.web.SbloccoImpostazioniController.MESSAGGIO_PASSKEY_NON_RICONOSCIUTA">Constant Field Values</a></li>
+</ul>
+</dd>
+</dl>
+</div>
+</section>
+</li>
 </ul>
 </section>
 </li>
@@ -331,22 +427,24 @@ loadScripts(document, 'script');</script>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.web.SbloccoImpostazioniBanco,it.unina.picus.utenze.web.PasswordImpostazioni,java.time.Clock)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.web.SbloccoImpostazioniBanco,it.unina.picus.utenze.web.PasswordImpostazioni,it.unina.picus.utenze.interno.applicazione.ConfermaPasskey,java.time.Clock)">
 <h3>SbloccoImpostazioniController</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Autowired
 </span><span class="element-name">SbloccoImpostazioniController</span><wbr><span class="parameters">(<a href="SbloccoImpostazioniBanco.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniBanco</a>&nbsp;sblocco,
  <a href="PasswordImpostazioni.html" title="class in it.unina.picus.utenze.web">PasswordImpostazioni</a>&nbsp;password,
+ <a href="../interno/applicazione/ConfermaPasskey.html" title="interface in it.unina.picus.utenze.interno.applicazione">ConfermaPasskey</a>&nbsp;passkey,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock)</span></div>
 </div>
 </section>
 </li>
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.web.SbloccoImpostazioniBanco,it.unina.picus.utenze.web.PasswordImpostazioni,it.unina.picus.utenze.web.LimitatoreAccessi)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.web.SbloccoImpostazioniBanco,it.unina.picus.utenze.web.PasswordImpostazioni,it.unina.picus.utenze.interno.applicazione.ConfermaPasskey,it.unina.picus.utenze.web.LimitatoreAccessi)">
 <h3>SbloccoImpostazioniController</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="element-name">SbloccoImpostazioniController</span><wbr><span class="parameters">(<a href="SbloccoImpostazioniBanco.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniBanco</a>&nbsp;sblocco,
  <a href="PasswordImpostazioni.html" title="class in it.unina.picus.utenze.web">PasswordImpostazioni</a>&nbsp;password,
+ <a href="../interno/applicazione/ConfermaPasskey.html" title="interface in it.unina.picus.utenze.interno.applicazione">ConfermaPasskey</a>&nbsp;passkey,
  <a href="LimitatoreAccessi.html" title="class in it.unina.picus.utenze.web">LimitatoreAccessi</a>&nbsp;tentativi)</span></div>
 </div>
 </section>
@@ -372,7 +470,7 @@ loadScripts(document, 'script');</script>
 <dd><code>banco</code> - account Banco della sessione</dd>
 <dd><code>richiesta</code> - richiesta HTTP</dd>
 <dt>Returns:</dt>
-<dd>protezione, sblocco, scadenza e minuti di inattività</dd>
+<dd>protezione, sblocco, scadenza, minuti di inattività e disponibilità della passkey</dd>
 </dl>
 </div>
 </section>
@@ -420,6 +518,46 @@ richiesta riceve 403 con il codice delle impostazioni bloccate e non arriva qui.
 </section>
 </li>
 <li>
+<section class="detail" id="opzioniPasskey(it.unina.picus.utenze.api.IdentitaAutenticata,jakarta.servlet.http.HttpServletRequest)">
+<h3>opzioniPasskey</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@PostMapping("/passkey/opzioni")
+</span><span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</span>&nbsp;<span class="element-name">opzioniPasskey</span><wbr><span class="parameters">(<a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;banco,
+ jakarta.servlet.http.HttpServletRequest&nbsp;richiesta)</span></div>
+<div class="block">Avvia lo sblocco con una passkey dell'account: il dispositivo propone solo le sue passkey.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>banco</code> - account Banco della sessione</dd>
+<dd><code>richiesta</code> - richiesta HTTP</dd>
+<dt>Returns:</dt>
+<dd>opzioni per <code>navigator.credentials.get</code>, in JSON</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="conPasskey(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.utenze.web.RispostaPasskeyJson,jakarta.servlet.http.HttpServletRequest)">
+<h3>conPasskey</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@PostMapping(value="/passkey",
+             consumes="application/json")
+</span><span class="return-type"><a href="SbloccoImpostazioniBanco.StatoSblocco.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniBanco.StatoSblocco</a></span>&nbsp;<span class="element-name">conPasskey</span><wbr><span class="parameters">(<a href="../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;banco,
+ @RequestBody
+ <a href="RispostaPasskeyJson.html" title="class in it.unina.picus.utenze.web">RispostaPasskeyJson</a>&nbsp;corpo,
+ jakarta.servlet.http.HttpServletRequest&nbsp;richiesta)</span></div>
+<div class="block">Sblocca le impostazioni con la risposta del dispositivo alla sfida avviata da <code>/passkey/opzioni</code>.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>banco</code> - account Banco della sessione</dd>
+<dd><code>corpo</code> - oggetto con il solo campo <code>credenziale</code></dd>
+<dd><code>richiesta</code> - richiesta HTTP</dd>
+<dt>Returns:</dt>
+<dd>stato dopo lo sblocco</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
 <section class="detail" id="blocca(it.unina.picus.utenze.api.IdentitaAutenticata,jakarta.servlet.http.HttpServletRequest)">
 <h3>blocca</h3>
 <div class="horizontal-scroll">
@@ -443,6 +581,17 @@ richiesta riceve 403 con il codice delle impostazioni bloccate e non arriva qui.
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@ExceptionHandler(<a href="SbloccoImpostazioniController.ConfermaNonRiuscitaException.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniController.ConfermaNonRiuscitaException</a>.class)
 </span><span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</span>&nbsp;<span class="element-name">confermaNonRiuscita</span><wbr><span class="parameters">(<a href="SbloccoImpostazioniController.ConfermaNonRiuscitaException.html" title="class in it.unina.picus.utenze.web">SbloccoImpostazioniController.ConfermaNonRiuscitaException</a>&nbsp;ex)</span></div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="passkeyNonRiuscita(it.unina.picus.utenze.interno.applicazione.PasskeyException)">
+<h3>passkeyNonRiuscita</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@ExceptionHandler(<a href="../interno/applicazione/PasskeyException.html" title="class in it.unina.picus.utenze.interno.applicazione">PasskeyException</a>.class)
+</span><span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</span>&nbsp;<span class="element-name">passkeyNonRiuscita</span><wbr><span class="parameters">(<a href="../interno/applicazione/PasskeyException.html" title="class in it.unina.picus.utenze.interno.applicazione">PasskeyException</a>&nbsp;ex)</span></div>
+<div class="block">Account senza passkey: 409, la conferma va fatta con la password. Ogni altro rifiuto della passkey ha lo stesso
+esito sul campo della passkey, qualunque ne sia la causa.</div>
 </div>
 </section>
 </li>

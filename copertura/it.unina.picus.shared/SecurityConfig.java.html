@@ -13,9 +13,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.authentication.LockedException;
+import org.springframework.security.authorization.AuthenticatedAuthorizationManager;
 import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.authorization.AuthorizationDeniedException;
 import org.springframework.security.authorization.AuthorizationManager;
+import org.springframework.security.authorization.AuthorizationManagers;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -54,9 +56,9 @@ import jakarta.servlet.http.HttpServletResponse;
  */
 @Configuration
 @EnableWebSecurity
-<span class="fc" id="L57">class SecurityConfig {</span>
+<span class="fc" id="L59">class SecurityConfig {</span>
 
-<span class="fc" id="L59">    private static final String CSP = String.join(&quot;; &quot;,</span>
+<span class="fc" id="L61">    private static final String CSP = String.join(&quot;; &quot;,</span>
             &quot;default-src 'self'&quot;,
             &quot;img-src 'self' data:&quot;,
             &quot;object-src 'none'&quot;,
@@ -65,7 +67,7 @@ import jakarta.servlet.http.HttpServletResponse;
             &quot;frame-ancestors 'none'&quot;);
 
     /** Funzioni del browser non usate da PICUS: resta solo lo schermo intero, per la mappa degli erogatori. */
-<span class="fc" id="L68">    private static final String PERMISSIONS_POLICY = String.join(&quot;, &quot;,</span>
+<span class="fc" id="L70">    private static final String PERMISSIONS_POLICY = String.join(&quot;, &quot;,</span>
             &quot;camera=()&quot;,
             &quot;microphone=()&quot;,
             &quot;geolocation=()&quot;,
@@ -74,42 +76,55 @@ import jakarta.servlet.http.HttpServletResponse;
             &quot;fullscreen=(self)&quot;);
 
     private static final PathPatternRequestMatcher USCITA_API =
-<span class="fc" id="L77">            PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, &quot;/api/auth/logout&quot;);</span>
+<span class="fc" id="L79">            PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, &quot;/api/auth/logout&quot;);</span>
     private static final PathPatternRequestMatcher USCITA_FORM =
-<span class="fc" id="L79">            PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, &quot;/logout&quot;);</span>
+<span class="fc" id="L81">            PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, &quot;/logout&quot;);</span>
 
     /**
-     * Impostazioni del Banco: si leggono e si cambiano solo dopo lo sblocco con la password delle impostazioni
-     * ({@link SbloccoImpostazioni}). Il registro delle operazioni, con indirizzi IP e account, si legge allo stesso
-     * modo. L'ultima voce non legge nulla: segnala che il Banco sta lavorando e rinnova lo sblocco come ogni altra.
+     * Impostazioni del Banco: si leggono e si cambiano solo dopo lo sblocco con la password delle impostazioni o con
+     * una passkey ({@link SbloccoImpostazioni}). Il registro delle operazioni, con indirizzi IP e account, si legge
+     * allo stesso modo. L'ultima voce non legge nulla: segnala che il Banco sta lavorando e rinnova lo sblocco come
+     * ogni altra.
      */
-<span class="fc" id="L86">    static final RequestMatcher IMPOSTAZIONI_BANCO = new OrRequestMatcher(</span>
-<span class="fc" id="L87">            PathPatternRequestMatcher.withDefaults().matcher(&quot;/api/monitoraggio/configurazione-opt&quot;),</span>
-<span class="fc" id="L88">            PathPatternRequestMatcher.withDefaults().matcher(&quot;/api/monitoraggio/tracciati/**&quot;),</span>
-<span class="fc" id="L89">            PathPatternRequestMatcher.withDefaults().matcher(&quot;/api/richieste/privacy&quot;),</span>
-<span class="fc" id="L90">            PathPatternRequestMatcher.withDefaults().matcher(&quot;/api/registro/**&quot;),</span>
-<span class="fc" id="L91">            PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, &quot;/api/impostazioni/sblocco/attivita&quot;));</span>
+<span class="fc" id="L89">    static final RequestMatcher IMPOSTAZIONI_BANCO = new OrRequestMatcher(</span>
+<span class="fc" id="L90">            PathPatternRequestMatcher.withDefaults().matcher(&quot;/api/monitoraggio/configurazione-opt&quot;),</span>
+<span class="fc" id="L91">            PathPatternRequestMatcher.withDefaults().matcher(&quot;/api/monitoraggio/tracciati/**&quot;),</span>
+<span class="fc" id="L92">            PathPatternRequestMatcher.withDefaults().matcher(&quot;/api/richieste/privacy&quot;),</span>
+<span class="fc" id="L93">            PathPatternRequestMatcher.withDefaults().matcher(&quot;/api/registro/**&quot;),</span>
+<span class="fc" id="L94">            PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, &quot;/api/impostazioni/sblocco/attivita&quot;));</span>
+
+    /**
+     * Passkey dell'account: ogni ruolo gestisce le proprie, il Banco solo con le impostazioni sbloccate. Una passkey
+     * del Banco apre le impostazioni: senza questo vincolo chi conosce solo la password dell'account ne registrerebbe
+     * una e salterebbe la password delle impostazioni.
+     */
+    static final RequestMatcher PASSKEY_ACCOUNT =
+<span class="fc" id="L102">            PathPatternRequestMatcher.withDefaults().matcher(&quot;/api/utenze/passkey/**&quot;);</span>
+
+    /** Percorsi che il Banco usa solo con le impostazioni sbloccate: se bloccati, rispondono col codice dedicato. */
+<span class="fc" id="L105">    private static final RequestMatcher PROTETTI_DALLO_SBLOCCO =</span>
+            new OrRequestMatcher(IMPOSTAZIONI_BANCO, PASSKEY_ACCOUNT);
 
     private static final String RUOLO_BANCO = &quot;ROLE_BANCO&quot;;
     private static final String MESSAGGIO_IMPOSTAZIONI_BLOCCATE =
-            &quot;Le impostazioni sono bloccate. Sbloccale con la password delle impostazioni.&quot;;
+            &quot;Le impostazioni sono bloccate. Sbloccale con la password delle impostazioni o con una passkey.&quot;;
 
     /** Messaggio generico di attesa solo per il blocco temporaneo, messaggio generico di errore per il resto. */
-<span class="fc" id="L98">    private static final AuthenticationFailureHandler ESITO_NEGATIVO = (request, response, eccezione) -&gt;</span>
-<span class="fc" id="L99">            response.sendRedirect(request.getContextPath()</span>
-<span class="fc bfc" id="L100" title="All 2 branches covered.">                    + (eccezione instanceof LockedException ? &quot;/login?attesa&quot; : &quot;/login?error&quot;));</span>
+<span class="fc" id="L113">    private static final AuthenticationFailureHandler ESITO_NEGATIVO = (request, response, eccezione) -&gt;</span>
+<span class="fc" id="L114">            response.sendRedirect(request.getContextPath()</span>
+<span class="fc bfc" id="L115" title="All 2 branches covered.">                    + (eccezione instanceof LockedException ? &quot;/login?attesa&quot; : &quot;/login?error&quot;));</span>
 
     /**
      * Senza autenticazione valida: le pagine HTML rimandano al login (302), le API ricevono 401
      * senza redirect (vedi {@link RichiestaApi}).
      */
-<span class="fc" id="L106">    private static final AuthenticationEntryPoint NON_AUTENTICATO = (request, response, eccezione) -&gt; {</span>
-<span class="fc bfc" id="L107" title="All 2 branches covered.">        if (RichiestaApi.chiedeJson(request)) {</span>
-<span class="fc" id="L108">            new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED).commence(request, response, eccezione);</span>
+<span class="fc" id="L121">    private static final AuthenticationEntryPoint NON_AUTENTICATO = (request, response, eccezione) -&gt; {</span>
+<span class="fc bfc" id="L122" title="All 2 branches covered.">        if (RichiestaApi.chiedeJson(request)) {</span>
+<span class="fc" id="L123">            new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED).commence(request, response, eccezione);</span>
         } else {
-<span class="fc" id="L110">            new LoginUrlAuthenticationEntryPoint(&quot;/login&quot;).commence(request, response, eccezione);</span>
+<span class="fc" id="L125">            new LoginUrlAuthenticationEntryPoint(&quot;/login&quot;).commence(request, response, eccezione);</span>
         }
-<span class="fc" id="L112">    };</span>
+<span class="fc" id="L127">    };</span>
 
     /**
      * Accesso negato dopo il controllo CSRF. Senza sessione valida una API riceve 401 anche se manca il
@@ -118,55 +133,62 @@ import jakarta.servlet.http.HttpServletResponse;
      * 403 con il codice {@value SbloccoImpostazioni#CODICE_BLOCCATE}, così l'interfaccia chiede lo sblocco.
      */
     private static AccessDeniedHandler accessoNegato(JsonMapper json) {
-<span class="fc" id="L121">        return (request, response, eccezione) -&gt; {</span>
-<span class="fc" id="L122">            Authentication auth = SecurityContextHolder.getContext().getAuthentication();</span>
-<span class="pc bpc" id="L123" title="1 of 4 branches missed.">            boolean senzaSessione = auth == null || auth instanceof AnonymousAuthenticationToken</span>
-<span class="pc bpc" id="L124" title="1 of 2 branches missed.">                    || !auth.isAuthenticated();</span>
-<span class="fc bfc" id="L125" title="All 2 branches covered.">            if (!RichiestaApi.chiedeJson(request)) {</span>
-<span class="fc" id="L126">                new AccessDeniedHandlerImpl().handle(request, response, eccezione);</span>
-<span class="fc bfc" id="L127" title="All 6 branches covered.">            } else if (!senzaSessione &amp;&amp; eccezione instanceof AuthorizationDeniedException &amp;&amp; banco(auth)</span>
-<span class="fc bfc" id="L128" title="All 2 branches covered.">                    &amp;&amp; IMPOSTAZIONI_BANCO.matches(request)) {</span>
-<span class="fc" id="L129">                impostazioniBloccate(json, response);</span>
+<span class="fc" id="L136">        return (request, response, eccezione) -&gt; {</span>
+<span class="fc" id="L137">            Authentication auth = SecurityContextHolder.getContext().getAuthentication();</span>
+<span class="pc bpc" id="L138" title="1 of 4 branches missed.">            boolean senzaSessione = auth == null || auth instanceof AnonymousAuthenticationToken</span>
+<span class="pc bpc" id="L139" title="1 of 2 branches missed.">                    || !auth.isAuthenticated();</span>
+<span class="fc bfc" id="L140" title="All 2 branches covered.">            if (!RichiestaApi.chiedeJson(request)) {</span>
+<span class="fc" id="L141">                new AccessDeniedHandlerImpl().handle(request, response, eccezione);</span>
+<span class="fc bfc" id="L142" title="All 6 branches covered.">            } else if (!senzaSessione &amp;&amp; eccezione instanceof AuthorizationDeniedException &amp;&amp; banco(auth)</span>
+<span class="fc bfc" id="L143" title="All 2 branches covered.">                    &amp;&amp; PROTETTI_DALLO_SBLOCCO.matches(request)) {</span>
+<span class="fc" id="L144">                impostazioniBloccate(json, response);</span>
             } else {
-<span class="fc bfc" id="L131" title="All 2 branches covered.">                response.setStatus((senzaSessione ? HttpStatus.UNAUTHORIZED : HttpStatus.FORBIDDEN).value());</span>
+<span class="fc bfc" id="L146" title="All 2 branches covered.">                response.setStatus((senzaSessione ? HttpStatus.UNAUTHORIZED : HttpStatus.FORBIDDEN).value());</span>
             }
-<span class="fc" id="L133">        };</span>
+<span class="fc" id="L148">        };</span>
     }
 
     private static void impostazioniBloccate(JsonMapper json, HttpServletResponse response) throws IOException {
-<span class="fc" id="L137">        response.setStatus(HttpStatus.FORBIDDEN.value());</span>
-<span class="fc" id="L138">        response.setContentType(MediaType.APPLICATION_JSON_VALUE);</span>
-<span class="fc" id="L139">        response.setCharacterEncoding(&quot;UTF-8&quot;);</span>
-<span class="fc" id="L140">        json.writeValue(response.getOutputStream(),</span>
-<span class="fc" id="L141">                new ErroreApi(SbloccoImpostazioni.CODICE_BLOCCATE, MESSAGGIO_IMPOSTAZIONI_BLOCCATE, Map.of()));</span>
-<span class="fc" id="L142">    }</span>
+<span class="fc" id="L152">        response.setStatus(HttpStatus.FORBIDDEN.value());</span>
+<span class="fc" id="L153">        response.setContentType(MediaType.APPLICATION_JSON_VALUE);</span>
+<span class="fc" id="L154">        response.setCharacterEncoding(&quot;UTF-8&quot;);</span>
+<span class="fc" id="L155">        json.writeValue(response.getOutputStream(),</span>
+<span class="fc" id="L156">                new ErroreApi(SbloccoImpostazioni.CODICE_BLOCCATE, MESSAGGIO_IMPOSTAZIONI_BLOCCATE, Map.of()));</span>
+<span class="fc" id="L157">    }</span>
 
     /** Solo il Banco, e solo con le impostazioni sbloccate nella sessione. */
     private static AuthorizationManager&lt;RequestAuthorizationContext&gt; impostazioniSbloccate(SbloccoImpostazioni sblocco) {
-<span class="fc" id="L146">        return (autenticazione, contesto) -&gt;</span>
-<span class="fc bfc" id="L147" title="All 4 branches covered.">                new AuthorizationDecision(banco(autenticazione.get()) &amp;&amp; sblocco.consente(contesto.getRequest()));</span>
+<span class="fc" id="L161">        return (autenticazione, contesto) -&gt;</span>
+<span class="fc bfc" id="L162" title="All 4 branches covered.">                new AuthorizationDecision(banco(autenticazione.get()) &amp;&amp; sblocco.consente(contesto.getRequest()));</span>
+    }
+
+    /** Ogni account autenticato; il Banco solo con le impostazioni sbloccate nella sessione. */
+    private static AuthorizationManager&lt;RequestAuthorizationContext&gt; passkeyAccount(SbloccoImpostazioni sblocco) {
+<span class="fc" id="L167">        return AuthorizationManagers.allOf(AuthenticatedAuthorizationManager.authenticated(),</span>
+<span class="fc" id="L168">                (autenticazione, contesto) -&gt; new AuthorizationDecision(</span>
+<span class="fc bfc" id="L169" title="All 4 branches covered.">                        !banco(autenticazione.get()) || sblocco.consente(contesto.getRequest())));</span>
     }
 
     private static boolean banco(Authentication autenticazione) {
-<span class="pc bpc" id="L151" title="2 of 4 branches missed.">        return autenticazione != null &amp;&amp; autenticazione.isAuthenticated()</span>
-<span class="fc bfc" id="L152" title="All 2 branches covered.">                &amp;&amp; autenticazione.getAuthorities().stream().anyMatch(a -&gt; RUOLO_BANCO.equals(a.getAuthority()));</span>
+<span class="pc bpc" id="L173" title="2 of 4 branches missed.">        return autenticazione != null &amp;&amp; autenticazione.isAuthenticated()</span>
+<span class="fc bfc" id="L174" title="All 2 branches covered.">                &amp;&amp; autenticazione.getAuthorities().stream().anyMatch(a -&gt; RUOLO_BANCO.equals(a.getAuthority()));</span>
     }
 
     /** Il controllo sessione vive solo nella catena di sicurezza: niente seconda registrazione come filtro servlet. */
     @Bean
     FilterRegistrationBean&lt;ControlloSessione&gt; controlloSessioneSoloNellaCatena(ControlloSessione controllo) {
-<span class="fc" id="L158">        FilterRegistrationBean&lt;ControlloSessione&gt; registrazione = new FilterRegistrationBean&lt;&gt;(controllo);</span>
-<span class="fc" id="L159">        registrazione.setEnabled(false);</span>
-<span class="fc" id="L160">        return registrazione;</span>
+<span class="fc" id="L180">        FilterRegistrationBean&lt;ControlloSessione&gt; registrazione = new FilterRegistrationBean&lt;&gt;(controllo);</span>
+<span class="fc" id="L181">        registrazione.setEnabled(false);</span>
+<span class="fc" id="L182">        return registrazione;</span>
     }
 
     /** Anche il registro delle operazioni vive solo nella catena: annotare due volte la stessa richiesta è un errore. */
     @Bean
     FilterRegistrationBean&lt;RegistrazioneOperazioni&gt; registrazioneOperazioniSoloNellaCatena(
             RegistrazioneOperazioni registrazione) {
-<span class="fc" id="L167">        FilterRegistrationBean&lt;RegistrazioneOperazioni&gt; filtro = new FilterRegistrationBean&lt;&gt;(registrazione);</span>
-<span class="fc" id="L168">        filtro.setEnabled(false);</span>
-<span class="fc" id="L169">        return filtro;</span>
+<span class="fc" id="L189">        FilterRegistrationBean&lt;RegistrazioneOperazioni&gt; filtro = new FilterRegistrationBean&lt;&gt;(registrazione);</span>
+<span class="fc" id="L190">        filtro.setEnabled(false);</span>
+<span class="fc" id="L191">        return filtro;</span>
     }
 
     @Bean
@@ -174,72 +196,73 @@ import jakarta.servlet.http.HttpServletResponse;
                                             RegistrazioneOperazioni registrazioneOperazioni,
                                             SbloccoImpostazioni sbloccoImpostazioni, JsonMapper json,
                                             ObjectProvider&lt;RegoleHttpModulo&gt; moduli) throws Exception {
-<span class="fc" id="L177">        http</span>
+<span class="fc" id="L199">        http</span>
                 // subito dopo il caricamento della sessione e nell'ordine di inserimento: il registro avvolge il
                 // controllo della sessione, CSRF, login e permessi, così annota anche le richieste che respingono
-<span class="fc" id="L180">                .addFilterAfter(registrazioneOperazioni, SecurityContextHolderFilter.class)</span>
+<span class="fc" id="L202">                .addFilterAfter(registrazioneOperazioni, SecurityContextHolderFilter.class)</span>
                 // subito dopo il caricamento della sessione: prima di CSRF e dei permessi di ruolo
-<span class="fc" id="L182">                .addFilterAfter(controlloSessione, SecurityContextHolderFilter.class)</span>
-<span class="fc" id="L183">                .sessionManagement(Customizer.withDefaults())</span>
-<span class="fc" id="L184">                .csrf(csrf -&gt; csrf.csrfTokenRequestHandler(new TokenCsrfDaIntestazioneNeiMultipart()))</span>
-<span class="fc" id="L185">                .with(new LoginJsonConfigurer(json), Customizer.withDefaults())</span>
-<span class="fc" id="L186">                .authorizeHttpRequests(auth -&gt; {</span>
-<span class="fc" id="L187">                    regoleComuni(auth);</span>
+<span class="fc" id="L204">                .addFilterAfter(controlloSessione, SecurityContextHolderFilter.class)</span>
+<span class="fc" id="L205">                .sessionManagement(Customizer.withDefaults())</span>
+<span class="fc" id="L206">                .csrf(csrf -&gt; csrf.csrfTokenRequestHandler(new TokenCsrfDaIntestazioneNeiMultipart()))</span>
+<span class="fc" id="L207">                .with(new LoginJsonConfigurer(json), Customizer.withDefaults())</span>
+<span class="fc" id="L208">                .authorizeHttpRequests(auth -&gt; {</span>
+<span class="fc" id="L209">                    regoleComuni(auth);</span>
                     // Impostazioni del Banco: ruolo e sblocco della sessione, prima delle regole per ruolo dei moduli
                     // sugli stessi percorsi.
-<span class="fc" id="L190">                    auth.requestMatchers(IMPOSTAZIONI_BANCO).access(impostazioniSbloccate(sbloccoImpostazioni))</span>
-<span class="fc" id="L191">                            .requestMatchers(&quot;/api/impostazioni/**&quot;).hasRole(&quot;BANCO&quot;);</span>
-<span class="fc" id="L192">                    moduli.orderedStream().forEach(modulo -&gt; modulo.applica(auth));</span>
+<span class="fc" id="L212">                    auth.requestMatchers(IMPOSTAZIONI_BANCO).access(impostazioniSbloccate(sbloccoImpostazioni))</span>
+<span class="fc" id="L213">                            .requestMatchers(PASSKEY_ACCOUNT).access(passkeyAccount(sbloccoImpostazioni))</span>
+<span class="fc" id="L214">                            .requestMatchers(&quot;/api/impostazioni/**&quot;).hasRole(&quot;BANCO&quot;);</span>
+<span class="fc" id="L215">                    moduli.orderedStream().forEach(modulo -&gt; modulo.applica(auth));</span>
                     // ogni ruolo vede solo la propria area
-<span class="fc" id="L194">                    auth.requestMatchers(&quot;/banco/**&quot;).hasRole(&quot;BANCO&quot;)</span>
-<span class="fc" id="L195">                            .requestMatchers(&quot;/opt/**&quot;).hasRole(&quot;OPT&quot;)</span>
-<span class="fc" id="L196">                            .requestMatchers(&quot;/operatore/**&quot;).hasRole(&quot;OPERATORE&quot;)</span>
-<span class="fc" id="L197">                            .anyRequest().authenticated();</span>
-<span class="fc" id="L198">                })</span>
-<span class="fc" id="L199">                .exceptionHandling(eccezioni -&gt; eccezioni</span>
-<span class="fc" id="L200">                        .authenticationEntryPoint(NON_AUTENTICATO)</span>
-<span class="fc" id="L201">                        .accessDeniedHandler(accessoNegato(json)))</span>
-<span class="fc" id="L202">                .formLogin(form -&gt; form</span>
-<span class="fc" id="L203">                        .loginPage(&quot;/login&quot;)</span>
-<span class="fc" id="L204">                        .failureHandler(ESITO_NEGATIVO)</span>
+<span class="fc" id="L217">                    auth.requestMatchers(&quot;/banco/**&quot;).hasRole(&quot;BANCO&quot;)</span>
+<span class="fc" id="L218">                            .requestMatchers(&quot;/opt/**&quot;).hasRole(&quot;OPT&quot;)</span>
+<span class="fc" id="L219">                            .requestMatchers(&quot;/operatore/**&quot;).hasRole(&quot;OPERATORE&quot;)</span>
+<span class="fc" id="L220">                            .anyRequest().authenticated();</span>
+<span class="fc" id="L221">                })</span>
+<span class="fc" id="L222">                .exceptionHandling(eccezioni -&gt; eccezioni</span>
+<span class="fc" id="L223">                        .authenticationEntryPoint(NON_AUTENTICATO)</span>
+<span class="fc" id="L224">                        .accessDeniedHandler(accessoNegato(json)))</span>
+<span class="fc" id="L225">                .formLogin(form -&gt; form</span>
+<span class="fc" id="L226">                        .loginPage(&quot;/login&quot;)</span>
+<span class="fc" id="L227">                        .failureHandler(ESITO_NEGATIVO)</span>
                         // false: dopo il login torna alla pagina richiesta in origine, altrimenti &quot;/&quot;
-<span class="fc" id="L206">                        .defaultSuccessUrl(&quot;/&quot;, false)</span>
-<span class="fc" id="L207">                        .permitAll())</span>
-<span class="fc" id="L208">                .logout(logout -&gt; logout</span>
-<span class="fc" id="L209">                        .logoutRequestMatcher(new OrRequestMatcher(USCITA_API, USCITA_FORM))</span>
-<span class="fc" id="L210">                        .logoutSuccessHandler((request, response, authentication) -&gt; {</span>
-<span class="fc bfc" id="L211" title="All 2 branches covered.">                            if (USCITA_API.matches(request)) {</span>
-<span class="fc" id="L212">                                response.setStatus(HttpStatus.NO_CONTENT.value());</span>
+<span class="fc" id="L229">                        .defaultSuccessUrl(&quot;/&quot;, false)</span>
+<span class="fc" id="L230">                        .permitAll())</span>
+<span class="fc" id="L231">                .logout(logout -&gt; logout</span>
+<span class="fc" id="L232">                        .logoutRequestMatcher(new OrRequestMatcher(USCITA_API, USCITA_FORM))</span>
+<span class="fc" id="L233">                        .logoutSuccessHandler((request, response, authentication) -&gt; {</span>
+<span class="fc bfc" id="L234" title="All 2 branches covered.">                            if (USCITA_API.matches(request)) {</span>
+<span class="fc" id="L235">                                response.setStatus(HttpStatus.NO_CONTENT.value());</span>
                             } else {
-<span class="fc" id="L214">                                response.sendRedirect(request.getContextPath() + &quot;/login?logout&quot;);</span>
+<span class="fc" id="L237">                                response.sendRedirect(request.getContextPath() + &quot;/login?logout&quot;);</span>
                             }
-<span class="fc" id="L216">                        })</span>
-<span class="fc" id="L217">                        .invalidateHttpSession(true)</span>
-<span class="fc" id="L218">                        .deleteCookies(&quot;JSESSIONID&quot;))</span>
+<span class="fc" id="L239">                        })</span>
+<span class="fc" id="L240">                        .invalidateHttpSession(true)</span>
+<span class="fc" id="L241">                        .deleteCookies(&quot;JSESSIONID&quot;))</span>
                 // HSTS resta il predefinito di Spring Security: solo sulle richieste HTTPS, anche dietro il proxy
                 // quando PICUS_FORWARD_HEADERS=native.
-<span class="fc" id="L221">                .headers(headers -&gt; headers</span>
-<span class="fc" id="L222">                        .contentSecurityPolicy(csp -&gt; csp.policyDirectives(CSP))</span>
-<span class="fc" id="L223">                        .referrerPolicy(ref -&gt; ref.policy(ReferrerPolicy.NO_REFERRER))</span>
-<span class="fc" id="L224">                        .permissionsPolicyHeader(permessi -&gt; permessi.policy(PERMISSIONS_POLICY))</span>
-<span class="fc" id="L225">                        .crossOriginOpenerPolicy(coop -&gt; coop.policy(CrossOriginOpenerPolicy.SAME_ORIGIN)));</span>
+<span class="fc" id="L244">                .headers(headers -&gt; headers</span>
+<span class="fc" id="L245">                        .contentSecurityPolicy(csp -&gt; csp.policyDirectives(CSP))</span>
+<span class="fc" id="L246">                        .referrerPolicy(ref -&gt; ref.policy(ReferrerPolicy.NO_REFERRER))</span>
+<span class="fc" id="L247">                        .permissionsPolicyHeader(permessi -&gt; permessi.policy(PERMISSIONS_POLICY))</span>
+<span class="fc" id="L248">                        .crossOriginOpenerPolicy(coop -&gt; coop.policy(CrossOriginOpenerPolicy.SAME_ORIGIN)));</span>
         // CSRF attivo di default, session fixation: la sessione viene rigenerata dopo il login.
-<span class="fc" id="L227">        return http.build();</span>
+<span class="fc" id="L250">        return http.build();</span>
     }
 
     /** Login, risorse statiche e stato di salute: percorsi tecnici che non appartengono a nessun modulo. */
     private static void regoleComuni(
             AuthorizeHttpRequestsConfigurer&lt;HttpSecurity&gt;.AuthorizationManagerRequestMatcherRegistry auth) {
         // Stato di salute per l'healthcheck di Docker: solo UP/DOWN, senza dettagli (application.yml).
-<span class="fc" id="L234">        auth.requestMatchers(HttpMethod.GET, &quot;/actuator/health&quot;).permitAll()</span>
-<span class="fc" id="L235">                .requestMatchers(HttpMethod.POST, &quot;/api/auth/login&quot;).permitAll()</span>
-<span class="fc" id="L236">                .requestMatchers(&quot;/login&quot;, &quot;/error&quot;, &quot;/css/**&quot;, &quot;/js/**&quot;, &quot;/img/**&quot;, &quot;/fonts/**&quot;, &quot;/favicon.ico&quot;)</span>
-<span class="fc" id="L237">                .permitAll();</span>
-<span class="fc" id="L238">    }</span>
+<span class="fc" id="L257">        auth.requestMatchers(HttpMethod.GET, &quot;/actuator/health&quot;).permitAll()</span>
+<span class="fc" id="L258">                .requestMatchers(HttpMethod.POST, &quot;/api/auth/login&quot;).permitAll()</span>
+<span class="fc" id="L259">                .requestMatchers(&quot;/login&quot;, &quot;/error&quot;, &quot;/css/**&quot;, &quot;/js/**&quot;, &quot;/img/**&quot;, &quot;/fonts/**&quot;, &quot;/favicon.ico&quot;)</span>
+<span class="fc" id="L260">                .permitAll();</span>
+<span class="fc" id="L261">    }</span>
 
     @Bean
     PasswordEncoder passwordEncoder() {
-<span class="fc" id="L242">        return new BCryptPasswordEncoder(12);</span>
+<span class="fc" id="L265">        return new BCryptPasswordEncoder(12);</span>
     }
 
     /**
@@ -247,28 +270,28 @@ import jakarta.servlet.http.HttpServletResponse;
      * Tomcat tutte le parti, fino a 26 MB, prima di respingere una richiesta senza sessione. I moduli multipart
      * dell'interfaccia inviano già il token nell'header (area-client.js); per il resto vale il gestore predefinito.
      */
-<span class="fc" id="L250">    private static final class TokenCsrfDaIntestazioneNeiMultipart implements CsrfTokenRequestHandler {</span>
+<span class="fc" id="L273">    private static final class TokenCsrfDaIntestazioneNeiMultipart implements CsrfTokenRequestHandler {</span>
 
         private static final String MULTIPART = &quot;multipart/&quot;;
 
-<span class="fc" id="L254">        private final XorCsrfTokenRequestAttributeHandler predefinito = new XorCsrfTokenRequestAttributeHandler();</span>
+<span class="fc" id="L277">        private final XorCsrfTokenRequestAttributeHandler predefinito = new XorCsrfTokenRequestAttributeHandler();</span>
 
         @Override
         public void handle(HttpServletRequest request, HttpServletResponse response, Supplier&lt;CsrfToken&gt; token) {
-<span class="fc" id="L258">            predefinito.handle(request, response, token);</span>
-<span class="fc" id="L259">        }</span>
+<span class="fc" id="L281">            predefinito.handle(request, response, token);</span>
+<span class="fc" id="L282">        }</span>
 
         @Override
         public String resolveCsrfTokenValue(HttpServletRequest request, CsrfToken token) {
-<span class="fc bfc" id="L263" title="All 4 branches covered.">            if (multipart(request) &amp;&amp; request.getHeader(token.getHeaderName()) == null) {</span>
-<span class="fc" id="L264">                return null;</span>
+<span class="fc bfc" id="L286" title="All 4 branches covered.">            if (multipart(request) &amp;&amp; request.getHeader(token.getHeaderName()) == null) {</span>
+<span class="fc" id="L287">                return null;</span>
             }
-<span class="fc" id="L266">            return predefinito.resolveCsrfTokenValue(request, token);</span>
+<span class="fc" id="L289">            return predefinito.resolveCsrfTokenValue(request, token);</span>
         }
 
         private static boolean multipart(HttpServletRequest request) {
-<span class="fc" id="L270">            String tipo = request.getContentType();</span>
-<span class="fc bfc" id="L271" title="All 4 branches covered.">            return tipo != null &amp;&amp; tipo.regionMatches(true, 0, MULTIPART, 0, MULTIPART.length());</span>
+<span class="fc" id="L293">            String tipo = request.getContentType();</span>
+<span class="fc bfc" id="L294" title="All 4 branches covered.">            return tipo != null &amp;&amp; tipo.regionMatches(true, 0, MULTIPART, 0, MULTIPART.length());</span>
         }
     }
 }

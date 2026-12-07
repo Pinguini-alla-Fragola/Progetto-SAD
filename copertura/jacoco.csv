@@ -32,7 +32,7 @@ PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,RichiestaR
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,ServizioRecapitiAccount,0,31,0,0,0,8,0,3,0,3
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,ReportImportazioneOpt.RisultatoRiga,0,15,0,0,0,3,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,IndirizziRegistrati,0,22,0,4,0,5,0,4,0,2
-PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,ServizioPasskey,67,643,20,60,15,138,21,38,1,18
+PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,ServizioPasskey,63,813,15,83,14,173,16,59,1,25
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,PasswordNonValidaException,0,4,0,0,0,2,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,PreferenzeAccount.Intestazione,0,16,0,0,0,2,0,2,0,2
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,ServizioElencoAccountBanco,0,131,0,2,0,22,0,10,0,9
@@ -146,7 +146,7 @@ PICUS - Copertura dei test,it.unina.picus.shared,SegniDiacritici,0,1829,0,6,0,11
 PICUS - Copertura dei test,it.unina.picus.shared,OperazioneTracciata.Risorsa,0,17,0,0,0,4,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.shared,ComandoSenzaCampiJson,0,3,0,0,0,1,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.shared,FunzioniRicercaTestuale,0,16,0,0,0,4,0,2,0,2
-PICUS - Copertura dei test,it.unina.picus.shared,SecurityConfig,0,554,4,30,0,91,4,41,0,28
+PICUS - Copertura dei test,it.unina.picus.shared,SecurityConfig,0,613,4,34,0,97,4,45,0,30
 PICUS - Copertura dei test,it.unina.picus.shared,CampoJson.Nodo,7,190,5,17,1,25,5,15,0,9
 PICUS - Copertura dei test,it.unina.picus.shared,ConfigurazioneInvioEmail,0,16,0,0,0,3,0,3,0,3
 PICUS - Copertura dei test,it.unina.picus.shared,ModelloEmailLink.Testi,0,24,0,0,0,3,0,1,0,1
@@ -162,7 +162,7 @@ PICUS - Copertura dei test,it.unina.picus.shared,DatiJsonNonValidiException,0,23
 PICUS - Copertura dei test,it.unina.picus.shared,ParametriElenco,69,207,17,41,19,46,14,29,4,10
 PICUS - Copertura dei test,it.unina.picus.shared,OraDiRoma,0,34,0,2,0,9,0,3,0,2
 PICUS - Copertura dei test,it.unina.picus.shared,ModelloEmailLink.Contenuto,0,12,0,0,0,1,0,1,0,1
-PICUS - Copertura dei test,it.unina.picus.shared,OperazioniTracciateAccesso,0,31,0,0,0,6,0,2,0,2
+PICUS - Copertura dei test,it.unina.picus.shared,OperazioniTracciateAccesso,0,38,0,0,0,8,0,2,0,2
 PICUS - Copertura dei test,it.unina.picus.shared,LoginJsonConfigurer.new AbstractAuthenticationProcessingFilter() {...},0,10,0,0,0,1,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.shared,CampoJson,0,57,0,4,0,10,0,4,0,2
 PICUS - Copertura dei test,it.unina.picus.shared,ParametriElencoNonValidiException,0,17,0,0,0,5,0,3,0,3
@@ -287,7 +287,7 @@ PICUS - Copertura dei test,it.unina.picus.catalogo.api,CatalogoApi.OffertaOpt,0,
 PICUS - Copertura dei test,it.unina.picus.catalogo.api,FasceOpt.Periodo,0,96,4,18,0,14,4,11,0,4
 PICUS - Copertura dei test,it.unina.picus.catalogo.api,PeriodoNonValidoException,0,14,0,0,0,4,0,2,0,2
 PICUS - Copertura dei test,it.unina.picus.catalogo.api,ConsultazioneCatalogoApi,0,73,0,12,0,12,0,10,0,4
-PICUS - Copertura dei test,it.unina.picus.registro.web,AttoreRichiesta,5,69,3,5,2,11,3,8,0,7
+PICUS - Copertura dei test,it.unina.picus.registro.web,AttoreRichiesta,5,69,2,6,2,11,2,9,0,7
 PICUS - Copertura dei test,it.unina.picus.registro.web,RegistroOperazioniController.CatalogoJson,15,0,0,0,1,0,1,0,1,0
 PICUS - Copertura dei test,it.unina.picus.registro.web,CriteriRegistro.Richiesta,24,0,0,0,1,0,1,0,1,0
 PICUS - Copertura dei test,it.unina.picus.registro.web,RegistroOperazioniController.AccountJson,9,0,0,0,1,0,1,0,1,0
@@ -411,7 +411,7 @@ PICUS - Copertura dei test,it.unina.picus.utenze.interno.persistenza,RegistroOpe
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.persistenza,UtenzeDemo,0,275,2,16,0,41,2,15,0,8
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.persistenza,OperatoreMisuraJpa,0,13,0,0,0,4,0,2,0,2
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.persistenza,ElencoAccountJpa.ParolaAccount,0,24,0,0,0,5,0,1,0,1
-PICUS - Copertura dei test,it.unina.picus.utenze.interno.persistenza,PasskeyJpa,11,75,0,0,2,22,1,12,1,12
+PICUS - Copertura dei test,it.unina.picus.utenze.interno.persistenza,PasskeyJpa,0,86,0,0,0,24,0,13,0,13
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.persistenza,ProfiloOptJpa,0,130,2,8,0,33,2,17,0,14
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.persistenza,UserHandlePasskeyJpa,0,24,0,0,0,8,0,4,0,4
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.persistenza,ElencoAccountJpa.FiltroAccount,0,18,0,0,0,4,0,1,0,1
@@ -449,7 +449,7 @@ PICUS - Copertura dei test,it.unina.picus.catalogo.interno.persistenza,FasciaJpa
 PICUS - Copertura dei test,it.unina.picus.catalogo.interno.persistenza,FasceOffertaJpa,0,114,0,2,0,21,0,10,0,9
 PICUS - Copertura dei test,it.unina.picus.richieste.interno.integrazioni,RiconoscimentoRizzoPii.Bordi,11,115,5,17,1,18,6,10,1,4
 PICUS - Copertura dei test,it.unina.picus.richieste.interno.integrazioni,RiconoscimentoRizzoPii.RichiestaAnalisi,5,12,0,0,1,1,1,1,1,1
-PICUS - Copertura dei test,it.unina.picus.richieste.interno.integrazioni,RiconoscimentoRizzoPii,12,368,2,16,6,73,2,21,0,14
+PICUS - Copertura dei test,it.unina.picus.richieste.interno.integrazioni,RiconoscimentoRizzoPii,20,360,1,17,8,71,1,22,0,14
 PICUS - Copertura dei test,it.unina.picus.richieste.interno.integrazioni,RiconoscimentoRizzoPii.RispostaAnalisi,0,55,1,9,0,11,1,6,0,2
 PICUS - Copertura dei test,it.unina.picus.richieste.interno.integrazioni,ConfigurazioneOscuramento,17,69,5,9,4,15,5,9,0,7
 PICUS - Copertura dei test,it.unina.picus.richieste.interno.integrazioni,ConfigurazioneOscuramento.RiconoscimentoNonConfigurato,0,6,0,0,0,2,0,2,0,2
@@ -564,23 +564,24 @@ PICUS - Copertura dei test,it.unina.picus.registro.interno.dominio,VoceRegistro,
 PICUS - Copertura dei test,it.unina.picus.registro.interno.dominio,EsitoOperazione,3,64,0,7,1,17,1,7,1,3
 PICUS - Copertura dei test,it.unina.picus.utenze.web,VerificaSessioneFilter,0,186,0,18,0,44,0,15,0,6
 PICUS - Copertura dei test,it.unina.picus.utenze.web,TestataAccountInterceptor,0,69,1,11,0,14,1,12,0,7
-PICUS - Copertura dei test,it.unina.picus.utenze.web,OperazioniTracciateUtenze,0,167,0,0,0,26,0,2,0,2
+PICUS - Copertura dei test,it.unina.picus.utenze.web,OperazioniTracciateUtenze,0,197,0,0,0,30,0,2,0,2
 PICUS - Copertura dei test,it.unina.picus.utenze.web,TemaAccountController.CorpoTema,6,0,0,0,1,0,1,0,1,0
 PICUS - Copertura dei test,it.unina.picus.utenze.web,TestataAccount.SezioneAccount,0,38,0,3,0,5,0,4,0,2
 PICUS - Copertura dei test,it.unina.picus.utenze.web,TemaAccountController,46,6,0,0,8,3,5,1,5,1
+PICUS - Copertura dei test,it.unina.picus.utenze.web,AiutoController,0,53,0,0,0,9,0,3,0,3
 PICUS - Copertura dei test,it.unina.picus.utenze.web,TemiDisponibili.TemaDisponibile,0,9,0,0,0,1,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.utenze.web,AutenticazionePicus,0,84,0,4,0,19,0,7,0,5
 PICUS - Copertura dei test,it.unina.picus.utenze.web,RecuperoPasswordController.VerificaLink,2,6,0,0,1,1,1,1,1,1
 PICUS - Copertura dei test,it.unina.picus.utenze.web,OperatoriController,0,29,0,0,0,7,0,2,0,2
 PICUS - Copertura dei test,it.unina.picus.utenze.web,RecuperoPasswordViewController,0,5,0,0,0,2,0,2,0,2
-PICUS - Copertura dei test,it.unina.picus.utenze.web,SbloccoImpostazioniController,9,125,2,8,2,28,3,13,1,10
+PICUS - Copertura dei test,it.unina.picus.utenze.web,SbloccoImpostazioniController,5,194,1,11,1,45,2,19,1,14
 PICUS - Copertura dei test,it.unina.picus.utenze.web,ParametriAccount,0,52,0,0,0,9,0,2,0,2
 PICUS - Copertura dei test,it.unina.picus.utenze.web,PasskeyController.ConfermaPasswordJson,2,6,0,0,1,1,1,1,1,1
 PICUS - Copertura dei test,it.unina.picus.utenze.web,IdentitaResolver,34,68,6,8,5,17,8,6,2,5
 PICUS - Copertura dei test,it.unina.picus.utenze.web,TemaAccountController.TemaNonDisponibileException,4,0,0,0,2,0,1,0,1,0
 PICUS - Copertura dei test,it.unina.picus.utenze.web,LimitatoreIngressiFilter,0,114,0,6,0,27,0,7,0,4
 PICUS - Copertura dei test,it.unina.picus.utenze.web,ReinvioAttivazioneController.RichiestaReinvio,0,6,0,0,0,1,0,1,0,1
-PICUS - Copertura dei test,it.unina.picus.utenze.web,SbloccoImpostazioniController.ProtezioneSpentaException,7,0,0,0,2,0,1,0,1,0
+PICUS - Copertura dei test,it.unina.picus.utenze.web,SbloccoImpostazioniController.ProtezioneSpentaException,0,7,0,0,0,2,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.utenze.web,EsitoReinvioJson,0,44,0,4,0,6,0,4,0,2
 PICUS - Copertura dei test,it.unina.picus.utenze.web,LimitatoreAccessi,0,220,0,30,0,47,0,26,0,11
 PICUS - Copertura dei test,it.unina.picus.utenze.web,ConfigurazioneStatoServizi,0,72,0,6,0,15,0,11,0,8
@@ -591,15 +592,17 @@ PICUS - Copertura dei test,it.unina.picus.utenze.web,RubricaBancoController.Voce
 PICUS - Copertura dei test,it.unina.picus.utenze.web,EmailDigitata,0,17,0,4,0,4,0,3,0,1
 PICUS - Copertura dei test,it.unina.picus.utenze.web,AreaController,7,228,1,5,1,46,2,12,1,10
 PICUS - Copertura dei test,it.unina.picus.utenze.web,RecuperoPasswordController.RichiestaCambioPassword,2,9,0,0,1,1,1,1,1,1
+PICUS - Copertura dei test,it.unina.picus.utenze.web,ContenutoAiuto,0,120,0,6,0,19,0,10,0,7
 PICUS - Copertura dei test,it.unina.picus.utenze.web,PosizioniErogatoriController,2,94,3,7,0,17,3,7,0,5
 PICUS - Copertura dei test,it.unina.picus.utenze.web,ReinvioAttivazioneController,23,38,3,3,6,11,4,2,1,2
 PICUS - Copertura dei test,it.unina.picus.utenze.web,OperatoriController.NuovoOperatoreJson,0,59,0,2,0,3,0,3,0,2
-PICUS - Copertura dei test,it.unina.picus.utenze.web,TestataAccount,0,58,0,3,0,8,0,5,0,3
+PICUS - Copertura dei test,it.unina.picus.utenze.web,TestataAccount,0,62,0,3,0,8,0,5,0,3
 PICUS - Copertura dei test,it.unina.picus.utenze.web,InvitiOperatoriController,0,15,0,0,0,4,0,2,0,2
 PICUS - Copertura dei test,it.unina.picus.utenze.web,RispostaPasskeyJson,2,23,0,4,1,4,1,4,1,2
 PICUS - Copertura dei test,it.unina.picus.utenze.web,AttivazioneController.VerificaLink,2,6,0,0,1,1,1,1,1,1
 PICUS - Copertura dei test,it.unina.picus.utenze.web,PasskeyController.NuovaPasskeyJson,2,9,0,0,1,1,1,1,1,1
-PICUS - Copertura dei test,it.unina.picus.utenze.web,RegoleHttpUtenze,0,197,0,0,0,17,0,2,0,2
+PICUS - Copertura dei test,it.unina.picus.utenze.web,ContenutoAiuto.PaginaAiuto,0,12,0,0,0,1,0,1,0,1
+PICUS - Copertura dei test,it.unina.picus.utenze.web,RegoleHttpUtenze,0,221,0,0,0,18,0,2,0,2
 PICUS - Copertura dei test,it.unina.picus.utenze.web,SbloccoImpostazioniBanco.Sblocco,0,9,0,0,0,1,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.utenze.web,OperatoriController.OperatoreCreatoJson,0,51,0,4,0,4,0,4,0,2
 PICUS - Copertura dei test,it.unina.picus.utenze.web,SedeOptController.TroppiSalvataggiException,0,7,0,0,0,2,0,1,0,1
@@ -608,13 +611,14 @@ PICUS - Copertura dei test,it.unina.picus.utenze.web,SbloccoImpostazioniControll
 PICUS - Copertura dei test,it.unina.picus.utenze.web,RubricaBancoController,0,70,0,3,0,15,0,5,0,3
 PICUS - Copertura dei test,it.unina.picus.utenze.web,MessaggiInvito,0,21,0,5,0,7,0,5,0,2
 PICUS - Copertura dei test,it.unina.picus.utenze.web,TemiDisponibili,0,15,0,0,0,3,0,2,0,2
+PICUS - Copertura dei test,it.unina.picus.utenze.web,ContenutoAiuto.VoceAiuto,0,15,0,0,0,1,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.utenze.web,LimitatoreRichieste.Ammissione,0,9,0,0,0,1,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.utenze.web,ErroriUtenze,0,38,0,2,0,6,0,6,0,5
 PICUS - Copertura dei test,it.unina.picus.utenze.web,SbloccoImpostazioniController.ConfermaNonRiuscitaException,0,13,0,0,0,4,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.utenze.web,LimitatoreRichieste.Richiesta,0,9,0,0,0,1,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.utenze.web,LimitatoreRichieste,0,111,1,9,0,20,1,9,0,5
 PICUS - Copertura dei test,it.unina.picus.utenze.web,LimitatoreRichieste.new LinkedHashMap() {...},0,24,0,2,0,2,0,3,0,2
-PICUS - Copertura dei test,it.unina.picus.utenze.web,SbloccoImpostazioniBanco,5,252,4,32,2,53,5,25,1,11
+PICUS - Copertura dei test,it.unina.picus.utenze.web,SbloccoImpostazioniBanco,7,294,4,36,2,63,6,30,2,14
 PICUS - Copertura dei test,it.unina.picus.utenze.web,PasswordImpostazioni,0,94,0,22,0,21,0,16,0,5
 PICUS - Copertura dei test,it.unina.picus.utenze.web,RecuperoPasswordController,16,151,3,17,3,32,3,14,0,7
 PICUS - Copertura dei test,it.unina.picus.utenze.web,RegistrazioneOptController.RichiestaCreazioneOpt,0,47,0,4,0,3,0,4,0,2
@@ -622,11 +626,11 @@ PICUS - Copertura dei test,it.unina.picus.utenze.web,RecuperoPasswordController.
 PICUS - Copertura dei test,it.unina.picus.utenze.web,ImportazioneOptController,10,32,0,2,3,8,1,5,1,4
 PICUS - Copertura dei test,it.unina.picus.utenze.web,AttivazioneController.RichiestaAttivazione,2,9,0,0,1,1,1,1,1,1
 PICUS - Copertura dei test,it.unina.picus.utenze.web,AttivazioneViewController,0,21,0,0,0,5,0,2,0,2
-PICUS - Copertura dei test,it.unina.picus.utenze.web,SbloccoImpostazioniBanco.StatoSblocco,0,18,0,0,0,1,0,1,0,1
+PICUS - Copertura dei test,it.unina.picus.utenze.web,SbloccoImpostazioniBanco.StatoSblocco,0,21,0,0,0,1,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.utenze.web,SfidaInSessione,0,49,0,4,0,13,0,4,0,2
 PICUS - Copertura dei test,it.unina.picus.utenze.web,LimiteCorpoPasskeyFilter.RichiestaInMemoria,23,23,2,0,3,6,3,3,2,3
 PICUS - Copertura dei test,it.unina.picus.utenze.web,AttivazioneController,0,65,1,7,0,13,1,6,0,3
-PICUS - Copertura dei test,it.unina.picus.utenze.web,LimiteCorpoPasskeyFilter,4,81,1,5,2,20,1,7,0,5
+PICUS - Copertura dei test,it.unina.picus.utenze.web,LimiteCorpoPasskeyFilter,4,88,1,5,2,21,1,7,0,5
 PICUS - Copertura dei test,it.unina.picus.utenze.web,LimiteCorpoPasskeyFilter.RichiestaInMemoria.new ServletInputStream() {...},14,15,2,0,3,2,4,2,3,2
 PICUS - Copertura dei test,it.unina.picus.utenze.web,LinkStatoServizi,0,6,0,0,0,1,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.utenze.web,PasskeyController,12,176,3,7,1,37,4,13,1,11
@@ -634,7 +638,8 @@ PICUS - Copertura dei test,it.unina.picus.utenze.web,SedeOptController,31,98,1,5
 PICUS - Copertura dei test,it.unina.picus.utenze.web,ConfigurazioneLimitatori,0,120,0,0,0,22,0,12,0,12
 PICUS - Copertura dei test,it.unina.picus.utenze.web,PrincipalePicus,0,40,0,0,0,7,0,3,0,3
 PICUS - Copertura dei test,it.unina.picus.utenze.web,TokenCsrfController,0,5,0,0,0,2,0,2,0,2
-PICUS - Copertura dei test,it.unina.picus.utenze.web,AccessoPasskeyController,0,82,1,1,0,21,1,5,0,5
+PICUS - Copertura dei test,it.unina.picus.utenze.web,ContenutoAiuto.Pubblicazione,0,19,0,0,0,3,0,3,0,3
+PICUS - Copertura dei test,it.unina.picus.utenze.web,AccessoPasskeyController,0,84,1,1,0,22,1,5,0,5
 PICUS - Copertura dei test,it.unina.picus.utenze.web,RevocaOperatoriController,0,21,0,0,0,6,0,2,0,2
 PICUS - Copertura dei test,it.unina.picus.utenze.web,TemaAccountController.TemaAccount,16,0,0,0,2,0,2,0,2,0
 PICUS - Copertura dei test,it.unina.picus.richieste.web,ContattiDisponibilitaController,0,32,0,0,0,7,0,5,0,5

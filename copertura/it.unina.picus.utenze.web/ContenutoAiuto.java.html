@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ContenutoAiuto.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.utenze.web</a> &gt; <span class="el_source">ContenutoAiuto.java</span></div><h1>ContenutoAiuto.java</h1><pre class="source lang-java linenums">package it.unina.picus.utenze.web;
+
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+
+/**
+ * Contenuti del menu Aiuto (#422), nell'ordine del menu. Ognuno ha un indirizzo stabile sotto {@code /aiuto/} e un
+ * template omonimo in {@code templates/aiuto/}. Un contenuto pubblicato ha versione e data, mostrate dal menu e dalla
+ * pagina; uno ancora da approvare non le ha: il menu lo indica «In arrivo» senza collegamento e il suo indirizzo
+ * risponde 404. Per pubblicare una versione nuova si aggiornano insieme il testo del template, versione e data.
+ */
+<span class="fc" id="L16">enum ContenutoAiuto {</span>
+
+<span class="fc" id="L18">    MANUALE(&quot;manuale&quot;, &quot;Manuale d’uso&quot;, new Pubblicazione(&quot;1.0&quot;, LocalDate.of(2026, 12, 7))),</span>
+<span class="fc" id="L19">    COOKIE_POLICY(&quot;cookie-policy&quot;, &quot;Cookie policy&quot;),</span>
+<span class="fc" id="L20">    PRIVACY_POLICY(&quot;privacy-policy&quot;, &quot;Privacy policy&quot;);</span>
+
+    /** Voci del menu Aiuto: uguali per ogni account e ogni pagina, quindi calcolate una volta sola. */
+<span class="fc" id="L23">    static final List&lt;VoceAiuto&gt; VOCI = Arrays.stream(values()).map(ContenutoAiuto::voce).toList();</span>
+
+    private final String nome;
+    private final String titolo;
+    /** Assente finché il committente non approva il testo. */
+    private final Pubblicazione pubblicazione;
+
+<span class="fc" id="L30">    ContenutoAiuto(String nome, String titolo, Pubblicazione pubblicazione) {</span>
+<span class="fc" id="L31">        this.nome = nome;</span>
+<span class="fc" id="L32">        this.titolo = titolo;</span>
+<span class="fc" id="L33">        this.pubblicazione = pubblicazione;</span>
+<span class="fc" id="L34">    }</span>
+
+    ContenutoAiuto(String nome, String titolo) {
+<span class="fc" id="L37">        this(nome, titolo, null);</span>
+<span class="fc" id="L38">    }</span>
+
+    /**
+     * Pagina del contenuto pubblicato con questo nome. Un nome sconosciuto e un contenuto in arrivo non hanno pagina:
+     * il nome arriva dall'indirizzo e non sceglie mai un template fuori da questo elenco.
+     *
+     * @param nome ultimo segmento dell'indirizzo, per esempio {@code manuale}
+     * @return la pagina, se il contenuto esiste ed è pubblicato
+     */
+    static Optional&lt;PaginaAiuto&gt; pagina(String nome) {
+<span class="fc" id="L48">        return Arrays.stream(values())</span>
+<span class="fc bfc" id="L49" title="All 4 branches covered.">                .filter(contenuto -&gt; contenuto.nome.equals(nome) &amp;&amp; contenuto.pubblicazione != null)</span>
+<span class="fc" id="L50">                .findFirst()</span>
+<span class="fc" id="L51">                .map(contenuto -&gt; new PaginaAiuto(contenuto.titolo, &quot;aiuto/&quot; + contenuto.nome,</span>
+                        contenuto.pubblicazione));
+    }
+
+    private VoceAiuto voce() {
+<span class="fc bfc" id="L56" title="All 2 branches covered.">        return pubblicazione == null</span>
+<span class="fc" id="L57">                ? new VoceAiuto(titolo, false, &quot;&quot;, &quot;&quot;)</span>
+<span class="fc" id="L58">                : new VoceAiuto(titolo, true, &quot;/aiuto/&quot; + nome, pubblicazione.versione());</span>
+    }
+
+    /**
+     * Versione pubblicata di un contenuto.
+     *
+     * @param versione numero di versione mostrato al lettore, per esempio {@code 1.0}
+     * @param data giorno da cui vale la versione
+     */
+<span class="fc" id="L67">    record Pubblicazione(String versione, LocalDate data) {</span>
+
+<span class="fc" id="L69">        private static final DateTimeFormatter DATA_ESTESA = DateTimeFormatter.ofPattern(&quot;d MMMM yyyy&quot;, Locale.ITALIAN);</span>
+
+        /** Data per esteso, per esempio «7 dicembre 2026». */
+        String dataEstesa() {
+<span class="fc" id="L73">            return DATA_ESTESA.format(data);</span>
+        }
+    }
+
+    /**
+     * Contenuto da mostrare: titolo, template e versione.
+     *
+     * @param titolo titolo della pagina
+     * @param vista nome del template
+     * @param pubblicazione versione e data
+     */
+<span class="fc" id="L84">    record PaginaAiuto(String titolo, String vista, Pubblicazione pubblicazione) {}</span>
+
+    /**
+     * Voce del menu Aiuto nella testata.
+     *
+     * @param titolo nome della voce
+     * @param pubblicata {@code true} se il contenuto ha una pagina; altrimenti il menu mostra «In arrivo»
+     * @param indirizzo pagina del contenuto, vuoto se non è pubblicato
+     * @param versione versione pubblicata, vuota se non è pubblicato
+     */
+<span class="fc" id="L94">    record VoceAiuto(String titolo, boolean pubblicata, String indirizzo, String versione) {}</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

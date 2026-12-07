@@ -5,7 +5,10 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
+import java.util.UUID;
+import java.util.function.Predicate;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -13,6 +16,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.util.WebUtils;
 
 import it.unina.picus.shared.SbloccoImpostazioni;
+import it.unina.picus.utenze.interno.applicazione.ConfermaPasskey;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
@@ -21,6 +25,7 @@ import jakarta.servlet.http.HttpSession;
  * Sblocco delle impostazioni del Banco conservato nella sessione HTTP.
  *
  * &lt;p&gt;La protezione è attiva solo con la password delle impostazioni configurata ({@link PasswordImpostazioni}).
+ * Si sblocca con quella password o con una passkey dell'account ({@link ConfermaPasskey}).
  * Lo sblocco vale per l'account che l'ha ottenuto e si richiude dopo {@code picus.utenze.impostazioni-banco.inattivita}
  * senza richieste alle impostazioni, con il pulsante «Blocca» o con la fine della sessione. Ogni sblocco cambia
  * l'identificativo della sessione, come l'accesso.&lt;/p&gt;
@@ -32,24 +37,37 @@ import jakarta.servlet.http.HttpSession;
 class SbloccoImpostazioniBanco implements SbloccoImpostazioni {
 
     /** Attributo di sessione con account e scadenza dello sblocco. */
-<span class="fc" id="L35">    static final String ATTRIBUTO = SbloccoImpostazioniBanco.class.getName() + &quot;.sblocco&quot;;</span>
+<span class="fc" id="L40">    static final String ATTRIBUTO = SbloccoImpostazioniBanco.class.getName() + &quot;.sblocco&quot;;</span>
 
     private final PasswordImpostazioni password;
+    private final Predicate&lt;UUID&gt; conPasskey;
     private final Clock clock;
     private final Duration inattivita;
 
-    SbloccoImpostazioniBanco(PasswordImpostazioni password, Clock clock,
-<span class="fc" id="L42">            @Value(&quot;${picus.utenze.impostazioni-banco.inattivita}&quot;) Duration inattivita) {</span>
-<span class="fc bfc" id="L43" title="All 4 branches covered.">        if (inattivita.isNegative() || inattivita.isZero()) {</span>
-<span class="fc" id="L44">            throw new IllegalStateException(&quot;picus.utenze.impostazioni-banco.inattivita deve essere positiva&quot;);</span>
+    @Autowired
+    SbloccoImpostazioniBanco(PasswordImpostazioni password, ConfermaPasskey passkey, Clock clock,
+            @Value(&quot;${picus.utenze.impostazioni-banco.inattivita}&quot;) Duration inattivita) {
+<span class="fc" id="L50">        this(password, passkey::disponibile, clock, inattivita);</span>
+<span class="fc" id="L51">    }</span>
+
+    /** Sblocco con la sola password delle impostazioni: nessun account ha passkey. */
+    SbloccoImpostazioniBanco(PasswordImpostazioni password, Clock clock, Duration inattivita) {
+<span class="pc" id="L55">        this(password, account -&gt; false, clock, inattivita);</span>
+<span class="fc" id="L56">    }</span>
+
+    private SbloccoImpostazioniBanco(PasswordImpostazioni password, Predicate&lt;UUID&gt; conPasskey, Clock clock,
+<span class="fc" id="L59">            Duration inattivita) {</span>
+<span class="fc bfc" id="L60" title="All 4 branches covered.">        if (inattivita.isNegative() || inattivita.isZero()) {</span>
+<span class="fc" id="L61">            throw new IllegalStateException(&quot;picus.utenze.impostazioni-banco.inattivita deve essere positiva&quot;);</span>
         }
-<span class="fc" id="L46">        this.password = password;</span>
-<span class="fc" id="L47">        this.clock = clock;</span>
-<span class="fc" id="L48">        this.inattivita = inattivita;</span>
-<span class="fc" id="L49">    }</span>
+<span class="fc" id="L63">        this.password = password;</span>
+<span class="fc" id="L64">        this.conPasskey = conPasskey;</span>
+<span class="fc" id="L65">        this.clock = clock;</span>
+<span class="fc" id="L66">        this.inattivita = inattivita;</span>
+<span class="fc" id="L67">    }</span>
 
     /** Account e istante oltre il quale lo sblocco non vale più. */
-<span class="fc" id="L52">    record Sblocco(String account, Instant scadenza) implements Serializable {</span>
+<span class="fc" id="L70">    record Sblocco(String account, Instant scadenza) implements Serializable {</span>
     }
 
     /**
@@ -61,35 +79,36 @@ class SbloccoImpostazioniBanco implements SbloccoImpostazioni {
      * @param secondiRimanenti secondi alla scadenza secondo l'orologio del server, 0 se bloccate o senza protezione:
      *                         l'interfaccia richiude la vista allo scadere senza dipendere dall'orologio del dispositivo
      * @param minutiInattivita minuti senza richieste dopo cui le impostazioni si richiudono
+     * @param passkey se l'account della sessione può sbloccare anche con una sua passkey
      */
-<span class="fc" id="L65">    record StatoSblocco(boolean protezioneAttiva, boolean sbloccate, Instant scadenza, long secondiRimanenti,</span>
-            long minutiInattivita) {
+<span class="fc" id="L84">    record StatoSblocco(boolean protezioneAttiva, boolean sbloccate, Instant scadenza, long secondiRimanenti,</span>
+            long minutiInattivita, boolean passkey) {
     }
 
     boolean protezioneAttiva() {
-<span class="fc" id="L70">        return password.configurata();</span>
+<span class="fc" id="L89">        return password.configurata();</span>
     }
 
     Duration inattivita() {
-<span class="nc" id="L74">        return inattivita;</span>
+<span class="nc" id="L93">        return inattivita;</span>
     }
 
     @Override
     public boolean consente(HttpServletRequest richiesta) {
-<span class="fc bfc" id="L79" title="All 2 branches covered.">        if (!protezioneAttiva()) {</span>
-<span class="fc" id="L80">            return true;</span>
+<span class="fc bfc" id="L98" title="All 2 branches covered.">        if (!protezioneAttiva()) {</span>
+<span class="fc" id="L99">            return true;</span>
         }
-<span class="fc" id="L82">        Optional&lt;String&gt; account = accountAutenticato();</span>
-<span class="fc" id="L83">        HttpSession sessione = richiesta.getSession(false);</span>
-<span class="fc bfc" id="L84" title="All 4 branches covered.">        if (account.isEmpty() || sessione == null) {</span>
-<span class="fc" id="L85">            return false;</span>
+<span class="fc" id="L101">        Optional&lt;String&gt; account = accountAutenticato();</span>
+<span class="fc" id="L102">        HttpSession sessione = richiesta.getSession(false);</span>
+<span class="fc bfc" id="L103" title="All 4 branches covered.">        if (account.isEmpty() || sessione == null) {</span>
+<span class="fc" id="L104">            return false;</span>
         }
-<span class="fc" id="L87">        synchronized (WebUtils.getSessionMutex(sessione)) {</span>
-<span class="fc bfc" id="L88" title="All 2 branches covered.">            if (valido(sessione, account.get()).isEmpty()) {</span>
-<span class="fc" id="L89">                return false;</span>
+<span class="fc" id="L106">        synchronized (WebUtils.getSessionMutex(sessione)) {</span>
+<span class="fc bfc" id="L107" title="All 2 branches covered.">            if (valido(sessione, account.get()).isEmpty()) {</span>
+<span class="fc" id="L108">                return false;</span>
             }
-<span class="fc" id="L91">            sessione.setAttribute(ATTRIBUTO, new Sblocco(account.get(), clock.instant().plus(inattivita)));</span>
-<span class="fc" id="L92">            return true;</span>
+<span class="fc" id="L110">            sessione.setAttribute(ATTRIBUTO, new Sblocco(account.get(), clock.instant().plus(inattivita)));</span>
+<span class="fc" id="L111">            return true;</span>
         }
     }
 
@@ -97,15 +116,17 @@ class SbloccoImpostazioniBanco implements SbloccoImpostazioni {
      * Stato dello sblocco della sessione, senza rinnovarlo.
      *
      * @param richiesta richiesta dell'account Banco
-     * @return protezione, sblocco, scadenza e minuti di inattività
+     * @return protezione, sblocco, scadenza, minuti di inattività e disponibilità della passkey
      */
     StatoSblocco stato(HttpServletRequest richiesta) {
-<span class="fc" id="L103">        boolean attiva = protezioneAttiva();</span>
-<span class="fc bfc" id="L104" title="All 2 branches covered.">        Instant scadenza = attiva ? scadenza(richiesta).orElse(null) : null;</span>
-<span class="fc bfc" id="L105" title="All 2 branches covered.">        long secondiRimanenti = scadenza == null ? 0</span>
-<span class="fc" id="L106">                : Math.max(0, Duration.between(clock.instant(), scadenza).toSeconds());</span>
-<span class="fc bfc" id="L107" title="All 4 branches covered.">        return new StatoSblocco(attiva, !attiva || scadenza != null, scadenza, secondiRimanenti,</span>
-<span class="fc" id="L108">                inattivita.toMinutes());</span>
+<span class="fc" id="L122">        boolean attiva = protezioneAttiva();</span>
+<span class="fc bfc" id="L123" title="All 2 branches covered.">        Instant scadenza = attiva ? scadenza(richiesta).orElse(null) : null;</span>
+<span class="fc bfc" id="L124" title="All 2 branches covered.">        long secondiRimanenti = scadenza == null ? 0</span>
+<span class="fc" id="L125">                : Math.max(0, Duration.between(clock.instant(), scadenza).toSeconds());</span>
+<span class="fc bfc" id="L126" title="All 2 branches covered.">        boolean passkey = attiva &amp;&amp; accountAutenticato().map(SbloccoImpostazioniBanco::uuid)</span>
+<span class="fc bfc" id="L127" title="All 2 branches covered.">                .filter(conPasskey).isPresent();</span>
+<span class="fc bfc" id="L128" title="All 4 branches covered.">        return new StatoSblocco(attiva, !attiva || scadenza != null, scadenza, secondiRimanenti,</span>
+<span class="fc" id="L129">                inattivita.toMinutes(), passkey);</span>
     }
 
     /**
@@ -115,12 +136,12 @@ class SbloccoImpostazioniBanco implements SbloccoImpostazioni {
      * @return istante di scadenza, vuoto se le impostazioni sono bloccate
      */
     Optional&lt;Instant&gt; scadenza(HttpServletRequest richiesta) {
-<span class="fc" id="L118">        HttpSession sessione = richiesta.getSession(false);</span>
-<span class="fc" id="L119">        Optional&lt;String&gt; account = accountAutenticato();</span>
-<span class="pc bpc" id="L120" title="2 of 4 branches missed.">        if (sessione == null || account.isEmpty()) {</span>
-<span class="nc" id="L121">            return Optional.empty();</span>
+<span class="fc" id="L139">        HttpSession sessione = richiesta.getSession(false);</span>
+<span class="fc" id="L140">        Optional&lt;String&gt; account = accountAutenticato();</span>
+<span class="pc bpc" id="L141" title="2 of 4 branches missed.">        if (sessione == null || account.isEmpty()) {</span>
+<span class="nc" id="L142">            return Optional.empty();</span>
         }
-<span class="fc" id="L123">        return valido(sessione, account.get()).map(Sblocco::scadenza);</span>
+<span class="fc" id="L144">        return valido(sessione, account.get()).map(Sblocco::scadenza);</span>
     }
 
     /**
@@ -130,16 +151,16 @@ class SbloccoImpostazioniBanco implements SbloccoImpostazioni {
      * @return scadenza del nuovo sblocco
      */
     Instant sblocca(HttpServletRequest richiesta) {
-<span class="fc" id="L133">        String account = accountAutenticato()</span>
-<span class="fc" id="L134">                .orElseThrow(() -&gt; new IllegalStateException(&quot;Sblocco senza account autenticato&quot;));</span>
+<span class="fc" id="L154">        String account = accountAutenticato()</span>
+<span class="fc" id="L155">                .orElseThrow(() -&gt; new IllegalStateException(&quot;Sblocco senza account autenticato&quot;));</span>
         // Il livello di accesso cambia: nuovo identificativo di sessione, gli attributi restano.
-<span class="fc" id="L136">        richiesta.getSession();</span>
-<span class="fc" id="L137">        richiesta.changeSessionId();</span>
-<span class="fc" id="L138">        HttpSession sessione = richiesta.getSession();</span>
-<span class="fc" id="L139">        synchronized (WebUtils.getSessionMutex(sessione)) {</span>
-<span class="fc" id="L140">            Instant scadenza = clock.instant().plus(inattivita);</span>
-<span class="fc" id="L141">            sessione.setAttribute(ATTRIBUTO, new Sblocco(account, scadenza));</span>
-<span class="fc" id="L142">            return scadenza;</span>
+<span class="fc" id="L157">        richiesta.getSession();</span>
+<span class="fc" id="L158">        richiesta.changeSessionId();</span>
+<span class="fc" id="L159">        HttpSession sessione = richiesta.getSession();</span>
+<span class="fc" id="L160">        synchronized (WebUtils.getSessionMutex(sessione)) {</span>
+<span class="fc" id="L161">            Instant scadenza = clock.instant().plus(inattivita);</span>
+<span class="fc" id="L162">            sessione.setAttribute(ATTRIBUTO, new Sblocco(account, scadenza));</span>
+<span class="fc" id="L163">            return scadenza;</span>
         }
     }
 
@@ -149,28 +170,37 @@ class SbloccoImpostazioniBanco implements SbloccoImpostazioni {
      * @param richiesta richiesta dell'account Banco
      */
     void blocca(HttpServletRequest richiesta) {
-<span class="fc" id="L152">        HttpSession sessione = richiesta.getSession(false);</span>
-<span class="pc bpc" id="L153" title="1 of 2 branches missed.">        if (sessione != null) {</span>
-<span class="fc" id="L154">            synchronized (WebUtils.getSessionMutex(sessione)) {</span>
-<span class="fc" id="L155">                sessione.removeAttribute(ATTRIBUTO);</span>
-<span class="fc" id="L156">            }</span>
+<span class="fc" id="L173">        HttpSession sessione = richiesta.getSession(false);</span>
+<span class="pc bpc" id="L174" title="1 of 2 branches missed.">        if (sessione != null) {</span>
+<span class="fc" id="L175">            synchronized (WebUtils.getSessionMutex(sessione)) {</span>
+<span class="fc" id="L176">                sessione.removeAttribute(ATTRIBUTO);</span>
+<span class="fc" id="L177">            }</span>
         }
-<span class="fc" id="L158">    }</span>
+<span class="fc" id="L179">    }</span>
 
     private Optional&lt;Sblocco&gt; valido(HttpSession sessione, String account) {
-<span class="fc bfc" id="L161" title="All 2 branches covered.">        if (sessione.getAttribute(ATTRIBUTO) instanceof Sblocco sblocco</span>
-<span class="fc bfc" id="L162" title="All 4 branches covered.">                &amp;&amp; sblocco.account().equals(account) &amp;&amp; clock.instant().isBefore(sblocco.scadenza())) {</span>
-<span class="fc" id="L163">            return Optional.of(sblocco);</span>
+<span class="fc bfc" id="L182" title="All 2 branches covered.">        if (sessione.getAttribute(ATTRIBUTO) instanceof Sblocco sblocco</span>
+<span class="fc bfc" id="L183" title="All 4 branches covered.">                &amp;&amp; sblocco.account().equals(account) &amp;&amp; clock.instant().isBefore(sblocco.scadenza())) {</span>
+<span class="fc" id="L184">            return Optional.of(sblocco);</span>
         }
-<span class="fc" id="L165">        return Optional.empty();</span>
+<span class="fc" id="L186">        return Optional.empty();</span>
+    }
+
+    /** Il nome dell'autenticazione è l'identificativo dell'account; un nome diverso non ha passkey. */
+    private static UUID uuid(String nome) {
+        try {
+<span class="fc" id="L192">            return UUID.fromString(nome);</span>
+<span class="fc" id="L193">        } catch (IllegalArgumentException e) {</span>
+<span class="fc" id="L194">            return null;</span>
+        }
     }
 
     private static Optional&lt;String&gt; accountAutenticato() {
-<span class="fc" id="L169">        Authentication autenticazione = SecurityContextHolder.getContext().getAuthentication();</span>
-<span class="pc bpc" id="L170" title="1 of 4 branches missed.">        if (autenticazione == null || !autenticazione.isAuthenticated()) {</span>
-<span class="fc" id="L171">            return Optional.empty();</span>
+<span class="fc" id="L199">        Authentication autenticazione = SecurityContextHolder.getContext().getAuthentication();</span>
+<span class="pc bpc" id="L200" title="1 of 4 branches missed.">        if (autenticazione == null || !autenticazione.isAuthenticated()) {</span>
+<span class="fc" id="L201">            return Optional.empty();</span>
         }
-<span class="fc" id="L173">        return Optional.ofNullable(autenticazione.getName());</span>
+<span class="fc" id="L203">        return Optional.ofNullable(autenticazione.getName());</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

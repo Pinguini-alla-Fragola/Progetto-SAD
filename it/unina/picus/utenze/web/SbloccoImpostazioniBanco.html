@@ -68,6 +68,7 @@ loadScripts(document, 'script');</script>
 </li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
+<li><a href="#%3Cinit%3E(it.unina.picus.utenze.web.PasswordImpostazioni,it.unina.picus.utenze.interno.applicazione.ConfermaPasskey,java.time.Clock,java.time.Duration)" tabindex="0">SbloccoImpostazioniBanco(PasswordImpostazioni, ConfermaPasskey, Clock, Duration)</a></li>
 <li><a href="#%3Cinit%3E(it.unina.picus.utenze.web.PasswordImpostazioni,java.time.Clock,java.time.Duration)" tabindex="0">SbloccoImpostazioniBanco(PasswordImpostazioni, Clock, Duration)</a></li>
 </ol>
 </li>
@@ -106,6 +107,7 @@ implements <a href="../../shared/SbloccoImpostazioni.html" title="interface in i
 <div class="block">Sblocco delle impostazioni del Banco conservato nella sessione HTTP.
 
 <p>La protezione è attiva solo con la password delle impostazioni configurata (<a href="PasswordImpostazioni.html" title="class in it.unina.picus.utenze.web"><code>PasswordImpostazioni</code></a>).
+Si sblocca con quella password o con una passkey dell'account (<a href="../interno/applicazione/ConfermaPasskey.html" title="interface in it.unina.picus.utenze.interno.applicazione"><code>ConfermaPasskey</code></a>).
 Lo sblocco vale per l'account che l'ha ottenuto e si richiude dopo <code>picus.utenze.impostazioni-banco.inattivita</code>
 senza richieste alle impostazioni, con il pulsante «Blocca» o con la fine della sessione. Ogni sblocco cambia
 l'identificativo della sessione, come l'accesso.</p>
@@ -166,10 +168,17 @@ già iniziato non può rimettere lo sblocco dopo che «Blocca» l'ha tolto e il 
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.web.PasswordImpostazioni,java.time.Clock,java.time.Duration)" class="member-name-link">SbloccoImpostazioniBanco</a><wbr>(<a href="PasswordImpostazioni.html" title="class in it.unina.picus.utenze.web">PasswordImpostazioni</a>&nbsp;password,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.web.PasswordImpostazioni,it.unina.picus.utenze.interno.applicazione.ConfermaPasskey,java.time.Clock,java.time.Duration)" class="member-name-link">SbloccoImpostazioniBanco</a><wbr>(<a href="PasswordImpostazioni.html" title="class in it.unina.picus.utenze.web">PasswordImpostazioni</a>&nbsp;password,
+ <a href="../interno/applicazione/ConfermaPasskey.html" title="interface in it.unina.picus.utenze.interno.applicazione">ConfermaPasskey</a>&nbsp;passkey,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;inattivita)</code></div>
 <div class="col-last even-row-color">&nbsp;</div>
+<div class="col-constructor-name odd-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.web.PasswordImpostazioni,java.time.Clock,java.time.Duration)" class="member-name-link">SbloccoImpostazioniBanco</a><wbr>(<a href="PasswordImpostazioni.html" title="class in it.unina.picus.utenze.web">PasswordImpostazioni</a>&nbsp;password,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;inattivita)</code></div>
+<div class="col-last odd-row-color">
+<div class="block">Sblocco con la sola password delle impostazioni: nessun account ha passkey.</div>
+</div>
 </div>
 </section>
 </li>
@@ -251,13 +260,26 @@ richiudono solo dopo un periodo senza richieste.</div>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
+<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.web.PasswordImpostazioni,it.unina.picus.utenze.interno.applicazione.ConfermaPasskey,java.time.Clock,java.time.Duration)">
+<h3>SbloccoImpostazioniBanco</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Autowired
+</span><span class="element-name">SbloccoImpostazioniBanco</span><wbr><span class="parameters">(<a href="PasswordImpostazioni.html" title="class in it.unina.picus.utenze.web">PasswordImpostazioni</a>&nbsp;password,
+ <a href="../interno/applicazione/ConfermaPasskey.html" title="interface in it.unina.picus.utenze.interno.applicazione">ConfermaPasskey</a>&nbsp;passkey,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock,
+ @Value("${picus.utenze.impostazioni-banco.inattivita}")
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;inattivita)</span></div>
+</div>
+</section>
+</li>
+<li>
 <section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.web.PasswordImpostazioni,java.time.Clock,java.time.Duration)">
 <h3>SbloccoImpostazioniBanco</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="element-name">SbloccoImpostazioniBanco</span><wbr><span class="parameters">(<a href="PasswordImpostazioni.html" title="class in it.unina.picus.utenze.web">PasswordImpostazioni</a>&nbsp;password,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock,
- @Value("${picus.utenze.impostazioni-banco.inattivita}")
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;inattivita)</span></div>
+<div class="block">Sblocco con la sola password delle impostazioni: nessun account ha passkey.</div>
 </div>
 </section>
 </li>
@@ -314,7 +336,7 @@ richiudono solo dopo un periodo senza richieste.</div>
 <dt>Parameters:</dt>
 <dd><code>richiesta</code> - richiesta dell'account Banco</dd>
 <dt>Returns:</dt>
-<dd>protezione, sblocco, scadenza e minuti di inattività</dd>
+<dd>protezione, sblocco, scadenza, minuti di inattività e disponibilità della passkey</dd>
 </dl>
 </div>
 </section>

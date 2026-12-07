@@ -19,50 +19,63 @@ import it.unina.picus.shared.ErroreApi;
 import it.unina.picus.shared.FormatoJson;
 import it.unina.picus.shared.JsonRigoroso;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.interno.applicazione.ConfermaPasskey;
+import it.unina.picus.utenze.interno.applicazione.PasskeyException;
+import it.unina.picus.utenze.interno.applicazione.SfidaPasskey;
 import it.unina.picus.utenze.web.SbloccoImpostazioniBanco.StatoSblocco;
 
 import jakarta.servlet.http.HttpServletRequest;
 
 /**
- * Sblocco delle impostazioni del Banco con la password delle impostazioni. Solo il Banco raggiunge queste API
- * ({@code SecurityConfig}); le password sbagliate hanno lo stesso limite di tentativi dell'accesso, per account.
+ * Sblocco delle impostazioni del Banco con la password delle impostazioni o con una passkey dell'account. Solo il
+ * Banco raggiunge queste API ({@code SecurityConfig}). Password sbagliate e passkey non riconosciute condividono lo
+ * stesso limite di tentativi dell'accesso, per account. La sfida della passkey resta nella sessione e vale una volta.
  */
 @RestController
 @RequestMapping(value = &quot;/api/impostazioni/sblocco&quot;, produces = MediaType.APPLICATION_JSON_VALUE)
 class SbloccoImpostazioniController {
 
     static final String CAMPO_PASSWORD = &quot;password&quot;;
+    static final String CAMPO_PASSKEY = &quot;passkey&quot;;
+<span class="fc" id="L40">    static final String ATTRIBUTO_SFIDA = SbloccoImpostazioniController.class.getName() + &quot;.sfida&quot;;</span>
     static final String MESSAGGIO_VUOTA = &quot;Scrivi la password delle impostazioni.&quot;;
     static final String MESSAGGIO_ERRATA = &quot;Password non corretta: serve quella delle impostazioni, non quella con cui accedi.&quot;;
     static final String MESSAGGIO_TROPPI_TENTATIVI = &quot;Troppi tentativi. Attendi un minuto prima di riprovare.&quot;;
     static final String MESSAGGIO_SPENTA = &quot;Le impostazioni non sono protette: si aprono senza password.&quot;;
+    static final String MESSAGGIO_SENZA_PASSKEY =
+            &quot;Questo account non ha passkey: sblocca con la password delle impostazioni.&quot;;
+    static final String MESSAGGIO_PASSKEY_NON_RICONOSCIUTA =
+            &quot;Passkey non riconosciuta: usa una passkey di questo account oppure la password delle impostazioni.&quot;;
 
     private final SbloccoImpostazioniBanco sblocco;
     private final PasswordImpostazioni password;
+    private final ConfermaPasskey passkey;
     private final LimitatoreAccessi tentativi;
 
     @Autowired
-    SbloccoImpostazioniController(SbloccoImpostazioniBanco sblocco, PasswordImpostazioni password, Clock clock) {
-<span class="fc" id="L46">        this(sblocco, password, new LimitatoreAccessi(clock));</span>
-<span class="fc" id="L47">    }</span>
+    SbloccoImpostazioniController(SbloccoImpostazioniBanco sblocco, PasswordImpostazioni password,
+            ConfermaPasskey passkey, Clock clock) {
+<span class="fc" id="L58">        this(sblocco, password, passkey, new LimitatoreAccessi(clock));</span>
+<span class="fc" id="L59">    }</span>
 
     SbloccoImpostazioniController(SbloccoImpostazioniBanco sblocco, PasswordImpostazioni password,
-<span class="fc" id="L50">            LimitatoreAccessi tentativi) {</span>
-<span class="fc" id="L51">        this.sblocco = sblocco;</span>
-<span class="fc" id="L52">        this.password = password;</span>
-<span class="fc" id="L53">        this.tentativi = tentativi;</span>
-<span class="fc" id="L54">    }</span>
+<span class="fc" id="L62">            ConfermaPasskey passkey, LimitatoreAccessi tentativi) {</span>
+<span class="fc" id="L63">        this.sblocco = sblocco;</span>
+<span class="fc" id="L64">        this.password = password;</span>
+<span class="fc" id="L65">        this.passkey = passkey;</span>
+<span class="fc" id="L66">        this.tentativi = tentativi;</span>
+<span class="fc" id="L67">    }</span>
 
     /**
      * Stato dello sblocco per la sessione corrente, senza rinnovarlo.
      *
      * @param banco account Banco della sessione
      * @param richiesta richiesta HTTP
-     * @return protezione, sblocco, scadenza e minuti di inattività
+     * @return protezione, sblocco, scadenza, minuti di inattività e disponibilità della passkey
      */
     @GetMapping
     StatoSblocco stato(IdentitaAutenticata banco, HttpServletRequest richiesta) {
-<span class="fc" id="L65">        return sblocco.stato(richiesta);</span>
+<span class="fc" id="L78">        return sblocco.stato(richiesta);</span>
     }
 
     /**
@@ -76,7 +89,7 @@ class SbloccoImpostazioniController {
      */
     @PostMapping(&quot;/attivita&quot;)
     StatoSblocco attivita(IdentitaAutenticata banco, HttpServletRequest richiesta) {
-<span class="fc" id="L79">        return sblocco.stato(richiesta);</span>
+<span class="fc" id="L92">        return sblocco.stato(richiesta);</span>
     }
 
     /**
@@ -89,15 +102,50 @@ class SbloccoImpostazioniController {
      */
     @PostMapping(value = &quot;/password&quot;, consumes = MediaType.APPLICATION_JSON_VALUE)
     StatoSblocco conPassword(IdentitaAutenticata banco, @RequestBody CorpoPassword corpo, HttpServletRequest richiesta) {
-<span class="fc" id="L92">        protezioneAttiva();</span>
-<span class="pc bpc" id="L93" title="1 of 4 branches missed.">        if (corpo.password() == null || corpo.password().isBlank()) {</span>
-<span class="fc" id="L94">            throw new ConfermaNonRiuscitaException(HttpStatus.BAD_REQUEST, CAMPO_PASSWORD, MESSAGGIO_VUOTA);</span>
+<span class="fc" id="L105">        protezioneAttiva();</span>
+<span class="pc bpc" id="L106" title="1 of 4 branches missed.">        if (corpo.password() == null || corpo.password().isBlank()) {</span>
+<span class="fc" id="L107">            throw new ConfermaNonRiuscitaException(HttpStatus.BAD_REQUEST, CAMPO_PASSWORD, MESSAGGIO_VUOTA);</span>
         }
-<span class="fc" id="L96">        String chiave = ammetti(banco);</span>
-<span class="fc bfc" id="L97" title="All 2 branches covered.">        if (!password.corrisponde(corpo.password())) {</span>
-<span class="fc" id="L98">            throw new ConfermaNonRiuscitaException(HttpStatus.BAD_REQUEST, CAMPO_PASSWORD, MESSAGGIO_ERRATA);</span>
+<span class="fc" id="L109">        String chiave = ammetti(banco, CAMPO_PASSWORD);</span>
+<span class="fc bfc" id="L110" title="All 2 branches covered.">        if (!password.corrisponde(corpo.password())) {</span>
+<span class="fc" id="L111">            throw new ConfermaNonRiuscitaException(HttpStatus.BAD_REQUEST, CAMPO_PASSWORD, MESSAGGIO_ERRATA);</span>
         }
-<span class="fc" id="L100">        return sblocca(chiave, richiesta);</span>
+<span class="fc" id="L113">        return sblocca(chiave, richiesta);</span>
+    }
+
+    /**
+     * Avvia lo sblocco con una passkey dell'account: il dispositivo propone solo le sue passkey.
+     *
+     * @param banco account Banco della sessione
+     * @param richiesta richiesta HTTP
+     * @return opzioni per {@code navigator.credentials.get}, in JSON
+     */
+    @PostMapping(&quot;/passkey/opzioni&quot;)
+    ResponseEntity&lt;String&gt; opzioniPasskey(IdentitaAutenticata banco, HttpServletRequest richiesta) {
+<span class="fc" id="L125">        protezioneAttiva();</span>
+<span class="fc" id="L126">        SfidaPasskey sfida = passkey.avviaConferma(banco);</span>
+<span class="fc" id="L127">        SfidaInSessione.conserva(richiesta, ATTRIBUTO_SFIDA, sfida);</span>
+<span class="fc" id="L128">        return ResponseEntity.ok(sfida.opzioni());</span>
+    }
+
+    /**
+     * Sblocca le impostazioni con la risposta del dispositivo alla sfida avviata da {@code /passkey/opzioni}.
+     *
+     * @param banco account Banco della sessione
+     * @param corpo oggetto con il solo campo {@code credenziale}
+     * @param richiesta richiesta HTTP
+     * @return stato dopo lo sblocco
+     */
+    @PostMapping(value = &quot;/passkey&quot;, consumes = MediaType.APPLICATION_JSON_VALUE)
+    StatoSblocco conPasskey(IdentitaAutenticata banco, @RequestBody RispostaPasskeyJson corpo,
+            HttpServletRequest richiesta) {
+<span class="fc" id="L142">        protezioneAttiva();</span>
+<span class="fc" id="L143">        String risposta = corpo.testo();</span>
+        // La sfida si preleva comunque: anche un tentativo respinto la consuma.
+<span class="fc" id="L145">        SfidaPasskey sfida = SfidaInSessione.preleva(richiesta, ATTRIBUTO_SFIDA);</span>
+<span class="fc" id="L146">        String chiave = ammetti(banco, CAMPO_PASSKEY);</span>
+<span class="fc" id="L147">        passkey.concludiConferma(banco, sfida, risposta);</span>
+<span class="fc" id="L148">        return sblocca(chiave, richiesta);</span>
     }
 
     /**
@@ -109,30 +157,29 @@ class SbloccoImpostazioniController {
      */
     @DeleteMapping
     ResponseEntity&lt;Void&gt; blocca(IdentitaAutenticata banco, HttpServletRequest richiesta) {
-<span class="fc" id="L112">        sblocco.blocca(richiesta);</span>
-<span class="fc" id="L113">        return ResponseEntity.noContent().build();</span>
+<span class="fc" id="L160">        sblocco.blocca(richiesta);</span>
+<span class="fc" id="L161">        return ResponseEntity.noContent().build();</span>
     }
 
     private void protezioneAttiva() {
-<span class="pc bpc" id="L117" title="1 of 2 branches missed.">        if (!password.configurata()) {</span>
-<span class="nc" id="L118">            throw new ProtezioneSpentaException();</span>
+<span class="fc bfc" id="L165" title="All 2 branches covered.">        if (!password.configurata()) {</span>
+<span class="fc" id="L166">            throw new ProtezioneSpentaException();</span>
         }
-<span class="fc" id="L120">    }</span>
+<span class="fc" id="L168">    }</span>
 
     /** Registra il tentativo prima della verifica, come l'accesso: richieste parallele non aggirano il limite. */
-    private String ammetti(IdentitaAutenticata banco) {
-<span class="fc" id="L124">        String chiave = banco.accountId().toString();</span>
-<span class="fc bfc" id="L125" title="All 2 branches covered.">        if (!tentativi.ammetti(chiave, true)) {</span>
-<span class="fc" id="L126">            throw new ConfermaNonRiuscitaException(HttpStatus.TOO_MANY_REQUESTS, CAMPO_PASSWORD,</span>
-                    MESSAGGIO_TROPPI_TENTATIVI);
+    private String ammetti(IdentitaAutenticata banco, String campo) {
+<span class="fc" id="L172">        String chiave = banco.accountId().toString();</span>
+<span class="fc bfc" id="L173" title="All 2 branches covered.">        if (!tentativi.ammetti(chiave, true)) {</span>
+<span class="fc" id="L174">            throw new ConfermaNonRiuscitaException(HttpStatus.TOO_MANY_REQUESTS, campo, MESSAGGIO_TROPPI_TENTATIVI);</span>
         }
-<span class="fc" id="L129">        return chiave;</span>
+<span class="fc" id="L176">        return chiave;</span>
     }
 
     private StatoSblocco sblocca(String chiave, HttpServletRequest richiesta) {
-<span class="fc" id="L133">        tentativi.azzera(chiave);</span>
-<span class="fc" id="L134">        sblocco.sblocca(richiesta);</span>
-<span class="fc" id="L135">        return sblocco.stato(richiesta);</span>
+<span class="fc" id="L180">        tentativi.azzera(chiave);</span>
+<span class="fc" id="L181">        sblocco.sblocca(richiesta);</span>
+<span class="fc" id="L182">        return sblocco.stato(richiesta);</span>
     }
 
     /**
@@ -141,17 +188,17 @@ class SbloccoImpostazioniController {
      * @param password password delle impostazioni
      */
     @JsonRigoroso(campo = CAMPO_PASSWORD, messaggio = CorpoPassword.MESSAGGIO)
-<span class="fc" id="L144">    record CorpoPassword(@FormatoJson(CorpoPassword.MESSAGGIO) String password) {</span>
+<span class="fc" id="L191">    record CorpoPassword(@FormatoJson(CorpoPassword.MESSAGGIO) String password) {</span>
 
         static final String MESSAGGIO = &quot;Indica soltanto la password, come testo&quot;;
 
         @Override
         public String toString() {
-<span class="nc" id="L150">            return &quot;CorpoPassword[password=***]&quot;;</span>
+<span class="nc" id="L197">            return &quot;CorpoPassword[password=***]&quot;;</span>
         }
     }
 
-    /** Password vuota o sbagliata o troppi tentativi: il messaggio va sul campo della password. */
+    /** Password vuota o sbagliata, passkey non riconosciuta o troppi tentativi: il messaggio va sul campo usato. */
     static final class ConfermaNonRiuscitaException extends RuntimeException {
         private static final long serialVersionUID = 1L;
 
@@ -159,10 +206,10 @@ class SbloccoImpostazioniController {
         private final String campo;
 
         ConfermaNonRiuscitaException(HttpStatus stato, String campo, String messaggio) {
-<span class="fc" id="L162">            super(messaggio, null, false, false);</span>
-<span class="fc" id="L163">            this.stato = stato;</span>
-<span class="fc" id="L164">            this.campo = campo;</span>
-<span class="fc" id="L165">        }</span>
+<span class="fc" id="L209">            super(messaggio, null, false, false);</span>
+<span class="fc" id="L210">            this.stato = stato;</span>
+<span class="fc" id="L211">            this.campo = campo;</span>
+<span class="fc" id="L212">        }</span>
     }
 
     /** Sblocco chiesto senza password configurata: le impostazioni sono già aperte. */
@@ -170,18 +217,31 @@ class SbloccoImpostazioniController {
         private static final long serialVersionUID = 1L;
 
         ProtezioneSpentaException() {
-<span class="nc" id="L173">            super(MESSAGGIO_SPENTA, null, false, false);</span>
-<span class="nc" id="L174">        }</span>
+<span class="fc" id="L220">            super(MESSAGGIO_SPENTA, null, false, false);</span>
+<span class="fc" id="L221">        }</span>
     }
 
     @ExceptionHandler(ConfermaNonRiuscitaException.class)
     ResponseEntity&lt;ErroreApi&gt; confermaNonRiuscita(ConfermaNonRiuscitaException ex) {
-<span class="fc" id="L179">        return ErroreApi.risposta(ex.stato, ex.getMessage(), Map.of(ex.campo, ex.getMessage()));</span>
+<span class="fc" id="L226">        return ErroreApi.risposta(ex.stato, ex.getMessage(), Map.of(ex.campo, ex.getMessage()));</span>
+    }
+
+    /**
+     * Account senza passkey: 409, la conferma va fatta con la password. Ogni altro rifiuto della passkey ha lo stesso
+     * esito sul campo della passkey, qualunque ne sia la causa.
+     */
+    @ExceptionHandler(PasskeyException.class)
+    ResponseEntity&lt;ErroreApi&gt; passkeyNonRiuscita(PasskeyException ex) {
+<span class="fc bfc" id="L235" title="All 2 branches covered.">        if (ex.motivo() == PasskeyException.Motivo.NON_TROVATA) {</span>
+<span class="fc" id="L236">            return ErroreApi.risposta(HttpStatus.CONFLICT, MESSAGGIO_SENZA_PASSKEY);</span>
+        }
+<span class="fc" id="L238">        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, MESSAGGIO_PASSKEY_NON_RICONOSCIUTA,</span>
+<span class="fc" id="L239">                Map.of(CAMPO_PASSKEY, MESSAGGIO_PASSKEY_NON_RICONOSCIUTA));</span>
     }
 
     @ExceptionHandler(ProtezioneSpentaException.class)
     ResponseEntity&lt;ErroreApi&gt; protezioneSpenta(ProtezioneSpentaException ex) {
-<span class="nc" id="L184">        return ErroreApi.risposta(HttpStatus.CONFLICT, ex.getMessage());</span>
+<span class="nc" id="L244">        return ErroreApi.risposta(HttpStatus.CONFLICT, ex.getMessage());</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>
