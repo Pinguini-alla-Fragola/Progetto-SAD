@@ -7,6 +7,7 @@ import { daIsoAOraDiRoma } from './fuso-roma.js';
 const MODALITA = Object.freeze({ IN_PRESENZA: 'In presenza', A_DISTANZA: 'A distanza' });
 const DI_PARTE = Object.freeze({ BANCO: 'del Banco', EROGATORE: 'dell’erogatore' });
 const ALL_ALTRA_PARTE = Object.freeze({ BANCO: 'all’erogatore', EROGATORE: 'al Banco' });
+const NON_DISPONIBILI = 'Proposte non disponibili. Riprova con il pulsante Aggiorna.';
 const RILETTA = 'Nel frattempo la proposta è cambiata: ecco quella aggiornata. Rivedila prima di rispondere.';
 
 export function percorsoProposte(richiestaId) {
@@ -138,6 +139,8 @@ export class ScambioProposte {
             this.mostra(await this.leggi(this.url, { condividi: false }));
             return true;
         } catch (causa) {
+            // Se la prima lettura non riesce il riquadro non resta su «Caricamento»; poi resta l'ultimo scambio.
+            if (!this.trattativa) this.nodi.corrente.replaceChildren(el('p', NON_DISPONIBILI, 'picus-meta'));
             mostraEsito(this.nodi.esito, messaggioErrore(causa), { errore: true, mostraLogin: causa?.stato === 401 });
             return false;
         } finally {

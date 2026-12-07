@@ -154,7 +154,7 @@
 
 /* ---------------------------------------------------------------- proposte di appuntamento: prima della conferma */
 .proposte { display: grid; gap: .75rem; padding: 1rem 1.125rem; border: 1px solid var(--color-line); border-radius: var(--radius-panel); background: var(--color-white); }
-.proposte:focus { outline: none; }
+.proposte:focus:not(:focus-visible) { outline: none; }
 .proposte-testata { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
 .proposte-testata .picus-meta { max-width: 44rem; margin-top: .25rem; font-size: .875rem; line-height: 1.5; }
 .proposta { display: grid; gap: .375rem; padding: .875rem 1rem; border-left: .25rem solid var(--color-primary); border-radius: var(--radius-sm); background: var(--color-ground); }
