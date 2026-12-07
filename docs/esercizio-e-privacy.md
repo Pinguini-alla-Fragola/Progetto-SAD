@@ -55,6 +55,21 @@ cancella la sede e l'OPT la indica di nuovo. In produzione impostare:
 - `PICUS_LOCALIZZAZIONE_USER_AGENT` con nome e contatto dell'installazione;
 - `PICUS_LOCALIZZAZIONE_URL` solo per usare un'istanza Nominatim propria.
 
+## Referente delle OPT e conservazione dopo la revoca
+
+Ogni OPT può indicare nome e cognome del proprio referente, la persona che il
+Banco contatta (migrazione V57). Li vede solo il Banco, nell'elenco Account e
+nella rubrica; gli altri moduli non li ricevono. Va riportato anche
+nell'informativa sul trattamento dei dati.
+
+La revoca di un account ne registra la data (migrazione V58; gli account già
+revocati prendono la data della migrazione). Per 5 anni l'account si può
+riattivare con i dati di prima; dopo, la riattivazione di un'OPT svuota sede,
+foto e referente, che non tornano più. Il periodo si cambia con
+`picus.utenze.conservazione-dopo-revoca` (formato ISO 8601, per esempio
+`P5Y`). La cancellazione automatica dei dati scaduti degli altri moduli segue
+#42.
+
 ## Oscuramento dei dati personali nelle descrizioni
 
 Quando una OPT invia una richiesta con una descrizione, PICUS sostituisce i
