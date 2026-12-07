@@ -1,5 +1,5 @@
 /**
- * Sblocco delle impostazioni del Banco con la password delle impostazioni.
+ * Sblocco delle impostazioni del Banco con la password delle impostazioni o, se l'account ne ha una, con una passkey.
  *
  * Le impostazioni bloccate restano nascoste dietro il pannello di sblocco; dopo lo sblocco i moduli delle impostazioni
  * ricevono {@link EVENTI.IMPOSTAZIONI_SBLOCCATE} e leggono i dati. Il server le richiude dopo un periodo senza attività
@@ -14,6 +14,8 @@
 import { api, ErroreHttp, ultimaRichiesta } from './area-client.js';
 import { EVENTI, ascolta, pubblica } from './eventi-area.js';
 import { messaggioErrore, mostraEsito } from './esiti-form.js';
+import { passkeySupportate } from './passkey.js';
+import { messaggioSbloccoPasskey, offrePasskey, sbloccaConPasskey } from './sblocco-passkey.js';
 
 const URL_SBLOCCO = '/api/impostazioni/sblocco';
 /** Al più un segnale di attività al minuto: basta a tenere aperto uno sblocco di qualche minuto. */
@@ -30,6 +32,7 @@ const LETTURA_FRESCA = Object.freeze({ headers: { 'Cache-Control': 'no-cache' } 
 const MESSAGGI = Object.freeze({
     vuota: 'Scrivi la password delle impostazioni.',
     verifica: 'Verifica in corso…',
+    passkey: 'Conferma con il dispositivo…',
     richiuse: minuti => `Le impostazioni si sono richiuse dopo ${minuti} minuti senza attività. `
         + 'Quello che non hai salvato è ancora qui: sbloccale per continuare.',
     bloccate: 'Hai richiuso le impostazioni.',
@@ -92,6 +95,8 @@ export function collegaSbloccoImpostazioni(documento = globalThis.document) {
     const campo = form.elements.password;
     const conferma = form.querySelector('button[type="submit"]');
     const esito = parte('esito');
+    const conPasskey = parte('passkey');
+    const usaPasskey = parte('usa-passkey');
     const blocca = attivo?.querySelector('[data-sblocco-blocca]');
     const annuncio = attivo?.querySelector('[data-sblocco-annuncio]');
     const erroreBlocco = attivo?.querySelector('[data-sblocco-errore-blocco]');
@@ -126,6 +131,18 @@ export function collegaSbloccoImpostazioni(documento = globalThis.document) {
             campo.removeAttribute('aria-invalid');
             campo.setAttribute('aria-describedby', aiutoCampo);
         }
+    };
+
+    /** Lo stato del server dice se l'account ha una passkey: il pannello offre solo i modi che può usare. */
+    const aggiornaPasskey = stato => {
+        if (conPasskey) conPasskey.hidden = !offrePasskey(stato);
+    };
+
+    /** Al ritorno del pannello si rilegge: chi ha appena aggiunto o tolto una passkey trova subito i modi giusti. */
+    const rileggiPasskey = async () => {
+        if (!conPasskey || !passkeySupportate()) return;
+        const lettura = await leggiStato();
+        if (lettura?.stato) aggiornaPasskey(lettura.stato);
     };
 
     const fermaControlloScadenza = () => {
@@ -196,6 +213,7 @@ export function collegaSbloccoImpostazioni(documento = globalThis.document) {
         pannello.hidden = false;
         mostraEsito(esito, messaggio, opzioni);
         if (eranoAperte && sezione && !sezione.hidden) titolo.focus();
+        if (!opzioni.mostraLogin) void rileggiPasskey();
     };
 
     /** Chiusura decisa dal server mentre si lavorava: si ricorda dove riprendere dopo il nuovo sblocco. */
@@ -262,31 +280,51 @@ export function collegaSbloccoImpostazioni(documento = globalThis.document) {
         }
     }
 
-    async function sblocca(password) {
+    /** Durante una conferma, con la password o con la passkey, nessuna delle due può ripartire. */
+    const segnaOccupato = attivo => {
+        occupato = attivo;
+        conferma.disabled = attivo;
+        if (usaPasskey) usaPasskey.disabled = attivo;
+        if (attivo) pannello.setAttribute('aria-busy', 'true');
+        else pannello.removeAttribute('aria-busy');
+    };
+
+    /** L'errore della password va sul campo; gli altri restano nell'esito, che prende il fuoco. */
+    const mostraErroreSblocco = (causa, messaggio) => {
+        mostraEsito(esito, messaggio, { errore: true, mostraLogin: causa?.stato === 401 });
+        // 409: l'account non ha più passkey, o la protezione è spenta. Resta solo la password.
+        if (causa?.stato === 409) aggiornaPasskey(null);
+        if (causa?.campi?.password) {
+            segnaCampo(true);
+            campo.select();
+            campo.focus();
+        } else {
+            esito.focus();
+        }
+    };
+
+    /**
+     * Conferma l'identità e, se il server sblocca, mostra le impostazioni.
+     *
+     * @param {() => Promise<object>} richiesta conferma da inviare, risolta con lo stato dello sblocco
+     * @param {string} attesa messaggio mentre si attende
+     * @param {(causa: unknown) => string} messaggio testo di una conferma non riuscita
+     */
+    async function sblocca(richiesta, attesa, messaggio) {
         if (occupato) return;
-        occupato = true;
-        conferma.disabled = true;
-        pannello.setAttribute('aria-busy', 'true');
-        mostraEsito(esito, MESSAGGI.verifica);
+        segnaOccupato(true);
+        mostraEsito(esito, attesa);
         try {
-            const stato = await api(`${URL_SBLOCCO}/password`, { method: 'POST', body: { password } });
-            mostraSbloccate(stato);
+            mostraSbloccate(await richiesta());
             riprendi();
         } catch (causa) {
-            mostraEsito(esito, messaggioSblocco(causa), { errore: true, mostraLogin: causa?.stato === 401 });
-            if (causa?.campi?.password) {
-                segnaCampo(true);
-                campo.select();
-                campo.focus();
-            } else {
-                esito.focus();
-            }
+            mostraErroreSblocco(causa, messaggio(causa));
         } finally {
-            occupato = false;
-            conferma.disabled = false;
-            pannello.removeAttribute('aria-busy');
+            segnaOccupato(false);
         }
     }
+
+    const conPassword = password => () => api(`${URL_SBLOCCO}/password`, { method: 'POST', body: { password } });
 
     form.addEventListener('submit', event => {
         event.preventDefault();
@@ -296,9 +334,13 @@ export function collegaSbloccoImpostazioni(documento = globalThis.document) {
             campo.focus();
             return;
         }
-        void sblocca(campo.value);
+        void sblocca(conPassword(campo.value), MESSAGGI.verifica, messaggioSblocco);
     });
     campo.addEventListener('input', () => segnaCampo(false));
+    usaPasskey?.addEventListener('click', () => {
+        segnaCampo(false);
+        void sblocca(sbloccaConPasskey, MESSAGGI.passkey, messaggioSbloccoPasskey);
+    });
 
     // Le impostazioni si nascondono solo se il server conferma il blocco: altrimenti si dice che non è riuscito.
     blocca?.addEventListener('click', async () => {
@@ -368,6 +410,8 @@ export function collegaSbloccoImpostazioni(documento = globalThis.document) {
     // Campo e pulsante nascono disattivati: senza questo script il modulo non può partire.
     campo.disabled = false;
     conferma.disabled = false;
+    if (usaPasskey) usaPasskey.disabled = false;
+    aggiornaPasskey({ passkey: pannello.dataset.passkey === 'true' });
     if (!contenuto.hidden) {
         ultimaAttivita = Date.now();
         // La pagina arriva già sbloccata con la scadenza del server: vale anche se la prima lettura non risponde.

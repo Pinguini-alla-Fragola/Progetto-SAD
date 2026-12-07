@@ -38,7 +38,8 @@ class LimiteCorpoPasskeyFilter extends OncePerRequestFilter {
     private static final PathPatternRequestMatcher.Builder PERCORSO = PathPatternRequestMatcher.withDefaults();
     private static final RequestMatcher LIMITATE = new OrRequestMatcher(
             PERCORSO.matcher(HttpMethod.POST, "/api/auth/passkey/**"),
-            PERCORSO.matcher(HttpMethod.POST, "/api/utenze/passkey/**"));
+            PERCORSO.matcher(HttpMethod.POST, "/api/utenze/passkey/**"),
+            PERCORSO.matcher(HttpMethod.POST, "/api/impostazioni/sblocco/passkey/**"));
 
     private final JsonMapper json;
 
