@@ -171,7 +171,12 @@ public interface MonitoraggioApi extends SchedeOperatoreApi {
      */
     record SchedaOperatore(SchedaSintesi sintesi, DatiSchedaOperatore dati, VersioneScheda versione) {
 
-        /** Scheda appena inviata, alla sua prima versione. */
+        /**
+         * Scheda appena inviata, alla sua prima versione.
+         *
+         * @param sintesi riferimento e periodo della scheda
+         * @param dati dati inviati
+         */
         public SchedaOperatore(SchedaSintesi sintesi, DatiSchedaOperatore dati) {
             this(sintesi, dati, VersioneScheda.PRIMO_INVIO);
         }
@@ -189,6 +194,8 @@ public interface MonitoraggioApi extends SchedeOperatoreApi {
         public static final VersioneScheda PRIMO_INVIO = new VersioneScheda(1, null);
 
         /**
+         * Verifica che numero e istante siano coerenti.
+         *
          * @throws IllegalArgumentException se il numero non è positivo o se l'istante non corrisponde al numero
          */
         public VersioneScheda {
