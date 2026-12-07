@@ -8,6 +8,7 @@ import java.util.UUID;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
 import it.unina.picus.utenze.interno.dominio.TemaInterfaccia;
+import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -32,6 +33,8 @@ public class AccountJpa {
     private StatoUtenza stato;
     private long versioneCredenziali;
     private Instant revocatoIl;
+    @Column(name = "dati_scaduti_fino_a")
+    private Instant datiScadutiFinoA;
     @Convert(converter = TemaInterfacciaJpa.class)
     private TemaInterfaccia tema = TemaInterfaccia.PREDEFINITO;
 
@@ -95,6 +98,20 @@ public class AccountJpa {
     }
 
     /**
+     * Segna come scaduti per sempre i dati legati all'account fino all'istante indicato, compreso. Serve quando un
+     * account torna dopo la fine della conservazione: i dati di prima non devono riapparire, quelli nuovi sì. Nessuna
+     * operazione successiva sposta indietro il limite.
+     *
+     * @param istante ultimo istante dei dati scaduti
+     */
+    public void segnaDatiScadutiFinoA(Instant istante) {
+        Objects.requireNonNull(istante, "istante obbligatorio");
+        if (datiScadutiFinoA == null || istante.isAfter(datiScadutiFinoA)) {
+            datiScadutiFinoA = istante;
+        }
+    }
+
+    /**
      * Sostituisce l'indirizzo di accesso, che si salva in minuscolo come alla creazione.
      *
      * @param nuovaEmail indirizzo già validato e libero
@@ -130,6 +147,7 @@ public class AccountJpa {
     public StatoUtenza getStato() { return stato; }
     public long getVersioneCredenziali() { return versioneCredenziali; }
     public Instant getRevocatoIl() { return revocatoIl; }
+    public Instant getDatiScadutiFinoA() { return datiScadutiFinoA; }
 
     /** @return vero se l'account può accedere */
     public boolean isAttivo() {

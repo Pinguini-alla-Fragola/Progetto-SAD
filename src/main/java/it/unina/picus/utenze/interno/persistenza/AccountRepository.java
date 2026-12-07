@@ -44,14 +44,17 @@ public interface AccountRepository extends JpaRepository<AccountJpa, UUID> {
     List<AccountJpa> findByRuoloAndStato(RuoloUtente ruolo, StatoUtenza stato);
 
     /**
-     * Account revocati in un istante uguale o precedente a quello indicato, con una sola lettura dell'indice parziale
-     * {@code ix_utenze_account_revocato_il}.
+     * Account revocati o con dati già scaduti: i soli che possono avere dati oltre la conservazione. Sono pochi e li
+     * trovano gli indici parziali {@code ix_utenze_account_revocato_il} e {@code ix_utenze_account_dati_scaduti};
+     * la scadenza si decide poi in memoria, con la stessa regola della scheda del Banco e della riattivazione.
      *
-     * @param limite istante di revoca più recente da includere
-     * @return identificativi degli account trovati, eventualmente nessuno
+     * @return date di revoca e limiti dei dati scaduti, eventualmente nessuno
      */
-    @Query("select a.id from AccountJpa a where a.revocatoIl is not null and a.revocatoIl <= :limite")
-    Set<UUID> findIdRevocatiFinoA(@Param("limite") Instant limite);
+    @Query("""
+            select a.id as id, a.revocatoIl as revocatoIl, a.datiScadutiFinoA as datiScadutiFinoA
+            from AccountJpa a where a.revocatoIl is not null or a.datiScadutiFinoA is not null
+            """)
+    List<ConservazioneAccount> findConservazioni();
 
     List<AccountJpa> findByRuolo(RuoloUtente ruolo);
 
@@ -62,6 +65,19 @@ public interface AccountRepository extends JpaRepository<AccountJpa, UUID> {
      * @return una proiezione per account trovato
      */
     List<NomeAccount> findNomiByIdIn(Set<UUID> ids);
+
+    /** Proiezione con le date che decidono la conservazione dei dati di un account. */
+    interface ConservazioneAccount {
+
+        /** @return identificativo dell'account */
+        UUID getId();
+
+        /** @return istante della revoca, oppure {@code null} se l'account non è revocato */
+        Instant getRevocatoIl();
+
+        /** @return ultimo istante dei dati scaduti per sempre, oppure {@code null} se non ce ne sono */
+        Instant getDatiScadutiFinoA();
+    }
 
     /** Proiezione usata per risolvere i nomi negli storici degli altri moduli. */
     interface NomeAccount {

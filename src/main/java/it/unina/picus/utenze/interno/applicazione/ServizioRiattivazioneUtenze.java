@@ -65,13 +65,20 @@ class ServizioRiattivazioneUtenze implements RiattivazioneUtenze {
                 nuovoInvito(attore, accountId, ruolo));
     }
 
+    /**
+     * Oltre la conservazione i dati di prima restano scaduti per sempre: l'account ne segna il limite prima di tornare
+     * attivo, così gli altri moduli continuano a escluderli e mostrano solo quelli nuovi.
+     */
     private Riattivazione ripristina(UUID accountId, RuoloUtente ruolo) {
         AccountJpa account = revocato(accountId, ruolo);
-        boolean conservato = finestra.profiloConservato(account.getRevocatoIl(), Instant.now(clock));
+        Instant ora = Instant.now(clock);
         Profilo profilo = Profilo.CONSERVATO;
-        if (ruolo == RuoloUtente.OPT && !conservato) {
-            svuotaProfiloOpt(accountId);
-            profilo = Profilo.SVUOTATO;
+        if (!finestra.datiConservati(account.getRevocatoIl(), ora)) {
+            account.segnaDatiScadutiFinoA(ora);
+            if (ruolo == RuoloUtente.OPT) {
+                svuotaProfiloOpt(accountId);
+                profilo = Profilo.SVUOTATO;
+            }
         }
         return new Riattivazione(accountId, ruolo, account.riattiva(), profilo, null);
     }

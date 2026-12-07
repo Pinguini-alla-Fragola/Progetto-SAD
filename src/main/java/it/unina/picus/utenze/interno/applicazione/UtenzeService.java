@@ -1,6 +1,7 @@
 package it.unina.picus.utenze.interno.applicazione;
 
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -19,6 +20,7 @@ import it.unina.picus.utenze.api.UtenzeApi;
 import it.unina.picus.utenze.interno.dominio.FinestraRipristino;
 import it.unina.picus.utenze.interno.persistenza.AccountJpa;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
+import it.unina.picus.utenze.interno.persistenza.AccountRepository.ConservazioneAccount;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository.NomeAccount;
 import it.unina.picus.utenze.interno.persistenza.ElencoAccountJpa;
 import it.unina.picus.utenze.interno.persistenza.OperatoreMisuraJpa;
@@ -114,8 +116,16 @@ class UtenzeService implements UtenzeApi, NomiAccountApi {
     }
 
     @Override
-    public Set<UUID> accountConDatiScaduti(Instant istante) {
-        return Set.copyOf(accounts.findIdRevocatiFinoA(finestra.limiteRevoche(istante)));
+    public Map<UUID, Instant> datiScadutiFinoA(Instant istante) {
+        Map<UUID, Instant> scaduti = new HashMap<>();
+        for (ConservazioneAccount account : accounts.findConservazioni()) {
+            if (!finestra.datiConservati(account.getRevocatoIl(), istante)) {
+                scaduti.put(account.getId(), istante);
+            } else if (account.getDatiScadutiFinoA() != null) {
+                scaduti.put(account.getId(), account.getDatiScadutiFinoA());
+            }
+        }
+        return Map.copyOf(scaduti);
     }
 
     @Override

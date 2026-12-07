@@ -11,3 +11,11 @@ alter table utenze_account
     add constraint ck_utenze_account_revocato_il check (revocato_il is null or stato = 'REVOCATO');
 
 create index ix_utenze_account_revocato_il on utenze_account (revocato_il) where revocato_il is not null;
+
+-- Limite dei dati scaduti di un account riattivato dopo la fine della conservazione: i dati legati all'account fino a
+-- questo istante restano scaduti per sempre, quelli successivi no. Nessuna operazione lo azzera.
+alter table utenze_account
+    add column dati_scaduti_fino_a timestamp with time zone;
+
+create index ix_utenze_account_dati_scaduti on utenze_account (dati_scaduti_fino_a)
+    where dati_scaduti_fino_a is not null;

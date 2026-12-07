@@ -2,6 +2,7 @@ package it.unina.picus.utenze.api;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -71,13 +72,15 @@ public interface UtenzeApi {
             long misuraId, Set<String> comuni, boolean includiCentriPicus);
 
     /**
-     * Elenca gli account revocati da più tempo della finestra di ripristino: non possono più tornare con i dati
-     * di prima, quindi i moduli che conservano dati legati all'account possono cancellarli.
+     * Account con dati oltre il periodo di conservazione dopo la revoca (#42), ciascuno con l'istante fino al quale,
+     * compreso, i dati legati all'account sono scaduti e non devono più comparire. Per un account ancora revocato è
+     * {@code istante}: tutti i suoi dati. Per un account riattivato dopo la conservazione è l'istante della
+     * riattivazione, che resta anche dopo: i dati di prima non riappaiono, quelli nuovi restano visibili.
      *
      * @param istante momento di riferimento del calcolo
-     * @return account revocati da oltre la finestra di ripristino, eventualmente nessuno
+     * @return ultimo istante dei dati scaduti per account, eventualmente nessun account
      */
-    Set<UUID> accountConDatiScaduti(Instant istante);
+    Map<UUID, Instant> datiScadutiFinoA(Instant istante);
 
     /**
      * Riferimento minimo a un account, utilizzabile nelle selezioni e negli storici.

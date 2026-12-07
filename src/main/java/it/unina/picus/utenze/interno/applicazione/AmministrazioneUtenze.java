@@ -95,7 +95,7 @@ public interface AmministrazioneUtenze {
      * Revoca di un account, per dire al Banco che cosa ritrova chi viene riattivato.
      *
      * @param il istante della revoca, oppure {@code null} se non registrato
-     * @param conservatoFinoAl fine indicativa della conservazione dei dati, oppure {@code null} senza data di revoca
+     * @param conservatoFinoAl primo istante in cui i dati sono scaduti, oppure {@code null} senza data di revoca
      * @param profiloConservato {@code true} se un'OPT riattivata ritrova il proprio profilo
      */
     record RevocaAccount(Instant il, Instant conservatoFinoAl, boolean profiloConservato) {
@@ -108,7 +108,7 @@ public interface AmministrazioneUtenze {
          */
         static RevocaAccount di(Instant revocatoIl, FinestraRipristino finestra, Instant ora) {
             Instant fine = revocatoIl == null ? null : finestra.scadenza(revocatoIl);
-            return new RevocaAccount(revocatoIl, fine, finestra.profiloConservato(revocatoIl, ora));
+            return new RevocaAccount(revocatoIl, fine, finestra.datiConservati(revocatoIl, ora));
         }
     }
 }
