@@ -100,6 +100,7 @@ class RiattivazioneUtenzePostgresTest {
         assertThat(fotoPresente(opt)).isTrue();
         assertThat(jdbc.queryForObject("select revocato_il from utenze_account where id = ?", java.sql.Timestamp.class, opt))
                 .isNull();
+        assertThat(datiScadutiFinoA(opt)).isNull();
         mvc.perform(get("/api/opt/profilo/referente").session(primaDellaRevoca).accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isUnauthorized());
         mvc.perform(get("/api/opt/profilo/referente").session(account.accedi(email)).accept(MediaType.APPLICATION_JSON))
@@ -124,20 +125,33 @@ class RiattivazioneUtenzePostgresTest {
                 .containsEntry("foto_versione", null)
                 .containsEntry("referente_nome", null).containsEntry("referente_cognome", null);
         assertThat(fotoPresente(opt)).isFalse();
+        Instant limite = datiScadutiFinoA(opt);
+        assertThat(limite).isNotNull();
+        assertThat(utenze.datiScadutiFinoA(Instant.now())).containsEntry(opt, limite);
     }
 
     @Test
-    @DisplayName("Solo chi è revocato da cinque anni o più ha i dati scaduti per gli altri moduli")
-    void accountConDatiScaduti() throws Exception {
+    @DisplayName("Dati scaduti per gli altri moduli: tutti per chi è revocato da cinque anni, quelli di prima per chi è tornato")
+    void datiScadutiFinoA() throws Exception {
         UUID scaduta = optConProfilo(AccountConAccesso.email("scaduta"));
         UUID recente = optConProfilo(AccountConAccesso.email("recente"));
         UUID attiva = optConProfilo(AccountConAccesso.email("attiva"));
+        UUID operatore = account.operatore(AccountConAccesso.email("tornato"));
         revoca("opt", scaduta);
         revoca("opt", recente);
+        revoca("operatori", operatore);
         revocatoDa(scaduta, 6);
         revocatoDa(recente, 4);
+        revocatoDa(operatore, 6);
+        riattiva("operatori", operatore).andExpect(status().isOk());
+        Instant ritorno = datiScadutiFinoA(operatore);
+        Instant ora = Instant.now();
 
-        assertThat(utenze.accountConDatiScaduti(Instant.now())).contains(scaduta).doesNotContain(recente, attiva);
+        assertThat(utenze.datiScadutiFinoA(ora)).containsEntry(scaduta, ora).containsEntry(operatore, ritorno)
+                .doesNotContainKeys(recente, attiva);
+        assertThat(ritorno).isBefore(ora);
+        revoca("operatori", operatore);
+        assertThat(utenze.datiScadutiFinoA(ora)).containsEntry(operatore, ritorno);
     }
 
     @Test
@@ -261,6 +275,12 @@ class RiattivazioneUtenzePostgresTest {
                 .truncatedTo(ChronoUnit.SECONDS);
         jdbc.update("update utenze_account set revocato_il = ? where id = ?",
                 java.sql.Timestamp.from(data), id);
+    }
+
+    private Instant datiScadutiFinoA(UUID id) {
+        java.sql.Timestamp limite = jdbc.queryForObject("select dati_scaduti_fino_a from utenze_account where id = ?",
+                java.sql.Timestamp.class, id);
+        return limite == null ? null : limite.toInstant();
     }
 
     private Map<String, Object> profilo(UUID opt) {

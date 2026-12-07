@@ -18,27 +18,32 @@ class FinestraRipristinoTest {
     private static final Instant ORA = Instant.parse("2026-12-07T10:00:00Z");
 
     @Test
-    @DisplayName("Revocato da meno di cinque anni: il profilo è conservato; da cinque anni o più: è scaduto")
-    void confineDeiCinqueAnni() {
-        Instant limite = Instant.parse("2021-12-07T10:00:00Z");
+    @DisplayName("I dati sono conservati fino alla scadenza esclusa: revoca più il periodo")
+    void confineDellaScadenza() {
+        Instant revoca = Instant.parse("2021-12-07T10:00:00Z");
 
-        assertThat(CINQUE_ANNI.limiteRevoche(ORA)).isEqualTo(limite);
-        assertThat(CINQUE_ANNI.profiloConservato(limite.plusSeconds(1), ORA)).isTrue();
-        assertThat(CINQUE_ANNI.profiloConservato(limite, ORA)).isFalse();
-        assertThat(CINQUE_ANNI.profiloConservato(limite.minusSeconds(1), ORA)).isFalse();
+        assertThat(CINQUE_ANNI.scadenza(revoca)).isEqualTo(ORA);
+        assertThat(CINQUE_ANNI.datiConservati(revoca, ORA.minusSeconds(1))).isTrue();
+        assertThat(CINQUE_ANNI.datiConservati(revoca, ORA)).isFalse();
+        assertThat(CINQUE_ANNI.datiConservati(revoca, ORA.plusSeconds(1))).isFalse();
     }
 
     @Test
-    @DisplayName("Una revoca senza data, avvenuta prima che PICUS la registrasse, conserva il profilo")
-    void revocaSenzaData() {
-        assertThat(CINQUE_ANNI.profiloConservato(null, ORA)).isTrue();
+    @DisplayName("Una revoca del 29 febbraio scade il 28 febbraio, con lo stesso esito per scheda, riattivazione e ricerca")
+    void revocaDelVentinoveFebbraio() {
+        Instant revoca = Instant.parse("2024-02-29T12:00:00Z");
+        Instant scadenza = Instant.parse("2029-02-28T12:00:00Z");
+
+        assertThat(CINQUE_ANNI.scadenza(revoca)).isEqualTo(scadenza);
+        assertThat(CINQUE_ANNI.datiConservati(revoca, scadenza.minusSeconds(1))).isTrue();
+        assertThat(CINQUE_ANNI.datiConservati(revoca, scadenza)).isFalse();
+        assertThat(CINQUE_ANNI.datiConservati(revoca, Instant.parse("2029-02-28T12:01:00Z"))).isFalse();
     }
 
     @Test
-    @DisplayName("La scadenza indicata al Banco è la data della revoca più il periodo, anche dal 29 febbraio")
-    void scadenza() {
-        assertThat(CINQUE_ANNI.scadenza(Instant.parse("2024-02-29T08:00:00Z")))
-                .isEqualTo(Instant.parse("2029-02-28T08:00:00Z"));
+    @DisplayName("Un account senza data di revoca non è revocato: i suoi dati restano conservati")
+    void senzaDataDiRevoca() {
+        assertThat(CINQUE_ANNI.datiConservati(null, ORA)).isTrue();
     }
 
     @Test

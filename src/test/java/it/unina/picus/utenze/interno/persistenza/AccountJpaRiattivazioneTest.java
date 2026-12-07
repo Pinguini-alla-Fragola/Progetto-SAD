@@ -52,6 +52,25 @@ class AccountJpaRiattivazioneTest {
     }
 
     @Test
+    @DisplayName("Il limite dei dati scaduti resta dopo la riattivazione e non torna mai indietro")
+    void limiteDeiDatiScaduti() {
+        AccountJpa account = attivo();
+        assertThat(account.getDatiScadutiFinoA()).isNull();
+        Instant riattivazione = REVOCA.plusSeconds(60);
+
+        account.revoca(REVOCA);
+        account.segnaDatiScadutiFinoA(riattivazione);
+        account.riattiva();
+        assertThat(account.getDatiScadutiFinoA()).isEqualTo(riattivazione);
+
+        account.segnaDatiScadutiFinoA(REVOCA);
+        assertThat(account.getDatiScadutiFinoA()).isEqualTo(riattivazione);
+        account.segnaDatiScadutiFinoA(riattivazione.plusSeconds(1));
+        assertThat(account.getDatiScadutiFinoA()).isEqualTo(riattivazione.plusSeconds(1));
+        assertThatThrownBy(() -> account.segnaDatiScadutiFinoA(null)).isInstanceOf(NullPointerException.class);
+    }
+
+    @Test
     @DisplayName("Il nuovo indirizzo si salva in minuscolo; quello di un account revocato non cambia")
     void cambiaEmail() {
         AccountJpa account = attivo();
