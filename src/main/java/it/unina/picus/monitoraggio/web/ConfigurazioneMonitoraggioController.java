@@ -67,7 +67,7 @@ class ConfigurazioneMonitoraggioController {
     @PutMapping(value = "/configurazione-opt", consumes = MediaType.APPLICATION_JSON_VALUE)
     CorrezioniJson aggiornaCorrezioni(@RequestBody RegoleCorrezioniJson corpo, IdentitaAutenticata attore) {
         return CorrezioniJson.da(configurazione.aggiornaConfigurazioneCorrezioni(attore, corpo.abilitate(),
-            corpo.scadenza(), corpo.versioneRecord()));
+            corpo.istanteScadenza(), corpo.versioneRecord()));
     }
 
     /** Regole delle rettifiche delle schede degli operatori (#415), con la stessa forma di quelle sui conteggi. */
@@ -78,7 +78,7 @@ class ConfigurazioneMonitoraggioController {
 
     @PutMapping(value = "/configurazione-schede", consumes = MediaType.APPLICATION_JSON_VALUE)
     CorrezioniJson aggiornaRettificheSchede(@RequestBody RegoleCorrezioniJson corpo, IdentitaAutenticata attore) {
-        return CorrezioniJson.da(rettificheSchede.aggiornaRegole(attore, corpo.abilitate(), corpo.scadenza(),
+        return CorrezioniJson.da(rettificheSchede.aggiornaRegole(attore, corpo.abilitate(), corpo.istanteScadenza(),
             corpo.versioneRecord()));
     }
 
@@ -174,7 +174,7 @@ class ConfigurazioneMonitoraggioController {
          * @return la scadenza facoltativa: assente oppure data e ora ISO-8601, senza fuso in ora di Roma
          * @throws DatiConteggiNonValidiException se il testo è vuoto o non indica un istante esistente
          */
-        Instant scadenza() {
+        Instant istanteScadenza() {
             if (scadenzaCorrezioni == null) {
                 return null;
             }
