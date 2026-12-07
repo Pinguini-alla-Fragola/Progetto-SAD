@@ -1,10 +1,9 @@
-import { esci } from './area-client.js';
 import { setupWorkspace } from './workspace.js';
 import { renderList } from './list-view.js';
 import { ultimoTrimestreConcluso } from './periodo-monitoraggio.js';
 import { caricaRichieste } from './richieste-area.js';
 import { caricaAvvisi, avviaAggiornamentoDisponibilita } from './avvisi-disponibilita-area.js';
-import { caricaAvvisiAnnullamento, collegaContatoreAvvisi } from './avvisi-annullamento-area.js';
+import { caricaAvvisiAnnullamento } from './avvisi-annullamento-area.js';
 import { segnalaFunzioniInattive } from './funzioni-inattive.js';
 import { initConteggiOpt } from './conteggi-opt.js';
 import { initImpostazioniMonitoraggioBanco } from './impostazioni-monitoraggio.js';
@@ -17,6 +16,7 @@ import { collegaElencoAccountBanco } from './account-banco.js';
 import { collegaModuloNuovaOpt } from './nuova-opt.js';
 import { collegaNavigazioneSezioni } from './navigazione.js';
 import { collegaProfiloOpt } from './profilo-opt.js';
+import { collegaReferenteOpt } from './referente-opt.js';
 import { avviaSezioni } from './pagina.js';
 import { initSchedeBanco } from './schede-banco.js';
 import { avviaOperatori } from './operatori.js';
@@ -34,10 +34,6 @@ export function avviaDashboard() {
     const byId = id => document.getElementById(id);
     const area = document.body.dataset.area;
 
-    byId('logout').addEventListener('click', async () => {
-        try { await esci(); }
-        catch (causa) { byId('area-esito').textContent = causa.message; }
-    });
     const periodo = ultimoTrimestreConcluso();
     for (const input of document.querySelectorAll('[data-anno]')) {
         input.value = periodo.anno;
@@ -67,7 +63,7 @@ export function avviaDashboard() {
     const formNuovaOpt = byId('nuova-opt');
     if (formNuovaOpt) collegaModuloNuovaOpt(formNuovaOpt, aggiornaAccountBanco);
 
-    const lavori = [['avvisi di annullamento', caricaAvvisiAnnullamento], ['contatore degli avvisi', collegaContatoreAvvisi]];
+    const lavori = [['avvisi di annullamento', caricaAvvisiAnnullamento]];
     // Avvio delle due sezioni che la Rendicontazione consulta da sola, per id del loro modulo di consultazione.
     const rendicontazione = new Map();
     const perRendicontazione = (idModulo, avvia) => () => {
@@ -81,7 +77,11 @@ export function avviaDashboard() {
             ['sblocco delle impostazioni', () => collegaSbloccoImpostazioni()],
             ['impostazioni del monitoraggio', initImpostazioniMonitoraggioBanco],
             ['privacy dei dati', initPrivacyBanco],
+            ['registro delle operazioni', () => import('./registro-operazioni.js')
+                .then(({ initRegistroOperazioni }) => initRegistroOperazioni())],
             ['richieste', () => caricaRichieste(area)],
+            ['archivio degli esiti', () => import('./archivio-esiti.js')
+                .then(({ initArchivioEsiti }) => initArchivioEsiti())],
             ['catalogo', () => import('./catalogo-banco.js').then(({ initCatalogoBanco }) => initCatalogoBanco())],
             ['importazione', () => initImportazioneOpt({ onMutazioneConfermata: () => aggiornaAccountBanco() })],
             ['offerte', () => initOfferteOpt('banco')],
@@ -93,7 +93,8 @@ export function avviaDashboard() {
         lavori.push(['avvisi', caricaAvvisi], ['notifiche delle comunicazioni', avviaNotificheComunicazioni]);
         if (area === 'opt') {
             lavori.push(['conteggi', () => initConteggiOpt(area)], ['richieste', () => caricaRichieste(area)],
-                ['offerte', () => initOfferteOpt('opt')], ['profilo', collegaProfiloOpt]);
+                ['offerte', () => initOfferteOpt('opt')], ['profilo', collegaProfiloOpt],
+                ['referente', collegaReferenteOpt]);
             avviaAggiornamentoDisponibilita();
         }
         if (area === 'operatore') lavori.push(['schede', initSchedeOperatore]);

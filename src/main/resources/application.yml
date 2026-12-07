@@ -102,12 +102,24 @@ picus:
     importazione:
       # Ogni quanto si controlla la coda degli inviti delle OPT importate da CSV.
       intervallo-consegna-inviti: PT1S
+    # Finestra di ripristino: entro questo periodo dalla revoca un account si riattiva con i dati di prima;
+    # oltre, l'OPT riattivata riparte con il profilo vuoto e i moduli possono cancellare i dati legati all'account.
+    conservazione-dopo-revoca: P5Y
     impostazioni-banco:
       # Password delle impostazioni del Banco: almeno 12 caratteri e al più 72 byte UTF-8, mai nel repository.
       # Senza la variabile le impostazioni si aprono senza conferma e l'avvio lo segnala nel log.
       password: "${PICUS_IMPOSTAZIONI_PASSWORD:}"
       # Le impostazioni sbloccate si richiudono dopo questo tempo senza richieste alle impostazioni.
       inattivita: PT15M
+    passkey:
+      # Tempo tra l'avvio e la conclusione di una registrazione o di un accesso con passkey.
+      durata-sfida: PT5M
+      # Passkey registrabili da ogni account.
+      massimo-per-account: 10
+      # Password di conferma errate (registrazione o rimozione) ammesse ogni 5 minuti per account; oltre: 429.
+      max-conferme: 10
+      # Identificativo (rp-id) e origine WebAuthn derivano da picus.app.base-url; si possono forzare con
+      # picus.utenze.passkey.rp-id e picus.utenze.passkey.origin, ma l'rp-id deve restare l'host dell'origine.
   app:
     base-url: "${PICUS_APP_BASE_URL:http://localhost:8080}"
   stato-servizi:
@@ -136,3 +148,7 @@ picus:
     avvisi-email:
       # Ogni quanto si spediscono gli avvisi email delle comunicazioni rimasti in coda (#261).
       intervallo: PT5S
+  registro:
+    # Mesi per cui il registro delle operazioni conserva le voci, con gli indirizzi IP (#373): proposta da confermare
+    # con il committente. Ogni giorno si eliminano le voci più vecchie.
+    conservazione-mesi: "${PICUS_REGISTRO_CONSERVAZIONE_MESI:6}"

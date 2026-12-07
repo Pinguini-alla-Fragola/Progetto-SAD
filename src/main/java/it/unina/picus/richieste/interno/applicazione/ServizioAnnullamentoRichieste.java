@@ -97,7 +97,8 @@ public class ServizioAnnullamentoRichieste {
      * Annulla la richiesta dopo aver verificato i permessi sulla pratica bloccata.
      * Il lock è condiviso con l'interpello, l'assegnazione e la risposta. I contatti ancora in attesa
      * vengono ritirati con un avviso all'erogatore; dopo l'annullamento questi comandi ricevono un
-     * conflitto di stato e lo storico dei contatti resta consultabile.
+     * conflitto di stato e lo storico dei contatti resta consultabile. Gli altri soggetti della pratica ricevono
+     * l'avviso di annullamento, chi annulla no.
      *
      * @param attore identità verificata dalla sessione
      * @param richiestaId identificativo della richiesta
@@ -124,20 +125,28 @@ public class ServizioAnnullamentoRichieste {
             ritiro.ritiraContattiInAttesa(richiestaId);
             var sintesi = proiezioni.sintesi(annullata);
             avvisi.avvisaAnnullamento(new RichiestaAnnullata(
-                    richiestaId, sintesi.nomeMisura(), annullata.comuneCodice()), destinatari(soggetti));
+                    richiestaId, sintesi.nomeMisura(), annullata.comuneCodice()), destinatari(soggetti, attore));
             return sintesi;
         }
         return proiezioni.sintesi(richiesta);
     }
 
-    /** {@return account del Banco, della OPT titolare e dell'eventuale erogatore assegnato} */
-    private Set<UUID> destinatari(Soggetti soggetti) {
+    /**
+     * Chi annulla non riceve l'avviso del proprio annullamento (#383): gli altri sono gli account del Banco, se non è
+     * il Banco ad annullare, la OPT titolare e l'eventuale erogatore assegnato.
+     *
+     * @return account da avvisare
+     */
+    private Set<UUID> destinatari(Soggetti soggetti, IdentitaAutenticata attore) {
         Set<UUID> destinatari = new HashSet<>();
-        utenze.elencoAccountAttivi(RuoloUtente.BANCO).forEach(banco -> destinatari.add(banco.id()));
+        if (attore.ruolo() != RuoloUtente.BANCO) {
+            utenze.elencoAccountAttivi(RuoloUtente.BANCO).forEach(banco -> destinatari.add(banco.id()));
+        }
         destinatari.add(soggetti.titolareId());
         if (soggetti.erogatoreId() != null) {
             destinatari.add(soggetti.erogatoreId());
         }
+        destinatari.remove(attore.accountId());
         return destinatari;
     }
 }

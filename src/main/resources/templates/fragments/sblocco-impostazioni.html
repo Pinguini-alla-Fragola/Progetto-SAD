@@ -5,14 +5,15 @@
 <!--/* Conferma d'identità prima delle impostazioni del Banco. Senza password delle impostazioni configurata la
        protezione è spenta e il pannello non compare. Lo stato iniziale arriva dal server, così le impostazioni
        bloccate non si vedono nemmeno per un istante. Campo e pulsante nascono disattivati e li attiva lo script:
-       senza JavaScript il modulo non si può inviare, e se mai partisse andrebbe in POST, mai con la password nell'URL. */-->
+       senza JavaScript il modulo non si può inviare, e se mai partisse andrebbe in POST, mai con la password nell'URL.
+       La passkey compare solo se l'account ne ha una: lo dice il server, lo script controlla che il browser le usi. */-->
 <section th:fragment="sblocco(stato)" class="sblocco-impostazioni" aria-labelledby="sblocco-titolo"
          data-sblocco-impostazioni
-         th:attr="data-protezione=${stato.protezioneAttiva}, data-minuti=${stato.minutiInattivita}, data-secondi=${stato.secondiRimanenti}"
+         th:attr="data-protezione=${stato.protezioneAttiva}, data-passkey=${stato.passkey}, data-minuti=${stato.minutiInattivita}, data-secondi=${stato.secondiRimanenti}"
          th:hidden="${stato.sbloccate}">
     <span class="sblocco-segno" aria-hidden="true"><svg class="icon"><use href="/img/icons.svg#lock"></use></svg></span>
     <h2 id="sblocco-titolo" tabindex="-1">Impostazioni protette</h2>
-    <p class="sblocco-intro" data-sblocco-intro>Conferma che sei tu per vedere e cambiare categorie, rettifiche, privacy dei dati e accesso all’account.
+    <p class="sblocco-intro" data-sblocco-intro>Conferma che sei tu per vedere e cambiare categorie, rettifiche, privacy dei dati e accesso all’account, e per consultare il registro delle operazioni.
         Restano aperte mentre le usi e si richiudono dopo <span th:text="${stato.minutiInattivita}">15</span> minuti senza attività.</p>
     <div class="sblocco-modi" data-sblocco-modi>
         <form class="sblocco-password" method="post" novalidate data-sblocco-form>
@@ -26,6 +27,11 @@
                 amministra PICUS per il tuo Banco.</p>
         </form>
         <p class="picus-esito" id="sblocco-esito" role="status" tabindex="-1" data-sblocco-esito></p>
+        <div class="sblocco-con-passkey" data-sblocco-passkey hidden>
+            <p class="sblocco-alternativa" aria-hidden="true">oppure</p>
+            <button class="btn btn-secondary" type="button" disabled data-sblocco-usa-passkey>
+                <svg class="icon" aria-hidden="true"><use href="/img/icons.svg#shield"></use></svg>Sblocca con una passkey</button>
+        </div>
     </div>
 </section>
 

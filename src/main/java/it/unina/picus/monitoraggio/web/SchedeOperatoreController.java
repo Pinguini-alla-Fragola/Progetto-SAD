@@ -4,6 +4,8 @@ import it.unina.picus.monitoraggio.api.MonitoraggioApi.SchedaOperatore;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.SchedaSintesi;
 import it.unina.picus.monitoraggio.api.DatiConteggiNonValidiException;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
+import it.unina.picus.monitoraggio.api.MonitoraggioApi.VersioneScheda;
+import it.unina.picus.monitoraggio.interno.applicazione.RettificheSchedeService;
 import it.unina.picus.monitoraggio.interno.applicazione.ServizioSchedeOperatore;
 import it.unina.picus.monitoraggio.interno.applicazione.ServizioSchedeOperatore.ConfigurazioneModulo;
 import it.unina.picus.monitoraggio.interno.dominio.ConfigurazioneTrimestreAssenteException;
@@ -26,6 +28,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -41,7 +44,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-/** API HTTP del primo invio e della consultazione della scheda personale TM-OP-01. */
+/** API HTTP del primo invio, della consultazione e della rettifica della scheda personale TM-OP-01. */
 @RestController
 @RequestMapping(value = SchedeOperatoreController.PERCORSO, produces = MediaType.APPLICATION_JSON_VALUE)
 class SchedeOperatoreController {
@@ -50,12 +53,15 @@ class SchedeOperatoreController {
     /** Anno più alto accettato dal filtro dell'elenco: oltre non può esistere nessuna scheda. */
     private static final int ANNO_MASSIMO = 9999;
     private final ServizioSchedeOperatore schede;
+    private final RettificheSchedeService rettifiche;
     private final LettoreSchedaJson lettore;
     private final NomiAccountApi nomiAccount;
 
     /** Collega gli endpoint ai casi d'uso, al lettore del tracciato JSON e ai nomi degli account. */
-    SchedeOperatoreController(ServizioSchedeOperatore schede, LettoreSchedaJson lettore, NomiAccountApi nomiAccount) {
+    SchedeOperatoreController(ServizioSchedeOperatore schede, RettificheSchedeService rettifiche,
+            LettoreSchedaJson lettore, NomiAccountApi nomiAccount) {
         this.schede = schede;
+        this.rettifiche = rettifiche;
         this.lettore = lettore;
         this.nomiAccount = nomiAccount;
     }
@@ -135,10 +141,27 @@ class SchedeOperatoreController {
         return new RiepilogoRicevute(riepilogo.schede().size(), totali);
     }
 
-    /** Restituisce la scheda al titolare o al Banco autorizzato. */
+    /** Restituisce la scheda al titolare o al Banco autorizzato, con la versione in vigore. */
     @GetMapping("/{id}")
     SchedaOperatore dettaglio(IdentitaAutenticata attore, @PathVariable UUID id) {
         return schede.consultaSchedaOperatore(attore, id);
+    }
+
+    /** Dice all'operatore se ora può rettificare le schede inviate e fino a quando. */
+    @GetMapping("/rettifica")
+    DisponibilitaRettificaJson disponibilitaRettifica(IdentitaAutenticata attore) {
+        return DisponibilitaRettificaJson.da(rettifiche.disponibilita(attore));
+    }
+
+    /**
+     * Sostituisce i dati della scheda con quelli rettificati dal titolare. {@code versione} è il numero della versione
+     * da cui parte la rettifica: se nel frattempo ne è entrata in vigore un'altra la richiesta riceve 409.
+     */
+    @PutMapping(value = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
+    RicevutaRettifica rettifica(IdentitaAutenticata attore, @PathVariable UUID id,
+                                @RequestParam(required = false) Integer versione, InputStream corpo)
+            throws IOException {
+        return new RicevutaRettifica(id, rettifiche.rettifica(attore, id, versione, lettore.leggi(corpo)));
     }
 
     /** Traduce i parametri di periodo in un riferimento valido, segnalando i campi da correggere. */
@@ -208,6 +231,9 @@ class SchedeOperatoreController {
 
     /** Conferma del primo invio accettato. */
     record Ricevuta(UUID id, Trimestre trimestre) {}
+
+    /** Conferma della rettifica accettata, con la versione ora in vigore. */
+    record RicevutaRettifica(UUID id, VersioneScheda versione) {}
 
     /**
      * Numero di schede ricevute e totali in stringhe decimali, per preservarne la precisione anche nei client

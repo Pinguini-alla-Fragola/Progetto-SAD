@@ -34,12 +34,14 @@ public final class DatiSintetici {
     public void svuota() {
         jdbc.update("delete from monitoraggio_conteggi_opt");
         jdbc.update("update monitoraggio_configurazione set correzioni_abilitate = false, scadenza_correzioni = null");
+        jdbc.update("update monitoraggio_rettifiche_schede set correzioni_abilitate = false, scadenza_correzioni = null");
         jdbc.update("update monitoraggio_categorie set attiva = true");
         jdbc.update("delete from comunicazioni_allegati");
         jdbc.update("delete from comunicazioni_destinatari");
         jdbc.update("delete from comunicazioni");
         jdbc.update("delete from comunicazioni_avvisi_operativi");
         jdbc.update("delete from richieste_contatti_disponibilita");
+        jdbc.update("delete from richieste_proposte");
         jdbc.update("delete from richieste_transizioni");
         jdbc.update("delete from richieste");
         jdbc.update("delete from catalogo_offerte_opt");
@@ -160,8 +162,11 @@ public final class DatiSintetici {
                 contatto);
     }
 
+    /** Avvisi dei contatti della pratica: le notifiche sull'esito della pratica non sono legate a un contatto. */
     public int avvisi(UUID richiesta) {
-        return conta("select count(*) from comunicazioni_avvisi_operativi where richiesta_id = ?", richiesta);
+        return conta("""
+                select count(*) from comunicazioni_avvisi_operativi where richiesta_id = ? and contatto_id is not null
+                """, richiesta);
     }
 
     /** Avvisi della pratica coerenti con il destinatario del contatto a cui si riferiscono. */

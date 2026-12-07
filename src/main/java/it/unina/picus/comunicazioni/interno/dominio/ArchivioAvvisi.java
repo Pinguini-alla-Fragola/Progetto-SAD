@@ -2,45 +2,50 @@ package it.unina.picus.comunicazioni.interno.dominio;
 
 import it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi.RichiestaAnnullata;
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.AvvisoOperativo;
+import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoAvviso;
+import it.unina.picus.comunicazioni.api.RiferimentoPratica;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
 /**
- * Dove si registrano e si leggono gli avvisi operativi. Le scritture sono idempotenti e usano la transazione
- * aperta dal chiamante (vedi l'adattatore in {@code interno.persistenza}).
+ * Dove si registrano e si leggono gli avvisi operativi, che il centro notifiche mostra come notifiche. Le scritture
+ * sono idempotenti dove l'evento si può ripetere e usano la transazione aperta dal chiamante (vedi l'adattatore in
+ * {@code interno.persistenza}).
  */
 public interface ArchivioAvvisi {
 
     /**
      * Registra l'avviso di disponibilità del contatto, una sola volta per contatto.
      *
-     * @param richiestaId pratica associata
+     * @param pratica pratica associata, con misura e comune
      * @param contattoId contatto da aprire per rispondere
      * @param destinatarioId account interpellato
      * @param istante istante di registrazione
      */
-    void registraDisponibilita(UUID richiestaId, UUID contattoId, UUID destinatarioId, Instant istante);
+    void registraDisponibilita(RiferimentoPratica pratica, UUID contattoId, UUID destinatarioId, Instant istante);
 
     /**
      * Registra l'avviso di ritiro del contatto, una sola volta per contatto.
      *
-     * @param richiestaId pratica associata
+     * @param pratica pratica associata, con misura e comune
      * @param contattoId contatto ritirato
      * @param destinatarioId erogatore del contatto
      * @param istante istante di registrazione
      */
-    void registraRitiro(UUID richiestaId, UUID contattoId, UUID destinatarioId, Instant istante);
+    void registraRitiro(RiferimentoPratica pratica, UUID contattoId, UUID destinatarioId, Instant istante);
 
     /**
-     * Registra l'avviso della risposta arrivata dopo il ritiro, una sola volta per contatto.
+     * Registra l'avviso della risposta arrivata dopo il ritiro, una sola volta per contatto. Non è una notifica: resta
+     * una nota del contatto.
      *
-     * @param richiestaId pratica associata
+     * @param pratica pratica associata, con misura e comune
      * @param contattoId contatto ritirato
      * @param destinatarioId erogatore del contatto
      * @param istante istante di registrazione
      */
-    void registraRispostaTardiva(UUID richiestaId, UUID contattoId, UUID destinatarioId, Instant istante);
+    void registraRispostaTardiva(RiferimentoPratica pratica, UUID contattoId, UUID destinatarioId, Instant istante);
 
     /**
      * Registra l'avviso di annullamento per un destinatario, una sola volta per richiesta e destinatario.
@@ -52,7 +57,50 @@ public interface ArchivioAvvisi {
     void registraAnnullamento(RichiestaAnnullata richiesta, UUID destinatarioId, Instant istante);
 
     /**
-     * Elenca gli avvisi di un account in ordine di registrazione.
+     * Registra una notifica sulla pratica per ogni destinatario: rifiuto e accordo una sola volta per pratica e
+     * account, risposta dell'erogatore una volta per risposta.
+     *
+     * @param tipo {@link TipoAvviso#RICHIESTA_RIFIUTATA}, {@link TipoAvviso#ACCORDO_CONFERMATO},
+     *        {@link TipoAvviso#RISPOSTA_DISPONIBILE} o {@link TipoAvviso#RISPOSTA_NON_DISPONIBILE}
+     * @param pratica pratica con misura e comune
+     * @param destinatari account da notificare
+     * @param istante istante dell'evento
+     */
+    void registraEsito(TipoAvviso tipo, RiferimentoPratica pratica, Collection<UUID> destinatari, Instant istante);
+
+    /**
+     * Registra la notifica delle schede complete, una sola volta per trimestre e account.
+     *
+     * @param anno anno del trimestre
+     * @param trimestre numero del trimestre, da 1 a 4
+     * @param destinatari account da notificare
+     * @param istante istante dell'invio che ha completato le schede
+     */
+    void registraSchedeComplete(int anno, int trimestre, Collection<UUID> destinatari, Instant istante);
+
+    /**
+     * Registra la notifica di una comunicazione appena inviata per ognuno dei suoi destinatari, già registrati nella
+     * stessa transazione.
+     *
+     * @param comunicazioneId comunicazione registrata
+     * @param tipo {@link TipoAvviso#COMUNICAZIONE_RICEVUTA} o {@link TipoAvviso#PROMEMORIA_RICEVUTO}
+     * @param istante istante dell'invio
+     */
+    void registraComunicazione(UUID comunicazioneId, TipoAvviso tipo, Instant istante);
+
+    /**
+     * Segna come letta la notifica di una comunicazione quando il destinatario ne conferma la ricezione: la conferma
+     * dice già che l'ha letta, e il contatore non deve chiederglielo una seconda volta.
+     *
+     * @param comunicazioneId comunicazione confermata
+     * @param destinatarioId account che conferma
+     * @param istante istante della conferma
+     */
+    void segnaLettaComunicazione(UUID comunicazioneId, UUID destinatarioId, Instant istante);
+
+    /**
+     * Elenca gli avvisi di disponibilità, ritiro, risposta tardiva e annullamento di un account in ordine di
+     * registrazione.
      *
      * @param destinatarioId account destinatario
      * @return avvisi dell'account

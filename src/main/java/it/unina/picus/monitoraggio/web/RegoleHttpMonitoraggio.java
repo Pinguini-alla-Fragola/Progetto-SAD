@@ -17,15 +17,20 @@ class RegoleHttpMonitoraggio implements RegoleHttpModulo {
         // Conteggi trimestrali OPT (#43)
         regole.requestMatchers(HttpMethod.POST, "/api/monitoraggio/conteggi-opt").hasRole("OPT")
                 .requestMatchers(HttpMethod.GET, "/api/monitoraggio/conteggi-opt").hasAnyRole("OPT", "BANCO")
+                .requestMatchers(HttpMethod.GET, "/api/monitoraggio/conteggi-opt/rettifica").hasRole("OPT")
                 .requestMatchers(HttpMethod.GET, "/api/monitoraggio/categorie").hasAnyRole("OPT", "BANCO")
                 .requestMatchers("/api/monitoraggio/schede-operatore",
                         "/api/monitoraggio/schede-operatore/modulo",
                         "/api/monitoraggio/schede-operatore/mie").hasRole("OPERATORE")
-                .requestMatchers("/api/monitoraggio/configurazione-opt").hasRole("BANCO")
+                .requestMatchers("/api/monitoraggio/configurazione-opt",
+                        "/api/monitoraggio/configurazione-schede").hasRole("BANCO")
                 .requestMatchers("/api/monitoraggio/tracciati/**").hasRole("BANCO")
                 // Prima della regola con il carattere jolly, che darebbe le ricevute anche agli operatori.
                 .requestMatchers("/api/monitoraggio/schede-operatore/ricevute",
                         "/api/monitoraggio/schede-operatore/ricevute/riepilogo").hasRole("BANCO")
+                // Rettifiche (#415): solo il titolare, il Banco consulta la scheda ma non la cambia.
+                .requestMatchers("/api/monitoraggio/schede-operatore/rettifica").hasRole("OPERATORE")
+                .requestMatchers(HttpMethod.PUT, "/api/monitoraggio/schede-operatore/*").hasRole("OPERATORE")
                 .requestMatchers("/api/monitoraggio/schede-operatore/*").hasAnyRole("BANCO", "OPERATORE");
     }
 }

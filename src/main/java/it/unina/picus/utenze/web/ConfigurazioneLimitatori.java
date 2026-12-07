@@ -23,6 +23,7 @@ class ConfigurazioneLimitatori {
     static final String FOTO_PROFILO = "limitatoreFotoProfilo";
     static final String SEDE_PROFILO = "limitatoreSedeProfilo";
     static final String INGRESSI_PER_IP = "limitatoreIngressiPerIp";
+    static final String GESTIONE_PASSKEY = "limitatoreGestionePasskey";
 
     static final int RECUPERI_MAX_RICHIESTE = 3;
     static final Duration RECUPERI_FINESTRA = Duration.ofMinutes(5);
@@ -32,6 +33,7 @@ class ConfigurazioneLimitatori {
     static final Duration FOTO_FINESTRA = Duration.ofMinutes(5);
     static final Duration SEDE_FINESTRA = Duration.ofMinutes(5);
     static final Duration INGRESSI_FINESTRA = Duration.ofMinutes(5);
+    static final Duration GESTIONE_PASSKEY_FINESTRA = Duration.ofMinutes(5);
 
     /** Al massimo 3 richieste di recupero ogni 5 minuti per indirizzo (soglia da validare con il PO). */
     @Bean(RECUPERO_PASSWORD)
@@ -103,6 +105,17 @@ class ConfigurazioneLimitatori {
         return new LimitatoreRichieste(clock, maxRichieste, INGRESSI_FINESTRA, MAX_INDIRIZZI_RICORDATI);
     }
 
+    /**
+     * Registrazione e rimozione di una passkey: al massimo {@code maxRichieste} conferme con password errata ogni 5
+     * minuti per account, perché ogni richiesta verifica di nuovo la password dell'account. Gli altri esiti
+     * restituiscono il loro posto ({@code PasskeyController}).
+     */
+    @Bean(GESTIONE_PASSKEY)
+    LimitatoreRichieste limitatoreGestionePasskey(Clock clock,
+            @Value("${picus.utenze.passkey.max-conferme:10}") int maxRichieste) {
+        return new LimitatoreRichieste(clock, maxRichieste, GESTIONE_PASSKEY_FINESTRA, MAX_INDIRIZZI_RICORDATI);
+    }
+
     /** Il limite per IP agisce prima della catena di sicurezza, quindi prima di ogni verifica della password. */
     @Bean
     FilterRegistrationBean<LimitatoreIngressiFilter> limitatoreIngressiFilter(
@@ -110,6 +123,15 @@ class ConfigurazioneLimitatori {
         FilterRegistrationBean<LimitatoreIngressiFilter> registrazione =
                 new FilterRegistrationBean<>(new LimitatoreIngressiFilter(limitatore, json));
         registrazione.setOrder(SecurityFilterProperties.DEFAULT_FILTER_ORDER - 1);
+        return registrazione;
+    }
+
+    /** Limite in byte del corpo delle richieste passkey: agisce prima del limite per IP, leggendo poco. */
+    @Bean
+    FilterRegistrationBean<LimiteCorpoPasskeyFilter> limiteCorpoPasskeyFilter(JsonMapper json) {
+        FilterRegistrationBean<LimiteCorpoPasskeyFilter> registrazione =
+                new FilterRegistrationBean<>(new LimiteCorpoPasskeyFilter(json));
+        registrazione.setOrder(SecurityFilterProperties.DEFAULT_FILTER_ORDER - 2);
         return registrazione;
     }
 }

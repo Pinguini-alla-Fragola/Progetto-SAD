@@ -55,6 +55,24 @@ cancella la sede e l'OPT la indica di nuovo. In produzione impostare:
 - `PICUS_LOCALIZZAZIONE_USER_AGENT` con nome e contatto dell'installazione;
 - `PICUS_LOCALIZZAZIONE_URL` solo per usare un'istanza Nominatim propria.
 
+## Referente delle OPT e conservazione dopo la revoca
+
+Ogni OPT può indicare nome e cognome del proprio referente, la persona che il
+Banco contatta (migrazione V57). Li vede solo il Banco, nell'elenco Account e
+nella rubrica; gli altri moduli non li ricevono. Va riportato anche
+nell'informativa sul trattamento dei dati.
+
+La revoca di un account ne registra la data (migrazione V58; gli account già
+revocati prendono la data della migrazione). Per 5 anni l'account si può
+riattivare con i dati di prima, fino alla scadenza esclusa (data di revoca
+più il periodo, in UTC: una revoca del 29 febbraio scade il 28 febbraio).
+Dopo, la riattivazione di un'OPT svuota sede, foto e referente, e l'account
+segna per sempre come scaduti i dati legati a lui fino a quel momento
+(colonna `dati_scaduti_fino_a`, che nessuna operazione azzera). Il periodo si
+cambia con `picus.utenze.conservazione-dopo-revoca` (formato ISO 8601, per
+esempio `P5Y`). La cancellazione automatica dei dati scaduti degli altri
+moduli segue #42.
+
 ## Oscuramento dei dati personali nelle descrizioni
 
 Quando una OPT invia una richiesta con una descrizione, PICUS sostituisce i
@@ -198,7 +216,7 @@ I limitatori tengono lo stato in memoria, adatto a una sola istanza.
 | Richiesta del link di recupero | email digitata | 3 ogni 5 minuti | - |
 | Verifica del link di recupero e scelta della nuova password | indirizzo IP | 30 ogni 5 minuti | `picus.utenze.recupero.link.max-richieste` |
 | Richiesta di un nuovo link di attivazione | email digitata | 3 ogni 5 minuti | `picus.utenze.attivazione.reinvio.max-richieste` |
-| Sblocco delle impostazioni del Banco con la password delle impostazioni | account | 5 tentativi falliti in 5 minuti, poi 1 al minuto | - |
+| Sblocco delle impostazioni del Banco, con la password delle impostazioni o con una passkey | account | 5 tentativi falliti in 5 minuti, poi 1 al minuto | - |
 | Verifica del link di attivazione | indirizzo IP | 30 ogni 5 minuti | `picus.utenze.attivazione.link.max-richieste` |
 | Caricamento della foto dell'OPT | account | 10 ogni 5 minuti | `picus.utenze.foto.max-richieste` |
 | Salvataggio della sede dell'OPT | account | 10 ogni 5 minuti | `picus.utenze.sede.max-richieste` |
@@ -235,22 +253,45 @@ all'indirizzo del proxy. Il proxy deve sovrascrivere `X-Forwarded-For` o
 aggiungere in coda l'indirizzo del client. Senza proxy il valore resta `none`
 e un client non può dichiarare un indirizzo diverso dal proprio.
 
+Il limite del proxy sul corpo delle richieste deve essere almeno 32 KB per le
+POST delle passkey (`/api/auth/passkey/`, `/api/utenze/passkey/` e
+`/api/impostazioni/sblocco/passkey/`), così ogni
+corpo valido arriva all'applicazione: con nginx, per esempio, il valore
+predefinito di `client_max_body_size` (1 MB) basta. Oltre i 32 KB risponde
+l'applicazione: 413 con il corpo JSON comune degli errori. Se il proxy ha un
+limite più basso e rifiuta per primo, il client riceve comunque 413, ma con un
+corpo scelto dal proxy (con nginx una pagina HTML): il client deve basarsi solo
+sul codice di stato e mostrare lo stesso messaggio nei due casi.
+
 ## Sessioni dopo il cambio della password
 
 Ogni cambio di password incrementa la versione delle credenziali
 dell'account (migrazione V34). Una sessione aperta prima del cambio viene
-chiusa alla richiesta successiva, come dopo una revoca.
+chiusa alla richiesta successiva, come dopo una revoca. La versione aumenta
+anche quando si rimuove una passkey: le altre sessioni dell'account si chiudono,
+comprese quelle aperte con la passkey tolta, e resta aperta solo quella di chi
+l'ha rimossa, purché le sue credenziali siano ancora le ultime: altrimenti la
+rimozione non avviene e risponde 401. Il cambio della password da una sessione
+aperta, invece, non elimina le passkey (regola confermata dal PO).
 
 ## Impostazioni del Banco protette
 
 Con `PICUS_IMPOSTAZIONI_PASSWORD` impostata, le impostazioni del Banco
-(categorie, rettifiche e privacy dei dati) si aprono solo dopo una conferma
+(categorie, rettifiche, privacy dei dati e registro delle operazioni) si aprono solo dopo una conferma
 con la password delle impostazioni. La password non
 sta nel codice né nel database: all'avvio se ne tiene solo l'impronta BCrypt.
 Deve avere almeno 12 caratteri e al più 72 byte in UTF-8, il limite di
 BCrypt (una lettera accentata vale 2 byte); una password fatta solo di spazi,
 troppo corta o troppo lunga ferma l'avvio. Senza la variabile, o con la
 variabile vuota, la protezione è spenta e il log lo segnala.
+
+Al posto della password delle impostazioni il Banco può confermare con una
+passkey del proprio account, con verifica dell'utente (impronta, volto o PIN
+del dispositivo): il dispositivo propone solo le passkey di quell'account e
+il server rifiuta le altre. Password e passkey sbagliate contano nello stesso
+limite di tentativi. Le passkey del Banco (elenco, aggiunta e rimozione) fanno
+parte delle impostazioni protette: la prima si aggiunge dopo uno sblocco con la
+password. Per OPT e operatori non cambia nulla.
 
 Lo sblocco vale per la sessione e per l'account che l'ha fatto. Si richiude
 dopo 15 minuti senza richieste alle impostazioni
@@ -262,3 +303,70 @@ la sessione terminata propone di accedere di nuovo. Scrivere nelle
 impostazioni conta come attività anche senza salvare. Il modulo di sblocco
 resta disattivato finché lo script della pagina non è pronto, così la password
 non parte mai senza JavaScript.
+
+## Passkey
+
+L'accesso con passkey (WebAuthn, migrazione V56) richiede HTTPS e
+`PICUS_APP_BASE_URL` con il dominio pubblico: identificativo (`rp-id`) e origine
+derivano da quell'indirizzo e si possono forzare con
+`picus.utenze.passkey.rp-id` e `picus.utenze.passkey.origin`. All'avvio si
+controlla l'origine effettiva (derivata o forzata): HTTPS obbligatorio, HTTP
+solo su localhost, solo schema, host e porta, senza percorso. L'identificativo
+deve essere proprio l'host dell'origine: un dominio superiore non è ammesso,
+perché senza la lista dei suffissi pubblici non si distingue un dominio
+registrabile da un suffisso come `gov.it`. Cambiare il dominio invalida tutte
+le passkey già registrate; in locale vale `http://localhost`.
+
+Nel database restano solo identificativo e chiave pubblica della credenziale,
+contatore delle firme, nome scelto, date e un identificativo casuale per account
+(user handle, senza dati personali), più i flag di backup della credenziale (BE
+e BS, vuoti per quelle registrate prima che si conservassero). Chiavi private,
+dati biometrici e risposte complete del dispositivo non vengono salvati né
+registrati nei log: i log riportano solo il tipo dell'errore.
+
+Le sfide temporanee stanno nella sessione HTTP, quindi l'architettura vale per
+una sola istanza, come i limitatori. Con più istanze serve una sessione
+condivisa. Parametri: `picus.utenze.passkey.durata-sfida` (5 minuti),
+`massimo-per-account` (10) e `max-conferme` (10 password di conferma errate
+ogni 5 minuti per account: gli altri esiti, riusciti o no, non contano); le
+richieste di accesso rientrano nel limite per indirizzo
+IP. Il corpo delle richieste passkey è limitato a 32 KB (413 oltre il limite).
+Le cerimonie partite da un frame di altra origine sono rifiutate. Le passkey di
+un account si eliminano alla revoca e al recupero della password; il cambio della
+password da una sessione aperta non le elimina (regole confermate dal PO).
+
+## Registro delle operazioni
+
+PICUS annota ogni comando che cambia dati o accessi: login con password o con
+passkey e uscita, registrazione e rimozione delle passkey, recupero della
+password e attivazione, utenze, richieste, comunicazioni, catalogo,
+monitoraggio e impostazioni. Ogni voce riporta codice
+dell'operazione, esito, data e ora, account e ruolo, indirizzo IP del client e,
+dove serve, l'identificativo della risorsa coinvolta (migrazione V55). Le
+letture non si annotano.
+
+Il registro non contiene mai dati degli assistiti, descrizioni, testi,
+password, token, link monouso né l'email digitata in un login non riuscito:
+in quel caso la voce resta senza account. L'indirizzo IP si conserva solo se
+ha la forma di un indirizzo; la risorsa solo se è un identificativo valido per
+il tipo dichiarato dal comando (UUID, numero o codice di tracciato), altrimenti
+la voce resta senza risorsa. L'indirizzo è quello visto da
+Tomcat, quindi quello indicato dal proxy fidato con
+`PICUS_FORWARD_HEADERS=native` (vedi [Reverse proxy](#reverse-proxy)). Le
+richieste fermate dal limite per IP e i comandi tentati senza sessione non si
+annotano, tranne quelli pubblici di recupero e attivazione, che hanno già un
+limite per IP.
+
+Gli esiti sono Riuscita, Negata (401, 403, 429 e login non riusciti), Dati non
+validi, In conflitto (409, 412) ed Errore (5xx). Un errore nella scrittura
+della voce non cambia l'esito del comando e resta solo nel log del server.
+
+Solo il Banco legge il registro, nella sezione «Registro delle operazioni»
+delle impostazioni, protetta come le altre dallo sblocco. Le voci si
+mostrano dalla più recente, 20 per pagina, con filtri per periodo, gruppo,
+operazione, esito, ruolo e account. Nessuno può modificarle: un trigger del
+database respinge ogni aggiornamento.
+
+Le voci si conservano per 6 mesi, poi un lavoro giornaliero le elimina a lotti
+da 5.000. Il periodo si cambia con `PICUS_REGISTRO_CONSERVAZIONE_MESI`, da 1 a
+120 mesi; un valore fuori intervallo ferma l'avvio.

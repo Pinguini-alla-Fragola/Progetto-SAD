@@ -43,7 +43,8 @@ export function avviaLogin(form = document.getElementById('formLogin')) {
         passkey.disabled = true;
         mostraEsitoPasskey('Conferma con il dispositivo…');
         try {
-            location.assign(await accediConPasskey() + sezione);
+            await accediConPasskey();
+            location.assign('/' + sezione);
         } catch (causa) {
             mostraEsitoPasskey(messaggioPasskey(causa), causa?.name !== 'NotAllowedError');
             passkey.disabled = false;

@@ -177,7 +177,9 @@ def disegna_grafico(titolo, sprint, base, righe, adesso):
     ideale = lambda g: base * (1 - g / giorni)
     scarto = rimanenti - ideale(giorno_ora)          # > 0 in ritardo, < 0 in anticipo
     giorni_rimasti = max(0.0, giorni - giorno_ora)
-    velocita = fatti / giorno_ora if giorno_ora > 0 else 0.0
+    # Il ritmo conta solo i punti chiusi durante lo sprint: quelli già fatti alla partenza non sono avanzamento.
+    iniziali = righe[0][2] if righe else 0.0
+    velocita = max(0.0, fatti - iniziali) / giorno_ora if giorno_ora > 0 else 0.0
     previsione = rimanenti if concluso else max(0.0, rimanenti - velocita * giorni_rimasti)
     y_max = max([base, scope, 1.0] + [r[1] for r in righe]) * 1.12
     px0, py0, pw, ph = 100, 220, 790, 280            # zona del grafico

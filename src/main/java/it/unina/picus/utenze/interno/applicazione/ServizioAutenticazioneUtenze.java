@@ -1,6 +1,5 @@
 package it.unina.picus.utenze.interno.applicazione;
 
-import java.nio.charset.StandardCharsets;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -36,8 +35,7 @@ class ServizioAutenticazioneUtenze implements AutenticazioneUtenze {
     @Override
     public Optional<AccessoVerificato> verificaAccesso(String email, String password) {
         String chiave = FormatoEmail.chiave(email);
-        if (chiave == null || password == null || password.isEmpty()
-                || password.getBytes(StandardCharsets.UTF_8).length > PoliticaPassword.LUNGHEZZA_MAX_BYTE) {
+        if (chiave == null || !PoliticaPassword.confrontabile(password)) {
             confrontoFittizio();
             return Optional.empty();
         }

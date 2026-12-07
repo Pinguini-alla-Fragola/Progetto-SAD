@@ -65,6 +65,9 @@ public class RichiestaJpa {
     /** Numero facoltativo di persone di un nucleo, scritto solo all'invio; assente per le richieste precedenti. */
     private Integer personeNucleo;
 
+    /** Istante dell'esito attuale; assente in lavorazione e per gli esiti precedenti allo storico. */
+    private Instant esitoIl;
+
     /** Costruttore riservato a JPA. */
     protected RichiestaJpa() {
     }
@@ -100,8 +103,18 @@ public class RichiestaJpa {
         return stato;
     }
 
-    void aggiorna(RichiestaDiMisura richiesta) {
+    /** {@return istante dell'esito attuale, se la pratica ne ha uno con data nota} */
+    Instant getEsitoIl() {
+        return esitoIl;
+    }
+
+    /**
+     * Salva la transizione sulla riga: un esito prende l'istante della transizione, che sostituisce quello di un
+     * esito precedente.
+     */
+    void aggiorna(RichiestaDiMisura richiesta, Instant avvenutaIl) {
         stato = richiesta.stato();
+        esitoIl = richiesta.statoPratica().esito() ? avvenutaIl : null;
         erogatoreId = richiesta.erogatoreId();
         erogatoreAmbito = richiesta.erogatoreAmbito();
         accordo = AccordoJpa.daDto(richiesta.accordo());

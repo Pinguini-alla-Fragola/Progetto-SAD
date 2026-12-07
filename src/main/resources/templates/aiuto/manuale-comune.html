@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head><title>Parti comuni del manuale</title></head>
+<body>
+<!--/* Parti del manuale d'uso uguali per tutti i ruoli o per più ruoli (#422). */-->
+
+<section th:fragment="accesso" id="accesso" class="manuale-sezione" aria-labelledby="accesso-titolo">
+    <h2 id="accesso-titolo">Accedere a PICUS</h2>
+    <h3>Primo accesso</h3>
+    <p>
+        Il Banco crea il tuo account e PICUS ti invia un’email con il link di attivazione. Il link vale 72 ore e si
+        usa una volta sola: aprilo, scegli una password di almeno 12 caratteri e accedi.
+    </p>
+    <p>
+        Se il link è scaduto, nella pagina di accesso scegli «Richiedi un link di attivazione» e indica l’email del
+        tuo account: ne ricevi uno nuovo.
+    </p>
+    <h3>Accesso di ogni giorno</h3>
+    <ol class="manuale-passi">
+        <li>Apri la pagina di accesso e scrivi email e password.</li>
+        <li>Scegli «Accedi». PICUS apre l’area di lavoro del tuo ruolo.</li>
+    </ol>
+    <p>
+        Dopo 5 tentativi sbagliati in 5 minuti puoi riprovare con quella email una volta al minuto. Dopo 30 minuti
+        senza attività la sessione si chiude: accedi di nuovo.
+    </p>
+    <h3>Password dimenticata</h3>
+    <ol class="manuale-passi">
+        <li>Nella pagina di accesso scegli «Password dimenticata?».</li>
+        <li>Scrivi l’email dell’account e scegli «Richiedi il link».</li>
+        <li>Apri il link dall’email entro 15 minuti e scegli la nuova password.</li>
+    </ol>
+    <p>
+        Dopo il recupero le sessioni aperte con il tuo account si chiudono e le passkey registrate vengono eliminate:
+        se le usi, registrale di nuovo.
+    </p>
+    <h3>Passkey</h3>
+    <p>
+        Se hai già registrato una passkey, scegli «Accedi con passkey» e conferma con l’impronta, il volto o il PIN
+        del dispositivo. Puoi sempre accedere anche con email e password.
+    </p>
+    <p>
+        Per registrare una passkey, apri «Profilo» dal menu dell’account («Impostazioni» per il Banco).
+        Il Banco e le OPT trovano «Passkey» nella scheda «Accesso all’account». Per gli operatori è direttamente nel profilo.
+        Scegli «Aggiungi passkey», inserisci la password dell’account e segui le indicazioni del dispositivo.
+        Per eliminarla, scegli «Rimuovi» accanto al suo nome e conferma con la password dell’account.
+    </p>
+</section>
+
+<section th:fragment="testata(area)" id="testata" class="manuale-sezione" aria-labelledby="testata-titolo">
+    <h2 id="testata-titolo">Notifiche e menu dell’account</h2>
+    <p>In alto a destra di ogni pagina trovi due pulsanti.</p>
+    <h3>Notifiche</h3>
+    <p>
+        La campanella mostra quante notifiche non hai ancora letto. Aprila per vedere le notifiche dalla più recente,
+        filtrarle per categoria o mostrare «Solo non lette». Aprire una notifica la segna come letta; «Segna tutte
+        come lette» le segna tutte insieme. Lo stato di lettura è salvato sul tuo account e vale su ogni dispositivo.
+    </p>
+    <p th:if="${area == 'banco'}">
+        Il Banco riceve le risposte degli erogatori, gli annullamenti e l’avviso «Schede del trimestre complete».
+    </p>
+    <p th:unless="${area == 'banco'}">
+        Ricevi le nuove richieste di disponibilità, i contatti ritirati, le comunicazioni e i promemoria del Banco e
+        gli esiti delle pratiche che ti riguardano.
+    </p>
+    <h3>Menu dell’account</h3>
+    <p>Il cerchio con le tue iniziali apre il menu dell’account:</p>
+    <ul>
+        <li th:if="${area == 'banco'}">«Impostazioni» apre le impostazioni del Banco;</li>
+        <li th:unless="${area == 'banco'}">«Profilo» apre i dati del tuo account e l’accesso;</li>
+        <li>«Tema» cambia i colori dell’interfaccia: chiaro, scuro o come il dispositivo. La scelta resta sul tuo
+            account;</li>
+        <li>«Aiuto» porta a questo manuale e alle informative;</li>
+        <li>«Esci» chiude la sessione.</li>
+    </ul>
+    <p>Esc chiude il menu e riporta il cursore sul pulsante che l’ha aperto.</p>
+</section>
+
+<section th:fragment="rispostaDisponibilita(area, id)" th:id="${id}" class="manuale-sezione"
+         th:aria-labelledby="|${id}-titolo|">
+    <h2 th:id="|${id}-titolo|">Rispondere a una richiesta di disponibilità</h2>
+    <p>
+        Quando il Banco cerca chi può erogare una misura, può chiederti se sei disponibile. Ricevi una notifica e la
+        richiesta compare in
+        <a th:href="|/${area}/dashboard#richieste|" href="/opt/dashboard#richieste"
+           th:text="${area == 'opt'} ? '«Richieste di disponibilità»' : '«Richieste ricevute»'">«Richieste ricevute»</a>.
+    </p>
+    <ol class="manuale-passi">
+        <li>Scegli «Rispondi» accanto alla richiesta. Vedi misura, comune e tipo di destinatario, senza dati
+            delle persone assistite.</li>
+        <li>Scegli «Conferma la disponibilità» oppure «Comunica indisponibilità».</li>
+        <li>Se il Banco ti assegna la richiesta, la pagina lo indica e porta alla pratica assegnata.</li>
+        <li>Nella pratica, in «Proposte di appuntamento», il Banco ti propone data, ora e luogo. Scegli «Dai
+            l’assenso» oppure «Proponi un’alternativa». Ogni proposta e ogni assenso arrivano all’altra parte con una
+            notifica; l’appuntamento è fissato solo quando il Banco conferma l’accordo.</li>
+    </ol>
+    <p class="manuale-esempio">
+        <strong>Esempio.</strong> Il Banco chiede se puoi offrire «Accoglienza e ascolto» a un nucleo di Napoli. Confermi
+        la disponibilità; il Banco ti assegna la richiesta e ti propone un incontro il 15 dicembre alle 16:30. Dai
+        l’assenso e, quando il Banco conferma l’accordo, trovi l’appuntamento nel dettaglio della pratica con data,
+        luogo e referente.
+    </p>
+    <p>
+        Il Banco può ritirare un contatto ancora aperto: ricevi un avviso e non puoi più rispondere. La scheda
+        «Avvisi» raccoglie gli annullamenti delle richieste che ti riguardano.
+    </p>
+</section>
+
+<section th:fragment="comunicazioniRicevute(area, id)" th:id="${id}" class="manuale-sezione"
+         th:aria-labelledby="|${id}-titolo|">
+    <h2 th:id="|${id}-titolo|">Comunicazioni del Banco</h2>
+    <p>
+        Le comunicazioni e i promemoria del Banco arrivano in
+        <a th:href="|/${area}/dashboard#comunicazioni|" href="/opt/dashboard#comunicazioni">«Comunicazioni»</a>.
+        Ricevi anche un’email di avviso con il solo collegamento a PICUS: il testo si legge nell’applicazione.
+    </p>
+    <ol class="manuale-passi">
+        <li>Apri la comunicazione dall’elenco o dalla notifica e scarica gli allegati, se ci sono.</li>
+        <li>Scegli «Confermo la ricezione». PICUS registra data e ora della prima conferma e il Banco la vede.</li>
+    </ol>
+    <p>Aprire una comunicazione non vale come conferma, e nemmeno l’email di avviso.</p>
+</section>
+
+<section th:fragment="datiPersonali" id="dati-personali" class="manuale-sezione" aria-labelledby="dati-personali-titolo">
+    <h2 id="dati-personali-titolo">Dati personali</h2>
+    <p>
+        Le persone assistite non sono utenti di PICUS e non se ne registrano dati identificativi. Nei campi di testo,
+        come la descrizione di una richiesta o il testo di una comunicazione, non scrivere nomi, recapiti, indirizzi o
+        codici delle persone assistite.
+    </p>
+    <p>
+        Se il Banco ha attivato l’oscuramento, PICUS sostituisce i dati personali che trova nella descrizione di una
+        richiesta con segnaposto come «[Persona 1]» o «[Telefono 1]» prima di salvarla.
+    </p>
+    <p class="manuale-esempio">
+        <strong>Esempio.</strong> «Serve a [Persona 1], tel. [Telefono 1]» è il testo salvato per una descrizione
+        che conteneva un nome e un numero di telefono. Meglio scrivere solo il bisogno: «Serve un colloquio nel
+        pomeriggio, in lingua inglese».
+    </p>
+</section>
+</body>
+</html>

@@ -7,7 +7,10 @@ import org.springframework.stereotype.Component;
 
 import it.unina.picus.shared.RegoleHttpModulo;
 
-/** Ruoli dei percorsi di richieste: invio della OPT, coordinamento e privacy del Banco, risposte ai contatti. */
+/**
+ * Ruoli dei percorsi di richieste: invio della OPT, coordinamento, archivio e privacy del Banco, risposte ai contatti
+ * e proposte di appuntamento tra Banco ed erogatori.
+ */
 @Component
 class RegoleHttpRichieste implements RegoleHttpModulo {
 
@@ -24,8 +27,12 @@ class RegoleHttpRichieste implements RegoleHttpModulo {
                         "/api/richieste/*/contatti", "/api/contatti-disponibilita/*/assegnazione",
                         "/api/richieste/*/conferma", "/api/richieste/*/rifiuta",
                         "/api/richieste/*/contatti/*/ritiro").hasRole("BANCO")
-                .requestMatchers(HttpMethod.GET, "/api/richieste/coda", "/api/richieste/*/candidati",
-                        "/api/richieste/*/contatti", "/api/richieste/*/contatti/*",
-                        "/api/richieste/*/fasce-accordo").hasRole("BANCO");
+                .requestMatchers(HttpMethod.GET, "/api/richieste/coda", "/api/richieste/coda/nuove",
+                        "/api/richieste/archivio",
+                        "/api/richieste/*/candidati", "/api/richieste/*/contatti", "/api/richieste/*/contatti/*",
+                        "/api/richieste/*/fasce-accordo").hasRole("BANCO")
+                .requestMatchers(HttpMethod.GET, "/api/richieste/*/proposte").hasAnyRole("BANCO", "OPT", "OPERATORE")
+                .requestMatchers(HttpMethod.POST, "/api/richieste/*/proposte", "/api/richieste/*/proposte/*/assenso")
+                        .hasAnyRole("BANCO", "OPT", "OPERATORE");
     }
 }

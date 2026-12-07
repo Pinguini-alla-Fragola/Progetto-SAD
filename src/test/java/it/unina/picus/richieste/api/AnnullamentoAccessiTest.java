@@ -284,10 +284,10 @@ class AnnullamentoAccessiTest extends AccessiBlackBoxTest {
 
         assertDatiConservati(prima, scenario.istantanea(id));
         assertEquals(contattiPrima, contatti(id), "i contatti di disponibilità registrati sono conservati");
-        // CA-14 elenca Banco, OPT richiedente ed erogatore assegnato, senza escludere chi annulla
+        // CA-14 elenca Banco, OPT richiedente ed erogatore assegnato; la #383 esclude chi annulla
         for (Account destinatario : List.of(scenario.banco(), titolare, assegnato)) {
-            assertEquals(1, avvisiDiAnnullamento(destinatario, id),
-                    "un avviso di annullamento atteso per " + destinatario.ruolo());
+            assertEquals(destinatario.equals(attore) ? 0 : 1, avvisiDiAnnullamento(destinatario, id),
+                    "avvisi di annullamento per " + destinatario.ruolo());
         }
     }
 
@@ -296,14 +296,15 @@ class AnnullamentoAccessiTest extends AccessiBlackBoxTest {
     void annullamentoDaCreataAvvisaBancoERichiedente(Coordinatore coordinatore) {
         ServizioAnnullamentoRichieste richieste = scenario.annullamento();
         Account titolare = scenario.optRichiedente();
-        Account banco = scenario.banco(); // esiste prima dell'annullamento, quindi ne riceve l'avviso
+        Account banco = scenario.banco(); // esiste prima dell'annullamento: se non annulla, ne riceve l'avviso
         UUID id = scenario.richiestaCreata(titolare);
 
-        richieste.annullaRichiesta(attore(coordinatore, titolare).identita(), id, null);
+        Account attore = attore(coordinatore, titolare);
+        richieste.annullaRichiesta(attore.identita(), id, null);
 
         for (Account destinatario : List.of(banco, titolare)) {
-            assertEquals(1, avvisiDiAnnullamento(destinatario, id),
-                    "un avviso di annullamento atteso per " + destinatario.ruolo());
+            assertEquals(destinatario.equals(attore) ? 0 : 1, avvisiDiAnnullamento(destinatario, id),
+                    "avvisi di annullamento per " + destinatario.ruolo());
         }
     }
 

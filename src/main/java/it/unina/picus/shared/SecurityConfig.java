@@ -13,9 +13,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.authentication.LockedException;
+import org.springframework.security.authorization.AuthenticatedAuthorizationManager;
 import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.authorization.AuthorizationDeniedException;
 import org.springframework.security.authorization.AuthorizationManager;
+import org.springframework.security.authorization.AuthorizationManagers;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -79,19 +81,34 @@ class SecurityConfig {
             PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/logout");
 
     /**
-     * Impostazioni del Banco: si leggono e si cambiano solo dopo lo sblocco con la password delle impostazioni
-     * ({@link SbloccoImpostazioni}). L'ultima voce non legge nulla: segnala che il Banco sta lavorando e rinnova lo
-     * sblocco come ogni altra.
+     * Impostazioni del Banco: si leggono e si cambiano solo dopo lo sblocco con la password delle impostazioni o con
+     * una passkey ({@link SbloccoImpostazioni}). Il registro delle operazioni, con indirizzi IP e account, si legge
+     * allo stesso modo. L'ultima voce non legge nulla: segnala che il Banco sta lavorando e rinnova lo sblocco come
+     * ogni altra.
      */
     static final RequestMatcher IMPOSTAZIONI_BANCO = new OrRequestMatcher(
             PathPatternRequestMatcher.withDefaults().matcher("/api/monitoraggio/configurazione-opt"),
+            PathPatternRequestMatcher.withDefaults().matcher("/api/monitoraggio/configurazione-schede"),
             PathPatternRequestMatcher.withDefaults().matcher("/api/monitoraggio/tracciati/**"),
             PathPatternRequestMatcher.withDefaults().matcher("/api/richieste/privacy"),
+            PathPatternRequestMatcher.withDefaults().matcher("/api/registro/**"),
             PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, "/api/impostazioni/sblocco/attivita"));
+
+    /**
+     * Passkey dell'account: ogni ruolo gestisce le proprie, il Banco solo con le impostazioni sbloccate. Una passkey
+     * del Banco apre le impostazioni: senza questo vincolo chi conosce solo la password dell'account ne registrerebbe
+     * una e salterebbe la password delle impostazioni.
+     */
+    static final RequestMatcher PASSKEY_ACCOUNT =
+            PathPatternRequestMatcher.withDefaults().matcher("/api/utenze/passkey/**");
+
+    /** Percorsi che il Banco usa solo con le impostazioni sbloccate: se bloccati, rispondono col codice dedicato. */
+    private static final RequestMatcher PROTETTI_DALLO_SBLOCCO =
+            new OrRequestMatcher(IMPOSTAZIONI_BANCO, PASSKEY_ACCOUNT);
 
     private static final String RUOLO_BANCO = "ROLE_BANCO";
     private static final String MESSAGGIO_IMPOSTAZIONI_BLOCCATE =
-            "Le impostazioni sono bloccate. Sbloccale con la password delle impostazioni.";
+            "Le impostazioni sono bloccate. Sbloccale con la password delle impostazioni o con una passkey.";
 
     /** Messaggio generico di attesa solo per il blocco temporaneo, messaggio generico di errore per il resto. */
     private static final AuthenticationFailureHandler ESITO_NEGATIVO = (request, response, eccezione) ->
@@ -124,7 +141,7 @@ class SecurityConfig {
             if (!RichiestaApi.chiedeJson(request)) {
                 new AccessDeniedHandlerImpl().handle(request, response, eccezione);
             } else if (!senzaSessione && eccezione instanceof AuthorizationDeniedException && banco(auth)
-                    && IMPOSTAZIONI_BANCO.matches(request)) {
+                    && PROTETTI_DALLO_SBLOCCO.matches(request)) {
                 impostazioniBloccate(json, response);
             } else {
                 response.setStatus((senzaSessione ? HttpStatus.UNAUTHORIZED : HttpStatus.FORBIDDEN).value());
@@ -146,6 +163,13 @@ class SecurityConfig {
                 new AuthorizationDecision(banco(autenticazione.get()) && sblocco.consente(contesto.getRequest()));
     }
 
+    /** Ogni account autenticato; il Banco solo con le impostazioni sbloccate nella sessione. */
+    private static AuthorizationManager<RequestAuthorizationContext> passkeyAccount(SbloccoImpostazioni sblocco) {
+        return AuthorizationManagers.allOf(AuthenticatedAuthorizationManager.authenticated(),
+                (autenticazione, contesto) -> new AuthorizationDecision(
+                        !banco(autenticazione.get()) || sblocco.consente(contesto.getRequest())));
+    }
+
     private static boolean banco(Authentication autenticazione) {
         return autenticazione != null && autenticazione.isAuthenticated()
                 && autenticazione.getAuthorities().stream().anyMatch(a -> RUOLO_BANCO.equals(a.getAuthority()));
@@ -159,11 +183,24 @@ class SecurityConfig {
         return registrazione;
     }
 
+    /** Anche il registro delle operazioni vive solo nella catena: annotare due volte la stessa richiesta è un errore. */
+    @Bean
+    FilterRegistrationBean<RegistrazioneOperazioni> registrazioneOperazioniSoloNellaCatena(
+            RegistrazioneOperazioni registrazione) {
+        FilterRegistrationBean<RegistrazioneOperazioni> filtro = new FilterRegistrationBean<>(registrazione);
+        filtro.setEnabled(false);
+        return filtro;
+    }
+
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, ControlloSessione controlloSessione,
+                                            RegistrazioneOperazioni registrazioneOperazioni,
                                             SbloccoImpostazioni sbloccoImpostazioni, JsonMapper json,
                                             ObjectProvider<RegoleHttpModulo> moduli) throws Exception {
         http
+                // subito dopo il caricamento della sessione e nell'ordine di inserimento: il registro avvolge il
+                // controllo della sessione, CSRF, login e permessi, così annota anche le richieste che respingono
+                .addFilterAfter(registrazioneOperazioni, SecurityContextHolderFilter.class)
                 // subito dopo il caricamento della sessione: prima di CSRF e dei permessi di ruolo
                 .addFilterAfter(controlloSessione, SecurityContextHolderFilter.class)
                 .sessionManagement(Customizer.withDefaults())
@@ -174,6 +211,7 @@ class SecurityConfig {
                     // Impostazioni del Banco: ruolo e sblocco della sessione, prima delle regole per ruolo dei moduli
                     // sugli stessi percorsi.
                     auth.requestMatchers(IMPOSTAZIONI_BANCO).access(impostazioniSbloccate(sbloccoImpostazioni))
+                            .requestMatchers(PASSKEY_ACCOUNT).access(passkeyAccount(sbloccoImpostazioni))
                             .requestMatchers("/api/impostazioni/**").hasRole("BANCO");
                     moduli.orderedStream().forEach(modulo -> modulo.applica(auth));
                     // ogni ruolo vede solo la propria area
