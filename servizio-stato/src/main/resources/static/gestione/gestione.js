@@ -149,6 +149,7 @@ async function chiama(percorso, metodo, corpo) {
     return dati;
 }
 
+/** Legge `stato.json` e ridisegna la pagina. Un errore di lettura è già mostrato all'utente, non si propaga. */
 async function leggiDati() {
     try {
         const risposta = await fetch(pagina.sorgente, { cache: 'no-store' });
@@ -196,7 +197,10 @@ function nomiServizi(ids) {
     return (ids ?? []).map(id => nomi.get(id) ?? id).join(', ');
 }
 
-/** Esegue un'operazione, mostra l'esito e ricarica gli eventi. I comandi restano disabilitati finché non finisce. */
+/**
+ * Esegue un'operazione, mostra l'esito e ricarica gli eventi. I comandi restano disabilitati finché non finisce.
+ * Gli errori sono gestiti qui dentro: chi la chiama da un gestore di evento può ignorare la Promise con `void`.
+ */
 async function esegui(comandi, operazione, riuscita) {
     comandi.forEach(comando => { comando.disabled = true; });
     mostraEsito('');
@@ -229,7 +233,7 @@ function azione(titolo, obbligatorio, testoComando, secondario, esegue) {
     modulo.addEventListener('submit', evento => {
         evento.preventDefault();
         const testo = campo.value.trim();
-        esegui([comando], () => esegue(testo), 'Fatto: la pagina pubblica è aggiornata.');
+        void esegui([comando], () => esegue(testo), 'Fatto: la pagina pubblica è aggiornata.');
     });
     return modulo;
 }
@@ -323,7 +327,7 @@ pagina.chiaveModulo.addEventListener('submit', evento => {
     evento.preventDefault();
     impostaChiave(pagina.chiaveCampo.value.trim());
     mostraEsito('');
-    leggiDati();
+    void leggiDati();
 });
 
 trova('[data-esci]').addEventListener('click', () => impostaChiave(null));
@@ -335,7 +339,7 @@ pagina.nuovoIncidente.addEventListener('submit', evento => {
     const componenti = componentiScelti(modulo);
     if (!componenti.length) return mostraEsito(MESSAGGI.nessunServizio);
     const corpo = { titolo: modulo.elements.titolo.value.trim(), impatto: modulo.elements.impatto.value, componenti };
-    esegui([...modulo.querySelectorAll('button')], async () => {
+    void esegui([...modulo.querySelectorAll('button')], async () => {
         await chiama('incidenti', 'POST', corpo);
         modulo.reset();
     }, 'Incidente aperto: la pagina pubblica lo mostra subito.');
@@ -352,7 +356,7 @@ pagina.manutenzioneModulo.addEventListener('submit', evento => {
     const corpo = { titolo: modulo.elements.titolo.value.trim(), motivo: modulo.elements.motivo.value.trim(),
         componenti, inizio, fine };
     const modifica = stato.modifica;
-    esegui([...modulo.querySelectorAll('button')], async () => {
+    void esegui([...modulo.querySelectorAll('button')], async () => {
         if (modifica) await chiama(`manutenzioni/${encodeURIComponent(modifica)}`, 'PUT', corpo);
         else await chiama('manutenzioni', 'POST', corpo);
         terminaModifica();
@@ -360,4 +364,4 @@ pagina.manutenzioneModulo.addEventListener('submit', evento => {
 });
 
 impostaChiave(stato.chiave);
-leggiDati();
+void leggiDati();
