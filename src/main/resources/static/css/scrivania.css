@@ -821,7 +821,22 @@ textarea.testo-messaggio { max-height: 24rem; }
 .scelta-rettifiche { display: flex; align-items: flex-start; gap: .75rem; cursor: pointer; }
 .scelta-rettifiche input { flex: none; width: 1.25rem; height: 1.25rem; margin-top: .125rem; }
 .scelta-rettifiche > span { display: grid; gap: .125rem; }
-#config-correzioni-esito:empty { display: none; }
+.esito-rettifiche:empty { display: none; }
+.rettifiche-blocco { display: grid; gap: .75rem; }
+.rettifiche-blocco + .rettifiche-blocco { margin-top: 2rem; padding-top: 1.75rem; border-top: 1px solid var(--color-line); }
+.rettifiche-blocco > h3 { margin: 0; font-size: 1.125rem; }
+.rettifiche-blocco > .picus-meta { margin: 0; }
+.rettifiche-blocco .regole-rettifiche { margin-top: 0; }
+/* Correggi invio (#416, #420): stato della finestra sotto i dati inviati e avviso nel modulo durante la correzione. */
+.barra-rettifica { grid-template-columns: minmax(0, 1fr) auto; gap: .75rem 1.25rem; margin-top: 1rem; padding: .875rem 1.25rem; }
+.barra-rettifica .stato-rettifiche-testo strong { font-size: 1rem; }
+.barra-rettifica .picus-actions { flex-wrap: wrap; align-items: center; }
+.barra-rettifica .campo { min-width: 12rem; margin: 0; }
+.avviso-rettifica { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1.25rem; margin-bottom: 1.25rem; padding: .875rem 1.25rem; border: 1px solid var(--color-line); border-left: .375rem solid var(--color-primary); border-radius: var(--radius-panel); background: var(--color-mist); }
+.avviso-rettifica strong { display: block; color: var(--color-deep); }
+.avviso-rettifica strong:focus { outline: none; }
+.avviso-rettifica p { max-width: 48rem; margin: .25rem 0 0; color: var(--color-slate-600); }
+.record-details .barra-rettifica { margin-top: 1.25rem; }
 
 @media (max-width: 900px) {
     .trimestri-categorie { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -833,6 +848,7 @@ textarea.testo-messaggio { max-height: 24rem; }
     .periodo-categorie-testa .picus-actions { width: 100%; }
     .stato-rettifiche { grid-template-columns: auto minmax(0, 1fr); padding: 1rem; }
     .stato-rettifiche .picus-actions { grid-column: 1 / -1; }
+    .barra-rettifica { grid-template-columns: minmax(0, 1fr); }
 }
 .dettagli-pubblicazione { margin-block: 1rem; }
 .dettagli-pubblicazione h3, .dettagli-pubblicazione h4 { margin-block: .75rem .25rem; }

@@ -2,6 +2,7 @@ import { api, ErroreHttp } from './area-client.js';
 import { ElencoPaginato } from './elenco-paginato.js';
 import { ultimoTrimestreConcluso } from './periodo-monitoraggio.js';
 import { recordScheda } from './scheda-dettaglio.js';
+import { CorrezioneScheda, riquadroRettificaScheda } from './rettifica-scheda.js';
 import { el } from './dom.js';
 import { mostraEsito, pulisciErroriForm, mostraErroreSuControllo } from './esiti-form.js';
 
@@ -67,7 +68,9 @@ export function serializzaInvioScheda(dati) {
     return `${campiBase.slice(0, -1)},"ore":${dati.ore},"costoOrarioLordo":${dati.costoOrarioLordo},"conteggi":{${vociJson}}}`;
 }
 
-/** Collega compilazione e consultazione delle schede personali trimestrali dell'Operatore (#179). */
+/**
+ * Collega compilazione, consultazione e rettifica (#416) delle schede personali trimestrali dell'Operatore (#179).
+ */
 export function initSchedeOperatore() {
     const form = document.getElementById('scheda');
     const vociContenitore = document.getElementById('voci-scheda');
@@ -199,6 +202,12 @@ export function initSchedeOperatore() {
         }
     };
 
+    const correzione = new CorrezioneScheda({ form, voci: vociContenitore, caricaModulo: caricaModuloPeriodo });
+    const apriRettifica = scheda => {
+        if (!invioInCorso) return correzione.apri(scheda);
+        return undefined;
+    };
+
     // Le schede inviate si chiedono al server una pagina alla volta, dalla più recente: ricerca e anno valgono su
     // tutto lo storico. Gli anni del filtro arrivano con la pagina.
     let elencoStorico;
@@ -217,7 +226,7 @@ export function initSchedeOperatore() {
                     etichetta: `scheda ${periodoTesto}`,
                     cache: dettagliCache,
                     attuale: () => richiesta === progressivoStorico,
-                    conRettifica: true,
+                    azioni: scheda => riquadroRettificaScheda(scheda, apriRettifica),
                     messaggioErrore: 'Impossibile aprire il dettaglio della scheda.'
                 });
             });
@@ -260,6 +269,20 @@ export function initSchedeOperatore() {
     btnAggiornaStorico?.addEventListener('click', () => caricaStorico());
     document.getElementById('scheda-tab-inviate')?.addEventListener('click', () => caricaStorico());
 
+    /** Torna alle schede inviate, che la scheda rilegge quando si apre; con un esito lo annuncia sopra l'elenco. */
+    const tornaAlleSchedeInviate = async (messaggio = '') => {
+        const scheda = document.getElementById('scheda-tab-inviate');
+        if (typeof scheda?.click === 'function') scheda.click();
+        else await caricaStorico();
+        if (messaggio) mostraEsito(esitoStoricoEl, messaggio);
+    };
+    document.getElementById('scheda-correzione-annulla')?.addEventListener('click', () => {
+        if (invioInCorso) return undefined;
+        correzione.chiudi();
+        mostraEsito(esitoFormEl, '');
+        return tornaAlleSchedeInviate();
+    });
+
     const testoFacoltativo = nome => {
         const valore = String(form.elements?.[nome]?.value ?? '').trim();
         return valore === '' ? null : valore;
@@ -280,6 +303,8 @@ export function initSchedeOperatore() {
         for (const input of vociContenitore.querySelectorAll('input[data-categoria]')) {
             input.disabled = bloccato;
         }
+        // Durante una rettifica il periodo resta quello della scheda.
+        if (correzione.attiva) correzione.bloccaPeriodo();
     };
 
     form.addEventListener('submit', async event => {
@@ -351,15 +376,23 @@ export function initSchedeOperatore() {
 
         invioInCorso = true;
         impostaBloccoInvio(true);
-        mostraEsito(esitoFormEl, 'Invio della scheda in corso…');
+        const rettifica = correzione.attiva;
+        mostraEsito(esitoFormEl, rettifica ? 'Invio della rettifica in corso…' : 'Invio della scheda in corso…');
 
         try {
             const params = new URLSearchParams({ anno: annoRaw, trimestre: trimestreRaw });
-            const ricevuta = await api(`/api/monitoraggio/schede-operatore?${params}`, {
-                method: 'POST',
+            const ricevuta = await api(rettifica ? correzione.indirizzo : `/api/monitoraggio/schede-operatore?${params}`, {
+                method: rettifica ? 'PUT' : 'POST',
                 body: corpoJson,
                 bodyJson: true
             });
+            if (rettifica) {
+                const messaggio = correzione.esito(ricevuta);
+                correzione.chiudi();
+                mostraEsito(esitoFormEl, '');
+                await tornaAlleSchedeInviate(messaggio);
+                return;
+            }
             const periodoCorrente = leggiPeriodoForm();
             if (`${periodoCorrente.annoRaw}-${periodoCorrente.trimestreRaw}` === `${annoRaw}-${trimestreRaw}`) {
                 for (const input of vociContenitore.querySelectorAll('input[data-categoria]')) {
