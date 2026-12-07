@@ -52,7 +52,8 @@ public class CatalogoController {
     /**
      * Elenca le misure attive selezionabili nelle nuove richieste e offerte.
      *
-     * @param attore identità autenticata corrente
+     * @param attore sessione verificata: il parametro non è letto, ma la sua risoluzione richiede
+     *               un account attivo e una sessione ancora valida
      * @return misure attive ordinate per codice
      */
     @GetMapping("/misure")
@@ -71,14 +72,6 @@ public class CatalogoController {
         return gestione.elencoMisure(attore);
     }
 
-    /**
-     * Restituisce i dati di una misura anche quando è stata disattivata, per consultazione storica.
-     *
-     * @param attore identità autenticata corrente
-     * @param id identificativo stabile della misura
-     * @return dettaglio della misura trovata
-     * @throws MisuraNonTrovataException se l'identificativo non corrisponde ad alcuna misura
-     */
     /** Limite di misure per consultazione in blocco. */
     private static final int MASSIMO_MISURE_IN_BLOCCO = 200;
 
@@ -99,6 +92,15 @@ public class CatalogoController {
         return ids.stream().distinct().map(trovate::get).filter(Objects::nonNull).toList();
     }
 
+    /**
+     * Restituisce i dati di una misura anche quando è stata disattivata, per consultazione storica.
+     *
+     * @param attore sessione verificata: il parametro non è letto, ma la sua risoluzione richiede
+     *               un account attivo e una sessione ancora valida
+     * @param id identificativo stabile della misura
+     * @return dettaglio della misura trovata
+     * @throws MisuraNonTrovataException se l'identificativo non corrisponde ad alcuna misura
+     */
     @GetMapping("/misure/{id}")
     public Misura consultaMisura(IdentitaAutenticata attore, @PathVariable long id) {
         return catalogo.cercaMisura(id).orElseThrow(MisuraNonTrovataException::new);
