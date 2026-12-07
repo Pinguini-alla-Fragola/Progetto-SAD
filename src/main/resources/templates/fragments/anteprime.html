@@ -273,40 +273,6 @@
     </section>
 </div>
 
-<section th:fragment="archivioEsiti" class="funzione-panel anteprima" data-funzione-inattiva>
-    <div class="funzione-filtri">
-        <label class="campo">Cerca<input class="form-control" type="search" name="ricercaArchivio" placeholder="Misura o organizzazione" disabled></label>
-        <label class="campo">Esito<select class="form-control" name="esitoArchivio" disabled>
-            <option value="">Tutti</option><option value="CONFERMATA">Confermata</option>
-            <option value="RIFIUTATA">Rifiutata</option><option value="ANNULLATA">Annullata</option>
-        </select></label>
-        <label class="campo">Da<input class="form-control" type="date" name="archivioDa" disabled></label>
-        <label class="campo">A<input class="form-control" type="date" name="archivioA" disabled></label>
-        <button class="btn btn-secondary" type="button" disabled>Cerca</button>
-    </div>
-    <div class="report-table-wrap">
-        <table class="report-table">
-            <thead><tr><th scope="col">Misura</th><th scope="col">Organizzazione</th><th scope="col">Esito</th><th scope="col">Data</th></tr></thead>
-            <tbody><tr><td colspan="4">Nessun esito.</td></tr></tbody>
-        </table>
-    </div>
-</section>
-
-<section th:fragment="proposteAppuntamento(banco)" class="funzione-panel anteprima" data-funzione-inattiva>
-    <h3>Proposte di appuntamento <span class="badge-anteprima">In arrivo</span></h3>
-    <div th:if="${banco}" class="funzione-griglia">
-        <label class="campo">Modalità<select class="form-control" name="modalitaProposta" disabled>
-            <option value="IN_PRESENZA">In presenza</option><option value="A_DISTANZA">A distanza</option>
-        </select></label>
-        <label class="campo">Data e ora<input class="form-control" type="datetime-local" name="dataProposta" disabled></label>
-        <label class="campo funzione-larga">Luogo o link<input class="form-control" type="text" name="luogoProposta" disabled></label>
-    </div>
-    <div class="funzione-azioni">
-        <button th:if="${banco}" type="button" class="btn btn-primary" disabled>Invia proposta</button>
-        <button th:unless="${banco}" type="button" class="btn btn-secondary" disabled>Rispondi</button>
-    </div>
-</section>
-
 <section th:fragment="sicurezzaAccount" class="impostazione anteprima" data-funzione-inattiva>
     <div class="impostazione-testo"><h3>Passkey <span class="badge-anteprima">In arrivo</span></h3><p>Accedi con impronta, volto o PIN del dispositivo.</p></div>
     <div><button class="btn btn-primary" type="button" disabled><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#shield"></use></svg>Aggiungi passkey</button></div>

@@ -183,6 +183,47 @@ test('con una chiave di stato ricerca, filtro, ordine e pagina si ritrovano riap
     assert.equal(alterata.ordine.value, 'recenti');
 });
 
+test('con il periodo le date «Dal» e «Al» diventano parametri, si limitano a vicenda e si cancellano con i filtri', async t => {
+    const memoria = new Map();
+    const precedente = Object.getOwnPropertyDescriptor(globalThis, 'sessionStorage');
+    Object.defineProperty(globalThis, 'sessionStorage', {
+        configurable: true,
+        value: { getItem: chiave => memoria.get(chiave) ?? null, setItem: (chiave, valore) => memoria.set(chiave, valore) }
+    });
+    t.after(() => (precedente ? Object.defineProperty(globalThis, 'sessionStorage', precedente) : delete globalThis.sessionStorage));
+
+    const { vista, richieste } = elenco(t, pagina45, { periodo: true, chiaveStato: 'prova.periodo' });
+    const [dal, al] = ['dal', 'al'].map(chiave => vista.date.get(chiave));
+    assert.equal(dal.type, 'date');
+    await vista.vaiA(2);
+    dal.value = '2026-03-01';
+    await dal.dispatch('change');
+    assert.deepEqual(richieste.at(-1), { pagina: '0', dal: '2026-03-01', ordine: 'recenti' }, 'una nuova data riparte dalla prima pagina');
+    assert.equal(al.min, '2026-03-01');
+    al.value = '2026-03-31';
+    await al.dispatch('change');
+    assert.equal(dal.max, '2026-03-31');
+    assert.equal(vista.filtrato, true);
+    assert.equal(vista.azzera.hidden, false);
+
+    memoria.set('prova.periodo', JSON.stringify({ date: { dal: '2026-03-01', al: '31/03/2026' } }));
+    const { vista: riaperta } = elenco(t, pagina45, { periodo: true, chiaveStato: 'prova.periodo' });
+    assert.equal(riaperta.date.get('dal').value, '2026-03-01');
+    assert.equal(riaperta.date.get('al').value, '', 'una data in un’altra forma non si ripristina');
+
+    await vista.cancellaFiltri();
+    assert.deepEqual(richieste.at(-1), { pagina: '0', ordine: 'recenti' });
+    assert.equal(dal.max, '');
+    assert.equal(al.min, '');
+});
+
+test('senza periodo l’elenco non mostra date e non le invia', async t => {
+    const { vista, richieste } = elenco(t, pagina45);
+    await vista.carica();
+    assert.equal(vista.date.size, 0);
+    assert.deepEqual(richieste.at(-1), { pagina: '0', ordine: 'recenti' });
+});
+
 test('le scelte di un filtro si aggiornano con la pagina e mantengono quella attuale se ancora presente', t => {
     const { vista } = elenco(t, pagina45);
     const anno = () => vista.filtri.get('stato');

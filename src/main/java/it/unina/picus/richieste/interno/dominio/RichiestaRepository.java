@@ -138,4 +138,18 @@ public interface RichiestaRepository {
 
     /** Conta le pratiche aperte per stato, senza filtri; uno stato senza pratiche vale zero. */
     Map<StatoRichiesta, Long> contaCodaPerStato();
+
+    /**
+     * Legge una pagina dell'archivio degli esiti: le sole pratiche Confermate, Rifiutate o Annullate, per data
+     * dell'esito con l'identificativo come spareggio. Gli esiti senza data sono i più vecchi: dopo gli altri
+     * dal più recente, prima degli altri dal meno recente; un periodo li esclude.
+     *
+     * @param filtro esito, parole cercate, periodo, OPT escluse e verso dell'ordinamento
+     * @param pagina pagina da leggere
+     * @return esiti della pagina
+     */
+    List<EsitoArchiviato> archivioEsiti(FiltroArchivio filtro, Paginazione pagina);
+
+    /** Conta gli esiti dell'archivio che rispettano il filtro, in tutte le pagine. */
+    long contaArchivioEsiti(FiltroArchivio filtro);
 }

@@ -8,6 +8,7 @@
     <li><a href="#banco-panoramica">Panoramica</a></li>
     <li><a href="#banco-richieste">Coordinare una richiesta</a></li>
     <li><a href="#banco-annullare">Annullare una richiesta</a></li>
+    <li><a href="#banco-archivio">Archivio degli esiti</a></li>
     <li><a href="#banco-utenze">Account di OPT e operatori</a></li>
     <li><a href="#banco-catalogo">Catalogo delle misure</a></li>
     <li><a href="#banco-comunicazioni">Comunicazioni e promemoria</a></li>
@@ -43,17 +44,24 @@
             contatto» lo chiudi e l’erogatore riceve un avviso.</li>
         <li><strong>Assegna.</strong> Quando l’erogatore risponde «Disponibile», scegli «Assegna richiesta». La
             richiesta passa In programmazione. Se risponde che non è disponibile, contatta un altro erogatore.</li>
-        <li><strong>Registra l’accordo.</strong> Concorda l’appuntamento con le parti, poi compila «Registra
-            l’accordo»: in presenza servono data e ora, luogo, nome, cognome e telefono del referente; a distanza
-            data e ora e link. Se l’erogatore è una OPT con fasce di disponibilità, le vedi accanto al modulo.</li>
+        <li><strong>Proponi l’appuntamento.</strong> Nel dettaglio, in «Proposte di appuntamento», scegli «Proponi
+            un appuntamento»: data e ora, il luogo se l’incontro è in presenza e, se servono, preferenze
+            organizzative senza dati delle persone assistite. La modalità segue l’assegnazione. Scegli «Invia la
+            proposta»: l’erogatore riceve una notifica e dà l’assenso oppure propone un’alternativa, che prende il
+            posto della tua. Puoi fare lo stesso con le sue. L’assenso non fissa ancora l’appuntamento.</li>
+        <li><strong>Registra l’accordo.</strong> Con una proposta accettata scegli «Riporta nell’accordo»: data, ora
+            e luogo passano nel modulo «Registra l’accordo». Puoi anche compilarlo senza proposte. In presenza
+            servono data e ora, luogo, nome, cognome e telefono del referente; a distanza data e ora e link. Se
+            l’erogatore è una OPT con fasce di disponibilità, le vedi accanto al modulo.</li>
         <li><strong>Conferma.</strong> Controlla l’anteprima e scegli «Conferma accordo». La richiesta diventa
-            Confermata e OPT richiedente ed erogatore vedono i dettagli. Dopo la conferma l’accordo non si
-            modifica.</li>
+            Confermata, le proposte si chiudono e OPT richiedente ed erogatore vedono i dettagli. Dopo la conferma
+            l’accordo non si modifica.</li>
     </ol>
     <p class="manuale-esempio">
         <strong>Esempio.</strong> La OPT «Associazione Esempio» chiede «Accoglienza e ascolto» per un nucleo di 3
-        persone a Napoli. Prendi in carico la richiesta, chiedi la disponibilità a un operatore di Napoli, lo assegni
-        quando conferma e registri un incontro in presenza il 15 dicembre alle 16:30 presso «Sede Esempio».
+        persone a Napoli. Prendi in carico la richiesta, chiedi la disponibilità a un operatore di Napoli e lo assegni
+        quando conferma. Gli proponi un incontro in presenza il 15 dicembre alle 16:30 presso «Sede Esempio»; dopo
+        il suo assenso riporti la proposta nell’accordo, aggiungi il referente e confermi.
     </p>
     <p>
         Se nessuno può erogare la misura, «Rifiuta richiesta» si attiva quando hai valutato tutte le opzioni
@@ -69,7 +77,27 @@
         Nel dettaglio della richiesta apri «Annulla richiesta», scrivi il motivo e scegli «Annulla la richiesta».
         Il motivo è facoltativo solo finché la richiesta è Creata. L’annullamento chiude i contatti aperti, conserva
         dati e storico e avvisa OPT richiedente ed erogatore assegnato. Gli annullamenti fatti da OPT ed erogatori
-        compaiono in <a href="/banco/dashboard#richieste">«Richieste» › «Avvisi»</a>.
+        compaiono in <a href="/banco/dashboard?vista=avvisi#richieste">«Richieste» › «Avvisi»</a>.
+    </p>
+</section>
+
+<section id="banco-archivio" class="manuale-sezione" aria-labelledby="banco-archivio-titolo">
+    <h2 id="banco-archivio-titolo">Archivio degli esiti</h2>
+    <p>
+        <a href="/banco/dashboard?vista=archivio#richieste">«Richieste» › «Archivio»</a> raccoglie le richieste
+        concluse: confermate, rifiutate e annullate. Ogni riga mostra misura, OPT richiedente, esito e data
+        dell’esito, senza descrizioni né dati delle persone assistite; un annullamento arrivato dopo la conferma
+        riporta «Dopo la conferma».
+    </p>
+    <p>
+        Cerca per misura o organizzazione, filtra per esito e per data dell’esito con «Dal» e «Al» e scegli l’ordine.
+        Il nome della misura apre il dettaglio; «Torna all’area di lavoro» riporta all’archivio con la stessa
+        ricerca. Cinque anni dopo la revoca di un’organizzazione le richieste che aveva inviato escono dall’archivio
+        e non tornano neppure se la riattivi; quelle inviate dopo la riattivazione compaiono.
+    </p>
+    <p class="manuale-esempio">
+        <strong>Esempio.</strong> Per rivedere le richieste rifiutate di novembre scegli l’esito «Rifiutata», «Dal»
+        1º novembre e «Al» 30 novembre.
     </p>
 </section>
 
@@ -171,8 +199,9 @@
         <li><strong>Categorie</strong>: per ogni trimestre stabilisci le categorie che le OPT compilano nei conteggi e
             gli operatori nelle schede. Crea le categorie, salva la bozza, scegli «Controlla pubblicazione» e
             pubblica. Dopo la pubblicazione le categorie di quel trimestre non cambiano più.</li>
-        <li><strong>Rettifiche</strong>: decidi se le OPT possono correggere i conteggi già inviati e fino a
-            quando.</li>
+        <li><strong>Rettifiche</strong>: per i conteggi delle OPT e per le schede degli operatori decidi,
+            separatamente, se i dati già inviati si possono correggere e fino a quando. Per impostazione le correzioni
+            sono chiuse.</li>
         <li><strong>Privacy dei dati</strong>: attiva o disattiva l’oscuramento dei dati personali nelle
             descrizioni delle nuove richieste.</li>
         <li><strong>Registro delle operazioni</strong>: chi ha fatto cosa, quando, da quale indirizzo e con quale

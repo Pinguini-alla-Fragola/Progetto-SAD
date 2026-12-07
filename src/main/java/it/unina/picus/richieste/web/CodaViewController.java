@@ -1,18 +1,13 @@
 package it.unina.picus.richieste.web;
 
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
-import java.util.UUID;
 
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import it.unina.picus.catalogo.api.CatalogoApi.Comune;
 import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
 import it.unina.picus.richieste.api.InvioRichiesteApi;
 import it.unina.picus.richieste.api.InvioRichiesteApi.CodaBanco;
@@ -52,22 +47,11 @@ class CodaViewController {
         CodaBanco coda = richieste.codaBancoConRiferimenti(attore,
                 RicercaRichiesteJson.leggi(testo, stato, ordine, pagina, dimensione, false));
         Pagina<VoceCodaBanco> voci = coda.voci();
-        Set<UUID> titolari = new HashSet<>();
-        Set<String> codiciComuni = new HashSet<>();
-        for (VoceCodaBanco voce : voci.elementi()) {
-            if (voce.titolareId() != null) {
-                titolari.add(voce.titolareId());
-            }
-            if (voce.comuneCodice() != null) {
-                codiciComuni.add(voce.comuneCodice());
-            }
-        }
-        Map<UUID, String> nomi = titolari.isEmpty() ? Map.of() : utenze.nomiVisualizzati(titolari);
-        Map<String, Comune> comuni = codiciComuni.isEmpty() ? Map.of() : catalogo.cercaComuni(codiciComuni);
+        NomiDellaPagina nomi = NomiDellaPagina.leggi(utenze, catalogo,
+                voci.elementi().stream().map(VoceCodaBanco::titolareId).toList(),
+                voci.elementi().stream().map(VoceCodaBanco::comuneCodice).toList());
         List<RigaCoda> righe = voci.elementi().stream().map(voce -> new RigaCoda(voce.richiesta(),
-                nomi.getOrDefault(voce.titolareId(), "OPT non disponibile"),
-                Optional.ofNullable(comuni.get(voce.comuneCodice())).map(Comune::nome).orElse(voce.comuneCodice())))
-                .toList();
+                nomi.opt(voce.titolareId()), nomi.comune(voce.comuneCodice()))).toList();
         return new PaginaCoda(righe, voci.pagina(), voci.dimensione(), voci.totale(), coda.perStato());
     }
 
