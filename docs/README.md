@@ -12,6 +12,7 @@ versione 0.12, è stato aggiornato il **27 novembre 2026**.
 - [Registro delle decisioni](adr/README.md)
 - [Review delle iterazioni](reviews/README.md)
 - [Esercizio e trattamento dei dati](esercizio-e-privacy.md)
+- [Manuale e informative del menu Aiuto](aiuto/README.md)
 - [Convenzioni per le migrazioni del database](convenzioni-migrazioni.md)
 - [Pagina pubblica sullo stato dei servizi](pagina-stato-servizi.md)
 - [Collaudo delle passkey](collaudo-passkey.md)

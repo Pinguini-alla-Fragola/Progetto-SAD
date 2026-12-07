@@ -7,7 +7,10 @@ import org.springframework.stereotype.Component;
 
 import it.unina.picus.shared.RegoleHttpModulo;
 
-/** Ruoli richiesti dai percorsi di utenze: attivazione, recupero password, account, tema, rubrica e sedi delle OPT. */
+/**
+ * Ruoli richiesti dai percorsi di utenze: attivazione, recupero password, account, tema, menu Aiuto, rubrica e sedi
+ * delle OPT.
+ */
 @Component
 class RegoleHttpUtenze implements RegoleHttpModulo {
 
@@ -30,6 +33,8 @@ class RegoleHttpUtenze implements RegoleHttpModulo {
                 .requestMatchers("/api/utenze/rubrica").hasRole("BANCO")
                 // Tema dell'interfaccia: ogni account legge e cambia solo il proprio
                 .requestMatchers("/api/account/tema").hasAnyRole("BANCO", "OPT", "OPERATORE")
+                // Manuale e informative del menu Aiuto: solo lettura, per ogni ruolo
+                .requestMatchers(HttpMethod.GET, "/aiuto/*").hasAnyRole("BANCO", "OPT", "OPERATORE")
                 // Sede, foto e referente dell'OPT autenticata
                 .requestMatchers("/api/opt/profilo/**").hasRole("OPT")
                 .requestMatchers(HttpMethod.GET, "/api/erogatori/opt/posizioni").hasRole("BANCO")
