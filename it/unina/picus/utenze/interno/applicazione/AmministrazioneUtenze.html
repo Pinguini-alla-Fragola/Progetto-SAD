@@ -106,6 +106,11 @@ loadScripts(document, 'script');</script>
 <div class="col-last odd-row-color">
 <div class="block">Anagrafica visibile alla sola OPT titolare nella propria area di lavoro.</div>
 </div>
+<div class="col-first even-row-color"><code>static final record&nbsp;</code></div>
+<div class="col-second even-row-color"><code><a href="AmministrazioneUtenze.RevocaAccount.html" class="type-name-link" title="class in it.unina.picus.utenze.interno.applicazione">AmministrazioneUtenze.RevocaAccount</a></code></div>
+<div class="col-last even-row-color">
+<div class="block">Revoca di un account, per dire al Banco che cosa ritrova chi viene riattivato.</div>
+</div>
 </div>
 </section>
 </li>
@@ -128,7 +133,7 @@ loadScripts(document, 'script');</script>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="AmministrazioneUtenze.AccountAmministrativo.html" title="class in it.unina.picus.utenze.interno.applicazione">AmministrazioneUtenze.AccountAmministrativo</a>&gt;</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#elencoAccountPerRuolo(it.unina.picus.utenze.api.RuoloUtente)" class="member-name-link">elencoAccountPerRuolo</a><wbr>(<a href="../../api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&nbsp;ruolo)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
-<div class="block">Elenca gli account di un ruolo per la gestione amministrativa del Banco, in qualsiasi stato.</div>
+<div class="block">Elenca gli account di un ruolo per le scelte del Banco, in qualsiasi stato, senza referente né revoca.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>void</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#revocaUtenzaOperatore(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" class="member-name-link">revocaUtenzaOperatore</a><wbr>(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
@@ -161,7 +166,7 @@ loadScripts(document, 'script');</script>
 <h3>elencoAccountPerRuolo</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="AmministrazioneUtenze.AccountAmministrativo.html" title="class in it.unina.picus.utenze.interno.applicazione">AmministrazioneUtenze.AccountAmministrativo</a>&gt;</span>&nbsp;<span class="element-name">elencoAccountPerRuolo</span><wbr><span class="parameters">(<a href="../../api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&nbsp;ruolo)</span></div>
-<div class="block">Elenca gli account di un ruolo per la gestione amministrativa del Banco, in qualsiasi stato.</div>
+<div class="block">Elenca gli account di un ruolo per le scelte del Banco, in qualsiasi stato, senza referente né revoca.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>ruolo</code> - ruolo degli account da elencare</dd>

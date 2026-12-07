@@ -24,6 +24,8 @@ import it.unina.picus.monitoraggio.interno.applicazione.ConsultazioneConteggiOpt
 import it.unina.picus.monitoraggio.interno.applicazione.ConsultazioneConteggiOpt.ConteggioEsatto;
 import it.unina.picus.monitoraggio.interno.applicazione.ConsultazioneConteggiOpt.RiepilogoEsatto;
 import it.unina.picus.monitoraggio.interno.applicazione.ConsultazioneConteggiOpt.TotaleEsatto;
+import it.unina.picus.monitoraggio.interno.applicazione.RettificheConteggiOptService;
+import it.unina.picus.monitoraggio.interno.applicazione.RettificheConteggiOptService.DisponibilitaConteggi;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 
 /** Endpoint backend per registrazione e consultazione dei conteggi trimestrali delle OPT. */
@@ -31,16 +33,19 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
 @RequestMapping(value = &quot;/api/monitoraggio&quot;, produces = MediaType.APPLICATION_JSON_VALUE)
 class ConteggiOptController {
 
-<span class="fc" id="L34">    private static final BigInteger MASSIMO_INTERO_SICURO_JS =</span>
-<span class="fc" id="L35">            BigInteger.valueOf(LettoreConteggio.MASSIMO_INTERO_SICURO_JS);</span>
+<span class="fc" id="L36">    private static final BigInteger MASSIMO_INTERO_SICURO_JS =</span>
+<span class="fc" id="L37">            BigInteger.valueOf(LettoreConteggio.MASSIMO_INTERO_SICURO_JS);</span>
 
     private final ConteggiOptApi monitoraggio;
     private final ConsultazioneConteggiOpt consultazione;
+    private final RettificheConteggiOptService rettifiche;
 
-<span class="fc" id="L40">    ConteggiOptController(ConteggiOptApi monitoraggio, ConsultazioneConteggiOpt consultazione) {</span>
-<span class="fc" id="L41">        this.monitoraggio = monitoraggio;</span>
-<span class="fc" id="L42">        this.consultazione = consultazione;</span>
-<span class="fc" id="L43">    }</span>
+    ConteggiOptController(ConteggiOptApi monitoraggio, ConsultazioneConteggiOpt consultazione,
+<span class="fc" id="L44">            RettificheConteggiOptService rettifiche) {</span>
+<span class="fc" id="L45">        this.monitoraggio = monitoraggio;</span>
+<span class="fc" id="L46">        this.consultazione = consultazione;</span>
+<span class="fc" id="L47">        this.rettifiche = rettifiche;</span>
+<span class="fc" id="L48">    }</span>
 
     /**
      * Con anno e trimestre restituisce le categorie ammesse in quel trimestre. Senza periodo restituisce le voci della
@@ -50,20 +55,20 @@ class ConteggiOptController {
     List&lt;CategoriaVoce&gt; categorieAttive(
             @RequestParam(required = false) Integer anno,
             @RequestParam(required = false) Integer trimestre) {
-<span class="fc bfc" id="L53" title="All 6 branches covered.">        if ((anno == null) != (trimestre == null)) {</span>
-<span class="fc" id="L54">            throw new DatiConteggiNonValidiException(&quot;Indica sia l'anno sia il trimestre.&quot;,</span>
-<span class="fc bfc" id="L55" title="All 2 branches covered.">                    anno == null ? Map.of(&quot;anno&quot;, &quot;Indica l'anno.&quot;) : Map.of(&quot;trimestre&quot;, &quot;Indica il trimestre.&quot;));</span>
+<span class="fc bfc" id="L58" title="All 6 branches covered.">        if ((anno == null) != (trimestre == null)) {</span>
+<span class="fc" id="L59">            throw new DatiConteggiNonValidiException(&quot;Indica sia l'anno sia il trimestre.&quot;,</span>
+<span class="fc bfc" id="L60" title="All 2 branches covered.">                    anno == null ? Map.of(&quot;anno&quot;, &quot;Indica l'anno.&quot;) : Map.of(&quot;trimestre&quot;, &quot;Indica il trimestre.&quot;));</span>
         }
-<span class="pc bpc" id="L57" title="1 of 2 branches missed.">        return anno == null</span>
-<span class="nc" id="L58">                ? monitoraggio.elencoCategorieAttive()</span>
-<span class="fc" id="L59">                : monitoraggio.elencoCategoriePerTrimestre(PeriodoRendicontazione.leggi(anno, trimestre));</span>
+<span class="pc bpc" id="L62" title="1 of 2 branches missed.">        return anno == null</span>
+<span class="nc" id="L63">                ? monitoraggio.elencoCategorieAttive()</span>
+<span class="fc" id="L64">                : monitoraggio.elencoCategoriePerTrimestre(PeriodoRendicontazione.leggi(anno, trimestre));</span>
     }
 
     @PostMapping(value = &quot;/conteggi-opt&quot;, consumes = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity&lt;Void&gt; registraConteggi(@RequestBody RegistrazioneConteggiJson corpo, IdentitaAutenticata attore) {
-<span class="fc" id="L64">        var richiesta = corpo.richiesta();</span>
-<span class="fc" id="L65">        monitoraggio.registraConteggiOpt(attore, richiesta.trimestre(), richiesta.voci());</span>
-<span class="fc" id="L66">        return ResponseEntity.status(HttpStatus.NO_CONTENT).build();</span>
+<span class="fc" id="L69">        var richiesta = corpo.richiesta();</span>
+<span class="fc" id="L70">        monitoraggio.registraConteggiOpt(attore, richiesta.trimestre(), richiesta.voci());</span>
+<span class="fc" id="L71">        return ResponseEntity.status(HttpStatus.NO_CONTENT).build();</span>
     }
 
     /** Consulta il trimestre iniziale o l'intervallo inclusivo quando sono indicati entrambi i campi finali. */
@@ -75,10 +80,10 @@ class ConteggiOptController {
             @RequestParam(required = false) Integer annoFine,
             @RequestParam(required = false) Integer trimestreFine,
             IdentitaAutenticata attore) {
-<span class="fc" id="L78">        Intervallo periodo = Intervallo.leggi(anno, trimestre, annoFine, trimestreFine);</span>
-<span class="fc" id="L79">        return consultazione.consultaConteggiEsatti(attore, optId, periodo.da(), periodo.a()).stream()</span>
-<span class="fc" id="L80">                .map(ConteggioJson::da)</span>
-<span class="fc" id="L81">                .toList();</span>
+<span class="fc" id="L83">        Intervallo periodo = Intervallo.leggi(anno, trimestre, annoFine, trimestreFine);</span>
+<span class="fc" id="L84">        return consultazione.consultaConteggiEsatti(attore, optId, periodo.da(), periodo.a()).stream()</span>
+<span class="fc" id="L85">                .map(ConteggioJson::da)</span>
+<span class="fc" id="L86">                .toList();</span>
     }
 
     /**
@@ -93,49 +98,80 @@ class ConteggiOptController {
             @RequestParam(required = false) Integer annoFine,
             @RequestParam(required = false) Integer trimestreFine,
             IdentitaAutenticata attore) {
-<span class="fc" id="L96">        Intervallo periodo = Intervallo.leggi(anno, trimestre, annoFine, trimestreFine);</span>
-<span class="fc" id="L97">        return RiepilogoJson.da(consultazione.consultaRiepilogoEsatto(attore, periodo.da(), periodo.a()));</span>
+<span class="fc" id="L101">        Intervallo periodo = Intervallo.leggi(anno, trimestre, annoFine, trimestreFine);</span>
+<span class="fc" id="L102">        return RiepilogoJson.da(consultazione.consultaRiepilogoEsatto(attore, periodo.da(), periodo.a()));</span>
+    }
+
+    /**
+     * Dice alla OPT se può correggere ora i conteggi già inviati per il trimestre e fino a quando. La correzione vera
+     * passa da {@code POST /conteggi-opt}, che applica le stesse regole al momento del salvataggio.
+     */
+    @GetMapping(&quot;/conteggi-opt/rettifica&quot;)
+    DisponibilitaConteggiJson disponibilitaRettifica(
+            @RequestParam(required = false) Integer anno,
+            @RequestParam(required = false) Integer trimestre,
+            IdentitaAutenticata attore) {
+<span class="fc" id="L114">        return DisponibilitaConteggiJson.da(</span>
+<span class="fc" id="L115">                rettifiche.disponibilita(attore, PeriodoRendicontazione.leggi(anno, trimestre)));</span>
+    }
+
+    /**
+     * Correzione dei conteggi di un trimestre.
+     *
+     * @param trimestre trimestre consultato
+     * @param finestra finestra di rettifica dei conteggi
+     * @param conInvii se la OPT ha già inviato conteggi per il trimestre
+     * @param ammessa se la OPT può correggerli ora
+     */
+<span class="fc" id="L126">    record DisponibilitaConteggiJson(Trimestre trimestre, DisponibilitaRettificaJson finestra, boolean conInvii,</span>
+            boolean ammessa) {
+
+        static DisponibilitaConteggiJson da(DisponibilitaConteggi disponibilita) {
+<span class="fc" id="L130">            return new DisponibilitaConteggiJson(disponibilita.trimestre(),</span>
+<span class="fc" id="L131">                    DisponibilitaRettificaJson.da(disponibilita.finestra()), disponibilita.conInvii(),</span>
+<span class="fc" id="L132">                    disponibilita.ammessa());</span>
+        }
     }
 
     /** Trimestre iniziale e finale inclusi; senza i campi finali l'intervallo è il solo trimestre iniziale. */
-<span class="fc" id="L101">    private record Intervallo(Trimestre da, Trimestre a) {</span>
+<span class="fc" id="L137">    private record Intervallo(Trimestre da, Trimestre a) {</span>
 
         static Intervallo leggi(int anno, int trimestre, Integer annoFine, Integer trimestreFine) {
-<span class="fc bfc" id="L104" title="All 6 branches covered.">            if ((annoFine == null) != (trimestreFine == null)) {</span>
-<span class="fc" id="L105">                throw new DatiConteggiNonValidiException(&quot;Indica sia l'anno sia il trimestre finale.&quot;,</span>
-<span class="fc bfc" id="L106" title="All 2 branches covered.">                        annoFine == null ? Map.of(&quot;annoFine&quot;, &quot;Indica l'anno finale.&quot;)</span>
-<span class="fc" id="L107">                                : Map.of(&quot;trimestreFine&quot;, &quot;Indica il trimestre finale.&quot;));</span>
+<span class="fc bfc" id="L140" title="All 6 branches covered.">            if ((annoFine == null) != (trimestreFine == null)) {</span>
+<span class="fc" id="L141">                throw new DatiConteggiNonValidiException(&quot;Indica sia l'anno sia il trimestre finale.&quot;,</span>
+<span class="fc bfc" id="L142" title="All 2 branches covered.">                        annoFine == null ? Map.of(&quot;annoFine&quot;, &quot;Indica l'anno finale.&quot;)</span>
+<span class="fc" id="L143">                                : Map.of(&quot;trimestreFine&quot;, &quot;Indica il trimestre finale.&quot;));</span>
             }
-<span class="fc" id="L109">            Trimestre da = PeriodoRendicontazione.leggi(anno, trimestre);</span>
-<span class="fc bfc" id="L110" title="All 2 branches covered.">            Trimestre a = annoFine == null ? da</span>
-<span class="fc" id="L111">                    : PeriodoRendicontazione.leggi(annoFine, trimestreFine, &quot;annoFine&quot;, &quot;trimestreFine&quot;);</span>
-<span class="fc" id="L112">            return new Intervallo(da, a);</span>
+<span class="fc" id="L145">            Trimestre da = PeriodoRendicontazione.leggi(anno, trimestre);</span>
+<span class="fc bfc" id="L146" title="All 2 branches covered.">            Trimestre a = annoFine == null ? da</span>
+<span class="fc" id="L147">                    : PeriodoRendicontazione.leggi(annoFine, trimestreFine, &quot;annoFine&quot;, &quot;trimestreFine&quot;);</span>
+<span class="fc" id="L148">            return new Intervallo(da, a);</span>
         }
     }
 
-<span class="fc" id="L116">    record ConteggioJson(UUID optId, VoceJson conteggio) {</span>
+<span class="fc" id="L152">    record ConteggioJson(UUID optId, VoceJson conteggio) {</span>
         private static ConteggioJson da(ConteggioEsatto risultato) {
-<span class="fc" id="L118">            return new ConteggioJson(risultato.optId(),</span>
-<span class="fc" id="L119">                    new VoceJson(risultato.misuraId(), risultato.voce(), valoreJson(risultato.valore())));</span>
+<span class="fc" id="L154">            return new ConteggioJson(risultato.optId(),</span>
+<span class="fc" id="L155">                    new VoceJson(risultato.misuraId(), risultato.voce(), valoreJson(risultato.valore())));</span>
         }
     }
 
-<span class="fc" id="L123">    record VoceJson(long misuraId, String voce, Object valore) {</span>
+<span class="fc" id="L159">    record VoceJson(long misuraId, String voce, Object valore) {</span>
         private static VoceJson da(TotaleEsatto totale) {
-<span class="fc" id="L125">            return new VoceJson(totale.misuraId(), totale.voce(), valoreJson(totale.valore()));</span>
+<span class="fc" id="L161">            return new VoceJson(totale.misuraId(), totale.voce(), valoreJson(totale.valore()));</span>
         }
     }
 
-<span class="fc" id="L129">    record RiepilogoJson(List&lt;ConteggioJson&gt; righe, List&lt;VoceJson&gt; totali) {</span>
+<span class="fc" id="L165">    record RiepilogoJson(List&lt;ConteggioJson&gt; righe, List&lt;VoceJson&gt; totali) {</span>
         private static RiepilogoJson da(RiepilogoEsatto riepilogo) {
-<span class="fc" id="L131">            return new RiepilogoJson(riepilogo.righe().stream().map(ConteggioJson::da).toList(),</span>
-<span class="fc" id="L132">                    riepilogo.totali().stream().map(VoceJson::da).toList());</span>
+<span class="fc" id="L167">            return new RiepilogoJson(riepilogo.righe().stream().map(ConteggioJson::da).toList(),</span>
+<span class="fc" id="L168">                    riepilogo.totali().stream().map(VoceJson::da).toList());</span>
         }
     }
 
     /** Mantiene i numeri JSON esatti in JavaScript e trasmette i totali più grandi come testo decimale. */
     private static Object valoreJson(BigInteger valore) {
-<span class="fc bfc" id="L138" title="All 2 branches covered.">        return valore.compareTo(MASSIMO_INTERO_SICURO_JS) &gt; 0 ? valore.toString() : valore.longValueExact();</span>
+<span class="fc bfc" id="L174" title="All 2 branches covered.">        return valore.compareTo(MASSIMO_INTERO_SICURO_JS) &gt; 0 ? valore.toString() : valore.longValueExact();</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -51,19 +51,27 @@ import it.unina.picus.shared.OperazioniTracciate;
 <span class="fc" id="L51">                        .conRisorsa(RISORSA, uuid()),</span>
 <span class="fc" id="L52">                comando(UTENZE, &quot;OPT_REVOCA&quot;, &quot;Revoca di un'OPT&quot;, POST, &quot;/api/opt/{id}/revoca&quot;)</span>
 <span class="fc" id="L53">                        .conRisorsa(RISORSA, uuid()),</span>
-<span class="fc" id="L54">                comando(UTENZE, &quot;OPERATORE_CREAZIONE&quot;, &quot;Creazione di un operatore&quot;, POST, &quot;/api/utenze/operatori&quot;),</span>
-<span class="fc" id="L55">                comando(UTENZE, &quot;OPERATORE_REINVIO_INVITO&quot;, &quot;Nuovo invito a un operatore&quot;, POST,</span>
-<span class="fc" id="L56">                        &quot;/api/operatori/{id}/reinvia-invito&quot;).conRisorsa(RISORSA, uuid()),</span>
-<span class="fc" id="L57">                comando(UTENZE, &quot;OPERATORE_REVOCA&quot;, &quot;Revoca di un operatore&quot;, POST, &quot;/api/operatori/{id}/revoca&quot;)</span>
-<span class="fc" id="L58">                        .conRisorsa(RISORSA, uuid()),</span>
-<span class="fc" id="L59">                comando(UTENZE, &quot;OPT_SEDE&quot;, &quot;Modifica della sede dell'OPT&quot;, PUT, &quot;/api/opt/profilo/sede&quot;),</span>
-<span class="fc" id="L60">                comando(UTENZE, MODIFICA_FOTO, ETICHETTA_FOTO, PUT, FOTO),</span>
-<span class="fc" id="L61">                comando(UTENZE, MODIFICA_FOTO, ETICHETTA_FOTO, DELETE, FOTO),</span>
-<span class="fc" id="L62">                comando(IMPOSTAZIONI, &quot;IMPOSTAZIONI_SBLOCCO&quot;, &quot;Sblocco delle impostazioni&quot;, POST,</span>
+<span class="fc" id="L54">                comando(UTENZE, &quot;OPT_RIATTIVAZIONE&quot;, &quot;Riattivazione di un'OPT&quot;, POST, &quot;/api/opt/{id}/riattiva&quot;)</span>
+<span class="fc" id="L55">                        .conRisorsa(RISORSA, uuid()),</span>
+<span class="fc" id="L56">                comando(UTENZE, &quot;OPT_EMAIL&quot;, &quot;Modifica dell'email di accesso di un'OPT&quot;, PUT, &quot;/api/opt/{id}/email&quot;)</span>
+<span class="fc" id="L57">                        .conRisorsa(RISORSA, uuid()),</span>
+<span class="fc" id="L58">                comando(UTENZE, &quot;OPERATORE_CREAZIONE&quot;, &quot;Creazione di un operatore&quot;, POST, &quot;/api/utenze/operatori&quot;),</span>
+<span class="fc" id="L59">                comando(UTENZE, &quot;OPERATORE_REINVIO_INVITO&quot;, &quot;Nuovo invito a un operatore&quot;, POST,</span>
+<span class="fc" id="L60">                        &quot;/api/operatori/{id}/reinvia-invito&quot;).conRisorsa(RISORSA, uuid()),</span>
+<span class="fc" id="L61">                comando(UTENZE, &quot;OPERATORE_REVOCA&quot;, &quot;Revoca di un operatore&quot;, POST, &quot;/api/operatori/{id}/revoca&quot;)</span>
+<span class="fc" id="L62">                        .conRisorsa(RISORSA, uuid()),</span>
+<span class="fc" id="L63">                comando(UTENZE, &quot;OPERATORE_RIATTIVAZIONE&quot;, &quot;Riattivazione di un operatore&quot;, POST,</span>
+<span class="fc" id="L64">                        &quot;/api/operatori/{id}/riattiva&quot;).conRisorsa(RISORSA, uuid()),</span>
+<span class="fc" id="L65">                comando(UTENZE, &quot;OPT_SEDE&quot;, &quot;Modifica della sede dell'OPT&quot;, PUT, &quot;/api/opt/profilo/sede&quot;),</span>
+<span class="fc" id="L66">                comando(UTENZE, &quot;OPT_REFERENTE&quot;, &quot;Modifica del referente dell'OPT&quot;, PUT,</span>
+                        &quot;/api/opt/profilo/referente&quot;),
+<span class="fc" id="L68">                comando(UTENZE, MODIFICA_FOTO, ETICHETTA_FOTO, PUT, FOTO),</span>
+<span class="fc" id="L69">                comando(UTENZE, MODIFICA_FOTO, ETICHETTA_FOTO, DELETE, FOTO),</span>
+<span class="fc" id="L70">                comando(IMPOSTAZIONI, &quot;IMPOSTAZIONI_SBLOCCO&quot;, &quot;Sblocco delle impostazioni&quot;, POST,</span>
                         &quot;/api/impostazioni/sblocco/password&quot;),
-<span class="fc" id="L64">                comando(IMPOSTAZIONI, &quot;IMPOSTAZIONI_SBLOCCO_PASSKEY&quot;, &quot;Sblocco delle impostazioni con passkey&quot;, POST,</span>
+<span class="fc" id="L72">                comando(IMPOSTAZIONI, &quot;IMPOSTAZIONI_SBLOCCO_PASSKEY&quot;, &quot;Sblocco delle impostazioni con passkey&quot;, POST,</span>
                         &quot;/api/impostazioni/sblocco/passkey&quot;),
-<span class="fc" id="L66">                comando(IMPOSTAZIONI, &quot;IMPOSTAZIONI_BLOCCO&quot;, &quot;Blocco delle impostazioni&quot;, DELETE,</span>
+<span class="fc" id="L74">                comando(IMPOSTAZIONI, &quot;IMPOSTAZIONI_BLOCCO&quot;, &quot;Blocco delle impostazioni&quot;, DELETE,</span>
                         &quot;/api/impostazioni/sblocco&quot;));
     }
 }

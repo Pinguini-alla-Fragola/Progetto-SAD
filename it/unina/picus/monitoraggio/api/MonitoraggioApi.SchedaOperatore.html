@@ -63,6 +63,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
 <li><a href="#%3Cinit%3E(it.unina.picus.monitoraggio.api.MonitoraggioApi.SchedaSintesi,it.unina.picus.monitoraggio.api.MonitoraggioApi.DatiSchedaOperatore)" tabindex="0">SchedaOperatore(MonitoraggioApi.SchedaSintesi, MonitoraggioApi.DatiSchedaOperatore)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.monitoraggio.api.MonitoraggioApi.SchedaSintesi,it.unina.picus.monitoraggio.api.MonitoraggioApi.DatiSchedaOperatore,it.unina.picus.monitoraggio.api.MonitoraggioApi.VersioneScheda)" tabindex="0">SchedaOperatore(MonitoraggioApi.SchedaSintesi, MonitoraggioApi.DatiSchedaOperatore, MonitoraggioApi.VersioneScheda)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -72,6 +73,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#equals(java.lang.Object)" tabindex="0">equals(Object)</a></li>
 <li><a href="#sintesi()" tabindex="0">sintesi()</a></li>
 <li><a href="#dati()" tabindex="0">dati()</a></li>
+<li><a href="#versione()" tabindex="0">versione()</a></li>
 </ol>
 </li>
 </ol>
@@ -89,8 +91,9 @@ loadScripts(document, 'script');</script>
 <section class="class-description" id="class-description">
 <dl class="notes">
 <dt>Record Components:</dt>
-<dd><code><span id="param-sintesi">sintesi</span></code> - riferimento e periodo della scheda</dd>
-<dd><code><span id="param-dati">dati</span></code> - dati personali, professionali e aggregati dichiarati</dd>
+<dd><code><span id="param-sintesi">sintesi</span></code> - riferimento e periodo della scheda; l'istante è quello del primo invio</dd>
+<dd><code><span id="param-dati">dati</span></code> - dati personali, professionali e aggregati in vigore, quelli dell'ultima versione accettata</dd>
+<dd><code><span id="param-versione">versione</span></code> - versione in vigore: il primo invio o l'ultima rettifica</dd>
 </dl>
 <dl class="notes">
 <dt>Enclosing interface:</dt>
@@ -98,7 +101,7 @@ loadScripts(document, 'script');</script>
 </dl>
 <hr>
 <div class="horizontal-scroll">
-<div class="type-signature"><span class="modifiers">public static record </span><span class="element-name type-name-label">MonitoraggioApi.SchedaOperatore</span>(<a href="MonitoraggioApi.SchedaSintesi.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.SchedaSintesi</a>&nbsp;sintesi, <a href="MonitoraggioApi.DatiSchedaOperatore.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.DatiSchedaOperatore</a>&nbsp;dati)
+<div class="type-signature"><span class="modifiers">public static record </span><span class="element-name type-name-label">MonitoraggioApi.SchedaOperatore</span>(<a href="MonitoraggioApi.SchedaSintesi.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.SchedaSintesi</a>&nbsp;sintesi, <a href="MonitoraggioApi.DatiSchedaOperatore.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.DatiSchedaOperatore</a>&nbsp;dati, <a href="MonitoraggioApi.VersioneScheda.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.VersioneScheda</a>&nbsp;versione)
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html" title="class or interface in java.lang" class="external-link">Record</a></span></div>
 <div class="block">Scheda personale consultabile nei casi d'uso autorizzati.</div>
 </div>
@@ -116,6 +119,12 @@ loadScripts(document, 'script');</script>
 <div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.monitoraggio.api.MonitoraggioApi.SchedaSintesi,it.unina.picus.monitoraggio.api.MonitoraggioApi.DatiSchedaOperatore)" class="member-name-link">SchedaOperatore</a><wbr>(<a href="MonitoraggioApi.SchedaSintesi.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.SchedaSintesi</a>&nbsp;sintesi,
  <a href="MonitoraggioApi.DatiSchedaOperatore.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.DatiSchedaOperatore</a>&nbsp;dati)</code></div>
 <div class="col-last even-row-color">
+<div class="block">Scheda appena inviata, alla sua prima versione.</div>
+</div>
+<div class="col-constructor-name odd-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.monitoraggio.api.MonitoraggioApi.SchedaSintesi,it.unina.picus.monitoraggio.api.MonitoraggioApi.DatiSchedaOperatore,it.unina.picus.monitoraggio.api.MonitoraggioApi.VersioneScheda)" class="member-name-link">SchedaOperatore</a><wbr>(<a href="MonitoraggioApi.SchedaSintesi.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.SchedaSintesi</a>&nbsp;sintesi,
+ <a href="MonitoraggioApi.DatiSchedaOperatore.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.DatiSchedaOperatore</a>&nbsp;dati,
+ <a href="MonitoraggioApi.VersioneScheda.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.VersioneScheda</a>&nbsp;versione)</code></div>
+<div class="col-last odd-row-color">
 <div class="block">Creates an instance of a <code>SchedaOperatore</code> record class.</div>
 </div>
 </div>
@@ -157,6 +166,11 @@ loadScripts(document, 'script');</script>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns a string representation of this record class.</div>
 </div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="MonitoraggioApi.VersioneScheda.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.VersioneScheda</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#versione()" class="member-name-link">versione</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns the value of the <a href="#param-versione"><code>versione</code></a> record component.</div>
+</div>
 </div>
 </div>
 </div>
@@ -180,11 +194,28 @@ loadScripts(document, 'script');</script>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">SchedaOperatore</span><wbr><span class="parameters">(<a href="MonitoraggioApi.SchedaSintesi.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.SchedaSintesi</a>&nbsp;sintesi,
  <a href="MonitoraggioApi.DatiSchedaOperatore.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.DatiSchedaOperatore</a>&nbsp;dati)</span></div>
+<div class="block">Scheda appena inviata, alla sua prima versione.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>sintesi</code> - riferimento e periodo della scheda</dd>
+<dd><code>dati</code> - dati inviati</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="&lt;init&gt;(it.unina.picus.monitoraggio.api.MonitoraggioApi.SchedaSintesi,it.unina.picus.monitoraggio.api.MonitoraggioApi.DatiSchedaOperatore,it.unina.picus.monitoraggio.api.MonitoraggioApi.VersioneScheda)">
+<h3>SchedaOperatore</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">SchedaOperatore</span><wbr><span class="parameters">(<a href="MonitoraggioApi.SchedaSintesi.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.SchedaSintesi</a>&nbsp;sintesi,
+ <a href="MonitoraggioApi.DatiSchedaOperatore.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.DatiSchedaOperatore</a>&nbsp;dati,
+ <a href="MonitoraggioApi.VersioneScheda.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.VersioneScheda</a>&nbsp;versione)</span></div>
 <div class="block">Creates an instance of a <code>SchedaOperatore</code> record class.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>sintesi</code> - the value for the <a href="#param-sintesi"><code>sintesi</code></a> record component</dd>
 <dd><code>dati</code> - the value for the <a href="#param-dati"><code>dati</code></a> record component</dd>
+<dd><code>versione</code> - the value for the <a href="#param-versione"><code>versione</code></a> record component</dd>
 </dl>
 </div>
 </section>
@@ -266,6 +297,19 @@ loadScripts(document, 'script');</script>
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>the value of the <a href="#param-dati"><code>dati</code></a> record component</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="versione()">
+<h3>versione</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="MonitoraggioApi.VersioneScheda.html" title="class in it.unina.picus.monitoraggio.api">MonitoraggioApi.VersioneScheda</a></span>&nbsp;<span class="element-name">versione</span>()</div>
+<div class="block">Returns the value of the <a href="#param-versione"><code>versione</code></a> record component.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>the value of the <a href="#param-versione"><code>versione</code></a> record component</dd>
 </dl>
 </div>
 </section>

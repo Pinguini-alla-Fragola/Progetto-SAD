@@ -49,7 +49,8 @@ class RubricaBancoController {
      *
      * @param attore identità verificata del Banco di coordinamento
      * @param ruolo ruolo da consultare ({@code OPT} o {@code OPERATORE})
-     * @param testo parole cercate in nome, codice struttura, tipologia, email, comune, ruolo e stato; facoltativo
+     * @param testo parole cercate in nome, codice struttura, tipologia, email, comune, referente, ruolo e stato;
+     *              facoltativo
      * @param stato stato degli account; facoltativo
      * @param pagina numero della pagina, da zero; facoltativo
      * @param dimensione voci per pagina, da 1 a 100; facoltativo
@@ -59,23 +60,23 @@ class RubricaBancoController {
     public Pagina&lt;VoceRubricaJson&gt; elenca(IdentitaAutenticata attore, @RequestParam String ruolo,
             @RequestParam(required = false) String testo, @RequestParam(required = false) String stato,
             @RequestParam(required = false) String pagina, @RequestParam(required = false) String dimensione) {
-<span class="fc" id="L62">        RegoleAccessoUtenze.verificaBanco(attore);</span>
-<span class="fc bfc" id="L63" title="All 3 branches covered.">        RuoloUtente target = switch (ruolo.strip().toUpperCase(Locale.ROOT)) {</span>
-<span class="fc" id="L64">            case &quot;OPT&quot; -&gt; RuoloUtente.OPT;</span>
-<span class="fc" id="L65">            case &quot;OPERATORE&quot; -&gt; RuoloUtente.OPERATORE;</span>
-<span class="fc" id="L66">            default -&gt; throw new RuoloRubricaNonValidoException();</span>
+<span class="fc" id="L63">        RegoleAccessoUtenze.verificaBanco(attore);</span>
+<span class="fc bfc" id="L64" title="All 3 branches covered.">        RuoloUtente target = switch (ruolo.strip().toUpperCase(Locale.ROOT)) {</span>
+<span class="fc" id="L65">            case &quot;OPT&quot; -&gt; RuoloUtente.OPT;</span>
+<span class="fc" id="L66">            case &quot;OPERATORE&quot; -&gt; RuoloUtente.OPERATORE;</span>
+<span class="fc" id="L67">            default -&gt; throw new RuoloRubricaNonValidoException();</span>
         };
-<span class="fc" id="L68">        ParametriElenco parametri = new ParametriElenco();</span>
-<span class="fc" id="L69">        String cercato = parametri.testo(testo);</span>
-<span class="fc" id="L70">        StatoUtenza filtroStato = parametri.scelta(&quot;stato&quot;, stato, ParametriAccount.STATI);</span>
-<span class="fc" id="L71">        Paginazione paginazione = parametri.paginazione(pagina, dimensione);</span>
-<span class="fc" id="L72">        parametri.verifica();</span>
-<span class="fc" id="L73">        return elenco.cerca(new RicercaAccount(cercato, target, filtroStato, paginazione)).map(VoceRubricaJson::da);</span>
+<span class="fc" id="L69">        ParametriElenco parametri = new ParametriElenco();</span>
+<span class="fc" id="L70">        String cercato = parametri.testo(testo);</span>
+<span class="fc" id="L71">        StatoUtenza filtroStato = parametri.scelta(&quot;stato&quot;, stato, ParametriAccount.STATI);</span>
+<span class="fc" id="L72">        Paginazione paginazione = parametri.paginazione(pagina, dimensione);</span>
+<span class="fc" id="L73">        parametri.verifica();</span>
+<span class="fc" id="L74">        return elenco.cerca(new RicercaAccount(cercato, target, filtroStato, paginazione)).map(VoceRubricaJson::da);</span>
     }
 
     @ExceptionHandler(RuoloRubricaNonValidoException.class)
     ResponseEntity&lt;ErroreApi&gt; ruoloNonValido() {
-<span class="fc" id="L78">        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, MESSAGGIO_RUOLO, Map.of(&quot;ruolo&quot;, MESSAGGIO_RUOLO));</span>
+<span class="fc" id="L79">        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, MESSAGGIO_RUOLO, Map.of(&quot;ruolo&quot;, MESSAGGIO_RUOLO));</span>
     }
 
     private static final class RuoloRubricaNonValidoException extends RuntimeException {
@@ -90,11 +91,14 @@ class RubricaBancoController {
      * @param nome denominazione visualizzata
      * @param riferimento codice struttura per OPT o tipologia per Operatore
      * @param stato stato corrente dell'account
+     * @param referente nome e cognome della persona che il Banco contatta per l'OPT, {@code null} se non indicato
+     *                  o per un operatore
      */
-<span class="fc" id="L94">    record VoceRubricaJson(UUID id, String nome, String riferimento, String stato) {</span>
+<span class="fc" id="L97">    record VoceRubricaJson(UUID id, String nome, String riferimento, String stato, String referente) {</span>
         static VoceRubricaJson da(AccountAmministrativo account) {
-<span class="fc" id="L96">            return new VoceRubricaJson(account.id(), account.nomeVisualizzato(), account.riferimento(),</span>
-<span class="fc" id="L97">                    account.stato().name());</span>
+<span class="fc bfc" id="L99" title="All 2 branches covered.">            String referente = account.referente() == null ? null : account.referente().nomeCompleto();</span>
+<span class="fc" id="L100">            return new VoceRubricaJson(account.id(), account.nomeVisualizzato(), account.riferimento(),</span>
+<span class="fc" id="L101">                    account.stato().name(), referente);</span>
         }
     }
 }

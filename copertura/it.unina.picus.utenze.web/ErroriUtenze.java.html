@@ -12,6 +12,7 @@ import it.unina.picus.utenze.api.OperazioneUtenzaNonConsentitaException;
 import it.unina.picus.utenze.api.UtenzaNonTrovataException;
 import it.unina.picus.utenze.interno.applicazione.DatiOperatoreNonValidiException;
 import it.unina.picus.utenze.interno.applicazione.DatiOptNonValidiException;
+import it.unina.picus.utenze.interno.applicazione.EmailNonDisponibileException;
 
 /**
  * Trasforma gli errori del modulo Utenze in risposte con messaggi controllati, senza mai i valori inseriti.
@@ -21,30 +22,38 @@ import it.unina.picus.utenze.interno.applicazione.DatiOptNonValidiException;
         OperatoriController.class,
         InvitiOperatoriController.class,
         RegistrazioneOptController.class,
-        RevocaOperatoriController.class })
-<span class="fc" id="L25">class ErroriUtenze {</span>
+        RevocaOperatoriController.class,
+        EmailOptController.class,
+        RiattivazioneController.class })
+<span class="fc" id="L28">class ErroriUtenze {</span>
 
     @ExceptionHandler(DatiOperatoreNonValidiException.class)
     public ResponseEntity&lt;ErroreApi&gt; datiNonValidi(DatiOperatoreNonValidiException ex) {
-<span class="fc" id="L29">        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, &quot;Controlla i campi del modulo&quot;, ex.campi());</span>
+<span class="fc" id="L32">        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, &quot;Controlla i campi del modulo&quot;, ex.campi());</span>
     }
 
     /** Il modulo della OPT chiama {@code comune} il campo che il servizio chiama {@code comuneCodice}. */
     @ExceptionHandler(DatiOptNonValidiException.class)
     public ResponseEntity&lt;ErroreApi&gt; datiOptNonValidi(DatiOptNonValidiException ex) {
-<span class="fc bfc" id="L35" title="All 2 branches covered.">        String campo = &quot;comuneCodice&quot;.equals(ex.getCampo()) ? &quot;comune&quot; : ex.getCampo();</span>
-<span class="fc" id="L36">        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, ex.getMessage(), Map.of(campo, ex.getMessage()));</span>
+<span class="fc bfc" id="L38" title="All 2 branches covered.">        String campo = &quot;comuneCodice&quot;.equals(ex.getCampo()) ? &quot;comune&quot; : ex.getCampo();</span>
+<span class="fc" id="L39">        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, ex.getMessage(), Map.of(campo, ex.getMessage()));</span>
     }
 
     @ExceptionHandler(UtenzaNonTrovataException.class)
     public ResponseEntity&lt;ErroreApi&gt; nonTrovata(UtenzaNonTrovataException ex) {
-<span class="fc" id="L41">        return ErroreApi.risposta(HttpStatus.NOT_FOUND, ex.getMessage());</span>
+<span class="fc" id="L44">        return ErroreApi.risposta(HttpStatus.NOT_FOUND, ex.getMessage());</span>
     }
 
     /** Ruolo o stato dell'account non compatibili con l'operazione, per esempio un reinvio a un account già attivo. */
     @ExceptionHandler(OperazioneUtenzaNonConsentitaException.class)
     public ResponseEntity&lt;ErroreApi&gt; nonConsentita(OperazioneUtenzaNonConsentitaException ex) {
-<span class="fc" id="L47">        return ErroreApi.risposta(HttpStatus.CONFLICT, ex.getMessage());</span>
+<span class="fc" id="L50">        return ErroreApi.risposta(HttpStatus.CONFLICT, ex.getMessage());</span>
+    }
+
+    /** L'indirizzo appartiene già a un altro account, anche revocato: lo si segnala sul campo dell'email. */
+    @ExceptionHandler(EmailNonDisponibileException.class)
+    public ResponseEntity&lt;ErroreApi&gt; emailNonDisponibile(EmailNonDisponibileException ex) {
+<span class="fc" id="L56">        return ErroreApi.risposta(HttpStatus.CONFLICT, ex.getMessage(), Map.of(&quot;email&quot;, ex.getMessage()));</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

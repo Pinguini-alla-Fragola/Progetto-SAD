@@ -62,7 +62,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.monitoraggio.api.ConteggiOptApi,it.unina.picus.monitoraggio.interno.applicazione.ConsultazioneConteggiOpt)" tabindex="0">ConteggiOptController(ConteggiOptApi, ConsultazioneConteggiOpt)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.monitoraggio.api.ConteggiOptApi,it.unina.picus.monitoraggio.interno.applicazione.ConsultazioneConteggiOpt,it.unina.picus.monitoraggio.interno.applicazione.RettificheConteggiOptService)" tabindex="0">ConteggiOptController(ConteggiOptApi, ConsultazioneConteggiOpt, RettificheConteggiOptService)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -71,6 +71,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#registraConteggi(it.unina.picus.monitoraggio.web.RegistrazioneConteggiJson,it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">registraConteggi(RegistrazioneConteggiJson, IdentitaAutenticata)</a></li>
 <li><a href="#consultaConteggi(java.util.UUID,int,int,java.lang.Integer,java.lang.Integer,it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">consultaConteggi(UUID, int, int, Integer, Integer, IdentitaAutenticata)</a></li>
 <li><a href="#riepilogoConteggi(int,int,java.lang.Integer,java.lang.Integer,it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">riepilogoConteggi(int, int, Integer, Integer, IdentitaAutenticata)</a></li>
+<li><a href="#disponibilitaRettifica(java.lang.Integer,java.lang.Integer,it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">disponibilitaRettifica(Integer, Integer, IdentitaAutenticata)</a></li>
 </ol>
 </li>
 </ol>
@@ -109,11 +110,16 @@ loadScripts(document, 'script');</script>
 <div class="col-second even-row-color"><code><a href="ConteggiOptController.ConteggioJson.html" class="type-name-link" title="class in it.unina.picus.monitoraggio.web">ConteggiOptController.ConteggioJson</a></code></div>
 <div class="col-last even-row-color">&nbsp;</div>
 <div class="col-first odd-row-color"><code>(package private) static final record&nbsp;</code></div>
-<div class="col-second odd-row-color"><code><a href="ConteggiOptController.RiepilogoJson.html" class="type-name-link" title="class in it.unina.picus.monitoraggio.web">ConteggiOptController.RiepilogoJson</a></code></div>
-<div class="col-last odd-row-color">&nbsp;</div>
+<div class="col-second odd-row-color"><code><a href="ConteggiOptController.DisponibilitaConteggiJson.html" class="type-name-link" title="class in it.unina.picus.monitoraggio.web">ConteggiOptController.DisponibilitaConteggiJson</a></code></div>
+<div class="col-last odd-row-color">
+<div class="block">Correzione dei conteggi di un trimestre.</div>
+</div>
 <div class="col-first even-row-color"><code>(package private) static final record&nbsp;</code></div>
-<div class="col-second even-row-color"><code><a href="ConteggiOptController.VoceJson.html" class="type-name-link" title="class in it.unina.picus.monitoraggio.web">ConteggiOptController.VoceJson</a></code></div>
+<div class="col-second even-row-color"><code><a href="ConteggiOptController.RiepilogoJson.html" class="type-name-link" title="class in it.unina.picus.monitoraggio.web">ConteggiOptController.RiepilogoJson</a></code></div>
 <div class="col-last even-row-color">&nbsp;</div>
+<div class="col-first odd-row-color"><code>(package private) static final record&nbsp;</code></div>
+<div class="col-second odd-row-color"><code><a href="ConteggiOptController.VoceJson.html" class="type-name-link" title="class in it.unina.picus.monitoraggio.web">ConteggiOptController.VoceJson</a></code></div>
+<div class="col-last odd-row-color">&nbsp;</div>
 </div>
 </section>
 </li>
@@ -125,8 +131,9 @@ loadScripts(document, 'script');</script>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.monitoraggio.api.ConteggiOptApi,it.unina.picus.monitoraggio.interno.applicazione.ConsultazioneConteggiOpt)" class="member-name-link">ConteggiOptController</a><wbr>(<a href="../api/ConteggiOptApi.html" title="interface in it.unina.picus.monitoraggio.api">ConteggiOptApi</a>&nbsp;monitoraggio,
- <a href="../interno/applicazione/ConsultazioneConteggiOpt.html" title="interface in it.unina.picus.monitoraggio.interno.applicazione">ConsultazioneConteggiOpt</a>&nbsp;consultazione)</code></div>
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.monitoraggio.api.ConteggiOptApi,it.unina.picus.monitoraggio.interno.applicazione.ConsultazioneConteggiOpt,it.unina.picus.monitoraggio.interno.applicazione.RettificheConteggiOptService)" class="member-name-link">ConteggiOptController</a><wbr>(<a href="../api/ConteggiOptApi.html" title="interface in it.unina.picus.monitoraggio.api">ConteggiOptApi</a>&nbsp;monitoraggio,
+ <a href="../interno/applicazione/ConsultazioneConteggiOpt.html" title="interface in it.unina.picus.monitoraggio.interno.applicazione">ConsultazioneConteggiOpt</a>&nbsp;consultazione,
+ <a href="../interno/applicazione/RettificheConteggiOptService.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">RettificheConteggiOptService</a>&nbsp;rettifiche)</code></div>
 <div class="col-last even-row-color">&nbsp;</div>
 </div>
 </section>
@@ -158,17 +165,24 @@ loadScripts(document, 'script');</script>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Consulta il trimestre iniziale o l'intervallo inclusivo quando sono indicati entrambi i campi finali.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Void.html" title="class or interface in java.lang" class="external-link">Void</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#registraConteggi(it.unina.picus.monitoraggio.web.RegistrazioneConteggiJson,it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">registraConteggi</a><wbr>(<a href="RegistrazioneConteggiJson.html" title="class in it.unina.picus.monitoraggio.web">RegistrazioneConteggiJson</a>&nbsp;corpo,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="ConteggiOptController.DisponibilitaConteggiJson.html" title="class in it.unina.picus.monitoraggio.web">ConteggiOptController.DisponibilitaConteggiJson</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#disponibilitaRettifica(java.lang.Integer,java.lang.Integer,it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">disponibilitaRettifica</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;anno,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;trimestre,
  <a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="ConteggiOptController.RiepilogoJson.html" title="class in it.unina.picus.monitoraggio.web">ConteggiOptController.RiepilogoJson</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#riepilogoConteggi(int,int,java.lang.Integer,java.lang.Integer,it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">riepilogoConteggi</a><wbr>(int&nbsp;anno,
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Dice alla OPT se può correggere ora i conteggi già inviati per il trimestre e fino a quando.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Void.html" title="class or interface in java.lang" class="external-link">Void</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#registraConteggi(it.unina.picus.monitoraggio.web.RegistrazioneConteggiJson,it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">registraConteggi</a><wbr>(<a href="RegistrazioneConteggiJson.html" title="class in it.unina.picus.monitoraggio.web">RegistrazioneConteggiJson</a>&nbsp;corpo,
+ <a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="ConteggiOptController.RiepilogoJson.html" title="class in it.unina.picus.monitoraggio.web">ConteggiOptController.RiepilogoJson</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#riepilogoConteggi(int,int,java.lang.Integer,java.lang.Integer,it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">riepilogoConteggi</a><wbr>(int&nbsp;anno,
  int&nbsp;trimestre,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;annoFine,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;trimestreFine,
  <a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Vista del Banco: conteggi di tutte le OPT e totali per misura e voce, ricavati dalla stessa lettura così
 dettaglio e totali non divergono.</div>
 </div>
@@ -190,11 +204,12 @@ dettaglio e totali non divergono.</div>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.monitoraggio.api.ConteggiOptApi,it.unina.picus.monitoraggio.interno.applicazione.ConsultazioneConteggiOpt)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.monitoraggio.api.ConteggiOptApi,it.unina.picus.monitoraggio.interno.applicazione.ConsultazioneConteggiOpt,it.unina.picus.monitoraggio.interno.applicazione.RettificheConteggiOptService)">
 <h3>ConteggiOptController</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="element-name">ConteggiOptController</span><wbr><span class="parameters">(<a href="../api/ConteggiOptApi.html" title="interface in it.unina.picus.monitoraggio.api">ConteggiOptApi</a>&nbsp;monitoraggio,
- <a href="../interno/applicazione/ConsultazioneConteggiOpt.html" title="interface in it.unina.picus.monitoraggio.interno.applicazione">ConsultazioneConteggiOpt</a>&nbsp;consultazione)</span></div>
+ <a href="../interno/applicazione/ConsultazioneConteggiOpt.html" title="interface in it.unina.picus.monitoraggio.interno.applicazione">ConsultazioneConteggiOpt</a>&nbsp;consultazione,
+ <a href="../interno/applicazione/RettificheConteggiOptService.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">RettificheConteggiOptService</a>&nbsp;rettifiche)</span></div>
 </div>
 </section>
 </li>
@@ -269,6 +284,21 @@ versione provvisoria <code>v0.1</code>, anche dopo che il Banco ha pubblicato al
 <div class="block">Vista del Banco: conteggi di tutte le OPT e totali per misura e voce, ricavati dalla stessa lettura così
 dettaglio e totali non divergono. Le righe hanno il formato di <code>GET /conteggi-opt</code>; il browser mostra i
 totali senza ricalcolarli.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="disponibilitaRettifica(java.lang.Integer,java.lang.Integer,it.unina.picus.utenze.api.IdentitaAutenticata)">
+<h3>disponibilitaRettifica</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@GetMapping("/conteggi-opt/rettifica")
+</span><span class="return-type"><a href="ConteggiOptController.DisponibilitaConteggiJson.html" title="class in it.unina.picus.monitoraggio.web">ConteggiOptController.DisponibilitaConteggiJson</a></span>&nbsp;<span class="element-name">disponibilitaRettifica</span><wbr><span class="parameters">(@RequestParam(required=false)
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;anno,
+ @RequestParam(required=false)
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;trimestre,
+ <a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</span></div>
+<div class="block">Dice alla OPT se può correggere ora i conteggi già inviati per il trimestre e fino a quando. La correzione vera
+passa da <code>POST /conteggi-opt</code>, che applica le stesse regole al momento del salvataggio.</div>
 </div>
 </section>
 </li>

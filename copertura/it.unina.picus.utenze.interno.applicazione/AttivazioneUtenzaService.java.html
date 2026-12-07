@@ -158,8 +158,10 @@ public class AttivazioneUtenzaService {
         }
 <span class="fc" id="L159">        return accounts.findIdByEmailIgnoreCase(chiave)</span>
 <span class="fc" id="L160">                .flatMap(accounts::findByIdForUpdate)</span>
-<span class="fc" id="L161">                .filter(AccountJpa::isInAttesaDiAttivazione)</span>
-<span class="fc" id="L162">                .map(a -&gt; new LinkPreparato(a.getId(), creaToken(a, Instant.now(clock), false)));</span>
+                // Il Banco può aver cambiato l'indirizzo mentre si attendeva il lock: il vecchio non riceve più link.
+<span class="fc" id="L162">                .filter(account -&gt; chiave.equalsIgnoreCase(account.getEmail()))</span>
+<span class="fc" id="L163">                .filter(AccountJpa::isInAttesaDiAttivazione)</span>
+<span class="fc" id="L164">                .map(a -&gt; new LinkPreparato(a.getId(), creaToken(a, Instant.now(clock), false)));</span>
     }
 
     /**
@@ -173,8 +175,8 @@ public class AttivazioneUtenzaService {
      * @return dati per consegnare il nuovo link
      */
     public DatiInvioAttivazione preparaReinvio(UUID accountId, RuoloUtente ruoloAtteso) {
-<span class="fc" id="L176">        AccountJpa account = bloccaAccountPerReinvio(accountId, ruoloAtteso);</span>
-<span class="fc" id="L177">        return creaToken(account, Instant.now(clock), false);</span>
+<span class="fc" id="L178">        AccountJpa account = bloccaAccountPerReinvio(accountId, ruoloAtteso);</span>
+<span class="fc" id="L179">        return creaToken(account, Instant.now(clock), false);</span>
     }
 
     /**
@@ -182,15 +184,15 @@ public class AttivazioneUtenzaService {
      */
     @Transactional(readOnly = true)
     public boolean isTokenValido(String tokenInChiaro) {
-<span class="pc bpc" id="L185" title="2 of 4 branches missed.">        if (tokenInChiaro == null || tokenInChiaro.isBlank()) {</span>
-<span class="nc" id="L186">            return false;</span>
+<span class="pc bpc" id="L187" title="2 of 4 branches missed.">        if (tokenInChiaro == null || tokenInChiaro.isBlank()) {</span>
+<span class="nc" id="L188">            return false;</span>
         }
-<span class="fc" id="L188">        Instant ora = Instant.now(clock);</span>
-<span class="fc" id="L189">        return tokens.findByTokenHash(TokenMonouso.impronta(tokenInChiaro.strip()))</span>
-<span class="fc bfc" id="L190" title="All 4 branches covered.">                .filter(t -&gt; !t.isUsato() &amp;&amp; !t.isScaduto(ora))</span>
-<span class="fc" id="L191">                .flatMap(t -&gt; accounts.findById(t.getAccountId()))</span>
-<span class="fc" id="L192">                .filter(AccountJpa::isInAttesaDiAttivazione)</span>
-<span class="fc" id="L193">                .isPresent();</span>
+<span class="fc" id="L190">        Instant ora = Instant.now(clock);</span>
+<span class="fc" id="L191">        return tokens.findByTokenHash(TokenMonouso.impronta(tokenInChiaro.strip()))</span>
+<span class="fc bfc" id="L192" title="All 4 branches covered.">                .filter(t -&gt; !t.isUsato() &amp;&amp; !t.isScaduto(ora))</span>
+<span class="fc" id="L193">                .flatMap(t -&gt; accounts.findById(t.getAccountId()))</span>
+<span class="fc" id="L194">                .filter(AccountJpa::isInAttesaDiAttivazione)</span>
+<span class="fc" id="L195">                .isPresent();</span>
     }
 
     /**
@@ -199,51 +201,51 @@ public class AttivazioneUtenzaService {
      * e attiva l'account.
      */
     public void attivaAccount(String tokenInChiaro, String nuovaPassword) {
-<span class="fc" id="L202">        PoliticaPassword.verifica(nuovaPassword);</span>
+<span class="fc" id="L204">        PoliticaPassword.verifica(nuovaPassword);</span>
 
-<span class="pc bpc" id="L204" title="1 of 4 branches missed.">        if (tokenInChiaro == null || tokenInChiaro.isBlank()) {</span>
-<span class="fc" id="L205">            throw new TokenAttivazioneNonValidoException(&quot;Link di attivazione non valido o mancante.&quot;);</span>
+<span class="pc bpc" id="L206" title="1 of 4 branches missed.">        if (tokenInChiaro == null || tokenInChiaro.isBlank()) {</span>
+<span class="fc" id="L207">            throw new TokenAttivazioneNonValidoException(&quot;Link di attivazione non valido o mancante.&quot;);</span>
         }
 
-<span class="fc" id="L208">        String hash = TokenMonouso.impronta(tokenInChiaro.strip());</span>
+<span class="fc" id="L210">        String hash = TokenMonouso.impronta(tokenInChiaro.strip());</span>
 
         // 1. Risoluzione senza lock per individuare l'account da serializzare. Si legge solo l'identificativo: se il
         //    token fosse già caricato, la lettura con lock restituirebbe la copia in memoria con lo stato di prima e
         //    un link appena sostituito da un reinvio attiverebbe comunque l'account.
-<span class="fc" id="L213">        UUID accountId = tokens.findAccountIdByTokenHash(hash)</span>
-<span class="fc" id="L214">                .orElseThrow(() -&gt; new TokenAttivazioneNonValidoException(&quot;Link di attivazione non valido.&quot;));</span>
+<span class="fc" id="L215">        UUID accountId = tokens.findAccountIdByTokenHash(hash)</span>
+<span class="fc" id="L216">                .orElseThrow(() -&gt; new TokenAttivazioneNonValidoException(&quot;Link di attivazione non valido.&quot;));</span>
 
         // 2. Ordine unico di lock: prima AccountJpa, poi TokenAttivazioneJpa
-<span class="fc" id="L217">        AccountJpa account = accounts.findByIdForUpdate(accountId)</span>
-<span class="pc" id="L218">                .orElseThrow(() -&gt; new TokenAttivazioneNonValidoException(&quot;Account associato non trovato.&quot;));</span>
+<span class="fc" id="L219">        AccountJpa account = accounts.findByIdForUpdate(accountId)</span>
+<span class="pc" id="L220">                .orElseThrow(() -&gt; new TokenAttivazioneNonValidoException(&quot;Account associato non trovato.&quot;));</span>
 
-<span class="fc" id="L220">        TokenAttivazioneJpa token = tokens.findByTokenHashForUpdate(hash)</span>
-<span class="pc" id="L221">                .orElseThrow(() -&gt; new TokenAttivazioneNonValidoException(&quot;Link di attivazione non valido.&quot;));</span>
+<span class="fc" id="L222">        TokenAttivazioneJpa token = tokens.findByTokenHashForUpdate(hash)</span>
+<span class="pc" id="L223">                .orElseThrow(() -&gt; new TokenAttivazioneNonValidoException(&quot;Link di attivazione non valido.&quot;));</span>
 
         // 3. Rilegge l'istante corrente dopo aver acquisito entrambi i lock
-<span class="fc" id="L224">        Instant ora = Instant.now(clock);</span>
+<span class="fc" id="L226">        Instant ora = Instant.now(clock);</span>
 
         // 4. Verifica stato account, validità, scadenza e uso sotto lock
-<span class="fc bfc" id="L227" title="All 2 branches covered.">        if (!account.isInAttesaDiAttivazione()) {</span>
-<span class="fc" id="L228">            throw new TokenAttivazioneNonValidoException(&quot;L'account non è più attivabile.&quot;);</span>
+<span class="fc bfc" id="L229" title="All 2 branches covered.">        if (!account.isInAttesaDiAttivazione()) {</span>
+<span class="fc" id="L230">            throw new TokenAttivazioneNonValidoException(&quot;L'account non è più attivabile.&quot;);</span>
         }
 
-<span class="fc bfc" id="L231" title="All 4 branches covered.">        if (token.isUsato() || token.isScaduto(ora)) {</span>
-<span class="fc" id="L232">            throw new TokenAttivazioneNonValidoException(&quot;Il link di attivazione è scaduto o è già stato utilizzato.&quot;);</span>
+<span class="fc bfc" id="L233" title="All 4 branches covered.">        if (token.isUsato() || token.isScaduto(ora)) {</span>
+<span class="fc" id="L234">            throw new TokenAttivazioneNonValidoException(&quot;Il link di attivazione è scaduto o è già stato utilizzato.&quot;);</span>
         }
 
-<span class="fc" id="L235">        token.segnaComeUsato(ora);</span>
-<span class="fc" id="L236">        account.attivaConPassword(passwordEncoder.encode(nuovaPassword));</span>
-<span class="fc" id="L237">        tokens.saveAndFlush(token);</span>
-<span class="fc" id="L238">        accounts.saveAndFlush(account);</span>
-<span class="fc" id="L239">    }</span>
+<span class="fc" id="L237">        token.segnaComeUsato(ora);</span>
+<span class="fc" id="L238">        account.attivaConPassword(passwordEncoder.encode(nuovaPassword));</span>
+<span class="fc" id="L239">        tokens.saveAndFlush(token);</span>
+<span class="fc" id="L240">        accounts.saveAndFlush(account);</span>
+<span class="fc" id="L241">    }</span>
 
     /**
      * Crea il link di un tentativo di consegna con l'account già bloccato dalla coda.
      * I tentativi precedenti possono aver già raggiunto la casella del destinatario.
      */
     DatiInvioAttivazione preparaTokenImportazioneOpt(AccountJpa account) {
-<span class="fc" id="L246">        return creaToken(account, Instant.now(clock), true);</span>
+<span class="fc" id="L248">        return creaToken(account, Instant.now(clock), true);</span>
     }
 
     /**
@@ -256,30 +258,30 @@ public class AttivazioneUtenzaService {
      * @param riuscito consegna accettata dal server SMTP oppure completata in modalità simulata
      */
     void concludeReinvio(UUID accountId, DatiInvioAttivazione dati, boolean riuscito) {
-<span class="fc" id="L259">        var account = accounts.findByIdForUpdate(accountId);</span>
-<span class="pc bpc" id="L260" title="2 of 4 branches missed.">        if (account.isEmpty() || !account.get().isInAttesaDiAttivazione()) {</span>
-<span class="nc" id="L261">            return;</span>
+<span class="fc" id="L261">        var account = accounts.findByIdForUpdate(accountId);</span>
+<span class="pc bpc" id="L262" title="2 of 4 branches missed.">        if (account.isEmpty() || !account.get().isInAttesaDiAttivazione()) {</span>
+<span class="nc" id="L263">            return;</span>
         }
 
-<span class="fc" id="L264">        String hash = TokenMonouso.impronta(dati.tokenInChiaro());</span>
-<span class="fc" id="L265">        var attivi = tokens.findAttiviByAccountIdForUpdate(accountId);</span>
-<span class="fc" id="L266">        var tokenInviato = attivi.stream().filter(token -&gt; token.getTokenHash().equals(hash)).findFirst();</span>
-<span class="fc bfc" id="L267" title="All 2 branches covered.">        if (tokenInviato.isEmpty()) {</span>
-<span class="fc" id="L268">            return;</span>
+<span class="fc" id="L266">        String hash = TokenMonouso.impronta(dati.tokenInChiaro());</span>
+<span class="fc" id="L267">        var attivi = tokens.findAttiviByAccountIdForUpdate(accountId);</span>
+<span class="fc" id="L268">        var tokenInviato = attivi.stream().filter(token -&gt; token.getTokenHash().equals(hash)).findFirst();</span>
+<span class="fc bfc" id="L269" title="All 2 branches covered.">        if (tokenInviato.isEmpty()) {</span>
+<span class="fc" id="L270">            return;</span>
         }
 
-<span class="fc" id="L271">        var inviato = tokenInviato.get();</span>
-<span class="fc" id="L272">        Instant ora = Instant.now(clock);</span>
-<span class="fc bfc" id="L273" title="All 2 branches covered.">        if (!riuscito) {</span>
-<span class="fc" id="L274">            inviato.segnaComeUsato(ora);</span>
-<span class="fc" id="L275">            return;</span>
+<span class="fc" id="L273">        var inviato = tokenInviato.get();</span>
+<span class="fc" id="L274">        Instant ora = Instant.now(clock);</span>
+<span class="fc bfc" id="L275" title="All 2 branches covered.">        if (!riuscito) {</span>
+<span class="fc" id="L276">            inviato.segnaComeUsato(ora);</span>
+<span class="fc" id="L277">            return;</span>
         }
 
         // Anche i link CSV preparati durante l'invio manuale sono sostituiti.
-<span class="fc" id="L279">        attivi.stream()</span>
-<span class="fc bfc" id="L280" title="All 4 branches covered.">                .filter(token -&gt; token.isDaImportazioneOpt() || token.getOrdineEmissione() &lt; inviato.getOrdineEmissione())</span>
-<span class="fc" id="L281">                .forEach(token -&gt; token.segnaComeUsato(ora));</span>
-<span class="fc" id="L282">    }</span>
+<span class="fc" id="L281">        attivi.stream()</span>
+<span class="fc bfc" id="L282" title="All 4 branches covered.">                .filter(token -&gt; token.isDaImportazioneOpt() || token.getOrdineEmissione() &lt; inviato.getOrdineEmissione())</span>
+<span class="fc" id="L283">                .forEach(token -&gt; token.segnaComeUsato(ora));</span>
+<span class="fc" id="L284">    }</span>
 
     /**
      * Salva un nuovo token senza toccare quelli già emessi. Ogni token ha un numero di emissione strettamente
@@ -288,12 +290,12 @@ public class AttivazioneUtenzaService {
      */
     private DatiInvioAttivazione creaToken(AccountJpa account, Instant ora, boolean daImportazioneOpt) {
         // L'inserimento dell'account o il suo lock serializza le emissioni anche su più istanze.
-<span class="fc" id="L291">        long ordineEmissione = tokens.ultimoOrdineEmissione(account.getId()) + 1;</span>
-<span class="fc" id="L292">        String tokenInChiaro = TokenMonouso.genera();</span>
-<span class="fc" id="L293">        tokens.saveAndFlush(new TokenAttivazioneJpa(</span>
-<span class="fc" id="L294">                UUID.randomUUID(), account.getId(), TokenMonouso.impronta(tokenInChiaro),</span>
-<span class="fc" id="L295">                ora.plus(durataValidita), ora, daImportazioneOpt, ordineEmissione));</span>
-<span class="fc" id="L296">        return new DatiInvioAttivazione(account.getEmail(), account.getNome(), tokenInChiaro);</span>
+<span class="fc" id="L293">        long ordineEmissione = tokens.ultimoOrdineEmissione(account.getId()) + 1;</span>
+<span class="fc" id="L294">        String tokenInChiaro = TokenMonouso.genera();</span>
+<span class="fc" id="L295">        tokens.saveAndFlush(new TokenAttivazioneJpa(</span>
+<span class="fc" id="L296">                UUID.randomUUID(), account.getId(), TokenMonouso.impronta(tokenInChiaro),</span>
+<span class="fc" id="L297">                ora.plus(durataValidita), ora, daImportazioneOpt, ordineEmissione));</span>
+<span class="fc" id="L298">        return new DatiInvioAttivazione(account.getEmail(), account.getNome(), tokenInChiaro);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -71,14 +71,6 @@ loadScripts(document, 'script');</script>
 <li><a href="#%3Cinit%3E(java.lang.Short,boolean,java.time.Instant)" tabindex="0">ConfigurazioneMonitoraggioJpa(Short, boolean, Instant)</a></li>
 </ol>
 </li>
-<li><a href="#method-detail" tabindex="0">Method Details</a>
-<ol class="toc-list">
-<li><a href="#isCorrezioniAbilitate()" tabindex="0">isCorrezioniAbilitate()</a></li>
-<li><a href="#getScadenzaCorrezioni()" tabindex="0">getScadenzaCorrezioni()</a></li>
-<li><a href="#getVersioneRecord()" tabindex="0">getVersioneRecord()</a></li>
-<li><a href="#aggiornaCorrezioni(boolean,java.time.Instant)" tabindex="0">aggiornaCorrezioni(boolean, Instant)</a></li>
-</ol>
-</li>
 </ol>
 <button class="hide-sidebar"><span>Hide sidebar&nbsp;</span><img src="../../../../../../resource-files/left.svg" alt="Hide sidebar"></button><button class="show-sidebar"><img src="../../../../../../resource-files/right.svg" alt="Show sidebar"><span>&nbsp;Show sidebar</span></button></nav>
 <main role="main">
@@ -87,14 +79,17 @@ loadScripts(document, 'script');</script>
 <h1 title="Class ConfigurazioneMonitoraggioJpa" class="title">Class ConfigurazioneMonitoraggioJpa</h1>
 </div>
 <div class="inheritance" title="Inheritance Tree"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">java.lang.Object</a>
+<div class="inheritance"><a href="FinestraRettificaJpa.html" title="class in it.unina.picus.monitoraggio.interno.persistenza">it.unina.picus.monitoraggio.interno.persistenza.FinestraRettificaJpa</a>
 <div class="inheritance">it.unina.picus.monitoraggio.interno.persistenza.ConfigurazioneMonitoraggioJpa</div>
+</div>
 </div>
 <section class="class-description" id="class-description">
 <hr>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="annotations">@Entity
 </span><span class="modifiers">public class </span><span class="element-name type-name-label">ConfigurazioneMonitoraggioJpa</span>
-<span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
+<span class="extends-implements">extends <a href="FinestraRettificaJpa.html" title="class in it.unina.picus.monitoraggio.interno.persistenza">FinestraRettificaJpa</a></span></div>
+<div class="block">Unica riga di configurazione del monitoraggio, con le regole delle rettifiche dei conteggi OPT.</div>
 </div>
 </section>
 <section class="summary">
@@ -140,29 +135,9 @@ loadScripts(document, 'script');</script>
 <li>
 <section class="method-summary" id="method-summary">
 <h2>Method Summary</h2>
-<div id="method-summary-table">
-<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="method-summary-table-tab0" role="tab" aria-selected="true" aria-controls="method-summary-table.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table', 3)" class="active-table-tab">All Methods</button><button id="method-summary-table-tab2" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab2', 3)" class="table-tab">Instance Methods</button><button id="method-summary-table-tab4" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab4', 3)" class="table-tab">Concrete Methods</button></div>
-<div id="method-summary-table.tabpanel" role="tabpanel" aria-labelledby="method-summary-table-tab0">
-<div class="summary-table three-column-summary">
-<div class="table-header col-first">Modifier and Type</div>
-<div class="table-header col-second">Method</div>
-<div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#aggiornaCorrezioni(boolean,java.time.Instant)" class="member-name-link">aggiornaCorrezioni</a><wbr>(boolean&nbsp;abilitate,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;scadenza)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getScadenzaCorrezioni()" class="member-name-link">getScadenzaCorrezioni</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>long</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getVersioneRecord()" class="member-name-link">getVersioneRecord</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#isCorrezioniAbilitate()" class="member-name-link">isCorrezioniAbilitate</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-</div>
-</div>
-</div>
+<div class="inherited-list">
+<h3 id="methods-inherited-from-class-it.unina.picus.monitoraggio.interno.persistenza.FinestraRettificaJpa">Methods inherited from class&nbsp;<a href="FinestraRettificaJpa.html#method-summary" title="class in it.unina.picus.monitoraggio.interno.persistenza">FinestraRettificaJpa</a></h3>
+<code><a href="FinestraRettificaJpa.html#aggiornaCorrezioni(boolean,java.time.Instant)" title="aggiornaCorrezioni(boolean, Instant)">aggiornaCorrezioni</a>, <a href="FinestraRettificaJpa.html#finestra()" title="finestra()">finestra</a>, <a href="FinestraRettificaJpa.html#getScadenzaCorrezioni()" title="getScadenzaCorrezioni()">getScadenzaCorrezioni</a>, <a href="FinestraRettificaJpa.html#getVersioneRecord()" title="getVersioneRecord()">getVersioneRecord</a>, <a href="FinestraRettificaJpa.html#isCorrezioniAbilitate()" title="isCorrezioniAbilitate()">isCorrezioniAbilitate</a></code></div>
 <div class="inherited-list">
 <h3 id="methods-inherited-from-class-java.lang.Object">Methods inherited from class&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#method-summary" title="class or interface in java.lang" class="external-link">Object</a></h3>
 <code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#clone()" title="class or interface in java.lang" class="external-link">clone</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#equals(java.lang.Object)" title="class or interface in java.lang" class="external-link">equals</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#finalize()" title="class or interface in java.lang" class="external-link">finalize</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#getClass()" title="class or interface in java.lang" class="external-link">getClass</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#hashCode()" title="class or interface in java.lang" class="external-link">hashCode</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#notify()" title="class or interface in java.lang" class="external-link">notify</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#notifyAll()" title="class or interface in java.lang" class="external-link">notifyAll</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#toString()" title="class or interface in java.lang" class="external-link">toString</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#wait()" title="class or interface in java.lang" class="external-link">wait</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#wait(long)" title="class or interface in java.lang" class="external-link">wait</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#wait(long,int)" title="class or interface in java.lang" class="external-link">wait</a></code></div>
@@ -217,47 +192,6 @@ loadScripts(document, 'script');</script>
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">ConfigurazioneMonitoraggioJpa</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Short.html" title="class or interface in java.lang" class="external-link">Short</a>&nbsp;id,
  boolean&nbsp;correzioniAbilitate,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;scadenzaCorrezioni)</span></div>
-</div>
-</section>
-</li>
-</ul>
-</section>
-</li>
-<!-- ============ METHOD DETAIL ========== -->
-<li>
-<section class="method-details" id="method-detail">
-<h2>Method Details</h2>
-<ul class="member-list">
-<li>
-<section class="detail" id="isCorrezioniAbilitate()">
-<h3>isCorrezioniAbilitate</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">isCorrezioniAbilitate</span>()</div>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="getScadenzaCorrezioni()">
-<h3>getScadenzaCorrezioni</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a></span>&nbsp;<span class="element-name">getScadenzaCorrezioni</span>()</div>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="getVersioneRecord()">
-<h3>getVersioneRecord</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">long</span>&nbsp;<span class="element-name">getVersioneRecord</span>()</div>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="aggiornaCorrezioni(boolean,java.time.Instant)">
-<h3>aggiornaCorrezioni</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">aggiornaCorrezioni</span><wbr><span class="parameters">(boolean&nbsp;abilitate,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;scadenza)</span></div>
 </div>
 </section>
 </li>

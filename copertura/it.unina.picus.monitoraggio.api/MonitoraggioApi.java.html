@@ -165,10 +165,45 @@ public interface MonitoraggioApi extends SchedeOperatoreApi {
     /**
      * Scheda personale consultabile nei casi d'uso autorizzati.
      *
-     * @param sintesi riferimento e periodo della scheda
-     * @param dati dati personali, professionali e aggregati dichiarati
+     * @param sintesi riferimento e periodo della scheda; l'istante è quello del primo invio
+     * @param dati dati personali, professionali e aggregati in vigore, quelli dell'ultima versione accettata
+     * @param versione versione in vigore: il primo invio o l'ultima rettifica
      */
-<span class="fc" id="L171">    record SchedaOperatore(SchedaSintesi sintesi, DatiSchedaOperatore dati) {}</span>
+<span class="fc" id="L172">    record SchedaOperatore(SchedaSintesi sintesi, DatiSchedaOperatore dati, VersioneScheda versione) {</span>
+
+        /**
+         * Scheda appena inviata, alla sua prima versione.
+         *
+         * @param sintesi riferimento e periodo della scheda
+         * @param dati dati inviati
+         */
+        public SchedaOperatore(SchedaSintesi sintesi, DatiSchedaOperatore dati) {
+<span class="fc" id="L181">            this(sintesi, dati, VersioneScheda.PRIMO_INVIO);</span>
+<span class="fc" id="L182">        }</span>
+    }
+
+    /**
+     * Versione in vigore di una scheda: la rettifica ne sostituisce i dati e la fa avanzare di uno.
+     *
+     * @param numero 1 per il primo invio, poi una in più per ogni rettifica accettata
+     * @param rettificataIl istante dell'ultima rettifica; {@code null} per il primo invio
+     */
+    record VersioneScheda(int numero, Instant rettificataIl) {
+
+        /** Versione del primo invio. */
+<span class="fc" id="L194">        public static final VersioneScheda PRIMO_INVIO = new VersioneScheda(1, null);</span>
+
+        /**
+         * Verifica che numero e istante siano coerenti.
+         *
+         * @throws IllegalArgumentException se il numero non è positivo o se l'istante non corrisponde al numero
+         */
+<span class="fc" id="L201">        public VersioneScheda {</span>
+<span class="pc bpc" id="L202" title="2 of 8 branches missed.">            if (numero &lt; 1 || (numero == 1) != (rettificataIl == null)) {</span>
+<span class="nc" id="L203">                throw new IllegalArgumentException(&quot;Versione della scheda non valida&quot;);</span>
+            }
+<span class="fc" id="L205">        }</span>
+    }
 
     /**
      * Dati usati dal Banco per la rendicontazione trimestrale.
@@ -179,10 +214,10 @@ public interface MonitoraggioApi extends SchedeOperatoreApi {
      */
     record RiepilogoTrimestre(List&lt;SchedaSintesi&gt; schede, Map&lt;String, BigInteger&gt; conteggi) {
         /** Crea copie immutabili dell'elenco delle schede e dei totali. */
-<span class="fc" id="L182">        public RiepilogoTrimestre {</span>
-<span class="fc" id="L183">            schede = List.copyOf(schede);</span>
-<span class="fc" id="L184">            conteggi = Map.copyOf(conteggi);</span>
-<span class="fc" id="L185">        }</span>
+<span class="fc" id="L217">        public RiepilogoTrimestre {</span>
+<span class="fc" id="L218">            schede = List.copyOf(schede);</span>
+<span class="fc" id="L219">            conteggi = Map.copyOf(conteggi);</span>
+<span class="fc" id="L220">        }</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

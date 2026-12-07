@@ -70,6 +70,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#datiOptNonValidi(it.unina.picus.utenze.interno.applicazione.DatiOptNonValidiException)" tabindex="0">datiOptNonValidi(DatiOptNonValidiException)</a></li>
 <li><a href="#nonTrovata(it.unina.picus.utenze.api.UtenzaNonTrovataException)" tabindex="0">nonTrovata(UtenzaNonTrovataException)</a></li>
 <li><a href="#nonConsentita(it.unina.picus.utenze.api.OperazioneUtenzaNonConsentitaException)" tabindex="0">nonConsentita(OperazioneUtenzaNonConsentitaException)</a></li>
+<li><a href="#emailNonDisponibile(it.unina.picus.utenze.interno.applicazione.EmailNonDisponibileException)" tabindex="0">emailNonDisponibile(EmailNonDisponibileException)</a></li>
 </ol>
 </li>
 </ol>
@@ -85,7 +86,7 @@ loadScripts(document, 'script');</script>
 <section class="class-description" id="class-description">
 <hr>
 <div class="horizontal-scroll">
-<div class="type-signature"><span class="annotations">@RestControllerAdvice(assignableTypes={<a href="OperatoriController.html" title="class in it.unina.picus.utenze.web">OperatoriController</a>.class,<a href="InvitiOperatoriController.html" title="class in it.unina.picus.utenze.web">InvitiOperatoriController</a>.class,<a href="RegistrazioneOptController.html" title="class in it.unina.picus.utenze.web">RegistrazioneOptController</a>.class,<a href="RevocaOperatoriController.html" title="class in it.unina.picus.utenze.web">RevocaOperatoriController</a>.class})
+<div class="type-signature"><span class="annotations">@RestControllerAdvice(assignableTypes={<a href="OperatoriController.html" title="class in it.unina.picus.utenze.web">OperatoriController</a>.class,<a href="InvitiOperatoriController.html" title="class in it.unina.picus.utenze.web">InvitiOperatoriController</a>.class,<a href="RegistrazioneOptController.html" title="class in it.unina.picus.utenze.web">RegistrazioneOptController</a>.class,<a href="RevocaOperatoriController.html" title="class in it.unina.picus.utenze.web">RevocaOperatoriController</a>.class,<a href="EmailOptController.html" title="class in it.unina.picus.utenze.web">EmailOptController</a>.class,<a href="RiattivazioneController.html" title="class in it.unina.picus.utenze.web">RiattivazioneController</a>.class})
 </span><span class="modifiers">class </span><span class="element-name type-name-label">ErroriUtenze</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
 <div class="block">Trasforma gli errori del modulo Utenze in risposte con messaggi controllati, senza mai i valori inseriti.
@@ -127,13 +128,18 @@ Vale per le API di gestione degli account, non per le pagine né per i flussi di
 <div class="block">Il modulo della OPT chiama <code>comune</code> il campo che il servizio chiama <code>comuneCodice</code>.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#nonConsentita(it.unina.picus.utenze.api.OperazioneUtenzaNonConsentitaException)" class="member-name-link">nonConsentita</a><wbr>(<a href="../api/OperazioneUtenzaNonConsentitaException.html" title="class in it.unina.picus.utenze.api">OperazioneUtenzaNonConsentitaException</a>&nbsp;ex)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#emailNonDisponibile(it.unina.picus.utenze.interno.applicazione.EmailNonDisponibileException)" class="member-name-link">emailNonDisponibile</a><wbr>(<a href="../interno/applicazione/EmailNonDisponibileException.html" title="class in it.unina.picus.utenze.interno.applicazione">EmailNonDisponibileException</a>&nbsp;ex)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Ruolo o stato dell'account non compatibili con l'operazione, per esempio un reinvio a un account già attivo.</div>
+<div class="block">L'indirizzo appartiene già a un altro account, anche revocato: lo si segnala sul campo dell'email.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#nonTrovata(it.unina.picus.utenze.api.UtenzaNonTrovataException)" class="member-name-link">nonTrovata</a><wbr>(<a href="../api/UtenzaNonTrovataException.html" title="class in it.unina.picus.utenze.api">UtenzaNonTrovataException</a>&nbsp;ex)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#nonConsentita(it.unina.picus.utenze.api.OperazioneUtenzaNonConsentitaException)" class="member-name-link">nonConsentita</a><wbr>(<a href="../api/OperazioneUtenzaNonConsentitaException.html" title="class in it.unina.picus.utenze.api">OperazioneUtenzaNonConsentitaException</a>&nbsp;ex)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Ruolo o stato dell'account non compatibili con l'operazione, per esempio un reinvio a un account già attivo.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>org.springframework.http.ResponseEntity<wbr>&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#nonTrovata(it.unina.picus.utenze.api.UtenzaNonTrovataException)" class="member-name-link">nonTrovata</a><wbr>(<a href="../api/UtenzaNonTrovataException.html" title="class in it.unina.picus.utenze.api">UtenzaNonTrovataException</a>&nbsp;ex)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 </div>
 </div>
 </div>
@@ -202,6 +208,16 @@ Vale per le API di gestione degli account, non per le pagine né per i flussi di
 <div class="member-signature"><span class="annotations">@ExceptionHandler(<a href="../api/OperazioneUtenzaNonConsentitaException.html" title="class in it.unina.picus.utenze.api">OperazioneUtenzaNonConsentitaException</a>.class)
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</span>&nbsp;<span class="element-name">nonConsentita</span><wbr><span class="parameters">(<a href="../api/OperazioneUtenzaNonConsentitaException.html" title="class in it.unina.picus.utenze.api">OperazioneUtenzaNonConsentitaException</a>&nbsp;ex)</span></div>
 <div class="block">Ruolo o stato dell'account non compatibili con l'operazione, per esempio un reinvio a un account già attivo.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="emailNonDisponibile(it.unina.picus.utenze.interno.applicazione.EmailNonDisponibileException)">
+<h3>emailNonDisponibile</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@ExceptionHandler(<a href="../interno/applicazione/EmailNonDisponibileException.html" title="class in it.unina.picus.utenze.interno.applicazione">EmailNonDisponibileException</a>.class)
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type">org.springframework.http.ResponseEntity&lt;<a href="../../shared/ErroreApi.html" title="class in it.unina.picus.shared">ErroreApi</a>&gt;</span>&nbsp;<span class="element-name">emailNonDisponibile</span><wbr><span class="parameters">(<a href="../interno/applicazione/EmailNonDisponibileException.html" title="class in it.unina.picus.utenze.interno.applicazione">EmailNonDisponibileException</a>&nbsp;ex)</span></div>
+<div class="block">L'indirizzo appartiene già a un altro account, anche revocato: lo si segnala sul campo dell'email.</div>
 </div>
 </section>
 </li>

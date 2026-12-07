@@ -4,6 +4,8 @@ import it.unina.picus.monitoraggio.api.MonitoraggioApi.SchedaOperatore;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.SchedaSintesi;
 import it.unina.picus.monitoraggio.api.DatiConteggiNonValidiException;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
+import it.unina.picus.monitoraggio.api.MonitoraggioApi.VersioneScheda;
+import it.unina.picus.monitoraggio.interno.applicazione.RettificheSchedeService;
 import it.unina.picus.monitoraggio.interno.applicazione.ServizioSchedeOperatore;
 import it.unina.picus.monitoraggio.interno.applicazione.ServizioSchedeOperatore.ConfigurazioneModulo;
 import it.unina.picus.monitoraggio.interno.dominio.ConfigurazioneTrimestreAssenteException;
@@ -26,6 +28,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -41,7 +44,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-/** API HTTP del primo invio e della consultazione della scheda personale TM-OP-01. */
+/** API HTTP del primo invio, della consultazione e della rettifica della scheda personale TM-OP-01. */
 @RestController
 @RequestMapping(value = SchedeOperatoreController.PERCORSO, produces = MediaType.APPLICATION_JSON_VALUE)
 class SchedeOperatoreController {
@@ -50,25 +53,28 @@ class SchedeOperatoreController {
     /** Anno più alto accettato dal filtro dell'elenco: oltre non può esistere nessuna scheda. */
     private static final int ANNO_MASSIMO = 9999;
     private final ServizioSchedeOperatore schede;
+    private final RettificheSchedeService rettifiche;
     private final LettoreSchedaJson lettore;
     private final NomiAccountApi nomiAccount;
 
     /** Collega gli endpoint ai casi d'uso, al lettore del tracciato JSON e ai nomi degli account. */
-<span class="fc" id="L57">    SchedeOperatoreController(ServizioSchedeOperatore schede, LettoreSchedaJson lettore, NomiAccountApi nomiAccount) {</span>
-<span class="fc" id="L58">        this.schede = schede;</span>
-<span class="fc" id="L59">        this.lettore = lettore;</span>
-<span class="fc" id="L60">        this.nomiAccount = nomiAccount;</span>
-<span class="fc" id="L61">    }</span>
+    SchedeOperatoreController(ServizioSchedeOperatore schede, RettificheSchedeService rettifiche,
+<span class="fc" id="L62">            LettoreSchedaJson lettore, NomiAccountApi nomiAccount) {</span>
+<span class="fc" id="L63">        this.schede = schede;</span>
+<span class="fc" id="L64">        this.rettifiche = rettifiche;</span>
+<span class="fc" id="L65">        this.lettore = lettore;</span>
+<span class="fc" id="L66">        this.nomiAccount = nomiAccount;</span>
+<span class="fc" id="L67">    }</span>
 
     /** Restituisce all'operatore i campi del modulo e la configurazione di categorie per il periodo scelto. */
     @GetMapping(&quot;/modulo&quot;)
     Modulo modulo(IdentitaAutenticata attore, @RequestParam(required = false) Integer anno,
                   @RequestParam(required = false) Integer trimestre) {
-<span class="fc" id="L67">        Trimestre scelto = periodo(anno, trimestre);</span>
-<span class="fc" id="L68">        ConfigurazioneModulo configurazione = schede.moduloPer(attore, scelto);</span>
-<span class="fc" id="L69">        return new Modulo(scelto, TracciatoSchedaOperatore.CODICE, TracciatoSchedaOperatore.VERSIONE,</span>
-<span class="fc" id="L70">                TracciatoSchedaOperatore.campi().stream().map(CampoJson::da).toList(),</span>
-<span class="fc" id="L71">                ConfigurazioneModuloJson.da(configurazione));</span>
+<span class="fc" id="L73">        Trimestre scelto = periodo(anno, trimestre);</span>
+<span class="fc" id="L74">        ConfigurazioneModulo configurazione = schede.moduloPer(attore, scelto);</span>
+<span class="fc" id="L75">        return new Modulo(scelto, TracciatoSchedaOperatore.CODICE, TracciatoSchedaOperatore.VERSIONE,</span>
+<span class="fc" id="L76">                TracciatoSchedaOperatore.campi().stream().map(CampoJson::da).toList(),</span>
+<span class="fc" id="L77">                ConfigurazioneModuloJson.da(configurazione));</span>
     }
 
     /** Invia la scheda e conferma con HTTP 201, riferimento alla risorsa e periodo registrato. */
@@ -76,9 +82,9 @@ class SchedeOperatoreController {
     ResponseEntity&lt;Ricevuta&gt; invia(IdentitaAutenticata attore, @RequestParam(required = false) Integer anno,
                                    @RequestParam(required = false) Integer trimestre, InputStream corpo)
             throws IOException {
-<span class="fc" id="L79">        Trimestre periodo = periodo(anno, trimestre);</span>
-<span class="fc" id="L80">        UUID id = schede.inviaSchedaOperatore(attore, periodo, lettore.leggi(corpo));</span>
-<span class="fc" id="L81">        return ResponseEntity.created(URI.create(PERCORSO + &quot;/&quot; + id)).body(new Ricevuta(id, periodo));</span>
+<span class="fc" id="L85">        Trimestre periodo = periodo(anno, trimestre);</span>
+<span class="fc" id="L86">        UUID id = schede.inviaSchedaOperatore(attore, periodo, lettore.leggi(corpo));</span>
+<span class="fc" id="L87">        return ResponseEntity.created(URI.create(PERCORSO + &quot;/&quot; + id)).body(new Ricevuta(id, periodo));</span>
     }
 
     /**
@@ -90,14 +96,14 @@ class SchedeOperatoreController {
                               @RequestParam(required = false) String anno,
                               @RequestParam(required = false) String pagina,
                               @RequestParam(required = false) String dimensione) {
-<span class="fc" id="L93">        ParametriElenco parametri = new ParametriElenco();</span>
-<span class="fc" id="L94">        String cercato = parametri.testo(testo);</span>
-<span class="fc" id="L95">        Integer annoCercato = parametri.numero(&quot;anno&quot;, anno, ANNO_MASSIMO);</span>
-<span class="fc" id="L96">        Paginazione paginazione = parametri.paginazione(pagina, dimensione);</span>
-<span class="fc" id="L97">        parametri.verifica();</span>
-<span class="fc" id="L98">        Pagina&lt;SchedaSintesi&gt; elenco = schede.paginaSchedeOperatore(attore, annoCercato, cercato, paginazione);</span>
-<span class="fc" id="L99">        return new PaginaSchedeOperatore(elenco.elementi(), elenco.pagina(), elenco.dimensione(), elenco.totale(),</span>
-<span class="fc" id="L100">                schede.anniSchedeOperatore(attore));</span>
+<span class="fc" id="L99">        ParametriElenco parametri = new ParametriElenco();</span>
+<span class="fc" id="L100">        String cercato = parametri.testo(testo);</span>
+<span class="fc" id="L101">        Integer annoCercato = parametri.numero(&quot;anno&quot;, anno, ANNO_MASSIMO);</span>
+<span class="fc" id="L102">        Paginazione paginazione = parametri.paginazione(pagina, dimensione);</span>
+<span class="fc" id="L103">        parametri.verifica();</span>
+<span class="fc" id="L104">        Pagina&lt;SchedaSintesi&gt; elenco = schede.paginaSchedeOperatore(attore, annoCercato, cercato, paginazione);</span>
+<span class="fc" id="L105">        return new PaginaSchedeOperatore(elenco.elementi(), elenco.pagina(), elenco.dimensione(), elenco.totale(),</span>
+<span class="fc" id="L106">                schede.anniSchedeOperatore(attore));</span>
     }
 
     /**
@@ -111,15 +117,15 @@ class SchedeOperatoreController {
                                    @RequestParam(required = false) String testo,
                                    @RequestParam(required = false) String pagina,
                                    @RequestParam(required = false) String dimensione) {
-<span class="fc" id="L114">        ParametriElenco parametri = new ParametriElenco();</span>
-<span class="fc" id="L115">        String cercato = parametri.testo(testo);</span>
-<span class="fc" id="L116">        Paginazione paginazione = parametri.paginazione(pagina, dimensione);</span>
-<span class="fc" id="L117">        parametri.verifica();</span>
-<span class="fc" id="L118">        Pagina&lt;SchedaSintesi&gt; elenco = schede.elencoSchedeRicevute(attore, periodo(anno, trimestre), cercato,</span>
+<span class="fc" id="L120">        ParametriElenco parametri = new ParametriElenco();</span>
+<span class="fc" id="L121">        String cercato = parametri.testo(testo);</span>
+<span class="fc" id="L122">        Paginazione paginazione = parametri.paginazione(pagina, dimensione);</span>
+<span class="fc" id="L123">        parametri.verifica();</span>
+<span class="fc" id="L124">        Pagina&lt;SchedaSintesi&gt; elenco = schede.elencoSchedeRicevute(attore, periodo(anno, trimestre), cercato,</span>
                 paginazione);
-<span class="fc" id="L120">        Set&lt;UUID&gt; operatori = elenco.elementi().stream().map(SchedaSintesi::operatoreId).collect(Collectors.toSet());</span>
-<span class="fc" id="L121">        return new PaginaSchedeRicevute(elenco.elementi(), elenco.pagina(), elenco.dimensione(), elenco.totale(),</span>
-<span class="fc" id="L122">                nomiAccount.nominativi(operatori));</span>
+<span class="fc" id="L126">        Set&lt;UUID&gt; operatori = elenco.elementi().stream().map(SchedaSintesi::operatoreId).collect(Collectors.toSet());</span>
+<span class="fc" id="L127">        return new PaginaSchedeRicevute(elenco.elementi(), elenco.pagina(), elenco.dimensione(), elenco.totale(),</span>
+<span class="fc" id="L128">                nomiAccount.nominativi(operatori));</span>
     }
 
     /**
@@ -129,60 +135,77 @@ class SchedeOperatoreController {
     @GetMapping(&quot;/ricevute/riepilogo&quot;)
     RiepilogoRicevute riepilogo(IdentitaAutenticata attore, @RequestParam(required = false) Integer anno,
                               @RequestParam(required = false) Integer trimestre) {
-<span class="fc" id="L132">        var riepilogo = schede.riepilogaSchede(attore, periodo(anno, trimestre));</span>
-<span class="fc" id="L133">        var totali = riepilogo.conteggi().entrySet().stream()</span>
-<span class="fc" id="L134">                .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, voce -&gt; voce.getValue().toString()));</span>
-<span class="fc" id="L135">        return new RiepilogoRicevute(riepilogo.schede().size(), totali);</span>
+<span class="fc" id="L138">        var riepilogo = schede.riepilogaSchede(attore, periodo(anno, trimestre));</span>
+<span class="fc" id="L139">        var totali = riepilogo.conteggi().entrySet().stream()</span>
+<span class="fc" id="L140">                .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, voce -&gt; voce.getValue().toString()));</span>
+<span class="fc" id="L141">        return new RiepilogoRicevute(riepilogo.schede().size(), totali);</span>
     }
 
-    /** Restituisce la scheda al titolare o al Banco autorizzato. */
+    /** Restituisce la scheda al titolare o al Banco autorizzato, con la versione in vigore. */
     @GetMapping(&quot;/{id}&quot;)
     SchedaOperatore dettaglio(IdentitaAutenticata attore, @PathVariable UUID id) {
-<span class="fc" id="L141">        return schede.consultaSchedaOperatore(attore, id);</span>
+<span class="fc" id="L147">        return schede.consultaSchedaOperatore(attore, id);</span>
+    }
+
+    /** Dice all'operatore se ora può rettificare le schede inviate e fino a quando. */
+    @GetMapping(&quot;/rettifica&quot;)
+    DisponibilitaRettificaJson disponibilitaRettifica(IdentitaAutenticata attore) {
+<span class="fc" id="L153">        return DisponibilitaRettificaJson.da(rettifiche.disponibilita(attore));</span>
+    }
+
+    /**
+     * Sostituisce i dati della scheda con quelli rettificati dal titolare. {@code versione} è il numero della versione
+     * da cui parte la rettifica: se nel frattempo ne è entrata in vigore un'altra la richiesta riceve 409.
+     */
+    @PutMapping(value = &quot;/{id}&quot;, consumes = MediaType.APPLICATION_JSON_VALUE)
+    RicevutaRettifica rettifica(IdentitaAutenticata attore, @PathVariable UUID id,
+                                @RequestParam(required = false) Integer versione, InputStream corpo)
+            throws IOException {
+<span class="fc" id="L164">        return new RicevutaRettifica(id, rettifiche.rettifica(attore, id, versione, lettore.leggi(corpo)));</span>
     }
 
     /** Traduce i parametri di periodo in un riferimento valido, segnalando i campi da correggere. */
     private static Trimestre periodo(Integer anno, Integer trimestre) {
         try {
-<span class="fc" id="L147">            return PeriodoRendicontazione.leggi(anno, trimestre);</span>
-<span class="fc" id="L148">        } catch (DatiConteggiNonValidiException ex) {</span>
-<span class="fc" id="L149">            throw new DatiSchedaNonValidiException(ex.campi());</span>
+<span class="fc" id="L170">            return PeriodoRendicontazione.leggi(anno, trimestre);</span>
+<span class="fc" id="L171">        } catch (DatiConteggiNonValidiException ex) {</span>
+<span class="fc" id="L172">            throw new DatiSchedaNonValidiException(ex.campi());</span>
         }
     }
 
     /** Espone i soli messaggi controllati della validazione. */
     @ExceptionHandler(DatiSchedaNonValidiException.class)
     ResponseEntity&lt;ErroreApi&gt; datiNonValidi(DatiSchedaNonValidiException ex) {
-<span class="fc" id="L156">        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, &quot;Controlla i campi della scheda&quot;, ex.campi());</span>
+<span class="fc" id="L179">        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, &quot;Controlla i campi della scheda&quot;, ex.campi());</span>
     }
 
     /** Segnala un parametro di URL malformato senza restituirne il valore. */
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     ResponseEntity&lt;ErroreApi&gt; parametroNonValido(MethodArgumentTypeMismatchException ex) {
-<span class="fc" id="L162">        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, &quot;Controlla i parametri&quot;,</span>
-<span class="fc" id="L163">                Map.of(ex.getName(), &quot;Formato non valido&quot;));</span>
+<span class="fc" id="L185">        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, &quot;Controlla i parametri&quot;,</span>
+<span class="fc" id="L186">                Map.of(ex.getName(), &quot;Formato non valido&quot;));</span>
     }
 
     /** Segnala un invio già registrato nel periodo, senza modificare la scheda salvata. */
     @ExceptionHandler(SchedaGiaInviataException.class)
     ResponseEntity&lt;ErroreApi&gt; giaInviata() {
-<span class="fc" id="L169">        return ErroreApi.risposta(HttpStatus.CONFLICT, &quot;Esiste già una scheda inviata per questo trimestre&quot;);</span>
+<span class="fc" id="L192">        return ErroreApi.risposta(HttpStatus.CONFLICT, &quot;Esiste già una scheda inviata per questo trimestre&quot;);</span>
     }
 
     /** Segnala che il Banco non ha ancora pubblicato la configurazione di categorie per il trimestre. */
     @ExceptionHandler(ConfigurazioneTrimestreAssenteException.class)
     ResponseEntity&lt;ErroreApi&gt; configurazioneAssente(ConfigurazioneTrimestreAssenteException ex) {
-<span class="fc" id="L175">        return ErroreApi.risposta(HttpStatus.CONFLICT, ex.getMessage());</span>
+<span class="fc" id="L198">        return ErroreApi.risposta(HttpStatus.CONFLICT, ex.getMessage());</span>
     }
 
     /** Segnala l'assenza della scheda richiesta. */
     @ExceptionHandler(NoSuchElementException.class)
     ResponseEntity&lt;ErroreApi&gt; nonTrovata() {
-<span class="fc" id="L181">        return ErroreApi.risposta(HttpStatus.NOT_FOUND, &quot;Scheda non trovata&quot;);</span>
+<span class="fc" id="L204">        return ErroreApi.risposta(HttpStatus.NOT_FOUND, &quot;Scheda non trovata&quot;);</span>
     }
 
     /** Metadati del tracciato e della configurazione di categorie applicabile per il periodo selezionato. */
-<span class="fc" id="L185">    record Modulo(</span>
+<span class="fc" id="L208">    record Modulo(</span>
             Trimestre trimestre,
             String tracciato,
             String versione,
@@ -190,39 +213,42 @@ class SchedeOperatoreController {
             ConfigurazioneModuloJson configurazioneCategorie) {}
 
     /** Campo compilabile del modulo. */
-<span class="fc" id="L193">    record CampoJson(String nome, String tipo, boolean obbligatorio) {</span>
+<span class="fc" id="L216">    record CampoJson(String nome, String tipo, boolean obbligatorio) {</span>
 
         static CampoJson da(Campo campo) {
-<span class="fc" id="L196">            return new CampoJson(campo.nome(), campo.tipo(), campo.obbligatorio());</span>
+<span class="fc" id="L219">            return new CampoJson(campo.nome(), campo.tipo(), campo.obbligatorio());</span>
         }
     }
 
     /** Versione di categorie applicata al modulo e le sue voci. */
-<span class="fc" id="L201">    record ConfigurazioneModuloJson(String codiceVersione, String stato, List&lt;VoceCategoriaJson&gt; categorie) {</span>
+<span class="fc" id="L224">    record ConfigurazioneModuloJson(String codiceVersione, String stato, List&lt;VoceCategoriaJson&gt; categorie) {</span>
 
         static ConfigurazioneModuloJson da(ConfigurazioneModulo configurazione) {
-<span class="fc" id="L204">            return new ConfigurazioneModuloJson(configurazione.codiceVersione(), configurazione.stato().name(),</span>
-<span class="fc" id="L205">                    VoceCategoriaJson.di(configurazione.categorie()));</span>
+<span class="fc" id="L227">            return new ConfigurazioneModuloJson(configurazione.codiceVersione(), configurazione.stato().name(),</span>
+<span class="fc" id="L228">                    VoceCategoriaJson.di(configurazione.categorie()));</span>
         }
     }
 
     /** Conferma del primo invio accettato. */
-<span class="fc" id="L210">    record Ricevuta(UUID id, Trimestre trimestre) {}</span>
+<span class="fc" id="L233">    record Ricevuta(UUID id, Trimestre trimestre) {}</span>
+
+    /** Conferma della rettifica accettata, con la versione ora in vigore. */
+<span class="fc" id="L236">    record RicevutaRettifica(UUID id, VersioneScheda versione) {}</span>
 
     /**
      * Numero di schede ricevute e totali in stringhe decimali, per preservarne la precisione anche nei client
      * JavaScript.
      */
-<span class="fc" id="L216">    record RiepilogoRicevute(int numeroSchede, Map&lt;String, String&gt; conteggi) {}</span>
+<span class="fc" id="L242">    record RiepilogoRicevute(int numeroSchede, Map&lt;String, String&gt; conteggi) {}</span>
 
     /**
      * Pagina delle schede ricevute con i nominativi dei loro titolari; un titolare sconosciuto non ha voce.
      */
-<span class="fc" id="L221">    record PaginaSchedeRicevute(List&lt;SchedaSintesi&gt; elementi, int pagina, int dimensione, long totale,</span>
+<span class="fc" id="L247">    record PaginaSchedeRicevute(List&lt;SchedaSintesi&gt; elementi, int pagina, int dimensione, long totale,</span>
             Map&lt;UUID, Nominativo&gt; operatori) {}
 
     /** Pagina delle schede proprie con gli anni in cui l'operatore ne ha inviate. */
-<span class="fc" id="L225">    record PaginaSchedeOperatore(List&lt;SchedaSintesi&gt; elementi, int pagina, int dimensione, long totale,</span>
+<span class="fc" id="L251">    record PaginaSchedeOperatore(List&lt;SchedaSintesi&gt; elementi, int pagina, int dimensione, long totale,</span>
             List&lt;Integer&gt; anni) {}
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

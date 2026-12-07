@@ -68,6 +68,7 @@ loadScripts(document, 'script');</script>
 <ol class="toc-list">
 <li><a href="#allaCreazione(it.unina.picus.utenze.interno.applicazione.ConsegnaLinkAttivazione.Esito,java.lang.String)" tabindex="0">allaCreazione(ConsegnaLinkAttivazione.Esito, String)</a></li>
 <li><a href="#alReinvio(it.unina.picus.utenze.interno.applicazione.ConsegnaLinkAttivazione.Esito)" tabindex="0">alReinvio(ConsegnaLinkAttivazione.Esito)</a></li>
+<li><a href="#nuovoLink(it.unina.picus.utenze.interno.applicazione.ConsegnaLinkAttivazione.Esito)" tabindex="0">nuovoLink(ConsegnaLinkAttivazione.Esito)</a></li>
 </ol>
 </li>
 </ol>
@@ -128,6 +129,11 @@ loadScripts(document, 'script');</script>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#alReinvio(it.unina.picus.utenze.interno.applicazione.ConsegnaLinkAttivazione.Esito)" class="member-name-link">alReinvio</a><wbr>(<a href="../interno/applicazione/ConsegnaLinkAttivazione.Esito.html" title="enum class in it.unina.picus.utenze.interno.applicazione">ConsegnaLinkAttivazione.Esito</a>&nbsp;esito)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Testo dopo il reinvio riuscito di un link; il fallimento ha una risposta d'errore a parte.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#nuovoLink(it.unina.picus.utenze.interno.applicazione.ConsegnaLinkAttivazione.Esito)" class="member-name-link">nuovoLink</a><wbr>(<a href="../interno/applicazione/ConsegnaLinkAttivazione.Esito.html" title="enum class in it.unina.picus.utenze.interno.applicazione">ConsegnaLinkAttivazione.Esito</a>&nbsp;esito)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Frase sul nuovo link di attivazione partito dopo un cambio di email o una riattivazione, da aggiungere all'esito.</div>
 </div>
 </div>
 </div>
@@ -192,6 +198,21 @@ loadScripts(document, 'script');</script>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">alReinvio</span><wbr><span class="parameters">(<a href="../interno/applicazione/ConsegnaLinkAttivazione.Esito.html" title="enum class in it.unina.picus.utenze.interno.applicazione">ConsegnaLinkAttivazione.Esito</a>&nbsp;esito)</span></div>
 <div class="block">Testo dopo il reinvio riuscito di un link; il fallimento ha una risposta d'errore a parte.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="nuovoLink(it.unina.picus.utenze.interno.applicazione.ConsegnaLinkAttivazione.Esito)">
+<h3>nuovoLink</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">nuovoLink</span><wbr><span class="parameters">(<a href="../interno/applicazione/ConsegnaLinkAttivazione.Esito.html" title="enum class in it.unina.picus.utenze.interno.applicazione">ConsegnaLinkAttivazione.Esito</a>&nbsp;esito)</span></div>
+<div class="block">Frase sul nuovo link di attivazione partito dopo un cambio di email o una riattivazione, da aggiungere all'esito.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>esito</code> - esito della consegna, <code>null</code> se non è partito nessun link</dd>
+<dt>Returns:</dt>
+<dd>frase che inizia con uno spazio, oppure vuota</dd>
+</dl>
 </div>
 </section>
 </li>

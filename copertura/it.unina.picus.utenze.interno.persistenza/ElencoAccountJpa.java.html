@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ElencoAccountJpa.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.utenze.interno.persistenza</a> &gt; <span class="el_source">ElencoAccountJpa.java</span></div><h1>ElencoAccountJpa.java</h1><pre class="source lang-java linenums">package it.unina.picus.utenze.interno.persistenza;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -29,7 +30,8 @@ public class ElencoAccountJpa {
 
     private static final String RIGHE = &quot;&quot;&quot;
             select a.id, a.nome, a.email, coalesce(po.codiceStruttura, pr.tipologia),
-                   coalesce(po.comuneCodice, pr.comuneCodice), a.ruolo, a.stato
+                   coalesce(po.comuneCodice, pr.comuneCodice), a.ruolo, a.stato,
+                   po.referenteNome, po.referenteCognome, a.revocatoIl
             &quot;&quot;&quot;;
     private static final String PROFILI = &quot;&quot;&quot;
              from AccountJpa a
@@ -39,9 +41,9 @@ public class ElencoAccountJpa {
 
     private final EntityManager entita;
 
-<span class="fc" id="L42">    public ElencoAccountJpa(EntityManager entita) {</span>
-<span class="fc" id="L43">        this.entita = entita;</span>
-<span class="fc" id="L44">    }</span>
+<span class="fc" id="L44">    public ElencoAccountJpa(EntityManager entita) {</span>
+<span class="fc" id="L45">        this.entita = entita;</span>
+<span class="fc" id="L46">    }</span>
 
     /**
      * Legge una pagina di account: prima le OPT, poi gli operatori, ciascun gruppo per nome.
@@ -51,16 +53,16 @@ public class ElencoAccountJpa {
      * @return righe della pagina
      */
     public List&lt;RigaAccount&gt; cerca(FiltroAccount filtro, Paginazione pagina) {
-<span class="fc" id="L54">        Condizioni condizioni = new Condizioni(filtro);</span>
-<span class="fc" id="L55">        TypedQuery&lt;RigaAccount&gt; query = entita.createQuery(QueryHql.componi(RIGHE, PROFILI, &quot; where &quot;,</span>
-<span class="fc" id="L56">                        condizioni.clausola(),</span>
+<span class="fc" id="L56">        Condizioni condizioni = new Condizioni(filtro);</span>
+<span class="fc" id="L57">        TypedQuery&lt;RigaAccount&gt; query = entita.createQuery(QueryHql.componi(RIGHE, PROFILI, &quot; where &quot;,</span>
+<span class="fc" id="L58">                        condizioni.clausola(),</span>
                         &quot; order by case when a.ruolo = :primoRuolo then 0 else 1 end, lower(a.nome), a.id&quot;),
                 RigaAccount.class)
-<span class="fc" id="L59">                .setParameter(&quot;primoRuolo&quot;, RuoloUtente.OPT);</span>
-<span class="fc" id="L60">        return condizioni.parametri(query)</span>
-<span class="fc" id="L61">                .setFirstResult(pagina.primo())</span>
-<span class="fc" id="L62">                .setMaxResults(pagina.dimensione())</span>
-<span class="fc" id="L63">                .getResultList();</span>
+<span class="fc" id="L61">                .setParameter(&quot;primoRuolo&quot;, RuoloUtente.OPT);</span>
+<span class="fc" id="L62">        return condizioni.parametri(query)</span>
+<span class="fc" id="L63">                .setFirstResult(pagina.primo())</span>
+<span class="fc" id="L64">                .setMaxResults(pagina.dimensione())</span>
+<span class="fc" id="L65">                .getResultList();</span>
     }
 
     /**
@@ -70,10 +72,10 @@ public class ElencoAccountJpa {
      * @return numero di account
      */
     public long conta(FiltroAccount filtro) {
-<span class="fc" id="L73">        Condizioni condizioni = new Condizioni(filtro);</span>
-<span class="fc" id="L74">        return condizioni.parametri(entita.createQuery(</span>
-<span class="fc" id="L75">                QueryHql.componi(&quot;select count(a)&quot;, PROFILI, &quot; where &quot;, condizioni.clausola()), Long.class))</span>
-<span class="fc" id="L76">                .getSingleResult();</span>
+<span class="fc" id="L75">        Condizioni condizioni = new Condizioni(filtro);</span>
+<span class="fc" id="L76">        return condizioni.parametri(entita.createQuery(</span>
+<span class="fc" id="L77">                QueryHql.componi(&quot;select count(a)&quot;, PROFILI, &quot; where &quot;, condizioni.clausola()), Long.class))</span>
+<span class="fc" id="L78">                .getSingleResult();</span>
     }
 
     /**
@@ -83,16 +85,16 @@ public class ElencoAccountJpa {
      * @return numero di account per ogni stato, zero compreso
      */
     public Map&lt;StatoUtenza, Long&gt; contaPerStato(Set&lt;RuoloUtente&gt; ruoli) {
-<span class="fc" id="L86">        Map&lt;StatoUtenza, Long&gt; conteggi = new EnumMap&lt;&gt;(StatoUtenza.class);</span>
-<span class="fc bfc" id="L87" title="All 2 branches covered.">        for (StatoUtenza stato : StatoUtenza.values()) {</span>
-<span class="fc" id="L88">            conteggi.put(stato, 0L);</span>
+<span class="fc" id="L88">        Map&lt;StatoUtenza, Long&gt; conteggi = new EnumMap&lt;&gt;(StatoUtenza.class);</span>
+<span class="fc bfc" id="L89" title="All 2 branches covered.">        for (StatoUtenza stato : StatoUtenza.values()) {</span>
+<span class="fc" id="L90">            conteggi.put(stato, 0L);</span>
         }
-<span class="fc" id="L90">        entita.createQuery(&quot;select a.stato, count(a) from AccountJpa a where a.ruolo in :ruoli group by a.stato&quot;,</span>
+<span class="fc" id="L92">        entita.createQuery(&quot;select a.stato, count(a) from AccountJpa a where a.ruolo in :ruoli group by a.stato&quot;,</span>
                         Object[].class)
-<span class="fc" id="L92">                .setParameter(&quot;ruoli&quot;, ruoli)</span>
-<span class="fc" id="L93">                .getResultList()</span>
-<span class="fc" id="L94">                .forEach(riga -&gt; conteggi.put((StatoUtenza) riga[0], (Long) riga[1]));</span>
-<span class="fc" id="L95">        return conteggi;</span>
+<span class="fc" id="L94">                .setParameter(&quot;ruoli&quot;, ruoli)</span>
+<span class="fc" id="L95">                .getResultList()</span>
+<span class="fc" id="L96">                .forEach(riga -&gt; conteggi.put((StatoUtenza) riga[0], (Long) riga[1]));</span>
+<span class="fc" id="L97">        return conteggi;</span>
     }
 
     /**
@@ -103,18 +105,18 @@ public class ElencoAccountJpa {
      * @return nominativi per identificativo, senza voci per gli account sconosciuti
      */
     public Map&lt;UUID, Nominativo&gt; nominativi(Set&lt;UUID&gt; ids) {
-<span class="fc" id="L106">        Set&lt;UUID&gt; omonimi = Set.copyOf(entita.createQuery(&quot;&quot;&quot;</span>
+<span class="fc" id="L108">        Set&lt;UUID&gt; omonimi = Set.copyOf(entita.createQuery(&quot;&quot;&quot;</span>
                 select a.id from AccountJpa a
                 where a.id in :ids and exists (select altro.id from AccountJpa altro
                     where altro.ruolo = a.ruolo and altro.id &lt;&gt; a.id and lower(altro.nome) = lower(a.nome))
-<span class="fc" id="L110">                &quot;&quot;&quot;, UUID.class).setParameter(&quot;ids&quot;, ids).getResultList());</span>
-<span class="fc" id="L111">        Map&lt;UUID, Nominativo&gt; nominativi = new HashMap&lt;&gt;();</span>
-<span class="fc" id="L112">        entita.createQuery(RIGHE + PROFILI + &quot; where a.id in :ids&quot;, RigaAccount.class)</span>
-<span class="fc" id="L113">                .setParameter(&quot;ids&quot;, ids)</span>
-<span class="fc" id="L114">                .getResultList()</span>
-<span class="fc" id="L115">                .forEach(riga -&gt; nominativi.put(riga.id(), new Nominativo(riga.nome(), riga.riferimento(),</span>
-<span class="fc" id="L116">                        riga.stato(), omonimi.contains(riga.id()))));</span>
-<span class="fc" id="L117">        return Map.copyOf(nominativi);</span>
+<span class="fc" id="L112">                &quot;&quot;&quot;, UUID.class).setParameter(&quot;ids&quot;, ids).getResultList());</span>
+<span class="fc" id="L113">        Map&lt;UUID, Nominativo&gt; nominativi = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L114">        entita.createQuery(RIGHE + PROFILI + &quot; where a.id in :ids&quot;, RigaAccount.class)</span>
+<span class="fc" id="L115">                .setParameter(&quot;ids&quot;, ids)</span>
+<span class="fc" id="L116">                .getResultList()</span>
+<span class="fc" id="L117">                .forEach(riga -&gt; nominativi.put(riga.id(), new Nominativo(riga.nome(), riga.riferimento(),</span>
+<span class="fc" id="L118">                        riga.stato(), omonimi.contains(riga.id()))));</span>
+<span class="fc" id="L119">        return Map.copyOf(nominativi);</span>
     }
 
     /**
@@ -126,11 +128,11 @@ public class ElencoAccountJpa {
      * @return identificativi trovati
      */
     public List&lt;UUID&gt; idPerNome(String parola, RuoloUtente ruolo) {
-<span class="fc" id="L129">        return entita.createQuery(QueryHql.componi(&quot;select a.id from AccountJpa a where a.ruolo = :ruolo and &quot;,</span>
-<span class="fc" id="L130">                        RicercaTestuale.contiene(&quot;a.nome&quot;, &quot;modello&quot;)), UUID.class)</span>
-<span class="fc" id="L131">                .setParameter(&quot;ruolo&quot;, ruolo)</span>
-<span class="fc" id="L132">                .setParameter(&quot;modello&quot;, RicercaTestuale.modello(parola))</span>
-<span class="fc" id="L133">                .getResultList();</span>
+<span class="fc" id="L131">        return entita.createQuery(QueryHql.componi(&quot;select a.id from AccountJpa a where a.ruolo = :ruolo and &quot;,</span>
+<span class="fc" id="L132">                        RicercaTestuale.contiene(&quot;a.nome&quot;, &quot;modello&quot;)), UUID.class)</span>
+<span class="fc" id="L133">                .setParameter(&quot;ruolo&quot;, ruolo)</span>
+<span class="fc" id="L134">                .setParameter(&quot;modello&quot;, RicercaTestuale.modello(parola))</span>
+<span class="fc" id="L135">                .getResultList();</span>
     }
 
     /**
@@ -143,27 +145,27 @@ public class ElencoAccountJpa {
      */
     public record FiltroAccount(Set&lt;RuoloUtente&gt; ruoli, StatoUtenza stato, List&lt;ParolaAccount&gt; parole) {
 
-<span class="fc" id="L146">        public FiltroAccount {</span>
-<span class="fc" id="L147">            ruoli = Set.copyOf(ruoli);</span>
-<span class="fc" id="L148">            parole = List.copyOf(parole);</span>
-<span class="fc" id="L149">        }</span>
+<span class="fc" id="L148">        public FiltroAccount {</span>
+<span class="fc" id="L149">            ruoli = Set.copyOf(ruoli);</span>
+<span class="fc" id="L150">            parole = List.copyOf(parole);</span>
+<span class="fc" id="L151">        }</span>
     }
 
     /**
      * Una parola cercata, con i valori che la contengono fuori dalle colonne di testo dell'account.
      *
-     * @param parola parola cercata in nome, email, codice struttura e tipologia
+     * @param parola parola cercata in nome, email, codice struttura, referente e tipologia
      * @param comuni comuni il cui nome contiene la parola
      * @param ruoli ruoli la cui etichetta contiene la parola
      * @param stati stati la cui etichetta contiene la parola
      */
     public record ParolaAccount(String parola, Set&lt;String&gt; comuni, Set&lt;RuoloUtente&gt; ruoli, Set&lt;StatoUtenza&gt; stati) {
 
-<span class="fc" id="L162">        public ParolaAccount {</span>
-<span class="fc" id="L163">            comuni = Set.copyOf(comuni);</span>
-<span class="fc" id="L164">            ruoli = Set.copyOf(ruoli);</span>
-<span class="fc" id="L165">            stati = Set.copyOf(stati);</span>
-<span class="fc" id="L166">        }</span>
+<span class="fc" id="L164">        public ParolaAccount {</span>
+<span class="fc" id="L165">            comuni = Set.copyOf(comuni);</span>
+<span class="fc" id="L166">            ruoli = Set.copyOf(ruoli);</span>
+<span class="fc" id="L167">            stati = Set.copyOf(stati);</span>
+<span class="fc" id="L168">        }</span>
     }
 
     /**
@@ -176,51 +178,56 @@ public class ElencoAccountJpa {
      * @param comuneCodice comune del profilo
      * @param ruolo ruolo dell'account
      * @param stato stato dell'account
+     * @param referenteNome nome del referente di una OPT, se indicato
+     * @param referenteCognome cognome del referente di una OPT, se indicato
+     * @param revocatoIl istante della revoca, solo per un account revocato che lo ha registrato
      */
-<span class="fc" id="L180">    public record RigaAccount(UUID id, String nome, String email, String riferimento, String comuneCodice,</span>
-            RuoloUtente ruolo, StatoUtenza stato) {}
+<span class="fc" id="L185">    public record RigaAccount(UUID id, String nome, String email, String riferimento, String comuneCodice,</span>
+            RuoloUtente ruolo, StatoUtenza stato, String referenteNome, String referenteCognome, Instant revocatoIl) {}
 
     private static final class Condizioni {
-<span class="fc" id="L184">        private final StringBuilder clausola = new StringBuilder(&quot;a.ruolo in :ruoli&quot;);</span>
-<span class="fc" id="L185">        private final Map&lt;String, Object&gt; valori = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L189">        private final StringBuilder clausola = new StringBuilder(&quot;a.ruolo in :ruoli&quot;);</span>
+<span class="fc" id="L190">        private final Map&lt;String, Object&gt; valori = new HashMap&lt;&gt;();</span>
 
-<span class="fc" id="L187">        Condizioni(FiltroAccount filtro) {</span>
-<span class="fc" id="L188">            valori.put(&quot;ruoli&quot;, filtro.ruoli());</span>
-<span class="fc bfc" id="L189" title="All 2 branches covered.">            if (filtro.stato() != null) {</span>
-<span class="fc" id="L190">                clausola.append(&quot; and a.stato = :stato&quot;);</span>
-<span class="fc" id="L191">                valori.put(&quot;stato&quot;, filtro.stato());</span>
+<span class="fc" id="L192">        Condizioni(FiltroAccount filtro) {</span>
+<span class="fc" id="L193">            valori.put(&quot;ruoli&quot;, filtro.ruoli());</span>
+<span class="fc bfc" id="L194" title="All 2 branches covered.">            if (filtro.stato() != null) {</span>
+<span class="fc" id="L195">                clausola.append(&quot; and a.stato = :stato&quot;);</span>
+<span class="fc" id="L196">                valori.put(&quot;stato&quot;, filtro.stato());</span>
             }
-<span class="fc bfc" id="L193" title="All 2 branches covered.">            for (int indice = 0; indice &lt; filtro.parole().size(); indice++) {</span>
-<span class="fc" id="L194">                ParolaAccount parola = filtro.parole().get(indice);</span>
-<span class="fc" id="L195">                String modello = &quot;modello&quot; + indice;</span>
-<span class="fc" id="L196">                List&lt;String&gt; alternative = new ArrayList&lt;&gt;(List.of(</span>
-<span class="fc" id="L197">                        RicercaTestuale.contiene(&quot;a.nome&quot;, modello),</span>
-<span class="fc" id="L198">                        RicercaTestuale.contiene(&quot;a.email&quot;, modello),</span>
-<span class="fc" id="L199">                        RicercaTestuale.contiene(&quot;po.codiceStruttura&quot;, modello),</span>
-<span class="fc" id="L200">                        RicercaTestuale.contiene(&quot;pr.tipologia&quot;, modello)));</span>
-<span class="fc" id="L201">                valori.put(modello, RicercaTestuale.modello(parola.parola()));</span>
-<span class="fc" id="L202">                aggiungi(alternative, &quot;coalesce(po.comuneCodice, pr.comuneCodice) in :comuni&quot; + indice,</span>
-<span class="fc" id="L203">                        &quot;comuni&quot; + indice, parola.comuni());</span>
-<span class="fc" id="L204">                aggiungi(alternative, &quot;a.ruolo in :ruoli&quot; + indice, &quot;ruoli&quot; + indice, parola.ruoli());</span>
-<span class="fc" id="L205">                aggiungi(alternative, &quot;a.stato in :stati&quot; + indice, &quot;stati&quot; + indice, parola.stati());</span>
-<span class="fc" id="L206">                clausola.append(&quot; and (&quot;).append(String.join(&quot; or &quot;, alternative)).append(')');</span>
-            }
-<span class="fc" id="L208">        }</span>
-
-        private void aggiungi(List&lt;String&gt; alternative, String condizione, String nome, Set&lt;?&gt; ammessi) {
-<span class="fc bfc" id="L211" title="All 2 branches covered.">            if (!ammessi.isEmpty()) {</span>
-<span class="fc" id="L212">                alternative.add(condizione);</span>
-<span class="fc" id="L213">                valori.put(nome, ammessi);</span>
+<span class="fc bfc" id="L198" title="All 2 branches covered.">            for (int indice = 0; indice &lt; filtro.parole().size(); indice++) {</span>
+<span class="fc" id="L199">                ParolaAccount parola = filtro.parole().get(indice);</span>
+<span class="fc" id="L200">                String modello = &quot;modello&quot; + indice;</span>
+<span class="fc" id="L201">                List&lt;String&gt; alternative = new ArrayList&lt;&gt;(List.of(</span>
+<span class="fc" id="L202">                        RicercaTestuale.contiene(&quot;a.nome&quot;, modello),</span>
+<span class="fc" id="L203">                        RicercaTestuale.contiene(&quot;a.email&quot;, modello),</span>
+<span class="fc" id="L204">                        RicercaTestuale.contiene(&quot;po.codiceStruttura&quot;, modello),</span>
+<span class="fc" id="L205">                        RicercaTestuale.contiene(&quot;po.referenteNome&quot;, modello),</span>
+<span class="fc" id="L206">                        RicercaTestuale.contiene(&quot;po.referenteCognome&quot;, modello),</span>
+<span class="fc" id="L207">                        RicercaTestuale.contiene(&quot;pr.tipologia&quot;, modello)));</span>
+<span class="fc" id="L208">                valori.put(modello, RicercaTestuale.modello(parola.parola()));</span>
+<span class="fc" id="L209">                aggiungi(alternative, &quot;coalesce(po.comuneCodice, pr.comuneCodice) in :comuni&quot; + indice,</span>
+<span class="fc" id="L210">                        &quot;comuni&quot; + indice, parola.comuni());</span>
+<span class="fc" id="L211">                aggiungi(alternative, &quot;a.ruolo in :ruoli&quot; + indice, &quot;ruoli&quot; + indice, parola.ruoli());</span>
+<span class="fc" id="L212">                aggiungi(alternative, &quot;a.stato in :stati&quot; + indice, &quot;stati&quot; + indice, parola.stati());</span>
+<span class="fc" id="L213">                clausola.append(&quot; and (&quot;).append(String.join(&quot; or &quot;, alternative)).append(')');</span>
             }
 <span class="fc" id="L215">        }</span>
 
+        private void aggiungi(List&lt;String&gt; alternative, String condizione, String nome, Set&lt;?&gt; ammessi) {
+<span class="fc bfc" id="L218" title="All 2 branches covered.">            if (!ammessi.isEmpty()) {</span>
+<span class="fc" id="L219">                alternative.add(condizione);</span>
+<span class="fc" id="L220">                valori.put(nome, ammessi);</span>
+            }
+<span class="fc" id="L222">        }</span>
+
         String clausola() {
-<span class="fc" id="L218">            return clausola.toString();</span>
+<span class="fc" id="L225">            return clausola.toString();</span>
         }
 
         &lt;T&gt; TypedQuery&lt;T&gt; parametri(TypedQuery&lt;T&gt; query) {
-<span class="fc" id="L222">            valori.forEach(query::setParameter);</span>
-<span class="fc" id="L223">            return query;</span>
+<span class="fc" id="L229">            valori.forEach(query::setParameter);</span>
+<span class="fc" id="L230">            return query;</span>
         }
     }
 }

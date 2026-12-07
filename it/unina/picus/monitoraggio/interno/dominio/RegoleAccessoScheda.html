@@ -63,6 +63,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#verificaOperatore(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">verificaOperatore(IdentitaAutenticata)</a></li>
 <li><a href="#verificaRuoloConsultazione(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">verificaRuoloConsultazione(IdentitaAutenticata)</a></li>
 <li><a href="#verificaConsultazione(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" tabindex="0">verificaConsultazione(IdentitaAutenticata, UUID)</a></li>
+<li><a href="#verificaRettifica(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" tabindex="0">verificaRettifica(IdentitaAutenticata, UUID)</a></li>
 <li><a href="#verificaRiepilogo(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">verificaRiepilogo(IdentitaAutenticata)</a></li>
 </ol>
 </li>
@@ -131,13 +132,19 @@ verificato dal server.</div>
 dal Banco.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#verificaRiepilogo(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">verificaRiepilogo</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#verificaRettifica(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" class="member-name-link">verificaRettifica</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;operatoreId)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
-<div class="block">Riepilogo delle schede ricevute nel trimestre, per la rendicontazione: riservato al Banco.</div>
+<div class="block">Rettifica di una scheda inviata (#415): solo l'operatore titolare.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#verificaRuoloConsultazione(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">verificaRuoloConsultazione</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#verificaRiepilogo(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">verificaRiepilogo</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Riepilogo delle schede ricevute nel trimestre, per la rendicontazione: riservato al Banco.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#verificaRuoloConsultazione(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">verificaRuoloConsultazione</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Esclude i ruoli non ammessi prima di cercare la scheda.</div>
 </div>
 </div>
@@ -215,6 +222,24 @@ dal Banco. La scheda inviata appartiene all'operatore autenticato.</div>
 <li><a href="../../api/MonitoraggioApi.html#consultaSchedaOperatore(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)"><code>MonitoraggioApi.consultaSchedaOperatore(IdentitaAutenticata, UUID)</code></a></li>
 </ul>
 </dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="verificaRettifica(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)">
+<h3>verificaRettifica</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">verificaRettifica</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;operatoreId)</span></div>
+<div class="block">Rettifica di una scheda inviata (#415): solo l'operatore titolare. Il Banco la consulta ma non la modifica, e
+un operatore riceve lo stesso rifiuto per la scheda di un collega e per una scheda che non esiste.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>attore</code> - identità verificata della sessione</dd>
+<dd><code>operatoreId</code> - account dell'operatore titolare, oppure <code>null</code> se la scheda è assente</dd>
+<dt>Throws:</dt>
+<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/SecurityException.html" title="class or interface in java.lang" class="external-link">SecurityException</a></code> - se l'attore non è l'operatore titolare</dd>
 </dl>
 </div>
 </section>

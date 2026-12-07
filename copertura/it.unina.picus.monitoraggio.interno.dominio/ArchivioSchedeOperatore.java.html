@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ArchivioSchedeOperatore.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.monitoraggio.interno.dominio</a> &gt; <span class="el_source">ArchivioSchedeOperatore.java</span></div><h1>ArchivioSchedeOperatore.java</h1><pre class="source lang-java linenums">package it.unina.picus.monitoraggio.interno.dominio;
+
+import it.unina.picus.monitoraggio.api.MonitoraggioApi.DatiSchedaOperatore;
+import it.unina.picus.monitoraggio.api.MonitoraggioApi.SchedaOperatore;
+import it.unina.picus.monitoraggio.api.MonitoraggioApi.SchedaSintesi;
+import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
+import it.unina.picus.monitoraggio.api.MonitoraggioApi.VersioneScheda;
+
+import it.unina.picus.shared.Paginazione;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Consumer;
+
+/** Porta di persistenza e consultazione delle schede personali già inviate. */
+public interface ArchivioSchedeOperatore {
+
+    /**
+     * Registra la scheda, i conteggi e il riferimento alla versione di categorie usata all'accettazione.
+     *
+     * @param scheda invio già validato
+     * @param versioneCategorieId identificativo della configurazione di categorie applicata al periodo
+     * @throws SchedaGiaInviataException se il titolare ha già inviato nello stesso periodo
+     */
+    void registra(SchedaOperatore scheda, UUID versioneCategorieId);
+
+    /**
+     * Blocca la scheda in scrittura fino al termine della transazione, così due rettifiche della stessa scheda si
+     * susseguono e la seconda vede la versione lasciata dalla prima.
+     *
+     * @param id identificativo della scheda
+     * @return titolare, periodo e versione in vigore, oppure vuoto se la scheda è assente
+     */
+    Optional&lt;SchedaBloccata&gt; bloccaPerRettifica(UUID id);
+
+    /**
+     * Sostituisce i dati della scheda bloccata con quelli rettificati e ne fa avanzare la versione.
+     *
+     * @param id identificativo della scheda già bloccata con {@link #bloccaPerRettifica}
+     * @param dati dati validati per il trimestre della scheda
+     * @param versioneCategorieId configurazione di categorie applicata al trimestre
+     * @param istante istante della rettifica
+     * @return la nuova versione in vigore
+     */
+    VersioneScheda rettifica(UUID id, DatiSchedaOperatore dati, UUID versioneCategorieId, Instant istante);
+
+    /**
+     * Cerca la scheda e verifica l'accesso prima di costruire il dettaglio.
+     *
+     * @param id identificativo della scheda
+     * @param verificaTitolare controllo sull'account titolare letto dall'archivio
+     * @return dettaglio autorizzato, oppure vuoto se la scheda è assente
+     */
+    Optional&lt;SchedaOperatore&gt; cerca(UUID id, Consumer&lt;UUID&gt; verificaTitolare);
+
+    /**
+     * Proietta i riferimenti alle schede dell'operatore.
+     *
+     * @param operatoreId account titolare
+     * @return riferimenti in ordine di invio
+     */
+    List&lt;SchedaSintesi&gt; perOperatore(UUID operatoreId);
+
+    /**
+     * Proietta una pagina delle schede dell'operatore, dalla più recente.
+     *
+     * @param operatoreId account titolare
+     * @param ricerca anno e testo cercati
+     * @param pagina pagina da leggere
+     * @return riferimenti della pagina
+     */
+    List&lt;SchedaSintesi&gt; perOperatore(UUID operatoreId, RicercaSchede ricerca, Paginazione pagina);
+
+    /**
+     * Conta le schede dell'operatore che rispettano la ricerca.
+     *
+     * @param operatoreId account titolare
+     * @param ricerca anno e testo cercati
+     * @return numero di schede
+     */
+    long contaPerOperatore(UUID operatoreId, RicercaSchede ricerca);
+
+    /**
+     * Anni in cui l'operatore ha inviato almeno una scheda, per il filtro dell'elenco.
+     *
+     * @param operatoreId account titolare
+     * @return anni dal più recente
+     */
+    List&lt;Integer&gt; anniPerOperatore(UUID operatoreId);
+
+    /**
+     * Proietta una pagina delle schede inviate nel periodo, in ordine di invio.
+     *
+     * @param trimestre anno e trimestre da consultare
+     * @param ricerca parole cercate e operatori corrispondenti
+     * @param pagina pagina da leggere
+     * @return riferimenti della pagina
+     */
+    List&lt;SchedaSintesi&gt; perTrimestre(Trimestre trimestre, RicercaSchede ricerca, Paginazione pagina);
+
+    /**
+     * Conta le schede inviate nel periodo che rispettano la ricerca.
+     *
+     * @param trimestre anno e trimestre da consultare
+     * @param ricerca parole cercate e operatori corrispondenti
+     * @return numero di schede
+     */
+    long contaPerTrimestre(Trimestre trimestre, RicercaSchede ricerca);
+
+    /**
+     * Serializza fino alla fine della transazione i controlli di completezza del periodo: di due invii concorrenti,
+     * il secondo vede la scheda del primo e nessuno dei due crede di non essere l'ultimo.
+     *
+     * @param trimestre periodo da bloccare
+     */
+    void bloccaTrimestre(Trimestre trimestre);
+
+    /**
+     * Account che hanno inviato la scheda del periodo.
+     *
+     * @param trimestre periodo da consultare
+     * @return titolari delle schede ricevute
+     */
+    Set&lt;UUID&gt; operatoriConScheda(Trimestre trimestre);
+
+    /**
+     * Scheda bloccata per una rettifica.
+     *
+     * @param sintesi titolare e periodo della scheda
+     * @param versione versione in vigore prima della rettifica
+     */
+<span class="fc" id="L135">    record SchedaBloccata(SchedaSintesi sintesi, VersioneScheda versione) {}</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

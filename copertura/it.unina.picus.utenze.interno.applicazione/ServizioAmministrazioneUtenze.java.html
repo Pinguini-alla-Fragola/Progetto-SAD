@@ -78,7 +78,7 @@ class ServizioAmministrazioneUtenze implements AmministrazioneUtenze {
 <span class="fc" id="L78">            Riferimenti profilo = riferimenti.getOrDefault(account.getId(), Riferimenti.NESSUNO);</span>
 <span class="fc" id="L79">            return new AccountAmministrativo(account.getId(), account.getNome(), account.getEmail(),</span>
 <span class="fc" id="L80">                    profilo.riferimento(), profilo.comune(), account.getRuolo(),</span>
-<span class="fc" id="L81">                    account.getStato());</span>
+<span class="fc" id="L81">                    account.getStato(), null, null);</span>
 <span class="fc" id="L82">        }).toList();</span>
     }
 
@@ -109,54 +109,55 @@ class ServizioAmministrazioneUtenze implements AmministrazioneUtenze {
 <span class="fc" id="L109">                .filter(account -&gt; account.haRuolo(RuoloUtente.OPT))</span>
 <span class="fc" id="L110">                .flatMap(account -&gt; profiliOpt.findById(id).map(profilo -&gt;</span>
 <span class="fc" id="L111">                        new ProfiloOrganizzazione(account.getEmail(), profilo.getCodiceStruttura(),</span>
-<span class="fc" id="L112">                                profilo.getComuneCodice(), profilo.getCodiceFiscale())));</span>
+<span class="fc" id="L112">                                profilo.getComuneCodice(), profilo.getCodiceFiscale(),</span>
+<span class="fc" id="L113">                                profilo.referente().orElse(null))));</span>
     }
 
     @Override
     public void revocaUtenzaOpt(IdentitaAutenticata attore, UUID optAccountId) {
-<span class="fc" id="L117">        RegoleAccessoUtenze.verificaBanco(attore);</span>
-<span class="fc" id="L118">        revocaAccount(optAccountId, RuoloUtente.OPT,</span>
+<span class="fc" id="L118">        RegoleAccessoUtenze.verificaBanco(attore);</span>
+<span class="fc" id="L119">        revocaAccount(optAccountId, RuoloUtente.OPT,</span>
                 &quot;La revoca manuale è consentita solo per account con ruolo OPT.&quot;);
-<span class="fc" id="L120">    }</span>
+<span class="fc" id="L121">    }</span>
 
     @Override
     public void revocaUtenzaOperatore(IdentitaAutenticata attore, UUID operatoreAccountId) {
-<span class="fc" id="L124">        RegoleAccessoUtenze.verificaBanco(attore);</span>
-<span class="fc" id="L125">        revocaAccount(operatoreAccountId, RuoloUtente.OPERATORE,</span>
+<span class="fc" id="L125">        RegoleAccessoUtenze.verificaBanco(attore);</span>
+<span class="fc" id="L126">        revocaAccount(operatoreAccountId, RuoloUtente.OPERATORE,</span>
                 &quot;La revoca manuale è consentita solo per account con ruolo OPERATORE.&quot;);
-<span class="fc" id="L127">    }</span>
+<span class="fc" id="L128">    }</span>
 
     private void revocaAccount(UUID accountId, RuoloUtente ruoloAtteso, String messaggioErroreRuolo) {
-<span class="pc bpc" id="L130" title="1 of 2 branches missed.">        if (accountId == null) {</span>
-<span class="nc" id="L131">            throw new UtenzaNonTrovataException(&quot;Identificativo account obbligatorio.&quot;);</span>
+<span class="pc bpc" id="L131" title="1 of 2 branches missed.">        if (accountId == null) {</span>
+<span class="nc" id="L132">            throw new UtenzaNonTrovataException(&quot;Identificativo account obbligatorio.&quot;);</span>
         }
 
         // 1. Punto unico di serializzazione: prima AccountJpa, poi TokenAttivazioneJpa
-<span class="fc" id="L135">        AccountJpa account = accounts.findByIdForUpdate(accountId)</span>
-<span class="fc" id="L136">                .orElseThrow(() -&gt; new UtenzaNonTrovataException(&quot;Account non trovato.&quot;));</span>
+<span class="fc" id="L136">        AccountJpa account = accounts.findByIdForUpdate(accountId)</span>
+<span class="fc" id="L137">                .orElseThrow(() -&gt; new UtenzaNonTrovataException(&quot;Account non trovato.&quot;));</span>
 
         // 2. Verifica ruolo e stato sotto lock esclusivo dell'account
-<span class="fc bfc" id="L139" title="All 2 branches covered.">        if (!account.haRuolo(ruoloAtteso)) {</span>
-<span class="fc" id="L140">            throw new OperazioneUtenzaNonConsentitaException(messaggioErroreRuolo);</span>
+<span class="fc bfc" id="L140" title="All 2 branches covered.">        if (!account.haRuolo(ruoloAtteso)) {</span>
+<span class="fc" id="L141">            throw new OperazioneUtenzaNonConsentitaException(messaggioErroreRuolo);</span>
         }
 
-<span class="fc bfc" id="L143" title="All 2 branches covered.">        if (account.isRevocato()) {</span>
-<span class="fc" id="L144">            throw new OperazioneUtenzaNonConsentitaException(&quot;L'account è già stato revocato.&quot;);</span>
+<span class="fc bfc" id="L144" title="All 2 branches covered.">        if (account.isRevocato()) {</span>
+<span class="fc" id="L145">            throw new OperazioneUtenzaNonConsentitaException(&quot;L'account è già stato revocato.&quot;);</span>
         }
 
         // 3. Invalida i token ancora attivi dopo il lock dell'account (ordine: account -&gt; token)
-<span class="fc" id="L148">        Instant ora = Instant.now(clock);</span>
-<span class="fc" id="L149">        account.revoca();</span>
-<span class="fc" id="L150">        accounts.flush();</span>
-<span class="fc" id="L151">        tokensAttivazione.invalidaTokenAttiviPerAccount(accountId, ora);</span>
+<span class="fc" id="L149">        Instant ora = Instant.now(clock);</span>
+<span class="fc" id="L150">        account.revoca(ora);</span>
+<span class="fc" id="L151">        accounts.flush();</span>
+<span class="fc" id="L152">        tokensAttivazione.invalidaTokenAttiviPerAccount(accountId, ora);</span>
         // Anche un eventuale link di recupero password ancora valido non deve sopravvivere alla revoca.
-<span class="fc" id="L153">        tokensRecupero.invalidaTokenAttiviPerAccount(accountId, ora);</span>
+<span class="fc" id="L154">        tokensRecupero.invalidaTokenAttiviPerAccount(accountId, ora);</span>
         // Anche le passkey sono credenziali: si eliminano come i link, così un account riattivato in futuro non
         // ritrova passkey vecchie ancora valide. Resta solo lo user handle, casuale e senza dati personali.
-<span class="fc" id="L156">        passkey.rimuoviTutteDellAccount(accountId);</span>
+<span class="fc" id="L157">        passkey.rimuoviTutteDellAccount(accountId);</span>
         // 4. Chi ascolta registra qui il proprio lavoro e lo svolge dopo il commit,
         //    senza tenere il lock dell'account (BUG-001).
-<span class="fc" id="L159">        eventi.publishEvent(new UtenzaRevocata(accountId, ruoloAtteso));</span>
-<span class="fc" id="L160">    }</span>
+<span class="fc" id="L160">        eventi.publishEvent(new UtenzaRevocata(accountId, ruoloAtteso));</span>
+<span class="fc" id="L161">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

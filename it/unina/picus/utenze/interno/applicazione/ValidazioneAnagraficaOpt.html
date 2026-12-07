@@ -69,6 +69,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#valida(it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.ComandoRegistrazioneOpt)" tabindex="0">valida(RegistrazioneOptService.ComandoRegistrazioneOpt)</a></li>
+<li><a href="#email(java.lang.String)" tabindex="0">email(String)</a></li>
 </ol>
 </li>
 </ol>
@@ -125,9 +126,14 @@ modulo e il primo non valido ferma la lettura.</div>
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="RegistrazioneOptService.DatiOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">RegistrazioneOptService.DatiOpt</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#valida(it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.ComandoRegistrazioneOpt)" class="member-name-link">valida</a><wbr>(<a href="RegistrazioneOptService.ComandoRegistrazioneOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">RegistrazioneOptService.ComandoRegistrazioneOpt</a>&nbsp;comando)</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#email(java.lang.String)" class="member-name-link">email</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;valore)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Controlla e normalizza un indirizzo email di OPT, con le stesse regole di registrazione e importazione.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="RegistrazioneOptService.DatiOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">RegistrazioneOptService.DatiOpt</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#valida(it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.ComandoRegistrazioneOpt)" class="member-name-link">valida</a><wbr>(<a href="RegistrazioneOptService.ComandoRegistrazioneOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">RegistrazioneOptService.ComandoRegistrazioneOpt</a>&nbsp;comando)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Applica le regole condivise della registrazione manuale e dell'importazione.</div>
 </div>
 </div>
@@ -216,6 +222,23 @@ modulo e il primo non valido ferma la lettura.</div>
 <dd>anagrafica normalizzata</dd>
 <dt>Throws:</dt>
 <dd><code><a href="DatiOptNonValidiException.html" title="class in it.unina.picus.utenze.interno.applicazione">DatiOptNonValidiException</a></code> - se un campo è invalido</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="email(java.lang.String)">
+<h3>email</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">email</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;valore)</span></div>
+<div class="block">Controlla e normalizza un indirizzo email di OPT, con le stesse regole di registrazione e importazione.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>valore</code> - indirizzo inserito dal Banco</dd>
+<dt>Returns:</dt>
+<dd>indirizzo in minuscolo, senza spazi ai lati</dd>
+<dt>Throws:</dt>
+<dd><code><a href="DatiOptNonValidiException.html" title="class in it.unina.picus.utenze.interno.applicazione">DatiOptNonValidiException</a></code> - se l'indirizzo non è valido</dd>
 </dl>
 </div>
 </section>

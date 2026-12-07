@@ -107,7 +107,7 @@ implements <a href="AmministrazioneUtenze.html" title="interface in it.unina.pic
 <h2>Nested Class Summary</h2>
 <div class="inherited-list">
 <h3 id="nested-classes-inherited-from-class-it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze">Nested classes/interfaces inherited from interface&nbsp;<a href="AmministrazioneUtenze.html#nested-class-summary" title="interface in it.unina.picus.utenze.interno.applicazione">AmministrazioneUtenze</a></h3>
-<code><a href="AmministrazioneUtenze.AccountAmministrativo.html" title="class in it.unina.picus.utenze.interno.applicazione">AmministrazioneUtenze.AccountAmministrativo</a>, <a href="AmministrazioneUtenze.ProfiloOrganizzazione.html" title="class in it.unina.picus.utenze.interno.applicazione">AmministrazioneUtenze.ProfiloOrganizzazione</a></code></div>
+<code><a href="AmministrazioneUtenze.AccountAmministrativo.html" title="class in it.unina.picus.utenze.interno.applicazione">AmministrazioneUtenze.AccountAmministrativo</a>, <a href="AmministrazioneUtenze.ProfiloOrganizzazione.html" title="class in it.unina.picus.utenze.interno.applicazione">AmministrazioneUtenze.ProfiloOrganizzazione</a>, <a href="AmministrazioneUtenze.RevocaAccount.html" title="class in it.unina.picus.utenze.interno.applicazione">AmministrazioneUtenze.RevocaAccount</a></code></div>
 </section>
 </li>
 <!-- ======== CONSTRUCTOR SUMMARY ======== -->
@@ -157,7 +157,7 @@ implements <a href="AmministrazioneUtenze.html" title="interface in it.unina.pic
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="AmministrazioneUtenze.AccountAmministrativo.html" title="class in it.unina.picus.utenze.interno.applicazione">AmministrazioneUtenze.AccountAmministrativo</a>&gt;</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elencoAccountPerRuolo(it.unina.picus.utenze.api.RuoloUtente)" class="member-name-link">elencoAccountPerRuolo</a><wbr>(<a href="../../api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&nbsp;ruolo)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Elenca gli account di un ruolo per la gestione amministrativa del Banco, in qualsiasi stato.</div>
+<div class="block">Elenca gli account di un ruolo per le scelte del Banco, in qualsiasi stato, senza referente né revoca.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#revocaUtenzaOperatore(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" class="member-name-link">revocaUtenzaOperatore</a><wbr>(<a href="../../api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
@@ -233,7 +233,7 @@ implements <a href="AmministrazioneUtenze.html" title="interface in it.unina.pic
 <div class="member-signature"><span class="annotations">@Transactional(readOnly=true)
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="AmministrazioneUtenze.AccountAmministrativo.html" title="class in it.unina.picus.utenze.interno.applicazione">AmministrazioneUtenze.AccountAmministrativo</a>&gt;</span>&nbsp;<span class="element-name">elencoAccountPerRuolo</span><wbr><span class="parameters">(<a href="../../api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&nbsp;ruolo)</span></div>
 <div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="AmministrazioneUtenze.html#elencoAccountPerRuolo(it.unina.picus.utenze.api.RuoloUtente)">AmministrazioneUtenze</a></code></span></div>
-<div class="block">Elenca gli account di un ruolo per la gestione amministrativa del Banco, in qualsiasi stato.</div>
+<div class="block">Elenca gli account di un ruolo per le scelte del Banco, in qualsiasi stato, senza referente né revoca.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
 <dd><code><a href="AmministrazioneUtenze.html#elencoAccountPerRuolo(it.unina.picus.utenze.api.RuoloUtente)">elencoAccountPerRuolo</a></code>&nbsp;in interface&nbsp;<code><a href="AmministrazioneUtenze.html" title="interface in it.unina.picus.utenze.interno.applicazione">AmministrazioneUtenze</a></code></dd>

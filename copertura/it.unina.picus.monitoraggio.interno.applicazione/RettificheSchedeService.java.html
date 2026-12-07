@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RettificheSchedeService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.monitoraggio.interno.applicazione</a> &gt; <span class="el_source">RettificheSchedeService.java</span></div><h1>RettificheSchedeService.java</h1><pre class="source lang-java linenums">package it.unina.picus.monitoraggio.interno.applicazione;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.util.Map;
+import java.util.NoSuchElementException;
+import java.util.Objects;
+import java.util.UUID;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import it.unina.picus.monitoraggio.api.MonitoraggioApi.DatiSchedaOperatore;
+import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
+import it.unina.picus.monitoraggio.api.MonitoraggioApi.VersioneScheda;
+import it.unina.picus.monitoraggio.interno.dominio.ArchivioSchedeOperatore;
+import it.unina.picus.monitoraggio.interno.dominio.ArchivioSchedeOperatore.SchedaBloccata;
+import it.unina.picus.monitoraggio.interno.dominio.CategorieSchedeRendicontabili;
+import it.unina.picus.monitoraggio.interno.dominio.ConflittoMonitoraggioException;
+import it.unina.picus.monitoraggio.interno.dominio.DatiSchedaNonValidiException;
+import it.unina.picus.monitoraggio.interno.dominio.FinestraCorrezioni;
+import it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoMonitoraggio;
+import it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoScheda;
+import it.unina.picus.monitoraggio.interno.dominio.TracciatoSchedaOperatore;
+import it.unina.picus.monitoraggio.interno.persistenza.RegoleRettificaSchedeJpa;
+import it.unina.picus.monitoraggio.interno.persistenza.RegoleRettificaSchedeRepository;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+
+/**
+ * Rettifiche delle schede inviate (#414, #415): il Banco apre e chiude la finestra, l'operatore titolare corregge la
+ * propria scheda finché la finestra lo ammette. La rettifica sostituisce i dati della scheda, quindi il riepilogo del
+ * Banco conta una sola volta i valori in vigore.
+ */
+@Service
+public class RettificheSchedeService {
+
+    private final RegoleRettificaSchedeRepository regole;
+    private final ArchivioSchedeOperatore archivio;
+    private final CategorieSchedeRendicontabili categorie;
+    private final Clock orologio;
+
+    /**
+     * @param regole regole della finestra di rettifica
+     * @param archivio schede inviate
+     * @param categorie configurazioni per trimestre di TM-OP-01
+     * @param orologio orologio dell'applicazione
+     */
+    public RettificheSchedeService(RegoleRettificaSchedeRepository regole, ArchivioSchedeOperatore archivio,
+<span class="fc" id="L49">            CategorieSchedeRendicontabili categorie, Clock orologio) {</span>
+<span class="fc" id="L50">        this.regole = regole;</span>
+<span class="fc" id="L51">        this.archivio = archivio;</span>
+<span class="fc" id="L52">        this.categorie = categorie;</span>
+<span class="fc" id="L53">        this.orologio = Objects.requireNonNull(orologio, &quot;orologio&quot;);</span>
+<span class="fc" id="L54">    }</span>
+
+    /**
+     * @param attore identità verificata del Banco
+     * @return regole in vigore con la loro revisione
+     * @throws SecurityException se l'attore non è il Banco
+     */
+    @Transactional(readOnly = true)
+    public StatoRegoleRettifica leggiRegole(IdentitaAutenticata attore) {
+<span class="fc" id="L63">        RegoleAccessoMonitoraggio.verificaGestioneConfigurazione(attore);</span>
+<span class="fc" id="L64">        return StatoRegoleRettifica.di(regole.unica());</span>
+    }
+
+    /**
+     * Aggiorna le regole soltanto se la revisione attesa è quella salvata. Chiudere la finestra non tocca le schede
+     * già rettificate.
+     *
+     * @param attore identità verificata del Banco
+     * @param abilitate rettifiche ammesse
+     * @param scadenza ultimo istante ammesso; {@code null} se non c'è
+     * @param versioneAttesa revisione letta dal client
+     * @return regole salvate con la nuova revisione
+     * @throws SecurityException se l'attore non è il Banco
+     * @throws ConflittoMonitoraggioException se la revisione manca o le regole sono cambiate dopo la lettura
+     */
+    @Transactional
+    public StatoRegoleRettifica aggiornaRegole(IdentitaAutenticata attore, boolean abilitate, Instant scadenza,
+            Long versioneAttesa) {
+<span class="fc" id="L82">        RegoleAccessoMonitoraggio.verificaGestioneConfigurazione(attore);</span>
+<span class="fc" id="L83">        long attesa = RevisioneRegole.attesa(versioneAttesa, &quot;Revisione delle regole non valida.&quot;);</span>
+<span class="fc" id="L84">        RegoleRettificaSchedeJpa salvate = regole.bloccaInScrittura()</span>
+<span class="fc" id="L85">                .orElseThrow(RegoleRettificaSchedeRepository::assente);</span>
+<span class="fc" id="L86">        RevisioneRegole.richiediInvariata(salvate.getVersioneRecord(), attesa);</span>
+<span class="fc" id="L87">        salvate.aggiornaCorrezioni(abilitate, scadenza);</span>
+<span class="fc" id="L88">        regole.flush();</span>
+<span class="fc" id="L89">        return StatoRegoleRettifica.di(salvate);</span>
+    }
+
+    /**
+     * @param attore identità verificata dell'operatore
+     * @return se le schede si possono rettificare ora e fino a quando
+     * @throws SecurityException se l'attore non è un operatore
+     */
+    @Transactional(readOnly = true)
+    public DisponibilitaRettifica disponibilita(IdentitaAutenticata attore) {
+<span class="fc" id="L99">        RegoleAccessoScheda.verificaOperatore(attore);</span>
+<span class="fc" id="L100">        return DisponibilitaRettifica.di(regole.unica().finestra(), orologio.instant());</span>
+    }
+
+    /**
+     * Sostituisce i dati della scheda con quelli rettificati. Scheda e regole restano bloccate fino al commit: due
+     * rettifiche della stessa scheda si susseguono e un cambio di regole concorrente vale per la rettifica che arriva
+     * dopo. Un rifiuto lascia la scheda come era.
+     *
+     * @param attore identità verificata dell'operatore titolare
+     * @param schedaId scheda da rettificare
+     * @param versioneAttesa versione della scheda da cui parte la rettifica
+     * @param dati dati rettificati, con le stesse regole del primo invio per il trimestre della scheda
+     * @return la nuova versione in vigore
+     * @throws SecurityException se l'attore non è il titolare o la scheda non esiste
+     * @throws ConflittoMonitoraggioException se la finestra è chiusa o scaduta, oppure se la scheda è stata
+     *         rettificata dopo la lettura del client
+     * @throws DatiSchedaNonValidiException se la versione manca o i dati non rispettano il tracciato del trimestre
+     */
+    @Transactional
+    public VersioneScheda rettifica(IdentitaAutenticata attore, UUID schedaId, Integer versioneAttesa,
+            DatiSchedaOperatore dati) {
+<span class="fc" id="L121">        RegoleAccessoScheda.verificaOperatore(attore);</span>
+<span class="fc bfc" id="L122" title="All 2 branches covered.">        if (versioneAttesa == null) {</span>
+<span class="fc" id="L123">            throw new DatiSchedaNonValidiException(Map.of(&quot;versione&quot;,</span>
+                    &quot;Indica la versione della scheda che stai rettificando&quot;));
+        }
+<span class="fc" id="L126">        SchedaBloccata scheda = archivio.bloccaPerRettifica(schedaId).orElseThrow(() -&gt; {</span>
+<span class="nc" id="L127">            RegoleAccessoScheda.verificaRettifica(attore, null);</span>
+<span class="nc" id="L128">            return new NoSuchElementException(&quot;Scheda non trovata&quot;);</span>
+        });
+<span class="fc" id="L130">        RegoleAccessoScheda.verificaRettifica(attore, scheda.sintesi().operatoreId());</span>
+<span class="fc" id="L131">        Instant adesso = orologio.instant();</span>
+<span class="fc" id="L132">        regole.bloccaPerRettifica().orElseThrow(RegoleRettificaSchedeRepository::assente)</span>
+<span class="fc" id="L133">                .finestra().verifica(adesso, FinestraCorrezioni.SCHEDE);</span>
+<span class="fc bfc" id="L134" title="All 2 branches covered.">        if (scheda.versione().numero() != versioneAttesa) {</span>
+<span class="fc" id="L135">            throw new ConflittoMonitoraggioException(</span>
+                    &quot;La scheda è stata rettificata dopo che l'hai aperta: riaprila per vedere i dati in vigore.&quot;);
+        }
+<span class="fc" id="L138">        Trimestre trimestre = scheda.sintesi().trimestre();</span>
+<span class="fc" id="L139">        TracciatoSchedaOperatore.valida(trimestre, dati);</span>
+<span class="fc" id="L140">        UUID versioneCategorieId = ControlloCategorieScheda.verifica(categorie, trimestre, dati);</span>
+<span class="fc" id="L141">        return archivio.rettifica(schedaId, dati, versioneCategorieId, adesso);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

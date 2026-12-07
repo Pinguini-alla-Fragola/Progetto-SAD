@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RettificheConteggiOptService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.monitoraggio.interno.applicazione</a> &gt; <span class="el_source">RettificheConteggiOptService.java</span></div><h1>RettificheConteggiOptService.java</h1><pre class="source lang-java linenums">package it.unina.picus.monitoraggio.interno.applicazione;
+
+import java.time.Clock;
+import java.util.Objects;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
+import it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoConteggi;
+import it.unina.picus.monitoraggio.interno.persistenza.ConfigurazioneMonitoraggioRepository;
+import it.unina.picus.monitoraggio.interno.persistenza.ConteggioOptRepository;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+
+/**
+ * Disponibilità della rettifica dei conteggi per la OPT titolare (#418, #419). Legge le stesse regole che il
+ * salvataggio dei conteggi applica al momento dell'invio, senza esporre le impostazioni del Banco: la UI la usa per
+ * proporre la correzione, il controllo vero resta nel salvataggio.
+ */
+@Service
+public class RettificheConteggiOptService {
+
+    /**
+     * Rettifica dei propri conteggi in un trimestre.
+     *
+     * @param trimestre trimestre consultato
+     * @param finestra stato della finestra di rettifica dei conteggi
+     * @param conInvii se la OPT ha già dichiarato conteggi nel trimestre
+     */
+<span class="fc" id="L30">    public record DisponibilitaConteggi(Trimestre trimestre, DisponibilitaRettifica finestra, boolean conInvii) {</span>
+
+        /** {@return se la OPT può correggere ora i conteggi del trimestre} */
+        public boolean ammessa() {
+<span class="fc bfc" id="L34" title="All 4 branches covered.">            return conInvii &amp;&amp; finestra.aperta();</span>
+        }
+    }
+
+    private final ConfigurazioneMonitoraggioRepository configurazione;
+    private final ConteggioOptRepository conteggi;
+    private final Clock orologio;
+
+    /**
+     * @param configurazione regole delle rettifiche dei conteggi
+     * @param conteggi conteggi registrati
+     * @param orologio orologio dell'applicazione
+     */
+    public RettificheConteggiOptService(ConfigurazioneMonitoraggioRepository configurazione,
+<span class="fc" id="L48">            ConteggioOptRepository conteggi, Clock orologio) {</span>
+<span class="fc" id="L49">        this.configurazione = configurazione;</span>
+<span class="fc" id="L50">        this.conteggi = conteggi;</span>
+<span class="fc" id="L51">        this.orologio = Objects.requireNonNull(orologio, &quot;orologio&quot;);</span>
+<span class="fc" id="L52">    }</span>
+
+    /**
+     * @param attore identità verificata della OPT
+     * @param trimestre trimestre consultato, già validato
+     * @return finestra di rettifica e presenza di conteggi propri nel trimestre
+     * @throws SecurityException se l'attore non è una OPT
+     */
+    @Transactional(readOnly = true)
+    public DisponibilitaConteggi disponibilita(IdentitaAutenticata attore, Trimestre trimestre) {
+<span class="fc" id="L62">        RegoleAccessoConteggi.verificaRegistrazione(attore);</span>
+<span class="fc" id="L63">        Objects.requireNonNull(trimestre, &quot;trimestre&quot;);</span>
+<span class="fc" id="L64">        boolean conInvii = conteggi.existsByOptIdAndAnnoAndTrimestre(attore.accountId(), trimestre.anno(),</span>
+<span class="fc" id="L65">                trimestre.numero());</span>
+<span class="fc" id="L66">        return new DisponibilitaConteggi(trimestre,</span>
+<span class="fc" id="L67">                DisponibilitaRettifica.di(configurazione.unica().finestra(), orologio.instant()), conInvii);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

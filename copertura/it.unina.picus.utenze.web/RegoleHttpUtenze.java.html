@@ -25,18 +25,20 @@ import it.unina.picus.shared.RegoleHttpModulo;
 <span class="fc" id="L25">                .requestMatchers(HttpMethod.POST, &quot;/api/auth/passkey/opzioni&quot;, &quot;/api/auth/passkey/accesso&quot;)</span>
 <span class="fc" id="L26">                .permitAll()</span>
 <span class="fc" id="L27">                .requestMatchers(HttpMethod.POST, &quot;/api/opt&quot;, &quot;/api/opt/*/revoca&quot;, &quot;/api/opt/*/reinvia-invito&quot;,</span>
-<span class="fc" id="L28">                        &quot;/api/operatori/*/revoca&quot;, &quot;/api/operatori/*/reinvia-invito&quot;).hasRole(&quot;BANCO&quot;)</span>
-<span class="fc" id="L29">                .requestMatchers(HttpMethod.POST, &quot;/api/opt/importazioni&quot;).hasRole(&quot;BANCO&quot;)</span>
-<span class="fc" id="L30">                .requestMatchers(HttpMethod.POST, &quot;/api/utenze/operatori&quot;).hasRole(&quot;BANCO&quot;)</span>
-<span class="fc" id="L31">                .requestMatchers(&quot;/api/utenze/rubrica&quot;).hasRole(&quot;BANCO&quot;)</span>
+                        &quot;/api/opt/*/riattiva&quot;, &quot;/api/operatori/*/revoca&quot;, &quot;/api/operatori/*/reinvia-invito&quot;,
+<span class="fc" id="L29">                        &quot;/api/operatori/*/riattiva&quot;).hasRole(&quot;BANCO&quot;)</span>
+<span class="fc" id="L30">                .requestMatchers(HttpMethod.PUT, &quot;/api/opt/*/email&quot;).hasRole(&quot;BANCO&quot;)</span>
+<span class="fc" id="L31">                .requestMatchers(HttpMethod.POST, &quot;/api/opt/importazioni&quot;).hasRole(&quot;BANCO&quot;)</span>
+<span class="fc" id="L32">                .requestMatchers(HttpMethod.POST, &quot;/api/utenze/operatori&quot;).hasRole(&quot;BANCO&quot;)</span>
+<span class="fc" id="L33">                .requestMatchers(&quot;/api/utenze/rubrica&quot;).hasRole(&quot;BANCO&quot;)</span>
                 // Tema dell'interfaccia: ogni account legge e cambia solo il proprio
-<span class="fc" id="L33">                .requestMatchers(&quot;/api/account/tema&quot;).hasAnyRole(&quot;BANCO&quot;, &quot;OPT&quot;, &quot;OPERATORE&quot;)</span>
+<span class="fc" id="L35">                .requestMatchers(&quot;/api/account/tema&quot;).hasAnyRole(&quot;BANCO&quot;, &quot;OPT&quot;, &quot;OPERATORE&quot;)</span>
                 // Manuale e informative del menu Aiuto: solo lettura, per ogni ruolo
-<span class="fc" id="L35">                .requestMatchers(HttpMethod.GET, &quot;/aiuto/*&quot;).hasAnyRole(&quot;BANCO&quot;, &quot;OPT&quot;, &quot;OPERATORE&quot;)</span>
-                // Sede e foto dell'OPT per la mappa degli erogatori
-<span class="fc" id="L37">                .requestMatchers(&quot;/api/opt/profilo/**&quot;).hasRole(&quot;OPT&quot;)</span>
-<span class="fc" id="L38">                .requestMatchers(HttpMethod.GET, &quot;/api/erogatori/opt/posizioni&quot;).hasRole(&quot;BANCO&quot;)</span>
-<span class="fc" id="L39">                .requestMatchers(HttpMethod.GET, &quot;/api/erogatori/opt/*/foto&quot;).hasAnyRole(&quot;OPT&quot;, &quot;BANCO&quot;);</span>
-<span class="fc" id="L40">    }</span>
+<span class="fc" id="L37">                .requestMatchers(HttpMethod.GET, &quot;/aiuto/*&quot;).hasAnyRole(&quot;BANCO&quot;, &quot;OPT&quot;, &quot;OPERATORE&quot;)</span>
+                // Sede, foto e referente dell'OPT autenticata
+<span class="fc" id="L39">                .requestMatchers(&quot;/api/opt/profilo/**&quot;).hasRole(&quot;OPT&quot;)</span>
+<span class="fc" id="L40">                .requestMatchers(HttpMethod.GET, &quot;/api/erogatori/opt/posizioni&quot;).hasRole(&quot;BANCO&quot;)</span>
+<span class="fc" id="L41">                .requestMatchers(HttpMethod.GET, &quot;/api/erogatori/opt/*/foto&quot;).hasAnyRole(&quot;OPT&quot;, &quot;BANCO&quot;);</span>
+<span class="fc" id="L42">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

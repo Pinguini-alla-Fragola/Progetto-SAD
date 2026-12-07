@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ReferenteOptController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.utenze.web</a> &gt; <span class="el_source">ReferenteOptController.java</span></div><h1>ReferenteOptController.java</h1><pre class="source lang-java linenums">package it.unina.picus.utenze.web;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import it.unina.picus.shared.ErroreApi;
+import it.unina.picus.shared.FormatoJson;
+import it.unina.picus.shared.JsonRigoroso;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.interno.applicazione.ReferentiOpt;
+import it.unina.picus.utenze.interno.dominio.ReferenteNonValidoException;
+import it.unina.picus.utenze.interno.dominio.ReferenteOpt;
+
+/**
+ * Referente dell'OPT autenticata, dalla scheda Referente del profilo (#402). L'OPT è sempre quella della sessione: il
+ * percorso non ha identificativi, quindi nessuno può leggere o cambiare il referente di un'altra organizzazione.
+ */
+@RestController
+@RequestMapping(value = &quot;/api/opt/profilo/referente&quot;, produces = MediaType.APPLICATION_JSON_VALUE)
+class ReferenteOptController {
+
+    private final ReferentiOpt referenti;
+
+<span class="fc" id="L31">    ReferenteOptController(ReferentiOpt referenti) {</span>
+<span class="fc" id="L32">        this.referenti = referenti;</span>
+<span class="fc" id="L33">    }</span>
+
+    @GetMapping
+    ReferenteJson referente(IdentitaAutenticata opt) {
+<span class="fc" id="L37">        return referenti.consulta(opt).map(ReferenteJson::di).orElse(ReferenteJson.NON_INDICATO);</span>
+    }
+
+    @PutMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
+    ReferenteJson aggiorna(IdentitaAutenticata opt, @RequestBody CorpoReferente corpo) {
+<span class="fc" id="L42">        return ReferenteJson.di(referenti.aggiorna(opt, corpo.nome(), corpo.cognome()));</span>
+    }
+
+    @ExceptionHandler(ReferenteNonValidoException.class)
+    ResponseEntity&lt;ErroreApi&gt; nonValido(ReferenteNonValidoException ex) {
+<span class="fc" id="L47">        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, ex.getMessage(), ex.campi());</span>
+    }
+
+    /**
+     * Corpo della modifica: soli nome e cognome, come testo.
+     *
+     * @param nome nome del referente
+     * @param cognome cognome del referente
+     */
+    @JsonRigoroso(campo = &quot;referente&quot;, messaggio = CorpoReferente.SOLO_TESTO)
+<span class="fc" id="L57">    record CorpoReferente(</span>
+            @FormatoJson(CorpoReferente.SOLO_TESTO) String nome,
+            @FormatoJson(CorpoReferente.SOLO_TESTO) String cognome) {
+
+        static final String SOLO_TESTO = &quot;Indica soltanto nome e cognome, come testo&quot;;
+    }
+
+    /**
+     * Referente come lo legge la scheda: entrambi i campi {@code null} se l'OPT non l'ha ancora indicato.
+     *
+     * @param nome nome del referente
+     * @param cognome cognome del referente
+     */
+<span class="fc" id="L70">    record ReferenteJson(String nome, String cognome) {</span>
+
+<span class="fc" id="L72">        static final ReferenteJson NON_INDICATO = new ReferenteJson(null, null);</span>
+
+        static ReferenteJson di(ReferenteOpt referente) {
+<span class="fc" id="L75">            return new ReferenteJson(referente.nome(), referente.cognome());</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

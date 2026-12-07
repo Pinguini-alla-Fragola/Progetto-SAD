@@ -9,15 +9,16 @@ import it.unina.picus.shared.Errori;
 public final class RegolaUnicita implements RegolaDatiOperatore {
 
     static final String EMAIL_IN_USO = &quot;Questo indirizzo email è già in uso&quot;;
-    static final String EMAIL_DI_ACCOUNT_REVOCATO =
+    /** Indirizzo di un account revocato, che si riusa solo riattivando quella stessa utenza (#65). */
+    public static final String EMAIL_DI_ACCOUNT_REVOCATO =
             &quot;Questo indirizzo appartiene a un account revocato: si può riutilizzare solo riattivando la stessa utenza&quot;;
     static final String CODICE_FISCALE_IN_USO = &quot;Esiste già un operatore con questo codice fiscale&quot;;
 
     private final RegistroOperatori registro;
 
-<span class="fc" id="L18">    public RegolaUnicita(RegistroOperatori registro) {</span>
-<span class="fc" id="L19">        this.registro = registro;</span>
-<span class="fc" id="L20">    }</span>
+<span class="fc" id="L19">    public RegolaUnicita(RegistroOperatori registro) {</span>
+<span class="fc" id="L20">        this.registro = registro;</span>
+<span class="fc" id="L21">    }</span>
 
     /**
      * Restituisce il messaggio per un valore già registrato, anche quando il duplicato emerge solo al salvataggio.
@@ -26,22 +27,22 @@ public final class RegolaUnicita implements RegolaDatiOperatore {
      * @return il messaggio da mostrare sul campo
      */
     public static String messaggioDuplicato(String campo) {
-<span class="fc bfc" id="L29" title="All 2 branches covered.">        return CampoOperatore.CODICE_FISCALE.equals(campo) ? CODICE_FISCALE_IN_USO : EMAIL_IN_USO;</span>
+<span class="fc bfc" id="L30" title="All 2 branches covered.">        return CampoOperatore.CODICE_FISCALE.equals(campo) ? CODICE_FISCALE_IN_USO : EMAIL_IN_USO;</span>
     }
 
     @Override
     public void verifica(DatiOperatore dati, Errori errori) {
-<span class="fc bfc" id="L34" title="All 2 branches covered.">        if (!errori.vuoto()) {</span>
-<span class="fc" id="L35">            return;</span>
+<span class="fc bfc" id="L35" title="All 2 branches covered.">        if (!errori.vuoto()) {</span>
+<span class="fc" id="L36">            return;</span>
         }
-<span class="fc bfc" id="L37" title="All 3 branches covered.">        switch (registro.disponibilitaEmail(dati.email())) {</span>
-<span class="fc" id="L38">            case GIA_IN_USO -&gt; errori.aggiungi(CampoOperatore.EMAIL, EMAIL_IN_USO);</span>
-<span class="fc" id="L39">            case ACCOUNT_REVOCATO -&gt; errori.aggiungi(CampoOperatore.EMAIL, EMAIL_DI_ACCOUNT_REVOCATO);</span>
+<span class="fc bfc" id="L38" title="All 3 branches covered.">        switch (registro.disponibilitaEmail(dati.email())) {</span>
+<span class="fc" id="L39">            case GIA_IN_USO -&gt; errori.aggiungi(CampoOperatore.EMAIL, EMAIL_IN_USO);</span>
+<span class="fc" id="L40">            case ACCOUNT_REVOCATO -&gt; errori.aggiungi(CampoOperatore.EMAIL, EMAIL_DI_ACCOUNT_REVOCATO);</span>
             case LIBERA -&gt; { }
         }
-<span class="fc bfc" id="L42" title="All 2 branches covered.">        if (registro.codiceFiscaleInUso(dati.codiceFiscale())) {</span>
-<span class="fc" id="L43">            errori.aggiungi(CampoOperatore.CODICE_FISCALE, CODICE_FISCALE_IN_USO);</span>
+<span class="fc bfc" id="L43" title="All 2 branches covered.">        if (registro.codiceFiscaleInUso(dati.codiceFiscale())) {</span>
+<span class="fc" id="L44">            errori.aggiungi(CampoOperatore.CODICE_FISCALE, CODICE_FISCALE_IN_USO);</span>
         }
-<span class="fc" id="L45">    }</span>
+<span class="fc" id="L46">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

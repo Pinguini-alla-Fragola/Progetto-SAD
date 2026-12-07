@@ -62,13 +62,15 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.monitoraggio.interno.applicazione.ConfigurazioneOptService)" tabindex="0">ConfigurazioneMonitoraggioController(ConfigurazioneOptService)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.monitoraggio.interno.applicazione.ConfigurazioneOptService,it.unina.picus.monitoraggio.interno.applicazione.RettificheSchedeService)" tabindex="0">ConfigurazioneMonitoraggioController(ConfigurazioneOptService, RettificheSchedeService)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#leggiCorrezioni(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">leggiCorrezioni(IdentitaAutenticata)</a></li>
 <li><a href="#aggiornaCorrezioni(it.unina.picus.monitoraggio.web.ConfigurazioneMonitoraggioController.RegoleCorrezioniJson,it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">aggiornaCorrezioni(ConfigurazioneMonitoraggioController.RegoleCorrezioniJson, IdentitaAutenticata)</a></li>
+<li><a href="#leggiRettificheSchede(it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">leggiRettificheSchede(IdentitaAutenticata)</a></li>
+<li><a href="#aggiornaRettificheSchede(it.unina.picus.monitoraggio.web.ConfigurazioneMonitoraggioController.RegoleCorrezioniJson,it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">aggiornaRettificheSchede(ConfigurazioneMonitoraggioController.RegoleCorrezioniJson, IdentitaAutenticata)</a></li>
 <li><a href="#leggiPianoCategorie(java.lang.String,it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">leggiPianoCategorie(String, IdentitaAutenticata)</a></li>
 <li><a href="#elencaVersioni(java.lang.String,it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">elencaVersioni(String, IdentitaAutenticata)</a></li>
 <li><a href="#trovaVersione(java.lang.String,java.util.UUID,it.unina.picus.utenze.api.IdentitaAutenticata)" tabindex="0">trovaVersione(String, UUID, IdentitaAutenticata)</a></li>
@@ -95,8 +97,8 @@ loadScripts(document, 'script');</script>
                 produces="application/json")
 </span><span class="modifiers">class </span><span class="element-name type-name-label">ConfigurazioneMonitoraggioController</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
-<div class="block">Endpoint HTTP riservati al Banco per la configurazione del monitoraggio (#172, #246, #41):
-- abilitazione e scadenza delle correzioni dei conteggi OPT;
+<div class="block">Endpoint HTTP riservati al Banco per la configurazione del monitoraggio (#172, #246, #41, #415):
+- abilitazione e scadenza delle correzioni dei conteggi OPT e delle rettifiche delle schede degli operatori;
 - ciclo di bozze e pubblicazione per trimestre delle categorie di tracciato (TM-OPT-01 e TM-OP-01).</div>
 </div>
 </section>
@@ -129,7 +131,7 @@ loadScripts(document, 'script');</script>
 <div class="col-first odd-row-color"><code>(package private) static final record&nbsp;</code></div>
 <div class="col-second odd-row-color"><code><a href="ConfigurazioneMonitoraggioController.CorrezioniJson.html" class="type-name-link" title="class in it.unina.picus.monitoraggio.web">ConfigurazioneMonitoraggioController.CorrezioniJson</a></code></div>
 <div class="col-last odd-row-color">
-<div class="block">Stato delle correzioni dei conteggi OPT, con la revisione da rimandare al salvataggio.</div>
+<div class="block">Stato di una finestra di rettifica, con la revisione da rimandare al salvataggio.</div>
 </div>
 <div class="col-first even-row-color"><code>(package private) static final record&nbsp;</code></div>
 <div class="col-second even-row-color"><code><a href="ConfigurazioneMonitoraggioController.PianoJson.html" class="type-name-link" title="class in it.unina.picus.monitoraggio.web">ConfigurazioneMonitoraggioController.PianoJson</a></code></div>
@@ -144,7 +146,7 @@ loadScripts(document, 'script');</script>
 <div class="col-first even-row-color"><code>(package private) static final record&nbsp;</code></div>
 <div class="col-second even-row-color"><code><a href="ConfigurazioneMonitoraggioController.RegoleCorrezioniJson.html" class="type-name-link" title="class in it.unina.picus.monitoraggio.web">ConfigurazioneMonitoraggioController.RegoleCorrezioniJson</a></code></div>
 <div class="col-last even-row-color">
-<div class="block">Regole delle correzioni dei conteggi OPT.</div>
+<div class="block">Regole di una finestra di rettifica, per i conteggi OPT o per le schede.</div>
 </div>
 <div class="col-first odd-row-color"><code>(package private) static final record&nbsp;</code></div>
 <div class="col-second odd-row-color"><code><a href="ConfigurazioneMonitoraggioController.VersioneJson.html" class="type-name-link" title="class in it.unina.picus.monitoraggio.web">ConfigurazioneMonitoraggioController.VersioneJson</a></code></div>
@@ -167,7 +169,8 @@ loadScripts(document, 'script');</script>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.monitoraggio.interno.applicazione.ConfigurazioneOptService)" class="member-name-link">ConfigurazioneMonitoraggioController</a><wbr>(<a href="../interno/applicazione/ConfigurazioneOptService.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">ConfigurazioneOptService</a>&nbsp;configurazione)</code></div>
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.monitoraggio.interno.applicazione.ConfigurazioneOptService,it.unina.picus.monitoraggio.interno.applicazione.RettificheSchedeService)" class="member-name-link">ConfigurazioneMonitoraggioController</a><wbr>(<a href="../interno/applicazione/ConfigurazioneOptService.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">ConfigurazioneOptService</a>&nbsp;configurazione,
+ <a href="../interno/applicazione/RettificheSchedeService.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">RettificheSchedeService</a>&nbsp;rettificheSchede)</code></div>
 <div class="col-last even-row-color">&nbsp;</div>
 </div>
 </section>
@@ -193,22 +196,31 @@ loadScripts(document, 'script');</script>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#aggiornaCorrezioni(it.unina.picus.monitoraggio.web.ConfigurazioneMonitoraggioController.RegoleCorrezioniJson,it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">aggiornaCorrezioni</a><wbr>(<a href="ConfigurazioneMonitoraggioController.RegoleCorrezioniJson.html" title="class in it.unina.picus.monitoraggio.web">ConfigurazioneMonitoraggioController.RegoleCorrezioniJson</a>&nbsp;corpo,
  <a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="ConfigurazioneMonitoraggioController.VersioneJson.html" title="class in it.unina.picus.monitoraggio.web">ConfigurazioneMonitoraggioController.VersioneJson</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#creaBozza(java.lang.String,it.unina.picus.monitoraggio.web.ConfigurazioneMonitoraggioController.BozzaJson,it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">creaBozza</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;tracciato,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="ConfigurazioneMonitoraggioController.CorrezioniJson.html" title="class in it.unina.picus.monitoraggio.web">ConfigurazioneMonitoraggioController.CorrezioniJson</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#aggiornaRettificheSchede(it.unina.picus.monitoraggio.web.ConfigurazioneMonitoraggioController.RegoleCorrezioniJson,it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">aggiornaRettificheSchede</a><wbr>(<a href="ConfigurazioneMonitoraggioController.RegoleCorrezioniJson.html" title="class in it.unina.picus.monitoraggio.web">ConfigurazioneMonitoraggioController.RegoleCorrezioniJson</a>&nbsp;corpo,
+ <a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;<a href="ConfigurazioneMonitoraggioController.VersioneJson.html" title="class in it.unina.picus.monitoraggio.web">ConfigurazioneMonitoraggioController.VersioneJson</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#creaBozza(java.lang.String,it.unina.picus.monitoraggio.web.ConfigurazioneMonitoraggioController.BozzaJson,it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">creaBozza</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;tracciato,
  <a href="ConfigurazioneMonitoraggioController.BozzaJson.html" title="class in it.unina.picus.monitoraggio.web">ConfigurazioneMonitoraggioController.BozzaJson</a>&nbsp;corpo,
  <a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="ConfigurazioneMonitoraggioController.VersioneJson.html" title="class in it.unina.picus.monitoraggio.web">ConfigurazioneMonitoraggioController.VersioneJson</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elencaVersioni(java.lang.String,it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">elencaVersioni</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;tracciato,
- <a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="ConfigurazioneMonitoraggioController.CorrezioniJson.html" title="class in it.unina.picus.monitoraggio.web">ConfigurazioneMonitoraggioController.CorrezioniJson</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#leggiCorrezioni(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">leggiCorrezioni</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="ConfigurazioneMonitoraggioController.PianoJson.html" title="class in it.unina.picus.monitoraggio.web">ConfigurazioneMonitoraggioController.PianoJson</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#leggiPianoCategorie(java.lang.String,it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">leggiPianoCategorie</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;tracciato,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="ConfigurazioneMonitoraggioController.VersioneJson.html" title="class in it.unina.picus.monitoraggio.web">ConfigurazioneMonitoraggioController.VersioneJson</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elencaVersioni(java.lang.String,it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">elencaVersioni</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;tracciato,
  <a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="ConfigurazioneMonitoraggioController.CorrezioniJson.html" title="class in it.unina.picus.monitoraggio.web">ConfigurazioneMonitoraggioController.CorrezioniJson</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#leggiCorrezioni(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">leggiCorrezioni</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="ConfigurazioneMonitoraggioController.PianoJson.html" title="class in it.unina.picus.monitoraggio.web">ConfigurazioneMonitoraggioController.PianoJson</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#leggiPianoCategorie(java.lang.String,it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">leggiPianoCategorie</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;tracciato,
+ <a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="ConfigurazioneMonitoraggioController.CorrezioniJson.html" title="class in it.unina.picus.monitoraggio.web">ConfigurazioneMonitoraggioController.CorrezioniJson</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#leggiRettificheSchede(it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">leggiRettificheSchede</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Regole delle rettifiche delle schede degli operatori (#415), con la stessa forma di quelle sui conteggi.</div>
+</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="ConfigurazioneMonitoraggioController.VersioneJson.html" title="class in it.unina.picus.monitoraggio.web">ConfigurazioneMonitoraggioController.VersioneJson</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#pubblicaVersione(java.lang.String,java.util.UUID,it.unina.picus.monitoraggio.web.ConfigurazioneMonitoraggioController.PubblicaVersioneJson,it.unina.picus.utenze.api.IdentitaAutenticata)" class="member-name-link">pubblicaVersione</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;tracciato,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;versioneId,
@@ -238,10 +250,11 @@ loadScripts(document, 'script');</script>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.monitoraggio.interno.applicazione.ConfigurazioneOptService)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.monitoraggio.interno.applicazione.ConfigurazioneOptService,it.unina.picus.monitoraggio.interno.applicazione.RettificheSchedeService)">
 <h3>ConfigurazioneMonitoraggioController</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="element-name">ConfigurazioneMonitoraggioController</span><wbr><span class="parameters">(<a href="../interno/applicazione/ConfigurazioneOptService.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">ConfigurazioneOptService</a>&nbsp;configurazione)</span></div>
+<div class="member-signature"><span class="element-name">ConfigurazioneMonitoraggioController</span><wbr><span class="parameters">(<a href="../interno/applicazione/ConfigurazioneOptService.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">ConfigurazioneOptService</a>&nbsp;configurazione,
+ <a href="../interno/applicazione/RettificheSchedeService.html" title="class in it.unina.picus.monitoraggio.interno.applicazione">RettificheSchedeService</a>&nbsp;rettificheSchede)</span></div>
 </div>
 </section>
 </li>
@@ -269,6 +282,28 @@ loadScripts(document, 'script');</script>
 <div class="member-signature"><span class="annotations">@PutMapping(value="/configurazione-opt",
             consumes="application/json")
 </span><span class="return-type"><a href="ConfigurazioneMonitoraggioController.CorrezioniJson.html" title="class in it.unina.picus.monitoraggio.web">ConfigurazioneMonitoraggioController.CorrezioniJson</a></span>&nbsp;<span class="element-name">aggiornaCorrezioni</span><wbr><span class="parameters">(@RequestBody
+ <a href="ConfigurazioneMonitoraggioController.RegoleCorrezioniJson.html" title="class in it.unina.picus.monitoraggio.web">ConfigurazioneMonitoraggioController.RegoleCorrezioniJson</a>&nbsp;corpo,
+ <a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</span></div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="leggiRettificheSchede(it.unina.picus.utenze.api.IdentitaAutenticata)">
+<h3>leggiRettificheSchede</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@GetMapping("/configurazione-schede")
+</span><span class="return-type"><a href="ConfigurazioneMonitoraggioController.CorrezioniJson.html" title="class in it.unina.picus.monitoraggio.web">ConfigurazioneMonitoraggioController.CorrezioniJson</a></span>&nbsp;<span class="element-name">leggiRettificheSchede</span><wbr><span class="parameters">(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</span></div>
+<div class="block">Regole delle rettifiche delle schede degli operatori (#415), con la stessa forma di quelle sui conteggi.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="aggiornaRettificheSchede(it.unina.picus.monitoraggio.web.ConfigurazioneMonitoraggioController.RegoleCorrezioniJson,it.unina.picus.utenze.api.IdentitaAutenticata)">
+<h3>aggiornaRettificheSchede</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@PutMapping(value="/configurazione-schede",
+            consumes="application/json")
+</span><span class="return-type"><a href="ConfigurazioneMonitoraggioController.CorrezioniJson.html" title="class in it.unina.picus.monitoraggio.web">ConfigurazioneMonitoraggioController.CorrezioniJson</a></span>&nbsp;<span class="element-name">aggiornaRettificheSchede</span><wbr><span class="parameters">(@RequestBody
  <a href="ConfigurazioneMonitoraggioController.RegoleCorrezioniJson.html" title="class in it.unina.picus.monitoraggio.web">ConfigurazioneMonitoraggioController.RegoleCorrezioniJson</a>&nbsp;corpo,
  <a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore)</span></div>
 </div>

@@ -40,6 +40,7 @@ public final class RegoleAccessoScheda {
     // Relazioni con la scheda. Il secondo argomento è l'account dell'operatore titolare.
 <span class="fc" id="L41">    private static final BiPredicate&lt;IdentitaAutenticata, UUID&gt; PUO_CONSULTARE =</span>
 <span class="fc" id="L42">            E_BANCO.or(titolare(RuoloUtente.OPERATORE));</span>
+<span class="fc" id="L43">    private static final BiPredicate&lt;IdentitaAutenticata, UUID&gt; PUO_RETTIFICARE = titolare(RuoloUtente.OPERATORE);</span>
 
     private RegoleAccessoScheda() {
     }
@@ -54,8 +55,8 @@ public final class RegoleAccessoScheda {
      * @see MonitoraggioApi#elencoSchedeOperatore
      */
     public static void verificaOperatore(IdentitaAutenticata attore) {
-<span class="fc" id="L57">        richiediRuolo(attore, SOLO_OPERATORE, &quot;Operazione riservata agli operatori&quot;);</span>
-<span class="fc" id="L58">    }</span>
+<span class="fc" id="L58">        richiediRuolo(attore, SOLO_OPERATORE, &quot;Operazione riservata agli operatori&quot;);</span>
+<span class="fc" id="L59">    }</span>
 
     /**
      * Esclude i ruoli non ammessi prima di cercare la scheda. Dopo la ricerca
@@ -65,8 +66,8 @@ public final class RegoleAccessoScheda {
      * @throws SecurityException se l'identità è incompleta o il ruolo non è ammesso
      */
     public static void verificaRuoloConsultazione(IdentitaAutenticata attore) {
-<span class="fc" id="L68">        richiediRuolo(attore, LETTORI, &quot;Accesso negato alla scheda&quot;);</span>
-<span class="fc" id="L69">    }</span>
+<span class="fc" id="L69">        richiediRuolo(attore, LETTORI, &quot;Accesso negato alla scheda&quot;);</span>
+<span class="fc" id="L70">    }</span>
 
     /**
      * Consultazione di una scheda: il Banco oppure l'operatore titolare, e nessun altro.
@@ -77,8 +78,20 @@ public final class RegoleAccessoScheda {
      * @see MonitoraggioApi#consultaSchedaOperatore
      */
     public static void verificaConsultazione(IdentitaAutenticata attore, UUID operatoreId) {
-<span class="fc" id="L80">        richiediRelazione(PUO_CONSULTARE, attore, operatoreId, &quot;Accesso negato alla scheda&quot;);</span>
-<span class="fc" id="L81">    }</span>
+<span class="fc" id="L81">        richiediRelazione(PUO_CONSULTARE, attore, operatoreId, &quot;Accesso negato alla scheda&quot;);</span>
+<span class="fc" id="L82">    }</span>
+
+    /**
+     * Rettifica di una scheda inviata (#415): solo l'operatore titolare. Il Banco la consulta ma non la modifica, e
+     * un operatore riceve lo stesso rifiuto per la scheda di un collega e per una scheda che non esiste.
+     *
+     * @param attore identità verificata della sessione
+     * @param operatoreId account dell'operatore titolare, oppure {@code null} se la scheda è assente
+     * @throws SecurityException se l'attore non è l'operatore titolare
+     */
+    public static void verificaRettifica(IdentitaAutenticata attore, UUID operatoreId) {
+<span class="fc" id="L93">        richiediRelazione(PUO_RETTIFICARE, attore, operatoreId, &quot;Solo il titolare può rettificare la scheda&quot;);</span>
+<span class="fc" id="L94">    }</span>
 
     /**
      * Riepilogo delle schede ricevute nel trimestre, per la rendicontazione: riservato al Banco.
@@ -88,7 +101,7 @@ public final class RegoleAccessoScheda {
      * @see MonitoraggioApi#riepilogaSchede
      */
     public static void verificaRiepilogo(IdentitaAutenticata attore) {
-<span class="fc" id="L91">        richiediRuolo(attore, SOLO_BANCO, &quot;Operazione riservata al Banco&quot;);</span>
-<span class="fc" id="L92">    }</span>
+<span class="fc" id="L104">        richiediRuolo(attore, SOLO_BANCO, &quot;Operazione riservata al Banco&quot;);</span>
+<span class="fc" id="L105">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

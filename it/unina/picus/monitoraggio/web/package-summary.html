@@ -81,8 +81,8 @@ loadScripts(document, 'script');</script>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color class-summary class-summary-tab2"><a href="ConfigurazioneMonitoraggioController.html" title="class in it.unina.picus.monitoraggio.web">ConfigurazioneMonitoraggioController</a></div>
 <div class="col-last even-row-color class-summary class-summary-tab2">
-<div class="block">Endpoint HTTP riservati al Banco per la configurazione del monitoraggio (#172, #246, #41):
-- abilitazione e scadenza delle correzioni dei conteggi OPT;
+<div class="block">Endpoint HTTP riservati al Banco per la configurazione del monitoraggio (#172, #246, #41, #415):
+- abilitazione e scadenza delle correzioni dei conteggi OPT e delle rettifiche delle schede degli operatori;
 - ciclo di bozze e pubblicazione per trimestre delle categorie di tracciato (TM-OPT-01 e TM-OP-01).</div>
 </div>
 <div class="col-first odd-row-color class-summary class-summary-tab4"><a href="ConfigurazioneMonitoraggioController.AggiornaBozzaJson.html" title="class in it.unina.picus.monitoraggio.web">ConfigurazioneMonitoraggioController.AggiornaBozzaJson</a></div>
@@ -99,7 +99,7 @@ loadScripts(document, 'script');</script>
 </div>
 <div class="col-first even-row-color class-summary class-summary-tab4"><a href="ConfigurazioneMonitoraggioController.CorrezioniJson.html" title="class in it.unina.picus.monitoraggio.web">ConfigurazioneMonitoraggioController.CorrezioniJson</a></div>
 <div class="col-last even-row-color class-summary class-summary-tab4">
-<div class="block">Stato delle correzioni dei conteggi OPT, con la revisione da rimandare al salvataggio.</div>
+<div class="block">Stato di una finestra di rettifica, con la revisione da rimandare al salvataggio.</div>
 </div>
 <div class="col-first odd-row-color class-summary class-summary-tab4"><a href="ConfigurazioneMonitoraggioController.PianoJson.html" title="class in it.unina.picus.monitoraggio.web">ConfigurazioneMonitoraggioController.PianoJson</a></div>
 <div class="col-last odd-row-color class-summary class-summary-tab4">
@@ -111,7 +111,7 @@ loadScripts(document, 'script');</script>
 </div>
 <div class="col-first odd-row-color class-summary class-summary-tab4"><a href="ConfigurazioneMonitoraggioController.RegoleCorrezioniJson.html" title="class in it.unina.picus.monitoraggio.web">ConfigurazioneMonitoraggioController.RegoleCorrezioniJson</a></div>
 <div class="col-last odd-row-color class-summary class-summary-tab4">
-<div class="block">Regole delle correzioni dei conteggi OPT.</div>
+<div class="block">Regole di una finestra di rettifica, per i conteggi OPT o per le schede.</div>
 </div>
 <div class="col-first even-row-color class-summary class-summary-tab4"><a href="ConfigurazioneMonitoraggioController.VersioneJson.html" title="class in it.unina.picus.monitoraggio.web">ConfigurazioneMonitoraggioController.VersioneJson</a></div>
 <div class="col-last even-row-color class-summary class-summary-tab4">
@@ -127,10 +127,18 @@ loadScripts(document, 'script');</script>
 </div>
 <div class="col-first odd-row-color class-summary class-summary-tab4"><a href="ConteggiOptController.ConteggioJson.html" title="class in it.unina.picus.monitoraggio.web">ConteggiOptController.ConteggioJson</a></div>
 <div class="col-last odd-row-color class-summary class-summary-tab4">&nbsp;</div>
-<div class="col-first even-row-color class-summary class-summary-tab4"><a href="ConteggiOptController.RiepilogoJson.html" title="class in it.unina.picus.monitoraggio.web">ConteggiOptController.RiepilogoJson</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab4">&nbsp;</div>
-<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="ConteggiOptController.VoceJson.html" title="class in it.unina.picus.monitoraggio.web">ConteggiOptController.VoceJson</a></div>
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="ConteggiOptController.DisponibilitaConteggiJson.html" title="class in it.unina.picus.monitoraggio.web">ConteggiOptController.DisponibilitaConteggiJson</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab4">
+<div class="block">Correzione dei conteggi di un trimestre.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="ConteggiOptController.RiepilogoJson.html" title="class in it.unina.picus.monitoraggio.web">ConteggiOptController.RiepilogoJson</a></div>
 <div class="col-last odd-row-color class-summary class-summary-tab4">&nbsp;</div>
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="ConteggiOptController.VoceJson.html" title="class in it.unina.picus.monitoraggio.web">ConteggiOptController.VoceJson</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab4">&nbsp;</div>
+<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="DisponibilitaRettificaJson.html" title="class in it.unina.picus.monitoraggio.web">DisponibilitaRettificaJson</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab4">
+<div class="block">Finestra di rettifica come la vede chi ha inviato i dati.</div>
+</div>
 <div class="col-first even-row-color class-summary class-summary-tab2"><a href="ErroriMonitoraggio.html" title="class in it.unina.picus.monitoraggio.web">ErroriMonitoraggio</a></div>
 <div class="col-last even-row-color class-summary class-summary-tab2">
 <div class="block">Risposte di errore del modulo Monitoraggio.</div>
@@ -145,8 +153,8 @@ loadScripts(document, 'script');</script>
 </div>
 <div class="col-first odd-row-color class-summary class-summary-tab2"><a href="OperazioniTracciateMonitoraggio.html" title="class in it.unina.picus.monitoraggio.web">OperazioniTracciateMonitoraggio</a></div>
 <div class="col-last odd-row-color class-summary class-summary-tab2">
-<div class="block">Comandi del Monitoraggio annotati nel registro delle operazioni: schede, conteggi, categorie del trimestre e regole
-sulle rettifiche.</div>
+<div class="block">Comandi del Monitoraggio annotati nel registro delle operazioni: schede e loro rettifiche, conteggi, categorie del
+trimestre e regole sulle rettifiche.</div>
 </div>
 <div class="col-first even-row-color class-summary class-summary-tab4"><a href="RegistrazioneConteggiJson.html" title="class in it.unina.picus.monitoraggio.web">RegistrazioneConteggiJson</a></div>
 <div class="col-last even-row-color class-summary class-summary-tab4">
@@ -166,7 +174,7 @@ sulle rettifiche.</div>
 </div>
 <div class="col-first even-row-color class-summary class-summary-tab2"><a href="SchedeOperatoreController.html" title="class in it.unina.picus.monitoraggio.web">SchedeOperatoreController</a></div>
 <div class="col-last even-row-color class-summary class-summary-tab2">
-<div class="block">API HTTP del primo invio e della consultazione della scheda personale TM-OP-01.</div>
+<div class="block">API HTTP del primo invio, della consultazione e della rettifica della scheda personale TM-OP-01.</div>
 </div>
 <div class="col-first odd-row-color class-summary class-summary-tab4"><a href="SchedeOperatoreController.CampoJson.html" title="class in it.unina.picus.monitoraggio.web">SchedeOperatoreController.CampoJson</a></div>
 <div class="col-last odd-row-color class-summary class-summary-tab4">
@@ -192,13 +200,17 @@ sulle rettifiche.</div>
 <div class="col-last even-row-color class-summary class-summary-tab4">
 <div class="block">Conferma del primo invio accettato.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="SchedeOperatoreController.RiepilogoRicevute.html" title="class in it.unina.picus.monitoraggio.web">SchedeOperatoreController.RiepilogoRicevute</a></div>
+<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="SchedeOperatoreController.RicevutaRettifica.html" title="class in it.unina.picus.monitoraggio.web">SchedeOperatoreController.RicevutaRettifica</a></div>
 <div class="col-last odd-row-color class-summary class-summary-tab4">
+<div class="block">Conferma della rettifica accettata, con la versione ora in vigore.</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="SchedeOperatoreController.RiepilogoRicevute.html" title="class in it.unina.picus.monitoraggio.web">SchedeOperatoreController.RiepilogoRicevute</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab4">
 <div class="block">Numero di schede ricevute e totali in stringhe decimali, per preservarne la precisione anche nei client
 JavaScript.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab4"><a href="VoceCategoriaJson.html" title="class in it.unina.picus.monitoraggio.web">VoceCategoriaJson</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab4">
+<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="VoceCategoriaJson.html" title="class in it.unina.picus.monitoraggio.web">VoceCategoriaJson</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab4">
 <div class="block">Voce di una versione di categorie come la ricevono le pagine del Banco e il modulo della scheda.</div>
 </div>
 </div>

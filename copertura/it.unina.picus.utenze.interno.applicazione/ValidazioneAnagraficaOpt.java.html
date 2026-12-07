@@ -60,33 +60,40 @@ final class ValidazioneAnagraficaOpt {
 <span class="fc" id="L60">        return new DatiOpt(codiceStruttura, nome, comuneCodice, codiceFiscale, email);</span>
     }
 
-    private static String email(String valore) {
-<span class="fc" id="L64">        String normalizzata = FormatoEmail.chiave(valore);</span>
-<span class="fc bfc" id="L65" title="All 2 branches covered.">        if (!FormatoEmail.haFormatoBase(normalizzata)) {</span>
-<span class="fc" id="L66">            throw new DatiOptNonValidiException(EMAIL, EMAIL_NON_VALIDA);</span>
+    /**
+     * Controlla e normalizza un indirizzo email di OPT, con le stesse regole di registrazione e importazione.
+     *
+     * @param valore indirizzo inserito dal Banco
+     * @return indirizzo in minuscolo, senza spazi ai lati
+     * @throws DatiOptNonValidiException se l'indirizzo non è valido
+     */
+    static String email(String valore) {
+<span class="fc" id="L71">        String normalizzata = FormatoEmail.chiave(valore);</span>
+<span class="fc bfc" id="L72" title="All 2 branches covered.">        if (!FormatoEmail.haFormatoBase(normalizzata)) {</span>
+<span class="fc" id="L73">            throw new DatiOptNonValidiException(EMAIL, EMAIL_NON_VALIDA);</span>
         }
         try {
-<span class="fc" id="L69">            InternetAddress indirizzo = new InternetAddress(normalizzata, true);</span>
-<span class="fc" id="L70">            indirizzo.validate();</span>
-<span class="pc bpc" id="L71" title="1 of 2 branches missed.">            if (!normalizzata.equals(indirizzo.getAddress())) {</span>
-<span class="nc" id="L72">                throw new DatiOptNonValidiException(EMAIL, &quot;Inserisci un singolo indirizzo email valido.&quot;);</span>
+<span class="fc" id="L76">            InternetAddress indirizzo = new InternetAddress(normalizzata, true);</span>
+<span class="fc" id="L77">            indirizzo.validate();</span>
+<span class="pc bpc" id="L78" title="1 of 2 branches missed.">            if (!normalizzata.equals(indirizzo.getAddress())) {</span>
+<span class="nc" id="L79">                throw new DatiOptNonValidiException(EMAIL, &quot;Inserisci un singolo indirizzo email valido.&quot;);</span>
             }
-<span class="fc" id="L74">        } catch (AddressException ex) {</span>
-<span class="fc" id="L75">            throw new DatiOptNonValidiException(EMAIL, EMAIL_NON_VALIDA);</span>
-<span class="fc" id="L76">        }</span>
-<span class="fc" id="L77">        return normalizzata;</span>
+<span class="fc" id="L81">        } catch (AddressException ex) {</span>
+<span class="fc" id="L82">            throw new DatiOptNonValidiException(EMAIL, EMAIL_NON_VALIDA);</span>
+<span class="fc" id="L83">        }</span>
+<span class="fc" id="L84">        return normalizzata;</span>
     }
 
     private static String codiceFiscale(String valore) {
-<span class="fc bfc" id="L81" title="All 4 branches covered.">        if (valore == null || valore.isBlank()) {</span>
-<span class="fc" id="L82">            throw new DatiOptNonValidiException(CODICE_FISCALE, &quot;Il codice fiscale è obbligatorio.&quot;);</span>
+<span class="fc bfc" id="L88" title="All 4 branches covered.">        if (valore == null || valore.isBlank()) {</span>
+<span class="fc" id="L89">            throw new DatiOptNonValidiException(CODICE_FISCALE, &quot;Il codice fiscale è obbligatorio.&quot;);</span>
         }
-<span class="fc" id="L84">        String codice = valore.strip().toUpperCase(Locale.ROOT);</span>
-<span class="fc bfc" id="L85" title="All 2 branches covered.">        if (!CodiceFiscale.validoPerOrganizzazione(codice)) {</span>
-<span class="fc" id="L86">            throw new DatiOptNonValidiException(CODICE_FISCALE,</span>
+<span class="fc" id="L91">        String codice = valore.strip().toUpperCase(Locale.ROOT);</span>
+<span class="fc bfc" id="L92" title="All 2 branches covered.">        if (!CodiceFiscale.validoPerOrganizzazione(codice)) {</span>
+<span class="fc" id="L93">            throw new DatiOptNonValidiException(CODICE_FISCALE,</span>
                     &quot;Il codice fiscale non è valido: servono 16 caratteri o 11 cifre e il controllo finale corretto.&quot;);
         }
-<span class="fc" id="L89">        return codice;</span>
+<span class="fc" id="L96">        return codice;</span>
     }
 
     /**
@@ -98,18 +105,18 @@ final class ValidazioneAnagraficaOpt {
      * @param troppoLungo messaggio se il testo supera il massimo
      * @param normalizza trasformazione del testo ripulito
      */
-<span class="fc" id="L101">    private record RegolaTesto(String campo, String obbligatorio, int massimo, String troppoLungo,</span>
+<span class="fc" id="L108">    private record RegolaTesto(String campo, String obbligatorio, int massimo, String troppoLungo,</span>
             UnaryOperator&lt;String&gt; normalizza) {
 
         String applica(String valore) {
-<span class="fc bfc" id="L105" title="All 4 branches covered.">            if (valore == null || valore.isBlank()) {</span>
-<span class="fc" id="L106">                throw new DatiOptNonValidiException(campo, obbligatorio);</span>
+<span class="fc bfc" id="L112" title="All 4 branches covered.">            if (valore == null || valore.isBlank()) {</span>
+<span class="fc" id="L113">                throw new DatiOptNonValidiException(campo, obbligatorio);</span>
             }
-<span class="fc" id="L108">            String normalizzato = normalizza.apply(valore.strip());</span>
-<span class="fc bfc" id="L109" title="All 2 branches covered.">            if (normalizzato.length() &gt; massimo) {</span>
-<span class="fc" id="L110">                throw new DatiOptNonValidiException(campo, troppoLungo);</span>
+<span class="fc" id="L115">            String normalizzato = normalizza.apply(valore.strip());</span>
+<span class="fc bfc" id="L116" title="All 2 branches covered.">            if (normalizzato.length() &gt; massimo) {</span>
+<span class="fc" id="L117">                throw new DatiOptNonValidiException(campo, troppoLungo);</span>
             }
-<span class="fc" id="L112">            return normalizzato;</span>
+<span class="fc" id="L119">            return normalizzato;</span>
         }
     }
 }

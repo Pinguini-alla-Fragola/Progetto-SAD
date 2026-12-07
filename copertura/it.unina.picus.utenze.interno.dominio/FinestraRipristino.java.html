@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>FinestraRipristino.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.utenze.interno.dominio</a> &gt; <span class="el_source">FinestraRipristino.java</span></div><h1>FinestraRipristino.java</h1><pre class="source lang-java linenums">package it.unina.picus.utenze.interno.dominio;
+
+import java.time.Instant;
+import java.time.Period;
+import java.time.ZoneOffset;
+import java.util.Objects;
+
+/**
+ * Periodo, contato dalla revoca, in cui PICUS conserva i dati di un account revocato (#42): cinque anni. Entro il
+ * periodo un'OPT riattivata ritrova il proprio profilo; dopo, i dati sono scaduti e riparte da un profilo vuoto (#65).
+ *
+ * &lt;p&gt;La regola è una sola: i dati sono conservati fino alla {@link #scadenza} esclusa. La usano la scheda del Banco,
+ * la riattivazione e la ricerca degli account con dati scaduti, così danno lo stesso esito anche per una revoca del
+ * 29 febbraio, che scade il 28 febbraio dell'anno di scadenza.&lt;/p&gt;
+ */
+public final class FinestraRipristino {
+
+    private final Period durata;
+
+    /**
+     * @param durata periodo di conservazione dopo la revoca, positivo
+     * @throws IllegalArgumentException se il periodo è zero o negativo
+     */
+<span class="fc" id="L24">    public FinestraRipristino(Period durata) {</span>
+<span class="fc" id="L25">        Objects.requireNonNull(durata, &quot;durata obbligatoria&quot;);</span>
+<span class="fc bfc" id="L26" title="All 4 branches covered.">        if (durata.isZero() || durata.isNegative()) {</span>
+<span class="fc" id="L27">            throw new IllegalArgumentException(&quot;La conservazione dopo la revoca deve durare più di zero giorni&quot;);</span>
+        }
+<span class="fc" id="L29">        this.durata = durata;</span>
+<span class="fc" id="L30">    }</span>
+
+    /**
+     * Istante in cui finisce la conservazione dei dati di un account revocato, mostrato anche al Banco.
+     *
+     * @param revocatoIl istante della revoca
+     * @return primo istante in cui i dati sono scaduti
+     */
+    public Instant scadenza(Instant revocatoIl) {
+<span class="fc" id="L39">        return revocatoIl.atOffset(ZoneOffset.UTC).plus(durata).toInstant();</span>
+    }
+
+    /**
+     * Dice se i dati di un account sono ancora conservati. Un account senza data di revoca non è revocato: i suoi dati
+     * restano conservati.
+     *
+     * @param revocatoIl istante della revoca, oppure {@code null} per un account non revocato
+     * @param ora istante di riferimento
+     * @return {@code true} prima della scadenza, {@code false} dalla scadenza in poi
+     */
+    public boolean datiConservati(Instant revocatoIl, Instant ora) {
+<span class="fc bfc" id="L51" title="All 4 branches covered.">        return revocatoIl == null || ora.isBefore(scadenza(revocatoIl));</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

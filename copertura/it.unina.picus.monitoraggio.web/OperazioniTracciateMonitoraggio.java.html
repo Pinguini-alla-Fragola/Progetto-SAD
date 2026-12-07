@@ -19,8 +19,8 @@ import it.unina.picus.shared.OperazioneTracciata;
 import it.unina.picus.shared.OperazioniTracciate;
 
 /**
- * Comandi del Monitoraggio annotati nel registro delle operazioni: schede, conteggi, categorie del trimestre e regole
- * sulle rettifiche. La voce indica la versione delle categorie, mai i valori inviati.
+ * Comandi del Monitoraggio annotati nel registro delle operazioni: schede e loro rettifiche, conteggi, categorie del
+ * trimestre e regole sulle rettifiche. La voce indica la scheda o la versione delle categorie, mai i valori inviati.
  */
 @Component
 <span class="fc" id="L26">class OperazioniTracciateMonitoraggio implements OperazioniTracciate {</span>
@@ -34,15 +34,19 @@ import it.unina.picus.shared.OperazioniTracciate;
     public List&lt;OperazioneTracciata&gt; operazioni() {
 <span class="fc" id="L35">        return List.of(</span>
 <span class="fc" id="L36">                comando(MONITORAGGIO, &quot;SCHEDA_INVIO&quot;, &quot;Invio di una scheda&quot;, POST, SchedeOperatoreController.PERCORSO),</span>
-<span class="fc" id="L37">                comando(MONITORAGGIO, &quot;CONTEGGI_INVIO&quot;, &quot;Invio dei conteggi&quot;, POST, &quot;/api/monitoraggio/conteggi-opt&quot;),</span>
-<span class="fc" id="L38">                comando(MONITORAGGIO, &quot;CATEGORIE_BOZZA&quot;, &quot;Nuova bozza delle categorie&quot;, POST, TRACCIATI + &quot;/bozze&quot;)</span>
-<span class="fc" id="L39">                        .conRisorsa(&quot;tracciato&quot;, TRACCIATO),</span>
-<span class="fc" id="L40">                comando(MONITORAGGIO, &quot;CATEGORIE_MODIFICA&quot;, &quot;Modifica di una bozza delle categorie&quot;, PUT,</span>
-<span class="fc" id="L41">                        TRACCIATI + &quot;/bozze/{versioneId}&quot;).conRisorsa(VERSIONE, uuid()),</span>
-<span class="fc" id="L42">                comando(MONITORAGGIO, &quot;CATEGORIE_PUBBLICAZIONE&quot;, &quot;Pubblicazione delle categorie&quot;, POST,</span>
-<span class="fc" id="L43">                        TRACCIATI + &quot;/versioni/{versioneId}/pubblica&quot;).conRisorsa(VERSIONE, uuid()),</span>
-<span class="fc" id="L44">                comando(IMPOSTAZIONI, &quot;RETTIFICHE_REGOLE&quot;, &quot;Modifica delle regole sulle rettifiche&quot;, PUT,</span>
-                        &quot;/api/monitoraggio/configurazione-opt&quot;));
+<span class="fc" id="L37">                comando(MONITORAGGIO, &quot;SCHEDA_RETTIFICA&quot;, &quot;Rettifica di una scheda&quot;, PUT,</span>
+<span class="fc" id="L38">                        SchedeOperatoreController.PERCORSO + &quot;/{id}&quot;).conRisorsa(&quot;id&quot;, uuid()),</span>
+<span class="fc" id="L39">                comando(MONITORAGGIO, &quot;CONTEGGI_INVIO&quot;, &quot;Invio dei conteggi&quot;, POST, &quot;/api/monitoraggio/conteggi-opt&quot;),</span>
+<span class="fc" id="L40">                comando(MONITORAGGIO, &quot;CATEGORIE_BOZZA&quot;, &quot;Nuova bozza delle categorie&quot;, POST, TRACCIATI + &quot;/bozze&quot;)</span>
+<span class="fc" id="L41">                        .conRisorsa(&quot;tracciato&quot;, TRACCIATO),</span>
+<span class="fc" id="L42">                comando(MONITORAGGIO, &quot;CATEGORIE_MODIFICA&quot;, &quot;Modifica di una bozza delle categorie&quot;, PUT,</span>
+<span class="fc" id="L43">                        TRACCIATI + &quot;/bozze/{versioneId}&quot;).conRisorsa(VERSIONE, uuid()),</span>
+<span class="fc" id="L44">                comando(MONITORAGGIO, &quot;CATEGORIE_PUBBLICAZIONE&quot;, &quot;Pubblicazione delle categorie&quot;, POST,</span>
+<span class="fc" id="L45">                        TRACCIATI + &quot;/versioni/{versioneId}/pubblica&quot;).conRisorsa(VERSIONE, uuid()),</span>
+<span class="fc" id="L46">                comando(IMPOSTAZIONI, &quot;RETTIFICHE_REGOLE&quot;, &quot;Modifica delle regole sulle rettifiche dei conteggi&quot;, PUT,</span>
+                        &quot;/api/monitoraggio/configurazione-opt&quot;),
+<span class="fc" id="L48">                comando(IMPOSTAZIONI, &quot;RETTIFICHE_SCHEDE_REGOLE&quot;, &quot;Modifica delle regole sulle rettifiche delle schede&quot;,</span>
+                        PUT, &quot;/api/monitoraggio/configurazione-schede&quot;));
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

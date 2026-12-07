@@ -62,6 +62,7 @@ loadScripts(document, 'script');</script>
 <ol class="toc-list">
 <li><a href="#findByOptIdAndAnnoAndTrimestreAndMisuraIdAndVoce(java.util.UUID,int,int,long,java.lang.String)" tabindex="0">findByOptIdAndAnnoAndTrimestreAndMisuraIdAndVoce(UUID, int, int, long, String)</a></li>
 <li><a href="#inserisciSeAssente(java.util.UUID,java.util.UUID,int,int,long,java.lang.String,long,java.time.Instant)" tabindex="0">inserisciSeAssente(UUID, UUID, int, int, long, String, long, Instant)</a></li>
+<li><a href="#existsByOptIdAndAnnoAndTrimestre(java.util.UUID,int,int)" tabindex="0">existsByOptIdAndAnnoAndTrimestre(UUID, int, int)</a></li>
 <li><a href="#cercaCodiciDichiarati(int,int)" tabindex="0">cercaCodiciDichiarati(int, int)</a></li>
 <li><a href="#cercaNelPeriodo(java.util.UUID,int,int,int,int)" tabindex="0">cercaNelPeriodo(UUID, int, int, int, int)</a></li>
 </ol>
@@ -110,15 +111,22 @@ extends org.springframework.data.jpa.repository.JpaRepository&lt;<a href="Conteg
  int&nbsp;annoFine,
  int&nbsp;trimFine)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="ConteggioOptJpa.html" title="class in it.unina.picus.monitoraggio.interno.persistenza">ConteggioOptJpa</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#findByOptIdAndAnnoAndTrimestreAndMisuraIdAndVoce(java.util.UUID,int,int,long,java.lang.String)" class="member-name-link">findByOptIdAndAnnoAndTrimestreAndMisuraIdAndVoce</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;optId,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#existsByOptIdAndAnnoAndTrimestre(java.util.UUID,int,int)" class="member-name-link">existsByOptIdAndAnnoAndTrimestre</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;optId,
+ int&nbsp;anno,
+ int&nbsp;trimestre)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="block">Returns se la OPT ha dichiarato almeno un conteggio, anche zero, nel trimestre.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="ConteggioOptJpa.html" title="class in it.unina.picus.monitoraggio.interno.persistenza">ConteggioOptJpa</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#findByOptIdAndAnnoAndTrimestreAndMisuraIdAndVoce(java.util.UUID,int,int,long,java.lang.String)" class="member-name-link">findByOptIdAndAnnoAndTrimestreAndMisuraIdAndVoce</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;optId,
  int&nbsp;anno,
  int&nbsp;trimestre,
  long&nbsp;misuraId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;voce)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>int</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#inserisciSeAssente(java.util.UUID,java.util.UUID,int,int,long,java.lang.String,long,java.time.Instant)" class="member-name-link">inserisciSeAssente</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id,
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code>int</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#inserisciSeAssente(java.util.UUID,java.util.UUID,int,int,long,java.lang.String,long,java.time.Instant)" class="member-name-link">inserisciSeAssente</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;optId,
  int&nbsp;anno,
  int&nbsp;trimestre,
@@ -126,7 +134,7 @@ extends org.springframework.data.jpa.repository.JpaRepository&lt;<a href="Conteg
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;voce,
  long&nbsp;valore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;aggiornatoIl)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">&nbsp;</div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">&nbsp;</div>
 </div>
 </div>
 </div>
@@ -195,6 +203,21 @@ extends org.springframework.data.jpa.repository.JpaRepository&lt;<a href="Conteg
  long&nbsp;valore,
  @Param("aggiornatoIl")
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;aggiornatoIl)</span></div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="existsByOptIdAndAnnoAndTrimestre(java.util.UUID,int,int)">
+<h3>existsByOptIdAndAnnoAndTrimestre</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="return-type">boolean</span>&nbsp;<span class="element-name">existsByOptIdAndAnnoAndTrimestre</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;optId,
+ int&nbsp;anno,
+ int&nbsp;trimestre)</span></div>
+<div class="block">Returns se la OPT ha dichiarato almeno un conteggio, anche zero, nel trimestre.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>se la OPT ha dichiarato almeno un conteggio, anche zero, nel trimestre</dd>
+</dl>
 </div>
 </section>
 </li>
