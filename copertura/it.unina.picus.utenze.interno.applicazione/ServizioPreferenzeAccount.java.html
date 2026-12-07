@@ -25,15 +25,16 @@ class ServizioPreferenzeAccount implements PreferenzeAccount {
     @Override
     public Optional&lt;Intestazione&gt; intestazione(UUID accountId) {
 <span class="fc" id="L27">        return account.findIntestazioneById(accountId)</span>
-<span class="fc" id="L28">                .map(letta -&gt; new Intestazione(letta.getNome(), letta.getRuolo(), letta.getTema()));</span>
+<span class="fc" id="L28">                .map(letta -&gt; new Intestazione(accountId, letta.getNome(), letta.getRuolo(), letta.getTema(),</span>
+<span class="fc" id="L29">                        letta.getFotoVersione()));</span>
     }
 
     @Override
     @Transactional
     public void scegliTema(UUID accountId, TemaInterfaccia tema) {
-<span class="nc bnc" id="L34" title="All 2 branches missed.">        if (account.aggiornaTema(accountId, Objects.requireNonNull(tema, &quot;tema obbligatorio&quot;)) == 0) {</span>
-<span class="nc" id="L35">            throw new UtenzaNonTrovataException(&quot;Account non trovato.&quot;);</span>
+<span class="nc bnc" id="L35" title="All 2 branches missed.">        if (account.aggiornaTema(accountId, Objects.requireNonNull(tema, &quot;tema obbligatorio&quot;)) == 0) {</span>
+<span class="nc" id="L36">            throw new UtenzaNonTrovataException(&quot;Account non trovato.&quot;);</span>
         }
-<span class="nc" id="L37">    }</span>
+<span class="nc" id="L38">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

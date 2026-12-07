@@ -62,7 +62,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(java.lang.String,it.unina.picus.utenze.api.RuoloUtente,it.unina.picus.utenze.interno.dominio.TemaInterfaccia)" tabindex="0">Intestazione(String, RuoloUtente, TemaInterfaccia)</a></li>
+<li><a href="#%3Cinit%3E(java.util.UUID,java.lang.String,it.unina.picus.utenze.api.RuoloUtente,it.unina.picus.utenze.interno.dominio.TemaInterfaccia,java.lang.Long)" tabindex="0">Intestazione(UUID, String, RuoloUtente, TemaInterfaccia, Long)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -71,9 +71,11 @@ loadScripts(document, 'script');</script>
 <li><a href="#toString()" tabindex="0">toString()</a></li>
 <li><a href="#hashCode()" tabindex="0">hashCode()</a></li>
 <li><a href="#equals(java.lang.Object)" tabindex="0">equals(Object)</a></li>
+<li><a href="#accountId()" tabindex="0">accountId()</a></li>
 <li><a href="#nome()" tabindex="0">nome()</a></li>
 <li><a href="#ruolo()" tabindex="0">ruolo()</a></li>
 <li><a href="#tema()" tabindex="0">tema()</a></li>
+<li><a href="#fotoVersione()" tabindex="0">fotoVersione()</a></li>
 </ol>
 </li>
 </ol>
@@ -91,9 +93,11 @@ loadScripts(document, 'script');</script>
 <section class="class-description" id="class-description">
 <dl class="notes">
 <dt>Record Components:</dt>
+<dd><code><span id="param-accountId">accountId</span></code> - identificativo dell'account della sessione</dd>
 <dd><code><span id="param-nome">nome</span></code> - nome visualizzato</dd>
 <dd><code><span id="param-ruolo">ruolo</span></code> - ruolo dell'account</dd>
 <dd><code><span id="param-tema">tema</span></code> - tema scelto</dd>
+<dd><code><span id="param-fotoVersione">fotoVersione</span></code> - versione della foto dell'OPT, oppure <code>null</code> se assente</dd>
 </dl>
 <dl class="notes">
 <dt>Enclosing interface:</dt>
@@ -101,7 +105,7 @@ loadScripts(document, 'script');</script>
 </dl>
 <hr>
 <div class="horizontal-scroll">
-<div class="type-signature"><span class="modifiers">public static record </span><span class="element-name type-name-label">PreferenzeAccount.Intestazione</span>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nome, <a href="../../api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&nbsp;ruolo, <a href="../dominio/TemaInterfaccia.html" title="enum class in it.unina.picus.utenze.interno.dominio">TemaInterfaccia</a>&nbsp;tema)
+<div class="type-signature"><span class="modifiers">public static record </span><span class="element-name type-name-label">PreferenzeAccount.Intestazione</span>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nome, <a href="../../api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&nbsp;ruolo, <a href="../dominio/TemaInterfaccia.html" title="enum class in it.unina.picus.utenze.interno.dominio">TemaInterfaccia</a>&nbsp;tema, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a>&nbsp;fotoVersione)
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html" title="class or interface in java.lang" class="external-link">Record</a></span></div>
 <div class="block">Dati della testata.</div>
 </div>
@@ -116,9 +120,11 @@ loadScripts(document, 'script');</script>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(java.lang.String,it.unina.picus.utenze.api.RuoloUtente,it.unina.picus.utenze.interno.dominio.TemaInterfaccia)" class="member-name-link">Intestazione</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nome,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(java.util.UUID,java.lang.String,it.unina.picus.utenze.api.RuoloUtente,it.unina.picus.utenze.interno.dominio.TemaInterfaccia,java.lang.Long)" class="member-name-link">Intestazione</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nome,
  <a href="../../api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&nbsp;ruolo,
- <a href="../dominio/TemaInterfaccia.html" title="enum class in it.unina.picus.utenze.interno.dominio">TemaInterfaccia</a>&nbsp;tema)</code></div>
+ <a href="../dominio/TemaInterfaccia.html" title="enum class in it.unina.picus.utenze.interno.dominio">TemaInterfaccia</a>&nbsp;tema,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a>&nbsp;fotoVersione)</code></div>
 <div class="col-last even-row-color">
 <div class="block">Creates an instance of a <code>Intestazione</code> record class.</div>
 </div>
@@ -136,10 +142,20 @@ loadScripts(document, 'script');</script>
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final boolean</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#equals(java.lang.Object)" class="member-name-link">equals</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&nbsp;o)</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#accountId()" class="member-name-link">accountId</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns the value of the <a href="#param-accountId"><code>accountId</code></a> record component.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final boolean</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#equals(java.lang.Object)" class="member-name-link">equals</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&nbsp;o)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Indicates whether some other object is "equal to" this one.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#fotoVersione()" class="member-name-link">fotoVersione</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns the value of the <a href="#param-fotoVersione"><code>fotoVersione</code></a> record component.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final int</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#hashCode()" class="member-name-link">hashCode</a>()</code></div>
@@ -187,18 +203,22 @@ loadScripts(document, 'script');</script>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(java.lang.String,it.unina.picus.utenze.api.RuoloUtente,it.unina.picus.utenze.interno.dominio.TemaInterfaccia)">
+<section class="detail" id="&lt;init&gt;(java.util.UUID,java.lang.String,it.unina.picus.utenze.api.RuoloUtente,it.unina.picus.utenze.interno.dominio.TemaInterfaccia,java.lang.Long)">
 <h3>Intestazione</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">Intestazione</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nome,
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">Intestazione</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nome,
  <a href="../../api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&nbsp;ruolo,
- <a href="../dominio/TemaInterfaccia.html" title="enum class in it.unina.picus.utenze.interno.dominio">TemaInterfaccia</a>&nbsp;tema)</span></div>
+ <a href="../dominio/TemaInterfaccia.html" title="enum class in it.unina.picus.utenze.interno.dominio">TemaInterfaccia</a>&nbsp;tema,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a>&nbsp;fotoVersione)</span></div>
 <div class="block">Creates an instance of a <code>Intestazione</code> record class.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
+<dd><code>accountId</code> - the value for the <a href="#param-accountId"><code>accountId</code></a> record component</dd>
 <dd><code>nome</code> - the value for the <a href="#param-nome"><code>nome</code></a> record component</dd>
 <dd><code>ruolo</code> - the value for the <a href="#param-ruolo"><code>ruolo</code></a> record component</dd>
 <dd><code>tema</code> - the value for the <a href="#param-tema"><code>tema</code></a> record component</dd>
+<dd><code>fotoVersione</code> - the value for the <a href="#param-fotoVersione"><code>fotoVersione</code></a> record component</dd>
 </dl>
 </div>
 </section>
@@ -271,6 +291,19 @@ loadScripts(document, 'script');</script>
 </section>
 </li>
 <li>
+<section class="detail" id="accountId()">
+<h3>accountId</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a></span>&nbsp;<span class="element-name">accountId</span>()</div>
+<div class="block">Returns the value of the <a href="#param-accountId"><code>accountId</code></a> record component.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>the value of the <a href="#param-accountId"><code>accountId</code></a> record component</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
 <section class="detail" id="nome()">
 <h3>nome</h3>
 <div class="horizontal-scroll">
@@ -305,6 +338,19 @@ loadScripts(document, 'script');</script>
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>the value of the <a href="#param-tema"><code>tema</code></a> record component</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="fotoVersione()">
+<h3>fotoVersione</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Long.html" title="class or interface in java.lang" class="external-link">Long</a></span>&nbsp;<span class="element-name">fotoVersione</span>()</div>
+<div class="block">Returns the value of the <a href="#param-fotoVersione"><code>fotoVersione</code></a> record component.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>the value of the <a href="#param-fotoVersione"><code>fotoVersione</code></a> record component</dd>
 </dl>
 </div>
 </section>

@@ -62,7 +62,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(java.lang.String,java.lang.String,java.lang.String,java.lang.String,it.unina.picus.utenze.web.TestataAccount.SezioneAccount,java.lang.String,java.util.List,java.util.List)" tabindex="0">TestataAccount(String, String, String, String, TestataAccount.SezioneAccount, String, List, List)</a></li>
+<li><a href="#%3Cinit%3E(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,it.unina.picus.utenze.web.TestataAccount.SezioneAccount,java.lang.String,java.util.List,java.util.List)" tabindex="0">TestataAccount(String, String, String, String, String, TestataAccount.SezioneAccount, String, List, List)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -73,6 +73,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#equals(java.lang.Object)" tabindex="0">equals(Object)</a></li>
 <li><a href="#nome()" tabindex="0">nome()</a></li>
 <li><a href="#iniziali()" tabindex="0">iniziali()</a></li>
+<li><a href="#urlFoto()" tabindex="0">urlFoto()</a></li>
 <li><a href="#ruolo()" tabindex="0">ruolo()</a></li>
 <li><a href="#area()" tabindex="0">area()</a></li>
 <li><a href="#sezione()" tabindex="0">sezione()</a></li>
@@ -98,6 +99,7 @@ loadScripts(document, 'script');</script>
 <dt>Record Components:</dt>
 <dd><code><span id="param-nome">nome</span></code> - nome visualizzato dell'account</dd>
 <dd><code><span id="param-iniziali">iniziali</span></code> - iniziali del nome, per il cerchio</dd>
+<dd><code><span id="param-urlFoto">urlFoto</span></code> - indirizzo della foto con la sua versione, oppure <code>null</code> per mostrare le iniziali</dd>
 <dd><code><span id="param-ruolo">ruolo</span></code> - nome del ruolo mostrato sotto il nome</dd>
 <dd><code><span id="param-area">area</span></code> - area di lavoro del ruolo (<code>banco</code>, <code>opt</code> o <code>operatore</code>): indirizzo della dashboard e
        categorie del centro notifiche</dd>
@@ -108,7 +110,7 @@ loadScripts(document, 'script');</script>
 </dl>
 <hr>
 <div class="horizontal-scroll">
-<div class="type-signature"><span class="modifiers">record </span><span class="element-name type-name-label">TestataAccount</span>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nome, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;iniziali, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;ruolo, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;area, <a href="TestataAccount.SezioneAccount.html" title="class in it.unina.picus.utenze.web">TestataAccount.SezioneAccount</a>&nbsp;sezione, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;tema, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="TemiDisponibili.TemaDisponibile.html" title="class in it.unina.picus.utenze.web">TemiDisponibili.TemaDisponibile</a>&gt;&nbsp;temi, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="ContenutoAiuto.VoceAiuto.html" title="class in it.unina.picus.utenze.web">ContenutoAiuto.VoceAiuto</a>&gt;&nbsp;aiuto)
+<div class="type-signature"><span class="modifiers">record </span><span class="element-name type-name-label">TestataAccount</span>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nome, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;iniziali, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;urlFoto, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;ruolo, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;area, <a href="TestataAccount.SezioneAccount.html" title="class in it.unina.picus.utenze.web">TestataAccount.SezioneAccount</a>&nbsp;sezione, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;tema, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="TemiDisponibili.TemaDisponibile.html" title="class in it.unina.picus.utenze.web">TemiDisponibili.TemaDisponibile</a>&gt;&nbsp;temi, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="ContenutoAiuto.VoceAiuto.html" title="class in it.unina.picus.utenze.web">ContenutoAiuto.VoceAiuto</a>&gt;&nbsp;aiuto)
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html" title="class or interface in java.lang" class="external-link">Record</a></span></div>
 <div class="block">Dati del menu dell'account nella testata di ogni pagina dell'area riservata, e tema da applicare già nell'HTML.</div>
 </div>
@@ -140,8 +142,9 @@ loadScripts(document, 'script');</script>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(java.lang.String,java.lang.String,java.lang.String,java.lang.String,it.unina.picus.utenze.web.TestataAccount.SezioneAccount,java.lang.String,java.util.List,java.util.List)" class="member-name-link">TestataAccount</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nome,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,it.unina.picus.utenze.web.TestataAccount.SezioneAccount,java.lang.String,java.util.List,java.util.List)" class="member-name-link">TestataAccount</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nome,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;iniziali,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;urlFoto,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;ruolo,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;area,
  <a href="TestataAccount.SezioneAccount.html" title="class in it.unina.picus.utenze.web">TestataAccount.SezioneAccount</a>&nbsp;sezione,
@@ -223,6 +226,11 @@ loadScripts(document, 'script');</script>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns a string representation of this record class.</div>
 </div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#urlFoto()" class="member-name-link">urlFoto</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns the value of the <a href="#param-urlFoto"><code>urlFoto</code></a> record component.</div>
+</div>
 </div>
 </div>
 </div>
@@ -241,11 +249,12 @@ loadScripts(document, 'script');</script>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(java.lang.String,java.lang.String,java.lang.String,java.lang.String,it.unina.picus.utenze.web.TestataAccount.SezioneAccount,java.lang.String,java.util.List,java.util.List)">
+<section class="detail" id="&lt;init&gt;(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,it.unina.picus.utenze.web.TestataAccount.SezioneAccount,java.lang.String,java.util.List,java.util.List)">
 <h3>TestataAccount</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="element-name">TestataAccount</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nome,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;iniziali,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;urlFoto,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;ruolo,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;area,
  <a href="TestataAccount.SezioneAccount.html" title="class in it.unina.picus.utenze.web">TestataAccount.SezioneAccount</a>&nbsp;sezione,
@@ -257,6 +266,7 @@ loadScripts(document, 'script');</script>
 <dt>Parameters:</dt>
 <dd><code>nome</code> - the value for the <a href="#param-nome"><code>nome</code></a> record component</dd>
 <dd><code>iniziali</code> - the value for the <a href="#param-iniziali"><code>iniziali</code></a> record component</dd>
+<dd><code>urlFoto</code> - the value for the <a href="#param-urlFoto"><code>urlFoto</code></a> record component</dd>
 <dd><code>ruolo</code> - the value for the <a href="#param-ruolo"><code>ruolo</code></a> record component</dd>
 <dd><code>area</code> - the value for the <a href="#param-area"><code>area</code></a> record component</dd>
 <dd><code>sezione</code> - the value for the <a href="#param-sezione"><code>sezione</code></a> record component</dd>
@@ -352,6 +362,19 @@ loadScripts(document, 'script');</script>
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>the value of the <a href="#param-iniziali"><code>iniziali</code></a> record component</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="urlFoto()">
+<h3>urlFoto</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">urlFoto</span>()</div>
+<div class="block">Returns the value of the <a href="#param-urlFoto"><code>urlFoto</code></a> record component.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>the value of the <a href="#param-urlFoto"><code>urlFoto</code></a> record component</dd>
 </dl>
 </div>
 </section>
