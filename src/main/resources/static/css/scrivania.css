@@ -410,12 +410,16 @@ textarea.testo-messaggio { max-height: 24rem; }
 .pan-numeri > div:first-child { border-top: 0; }
 .pan-numeri .status-label { font-weight: 400; }
 .pan-numeri dd { margin: 0; font: 400 1.5rem/1 var(--font-display); font-variant-numeric: tabular-nums; }
-.pan-barre li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(6rem, .8fr) 3.5rem; align-items: center; gap: 1rem; min-height: 2.75rem; font-size: .9375rem; }
+.pan-aiuto { margin: -.25rem 0 .5rem; }
+.pan-barre li { display: grid; grid-template-columns: minmax(0, 1fr) 9rem 5.5rem; align-items: center; gap: 1rem; padding: .5rem 0; border-bottom: 1px solid var(--color-line); font-size: .9375rem; }
+.pan-barre li:last-child { border-bottom: 0; }
 .pan-barre li:hover .pan-piena { background: var(--color-deep); }
 .pan-nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pan-traccia { display: block; height: .5rem; border-radius: 0 4px 4px 0; background: var(--color-slate-100); }
-.pan-piena { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--color-primary); }
-.pan-barre strong { font-size: .875rem; text-align: right; font-variant-numeric: tabular-nums; }
+.pan-traccia { display: block; height: .5rem; overflow: hidden; border-radius: 999px; background: var(--color-slate-100); }
+.pan-piena { display: block; height: 100%; border-radius: 999px; background: var(--color-primary); }
+.pan-quota { display: grid; text-align: right; font-variant-numeric: tabular-nums; }
+.pan-quota strong { font-size: 1rem; }
+.pan-quota span { color: var(--color-slate-600); font-size: .75rem; }
 .pan-filtri { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
 .pan-filtri .campo { font-size: .8125rem; }
 
@@ -601,7 +605,7 @@ textarea.testo-messaggio { max-height: 24rem; }
     .pan-lista li { grid-template-columns: minmax(0, 1fr) auto; gap: .125rem 1rem; padding-block: .625rem; }
     .pan-lista .badge-stato { grid-column: 1; }
     .pan-lista time { grid-column: 2; grid-row: 1; }
-    .pan-barre li { grid-template-columns: minmax(0, 1fr) auto; gap: .25rem 1rem; padding-block: .5rem; }
+    .pan-barre li { grid-template-columns: minmax(0, 1fr) 5.5rem; gap: .25rem 1rem; }
     .pan-barre .pan-traccia { grid-column: 1 / -1; grid-row: 2; }
     .vista-testata .segmenti button { min-height: 2.75rem; padding-inline: .75rem; }
     .message-heading { grid-template-columns: minmax(0, 1fr) auto 1.5rem; gap: .25rem .75rem; }
