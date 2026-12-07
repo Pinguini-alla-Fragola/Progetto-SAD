@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head><title>Manuale delle OPT</title></head>
+<body>
+<!--/* Capitolo del manuale d'uso per gli account delle organizzazioni partner (#422) e voci del suo indice. */-->
+
+<th:block th:fragment="indice">
+    <li><a href="#opt-richieste">Inviare una richiesta</a></li>
+    <li><a href="#opt-seguire">Seguire e annullare una richiesta</a></li>
+    <li><a href="#opt-disponibilita">Rispondere a una richiesta di disponibilità</a></li>
+    <li><a href="#opt-offerta">Offerta e fasce di disponibilità</a></li>
+    <li><a href="#opt-comunicazioni">Comunicazioni del Banco</a></li>
+    <li><a href="#opt-monitoraggio">Conteggi trimestrali</a></li>
+    <li><a href="#opt-profilo">Profilo e sede</a></li>
+</th:block>
+
+<th:block th:fragment="capitolo">
+<section id="opt-richieste" class="manuale-sezione" aria-labelledby="opt-richieste-titolo">
+    <h2 id="opt-richieste-titolo">Inviare una richiesta</h2>
+    <p>
+        Chiedi al Banco una misura di accompagnamento per una persona o un nucleo che segui. Parti da
+        <a href="/opt/dashboard#richieste">«Richieste» › «Richieste inviate»</a> e scegli «Nuova richiesta».
+    </p>
+    <ol class="manuale-passi">
+        <li>Scegli la misura di accompagnamento.</li>
+        <li>Indica se il destinatario è una persona o un nucleo familiare. Per un nucleo puoi indicare quante
+            persone hanno bisogno della misura, anche meno dei componenti.</li>
+        <li>Scrivi le prime lettere del comune di intervento e sceglilo dall’elenco.</li>
+        <li>Se serve, descrivi il bisogno in al massimo 1000 caratteri, senza dati personali.</li>
+        <li>Scegli «Invia richiesta». La richiesta arriva al Banco in stato Creata; «Apri dettaglio» la mostra.</li>
+    </ol>
+    <p class="manuale-esempio">
+        <strong>Esempio.</strong> Misura «Sostegno scolastico», nucleo familiare, 2 persone, comune Pozzuoli,
+        descrizione «Due ragazzi delle medie, aiuto nei compiti due pomeriggi a settimana».
+    </p>
+    <p>
+        Se la descrizione non si può compilare per un disservizio temporaneo, puoi inviare la richiesta senza
+        descrizione.
+    </p>
+</section>
+
+<section id="opt-seguire" class="manuale-sezione" aria-labelledby="opt-seguire-titolo">
+    <h2 id="opt-seguire-titolo">Seguire e annullare una richiesta</h2>
+    <p>
+        «Richieste inviate» elenca le tue richieste con lo stato. Il dettaglio mostra a che punto è il Banco: in
+        attesa della presa in carico, alla ricerca di un erogatore, con l’erogatore trovato o con l’appuntamento
+        confermato. Ricevi una notifica quando l’accordo è confermato o se il Banco rifiuta la richiesta.
+    </p>
+    <p>
+        Quando la richiesta è Confermata il dettaglio riporta data, ora, luogo o link e referente
+        dell’appuntamento: comunicali tu alla persona assistita.
+    </p>
+    <p>
+        Per annullare, nel dettaglio apri «Annulla richiesta», scrivi il motivo e scegli «Annulla la richiesta». Il
+        motivo è facoltativo solo finché il Banco non l’ha presa in carico. Il Banco e l’eventuale erogatore
+        ricevono un avviso.
+    </p>
+</section>
+
+<section th:replace="~{aiuto/manuale-comune :: rispostaDisponibilita('opt', 'opt-disponibilita')}"></section>
+
+<section id="opt-offerta" class="manuale-sezione" aria-labelledby="opt-offerta-titolo">
+    <h2 id="opt-offerta-titolo">Offerta e fasce di disponibilità</h2>
+    <p>
+        L’offerta dice al Banco quali misure potete erogare. In <a href="/opt/dashboard#offerta">«Offerta» ›
+        «Dichiara misure»</a> scegli la misura e chi la eroga, la vostra organizzazione o un professionista esterno,
+        poi «Salva nell’offerta». «Offerta attuale» elenca le misure dichiarate; «Ritira misura» ne toglie una.
+    </p>
+    <h3>Fasce di disponibilità</h3>
+    <p>
+        Per ogni misura dichiarata puoi pubblicare fino a 20 fasce orarie indicative: il Banco le vede quando fissa
+        un appuntamento con voi. Scegli «Disponibilità» accanto alla misura, poi «Aggiungi una fascia».
+    </p>
+    <ol class="manuale-passi">
+        <li>Scegli la cadenza: giornaliera, settimanale nei giorni indicati, mensile o trimestrale.</li>
+        <li>Indica orario di inizio e fine, ora di Roma, il giorno da cui vale e, se vuoi, l’ultimo giorno.</li>
+        <li>Scegli «Aggiungi fascia». «Prossime quattro settimane» mostra il calendario che ne risulta.</li>
+    </ol>
+    <p class="manuale-esempio">
+        <strong>Esempio.</strong> Ogni martedì e giovedì dalle 15:00 alle 18:00, dal 12 gennaio al 30 giugno.
+    </p>
+    <p>Oggi le fasce delle OPT valgono solo per appuntamenti in presenza.</p>
+</section>
+
+<section th:replace="~{aiuto/manuale-comune :: comunicazioniRicevute('opt', 'opt-comunicazioni')}"></section>
+
+<section id="opt-monitoraggio" class="manuale-sezione" aria-labelledby="opt-monitoraggio-titolo">
+    <h2 id="opt-monitoraggio-titolo">Conteggi trimestrali</h2>
+    <p>
+        Ogni trimestre dichiari al Banco i conteggi delle attività svolte, misura per misura, nelle categorie che il
+        Banco ha pubblicato per quel trimestre.
+    </p>
+    <ol class="manuale-passi">
+        <li>In <a href="/opt/dashboard#monitoraggio">«Monitoraggio» › «Compila»</a> scegli anno, trimestre e
+            misura.</li>
+        <li>Scegli una voce del tracciato, scrivi il conteggio e scegli «Aggiungi voce»; ripeti per le altre voci.
+            Scrivi 0 per dichiarare un conteggio nullo: una voce lasciata fuori resta un dato mancante.</li>
+        <li>Scegli «Salva conteggi».</li>
+    </ol>
+    <p class="manuale-esempio">
+        <strong>Esempio.</strong> 3º trimestre 2026, «Accoglienza e ascolto»: «Nuclei familiari raggiunti» 12,
+        «Minori raggiunti» 0.
+    </p>
+    <p>
+        «Invii registrati» mostra i conteggi già inviati per un trimestre o un periodo. Un conteggio già registrato si
+        corregge salvandolo di nuovo, solo se il Banco consente le rettifiche ed entro la scadenza che ha fissato.
+    </p>
+</section>
+
+<section id="opt-profilo" class="manuale-sezione" aria-labelledby="opt-profilo-titolo">
+    <h2 id="opt-profilo-titolo">Profilo e sede</h2>
+    <p>
+        Apri «Profilo» dal menu dell’account. In «Dati e sede» trovi i dati dell’organizzazione, che gestisce il
+        Banco: per correggerli contattalo.
+    </p>
+    <ul>
+        <li>«Cambia foto» carica l’immagine che il Banco vede sulla mappa degli erogatori: PNG o JPEG fino a
+            2 MB.</li>
+        <li>In «Sede» scrivi via e numero civico e scegli «Salva sede». Per trovare il punto sulla mappa PICUS invia
+            via, numero civico e comune al servizio Nominatim di OpenStreetMap. Finché la sede manca, il Banco non
+            vi vede sulla mappa.</li>
+        <li>«Accesso all’account» gestisce le passkey dell’organizzazione, se l’installazione le ha attivate.</li>
+    </ul>
+</section>
+</th:block>
+</body>
+</html>

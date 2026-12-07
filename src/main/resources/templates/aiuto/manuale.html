@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org" th:data-tema="${testataAccount?.tema}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="|${titolo} · PICUS|">Manuale d’uso · PICUS</title>
+    <link rel="icon" href="/img/picus.svg" type="image/svg+xml">
+    <link rel="stylesheet" th:href="@{/css/picus.css}">
+    <script th:src="@{/js/pagina-aiuto.js}" type="module"></script>
+    <link rel="stylesheet" th:href="@{/css/scrivania.css}">
+    <link rel="stylesheet" th:href="@{/css/aiuto.css}">
+</head>
+<!--/*
+    Manuale d'uso (#422). Le parti comuni valgono per tutti; il capitolo del ruolo e il suo indice arrivano dal
+    frammento del ruolo della sessione, così ogni account legge solo i flussi che può usare. Versione e data vengono
+    da ContenutoAiuto: si aggiornano lì insieme al testo.
+*/-->
+<body class="flow-page">
+<a th:replace="~{fragments/layout :: skip}" href="#contenuto">Vai al contenuto</a>
+<header th:replace="~{fragments/layout :: testata(${area}, ${'/' + area + '/dashboard'}, 'Area di lavoro')}"></header>
+
+<main id="contenuto" class="mobile-wrapper manuale" tabindex="-1">
+    <header class="mobile-header manuale-testata">
+        <div>
+            <h1 th:text="${titolo}">Manuale d’uso</h1>
+            <p class="manuale-versione">Versione <span th:text="${versione}">1.0</span>, aggiornata il
+                <time th:datetime="${data}" th:text="${dataEstesa}">7 dicembre 2026</time></p>
+        </div>
+        <nav class="manuale-indice" aria-labelledby="manuale-indice-titolo">
+            <h2 id="manuale-indice-titolo">In questa pagina</h2>
+            <ol>
+                <li><a href="#accesso">Accedere a PICUS</a></li>
+                <li><a href="#testata">Notifiche e menu dell’account</a></li>
+                <th:block th:switch="${area}">
+                    <th:block th:case="'banco'"><th:block th:replace="~{aiuto/manuale-banco :: indice}"></th:block></th:block>
+                    <th:block th:case="'opt'"><th:block th:replace="~{aiuto/manuale-opt :: indice}"></th:block></th:block>
+                    <th:block th:case="'operatore'"><th:block th:replace="~{aiuto/manuale-operatore :: indice}"></th:block></th:block>
+                </th:block>
+                <li><a href="#dati-personali">Dati personali</a></li>
+            </ol>
+        </nav>
+    </header>
+
+    <article class="mobile-body manuale-testo" aria-labelledby="manuale-introduzione">
+        <p id="manuale-introduzione" class="manuale-introduzione">
+            Questa guida descrive le funzioni disponibili oggi per il tuo ruolo, passo per passo. Gli esempi usano
+            dati inventati. Le funzioni contrassegnate «In arrivo» nell’applicazione non sono ancora attive e la
+            guida non le descrive.
+        </p>
+        <th:block th:replace="~{aiuto/manuale-comune :: accesso}"></th:block>
+        <th:block th:replace="~{aiuto/manuale-comune :: testata(${area})}"></th:block>
+        <th:block th:switch="${area}">
+            <th:block th:case="'banco'"><th:block th:replace="~{aiuto/manuale-banco :: capitolo}"></th:block></th:block>
+            <th:block th:case="'opt'"><th:block th:replace="~{aiuto/manuale-opt :: capitolo}"></th:block></th:block>
+            <th:block th:case="'operatore'"><th:block th:replace="~{aiuto/manuale-operatore :: capitolo}"></th:block></th:block>
+        </th:block>
+        <th:block th:replace="~{aiuto/manuale-comune :: datiPersonali}"></th:block>
+    </article>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>
