@@ -2,12 +2,16 @@ package it.unina.picus.stato.interno.applicazione;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.springframework.stereotype.Component;
 
@@ -64,7 +68,8 @@ class RegistroDisservizi {
     /**
      * Con lo storico illeggibile riprova la lettura a ogni ciclo: appena il file torna valido episodi e disponibilità
      * tornano senza riavviare il servizio. Gli episodi ancora da salvare si uniscono a quelli ripristinati: con lo
-     * stesso ID vale la versione in memoria, che è la più recente.
+     * stesso ID vale la versione in memoria, che è la più recente. Due episodi aperti per lo stesso componente sono lo
+     * stesso guasto visto due volte: si fondono in quello già pubblicato, il più vecchio.
      */
     void riprova() {
         if (!file.illeggibile()) return;
@@ -74,8 +79,37 @@ class RegistroDisservizi {
         letti.forEach(e -> perId.put(e.id(), e));
         eventi.forEach(e -> perId.put(e.id(), e));
         eventi.clear();
-        eventi.addAll(perId.values());
+        eventi.addAll(unisciAperti(perId.values()));
         pubblicati = visibili(Instant.now());
+    }
+
+    /** Un solo episodio aperto per componente, come garantisce {@link #rileva}; i conclusi restano tutti. */
+    private static List<Incidente> unisciAperti(Collection<Incidente> tutti) {
+        var risultato = new ArrayList<Incidente>();
+        var postoDelAperto = new HashMap<String, Integer>();
+        for (var evento : tutti) {
+            if (evento.risoltoIl() != null) {
+                risultato.add(evento);
+                continue;
+            }
+            var posto = postoDelAperto.get(evento.componenti().getFirst());
+            if (posto == null) {
+                postoDelAperto.put(evento.componenti().getFirst(), risultato.size());
+                risultato.add(evento);
+            } else {
+                risultato.set(posto, fondi(risultato.get(posto), evento));
+            }
+        }
+        return risultato;
+    }
+
+    /** Conserva identità, titolo e inizio del più vecchio; unisce la cronologia e tiene l'impatto più grave. */
+    private static Incidente fondi(Incidente a, Incidente b) {
+        var base = a.iniziatoIl().isAfter(b.iniziatoIl()) ? b : a;
+        var aggiornamenti = Stream.concat(a.aggiornamenti().stream(), b.aggiornamenti().stream())
+                .distinct().sorted(Comparator.comparing(Aggiornamento::pubblicatoIl)).toList();
+        var impatto = Impatto.valueOf(a.impatto()).compareTo(Impatto.valueOf(b.impatto())) >= 0 ? a.impatto() : b.impatto();
+        return new Incidente(base.id(), base.titolo(), impatto, base.componenti(), base.iniziatoIl(), null, aggiornamenti);
     }
 
     /** Disservizi rilevati e se lo storico era leggibile: con l'archivio illeggibile l'elenco è sconosciuto. */
