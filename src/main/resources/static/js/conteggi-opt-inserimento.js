@@ -202,6 +202,7 @@ async function salvaConteggi(modulo) {
     const anno = Number(form.elements.anno.value);
     const trimestre = Number(form.elements.trimestre.value);
     const misuraId = Number(misuraValore);
+    const partenza = correzione.istantanea();
     submitBtn.disabled = true;
     try {
         const righe = Array.from(voci.querySelectorAll('.count-row')).map(r => {
@@ -211,21 +212,41 @@ async function salvaConteggi(modulo) {
         });
         await api('/api/monitoraggio/conteggi-opt', { method: 'POST', body: { anno, trimestre, voci: righe } });
     } catch (err) {
+        void ricaricaCatalogo(modulo);
+        if (correzione.cambiata(partenza)) {
+            correzione.annuncia(`Conteggi del ${trimestre}º trimestre ${anno} non salvati: ${messaggioRifiuto(err)}`);
+            return;
+        }
         // Una correzione rifiutata resta aperta con i valori scritti: la OPT non perde il trimestre che stava correggendo.
         esito.textContent = messaggioRifiuto(err);
-        void ricaricaCatalogo(modulo);
         return;
     } finally {
         submitBtn.disabled = false;
     }
-    if (!correzione.attiva) {
-        esito.textContent = 'Conteggi trimestrali salvati correttamente.';
-        await modulo.aggiornaLista(anno, trimestre);
+    await concludiSalvataggio(modulo, partenza, { anno, trimestre });
+}
+
+/**
+ * Dopo un salvataggio riuscito aggiorna il riepilogo. Se intanto la OPT ha annullato la correzione o ne ha aperta
+ * un'altra, il modulo resta com'è e l'esito compare sopra il riepilogo: la risposta non chiude la correzione nuova.
+ */
+async function concludiSalvataggio({ form, correzione, aggiornaLista }, partenza, { anno, trimestre }) {
+    const aggiorna = () => aggiornaLista(anno, trimestre);
+    if (correzione.cambiata(partenza)) {
+        await aggiorna();
+        correzione.annuncia(partenza.attiva
+            ? `Correzione dei conteggi del ${trimestre}º trimestre ${anno} salvata.`
+            : `Conteggi del ${trimestre}º trimestre ${anno} salvati correttamente.`);
+        return;
+    }
+    if (!partenza.attiva) {
+        esitoModulo(form).textContent = 'Conteggi trimestrali salvati correttamente.';
+        await aggiorna();
         return;
     }
     correzione.chiudi();
-    esito.textContent = '';
-    await correzione.tornaAllaConsultazione(() => modulo.aggiornaLista(anno, trimestre),
+    esitoModulo(form).textContent = '';
+    await correzione.tornaAllaConsultazione(aggiorna,
         `Correzione salvata: il riepilogo del ${trimestre}º trimestre ${anno} mostra i valori aggiornati.`);
 }
 
@@ -278,6 +299,8 @@ class CorrezioneConteggi {
         this.titolo = document.getElementById('conteggi-correzione-titolo');
         this.testo = document.getElementById('conteggi-correzione-testo');
         this.attiva = false;
+        /** Cresce a ogni apertura e chiusura: una risposta in ritardo riconosce così il modulo da cui è partita. */
+        this.sessione = 0;
         document.getElementById('conteggi-correzione-annulla')?.addEventListener('click', () => {
             this.chiudi();
             return this.tornaAllaConsultazione();
@@ -298,6 +321,7 @@ class CorrezioneConteggi {
     async apri({ anno, trimestre, misuraId, nomeMisura, voci }) {
         const { modulo } = this;
         const { form, scelta } = modulo;
+        const sessione = ++this.sessione;
         this.attiva = true;
         form.elements.anno.value = String(anno);
         form.elements.trimestre.value = String(trimestre);
@@ -312,7 +336,7 @@ class CorrezioneConteggi {
         if (esito) esito.textContent = '';
         document.getElementById('conteggi-tab-compila')?.click?.();
         await aggiornaCategoriePerPeriodo(modulo);
-        if (!this.attiva) return;
+        if (sessione !== this.sessione) return;
         modulo.voci.replaceChildren();
         for (const voce of voci) aggiungiRigaVoce(modulo, voce);
         this.titolo?.focus?.();
@@ -321,18 +345,34 @@ class CorrezioneConteggi {
     /** Esce dalla correzione e riporta il modulo vuoto, pronto per un nuovo invio. */
     chiudi() {
         if (!this.attiva) return;
+        this.sessione++;
         this.attiva = false;
         this.bloccaContesto(false);
         this.modulo.voci.replaceChildren();
         aggiungiRigaVoce(this.modulo);
     }
 
+    /** Modulo all'avvio di un salvataggio, da confrontare con {@link cambiata} quando arriva la risposta. */
+    istantanea() {
+        return { attiva: this.attiva, sessione: this.sessione };
+    }
+
+    /** Vero se, dopo l'istantanea, la OPT ha annullato la correzione o ne ha aperta un'altra. */
+    cambiata(istantanea) {
+        return istantanea.sessione !== this.sessione;
+    }
+
+    /** Scrive un esito sopra il riepilogo degli invii, senza cambiare scheda. */
+    annuncia(messaggio) {
+        const esitoLettura = document.getElementById('conteggi-lettura-esito');
+        if (esitoLettura) esitoLettura.textContent = messaggio;
+    }
+
     /** Torna agli invii registrati; con un esito, aggiorna prima il riepilogo e poi lo annuncia. */
     async tornaAllaConsultazione(aggiorna = null, messaggio = '') {
         document.getElementById('conteggi-tab-inviati')?.click?.();
         if (aggiorna) await aggiorna();
-        const esitoLettura = document.getElementById('conteggi-lettura-esito');
-        if (esitoLettura && messaggio) esitoLettura.textContent = messaggio;
+        if (messaggio) this.annuncia(messaggio);
         document.getElementById('rettifica-conteggi-apri')?.focus?.();
     }
 }
