@@ -67,7 +67,7 @@ class PagineAiutoTest {
 
             assertThat(link).hasSize(1);
             assertThat(link.getFirst().getAttributeValue("href")).isEqualTo("/aiuto/manuale");
-            assertThat(DocumentoHtml.testo(link.getFirst())).isEqualTo("Manuale d’uso versione 1.2");
+            assertThat(DocumentoHtml.testo(link.getFirst())).isEqualTo("Manuale d’uso versione 1.3");
         }
 
         @Test
@@ -123,7 +123,7 @@ class PagineAiutoTest {
             assertThat(pagina.tutti("title")).extracting(DocumentoHtml::testo).containsExactly("Manuale d’uso · PICUS");
             assertThat(pagina.tutti("h1")).extracting(DocumentoHtml::testo).containsExactly("Manuale d’uso");
             Element versione = pagina.conClasse("manuale-versione").getFirst();
-            assertThat(DocumentoHtml.testo(versione)).isEqualTo("Versione 1.2, aggiornata il 7 dicembre 2026");
+            assertThat(DocumentoHtml.testo(versione)).isEqualTo("Versione 1.3, aggiornata il 7 dicembre 2026");
             assertThat(DocumentoHtml.dentro(versione, "time"))
                 .extracting(t -> t.getAttributeValue("datetime")).containsExactly("2026-12-07");
         }
