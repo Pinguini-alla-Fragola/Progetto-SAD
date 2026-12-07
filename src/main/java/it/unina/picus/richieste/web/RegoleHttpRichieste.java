@@ -29,8 +29,8 @@ class RegoleHttpRichieste implements RegoleHttpModulo {
                         "/api/richieste/*/contatti/*/ritiro").hasRole("BANCO")
                 .requestMatchers(HttpMethod.GET, "/api/richieste/coda", "/api/richieste/coda/nuove",
                         "/api/richieste/archivio",
-                        "/api/richieste/*/candidati", "/api/richieste/*/contatti", "/api/richieste/*/contatti/*",
-                        "/api/richieste/*/fasce-accordo").hasRole("BANCO")
+                        "/api/richieste/*/candidati", "/api/richieste/*/contatti", "/api/richieste/*/contatti/*")
+                        .hasRole("BANCO")
                 .requestMatchers(HttpMethod.GET, "/api/richieste/*/proposte").hasAnyRole("BANCO", "OPT", "OPERATORE")
                 .requestMatchers(HttpMethod.POST, "/api/richieste/*/proposte", "/api/richieste/*/proposte/*/assenso")
                         .hasAnyRole("BANCO", "OPT", "OPERATORE");

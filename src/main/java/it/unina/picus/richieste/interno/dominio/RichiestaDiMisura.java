@@ -2,7 +2,6 @@ package it.unina.picus.richieste.interno.dominio;
 
 import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
 import it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto;
-import it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.DatiInvio;
 import it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
@@ -147,17 +146,6 @@ public record RichiestaDiMisura(
         return new RichiestaDiMisura(id, titolareId, misuraId, tipoDestinatario, comuneCodice, description,
                 inviataIl, StatoRichiesta.ANNULLATA, erogatoreId, accordo, riferimentoInvio, erogatoreAmbito,
                 motivoRegistrato, stato, personeNucleo);
-    }
-
-    /**
-     * Impone che la pratica attenda l'accordo con l'erogatore assegnato, cioè che il Banco possa confermarlo.
-     *
-     * @throws ConflittoRichiestaException se la pratica non è In programmazione con erogatore assegnato
-     */
-    public void verificaAccordoDaRegistrare() {
-        if (erogatoreId == null || !statoPratica().azioniAmmesse().contains(AzioneRichiesta.CONFERMA)) {
-            throw new ConflittoRichiestaException("Serve una richiesta In programmazione con erogatore assegnato");
-        }
     }
 
     /** {@return se Banco ed erogatore assegnato possono ancora scambiarsi proposte di appuntamento (#398)} */

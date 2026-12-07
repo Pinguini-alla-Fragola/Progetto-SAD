@@ -107,12 +107,8 @@ class ContattiViewController {
                     .map(UtenzeApi.AccountSintetico::nomeVisualizzato).orElse("OPT non disponibile"));
         }
         if (dettaglio.erogatoreAssegnatoId() != null) {
-            var erogatore = utenze.cercaAccount(dettaglio.erogatoreAssegnatoId());
-            modello.addAttribute("nomeErogatore",
-                    erogatore.map(UtenzeApi.AccountSintetico::nomeVisualizzato).orElse("Erogatore assegnato"));
-            modello.addAttribute("erogatoreOpt", erogatore.filter(account -> account.ruolo() == RuoloUtente.OPT).isPresent());
-        } else {
-            modello.addAttribute("erogatoreOpt", false);
+            modello.addAttribute("nomeErogatore", utenze.cercaAccount(dettaglio.erogatoreAssegnatoId())
+                    .map(UtenzeApi.AccountSintetico::nomeVisualizzato).orElse("Erogatore assegnato"));
         }
         if (dettaglio.accordo() instanceof AccordoInPresenza accordo) {
             modello.addAttribute("accordoPresenza", accordo);
