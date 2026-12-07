@@ -59,10 +59,20 @@ public interface ProposteAppuntamentoApi {
     Trattativa assenti(IdentitaAutenticata attore, UUID richiestaId, int numero);
 
     /** Modalità dell'appuntamento, la stessa della conferma dell'accordo. */
-    enum Modalita { IN_PRESENZA, A_DISTANZA }
+    enum Modalita {
+        /** Incontro in una sede, con il luogo indicato nella proposta. */
+        IN_PRESENZA,
+        /** Incontro a distanza, solo se l'assegnazione e la misura lo consentono. */
+        A_DISTANZA
+    }
 
     /** Parti dello scambio. */
-    enum Parte { BANCO, EROGATORE }
+    enum Parte {
+        /** Banco di coordinamento, che invia la prima proposta e conferma l'accordo. */
+        BANCO,
+        /** Erogatore assegnato alla richiesta. */
+        EROGATORE
+    }
 
     /** Stato di una proposta. */
     enum StatoProposta {
@@ -75,7 +85,12 @@ public interface ProposteAppuntamentoApi {
     }
 
     /** Azioni che l'attore può eseguire sullo scambio. */
-    enum AzioneTrattativa { PROPONI, ASSENTI }
+    enum AzioneTrattativa {
+        /** Inviare una proposta, la prima o una che sostituisce quella corrente. */
+        PROPONI,
+        /** Dare l'assenso alla proposta corrente dell'altra parte. */
+        ASSENTI
+    }
 
     /**
      * Dati di una nuova proposta.
