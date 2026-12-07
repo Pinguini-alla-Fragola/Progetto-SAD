@@ -16,6 +16,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -29,6 +30,7 @@ import tools.jackson.databind.json.JsonMapper;
 class RegistroDisserviziTest {
     @TempDir Path volume;
     private final JsonMapper json = JsonMapper.builder().build();
+    private final ConfigurazioneArchivi archivi = new ConfigurazioneArchivi();
     private final Instant inizio = Instant.parse("2026-12-06T09:00:00Z");
     private final List<String> attivi = List.of("picus");
     private final ComponenteMonitorato servizio = new ComponenteMonitorato(
@@ -46,7 +48,8 @@ class RegistroDisserviziTest {
         assertEquals(2, giornaliero.registra("picus", LocalDate.parse("2026-12-06"), NON_DISPONIBILE).size());
         var registro = new RegistroDisservizi(proprieta(), json);
         registro.rileva(servizio, DEGRADATO, inizio);
-        var aperto = registro.pubblica(inizio, attivi).getFirst();
+        registro.pubblica(inizio);
+        var aperto = registro.elenco().incidenti().getFirst();
         assertNull(aperto.risoltoIl());
 
         registro = new RegistroDisservizi(proprieta(), json);
@@ -55,7 +58,8 @@ class RegistroDisserviziTest {
         registro.rileva(servizio, OPERATIVO, inizio.plusSeconds(180));
         registro.rileva(servizio, NON_DISPONIBILE, inizio.plusSeconds(300));
         registro.rileva(servizio, OPERATIVO, inizio.plusSeconds(360));
-        var eventi = registro.pubblica(inizio, attivi);
+        registro.pubblica(inizio);
+        var eventi = registro.elenco().incidenti();
         assertEquals(2, eventi.size());
         var primo = eventi.getFirst();
         assertEquals(aperto.id(), primo.id());
@@ -66,21 +70,27 @@ class RegistroDisserviziTest {
         assertEquals(inizio.plusSeconds(300), eventi.getLast().iniziatoIl());
         assertEquals(inizio.plusSeconds(360), eventi.getLast().risoltoIl());
         assertNotEquals(primo.id(), eventi.getLast().id());
-        assertTrue(new RegistroDisservizi(proprieta(), json).pubblica(inizio.plusSeconds(361), attivi).isEmpty());
+        var dopoIlRiavvio = new RegistroDisservizi(proprieta(), json);
+        dopoIlRiavvio.pubblica(inizio);
+        assertEquals(eventi, dopoIlRiavvio.elenco().incidenti());
+        dopoIlRiavvio.pubblica(inizio.plus(90, ChronoUnit.DAYS));
+        assertTrue(dopoIlRiavvio.elenco().incidenti().isEmpty());
     }
 
     @Test
-    void calcolaLoStatoDellaManutenzioneEConservaIlCalendarioValidoInCasoDiErrore() throws Exception {
-        var calendario = new CalendarioManutenzioni(proprieta(), json);
+    void leggeIlCalendarioGiaSulVpsECalcolaLoStatoDellaManutenzione() throws Exception {
         var file = volume.resolve("manutenzioni.json");
         Files.writeString(file, """
-                [{"id":"finestra","titolo":"Aggiornamento","componenti":["picus"],
-                  "inizio":"2026-12-06T09:00:00Z","fine":"2026-12-06T09:05:00Z"}]
+                [{"id":"finestra","titolo":"Aggiornamento","motivo":"Verifica della demo","componenti":["picus"],
+                  "inizio":"2026-12-06T09:00:00Z","fine":"2026-12-06T09:05:00Z","fusoOrario":"Europe/Rome"}]
                 """);
-        assertEquals("PROGRAMMATA", calendario.pubblica(inizio.minusSeconds(1), inizio, attivi).getFirst().stato());
-        assertEquals("IN_CORSO", calendario.pubblica(inizio, inizio, attivi).getFirst().stato());
-        Files.writeString(file, "[");
-        assertEquals("CONCLUSA", calendario.pubblica(inizio.plusSeconds(300), inizio, attivi).getFirst().stato());
+        var proprieta = proprieta();
+        var percorsi = archivi.percorsiArchivi(proprieta, new ProprietaGestione(null, null, null));
+        var calendario = new RegistroManutenzioni(archivi.archivioManutenzioni(percorsi, json), proprieta, Clock.systemUTC());
+        assertTrue(calendario.elenco(inizio).disponibile());
+        assertEquals("PROGRAMMATA", calendario.elenco(inizio.minusSeconds(1)).manutenzioni().getFirst().stato());
+        assertEquals("IN_CORSO", calendario.elenco(inizio).manutenzioni().getFirst().stato());
+        assertEquals("CONCLUSA", calendario.elenco(inizio.plusSeconds(300)).manutenzioni().getFirst().stato());
     }
 
     @Test
@@ -88,7 +98,7 @@ class RegistroDisserviziTest {
         var proprieta = proprieta();
         Instant ora = Instant.now();
         Files.writeString(volume.resolve("manutenzioni.json"), """
-                [{"id":"finestra","titolo":"Aggiornamento","componenti":["picus"],
+                [{"id":"finestra","titolo":"Aggiornamento","motivo":"Verifica della demo","componenti":["picus"],
                   "inizio":"%s","fine":"%s"}]
                 """.formatted(ora.minusSeconds(600), ora.minusSeconds(300)));
         var letture = List.of(DEGRADATO, NON_DISPONIBILE, NON_DISPONIBILE, OPERATIVO).iterator();
@@ -98,10 +108,13 @@ class RegistroDisserviziTest {
                 return letture.next();
             }
         };
-        var archivioTeam = new ArchivioIncidentiSuFile(proprieta, new ProprietaGestione(null, null), json);
-        var registroTeam = new RegistroIncidenti(archivioTeam, proprieta, Clock.fixed(ora.plusSeconds(1), ZoneOffset.UTC));
+        var percorsi = archivi.percorsiArchivi(proprieta, new ProprietaGestione(null, null, null));
+        var archivioTeam = archivi.archivioIncidenti(percorsi, json);
+        var orologio = Clock.fixed(ora.plusSeconds(1), ZoneOffset.UTC);
+        var registroTeam = new RegistroIncidenti(archivioTeam, proprieta, orologio);
+        var calendario = new RegistroManutenzioni(archivi.archivioManutenzioni(percorsi, json), proprieta, orologio);
         var monitor = new StatoDaRegistro(proprieta, sonda, new ArchivioGiornaliero(proprieta, json), registroTeam,
-                new RegistroDisservizi(proprieta, json), new CalendarioManutenzioni(proprieta, json));
+                calendario, new RegistroDisservizi(proprieta, json));
 
         monitor.aggiorna();
         monitor.aggiorna();
@@ -111,7 +124,7 @@ class RegistroDisserviziTest {
         assertEquals("CRITICO", monitor.corrente().incidenti().getFirst().impatto());
         assertNull(monitor.corrente().incidenti().getFirst().risoltoIl());
         monitor.aggiorna();
-        var recuperato = new RegistroDisservizi(proprieta, json).pubblica(ora.minusSeconds(3600), attivi);
+        var recuperato = new RegistroDisservizi(proprieta, json).elenco().incidenti();
         assertNotNull(monitor.corrente().incidenti().getFirst().risoltoIl());
         assertEquals(monitor.corrente().incidenti(), recuperato);
 

@@ -22,7 +22,8 @@ services:
       STATO_POSTA_URL:
       STATO_ARCHIVIO: /var/lib/picus-stato/giorni.json
       STATO_ARCHIVIO_INCIDENTI: /var/lib/picus-stato/incidenti.json
-      # Token del team per gestire gli incidenti; vuoto = gestione disattivata.
+      STATO_ARCHIVIO_MANUTENZIONI: /var/lib/picus-stato/manutenzioni.json
+      # Token del team per gestire incidenti e manutenzioni; vuoto = gestione disattivata.
       STATO_GESTIONE_TOKEN:
     volumes:
       - storico-stato:/var/lib/picus-stato

@@ -19,14 +19,15 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
- * Riconosce il team dal token condiviso, inviato come {@code Authorization: Bearer}. Agisce solo sotto
- * {@code /gestione/}: senza token valido risponde 401 e la richiesta non arriva al controller. Il confronto
+ * Riconosce il team dal token condiviso, inviato come {@code Authorization: Bearer}. Agisce solo sulle API di
+ * gestione ({@code /gestione/incidenti} e {@code /gestione/manutenzioni}): senza token valido risponde 401 e la
+ * richiesta non arriva al controller. La pagina di gestione non contiene dati e si apre senza token. Il confronto
  * avviene tra impronte SHA-256, in tempo costante. Il servizio non ha utenti: chi supera il controllo ha il solo
  * permesso {@link #PERMESSO}.
  */
 final class FiltroChiaveGestione extends OncePerRequestFilter {
     static final String PERMESSO = "GESTIONE_STATO";
-    private static final String PREFISSO_PERCORSO = "/gestione/";
+    private static final List<String> PREFISSI_API = List.of("/gestione/incidenti", "/gestione/manutenzioni");
     private static final String SCHEMA = "Bearer ";
 
     /** Assente quando la gestione è disattivata: in quel caso nessun token è valido. */
@@ -38,7 +39,8 @@ final class FiltroChiaveGestione extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return !request.getServletPath().startsWith(PREFISSO_PERCORSO);
+        var percorso = request.getServletPath();
+        return PREFISSI_API.stream().noneMatch(percorso::startsWith);
     }
 
     @Override

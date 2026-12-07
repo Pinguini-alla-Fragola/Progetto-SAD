@@ -2,34 +2,125 @@ package it.unina.picus.stato.interno.applicazione;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.springframework.stereotype.Component;
 
 import it.unina.picus.stato.api.StatoPubblico.Aggiornamento;
+import it.unina.picus.stato.api.StatoPubblico.Impatto;
 import it.unina.picus.stato.api.StatoPubblico.Incidente;
 import it.unina.picus.stato.api.StatoPubblico.StatoServizio;
 import it.unina.picus.stato.interno.dominio.ComponenteMonitorato;
+import it.unina.picus.stato.interno.dominio.Manutenzione;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
 /** Un episodio per componente dalla conferma del disservizio al primo campione operativo. */
 @Component
 class RegistroDisservizi {
+    private static final Set<String> IMPATTI =
+            Arrays.stream(Impatto.values()).map(Enum::name).collect(Collectors.toUnmodifiableSet());
+
     private final FileStorico file;
+    private final List<String> attivi;
     private final List<Incidente> eventi;
     private boolean modificato;
+    /** Ultimo elenco pubblicabile: già pieno all'avvio, così un episodio aperto resta visibile prima del primo ciclo. */
+    private volatile List<Incidente> pubblicati;
 
     RegistroDisservizi(ProprietaStato proprieta, JsonMapper json) {
         var giornaliero = proprieta.archivio();
         file = new FileStorico(giornaliero.resolveSibling(giornaliero.getFileName() + ".incidenti.json"), json);
-        eventi = file.carica(new TypeReference<>() {}, letti -> letti.stream().allMatch(RegistroDisservizi::valido),
+        this.attivi = proprieta.componenti().stream().map(ComponenteMonitorato::id).toList();
+        eventi = leggi();
+        pubblicati = visibili(Instant.now());
+    }
+
+    private List<Incidente> leggi() {
+        return file.carica(new TypeReference<>() {}, letti -> letti.stream().allMatch(RegistroDisservizi::valido),
                 ArrayList::new);
     }
 
+    /** Inizio della finestra di conservazione: 90 giorni civili italiani, compreso oggi. */
+    static Instant inizioFinestra(Instant ora) {
+        return ora.atZone(Manutenzione.FUSO).toLocalDate().minusDays(89).atStartOfDay(Manutenzione.FUSO).toInstant();
+    }
+
+    /** Gli episodi da pubblicare: componenti configurati, aperti o risolti dentro la finestra. */
+    private List<Incidente> visibili(Instant ora) {
+        var dal = inizioFinestra(ora);
+        return eventi.stream().filter(e -> conservato(e, dal, attivi)).toList();
+    }
+
+    private static boolean conservato(Incidente e, Instant dal, List<String> attivi) {
+        return attivi.contains(e.componenti().getFirst()) && (e.risoltoIl() == null || !e.risoltoIl().isBefore(dal));
+    }
+
+    /**
+     * Con lo storico illeggibile riprova la lettura a ogni ciclo: appena il file torna valido episodi e disponibilità
+     * tornano senza riavviare il servizio. Gli episodi ancora da salvare si uniscono a quelli ripristinati: con lo
+     * stesso ID vale la versione in memoria, che è la più recente. Due episodi aperti per lo stesso componente sono lo
+     * stesso guasto visto due volte: si fondono in quello già pubblicato, il più vecchio.
+     */
+    void riprova() {
+        if (!file.illeggibile()) return;
+        var letti = leggi();
+        if (file.illeggibile()) return;
+        var perId = new LinkedHashMap<String, Incidente>();
+        letti.forEach(e -> perId.put(e.id(), e));
+        eventi.forEach(e -> perId.put(e.id(), e));
+        eventi.clear();
+        eventi.addAll(unisciAperti(perId.values()));
+        pubblicati = visibili(Instant.now());
+    }
+
+    /** Un solo episodio aperto per componente, come garantisce {@link #rileva}; i conclusi restano tutti. */
+    private static List<Incidente> unisciAperti(Collection<Incidente> tutti) {
+        var risultato = new ArrayList<Incidente>();
+        var postoDelAperto = new HashMap<String, Integer>();
+        for (var evento : tutti) {
+            if (evento.risoltoIl() != null) {
+                risultato.add(evento);
+                continue;
+            }
+            var posto = postoDelAperto.get(evento.componenti().getFirst());
+            if (posto == null) {
+                postoDelAperto.put(evento.componenti().getFirst(), risultato.size());
+                risultato.add(evento);
+            } else {
+                risultato.set(posto, fondi(risultato.get(posto), evento));
+            }
+        }
+        return risultato;
+    }
+
+    /** Conserva identità, titolo e inizio del più vecchio; unisce la cronologia e tiene l'impatto più grave. */
+    private static Incidente fondi(Incidente a, Incidente b) {
+        var base = a.iniziatoIl().isAfter(b.iniziatoIl()) ? b : a;
+        var aggiornamenti = Stream.concat(a.aggiornamenti().stream(), b.aggiornamenti().stream())
+                .distinct().sorted(Comparator.comparing(Aggiornamento::pubblicatoIl)).toList();
+        var impatto = Impatto.valueOf(a.impatto()).compareTo(Impatto.valueOf(b.impatto())) >= 0 ? a.impatto() : b.impatto();
+        return new Incidente(base.id(), base.titolo(), impatto, base.componenti(), base.iniziatoIl(), null, aggiornamenti);
+    }
+
+    /** Disservizi rilevati e se lo storico era leggibile: con l'archivio illeggibile l'elenco è sconosciuto. */
+    record Elenco(List<Incidente> incidenti, boolean disponibile) {}
+
+    Elenco elenco() {
+        return new Elenco(pubblicati, !file.illeggibile());
+    }
+
     private static boolean valido(Incidente e) {
-        return e != null && e.id() != null && e.titolo() != null && e.impatto() != null && e.iniziatoIl() != null
+        return e != null && e.id() != null && e.titolo() != null && e.impatto() != null && IMPATTI.contains(e.impatto()) && e.iniziatoIl() != null
                 && (e.risoltoIl() == null || !e.risoltoIl().isBefore(e.iniziatoIl()))
                 && e.componenti() != null && e.componenti().size() == 1 && e.componenti().getFirst() != null
                 && e.aggiornamenti() != null && !e.aggiornamenti().isEmpty()
@@ -68,10 +159,10 @@ class RegistroDisservizi {
     }
 
     /** Un nuovo avvio conserva gli incidenti aperti. Il primo campione successivo può chiuderli. */
-    List<Incidente> pubblica(Instant dal, List<String> attivi) {
-        modificato |= eventi.removeIf(e -> !attivi.contains(e.componenti().getFirst())
-                || (e.risoltoIl() != null && e.risoltoIl().isBefore(dal)));
+    void pubblica(Instant ora) {
+        var dal = inizioFinestra(ora);
+        modificato |= eventi.removeIf(e -> !conservato(e, dal, attivi));
         if (modificato && file.salva(eventi)) modificato = false;
-        return List.copyOf(eventi);
+        pubblicati = List.copyOf(eventi);
     }
 }

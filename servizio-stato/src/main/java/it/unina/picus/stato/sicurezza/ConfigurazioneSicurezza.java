@@ -21,13 +21,17 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import it.unina.picus.stato.interno.applicazione.ProprietaGestione;
 
 /**
- * Tutto è negato salvo la lettura della pagina, dei dati pubblici e dello stato di salute, e la gestione degli
- * incidenti, riservata a chi presenta il token del team. Il servizio non ha sessioni né cookie.
+ * Tutto è negato salvo la lettura delle pagine di stato e di gestione, dei dati pubblici e dello stato di salute, e la
+ * gestione degli incidenti e delle manutenzioni, riservata a chi presenta il token del team. Il servizio non ha
+ * sessioni né cookie.
  */
 @Configuration(proxyBeanMethods = false)
 class ConfigurazioneSicurezza {
-    private static final String[] PUBBLICI = {"/stato/**", "/actuator/health/**"};
-    private static final String GESTIONE_INCIDENTI = "/gestione/incidenti/**";
+    private static final String[] PUBBLICI = {"/stato/**", "/actuator/health/**", "/gestione", "/gestione/",
+            "/gestione/index.html", "/gestione/gestione.css", "/gestione/gestione.js"};
+    private static final String[] GESTIONE = {"/gestione/incidenti/**", "/gestione/manutenzioni/**"};
+    /** Elenco degli incidenti modificabili: legge dati di gestione, quindi richiede il token come le scritture. */
+    private static final String LETTURA_GESTIONE = "/gestione/incidenti";
     private static final String POLITICA_CONTENUTI =
             "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
 
@@ -53,7 +57,7 @@ class ConfigurazioneSicurezza {
                 .logout(AbstractHttpConfigurer::disable)
                 // La gestione si autentica con un'intestazione Authorization e non usa cookie: non c'è una sessione
                 // da sfruttare con una richiesta tra siti, quindi il token CSRF non aggiunge protezione.
-                .csrf(c -> c.ignoringRequestMatchers(GESTIONE_INCIDENTI)) // NOSONAR java:S4502: nessun cookie né sessione, l'accesso è un token in intestazione
+                .csrf(c -> c.ignoringRequestMatchers(GESTIONE)) // NOSONAR java:S4502: nessun cookie né sessione, l'accesso è un token in intestazione
                 .addFilterBefore(new FiltroChiaveGestione(gestione.token()), AuthorizationFilter.class)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .headers(h -> h
@@ -66,7 +70,9 @@ class ConfigurazioneSicurezza {
                         // HEAD serve ai monitor di disponibilità: Spring MVC lo gestisce già sui metodi GET.
                         .requestMatchers(HttpMethod.GET, PUBBLICI).permitAll()
                         .requestMatchers(HttpMethod.HEAD, PUBBLICI).permitAll()
-                        .requestMatchers(HttpMethod.POST, GESTIONE_INCIDENTI).hasAuthority(FiltroChiaveGestione.PERMESSO)
+                        .requestMatchers(HttpMethod.GET, LETTURA_GESTIONE).hasAuthority(FiltroChiaveGestione.PERMESSO)
+                        .requestMatchers(HttpMethod.POST, GESTIONE).hasAuthority(FiltroChiaveGestione.PERMESSO)
+                        .requestMatchers(HttpMethod.PUT, GESTIONE).hasAuthority(FiltroChiaveGestione.PERMESSO)
                         .anyRequest().denyAll());
         return http.build();
     }

@@ -23,11 +23,16 @@ final class FileStorico {
     private static final Logger LOG = LoggerFactory.getLogger(FileStorico.class);
     private final Path file;
     private final JsonMapper json;
-    private boolean originaleDaConservare;
+    private volatile boolean originaleDaConservare;
 
     FileStorico(Path file, JsonMapper json) {
         this.file = file.toAbsolutePath();
         this.json = json;
+    }
+
+    /** Vero se l'ultima lettura ha trovato il file illeggibile e un salvataggio non lo ha ancora sostituito. */
+    boolean illeggibile() {
+        return originaleDaConservare;
     }
 
     <T> T carica(TypeReference<T> tipo, Predicate<T> valido, Supplier<T> vuoto) {
@@ -35,8 +40,10 @@ final class FileStorico {
             T dati = json.readerFor(tipo).with(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
                     .readValue(Files.readAllBytes(file));
             if (dati == null || !valido.test(dati)) throw new IOException("Contenuto dello storico non valido");
+            originaleDaConservare = false;
             return dati;
         } catch (NoSuchFileException e) {
+            originaleDaConservare = false;
             return vuoto.get();
         } catch (IOException | JacksonException e) {
             originaleDaConservare = true;

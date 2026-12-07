@@ -4,6 +4,8 @@ La pagina appartiene al servizio di stato e sta in `servizio-stato/src/main/reso
 `pagina-stato/`, CSS, JavaScript e favicon in `static/`. PICUS non la ospita: la pagina di accesso la collega con
 «Stato servizi» (`urlStatoServizi` nel modello sostituisce il percorso predefinito `/stato/`, che il reverse proxy
 instrada al servizio).
+Nella demo la pagina è pubblicata alla radice di `https://status.strawberrypenguin.it/`: Caddy la inoltra
+al servizio, che al suo interno serve ancora `/stato/`, e reindirizza i vecchi indirizzi sotto `/stato/`.
 
 ## Pubblicazione indipendente
 
@@ -69,10 +71,10 @@ offre anche i pulsanti «Giorno precedente» e «Giorno successivo». Gli eventi
 
 Il monitor apre un incidente al primo campione di disservizio confermato e lo chiude alla successiva rilevazione
 operativa. Registra questi episodi in `giorni.json.incidenti.json`, accanto allo storico giornaliero. La pagina li
-mostra insieme agli incidenti pubblicati dal team, ordinati dal più recente. Le finestre programmate si importano
-da `manutenzioni.json`, nello stesso volume. Il formato è un array di oggetti con
-`id`, `titolo`, `motivo`, `componenti`, `inizio` e `fine`. Il servizio rilegge il calendario a ogni ciclo
-e calcola lo stato di ciascuna finestra.
+mostra insieme agli incidenti pubblicati dal team, ordinati dal più recente. Il nuovo registro delle manutenzioni
+legge il `manutenzioni.json` già presente sul VPS. Il team pubblica le nuove finestre con le operazioni descritte
+in «Gestione delle manutenzioni».
+
 
 ### Avvio
 
@@ -100,8 +102,9 @@ si usa il predefinito.
 | `STATO_VALIDITA` | oltre questo tempo i dati sono considerati scaduti | `PT5M` |
 | `STATO_PICUS_URL`, `STATO_RENDICONTAZIONE_URL`, `STATO_OSCURATORE_URL` | indirizzi interni di health dei servizi | health di PICUS e dell'oscuratore (RizzoPII) sulla rete Compose |
 | `STATO_POSTA_URL` | destinazione SMTP vista dal monitor, nella forma `smtp://host:porta` | vuoto, la posta è esclusa dal monitoraggio e dal riepilogo |
-| `STATO_GESTIONE_TOKEN` | token del team per gestire gli incidenti (almeno 32 caratteri); vuoto disattiva la gestione | assente |
+| `STATO_GESTIONE_TOKEN` | token del team per gestire incidenti e manutenzioni (almeno 32 caratteri); vuoto disattiva la gestione | assente |
 | `STATO_ARCHIVIO_INCIDENTI` | percorso scrivibile del file degli incidenti | `incidenti.json` accanto allo storico giornaliero |
+| `STATO_ARCHIVIO_MANUTENZIONI` | percorso scrivibile del file delle manutenzioni | `manutenzioni.json` accanto allo storico giornaliero |
 | `STATO_ARCHIVIO` | percorso scrivibile dello storico giornaliero | `/var/lib/picus-stato/giorni.json` nel volume Compose `storico-stato`, `~/.picus/stato/giorni.json` con il JAR |
 
 Per monitorare la posta, impostare `STATO_POSTA_URL` nel `.env` a una destinazione raggiungibile da
@@ -153,10 +156,12 @@ e non lo scrive mai nei log. Senza token, con un token sbagliato o con la gestio
 nulla cambia. Poiché il token è condiviso, il servizio non sa quale persona abbia scritto: nei log restano solo
 l'identificativo e il tipo di operazione, e i dati pubblici non contengono nomi. Per cambiare il token basta aggiornare la variabile e riavviare il
 servizio. Il servizio ascolta su `127.0.0.1:8090` (vedi `docker-compose.stato.yml`): per scrivere da un altro host il reverse proxy deve esporre
-`/gestione/` solo su HTTPS.
+`/gestione/` solo su HTTPS. Il Caddyfile della demo (`scripts/demo/vps`) oggi non lo espone: sul VPS si usa
+`127.0.0.1:8090`, per esempio con un tunnel SSH.
 
 | Operazione | Richiesta | Corpo JSON | Esito |
 | --- | --- | --- | --- |
+| Elencare quelli in corso | `GET /gestione/incidenti` | nessuno | `200` e gli incidenti del team ancora aperti |
 | Aprire | `POST /gestione/incidenti` | `titolo`, `impatto` (`MINORE`, `RILEVANTE`, `CRITICO`), `componenti` (id dei servizi) | `201` e l'incidente |
 | Aggiornare | `POST /gestione/incidenti/{id}/aggiornamenti` | `testo` | `200` e l'incidente |
 | Risolvere | `POST /gestione/incidenti/{id}/risoluzione` | `testo` facoltativo, ultimo messaggio | `200` e l'incidente |
@@ -178,12 +183,12 @@ La risposta è l'incidente nella stessa forma di `incidenti[]` in `stato.json`, 
 
 I testi sono una riga, senza caratteri di controllo: pubblicano solo descrizioni sintetiche dell'impatto, mai log, indirizzi interni o dati delle pratiche.
 L'incidente compare in `stato.json` appena è salvato; i browser possono vederlo fino a 15 secondi dopo per la cache.
-Gli incidenti pubblicati dal team stanno in `incidenti.json`, nello stesso volume dello storico. Quelli risolti da oltre 90 giorni si eliminano al salvataggio successivo.
+Gli incidenti stanno in `incidenti.json`, nello stesso volume dello storico. Quelli risolti da oltre 90 giorni si eliminano al salvataggio successivo.
 Se il file degli incidenti non è leggibile il servizio resta attivo: pagina, rilevazioni e storico continuano a funzionare,
 la pagina non mostra incidenti e ogni scrittura riceve `503`; `stato.json` riporta `incidentiDisponibili: false`. Il file originale non viene toccato, perché ripartire da un file
 vuoto cancellerebbe gli incidenti al primo salvataggio. Il servizio registra un avviso con il percorso e riprova a leggerlo
 ogni minuto: appena il file è valido (ripristinato da una copia o corretto) la gestione riprende da sola.
-`STATO_ARCHIVIO` e `STATO_ARCHIVIO_INCIDENTI` devono indicare file diversi, anche per i file temporanei `.tmp`: altrimenti il servizio
+`STATO_ARCHIVIO`, `STATO_ARCHIVIO_INCIDENTI` e `STATO_ARCHIVIO_MANUTENZIONI` devono indicare file diversi, anche per i file temporanei `.tmp`: altrimenti il servizio
 non parte e segnala la configurazione errata.
 
 ### Messa in esercizio della gestione
@@ -216,6 +221,64 @@ Finché `STATO_GESTIONE_TOKEN` è vuoto la gestione è disattivata. Per attivarl
 aggiorna `.env` e si ricrea il servizio. Il vecchio smette di funzionare subito. Con un token condiviso i membri del team
 vanno avvisati del nuovo valore.
 
+## Gestione delle manutenzioni
+
+Le manutenzioni programmate si gestiscono come gli incidenti: stesso token, stesso servizio indipendente da PICUS, stessa
+sola lettura per il pubblico. Le operazioni sono quattro e rispondono con la manutenzione nella stessa forma di
+`manutenzioni[]` in `stato.json`.
+
+| Operazione | Richiesta | Corpo JSON | Esito |
+| --- | --- | --- | --- |
+| Pubblicare | `POST /gestione/manutenzioni` | `titolo`, `motivo`, `componenti`, `inizio`, `fine` | `201` e la manutenzione |
+| Modificare | `PUT /gestione/manutenzioni/{id}` | gli stessi campi | `200` e la manutenzione |
+| Aggiornare | `POST /gestione/manutenzioni/{id}/aggiornamenti` | `testo` | `200` e la manutenzione |
+| Chiudere | `POST /gestione/manutenzioni/{id}/chiusura` | `testo` facoltativo, ultimo messaggio | `200` e la manutenzione |
+
+```bash
+curl -X POST http://127.0.0.1:8090/gestione/manutenzioni -H "Authorization: Bearer $STATO_GESTIONE_TOKEN" -H "Content-Type: application/json" -d '{"titolo": "Aggiornamento del database", "motivo": "Nuova versione", "componenti": ["picus"], "inizio": "2026-12-07T21:00:00+01:00", "fine": "2026-12-07T22:00:00+01:00"}'
+```
+
+**Date.** `inizio` e `fine` sono istanti ISO 8601 con l'offset (`+01:00` oppure `Z`): una data senza offset è rifiutata con `400`. La
+finestra è comunicata nel fuso `Europe/Rome`, indicato nel campo `fusoOrario`.
+
+**Stato.** Lo stato non si imposta: il servizio lo ricava dall'ora a ogni lettura. È `PROGRAMMATA` prima dell'inizio, `IN_CORSO`
+fra inizio e fine, `CONCLUSA` dopo la fine. Una manutenzione inizia e finisce all'ora prevista anche se nessuno scrive.
+
+**Servizi in manutenzione.** Mentre una manutenzione è in corso i servizi interessati risultano `IN_MANUTENZIONE`, anche se la
+sonda li vede fermi: il fermo previsto non è un guasto e nello storico dei 90 giorni compare come manutenzione. Il riepilogo
+diventa `MANUTENZIONE` se non c'è nulla di peggio. Un guasto di un servizio non interessato continua a contare come prima.
+
+**Regole.**
+
+- La pubblicazione richiede una fine successiva all'inizio, una durata massima di 7 giorni e un inizio non nel passato, con una
+  tolleranza di 5 minuti per annunciare un intervento che sta partendo. Altrimenti `400`.
+- Prima dell'inizio si può cambiare tutto con `PUT`: titolo, motivo, servizi e finestra.
+- Durante la manutenzione con `PUT` si può cambiare solo la fine, per allungare o accorciare, che deve essere successiva a questo
+  momento. Cambiare altro dà `409`.
+- Dopo la fine non si modifica più nulla (`409`): lo storico resta così com'è. Si può solo leggere.
+- La chiusura imposta la fine a «adesso». Chiudere una manutenzione non ancora iniziata equivale ad annullarla: diventa subito
+  conclusa, senza durata, e resta nello storico.
+- Come per gli incidenti: titolo fino a 120 caratteri, motivo fino a 500, messaggi fino a 1000 su una riga, al massimo 100 messaggi,
+  solo servizi monitorati (`400`), manutenzione inesistente `404`, archivio non leggibile `503`.
+
+Le manutenzioni stanno in `manutenzioni.json`, nello stesso volume dello storico. Quelle concluse da oltre 90 giorni si eliminano al
+salvataggio successivo. Con l'archivio illeggibile il servizio resta attivo, il file non viene toccato, le scritture ricevono `503`,
+`manutenzioniDisponibili` vale `false` e la gestione riprende da sola appena il file è valido, come per gli incidenti.
+
+## Pagina di gestione del team (#435)
+
+Il team può usare una pagina al posto dei comandi `curl`: `/gestione/` sul servizio di stato (per esempio
+`http://127.0.0.1:8090/gestione/` da un tunnel SSH). Ha lo stesso stile della pagina pubblica. La pagina in sé non
+contiene dati e si apre senza token; ogni operazione invia la chiave del team (`STATO_GESTIONE_TOKEN`) alle API di
+gestione, e senza chiave valida risponde `401`. La chiave resta nella scheda del browser (`sessionStorage`) e sparisce
+chiudendola.
+
+Dalla pagina si può aprire un incidente, aggiungere aggiornamenti o commenti sul malfunzionamento, risolverlo con un
+messaggio finale facoltativo, e pubblicare, modificare, aggiornare e chiudere una manutenzione. Gli orari si inseriscono
+in ora italiana e la pagina aggiunge l'offset richiesto dall'API. Gli incidenti in corso vengono da `GET /gestione/incidenti`, e comprendono solo quelli del team: i disservizi
+rilevati dalle sonde si chiudono da soli e non hanno comandi. Le manutenzioni programmate o in corso sono lette da `stato.json`; lo storico resta nella pagina pubblica. Il Caddyfile della
+demo non espone `/gestione/`: come per le API, serve un tunnel o un reverse proxy solo su HTTPS.
+
 ## Dati pubblici (`stato.json`)
 
 Solo informazioni sintetiche: niente log, dettagli interni o dati delle
@@ -244,7 +307,8 @@ chi produce il file.
       "componenti": ["picus"], "inizio": "2026-12-06T21:00:00Z", "fine": "2026-12-06T22:00:00Z",
       "fusoOrario": "Europe/Rome", "stato": "PROGRAMMATA", "aggiornamenti": []
     }
-  ]
+  ],
+  "manutenzioniDisponibili": true
 }
 ```
 
@@ -255,7 +319,8 @@ chi produce il file.
 | `componenti[].giorni` | mappa facoltativa da data italiana `YYYY-MM-DD` a stato confermato. Se il produttore omette la mappa, la pagina usa il singolo campione datato disponibile. |
 | `incidentiDisponibili` | `true` se l'archivio degli incidenti è leggibile: `incidenti` vuoto vuol dire allora «nessun incidente». `false` se non lo è: `incidenti` è vuoto perché **sconosciuto**, e la pagina deve dire «Dati sugli incidenti temporaneamente non disponibili» invece di «Nessun incidente in corso». Torna `true` appena l'archivio è di nuovo valido. Se il campo manca (file di versioni precedenti) vale `true`. |
 | `incidenti[].impatto` | `MINORE`, `RILEVANTE`, `CRITICO`; un incidente con `risoltoIl` passa nello storico |
-| `manutenzioni[].stato` | `PROGRAMMATA`, `IN_CORSO`, `CONCLUSA`; le concluse passano nello storico |
+| `manutenzioniDisponibili` | come `incidentiDisponibili`, per l'archivio delle manutenzioni: `false` vuol dire che `manutenzioni` è vuoto perché **sconosciuto**. Se manca vale `true`. |
+| `manutenzioni[].stato` | `PROGRAMMATA`, `IN_CORSO`, `CONCLUSA`, calcolato dal servizio dalla finestra; le concluse passano nello storico |
 
 Oltre `validoFinoA` la pagina tratta la rilevazione come scaduta, anche se il
 file non viene più aggiornato.
