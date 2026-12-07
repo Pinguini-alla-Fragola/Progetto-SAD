@@ -15,6 +15,7 @@ import it.unina.picus.stato.api.StatoPubblico.Impatto;
 import it.unina.picus.stato.api.StatoPubblico.Incidente;
 import it.unina.picus.stato.api.StatoPubblico.StatoServizio;
 import it.unina.picus.stato.interno.dominio.ComponenteMonitorato;
+import it.unina.picus.stato.interno.dominio.Manutenzione;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -25,6 +26,7 @@ class RegistroDisservizi {
             Arrays.stream(Impatto.values()).map(Enum::name).collect(Collectors.toUnmodifiableSet());
 
     private final FileStorico file;
+    private final List<String> attivi;
     private final List<Incidente> eventi;
     private boolean modificato;
     /** Ultimo elenco pubblicabile: già pieno all'avvio, così un episodio aperto resta visibile prima del primo ciclo. */
@@ -33,9 +35,42 @@ class RegistroDisservizi {
     RegistroDisservizi(ProprietaStato proprieta, JsonMapper json) {
         var giornaliero = proprieta.archivio();
         file = new FileStorico(giornaliero.resolveSibling(giornaliero.getFileName() + ".incidenti.json"), json);
-        eventi = file.carica(new TypeReference<>() {}, letti -> letti.stream().allMatch(RegistroDisservizi::valido),
+        this.attivi = proprieta.componenti().stream().map(ComponenteMonitorato::id).toList();
+        eventi = leggi();
+        pubblicati = visibili(Instant.now());
+    }
+
+    private List<Incidente> leggi() {
+        return file.carica(new TypeReference<>() {}, letti -> letti.stream().allMatch(RegistroDisservizi::valido),
                 ArrayList::new);
-        pubblicati = List.copyOf(eventi);
+    }
+
+    /** Inizio della finestra di conservazione: 90 giorni civili italiani, compreso oggi. */
+    static Instant inizioFinestra(Instant ora) {
+        return ora.atZone(Manutenzione.FUSO).toLocalDate().minusDays(89).atStartOfDay(Manutenzione.FUSO).toInstant();
+    }
+
+    /** Gli episodi da pubblicare: componenti configurati, aperti o risolti dentro la finestra. */
+    private List<Incidente> visibili(Instant ora) {
+        var dal = inizioFinestra(ora);
+        return eventi.stream().filter(e -> conservato(e, dal, attivi)).toList();
+    }
+
+    private static boolean conservato(Incidente e, Instant dal, List<String> attivi) {
+        return attivi.contains(e.componenti().getFirst()) && (e.risoltoIl() == null || !e.risoltoIl().isBefore(dal));
+    }
+
+    /**
+     * Con lo storico illeggibile riprova la lettura a ogni ciclo: appena il file torna valido episodi e disponibilità
+     * tornano senza riavviare il servizio. Se nel frattempo si sono aperti episodi nuovi, hanno la precedenza.
+     */
+    void riprova() {
+        if (!file.illeggibile() || modificato) return;
+        var letti = leggi();
+        if (file.illeggibile()) return;
+        eventi.clear();
+        eventi.addAll(letti);
+        pubblicati = visibili(Instant.now());
     }
 
     /** Disservizi rilevati e se lo storico era leggibile: con l'archivio illeggibile l'elenco è sconosciuto. */
@@ -85,9 +120,9 @@ class RegistroDisservizi {
     }
 
     /** Un nuovo avvio conserva gli incidenti aperti. Il primo campione successivo può chiuderli. */
-    void pubblica(Instant dal, List<String> attivi) {
-        modificato |= eventi.removeIf(e -> !attivi.contains(e.componenti().getFirst())
-                || (e.risoltoIl() != null && e.risoltoIl().isBefore(dal)));
+    void pubblica(Instant ora) {
+        var dal = inizioFinestra(ora);
+        modificato |= eventi.removeIf(e -> !conservato(e, dal, attivi));
         if (modificato && file.salva(eventi)) modificato = false;
         pubblicati = List.copyOf(eventi);
     }

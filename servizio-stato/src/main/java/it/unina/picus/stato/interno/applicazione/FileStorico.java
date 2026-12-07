@@ -30,7 +30,7 @@ final class FileStorico {
         this.json = json;
     }
 
-    /** Vero se all'avvio il file esisteva ma non era leggibile e non è stato ancora sostituito da un salvataggio. */
+    /** Vero se l'ultima lettura ha trovato il file illeggibile e un salvataggio non lo ha ancora sostituito. */
     boolean illeggibile() {
         return originaleDaConservare;
     }
@@ -40,8 +40,10 @@ final class FileStorico {
             T dati = json.readerFor(tipo).with(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
                     .readValue(Files.readAllBytes(file));
             if (dati == null || !valido.test(dati)) throw new IOException("Contenuto dello storico non valido");
+            originaleDaConservare = false;
             return dati;
         } catch (NoSuchFileException e) {
+            originaleDaConservare = false;
             return vuoto.get();
         } catch (IOException | JacksonException e) {
             originaleDaConservare = true;

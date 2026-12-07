@@ -60,6 +60,7 @@ class StatoDaRegistro implements FonteStato {
         var letture = new HashMap<URI, Lettura>();
         var rilevati = new ArrayList<Rilevato>();
         var attivi = proprieta.componenti().stream().map(ComponenteMonitorato::id).toList();
+        disservizi.riprova();
         archivio.limita(Instant.now().atZone(Manutenzione.FUSO).toLocalDate(), attivi);
         for (var servizio : proprieta.componenti()) {
             Lettura lettura = letture.get(servizio.urlHealth());
@@ -79,9 +80,7 @@ class StatoDaRegistro implements FonteStato {
             rilevati.add(new Rilevato(servizio, lettura.stato(), lettura.quando(), giorni));
         }
         Instant fine = Instant.now();
-        Instant dal = fine.atZone(Manutenzione.FUSO).toLocalDate().minusDays(89).atStartOfDay(Manutenzione.FUSO)
-                .toInstant();
-        disservizi.pubblica(dal, attivi);
+        disservizi.pubblica(fine);
         ultima = new Fotografia(fine, fine.plus(proprieta.validita()), List.copyOf(rilevati));
         archivio.salva();
     }
