@@ -638,6 +638,9 @@ body[data-area] .picus-footer { background: var(--color-ground); }
 #richieste-mie > .list-columns, .request-row-own { grid-template-columns: minmax(12rem, 1.6fr) minmax(7rem, .8fr) minmax(9rem, 1fr); }
 #richieste-mie > .list-columns { padding: .75rem 1rem; }
 #coda > .list-columns > :last-child { text-align: right; }
+#archivio-esiti > .list-columns, .request-row-archive { grid-template-columns: minmax(12rem, 1.5fr) minmax(9rem, 1.1fr) minmax(8rem, .8fr) minmax(9rem, .9fr); }
+#archivio-esiti > .list-columns { padding: .75rem 1rem; }
+.request-status .picus-meta { display: block; margin-top: .25rem; font-size: .8125rem; }
 .request-row .request-actions { justify-content: flex-end; }
 
 /* Access: the brand anchors the left pane, the form owns the right. */
@@ -740,7 +743,7 @@ body[data-area] .picus-footer { background: var(--color-ground); }
 .confirmation-dialog .picus-actions { display: flex; justify-content: end; gap: .75rem; margin-top: 1.75rem; }
 
 @media (max-width: 1250px) {
-    #coda > .list-columns, #richieste-mie > .list-columns { display: none; }
+    #coda > .list-columns, #richieste-mie > .list-columns, #archivio-esiti > .list-columns { display: none; }
     .request-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .875rem 1.25rem; }
     .request-row .request-actions { justify-content: flex-start; }
     .request-measure, .request-organization, .request-actions { grid-column: 1 / -1; }

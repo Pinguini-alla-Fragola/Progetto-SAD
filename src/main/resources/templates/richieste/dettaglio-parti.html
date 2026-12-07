@@ -25,6 +25,49 @@
     <button id="rifiuta-richiesta" type="button" class="btn btn-danger btn-sm" aria-describedby="rifiuto-motivo" th:disabled="${compatto}">Rifiuta richiesta</button>
 </section>
 
+<!--/* Proposte di appuntamento (#398): solo il Banco e l'erogatore assegnato, mentre la richiesta è In programmazione.
+       Lo script legge lo scambio e mostra le azioni che il server consente alla parte. */-->
+<section th:fragment="proposte" id="proposte-appuntamento" class="proposte" aria-labelledby="titolo-proposte" tabindex="-1"
+         th:attr="data-parte=${banco ? 'BANCO' : 'EROGATORE'}">
+    <header class="proposte-testata">
+        <div>
+            <h2 id="titolo-proposte">Proposte di appuntamento</h2>
+            <p class="picus-meta" th:text="${banco
+                ? 'Proponi data e luogo all’erogatore assegnato. Il suo assenso non fissa l’appuntamento: lo fissa la conferma dell’accordo.'
+                : 'Il Banco propone data e luogo. Puoi dare l’assenso o proporre un’alternativa: l’appuntamento lo conferma il Banco.'}"></p>
+        </div>
+        <button id="proposte-aggiorna" class="btn btn-ghost btn-sm btn-aggiorna" type="button" aria-label="Aggiorna le proposte" title="Aggiorna le proposte"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#refresh"></use></svg></button>
+    </header>
+    <div id="proposta-corrente" class="proposta-corrente" aria-busy="true"><p class="picus-meta">Caricamento delle proposte…</p></div>
+    <div id="proposte-azioni" class="picus-actions" hidden></div>
+    <form id="form-proposta" class="proposte-form" novalidate hidden>
+        <fieldset class="proposte-campi">
+            <legend id="proposta-legenda">Nuova proposta</legend>
+            <p id="proposta-modalita" class="picus-meta"></p>
+            <label class="campo" for="proposta-data">Data e ora
+                <input id="proposta-data" name="dataOra" class="form-control" type="datetime-local" min="0001-01-01T00:00" max="9999-12-31T23:59" required>
+                <span class="campo-aiuto">Ora di Roma.</span>
+            </label>
+            <label class="campo" id="proposta-campo-luogo" for="proposta-luogo">Luogo dell’incontro
+                <input id="proposta-luogo" name="luogo" class="form-control" type="text" maxlength="500" data-character-count required>
+            </label>
+            <label class="campo" for="proposta-preferenze">Preferenze organizzative (facoltative)
+                <textarea id="proposta-preferenze" name="preferenze" class="form-control" rows="2" maxlength="500" data-character-count></textarea>
+                <span class="campo-aiuto">Per esempio fasce orarie o accesso alla sede. Non scrivere dati delle persone assistite.</span>
+            </label>
+            <div class="picus-actions form-submit">
+                <button type="submit" class="btn btn-primary btn-sm">Invia la proposta</button>
+                <button id="proposta-chiudi" type="button" class="btn btn-ghost btn-sm">Annulla</button>
+            </div>
+        </fieldset>
+    </form>
+    <p id="esito-proposte" class="picus-esito" role="status" tabindex="-1"></p>
+    <details id="proposte-precedenti" class="proposte-precedenti" hidden>
+        <summary>Proposte precedenti</summary>
+        <ol class="proposte-voci"></ol>
+    </details>
+</section>
+
 <details th:fragment="annullamento(righe)" class="request-future" id="sezione-annullamento">
         <summary>Annulla richiesta</summary>
         <form id="form-annullamento" class="picus-form" method="post" novalidate

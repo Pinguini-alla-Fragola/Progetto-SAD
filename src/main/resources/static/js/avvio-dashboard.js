@@ -79,6 +79,8 @@ export function avviaDashboard() {
             ['registro delle operazioni', () => import('./registro-operazioni.js')
                 .then(({ initRegistroOperazioni }) => initRegistroOperazioni())],
             ['richieste', () => caricaRichieste(area)],
+            ['archivio degli esiti', () => import('./archivio-esiti.js')
+                .then(({ initArchivioEsiti }) => initArchivioEsiti())],
             ['catalogo', () => import('./catalogo-banco.js').then(({ initCatalogoBanco }) => initCatalogoBanco())],
             ['importazione', () => initImportazioneOpt({ onMutazioneConfermata: () => aggiornaAccountBanco() })],
             ['offerte', () => initOfferteOpt('banco')],
