@@ -1,6 +1,8 @@
 package it.unina.picus.richieste.interno.persistenza;
 
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
+import it.unina.picus.richieste.interno.dominio.EsitoArchiviato;
+import it.unina.picus.richieste.interno.dominio.FiltroArchivio;
 import it.unina.picus.richieste.interno.dominio.FiltroRichieste;
 import it.unina.picus.richieste.interno.dominio.ImprontaDescrizione;
 import it.unina.picus.richieste.interno.dominio.OrigineTransizione;
@@ -35,6 +37,7 @@ import java.util.HashMap;
 @Repository
 public class RichiestaRepositoryJpa implements RichiestaRepository {
     private static final Set<StatoRichiesta> CODA_BANCO = StatiPratica.codici(StatoPratica::inCodaBanco);
+    private static final Set<StatoRichiesta> ESITI = StatiPratica.codici(StatoPratica::esito);
     private static final Set<StatoRichiesta> ANNULLABILI_PER_REVOCA =
             StatiPratica.codici(StatoPratica::annullabilePerRevocaErogatore);
 
@@ -198,7 +201,7 @@ public class RichiestaRepositoryJpa implements RichiestaRepository {
         if (richiesta.stato() == statoAtteso) {
             throw new IllegalArgumentException("La transizione non cambia lo stato della pratica");
         }
-        entita.aggiorna(richiesta);
+        entita.aggiorna(richiesta, origine.avvenutaIl());
         registraTransizione(richiesta.id(), statoAtteso, richiesta.stato(), origine);
         return true;
     }
@@ -288,6 +291,25 @@ public class RichiestaRepositoryJpa implements RichiestaRepository {
         return Collections.unmodifiableMap(conteggi);
     }
 
+    @Override
+    public List<EsitoArchiviato> archivioEsiti(FiltroArchivio filtro, Paginazione pagina) {
+        // Stesso ordine dell'indice dell'archivio, letto in un verso o nell'altro: senza data in fondo ai recenti.
+        String ordine = filtro.ricerca().piuRecentiPrima()
+                ? " order by r.esitoIl desc nulls last, r.id desc"
+                : " order by r.esitoIl asc nulls first, r.id asc";
+        Condizioni condizioni = Condizioni.archivio(filtro);
+        return condizioni.parametri(entityManager.createQuery(QueryHql.componi("select r from RichiestaJpa r where ",
+                        condizioni.clausola(), ordine), RichiestaJpa.class))
+                .setFirstResult(pagina.primo())
+                .setMaxResults(pagina.dimensione())
+                .getResultList().stream().map(r -> new EsitoArchiviato(r.aDominio(), r.getEsitoIl())).toList();
+    }
+
+    @Override
+    public long contaArchivioEsiti(FiltroArchivio filtro) {
+        return conta(Condizioni.archivio(filtro));
+    }
+
     /** Una pagina in ordine di invio, con l'identificativo come spareggio: l'ordine è lo stesso a ogni lettura. */
     private List<RichiestaDiMisura> leggi(Condizioni condizioni, FiltroRichieste filtro, Paginazione pagina) {
         String verso = filtro.piuRecentiPrima() ? " desc" : "";
@@ -342,6 +364,15 @@ public class RichiestaRepositoryJpa implements RichiestaRepository {
             return new Condizioni("r.stato in :stati", "stati", CODA_BANCO, filtro);
         }
 
+        /** Archivio degli esiti: periodo dell'esito e dati scaduti si aggiungono a esito e parole. */
+        static Condizioni archivio(FiltroArchivio filtro) {
+            var condizioni = new Condizioni("r.stato in :stati", "stati", ESITI, filtro.ricerca());
+            condizioni.aggiungiSePresente(" and r.esitoIl >= :dal", "dal", filtro.dal());
+            condizioni.aggiungiSePresente(" and r.esitoIl < :al", "al", filtro.al());
+            condizioni.escludiDatiScaduti(filtro.datiScaduti());
+            return condizioni;
+        }
+
         String clausola() {
             return clausola.toString();
         }
@@ -349,6 +380,28 @@ public class RichiestaRepositoryJpa implements RichiestaRepository {
         <T> TypedQuery<T> parametri(TypedQuery<T> query) {
             valori.forEach(query::setParameter);
             return query;
+        }
+
+        private void aggiungiSePresente(String condizione, String nome, Object valore) {
+            if (valore != null) {
+                clausola.append(condizione);
+                valori.put(nome, valore);
+            }
+        }
+
+        /**
+         * Una condizione per OPT: le OPT con i dati scaduti sono poche, quelle revocate da oltre il periodo di
+         * conservazione, e il confronto con la data d'invio lascia visibili le richieste inviate dopo una riattivazione.
+         */
+        private void escludiDatiScaduti(Map<UUID, Instant> datiScaduti) {
+            int indice = 0;
+            for (var scadenza : datiScaduti.entrySet()) {
+                clausola.append(" and not (r.titolareId = :scaduto").append(indice)
+                        .append(" and r.inviataIl <= :scadutoFino").append(indice).append(')');
+                valori.put("scaduto" + indice, scadenza.getKey());
+                valori.put("scadutoFino" + indice, scadenza.getValue());
+                indice++;
+            }
         }
 
         private void aggiungi(List<String> alternative, String condizione, String nome, Set<?> ammessi) {

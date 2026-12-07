@@ -119,6 +119,11 @@ class InvioConOscuramento implements InvioRichiesteApi {
     }
 
     @Override
+    public long contaRichiesteNuove(IdentitaAutenticata attore) {
+        return servizio.contaRichiesteNuove(attore);
+    }
+
+    @Override
     public RichiestaDettaglio consultaRichiesta(IdentitaAutenticata attore, UUID richiestaId) {
         return servizio.consultaRichiesta(attore, richiestaId);
     }

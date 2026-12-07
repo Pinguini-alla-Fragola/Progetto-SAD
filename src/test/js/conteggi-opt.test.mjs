@@ -115,6 +115,10 @@ async function schermata(t, area, rispostaConteggi, totaliDi = () => []) {
         }
         if (url === '/api/auth/csrf') return Response.json({ headerName: 'X-CSRF-TOKEN', token: 'prova' });
         const indirizzo = new URL(url, 'http://picus.test');
+        // Disponibilità di «Correggi invio» (#419) dopo ogni consultazione di un trimestre con righe: chiusa.
+        if (indirizzo.pathname === '/api/monitoraggio/conteggi-opt/rettifica') {
+            return Response.json({ finestra: { stato: 'CHIUSA', scadenza: null, aperta: false }, ammessa: false });
+        }
         if (indirizzo.pathname === '/api/monitoraggio/conteggi-opt/riepilogo') {
             const risposta = await rispostaConteggi(indirizzo, opzioni);
             if (!risposta.ok) return risposta;

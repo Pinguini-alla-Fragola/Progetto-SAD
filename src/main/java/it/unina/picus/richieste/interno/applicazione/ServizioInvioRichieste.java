@@ -10,7 +10,6 @@ import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.richieste.interno.dominio.FiltroRichieste;
-import it.unina.picus.richieste.interno.dominio.FiltroRichieste.Corrispondenze;
 import it.unina.picus.richieste.interno.dominio.ImpostazioniPrivacyRepository;
 import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta;
 import it.unina.picus.richieste.interno.dominio.RichiestaDiMisura;
@@ -18,10 +17,8 @@ import it.unina.picus.richieste.interno.dominio.RichiestaRepository;
 import it.unina.picus.richieste.interno.dominio.ValidazioneInvio;
 import it.unina.picus.shared.Pagina;
 import it.unina.picus.shared.Paginazione;
-import it.unina.picus.shared.RicercaTestuale;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.NomiAccountApi;
-import it.unina.picus.utenze.api.RuoloUtente;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,13 +26,11 @@ import org.springframework.transaction.annotation.Isolation;
 
 import java.time.Clock;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.function.BooleanSupplier;
 import it.unina.picus.richieste.api.ConflittoRichiestaException;
 import it.unina.picus.richieste.api.RisorsaRichiesteNonTrovataException;
@@ -52,16 +47,13 @@ import java.util.stream.Collectors;
 @Service
 @Transactional(readOnly = true)
 public class ServizioInvioRichieste implements InvioRichiesteApi {
-    /** Etichette degli stati scritte negli elenchi delle richieste: la ricerca libera trova anche queste. */
-    private static final Map<StatoRichiesta, String> ETICHETTE_STATO = Map.of(
-            StatoRichiesta.CREATA, "Creata", StatoRichiesta.PRESA_IN_CARICO, "Presa in carico",
-            StatoRichiesta.IN_PROGRAMMAZIONE, "In programmazione", StatoRichiesta.CONFERMATA, "Confermata",
-            StatoRichiesta.RIFIUTATA, "Rifiutata", StatoRichiesta.ANNULLATA, "Annullata");
+    /** Richieste inviate e non ancora prese in carico: il lavoro nuovo del Banco. */
+    private static final FiltroRichieste NUOVE = new FiltroRichieste(StatoRichiesta.CREATA, List.of(), false);
 
     private final RichiestaRepository repository;
     private final ConsultazioneCatalogoApi catalogo;
     private final SelezioneMisureApi selezioneMisure;
-    private final NomiAccountApi nomiAccount;
+    private final ParoleCercate paroleCercate;
     private final ProiezioniRichiesta proiezioni;
     private final Clock clock;
     private final BooleanSupplier oscuramentoAttivoInScrittura;
@@ -113,7 +105,7 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
         this.repository = repository;
         this.catalogo = catalogo;
         this.selezioneMisure = selezioneMisure;
-        this.nomiAccount = nomiAccount;
+        this.paroleCercate = new ParoleCercate(catalogo, nomiAccount);
         this.proiezioni = new ProiezioniRichiesta(catalogo);
         this.clock = clock;
         this.oscuramentoAttivoInScrittura = oscuramentoAttivoInScrittura;
@@ -297,6 +289,12 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
         return new CodaBanco(letturaCoda(ricerca).mapElenco(proiezioni::vociCoda), repository.contaCodaPerStato());
     }
 
+    @Override
+    public long contaRichiesteNuove(IdentitaAutenticata attore) {
+        RegoleAccessoRichiesta.verificaBanco(attore);
+        return repository.contaCodaBanco(NUOVE);
+    }
+
     private Pagina<RichiestaDiMisura> letturaCoda(RicercaRichieste ricerca) {
         FiltroRichieste filtro = filtro(ricerca, true);
         if (filtro.senzaRisultati()) {
@@ -306,31 +304,10 @@ public class ServizioInvioRichieste implements InvioRichiesteApi {
                 () -> repository.contaCodaBanco(filtro));
     }
 
-    /**
-     * Traduce ogni parola cercata negli identificativi che le tabelle delle richieste conoscono: misure e stati per
-     * tutti gli elenchi, OPT e comuni solo per la coda del Banco, che li mostra. Dopo una parola senza corrispondenze
-     * le altre non servono: l'elenco è comunque vuoto.
-     */
+    /** Ricerca negli elenchi: OPT e comuni contano solo per la coda del Banco, che li mostra. */
     private FiltroRichieste filtro(RicercaRichieste ricerca, boolean coda) {
-        List<Corrispondenze> parole = new ArrayList<>();
-        for (String parola : RicercaTestuale.termini(ricerca.testo())) {
-            Corrispondenze corrispondenze = new Corrispondenze(catalogo.cercaMisurePerNome(parola),
-                    coda ? nomiAccount.cercaPerNome(parola, RuoloUtente.OPT) : Set.of(),
-                    coda ? catalogo.cercaComuniPerNome(parola) : Set.of(), statiPerEtichetta(parola));
-            parole.add(corrispondenze);
-            if (corrispondenze.nessuna()) {
-                break;
-            }
-        }
-        return new FiltroRichieste(ricerca.stato(), parole, ricerca.piuRecentiPrima());
-    }
-
-    /** Stati la cui etichetta, scritta nella riga dell'elenco, contiene la parola cercata. */
-    private static Set<StatoRichiesta> statiPerEtichetta(String parola) {
-        return ETICHETTE_STATO.entrySet().stream()
-                .filter(voce -> RicercaTestuale.contieneParola(voce.getValue(), parola))
-                .map(Map.Entry::getKey)
-                .collect(Collectors.toUnmodifiableSet());
+        return new FiltroRichieste(ricerca.stato(), paroleCercate.corrispondenze(ricerca.testo(), coda),
+                ricerca.piuRecentiPrima());
     }
 
     @Override

@@ -53,10 +53,14 @@ export function ultimaRichiesta() {
     return ultimoNumero;
 }
 
+/**
+ * Chiama l'API. Una lettura uguale a una già in corso ne riceve il risultato; con `condividi: false` va comunque al
+ * server, per esempio dopo una modifica che la lettura in corso potrebbe non vedere.
+ */
 export async function api(url, opzioni = {}) {
     const numero = ++ultimoNumero;
-    const { method = 'GET', body, headers, decodificaJson } = opzioni;
-    const condivisibile = method === 'GET' && body === undefined && !decodificaJson && !headers;
+    const { method = 'GET', body, headers, decodificaJson, condividi = true } = opzioni;
+    const condivisibile = condividi && method === 'GET' && body === undefined && !decodificaJson && !headers;
     if (!condivisibile) return eseguiRichiesta(url, opzioni, false, numero);
     let lettura = lettureInCorso.get(url);
     if (!lettura) {

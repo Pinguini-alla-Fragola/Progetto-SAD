@@ -58,10 +58,11 @@ allegati e la composizione dei gruppi.
 
 ## Q-09 Negoziazione dell’appuntamento
 
-Banco ed erogatore concordano l’appuntamento tramite il modulo di contatto.
-Il Banco lo registra e lo conferma. Restano da definire proposte,
-controproposte, dati minimi e vincoli, e da chiarire se la stessa domanda
-riguardi anche gli appuntamenti a distanza.
+Chiarita su #38 e realizzata con #398: il Banco invia la prima proposta,
+l’altra parte dà l’assenso o la sostituisce con una nuova, una sola proposta
+è corrente e la modalità segue l’assegnazione, anche a distanza. La conferma
+resta del Banco (#52). Regole in
+[Richiesta e accordo](regole-funzionali.md#richiesta-e-accordo).
 [#38](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/38)
 
 ## Q-10 Priorità degli erogatori

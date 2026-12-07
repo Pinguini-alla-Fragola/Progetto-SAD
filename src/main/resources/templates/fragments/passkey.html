@@ -2,11 +2,7 @@
 <html lang="it" xmlns:th="http://www.thymeleaf.org">
 <head><title>Passkey dell'account</title></head>
 <body>
-<!--/* Passkey nelle impostazioni dell'account (#317). Finché il server non le attiva (passkeyAttive) resta
-       l'anteprima «In arrivo»; la password resta sempre valida. */-->
-<th:block th:fragment="passkeyAccount">
-    <th:block th:unless="${passkeyAttive}"><section th:replace="~{fragments/anteprime :: sicurezzaAccount}"></section></th:block>
-    <section th:if="${passkeyAttive}" class="impostazione" aria-labelledby="titolo-passkey" data-passkey-account>
+    <section th:fragment="passkeyAccount" class="impostazione" aria-labelledby="titolo-passkey" data-passkey-account>
         <div class="impostazione-testo">
             <h3 id="titolo-passkey">Passkey</h3>
             <p>Accedi con impronta, volto o PIN del dispositivo, senza digitare la password. La password resta valida.</p>
@@ -14,16 +10,29 @@
         <div class="passkey-gestione">
             <ul class="passkey-elenco" aria-labelledby="titolo-passkey" aria-busy="true" data-passkey-elenco></ul>
             <p class="picus-meta" data-passkey-vuoto hidden>Nessuna passkey registrata.</p>
-            <form class="passkey-aggiungi" novalidate data-passkey-form>
-                <label class="campo">Nome della passkey
-                    <input class="form-control" type="text" name="etichetta" maxlength="64" required autocomplete="off"
+            <form class="passkey-aggiungi" data-passkey-form>
+                <label class="campo">Nome della passkey (facoltativo)
+                    <input class="form-control" type="text" name="etichetta" maxlength="60" autocomplete="off"
                            placeholder="Per esempio: telefono di lavoro">
                 </label>
                 <button class="btn btn-primary" type="submit"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#shield"></use></svg>Aggiungi passkey</button>
             </form>
             <p id="passkey-esito" class="picus-esito" role="status" tabindex="-1" data-passkey-esito></p>
+            <dialog class="picus-dialog confirmation-dialog" aria-labelledby="titolo-conferma-passkey" data-passkey-conferma>
+                <form method="dialog">
+                    <h2 id="titolo-conferma-passkey">Conferma identità</h2>
+                    <p class="confirmation-request" data-passkey-nome></p>
+                    <p data-passkey-avviso-rimozione hidden>La rimozione disattiva questa passkey e chiude le altre sessioni del tuo account.</p>
+                    <label class="campo">Password dell’account
+                        <input type="password" class="form-control" name="password" autocomplete="current-password" required autofocus>
+                    </label>
+                    <div class="picus-actions">
+                        <button class="btn btn-secondary" type="button" data-annulla>Annulla</button>
+                        <button class="btn btn-primary" type="submit" value="conferma">Conferma</button>
+                    </div>
+                </form>
+            </dialog>
         </div>
     </section>
-</th:block>
 </body>
 </html>

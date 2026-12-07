@@ -22,6 +22,7 @@ import it.unina.picus.utenze.api.UtenzaRevocata;
 import it.unina.picus.utenze.interno.dominio.RegoleAccessoUtenze;
 import it.unina.picus.utenze.interno.persistenza.AccountJpa;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
+import it.unina.picus.utenze.interno.persistenza.PasskeyRepository;
 import it.unina.picus.utenze.interno.persistenza.ProfiloOperatoreJpa;
 import it.unina.picus.utenze.interno.persistenza.ProfiloOperatoreRepository;
 import it.unina.picus.utenze.interno.persistenza.ProfiloOptJpa;
@@ -39,24 +40,28 @@ class ServizioAmministrazioneUtenze implements AmministrazioneUtenze {
     private final ProfiloOperatoreRepository profiliOperatore;
     private final TokenAttivazioneRepository tokensAttivazione;
     private final TokenRecuperoPasswordRepository tokensRecupero;
+    private final PasskeyRepository passkey;
     private final ApplicationEventPublisher eventi;
     private final Clock clock;
 
     @Autowired
     ServizioAmministrazioneUtenze(AccountRepository accounts, ProfiloOptRepository profiliOpt,
             ProfiloOperatoreRepository profiliOperatore, TokenAttivazioneRepository tokensAttivazione,
-            TokenRecuperoPasswordRepository tokensRecupero, ApplicationEventPublisher eventi) {
-        this(accounts, profiliOpt, profiliOperatore, tokensAttivazione, tokensRecupero, eventi, Clock.systemUTC());
+            TokenRecuperoPasswordRepository tokensRecupero, PasskeyRepository passkey,
+            ApplicationEventPublisher eventi) {
+        this(accounts, profiliOpt, profiliOperatore, tokensAttivazione, tokensRecupero, passkey, eventi, Clock.systemUTC());
     }
 
     ServizioAmministrazioneUtenze(AccountRepository accounts, ProfiloOptRepository profiliOpt,
             ProfiloOperatoreRepository profiliOperatore, TokenAttivazioneRepository tokensAttivazione,
-            TokenRecuperoPasswordRepository tokensRecupero, ApplicationEventPublisher eventi, Clock clock) {
+            TokenRecuperoPasswordRepository tokensRecupero, PasskeyRepository passkey,
+            ApplicationEventPublisher eventi, Clock clock) {
         this.accounts = accounts;
         this.profiliOpt = profiliOpt;
         this.profiliOperatore = profiliOperatore;
         this.tokensAttivazione = tokensAttivazione;
         this.tokensRecupero = tokensRecupero;
+        this.passkey = passkey;
         this.eventi = eventi;
         this.clock = Objects.requireNonNull(clock);
     }
@@ -73,7 +78,7 @@ class ServizioAmministrazioneUtenze implements AmministrazioneUtenze {
             Riferimenti profilo = riferimenti.getOrDefault(account.getId(), Riferimenti.NESSUNO);
             return new AccountAmministrativo(account.getId(), account.getNome(), account.getEmail(),
                     profilo.riferimento(), profilo.comune(), account.getRuolo(),
-                    account.getStato());
+                    account.getStato(), null, null);
         }).toList();
     }
 
@@ -104,7 +109,8 @@ class ServizioAmministrazioneUtenze implements AmministrazioneUtenze {
                 .filter(account -> account.haRuolo(RuoloUtente.OPT))
                 .flatMap(account -> profiliOpt.findById(id).map(profilo ->
                         new ProfiloOrganizzazione(account.getEmail(), profilo.getCodiceStruttura(),
-                                profilo.getComuneCodice(), profilo.getCodiceFiscale())));
+                                profilo.getComuneCodice(), profilo.getCodiceFiscale(),
+                                profilo.referente().orElse(null))));
     }
 
     @Override
@@ -141,11 +147,14 @@ class ServizioAmministrazioneUtenze implements AmministrazioneUtenze {
 
         // 3. Invalida i token ancora attivi dopo il lock dell'account (ordine: account -> token)
         Instant ora = Instant.now(clock);
-        account.revoca();
+        account.revoca(ora);
         accounts.flush();
         tokensAttivazione.invalidaTokenAttiviPerAccount(accountId, ora);
         // Anche un eventuale link di recupero password ancora valido non deve sopravvivere alla revoca.
         tokensRecupero.invalidaTokenAttiviPerAccount(accountId, ora);
+        // Anche le passkey sono credenziali: si eliminano come i link, così un account riattivato in futuro non
+        // ritrova passkey vecchie ancora valide. Resta solo lo user handle, casuale e senza dati personali.
+        passkey.rimuoviTutteDellAccount(accountId);
         // 4. Chi ascolta registra qui il proprio lavoro e lo svolge dopo il commit,
         //    senza tenere il lock dell'account (BUG-001).
         eventi.publishEvent(new UtenzaRevocata(accountId, ruoloAtteso));

@@ -1,0 +1,28 @@
+/* Pagine del menu Aiuto (#422): testata con titolo, versione e indice; testo del manuale in una colonna leggibile. */
+.manuale-testata { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 1.5rem; }
+.manuale-versione { margin-top: .625rem; color: var(--color-on-chrome); font-size: .875rem; opacity: .82; }
+.manuale-versione time, .manuale-versione span { font-variant-numeric: tabular-nums; }
+
+.manuale-indice h2 { margin-bottom: .5rem; color: var(--color-on-chrome); font: 650 .75rem/1.4 var(--font-ui); letter-spacing: .08em; text-transform: uppercase; opacity: .82; }
+.manuale-indice ol { display: grid; gap: .125rem; margin: 0; padding: 0; list-style: none; }
+.manuale-indice a { display: flex; align-items: center; min-height: 2.75rem; padding: .375rem .625rem; border-radius: var(--radius-sm); color: var(--color-on-chrome); font-size: .9375rem; line-height: 1.3; text-decoration: none; transition: background-color .16s ease-out; }
+.manuale-indice a:hover { background: var(--color-chrome-raised); }
+.manuale-indice a:focus-visible { outline: 3px solid var(--color-on-chrome); outline-offset: -3px; }
+
+.manuale-testo { max-width: 46rem; }
+.manuale-introduzione { color: var(--color-slate-700); }
+.manuale-sezione { padding-top: 2rem; scroll-margin-top: 1rem; }
+.manuale-sezione + .manuale-sezione { margin-top: 2rem; border-top: 1px solid var(--color-line); }
+.manuale-sezione h2 { color: var(--color-primary); font: 400 clamp(1.5rem, 3vw, 1.875rem)/1.2 var(--font-display); letter-spacing: -.015em; }
+.manuale-sezione h3 { margin-top: 1.5rem; font-size: 1.0625rem; font-weight: 650; }
+.manuale-sezione :is(p, ol, ul) { margin: .75rem 0 0; }
+.manuale-sezione :is(ol, ul) { padding-left: 1.5rem; }
+.manuale-sezione li + li { margin-top: .5rem; }
+.manuale-sezione li::marker { color: var(--color-slate-600); font-variant-numeric: tabular-nums; }
+.manuale-esempio { padding: .875rem 1rem; border-left: 3px solid var(--color-primary); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; background: var(--color-mist); }
+
+@media (min-width: 901px) {
+    /* clip e non hidden: il riquadro non diventa un contenitore di scorrimento e l'indice può restare in vista. */
+    .manuale.mobile-wrapper { overflow: clip; }
+    .manuale-indice { position: sticky; top: 1.5rem; max-height: calc(100dvh - 3rem); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+}

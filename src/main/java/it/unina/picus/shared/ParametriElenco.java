@@ -1,8 +1,12 @@
 package it.unina.picus.shared;
 
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
+import java.util.regex.Pattern;
 
 import it.unina.picus.shared.Testo.Impaginazione;
 
@@ -21,6 +25,9 @@ public final class ParametriElenco {
     private static final String TESTO = "testo";
     /** Al massimo 5 cifre: un numero enorme non arriva nemmeno alla conversione. */
     private static final int CIFRE_MASSIME = 5;
+    private static final Pattern DATA = Pattern.compile("\\d{4}-\\d{2}-\\d{2}");
+    private static final Pattern IDENTIFICATIVO =
+            Pattern.compile("\\p{XDigit}{8}-\\p{XDigit}{4}-\\p{XDigit}{4}-\\p{XDigit}{4}-\\p{XDigit}{12}");
 
     private final Map<String, String> errori = new LinkedHashMap<>();
 
@@ -104,6 +111,55 @@ public final class ParametriElenco {
     }
 
     /**
+     * Legge una data senza orario, nella forma {@code 2026-03-14}.
+     *
+     * @param campo nome del parametro
+     * @param valore valore ricevuto
+     * @return data indicata, oppure {@code null} se il parametro manca o non è una data esistente
+     */
+    public LocalDate data(String campo, String valore) {
+        if (valore == null || valore.isBlank()) {
+            return null;
+        }
+        String testo = valore.strip();
+        LocalDate data = DATA.matcher(testo).matches() ? dataEsistente(testo) : null;
+        if (data == null) {
+            errori.put(campo, "Data non valida");
+        }
+        return data;
+    }
+
+    /**
+     * Legge un identificativo nella forma canonica di 36 caratteri.
+     *
+     * @param campo nome del parametro
+     * @param valore valore ricevuto
+     * @return identificativo indicato, oppure {@code null} se il parametro manca o non è un identificativo
+     */
+    public UUID identificativo(String campo, String valore) {
+        if (valore == null || valore.isBlank()) {
+            return null;
+        }
+        String testo = valore.strip();
+        if (!IDENTIFICATIVO.matcher(testo).matches()) {
+            errori.put(campo, "Identificativo non valido");
+            return null;
+        }
+        return UUID.fromString(testo);
+    }
+
+    /**
+     * Segnala un parametro non ammesso da un controllo che ne confronta più d'uno, per esempio un periodo con la fine
+     * prima dell'inizio. Un errore già segnalato per lo stesso parametro resta.
+     *
+     * @param campo nome del parametro
+     * @param messaggio motivo
+     */
+    public void segnala(String campo, String messaggio) {
+        errori.putIfAbsent(campo, messaggio);
+    }
+
+    /**
      * Segnala i parametri non ammessi letti finora.
      *
      * @throws ParametriElencoNonValidiException se almeno un parametro non è ammesso
@@ -124,6 +180,15 @@ public final class ParametriElenco {
             return predefinito;
         }
         return numero;
+    }
+
+    /** Il 30 febbraio ha la forma giusta ma non esiste. */
+    private static LocalDate dataEsistente(String testo) {
+        try {
+            return LocalDate.parse(testo);
+        } catch (DateTimeParseException inesistente) {
+            return null;
+        }
     }
 
     private static Integer cifre(String testo) {

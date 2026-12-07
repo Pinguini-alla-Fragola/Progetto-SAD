@@ -5,7 +5,10 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
+import java.util.UUID;
+import java.util.function.Predicate;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -13,6 +16,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.util.WebUtils;
 
 import it.unina.picus.shared.SbloccoImpostazioni;
+import it.unina.picus.utenze.interno.applicazione.ConfermaPasskey;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
@@ -21,6 +25,7 @@ import jakarta.servlet.http.HttpSession;
  * Sblocco delle impostazioni del Banco conservato nella sessione HTTP.
  *
  * <p>La protezione è attiva solo con la password delle impostazioni configurata ({@link PasswordImpostazioni}).
+ * Si sblocca con quella password o con una passkey dell'account ({@link ConfermaPasskey}).
  * Lo sblocco vale per l'account che l'ha ottenuto e si richiude dopo {@code picus.utenze.impostazioni-banco.inattivita}
  * senza richieste alle impostazioni, con il pulsante «Blocca» o con la fine della sessione. Ogni sblocco cambia
  * l'identificativo della sessione, come l'accesso.</p>
@@ -35,15 +40,28 @@ class SbloccoImpostazioniBanco implements SbloccoImpostazioni {
     static final String ATTRIBUTO = SbloccoImpostazioniBanco.class.getName() + ".sblocco";
 
     private final PasswordImpostazioni password;
+    private final Predicate<UUID> conPasskey;
     private final Clock clock;
     private final Duration inattivita;
 
-    SbloccoImpostazioniBanco(PasswordImpostazioni password, Clock clock,
+    @Autowired
+    SbloccoImpostazioniBanco(PasswordImpostazioni password, ConfermaPasskey passkey, Clock clock,
             @Value("${picus.utenze.impostazioni-banco.inattivita}") Duration inattivita) {
+        this(password, passkey::disponibile, clock, inattivita);
+    }
+
+    /** Sblocco con la sola password delle impostazioni: nessun account ha passkey. */
+    SbloccoImpostazioniBanco(PasswordImpostazioni password, Clock clock, Duration inattivita) {
+        this(password, account -> false, clock, inattivita);
+    }
+
+    private SbloccoImpostazioniBanco(PasswordImpostazioni password, Predicate<UUID> conPasskey, Clock clock,
+            Duration inattivita) {
         if (inattivita.isNegative() || inattivita.isZero()) {
             throw new IllegalStateException("picus.utenze.impostazioni-banco.inattivita deve essere positiva");
         }
         this.password = password;
+        this.conPasskey = conPasskey;
         this.clock = clock;
         this.inattivita = inattivita;
     }
@@ -61,9 +79,10 @@ class SbloccoImpostazioniBanco implements SbloccoImpostazioni {
      * @param secondiRimanenti secondi alla scadenza secondo l'orologio del server, 0 se bloccate o senza protezione:
      *                         l'interfaccia richiude la vista allo scadere senza dipendere dall'orologio del dispositivo
      * @param minutiInattivita minuti senza richieste dopo cui le impostazioni si richiudono
+     * @param passkey se l'account della sessione può sbloccare anche con una sua passkey
      */
     record StatoSblocco(boolean protezioneAttiva, boolean sbloccate, Instant scadenza, long secondiRimanenti,
-            long minutiInattivita) {
+            long minutiInattivita, boolean passkey) {
     }
 
     boolean protezioneAttiva() {
@@ -97,15 +116,17 @@ class SbloccoImpostazioniBanco implements SbloccoImpostazioni {
      * Stato dello sblocco della sessione, senza rinnovarlo.
      *
      * @param richiesta richiesta dell'account Banco
-     * @return protezione, sblocco, scadenza e minuti di inattività
+     * @return protezione, sblocco, scadenza, minuti di inattività e disponibilità della passkey
      */
     StatoSblocco stato(HttpServletRequest richiesta) {
         boolean attiva = protezioneAttiva();
         Instant scadenza = attiva ? scadenza(richiesta).orElse(null) : null;
         long secondiRimanenti = scadenza == null ? 0
                 : Math.max(0, Duration.between(clock.instant(), scadenza).toSeconds());
+        boolean passkey = attiva && accountAutenticato().map(SbloccoImpostazioniBanco::uuid)
+                .filter(conPasskey).isPresent();
         return new StatoSblocco(attiva, !attiva || scadenza != null, scadenza, secondiRimanenti,
-                inattivita.toMinutes());
+                inattivita.toMinutes(), passkey);
     }
 
     /**
@@ -163,6 +184,15 @@ class SbloccoImpostazioniBanco implements SbloccoImpostazioni {
             return Optional.of(sblocco);
         }
         return Optional.empty();
+    }
+
+    /** Il nome dell'autenticazione è l'identificativo dell'account; un nome diverso non ha passkey. */
+    private static UUID uuid(String nome) {
+        try {
+            return UUID.fromString(nome);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 
     private static Optional<String> accountAutenticato() {

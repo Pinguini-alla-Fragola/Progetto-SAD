@@ -7,6 +7,7 @@ import { creaCellaTesto, creaTabellaMisure, raggruppaPerOpt, raggruppaTotaliPerM
 import { risolviEtichettePeriodo } from './conteggi-categorie.js';
 import { CatalogoConteggi } from './conteggi-catalogo.js';
 import { registraErrore, ripiega } from './registro-errori.js';
+import { BarraCorrezioneConteggi } from './conteggi-opt-rettifica.js';
 
 const VUOTO = 'Nessun conteggio registrato per il periodo selezionato.';
 
@@ -53,8 +54,8 @@ sono assenti.`;
  * Ogni consultazione ha un progressivo: le risposte di una consultazione superata si ignorano.
  */
 class ConsultazioneConteggi {
-    constructor(catalogo, { form, lista, esito, riprova, mostraOpt, utenteId = '', rubrica = new Map() }) {
-        Object.assign(this, { catalogo, form, lista, esito, riprova, mostraOpt, utenteId, rubrica });
+    constructor(catalogo, { form, lista, esito, riprova, mostraOpt, utenteId = '', rubrica = new Map(), correzione = null }) {
+        Object.assign(this, { catalogo, form, lista, esito, riprova, mostraOpt, utenteId, rubrica, correzione });
         this.submit = form.querySelector?.('button[type="submit"]');
         this.progressivo = 0;
         this.ultimoPeriodo = undefined;
@@ -137,10 +138,6 @@ class ConsultazioneConteggi {
             filters: mostraOpt && new Set((dati || []).map(voce => voce.conteggio.misuraId)).size > 1 ? [{ key: 'misura', label: 'Misura', all: 'Tutte' }] : [],
             empty: VUOTO
         });
-        if (!mostraOpt) {
-            const rettifica = document.getElementById('rettifica-conteggi');
-            if (rettifica) rettifica.hidden = righe.length === 0;
-        }
         const avvertenza = this.avvertenza();
         if (avvertenza) {
             avvertenza.hidden = false;
@@ -152,8 +149,9 @@ class ConsultazioneConteggi {
         this.esito.textContent = '';
         this.riprova.hidden = true;
         this.lista.hidden = true;
-        const accessorio = document.getElementById(this.mostraOpt ? 'riepilogo-opt-totali' : 'rettifica-conteggi');
-        if (accessorio) accessorio.hidden = true;
+        this.correzione?.nascondi();
+        const totali = this.mostraOpt ? document.getElementById('riepilogo-opt-totali') : null;
+        if (totali) totali.hidden = true;
         const avvertenza = this.avvertenza();
         if (avvertenza) {
             avvertenza.hidden = true;
@@ -220,6 +218,7 @@ class ConsultazioneConteggi {
         this.mostraRighe(dati, periodo, avvisiBase);
         lista.hidden = false;
         if (mostraOpt) this.mostraTotali(risposta.totali);
+        else void this.correzione?.aggiorna(periodo, dati);
         void risolviEtichettePeriodo(periodo, dati).then(etichettePeriodo => {
             if (typeof document === 'undefined' || richiesta !== this.progressivo || lista.hidden || etichettePeriodo.size === 0) return;
             this.mostraRighe(dati, periodo, { ...avvisiBase, etichettePeriodo });
@@ -266,15 +265,23 @@ class ConsultazioneConteggi {
     }
 }
 
-/** Consultazione dei propri conteggi, sotto il modulo di inserimento della OPT. */
-export function collegaConsultazioneOpt(catalogo, utenteId) {
+/**
+ * Consultazione dei propri conteggi, sotto il modulo di inserimento della OPT, con «Correggi invio» per il trimestre
+ * consultato (#420).
+ *
+ * @param {CatalogoConteggi} catalogo nomi delle misure
+ * @param {string} utenteId account della OPT
+ * @param {(correzione: object) => unknown} apriCorrezione apre il modulo precompilato per la misura scelta
+ */
+export function collegaConsultazioneOpt(catalogo, utenteId, apriCorrezione = () => undefined) {
     return new ConsultazioneConteggi(catalogo, {
         form: document.getElementById('filtro-conteggi-opt'),
         lista: document.getElementById('conteggi-lista'),
         esito: document.getElementById('conteggi-lettura-esito'),
         riprova: document.getElementById('conteggi-riprova'),
         mostraOpt: false,
-        utenteId
+        utenteId,
+        correzione: BarraCorrezioneConteggi.collega(id => catalogo.nome(id), apriCorrezione)
     }).collega();
 }
 

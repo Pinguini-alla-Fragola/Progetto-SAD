@@ -1,12 +1,16 @@
 package it.unina.picus.comunicazioni.api;
 
 import java.time.Instant;
+import java.util.EnumSet;
+import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
- * Tipi condivisi delle comunicazioni del Banco, dei riscontri e degli avvisi operativi. Non è un servizio: i casi
- * d'uso del modulo sono esposti dalle rotte HTTP di {@code it.unina.picus.comunicazioni.web} e, verso Richieste,
- * da {@link AvvisiOperativiApi} e {@link AvvisiAnnullamentoApi}.
+ * Tipi condivisi delle comunicazioni del Banco, dei riscontri e degli avvisi operativi, che il centro notifiche mostra
+ * come notifiche. Non è un servizio: i casi d'uso del modulo sono esposti dalle rotte HTTP di
+ * {@code it.unina.picus.comunicazioni.web}, verso Richieste da {@link AvvisiOperativiApi} e
+ * {@link AvvisiAnnullamentoApi} e verso Monitoraggio da {@link NotificheMonitoraggioApi}.
  */
 public final class ComunicazioniApi {
 
@@ -48,17 +52,102 @@ public final class ComunicazioniApi {
         GRUPPO_OPERATORI
     }
 
-    /** Eventi operativi della pratica comunicati nell'app. */
+    /**
+     * Notifica del centro notifiche: solo riferimenti per aprire la pratica, il contatto, la comunicazione o il
+     * trimestre, mai dati degli assistiti né testi delle comunicazioni (#383).
+     *
+     * @param id identificativo della notifica
+     * @param tipo evento notificato
+     * @param categoria filtro a cui appartiene il tipo
+     * @param registrataIl istante dell'evento
+     * @param lettaIl istante della lettura, oppure {@code null} se non è ancora letta
+     * @param richiestaId pratica, per le notifiche delle richieste e delle disponibilità
+     * @param contattoId contatto, per le notifiche indirizzate all'erogatore interpellato
+     * @param comunicazioneId comunicazione o promemoria ricevuto
+     * @param anno anno del trimestre delle schede complete
+     * @param trimestre numero del trimestre delle schede complete, da 1 a 4
+     * @param nomeMisura misura della pratica, se nota
+     * @param comuneCodice comune della pratica, se noto
+     */
+    public record Notifica(UUID id, TipoAvviso tipo, CategoriaNotifica categoria, Instant registrataIl,
+            Instant lettaIl, UUID richiestaId, UUID contattoId, UUID comunicazioneId, Integer anno,
+            Integer trimestre, String nomeMisura, String comuneCodice) {}
+
+    /** Filtri del centro notifiche: ogni tipo notificabile appartiene a uno solo. */
+    public enum CategoriaNotifica {
+        /** Annullamento, rifiuto, proposte di appuntamento e accordo confermato della pratica. */
+        RICHIESTE,
+        /** Contatti di disponibilità e risposte degli erogatori. */
+        DISPONIBILITA,
+        /** Comunicazioni e promemoria ricevuti dal Banco. */
+        COMUNICAZIONI,
+        /** Rendicontazione trimestrale. */
+        MONITORAGGIO;
+
+        /** {@return tipi notificabili della categoria} */
+        public Set<TipoAvviso> tipi() {
+            Set<TipoAvviso> tipi = EnumSet.noneOf(TipoAvviso.class);
+            for (TipoAvviso tipo : TipoAvviso.values()) {
+                if (tipo.categoria == this) {
+                    tipi.add(tipo);
+                }
+            }
+            return tipi;
+        }
+    }
+
+    /**
+     * Eventi comunicati nell'app. Quelli con una categoria sono notifiche del centro notifiche; gli altri restano
+     * informazioni del contatto o anteprime.
+     */
     public enum TipoAvviso {
         /** Disponibilità da valutare per il contatto ricevuto. */
-        RICHIESTA_DISPONIBILITA,
+        RICHIESTA_DISPONIBILITA(CategoriaNotifica.DISPONIBILITA),
         /** Annullamento della richiesta. */
-        RICHIESTA_ANNULLATA,
+        RICHIESTA_ANNULLATA(CategoriaNotifica.RICHIESTE),
         /** Contatto di disponibilità ritirato dal Banco o chiuso dall'annullamento della richiesta. */
-        CONTATTO_RITIRATO,
-        /** Risposta del destinatario arrivata dopo il ritiro del contatto e respinta (#66). */
-        RISPOSTA_TARDIVA,
-        /** Avviso previsto quando una proposta di appuntamento è disponibile nella pratica. */
-        PROPOSTA_APPUNTAMENTO
+        CONTATTO_RITIRATO(CategoriaNotifica.DISPONIBILITA),
+        /** Risposta del destinatario arrivata dopo il ritiro del contatto e respinta (#66): nota del contatto. */
+        RISPOSTA_TARDIVA(null),
+        /** All'altra parte dello scambio: nuova proposta di appuntamento nella pratica (#187, #398). */
+        PROPOSTA_APPUNTAMENTO(CategoriaNotifica.RICHIESTE),
+        /** A chi ha inviato la proposta corrente: l'altra parte ha dato l'assenso (#398). */
+        PROPOSTA_ACCETTATA(CategoriaNotifica.RICHIESTE),
+        /** Al Banco: l'erogatore interpellato è disponibile. */
+        RISPOSTA_DISPONIBILE(CategoriaNotifica.DISPONIBILITA),
+        /** Al Banco: l'erogatore interpellato non è disponibile. */
+        RISPOSTA_NON_DISPONIBILE(CategoriaNotifica.DISPONIBILITA),
+        /** Alla OPT richiedente: il Banco ha rifiutato la richiesta. */
+        RICHIESTA_RIFIUTATA(CategoriaNotifica.RICHIESTE),
+        /** Alla OPT richiedente e all'erogatore assegnato: il Banco ha confermato l'accordo. */
+        ACCORDO_CONFERMATO(CategoriaNotifica.RICHIESTE),
+        /** Alla OPT o all'operatore destinatario: nuova comunicazione del Banco. */
+        COMUNICAZIONE_RICEVUTA(CategoriaNotifica.COMUNICAZIONI),
+        /** Alla OPT o all'operatore destinatario: nuovo promemoria del Banco. */
+        PROMEMORIA_RICEVUTO(CategoriaNotifica.COMUNICAZIONI),
+        /** Al Banco: ogni operatore attivo ha inviato la scheda del trimestre. */
+        SCHEDE_TRIMESTRE_COMPLETE(CategoriaNotifica.MONITORAGGIO);
+
+        private final CategoriaNotifica categoria;
+
+        TipoAvviso(CategoriaNotifica categoria) {
+            this.categoria = categoria;
+        }
+
+        /** {@return filtro del centro notifiche, vuoto se il tipo non è una notifica} */
+        public Optional<CategoriaNotifica> categoria() {
+            return Optional.ofNullable(categoria);
+        }
+
+        /** {@return tipi mostrati nel centro notifiche} */
+        public static Set<TipoAvviso> notificabili() {
+            Set<TipoAvviso> tipi = EnumSet.noneOf(TipoAvviso.class);
+            for (TipoAvviso tipo : values()) {
+                if (tipo.categoria != null) {
+                    tipi.add(tipo);
+                }
+            }
+            return tipi;
+        }
     }
 }

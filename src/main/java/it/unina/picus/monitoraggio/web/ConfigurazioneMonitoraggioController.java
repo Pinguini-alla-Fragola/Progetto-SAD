@@ -5,6 +5,8 @@ import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
 import it.unina.picus.monitoraggio.interno.applicazione.ConfigurazioneOptService;
 import it.unina.picus.monitoraggio.interno.applicazione.ConfigurazioneOptService.PianoCategorie;
 import it.unina.picus.monitoraggio.interno.applicazione.ConfigurazioneOptService.StatoCorrezioniOpt;
+import it.unina.picus.monitoraggio.interno.applicazione.RettificheSchedeService;
+import it.unina.picus.monitoraggio.interno.applicazione.StatoRegoleRettifica;
 import it.unina.picus.monitoraggio.interno.dominio.ArchivioVersioniCategorie.Assegnazione;
 import it.unina.picus.monitoraggio.interno.dominio.BozzaCategorie.VoceRichiesta;
 import it.unina.picus.monitoraggio.interno.dominio.PeriodoRendicontazione;
@@ -35,8 +37,8 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Endpoint HTTP riservati al Banco per la configurazione del monitoraggio (#172, #246, #41):
- * - abilitazione e scadenza delle correzioni dei conteggi OPT;
+ * Endpoint HTTP riservati al Banco per la configurazione del monitoraggio (#172, #246, #41, #415):
+ * - abilitazione e scadenza delle correzioni dei conteggi OPT e delle rettifiche delle schede degli operatori;
  * - ciclo di bozze e pubblicazione per trimestre delle categorie di tracciato (TM-OPT-01 e TM-OP-01).
  */
 @RestController
@@ -49,9 +51,12 @@ class ConfigurazioneMonitoraggioController {
     private static final String VOCI = "Indica le categorie come elenco.";
 
     private final ConfigurazioneOptService configurazione;
+    private final RettificheSchedeService rettificheSchede;
 
-    ConfigurazioneMonitoraggioController(ConfigurazioneOptService configurazione) {
+    ConfigurazioneMonitoraggioController(ConfigurazioneOptService configurazione,
+            RettificheSchedeService rettificheSchede) {
         this.configurazione = configurazione;
+        this.rettificheSchede = rettificheSchede;
     }
 
     @GetMapping("/configurazione-opt")
@@ -61,32 +66,20 @@ class ConfigurazioneMonitoraggioController {
 
     @PutMapping(value = "/configurazione-opt", consumes = MediaType.APPLICATION_JSON_VALUE)
     CorrezioniJson aggiornaCorrezioni(@RequestBody RegoleCorrezioniJson corpo, IdentitaAutenticata attore) {
-        if (corpo.correzioniAbilitate() == null) {
-            throw new DatiConteggiNonValidiException(
-                "Indica se le correzioni sono abilitate.",
-                Map.of("correzioniAbilitate", RegoleCorrezioniJson.BOOLEANO));
-        }
-        return CorrezioniJson.da(configurazione.aggiornaConfigurazioneCorrezioni(attore, corpo.correzioniAbilitate(),
-            scadenza(corpo.scadenzaCorrezioni()), corpo.versioneRecord()));
+        return CorrezioniJson.da(configurazione.aggiornaConfigurazioneCorrezioni(attore, corpo.abilitate(),
+            corpo.istanteScadenza(), corpo.versioneRecord()));
     }
 
-    /** Legge la scadenza facoltativa delle correzioni: assente oppure data e ora ISO-8601, senza fuso in ora di Roma. */
-    private static Instant scadenza(String testo) {
-        if (testo == null) {
-            return null;
-        }
-        if (testo.isBlank()) {
-            throw new DatiConteggiNonValidiException(
-                "Formato scadenza non valido.",
-                Map.of("scadenzaCorrezioni", RegoleCorrezioniJson.SCADENZA));
-        }
-        try {
-            return OraDiRoma.leggi(testo);
-        } catch (DateTimeParseException ex) {
-            throw new DatiConteggiNonValidiException(
-                "Formato scadenza non valido.",
-                Map.of("scadenzaCorrezioni", "Usa una data e un orario esistenti, in ora di Roma."));
-        }
+    /** Regole delle rettifiche delle schede degli operatori (#415), con la stessa forma di quelle sui conteggi. */
+    @GetMapping("/configurazione-schede")
+    CorrezioniJson leggiRettificheSchede(IdentitaAutenticata attore) {
+        return CorrezioniJson.da(rettificheSchede.leggiRegole(attore));
+    }
+
+    @PutMapping(value = "/configurazione-schede", consumes = MediaType.APPLICATION_JSON_VALUE)
+    CorrezioniJson aggiornaRettificheSchede(@RequestBody RegoleCorrezioniJson corpo, IdentitaAutenticata attore) {
+        return CorrezioniJson.da(rettificheSchede.aggiornaRegole(attore, corpo.abilitate(), corpo.istanteScadenza(),
+            corpo.versioneRecord()));
     }
 
     @GetMapping("/tracciati/{tracciato}/configurazioni")
@@ -148,8 +141,8 @@ class ConfigurazioneMonitoraggioController {
     }
 
     /**
-     * Regole delle correzioni dei conteggi OPT. La revisione è un intero: un numero con decimali o un testo danno
-     * 400 invece di essere convertiti in un'altra revisione.
+     * Regole di una finestra di rettifica, per i conteggi OPT o per le schede. La revisione è un intero: un numero con
+     * decimali o un testo danno 400 invece di essere convertiti in un'altra revisione.
      *
      * @param correzioniAbilitate correzioni ammesse
      * @param scadenzaCorrezioni data e ora ISO-8601 (senza fuso, ora di Roma) oltre cui non si corregge; {@code null} se non c'è
@@ -163,6 +156,38 @@ class ConfigurazioneMonitoraggioController {
 
         static final String BOOLEANO = "Campo booleano obbligatorio.";
         static final String SCADENZA = "Usa un timestamp ISO-8601 valido oppure null.";
+        private static final String SCADENZA_NON_VALIDA = "Formato scadenza non valido.";
+
+        /**
+         * @return se le correzioni sono abilitate
+         * @throws DatiConteggiNonValidiException se il campo manca
+         */
+        boolean abilitate() {
+            if (correzioniAbilitate == null) {
+                throw new DatiConteggiNonValidiException(
+                    "Indica se le correzioni sono abilitate.", Map.of("correzioniAbilitate", BOOLEANO));
+            }
+            return correzioniAbilitate;
+        }
+
+        /**
+         * @return la scadenza facoltativa: assente oppure data e ora ISO-8601, senza fuso in ora di Roma
+         * @throws DatiConteggiNonValidiException se il testo è vuoto o non indica un istante esistente
+         */
+        Instant istanteScadenza() {
+            if (scadenzaCorrezioni == null) {
+                return null;
+            }
+            if (scadenzaCorrezioni.isBlank()) {
+                throw new DatiConteggiNonValidiException(SCADENZA_NON_VALIDA, Map.of("scadenzaCorrezioni", SCADENZA));
+            }
+            try {
+                return OraDiRoma.leggi(scadenzaCorrezioni);
+            } catch (DateTimeParseException ex) {
+                throw new DatiConteggiNonValidiException(SCADENZA_NON_VALIDA,
+                    Map.of("scadenzaCorrezioni", "Usa una data e un orario esistenti, in ora di Roma."));
+            }
+        }
     }
 
     /**
@@ -221,10 +246,14 @@ class ConfigurazioneMonitoraggioController {
             @FormatoJson("Il trimestre deve essere un numero intero tra 1 e 4.") Integer trimestre,
             @FormatoJson(REVISIONE) Long versioneRecord) {}
 
-    /** Stato delle correzioni dei conteggi OPT, con la revisione da rimandare al salvataggio. */
+    /** Stato di una finestra di rettifica, con la revisione da rimandare al salvataggio. */
     record CorrezioniJson(boolean correzioniAbilitate, Instant scadenzaCorrezioni, long versioneRecord) {
 
         static CorrezioniJson da(StatoCorrezioniOpt stato) {
+            return new CorrezioniJson(stato.correzioniAbilitate(), stato.scadenzaCorrezioni(), stato.versioneRecord());
+        }
+
+        static CorrezioniJson da(StatoRegoleRettifica stato) {
             return new CorrezioniJson(stato.correzioniAbilitate(), stato.scadenzaCorrezioni(), stato.versioneRecord());
         }
     }

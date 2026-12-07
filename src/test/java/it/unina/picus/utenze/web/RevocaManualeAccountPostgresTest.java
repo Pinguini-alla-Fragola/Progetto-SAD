@@ -388,7 +388,7 @@ class RevocaManualeAccountPostgresTest extends IntegrazionePostgresBase {
     }
 
     @Test
-    @DisplayName("Profilo e account dell'Operatore restano invariati, tranne lo stato; resta nell'elenco Account del Banco")
+    @DisplayName("Profilo e account dell'Operatore restano invariati, tranne stato e data di revoca; resta nell'elenco Account del Banco")
     void profiloEAccountInvariati_eOperatoreNellElencoDelBanco() throws Exception {
         Operatore operatore = operatoreAttivo("ESTERNO_PAGATO_BANCO");
         Map<String, Object> profiloPrima =
@@ -400,8 +400,11 @@ class RevocaManualeAccountPostgresTest extends IntegrazionePostgresBase {
         assertEquals(profiloPrima, riga("select * from utenze_profili_operatore where account_id = ?", operatore.id()));
         Map<String, Object> accountDopo = riga("select * from utenze_account where id = ?", operatore.id());
         assertEquals("REVOCATO", accountDopo.get("stato"));
-        accountPrima.remove("stato");
-        accountDopo.remove("stato");
+        assertNotNull(accountDopo.get("revocato_il"), "la revoca registra il proprio istante");
+        for (String colonna : List.of("stato", "revocato_il")) {
+            accountPrima.remove(colonna);
+            accountDopo.remove(colonna);
+        }
         assertEquals(accountPrima, accountDopo);
 
         mvc.perform(get("/banco/dashboard").session(sessioneBanco)).andExpect(status().isOk());

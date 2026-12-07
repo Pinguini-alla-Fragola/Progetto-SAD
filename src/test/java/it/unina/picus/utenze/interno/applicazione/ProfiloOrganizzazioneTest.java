@@ -6,6 +6,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -25,13 +26,13 @@ class ProfiloOrganizzazioneTest {
     private final AccountRepository accounts = mock(AccountRepository.class);
     private final ProfiloOptRepository profili = mock(ProfiloOptRepository.class);
     private final ServizioAmministrazioneUtenze servizio = new ServizioAmministrazioneUtenze(
-            accounts, profili, null, null, null, null);
+            accounts, profili, null, null, null, null, null);
 
     private static AccountJpa opt(boolean attiva) {
         AccountJpa account = AccountJpa.inAttesaDiAttivazione("ente@picus.test", "Organizzazione demo", RuoloUtente.OPT);
         account.attivaConPassword("hash");
         if (!attiva) {
-            account.revoca();
+            account.revoca(Instant.parse("2026-12-01T10:00:00Z"));
         }
         return account;
     }
@@ -43,7 +44,7 @@ class ProfiloOrganizzazioneTest {
         when(profili.findById(id)).thenReturn(Optional.of(
                 new ProfiloOptJpa(id, "OPT-DEMO", "napoli", "00000000000")));
 
-        assertEquals(new ProfiloOrganizzazione("ente@picus.test", "OPT-DEMO", "napoli", "00000000000"),
+        assertEquals(new ProfiloOrganizzazione("ente@picus.test", "OPT-DEMO", "napoli", "00000000000", null),
                 servizio.consultaPropriaOpt(new IdentitaAutenticata(id, RuoloUtente.OPT)).orElseThrow());
     }
 

@@ -6,7 +6,18 @@ Versione 0.2 del **07/11/2026**. Specifica di supporto a #24/#25/#26/#27/#28/#30
 
 Ogni OPT usa un account organizzativo e una email, anche quando eroga tramite un professionista esterno. Gli account personali di ruolo Operatore spettano agli interni del Banco e agli esterni pagati dal Banco. La tipologia organizzativa è distinta dalla qualifica professionale e il server accetta soltanto queste due tipologie. La creazione manuale OPT #44 è indipendente da CSV #24. Il coordinamento Banco usa un account distinto. [Matrice dei permessi](regole-funzionali.md).
 
-Stati ammessi per l’utenza sono In attesa di attivazione, Attivo e Revocato. #26 revoca il solo account organizzativo OPT e #30 il singolo account personale del Banco, invalidando sessioni e link ancora validi e conservando i dati. Subentro nelle pratiche in #67/Q-18, conservazione in #42 e continuità/riattivazione in #65/Q-01/Q-15.
+Stati ammessi per l’utenza sono In attesa di attivazione, Attivo e Revocato. #26 revoca il solo account organizzativo OPT e #30 il singolo account personale del Banco, invalidando sessioni e link ancora validi e conservando i dati. Subentro nelle pratiche in #67/Q-18, conservazione in #42 e continuità/riattivazione in #65/Q-01/Q-15: [referente, email di accesso e riattivazione](#referente-email-di-accesso-e-riattivazione).
+
+Ogni account sceglie il tema dell'interfaccia dal menu dell'account (#379, #380): Chiaro, predefinito, Scuro o Come il dispositivo. `GET` e `PUT /api/account/tema` leggono e cambiano solo il tema dell'account della sessione e rifiutano un codice fuori elenco; l'elenco dei temi vive solo in `TemaInterfaccia`. Le pagine arrivano già con il tema scelto, quelle prima dell'accesso restano chiare.
+
+## Referente, email di accesso e riattivazione
+
+| Operazione | Regola |
+| --- | --- |
+| Referente dell'OPT (#402) | L'OPT legge e cambia nome e cognome del referente dal proprio profilo (`GET` e `PUT /api/opt/profilo/referente`), sempre e solo per l'organizzazione della sessione. Entrambi obbligatori, al massimo 80 caratteri, solo lettere, spazi, apostrofi, punti e trattini; spazi ripuliti. Account, email di accesso e richieste restano gli stessi. Il Banco vede il referente nell'elenco Account, nella scheda e nella rubrica |
+| Email di accesso di un'OPT (#406) | Solo il Banco (`PUT /api/opt/{id}/email`), per un'OPT attiva o in attesa; un'OPT revocata va prima riattivata. L'indirizzo deve essere libero, anche fra gli account revocati (409 sul campo `email`). Il cambio avviene sotto il lock dell'account e chiude i link di attivazione e di recupero emessi prima; un link chiesto in parallelo con il vecchio indirizzo non parte. Un'OPT attiva entra con il nuovo indirizzo e la stessa password, sessioni e passkey restano valide; un'OPT in attesa riceve subito un nuovo link al nuovo indirizzo |
+| Riattivazione (#410) | Solo il Banco (`POST /api/opt/{id}/riattiva` e `/api/operatori/{id}/riattiva`), per un account revocato del ruolo indicato, sulla stessa utenza e con la stessa email. Torna attivo se aveva già scelto una password, altrimenti in attesa con un nuovo link di attivazione. Sessioni, link e passkey annullati dalla revoca restano annullati: si entra con un nuovo accesso. Una seconda riattivazione dello stesso account risponde 409 |
+| Conservazione dopo la revoca (#42) | La revoca registra la data. Entro 5 anni (`picus.utenze.conservazione-dopo-revoca`, `P5Y`) l'OPT riattivata ritrova il profilo; dopo, sede, foto e referente si svuotano alla riattivazione e non tornano più. I dati restano conservati fino alla scadenza esclusa, con la stessa regola per la scheda del Banco, la riattivazione e la ricerca. `UtenzeApi.datiScadutiFinoA` dà, per ogni account con dati scaduti, l'istante fino a cui escluderli: quello della ricerca per un revocato oltre il termine, quello della riattivazione, per sempre, per chi è tornato dopo |
 
 ## Policy proposta e link
 
@@ -25,6 +36,25 @@ Stati ammessi per l’utenza sono In attesa di attivazione, Attivo e Revocato. #
 | Logout | Sessione terminata sul server; successivo riuso della sessione negato |
 
 Account in attesa usano il reinvio attivazione, non il recupero. Link scaduti/usati o associati a un revocato non cambiano la password né attivano l’account. Non si inviano password temporanee. Durata complessiva delle sessioni e ulteriori dettagli tecnici da definire.
+
+## Passkey
+
+Un account attivo può accedere anche con una passkey (WebAuthn), senza email né password. Il login con email e password e il recupero della password restano invariati (#259, #316).
+
+| Aspetto | Regola |
+| --- | --- |
+| Registrazione | Da sessione aperta, ripetendo la password dell’account a ogni richiesta, con qualunque metodo sia stata aperta la sessione. Una cerimonia annullata o fallita non aggiunge nulla. Se tra le opzioni e la conferma le credenziali cambiano (recupero o cambio della password), la conferma risponde 400 e non salva la passkey: si riparte dalle opzioni |
+| Numero | Al massimo 10 passkey per account |
+| Sfida | Valida 5 minuti e monouso, anche se la verifica fallisce. Una sola per tipo di cerimonia (registrazione o accesso) in ogni sessione: avviarne una seconda dello stesso tipo sostituisce la sfida della prima, la cui conferma fallisce e consuma anche la nuova sfida. Il client annulla la cerimonia in corso prima di avviarne un’altra |
+| Origine e contesto | Il server accetta solo l'origine HTTPS dell'applicazione (HTTP solo su localhost) e solo cerimonie partite da una pagina di primo livello: quelle da un frame di altra origine sono rifiutate (400 in registrazione, 401 in accesso) |
+| Dimensione della richiesta | Il corpo delle richieste passkey non supera 32 KB, controllati in lettura; oltre il limite la risposta è 413 |
+| Accesso | Apre la sessione con il ruolo dell’account. Passkey non valida, sfida scaduta o account revocato: stesso 401 generico, nessuna sessione e nessuna indicazione sullo stato dell’account |
+| Rimozione | Stessa conferma con la password. Le altre sessioni dell’account si chiudono, comprese quelle aperte con la passkey tolta; resta aperta quella di chi l’ha rimossa. Se le credenziali sono cambiate dopo l’apertura di quella sessione (password, recupero, un’altra rimozione), la passkey non viene rimossa, la risposta è 401 e anche quella sessione si chiude |
+| Password di conferma errata | Errore di validazione (400) sul campo password; 429 oltre 10 password errate in 5 minuti per account; gli altri esiti, riusciti o no, non contano |
+| Revoca dell’account | Le passkey dell’account vengono eliminate, come sessioni e link |
+| Recupero della password | Alla conferma della nuova password si eliminano tutte le passkey dell’account (confermato dal PO). Prima della conferma il modulo di recupero avvisa sempre l’utente: «Confermando la nuova password, tutte le passkey del tuo account verranno eliminate. Per accedere di nuovo con una passkey, dovrai registrarne una nuova» |
+| Cambio della password | Da una sessione aperta non elimina le passkey: l’accesso con passkey resta possibile (confermato dal PO) |
+| Dati conservati | Solo identificativo e chiave pubblica della credenziale, contatore delle firme, nome scelto, date e flag di backup della credenziale (BE e BS, vuoti per le credenziali registrate prima che si conservassero); un identificativo casuale per account. Nessuna chiave privata, dato biometrico o risposta completa del dispositivo, né nei log |
 
 ## Dati e import CSV
 

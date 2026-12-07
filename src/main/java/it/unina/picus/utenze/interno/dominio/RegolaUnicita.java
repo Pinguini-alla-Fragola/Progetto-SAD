@@ -9,7 +9,8 @@ import it.unina.picus.shared.Errori;
 public final class RegolaUnicita implements RegolaDatiOperatore {
 
     static final String EMAIL_IN_USO = "Questo indirizzo email è già in uso";
-    static final String EMAIL_DI_ACCOUNT_REVOCATO =
+    /** Indirizzo di un account revocato, che si riusa solo riattivando quella stessa utenza (#65). */
+    public static final String EMAIL_DI_ACCOUNT_REVOCATO =
             "Questo indirizzo appartiene a un account revocato: si può riutilizzare solo riattivando la stessa utenza";
     static final String CODICE_FISCALE_IN_USO = "Esiste già un operatore con questo codice fiscale";
 

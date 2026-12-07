@@ -14,7 +14,6 @@ import it.unina.picus.monitoraggio.interno.dominio.RicercaSchede.ParolaScheda;
 import it.unina.picus.monitoraggio.interno.dominio.StatoVersioneCategorie;
 import it.unina.picus.monitoraggio.interno.dominio.TracciatoMonitoraggio;
 import it.unina.picus.monitoraggio.interno.dominio.TracciatoSchedaOperatore;
-import it.unina.picus.monitoraggio.interno.dominio.VersioneCategorie;
 import it.unina.picus.monitoraggio.interno.dominio.VersioniProvvisorie;
 import it.unina.picus.monitoraggio.interno.dominio.VoceCategoriaVersione;
 import it.unina.picus.shared.Pagina;
@@ -26,14 +25,9 @@ import it.unina.picus.utenze.api.RuoloUtente;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Clock;
-import java.time.LocalDate;
-import java.time.ZoneId;
-import java.time.temporal.IsoFields;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
-import java.util.Set;
 import java.util.UUID;
 
 /** Coordina l'invio, la consultazione e il riepilogo delle schede personali. */
@@ -41,17 +35,13 @@ import java.util.UUID;
 @Transactional(readOnly = true)
 public class ServizioSchedeOperatore implements MonitoraggioApi {
 
-    private static final ZoneId FUSO_RENDICONTAZIONE = ZoneId.of("Europe/Rome");
-    private static final String CONFIGURAZIONE_NON_PUBBLICATA =
-            "Configurazione delle categorie non ancora pubblicata dal Banco per il trimestre selezionato";
-
     private final ArchivioSchedeOperatore archivio;
     private final CategorieSchedeRendicontabili categorie;
     private final VersioniProvvisorie provvisorie;
     private final ServizioRiepilogoSchede riepilogo;
     private final ConteggiOptApi conteggiOpt;
     private final NomiAccountApi nomiAccount;
-    private final Clock orologio;
+    private final InvioSchedaOperatore invio;
 
     /**
      * Crea il servizio applicativo delle schede personali.
@@ -62,7 +52,7 @@ public class ServizioSchedeOperatore implements MonitoraggioApi {
      * @param provvisorie fonte delle voci del regime transitorio {@code v0.1}
      * @param conteggiOpt servizio dei conteggi trimestrali delle OPT
      * @param nomiAccount ricerca degli operatori per nome tra le schede ricevute
-     * @param orologio sorgente dell'istante di invio
+     * @param invio caso d'uso dell'invio della scheda
      */
     public ServizioSchedeOperatore(
             ArchivioSchedeOperatore archivio,
@@ -71,14 +61,14 @@ public class ServizioSchedeOperatore implements MonitoraggioApi {
             VersioniProvvisorie provvisorie,
             ConteggiOptApi conteggiOpt,
             NomiAccountApi nomiAccount,
-            Clock orologio) {
+            InvioSchedaOperatore invio) {
         this.archivio = archivio;
         this.categorie = categorie;
         this.provvisorie = provvisorie;
         this.riepilogo = new ServizioRiepilogoSchede(archivioRendicontabile, categorie);
         this.conteggiOpt = conteggiOpt;
         this.nomiAccount = nomiAccount;
-        this.orologio = orologio;
+        this.invio = invio;
     }
 
     /** {@inheritDoc} */
@@ -110,7 +100,7 @@ public class ServizioSchedeOperatore implements MonitoraggioApi {
             throw new DatiSchedaNonValidiException(Map.of("trimestre", "Il periodo è obbligatorio"));
         }
         ConfigurazioneTrimestre conf = categorie.configurazionePer(trimestre);
-        conf.richiediInvii(CONFIGURAZIONE_NON_PUBBLICATA);
+        conf.richiediInvii(ControlloCategorieScheda.CONFIGURAZIONE_NON_PUBBLICATA);
         return conf.versioneAssegnata()
                 .map(versione -> new ConfigurazioneModulo(versione.codiceVersione(), versione.stato(), versione.voci()))
                 .orElseGet(() -> new ConfigurazioneModulo(
@@ -126,32 +116,7 @@ public class ServizioSchedeOperatore implements MonitoraggioApi {
     @Override
     @Transactional
     public UUID inviaSchedaOperatore(IdentitaAutenticata attore, Trimestre trimestre, DatiSchedaOperatore dati) {
-        RegoleAccessoScheda.verificaOperatore(attore);
-        TracciatoSchedaOperatore.valida(trimestre, dati);
-        var istanteInvio = orologio.instant();
-        var dataInvio = LocalDate.ofInstant(istanteInvio, FUSO_RENDICONTAZIONE);
-        int annoCorrente = dataInvio.getYear();
-        int trimestreCorrente = dataInvio.get(IsoFields.QUARTER_OF_YEAR);
-        if (trimestre.anno() > annoCorrente
-                || (trimestre.anno() == annoCorrente && trimestre.numero() >= trimestreCorrente)) {
-            throw new DatiSchedaNonValidiException(Map.of("trimestre", "Scegli un trimestre concluso"));
-        }
-
-        // Il blocco in lettura fa attendere una pubblicazione concorrente fino al commit dell'invio.
-        ConfigurazioneTrimestre conf = categorie.configurazionePerInvio(trimestre);
-        conf.richiediInvii(CONFIGURAZIONE_NON_PUBBLICATA);
-        conf.versionePubblicata().ifPresent(pubblicata -> {
-            Set<String> ammesse = pubblicata.codiciAmmessi();
-            if (!dati.conteggi().keySet().stream().allMatch(ammesse::contains)) {
-                throw new DatiSchedaNonValidiException(Map.of("conteggi",
-                        "Contiene categorie non previste dalla configurazione pubblicata per il trimestre"));
-            }
-        });
-        UUID versioneCategorieId = conf.versioneAssegnata().map(VersioneCategorie::id).orElse(null);
-
-        var sintesi = new SchedaSintesi(UUID.randomUUID(), attore.accountId(), trimestre, istanteInvio);
-        archivio.registra(new SchedaOperatore(sintesi, dati), versioneCategorieId);
-        return sintesi.id();
+        return invio.invia(attore, trimestre, dati);
     }
 
     /** {@inheritDoc} */

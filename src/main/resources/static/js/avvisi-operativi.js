@@ -204,16 +204,3 @@ export function oraAvviso(avviso) {
     orario.dateTime = avviso.registratoIl;
     return orario;
 }
-
-/** Nel menu «Richieste» riassume ciò che aspetta: disponibilità senza risposta e avvisi nuovi. */
-export function aggiornaBadgeRichieste() {
-    const voce = document.querySelector('.area-nav a[href="#richieste"]');
-    if (!voce) return;
-    const totale = ['contatore-disponibilita', 'contatore-avvisi']
-        .reduce((somma, id) => somma + (Number(document.getElementById(id)?.textContent) || 0), 0);
-    voce.querySelector('.contatore-notifiche')?.remove();
-    if (!totale) return;
-    const badge = el('span', String(totale), 'contatore-notifiche');
-    badge.setAttribute('aria-label', totale === 1 ? '1 novità' : totale + ' novità');
-    voce.append(badge);
-}

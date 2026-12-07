@@ -1,0 +1,55 @@
+package it.unina.picus.richieste.interno.persistenza;
+
+import java.util.List;
+import java.util.UUID;
+
+import org.springframework.stereotype.Repository;
+
+import it.unina.picus.richieste.interno.dominio.PropostaAppuntamento;
+import it.unina.picus.richieste.interno.dominio.ProposteRepository;
+import jakarta.persistence.EntityManager;
+
+/** Adattatore PostgreSQL/JPA delle proposte di appuntamento. */
+@Repository
+class ProposteRepositoryJpa implements ProposteRepository {
+    private final EntityManager entityManager;
+
+    ProposteRepositoryJpa(EntityManager entityManager) {
+        this.entityManager = entityManager;
+    }
+
+    @Override
+    public List<PropostaAppuntamento> elenco(UUID richiestaId) {
+        return entityManager.createQuery("""
+                select p from PropostaAppuntamentoJpa p where p.richiestaId = :richiesta order by p.numero
+                """, PropostaAppuntamentoJpa.class)
+                .setParameter("richiesta", richiestaId)
+                .getResultList().stream().map(PropostaAppuntamentoJpa::aDominio).toList();
+    }
+
+    @Override
+    public void sostituisciCorrente(PropostaAppuntamento nuova) {
+        corrente(nuova.richiestaId()).forEach(corrente -> corrente.supera(nuova.propostaIl()));
+        // Hibernate inserisce prima di aggiornare: senza questo flush la nuova proposta corrente arriverebbe prima
+        // della sostituzione della vecchia e violerebbe l'indice della proposta corrente.
+        entityManager.flush();
+        entityManager.persist(new PropostaAppuntamentoJpa(nuova));
+    }
+
+    @Override
+    public void registraAssenso(PropostaAppuntamento accettata) {
+        corrente(accettata.richiestaId()).stream()
+                .filter(corrente -> corrente.getNumero() == accettata.numero())
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("Assenso a una proposta che non è quella corrente"))
+                .accetta(accettata.accettataDa(), accettata.accettataIl());
+    }
+
+    private List<PropostaAppuntamentoJpa> corrente(UUID richiestaId) {
+        return entityManager.createQuery("""
+                select p from PropostaAppuntamentoJpa p where p.richiestaId = :richiesta and p.superataIl is null
+                """, PropostaAppuntamentoJpa.class)
+                .setParameter("richiesta", richiestaId)
+                .getResultList();
+    }
+}

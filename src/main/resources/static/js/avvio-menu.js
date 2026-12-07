@@ -3,7 +3,8 @@
 // copie di CHIAVE_MENU e SCHERMO_STRETTO in navigazione.js: uno script classico non può importarle.
 (() => {
     const menu = document.getElementById('workspace-sidebar');
-    const voci = [...menu.querySelectorAll('a')];
+    // Come in navigazione.js: dopo le voci del menu laterale, la sezione personale del menu dell'account.
+    const voci = [...menu.querySelectorAll('a'), ...document.querySelectorAll('a[data-sezione]')];
     (voci.find(voce => voce.hash === location.hash) ?? voci[0]).setAttribute('aria-current', 'location');
     let aperto = !matchMedia('(max-width: 900px)').matches;
     try { aperto &&= localStorage.getItem('picus.sidebar') !== 'closed'; } catch { /* La preferenza è facoltativa. */ }

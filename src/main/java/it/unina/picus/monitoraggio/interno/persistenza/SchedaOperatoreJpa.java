@@ -4,6 +4,8 @@ import it.unina.picus.monitoraggio.api.MonitoraggioApi.DatiSchedaOperatore;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.SchedaOperatore;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.SchedaSintesi;
 import it.unina.picus.monitoraggio.api.MonitoraggioApi.Trimestre;
+import it.unina.picus.monitoraggio.api.MonitoraggioApi.VersioneScheda;
+import it.unina.picus.monitoraggio.interno.dominio.ArchivioSchedeOperatore.SchedaBloccata;
 import it.unina.picus.monitoraggio.interno.dominio.ArchivioSchedeRendicontabili.VersioneInviata;
 import it.unina.picus.monitoraggio.interno.dominio.CodiceMonitoraggio;
 import it.unina.picus.monitoraggio.interno.dominio.LimitiScheda;
@@ -24,7 +26,10 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
-/** Scheda personale inviata. I conteggi sono conservati per singola categoria dichiarata. */
+/**
+ * Scheda personale inviata. I conteggi sono conservati per singola categoria dichiarata. Una rettifica sostituisce i
+ * dati e fa avanzare la versione; l'istante del primo invio resta.
+ */
 @Entity
 @Table(name = "monitoraggio_schede_operatore")
 public class SchedaOperatoreJpa {
@@ -54,6 +59,8 @@ public class SchedaOperatoreJpa {
     @Column(precision = LimitiScheda.PRECISIONE, scale = LimitiScheda.CIFRE_DECIMALI)
     private BigDecimal costoOrarioLordo;
     private int scalaCostoOrarioLordo;
+    private int numeroVersione = 1;
+    private Instant rettificataIl;
 
     @ElementCollection
     @CollectionTable(name = "monitoraggio_conteggi_scheda", joinColumns = @JoinColumn(name = "scheda_id"))
@@ -73,6 +80,25 @@ public class SchedaOperatoreJpa {
         anno = sintesi.trimestre().anno();
         trimestre = sintesi.trimestre().numero();
         inviataIl = sintesi.inviataIl();
+        sostituisciDati(dati, versioneCategorieId);
+    }
+
+    /**
+     * Sostituisce i dati con quelli rettificati, già validati per il trimestre della scheda.
+     *
+     * @param dati dati della nuova versione
+     * @param versioneCategorieId configurazione di categorie applicata al trimestre
+     * @param istante istante della rettifica
+     * @return la nuova versione in vigore
+     */
+    VersioneScheda rettifica(DatiSchedaOperatore dati, UUID versioneCategorieId, Instant istante) {
+        sostituisciDati(dati, versioneCategorieId);
+        numeroVersione++;
+        rettificataIl = istante;
+        return versione();
+    }
+
+    private void sostituisciDati(DatiSchedaOperatore dati, UUID versioneCategorieId) {
         versioneTracciato = TracciatoSchedaOperatore.VERSIONE;
         this.versioneCategorieId = versioneCategorieId;
         nome = dati.nome();
@@ -87,6 +113,7 @@ public class SchedaOperatoreJpa {
         scalaOre = ore.scale();
         costoOrarioLordo = dati.costoOrarioLordo();
         scalaCostoOrarioLordo = costoOrarioLordo.scale();
+        conteggi.clear();
         conteggi.putAll(dati.conteggi());
     }
 
@@ -100,12 +127,21 @@ public class SchedaOperatoreJpa {
         var dati = new DatiSchedaOperatore(nome, cognome, luogoNascita, dataNascita, codiceFiscale,
                 qualifica, tipologiaContratto, areaLivello, ore.setScale(scalaOre),
                 costoOrarioLordo.setScale(scalaCostoOrarioLordo), conteggi);
-        return new SchedaOperatore(sintesi(), dati);
+        return new SchedaOperatore(sintesi(), dati, versione());
     }
 
-    /** Proietta il primo invio conservando tutti i conteggi originariamente dichiarati. */
+    /** Titolare, periodo e versione in vigore, senza leggere i conteggi. */
+    SchedaBloccata aSchedaBloccata() {
+        return new SchedaBloccata(sintesi(), versione());
+    }
+
+    /** Proietta la versione in vigore, con i conteggi dell'ultima versione accettata. */
     VersioneInviata aVersioneInviata() {
-        return new VersioneInviata(sintesi(), 1, conteggi);
+        return new VersioneInviata(sintesi(), numeroVersione, conteggi);
+    }
+
+    private VersioneScheda versione() {
+        return new VersioneScheda(numeroVersione, rettificataIl);
     }
 
     private SchedaSintesi sintesi() {

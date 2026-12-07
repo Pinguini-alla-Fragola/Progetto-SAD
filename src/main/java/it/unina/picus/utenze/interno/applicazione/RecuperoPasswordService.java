@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 import it.unina.picus.utenze.interno.dominio.FormatoEmail;
 import it.unina.picus.utenze.interno.persistenza.AccountJpa;
 import it.unina.picus.utenze.interno.persistenza.AccountRepository;
+import it.unina.picus.utenze.interno.persistenza.PasskeyRepository;
 import it.unina.picus.utenze.interno.persistenza.TokenRecuperoPasswordJpa;
 import it.unina.picus.utenze.interno.persistenza.TokenRecuperoPasswordRepository;
 
@@ -60,14 +61,16 @@ public class RecuperoPasswordService {
     private final AccountRepository accounts;
     private final TokenRecuperoPasswordRepository tokens;
     private final PasswordEncoder passwordEncoder;
+    private final PasskeyRepository passkey;
     private final Clock clock;
 
     @Autowired
     public RecuperoPasswordService(AccountRepository accounts, TokenRecuperoPasswordRepository tokens,
-            PasswordEncoder passwordEncoder, Clock clock) {
+            PasswordEncoder passwordEncoder, PasskeyRepository passkey, Clock clock) {
         this.accounts = Objects.requireNonNull(accounts);
         this.tokens = Objects.requireNonNull(tokens);
         this.passwordEncoder = Objects.requireNonNull(passwordEncoder);
+        this.passkey = Objects.requireNonNull(passkey);
         this.clock = Objects.requireNonNull(clock);
     }
 
@@ -89,6 +92,8 @@ public class RecuperoPasswordService {
         }
         return accounts.findIdByEmailIgnoreCase(chiave)
                 .flatMap(accounts::findByIdForUpdate)
+                // Il Banco può aver cambiato l'indirizzo mentre si attendeva il lock: il vecchio non riceve più link.
+                .filter(account -> chiave.equalsIgnoreCase(account.getEmail()))
                 .filter(AccountJpa::isAttivo)
                 .map(this::creaLink);
     }
@@ -163,6 +168,9 @@ public class RecuperoPasswordService {
         tokens.saveAndFlush(link);
         accounts.aggiornaHash(accountId, passwordEncoder.encode(nuovaPassword));
         tokens.invalidaTokenAttiviPerAccount(accountId, ora);
+        // Il recupero si usa soprattutto quando qualcuno ha preso l'account, e può aver registrato una sua
+        // passkey: si eliminano tutte, nella stessa transazione. Registrarne una nuova richiede pochi secondi.
+        passkey.rimuoviTutteDellAccount(accountId);
     }
 
     /**
