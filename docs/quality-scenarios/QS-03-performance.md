@@ -27,3 +27,5 @@ Eseguire la prova sull’interfaccia dell’applicazione completa. Annotare la c
 Il Banco apre l’elenco ogni **15 secondi**. Ogni **45 secondi**, una di queste aperture coincide con l’avvio di quattro invii: due nuove richieste, una scheda operatore e un salvataggio dei conteggi OPT. Registrare l’ordine e le pause delle altre consultazioni per poter ripetere la prova.
 
 Registrare separatamente i tempi delle aperture dell’elenco che coincidono con gli invii e i tempi dei tre tipi di invio. Confrontare le conferme con i dati salvati per individuare perdite o duplicati. I valori di carico e le soglie sono proposte da validare.
+
+Il [verbale del 7 dicembre 2026](esito-qs-03-baseline.md) contiene i risultati delle 200 operazioni sul monolite, la configurazione delle 50 sessioni e la riconciliazione delle conferme con PostgreSQL.

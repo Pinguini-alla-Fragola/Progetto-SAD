@@ -6,8 +6,9 @@ chiarito i requisiti. Lo stato delle issue è nella bacheca
 
 ## Q-01 Continuità del referente OPT
 
-Ogni OPT ha un solo account. Resta da stabilire chi aggiorna il referente e
-l’indirizzo email e come avviene il passaggio di consegne. [#65](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/65)
+L'OPT aggiorna il referente dal proprio profilo. Il Banco cambia l'email
+di accesso sulla stessa utenza. Il passaggio conserva l'identità
+organizzativa e le richieste già inviate. [Decisione #65](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/65#issuecomment-7039345336) · [Regole applicate a referente ed email](regole-accessi.md#referente-email-di-accesso-e-riattivazione)
 
 ## Q-02 Modulo minimo della richiesta
 
@@ -31,22 +32,30 @@ Creata. Restano da definire il formato del motivo e chi può leggerlo.
 
 ## Q-05 Storico dopo revoca
 
-La revoca blocca l’accesso e lascia intatti i dati. Restano da stabilire i
-tempi di conservazione, chi può consultare lo storico e quando cancellarlo.
-[#42](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/42)
+La revoca blocca l'accesso. Il Banco può consultare lo storico per cinque anni
+dalla revoca. Alla scadenza il requisito prevede la cancellazione automatica.
+La guida operativa distingue i controlli già attivi sulla visibilità e sul
+profilo dalla cancellazione ancora da completare nei moduli.
+[Decisione #42](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/42#issuecomment-7039377919) · [Esercizio e trattamento dei dati](../esercizio-e-privacy.md)
 
 ## Q-06 Scheda personale e controlli
 
 La scheda trimestrale personale riguarda gli operatori del Banco, inclusi
-gli esterni pagati dal Banco. Da chiarire firma, campi obbligatori,
-controlli, correzioni, invii ripetuti e voci da aggregare.
-[#41](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/41)
+gli esterni pagati dal Banco. Il tracciato vigente raccoglie conteggi, ore
+e costo orario lordo, senza firma. Le categorie possono sovrapporsi. Il Banco
+abilita le correzioni e può fissarne la scadenza. La correzione sostituisce
+il valore precedente nel riepilogo. La mappatura del nuovo campione, compresa
+la firma che appare su quel modello, è in discussione nella #363.
+[Decisione #41](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/41#issuecomment-7039387094) · [Punti aperti sul tracciato](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/363)
 
 ## Q-07 Qualità e dimensionamento
 
-Il team deve confermare con il PO i picchi di utilizzo, le priorità di
-ripristino e i tempi accettabili prima di verificare gli
-[scenari di qualità](../quality-scenarios/README.md).
+Il team ha definito carichi e soglie per gli
+[scenari di qualità](../quality-scenarios/README.md). Il PO deve ancora
+confermare che rappresentino i picchi di utilizzo, le priorità di ripristino
+e i tempi accettabili per il Banco. Le misure sulla versione corrente e le
+condizioni di prova sono raccolte nelle
+[evidenze di collaudo](../quality-scenarios/verifiche-architettura.md).
 
 ## Q-08 Ricezione delle comunicazioni
 
@@ -75,41 +84,48 @@ sciogliere le parità. [#49](https://github.com/Pinguini-alla-Fragola/Progetto-S
 
 Gli operatori del Banco, interni ed esterni pagati dal Banco, hanno account
 personali. La OPT risponde e riceve assegnazioni con il proprio account anche
-quando affida il servizio a un professionista esterno. Come conteggiare
-queste attività resta da chiarire in
+quando affida il servizio a un professionista esterno. Queste attività
+concorrono ai conteggi organizzativi descritti in
 [Q-13](#q-13-dati-quantitativi-opt).
 [#40](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/40) · [#45](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/45#issuecomment-6708235623)
 
 ## Q-12 Utenze del Banco
 
-La #64 assegna al Banco la gestione delle utenze. Restano da chiarire gli
-accessi di chi svolge anche il ruolo di operatore, le eventuali altre utenze
-e come amministrarle. [#64](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/64)
+La #64 assegna al Banco la gestione delle utenze. Per coordinamento e
+amministrazione si usa l'account Banco condiviso descritto in
+[Q-21](#q-21-titolarità-dellaccount-del-banco). Gli operatori compilano la
+scheda personale con il proprio account Operatore.
+[#64](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/64) · [Regole comuni](regole-accessi.md#account-e-permessi)
 
 ## Q-13 Dati quantitativi OPT
 
-Le OPT registrano i dati per anno e trimestre. Restano da definire voci, conteggio
-di persone e accessi, distinzione fra zero e dato mancante e gestione delle
-correzioni. Va chiarito come attribuire le attività dei professionisti che
-lavorano per più OPT. [#41](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/41)
+Le OPT includono nei conteggi trimestrali le attività dei propri professionisti
+esterni. L'attribuzione fra più OPT è fuori perimetro. Lo zero dichiarato resta
+distinto da una voce mancante. Il Banco può aprire una finestra di correzione.
+L'eventuale identificazione dei professionisti è un quesito distinto.
+[Decisione #41](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/41#issuecomment-7039387094) · [Quesito #185](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/185)
 
 ## Q-14 Conservazione delle schede
 
-Per le copie conservate in PICUS, anche dopo l’invio al Ministero o la revoca
-di un account, vanno concordati tempi, accessi e cancellazione con chi segue
-la privacy. [#42](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/42)
+La decisione sulla conservazione riguarda anche le copie che rimangono in
+PICUS dopo l'inserimento nel portale ministeriale. La decorrenza è la data
+di revoca dell'utenza. Per durata, accesso allo storico e stato di attuazione
+vedere [Q-05](#q-05-storico-dopo-revoca).
 
 ## Q-15 Riattivazione e manutenzione profili
 
-L’importazione da CSV conserva lo stato revocato. Restano da definire la
-riattivazione, il riuso dell’indirizzo email e l’aggiornamento di recapiti,
-misure e territorio. [#65](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/65)
+Il CSV conserva lo stato revocato. Solo il Banco riattiva la stessa utenza OPT
+o Operatore. L'email resta riservata a quell'account. Occorre un nuovo accesso.
+Entro il periodo di conservazione l'OPT ritrova il profilo, alla scadenza
+sede, foto e referente vengono svuotati alla riattivazione.
+[Decisione #65](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/65#issuecomment-7039345336) · [Regole di riattivazione](regole-accessi.md#referente-email-di-accesso-e-riattivazione)
 
 ## Q-16 Credenziali e link
 
-La risposta alla #34 richiama le norme vigenti. Le soglie proposte nelle
-[regole di accesso](regole-accessi.md) restano da validare con il referente
-competente. [#34](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/34)
+La #34 conferma password di almeno 12 caratteri, link di attivazione valido
+72 ore, link di recupero valido 15 minuti e attesa di 60 secondi dopo cinque
+accessi falliti in cinque minuti. Per i limiti ulteriori sui reinvii vedere le
+[regole di accesso](regole-accessi.md). [Decisione #34](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/34#issuecomment-7039380056)
 
 ## Q-17 Indicazione del rifiuto
 
@@ -120,9 +136,10 @@ anche automatico. Il motivo dell’annullamento è trattato in
 
 ## Q-18 Subentro nelle pratiche dopo revoca
 
-Le pratiche e lo storico restano conservati dopo la revoca. Bisogna decidere
-chi riassegna le richieste aperte o gli accordi confermati, chi subentra e
-quali passaggi registrare. [#67](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/67)
+La revoca dell'erogatore assegnato annulla automaticamente le sue richieste
+In programmazione e Confermate. PICUS registra il motivo, avvisa i soggetti
+coinvolti e conserva lo storico. La ricerca rimane chiusa.
+[Decisione #67](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/67#issuecomment-7039390192)
 
 ## Q-19 Erogatore senza risposta
 
@@ -142,7 +159,6 @@ aperte e come rendicontare l’attività già svolta.
 
 ## Q-21 Titolarità dell’account del Banco
 
-Resta da chiarire se l’account del Banco spetta al direttore o se più
-segretari lo usano per coordinare le richieste. Da questa scelta dipendono
-gli accessi per la gestione delle utenze e la tracciabilità delle operazioni.
-[#84](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/84)
+Il Banco usa un solo account per il coordinamento e le funzioni del Banco,
+gestito in autonomia dai suoi dipendenti. Nel registro l'attore è l'account
+con cui è stato eseguito il comando. [Decisione #84](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/84#issuecomment-7039391635)

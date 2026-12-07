@@ -1,6 +1,7 @@
 ---
-title: "PICUS - Flusso dell'architettura MVC"
+title: "PICUS · Elaborazione di una richiesta web"
 config:
+  layout: elk
   theme: base
   themeVariables:
     fontFamily: "Arial"
@@ -9,72 +10,41 @@ config:
     edgeLabelBackground: "#FFFFFF"
   flowchart:
     curve: linear
-    nodeSpacing: 22
-    rankSpacing: 34
+    nodeSpacing: 32
+    rankSpacing: 48
+    wrappingWidth: 250
+    subGraphTitleMargin: {top: 4, bottom: 18}
 ---
 flowchart TB
-    accTitle: PICUS - Flusso dell'architettura MVC
-    accDescr: Il browser invia una richiesta. Spring Security verifica l’accesso e il DispatcherServlet individua il controller. Il controller chiama il servizio Java del modulo pertinente, riceve il risultato e consegna a Spring MVC nome della vista e dati. La vista genera la pagina HTML. I moduli accedono ai dati tramite repository e adattatori.
-
-    BROWSER["<b>Browser</b><br/>OPT · Banco · Operatori"]
-
-    subgraph PICUS["Applicazione web PICUS · Monolite modulare · Java 25 e Spring Boot"]
-        SEC["<b>Spring Security</b><br/>Riconosce la sessione dell’utente<br/>e verifica l’accesso alla funzione"]
-        DISPATCHER["<b>DispatcherServlet</b><br/>Abbina metodo HTTP e percorso<br/>al metodo del controller"]
-        CONTROLLER["<b>Controller MVC selezionato</b><br/>I controller sono organizzati per area<br/>Valida l’input e prepara i dati della pagina"]
-
-        SEC -->|2. Se l’accesso è consentito| DISPATCHER
-        DISPATCHER -->|3. Inoltra al metodo selezionato| CONTROLLER
-
-        subgraph MODELLO["MODELLO · Servizi applicativi e regole di dominio"]
-            subgraph MODULI["Moduli del monolite"]
-                direction LR
-                M1["<b>M1 · Account, profili<br/>e autorizzazioni</b><br/>Attivazione e revoca"]
-                M2["<b>M2 · Catalogo misure<br/>e offerta territoriale</b><br/>Misure, comuni e offerta"]
-                M3["<b>M3 · Richieste e<br/>coordinamento appuntamenti</b><br/>Stati e assegnazioni"]
-                M4["<b>M4 · Comunicazioni<br/>e notifiche</b><br/>Invii, allegati e riscontri"]
-                M5["<b>M5 · Monitoraggio<br/>e schede trimestrali</b><br/>Conteggi e riepiloghi"]
-            end
-
-            MAIL["<b>Adattatore email</b><br/>Interno a M1"]
-            DATI["<b>Repository dei moduli</b><br/>Spring Data JPA · Hibernate"]
-            M1 -->|Chiede di inviare i link| MAIL
-            MODULI -->|Ogni modulo usa i suoi repository| DATI
-        end
-
-        subgraph VISTA["VISTA · Presentazione lato server"]
-            RISOLUZIONE["<b>ViewResolver</b><br/>Associa il nome alla vista"]
-            TEMPLATE["<b>Template HTML</b><br/>Genera la pagina con i dati<br/>forniti dal controller"]
-            RISOLUZIONE -->|Vista risolta| TEMPLATE
-        end
-
-        CONTROLLER -->|4. Invoca il servizio del modulo| MODELLO
-        MODELLO -->|5. Restituisce il risultato| CONTROLLER
-        CONTROLLER -->|"6. Restituisce a Spring MVC<br/>nome della vista e dati da mostrare"| VISTA
+    accTitle: Flusso MVC della webapp PICUS
+    accDescr: Spring Security controlla sessione, CSRF e ruolo. Il DispatcherServlet invia la richiesta al controller. Il servizio applicativo applica le regole del dominio e usa i repository. La risposta può essere HTML Thymeleaf o JSON. Il filtro del Registro annota l’esito dei comandi riconosciuti.
+    B["<b>Browser web</b><br/>Banco · OPT · Operatore"]
+    subgraph APP["Webapp PICUS · un processo Spring Boot"]
+        F["<b>Catena di filtri</b><br/>Spring Security · sessione, CSRF e ruolo<br/>Registro · esito dei comandi tracciati"]
+        D["<b>DispatcherServlet</b><br/>Instrada metodo e percorso HTTP"]
+        C["<b>Controller MVC</b><br/>Riceve l’identità della sessione<br/>e valida la richiesta"]
+        S["<b>Servizio applicativo del modulo</b><br/>Applica regole di dominio e permessi<br/>sulla risorsa"]
+        R["<b>Repository</b><br/>Entità e query del modulo"]
+        V["<b>Vista Thymeleaf</b><br/>Modello e nome della vista"]
+        J["<b>Risposta API</b><br/>Serializzazione del DTO"]
+        F --> D --> C
+        C -->|Esegue il caso d’uso| S
+        S --> R
+        C -->|Pagina| V
+        C -->|API| J
     end
-
-    POSTA["<b>Servizio email</b><br/>Fornitore e protocollo da definire"]
-    PG[("<b>PostgreSQL</b><br/>Unico database per tutti i moduli<br/>File e metadati degli allegati")]
-    RISPOSTA["<b>Pagina nel browser</b><br/>L’utente vede il risultato"]
-
-    BROWSER -->|"1. Invia una richiesta HTTPS<br/>Metodo HTTP e percorso"| PICUS
-    MAIL -.->|"Link di attivazione<br/>e recupero"| POSTA
-    DATI -->|Legge e scrive via pgJDBC| PG
-    TEMPLATE -->|7. Pagina HTML via HTTPS| RISPOSTA
-
-    classDef browser fill:#F1F5F9,stroke:#94A3B8,color:#142B46,stroke-width:1.4px
-    classDef web fill:#E9F2FC,stroke:#5480B0,color:#143C65,stroke-width:1.5px
-    classDef modello fill:#EDF5F0,stroke:#568573,color:#1A4A3C,stroke-width:1.5px
-    classDef vista fill:#F2EEFC,stroke:#8069AE,color:#423069,stroke-width:1.5px
-    classDef dati fill:#E9F7F5,stroke:#3D867D,color:#153D38,stroke-width:1.4px
-    classDef esterno fill:#FFF8EA,stroke:#946728,color:#563C17,stroke-width:1.4px,stroke-dasharray:5 4
-    class BROWSER,RISPOSTA browser
-    class SEC,DISPATCHER,CONTROLLER web
-    class M1,M2,M3,M4,M5,MAIL,DATI modello
-    class RISOLUZIONE,TEMPLATE vista
-    class PG dati
-    class POSTA esterno
-    style PICUS fill:#F7FAFE,stroke:#7C9BB9,stroke-width:1.4px,color:#183957
-    style MODELLO fill:#F3F9F5,stroke:#91B6A5,stroke-width:1.4px,color:#1A4A3C
-    style MODULI fill:#FFFFFF,stroke:#B7CEC3,stroke-width:1.1px,color:#1A4A3C
-    style VISTA fill:#FBF9FF,stroke:#BFB0D9,stroke-width:1.4px,color:#423069
+    DB[("<b>PostgreSQL</b><br/>Database picus")]
+    H["<b>Browser web</b><br/>Pagina HTML o dati JSON"]
+    B -->|HTTP o HTTPS tramite proxy| F
+    R -->|JDBC| DB
+    V -->|HTML| H
+    J -->|JSON| H
+    classDef web fill:#E9F2FC,stroke:#5480B0,color:#143C65
+    classDef dominio fill:#EDF5F0,stroke:#568573,color:#1A4A3C
+    classDef vista fill:#F2EEFC,stroke:#8069AE,color:#423069
+    classDef dato fill:#E9F7F5,stroke:#3D867D,color:#153D38
+    class B,H,F,D,C web
+    class S,R dominio
+    class V,J vista
+    class DB dato
+    style APP fill:#F7FAFE,stroke:#7C9BB9

@@ -4,10 +4,11 @@ Questa cartella raccoglie i materiali di analisi e progettazione di PICUS
 e la documentazione delle review delle iterazioni.
 
 Il [documento di progetto in PDF](Documentazione_SAD_2026.pdf),
-versione 0.12, è stato aggiornato il **27 novembre 2026**.
+versione 0.13, è stato aggiornato il **7 dicembre 2026**.
 
 - [Requisiti e modelli di analisi](requirements/README.md)
 - [Scenari di qualità](quality-scenarios/README.md)
+- [Evidenze di collaudo e ripristino](quality-scenarios/verifiche-architettura.md)
 - [Architettura](architecture/README.md)
 - [Registro delle decisioni](adr/README.md)
 - [Review delle iterazioni](reviews/README.md)

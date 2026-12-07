@@ -1,0 +1,50 @@
+@startuml
+' Schema PostgreSQL risultante dalle migrazioni Flyway fino a V65.
+skinparam linetype ortho
+skinparam roundCorner 0
+skinparam nodesep 70
+skinparam ranksep 60
+skinparam shadowing false
+skinparam dpi 110
+skinparam defaultFontName Arial
+skinparam defaultFontColor #172B3A
+skinparam classFontStyle bold
+skinparam classAttributeIconSize 0
+skinparam ArrowColor #465D71
+
+skinparam class {
+  BorderColor #60768A
+  BackgroundColor #F6FAFD
+  BackgroundColor<<Catalogo>> #EAF3FC
+  BorderColor<<Catalogo>> #5F85AB
+  BackgroundColor<<Utenze>> #EAF5F0
+  BorderColor<<Utenze>> #508873
+  BackgroundColor<<Richieste>> #FFF2E3
+  BorderColor<<Richieste>> #B07848
+  BackgroundColor<<Comunicazioni>> #F4EEFA
+  BorderColor<<Comunicazioni>> #7E63A3
+  BackgroundColor<<Registro>> #E4F2F4
+  BorderColor<<Registro>> #46838D
+  BackgroundColor<<Monitoraggio>> #FBF6E1
+  BorderColor<<Monitoraggio>> #9A8240
+}
+
+hide circle
+hide stereotype
+hide empty members
+
+title <size:20><b>PICUS · Schema ER · Registro · V65</b></size>
+
+entity registro_operazioni <<Registro>> {
+  id : bigint [PK, identity]
+  --
+  istante : timestamptz
+  operazione : varchar(60)
+  esito : varchar(20)
+  account_id : uuid [facoltativo]
+  ruolo : varchar(20) [facoltativo]
+  indirizzo_ip : varchar(45) [facoltativo]
+  risorsa : varchar(64) [facoltativo]
+}
+
+@enduml

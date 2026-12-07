@@ -1,11 +1,11 @@
 @startuml
-' Schema PostgreSQL risultante dalle migrazioni Flyway fino a V34.
+' Schema PostgreSQL risultante dalle migrazioni Flyway fino a V65.
 skinparam linetype ortho
 skinparam roundCorner 0
 skinparam nodesep 70
 skinparam ranksep 60
 skinparam shadowing false
-skinparam dpi 140
+skinparam dpi 110
 skinparam defaultFontName Arial
 skinparam defaultFontColor #172B3A
 skinparam classFontStyle bold
@@ -23,6 +23,8 @@ skinparam class {
   BorderColor<<Richieste>> #B07848
   BackgroundColor<<Comunicazioni>> #F4EEFA
   BorderColor<<Comunicazioni>> #7E63A3
+  BackgroundColor<<Registro>> #E4F2F4
+  BorderColor<<Registro>> #46838D
   BackgroundColor<<Monitoraggio>> #FBF6E1
   BorderColor<<Monitoraggio>> #9A8240
 }
@@ -31,7 +33,7 @@ hide circle
 hide stereotype
 hide empty members
 
-title <size:20><b>PICUS · Schema ER · Monitoraggio</b></size>
+title <size:20><b>PICUS · Schema ER · Monitoraggio · V65</b></size>
 
 entity monitoraggio_categorie <<Monitoraggio>> {
   codice : varchar(64) [PK]
@@ -45,6 +47,7 @@ entity monitoraggio_configurazione <<Monitoraggio>> {
   --
   correzioni_abilitate : boolean
   scadenza_correzioni : timestamptz [facoltativo]
+  versione_record : bigint
 }
 
 entity monitoraggio_configurazioni_trimestre <<Monitoraggio>> {
@@ -75,6 +78,14 @@ entity monitoraggio_conteggi_scheda <<Monitoraggio>> {
   valore : bigint
 }
 
+entity monitoraggio_rettifiche_schede <<Monitoraggio>> {
+  id : smallint [PK]
+  --
+  correzioni_abilitate : boolean
+  scadenza_correzioni : timestamptz [facoltativo]
+  versione_record : bigint
+}
+
 entity monitoraggio_schede_operatore <<Monitoraggio>> {
   id : uuid [PK]
   --
@@ -96,6 +107,8 @@ entity monitoraggio_schede_operatore <<Monitoraggio>> {
   costo_orario_lordo : numeric(19,6)
   scala_costo_orario_lordo : int
   versione_categorie_id : uuid [FK, facoltativo]
+  numero_versione : int
+  rettificata_il : timestamptz [facoltativo]
 }
 
 entity monitoraggio_versioni_categorie <<Monitoraggio>> {
@@ -132,4 +145,5 @@ monitoraggio_schede_operatore ||..o{ monitoraggio_conteggi_scheda : scheda_id
 monitoraggio_versioni_categorie |o..o{ monitoraggio_schede_operatore : versione_categorie_id
 utenze_profili_operatore ||..o{ monitoraggio_schede_operatore : operatore_id
 monitoraggio_versioni_categorie ||..o{ monitoraggio_voci_versione_categorie : versione_id
+
 @enduml

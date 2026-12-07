@@ -16,3 +16,7 @@ Distribuiamo una sola applicazione Spring Boot, con pagine generate sul server d
 ## Conseguenze
 
 L’applicazione è semplice da avviare e rilasciare. I moduli condividono il rilascio, quindi le modifiche allo schema vanno coordinate e un guasto può coinvolgere più funzioni. Il monitoraggio è il primo candidato a diventare un servizio separato via gRPC.
+
+La [vista di deployment corrente](../architecture/README.md#componenti-in-esercizio)
+comprende anche il servizio di stato e il profilo di oscuramento. La
+[proposta ADR-011](ADR-011-riepilogo-trimestrale-grpc.md) approfondisce il primo caso d'uso di Monitoraggio.

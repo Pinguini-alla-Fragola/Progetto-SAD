@@ -34,6 +34,10 @@ con tre contenuti: il manuale d'uso, la cookie policy e la privacy policy
 
 ## Pubblicare un'informativa
 
+Il Product Owner raccoglie con il committente testo pubblicabile e data o versione
+nella [task #423](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/423).
+Il manuale ha un ciclo di pubblicazione indipendente.
+
 Le informative si pubblicano solo nella versione approvata dal committente,
 che è il titolare del trattamento. Quando arriva l'approvazione:
 
