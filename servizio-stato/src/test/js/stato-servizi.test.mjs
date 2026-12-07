@@ -108,6 +108,35 @@ test('con la rilevazione scaduta nessun servizio risulta operativo e la pagina l
     assert.ok(p.servizi.children.every(s => s.querySelector('.etichetta').textContent === 'Stato non rilevato'));
 });
 
+test('le barre segnalano gli eventi demo nei giorni e nei servizi interessati senza cambiare la rilevazione', t => {
+    conDocumento(t);
+    const p = pagina();
+    p.legendaSimulazioni = new NodoFinto('p');
+    const dati = structuredClone(DATI);
+    dati.componenti[1].giorni = { '2026-11-19': 'OPERATIVO' };
+    dati.incidenti.push({
+        id: 'sim-picco', titolo: 'Interruzione parziale', impatto: 'RILEVANTE', componenti: ['rendicontazione'],
+        iniziatoIl: '2026-11-19T22:50:00Z', risoltoIl: '2026-11-19T23:00:00Z'
+    });
+    dati.manutenzioni[1].id = 'sim-manutenzione';
+    disegna(p, dati, ADESSO);
+
+    const barra = (componente, giorno) => p.servizi.querySelector(`[data-servizio="${componente}"][data-giorno="${giorno}"]`);
+    const picco = barra('rendicontazione', '2026-11-19');
+    assert.equal(picco.dataset.simulazione, 'guasto');
+    assert.equal(picco.dataset.stato, 'OPERATIVO');
+    assert.match(picco.getAttribute('aria-label'), /Evento dimostrativo/);
+    assert.equal(barra('rendicontazione', '2026-11-20').dataset.simulazione, undefined);
+    assert.equal(barra('picus', '2026-11-19').dataset.simulazione, undefined);
+    assert.equal(barra('picus', '2026-11-30').dataset.simulazione, 'manutenzione');
+    assert.equal(barra('picus', '2026-12-01').dataset.simulazione, undefined);
+    assert.equal(p.legendaSimulazioni.hidden, false);
+
+    p.filtro = 'rizzopii';
+    disegna(p, dati, ADESSO);
+    assert.equal(p.legendaSimulazioni.hidden, true);
+});
+
 test('senza incidenti né manutenzioni le sezioni lo dicono', t => {
     conDocumento(t);
     const p = pagina();
