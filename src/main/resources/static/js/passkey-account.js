@@ -105,7 +105,7 @@ export function collegaPasskeyAccount(sezione) {
         event.preventDefault();
         if (occupato) return;
         const nome = form.elements.etichetta.value.trim();
-        const password = await confermaIdentita(dialogo, 'Aggiungi passkey', nome);
+        const password = await confermaIdentita(dialogo, 'Aggiungi passkey', nome || 'La passkey si chiamerà «Passkey».');
         if (password === null) return;
         if (await esegui('Conferma con il dispositivo…', () => registraPasskey(nome, password), 'Passkey aggiunta.')) form.reset();
     });
