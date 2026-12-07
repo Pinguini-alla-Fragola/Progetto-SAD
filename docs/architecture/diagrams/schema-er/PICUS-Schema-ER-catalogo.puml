@@ -1,5 +1,5 @@
 @startuml
-' Schema PostgreSQL risultante dalle migrazioni Flyway fino a V49.
+' Schema PostgreSQL risultante dalle migrazioni Flyway fino a V66.
 skinparam linetype ortho
 skinparam roundCorner 0
 skinparam nodesep 70
@@ -68,25 +68,10 @@ entity catalogo_offerte_opt <<Catalogo>> {
   attiva : boolean
 }
 
-entity catalogo_fasce_offerta <<Catalogo>> {
-  id : bigint [PK, identity]
-  --
-  opt_id : uuid [FK]
-  misura_id : bigint [FK]
-  ricorrenza : varchar(12)
-  giorni_settimana : smallint
-  ora_inizio : time(0)
-  ora_fine : time(0)
-  modalita : varchar(11)
-  valida_dal : date
-  valida_al : date [facoltativo]
-}
-
 entity utenze_profili_opt <<Utenze>>
 
 catalogo_comuni ||..o{ catalogo_adiacenze : comune_a
 catalogo_comuni ||..o{ catalogo_adiacenze : comune_b
 catalogo_misure ||..o{ catalogo_offerte_opt : misura_id
 utenze_profili_opt ||..o{ catalogo_offerte_opt : opt_id
-catalogo_offerte_opt ||..o{ catalogo_fasce_offerta : opt_id, misura_id
 @enduml
