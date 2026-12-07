@@ -64,7 +64,7 @@ public class ServizioArchivioEsiti implements ArchivioEsitiApi {
                 new FiltroRichieste(ricerca.esito(), paroleCercate.corrispondenze(ricerca.testo(), true),
                         ricerca.piuRecentiPrima()),
                 inizio(ricerca.dal()), inizio(ricerca.al() == null ? null : ricerca.al().plusDays(1)),
-                conservazione.titolariConDatiScaduti(clock.instant()));
+                conservazione.datiScadutiFinoA(clock.instant()));
         if (filtro.senzaRisultati()) {
             return Pagina.vuota(ricerca.pagina());
         }

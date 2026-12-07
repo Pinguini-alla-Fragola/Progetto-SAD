@@ -364,15 +364,12 @@ public class RichiestaRepositoryJpa implements RichiestaRepository {
             return new Condizioni("r.stato in :stati", "stati", CODA_BANCO, filtro);
         }
 
-        /** Archivio degli esiti: periodo dell'esito e OPT escluse si aggiungono a esito e parole. */
+        /** Archivio degli esiti: periodo dell'esito e dati scaduti si aggiungono a esito e parole. */
         static Condizioni archivio(FiltroArchivio filtro) {
             var condizioni = new Condizioni("r.stato in :stati", "stati", ESITI, filtro.ricerca());
             condizioni.aggiungiSePresente(" and r.esitoIl >= :dal", "dal", filtro.dal());
             condizioni.aggiungiSePresente(" and r.esitoIl < :al", "al", filtro.al());
-            if (!filtro.titolariEsclusi().isEmpty()) {
-                condizioni.aggiungiSePresente(" and r.titolareId not in :esclusi", "esclusi",
-                        filtro.titolariEsclusi());
-            }
+            condizioni.escludiDatiScaduti(filtro.datiScaduti());
             return condizioni;
         }
 
@@ -389,6 +386,21 @@ public class RichiestaRepositoryJpa implements RichiestaRepository {
             if (valore != null) {
                 clausola.append(condizione);
                 valori.put(nome, valore);
+            }
+        }
+
+        /**
+         * Una condizione per OPT: le OPT con i dati scaduti sono poche, quelle revocate da oltre il periodo di
+         * conservazione, e il confronto con la data d'invio lascia visibili le richieste inviate dopo una riattivazione.
+         */
+        private void escludiDatiScaduti(Map<UUID, Instant> datiScaduti) {
+            int indice = 0;
+            for (var scadenza : datiScaduti.entrySet()) {
+                clausola.append(" and not (r.titolareId = :scaduto").append(indice)
+                        .append(" and r.inviataIl <= :scadutoFino").append(indice).append(')');
+                valori.put("scaduto" + indice, scadenza.getKey());
+                valori.put("scadutoFino" + indice, scadenza.getValue());
+                indice++;
             }
         }
 

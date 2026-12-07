@@ -1,8 +1,8 @@
 package it.unina.picus.richieste.interno.dominio;
 
 import java.time.Instant;
+import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -12,13 +12,14 @@ import java.util.UUID;
  * @param ricerca esito, parole cercate e verso: dall'esito più recente se {@code piuRecentiPrima}
  * @param dal primo istante compreso dell'esito, {@code null} senza limite
  * @param al primo istante escluso dell'esito, {@code null} senza limite
- * @param titolariEsclusi OPT i cui dati hanno superato il periodo di conservazione: le loro pratiche non compaiono
+ * @param datiScaduti per ogni OPT con i dati oltre il periodo di conservazione, l'istante fino al quale le pratiche
+ *                    che ha inviato non compaiono; quelle inviate dopo, per esempio dopo una riattivazione, sì
  */
-public record FiltroArchivio(FiltroRichieste ricerca, Instant dal, Instant al, Set<UUID> titolariEsclusi) {
+public record FiltroArchivio(FiltroRichieste ricerca, Instant dal, Instant al, Map<UUID, Instant> datiScaduti) {
 
     public FiltroArchivio {
         Objects.requireNonNull(ricerca, "ricerca");
-        titolariEsclusi = Set.copyOf(titolariEsclusi);
+        datiScaduti = Map.copyOf(datiScaduti);
     }
 
     /** @return {@code true} se una parola non trova nulla o il periodo è vuoto: l'archivio non va letto */
