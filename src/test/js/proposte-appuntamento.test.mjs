@@ -235,6 +235,17 @@ test('una lettura non riuscita mostra l’errore e, a sessione scaduta, il colle
     const { scambio, nodi } = sezione(t, [new ErroreHttp(401, null)]);
     assert.equal(await scambio.rileggi(), false);
     assert.match(nodi['esito-proposte'].textContent, /Accedi di nuovo/);
+    assert.doesNotMatch(nodi['proposta-corrente'].textContent, /Caricamento/);
+    assert.match(nodi['proposta-corrente'].textContent, /Proposte non disponibili/);
+});
+
+test('una rilettura non riuscita lascia in vista l’ultimo scambio letto', async t => {
+    const { scambio, nodi } = sezione(t, [trattativa('EROGATORE', [proposta(1, 'BANCO')], ['ASSENTI', 'PROPONI']),
+        new ErroreHttp(500, null)]);
+    assert.equal(await scambio.rileggi(), true);
+    assert.equal(await scambio.rileggi(), false);
+    assert.doesNotMatch(nodi['proposta-corrente'].textContent, /non disponibili/);
+    assert.match(nodi['proposta-corrente'].textContent, /via Roma/);
 });
 
 test('il Banco riporta nell’accordo la proposta accettata: data in ora di Roma, modalità e luogo', t => {
